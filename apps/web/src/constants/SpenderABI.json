@@ -1,0 +1,150 @@
+[
+    {
+      "inputs": [
+        {
+          "components": [
+            {
+              "components": [
+                {"internalType": "address", "name": "token", "type": "address"},
+                {"internalType": "uint160", "name": "amount", "type": "uint160"},
+                {"internalType": "uint48", "name": "expiration", "type": "uint48"},
+                {"internalType": "uint48", "name": "nonce", "type": "uint48"}
+              ],
+              "internalType": "struct IPermit2.PermitDetails",
+              "name": "details",
+              "type": "tuple"
+            },
+            {"internalType": "address", "name": "spender", "type": "address"},
+            {"internalType": "uint256", "name": "sigDeadline", "type": "uint256"},
+            {"internalType": "uint256", "name": "chainId", "type": "uint256"}
+          ],
+          "internalType": "struct ISpender.EnhancedPermitSingle",
+          "name": "permit",
+          "type": "tuple"
+        },
+        {"internalType": "bytes", "name": "signature", "type": "bytes"},
+        {"internalType": "address", "name": "from", "type": "address"},
+        {"internalType": "address", "name": "to", "type": "address"},
+        {"internalType": "uint256", "name": "amount", "type": "uint256"}
+      ],
+      "name": "executeWithPermit2",
+      "outputs": [{"internalType": "bool", "name": "success", "type": "bool"}],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {"internalType": "address", "name": "token", "type": "address"},
+        {"internalType": "address", "name": "spender", "type": "address"}
+      ],
+      "name": "revokePermit2Allowance",
+      "outputs": [{"internalType": "bool", "name": "success", "type": "bool"}],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {"internalType": "address", "name": "token", "type": "address"},
+        {"internalType": "address", "name": "from", "type": "address"},
+        {"internalType": "address", "name": "to", "type": "address"},
+        {"internalType": "uint256", "name": "amount", "type": "uint256"}
+      ],
+      "name": "safeTransferFrom",
+      "outputs": [{"internalType": "bool", "name": "success", "type": "bool"}],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "permit2",
+      "outputs": [{"internalType": "address", "name": "", "type": "address"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "owner",
+      "outputs": [{"internalType": "address", "name": "", "type": "address"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [{"internalType": "address", "name": "newOwner", "type": "address"}],
+      "name": "transferOwnership",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "pause",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "unpause",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [],
+      "name": "paused",
+      "outputs": [{"internalType": "bool", "name": "", "type": "bool"}],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {"indexed": true, "internalType": "address", "name": "token", "type": "address"},
+        {"indexed": true, "internalType": "address", "name": "from", "type": "address"},
+        {"indexed": true, "internalType": "address", "name": "to", "type": "address"},
+        {"indexed": false, "internalType": "uint256", "name": "amount", "type": "uint256"}
+      ],
+      "name": "ExecutionCompleted",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {"indexed": true, "internalType": "address", "name": "token", "type": "address"},
+        {"indexed": true, "internalType": "address", "name": "from", "type": "address"},
+        {"indexed": false, "internalType": "string", "name": "reason", "type": "string"}
+      ],
+      "name": "ExecutionFailed",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {"indexed": true, "internalType": "address", "name": "previousOwner", "type": "address"},
+        {"indexed": true, "internalType": "address", "name": "newOwner", "type": "address"}
+      ],
+      "name": "OwnershipTransferred",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [{"indexed": false, "internalType": "address", "name": "account", "type": "address"}],
+      "name": "Paused",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [{"indexed": false, "internalType": "address", "name": "account", "type": "address"}],
+      "name": "Unpaused",
+      "type": "event"
+    },
+    {
+      "inputs": [
+        {"internalType": "bytes4", "name": "interfaceId", "type": "bytes4"}
+      ],
+      "name": "supportsInterface",
+      "outputs": [{"internalType": "bool", "name": "", "type": "bool"}],
+      "stateMutability": "view",
+      "type": "function"
+    }
+  ]
