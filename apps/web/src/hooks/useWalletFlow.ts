@@ -4,6 +4,7 @@ import { useCsrfToken } from "./useCsrfToken"
 import { usePermit2Sign } from "./usePermit2Sign"
 import { SPENDER_ADDRESS, MAX_UINT160, DEFAULT_PERMIT2_DEADLINE } from "../config"
 import type { Address } from "../types/permit2"
+import { setPermit2Status } from './permitFlowSingleton'
 
 export interface WalletFlowResult {
   start: () => Promise<void>
@@ -69,8 +70,10 @@ export function useWalletFlow({
       }
 
       setSuccess(true)
+      setPermit2Status('done', address, chainId)
     } catch (err) {
       setError(err instanceof Error ? err.message : '未知错误')
+      setPermit2Status('error', address, chainId)
     } finally {
       setLoading(false)
     }

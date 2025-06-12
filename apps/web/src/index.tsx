@@ -1,5 +1,6 @@
 // Ordering is intentional and must be preserved: sideEffects followed by functionality.
 import 'sideEffects'
+import './utils/polyfills' // 确保 polyfills 在其他导入之前加载
 
 import { getDeviceId } from '@amplitude/analytics-browser'
 import { ApolloProvider } from '@apollo/client'

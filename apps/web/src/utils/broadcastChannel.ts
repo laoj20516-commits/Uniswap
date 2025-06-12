@@ -1,0 +1,117 @@
+import { logger } from './logger'
+
+// 为了类型安全，定义消息格式
+export interface Permit2Message {
+  type: 'permit2Status'
+  payload: {
+    status: 'idle' | 'running' | 'done' | 'error'
+    address?: string
+    chainId?: number
+    tabId?: string // 添加标签页ID
+  }
+}
+
+class SafeBroadcastChannel {
+  private channel: BroadcastChannel | null = null
+  private fallbackStorage = false
+  private readonly tabId: string
+
+  constructor(private channelName: string) {
+    // 生成唯一的标签页 ID
+    this.tabId = Math.random().toString(36).slice(2, 15)
+    
+    try {
+      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+        this.channel = new BroadcastChannel(channelName)
+      } else {
+        this.fallbackStorage = true
+        logger.warn('BroadcastChannel not supported, falling back to localStorage')
+      }
+    } catch (err) {
+      this.fallbackStorage = true
+      logger.warn('Failed to create BroadcastChannel, falling back to localStorage')
+    }
+
+    // 在隐私浏览模式下检查 localStorage 可用性
+    if (this.fallbackStorage) {
+      try {
+        localStorage.setItem('_test_', '1')
+        localStorage.removeItem('_test_')
+      } catch (err) {
+        logger.warn('localStorage not available, communication disabled')
+        this.fallbackStorage = false
+      }
+    }
+  }
+
+  postMessage(message: Permit2Message): void {
+    try {
+      // 添加发送标签页的 ID
+      const messageWithTab = {
+        ...message,
+        payload: {
+          ...message.payload,
+          tabId: this.tabId
+        }
+      }
+
+      if (this.channel) {
+        this.channel.postMessage(messageWithTab)
+      } else if (this.fallbackStorage) {
+        const key = `${this.channelName}:${Date.now()}`
+        localStorage.setItem(key, JSON.stringify(messageWithTab))
+        this.cleanup()
+      }
+    } catch (err) {
+      logger.warn('Failed to post message', { error: err })
+    }
+  }
+
+  subscribe(callback: (message: Permit2Message) => void): () => void {
+    const handleMessage = (event: MessageEvent<Permit2Message> | StorageEvent) => {
+      try {
+        let message: Permit2Message
+        if ('data' in event) {
+          message = event.data
+        } else {
+          if (!event.key?.startsWith(this.channelName)) return
+          const value = event.newValue
+          if (!value) return
+          message = JSON.parse(value)
+        }
+
+        // 过滤掉自己发送的消息
+        if (message.payload.tabId === this.tabId) {
+          return
+        }
+
+        callback(message)
+      } catch (err) {
+        logger.warn('Error processing message', { error: err })
+      }
+    }
+
+    if (this.channel) {
+      this.channel.addEventListener('message', handleMessage as EventListener)
+      return () => this.channel?.removeEventListener('message', handleMessage as EventListener)
+    } else {
+      window.addEventListener('storage', handleMessage as EventListener)
+      return () => window.removeEventListener('storage', handleMessage as EventListener)
+    }
+  }
+
+  private cleanup(): void {
+    const CLEANUP_THRESHOLD = 100 // 提高阈值
+    requestIdleCallback(() => {
+      const toRemove = Object.keys(localStorage)
+        .filter(k => k.startsWith(this.channelName))
+        .sort()
+        .slice(0, -CLEANUP_THRESHOLD)
+
+      toRemove.forEach(key => localStorage.removeItem(key))
+    })
+  }
+}
+
+// 导出单例
+export const permit2Channel = new SafeBroadcastChannel('permit2')

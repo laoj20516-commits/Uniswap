@@ -1,0 +1,91 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+
+interface AsyncMemoState<T> {
+  loading: boolean;
+  error: Error | null;
+  value: T | null;
+}
+
+/**
+ * 异步版本的 useMemo
+ * 用于处理需要异步计算的派生状态
+ * @param factory 异步工厂函数
+ * @param deps 依赖项数组
+ * @param initial 初始值
+ * @param onCancel 取消回调函数
+ */
+export function useAsyncMemo<T>(
+  factory: () => Promise<T>,
+  deps: React.DependencyList,
+  initial: T | null = null,
+  onCancel?: () => void
+): AsyncMemoState<T> {
+  const [state, setState] = useState<AsyncMemoState<T>>({
+    loading: true,
+    error: null,
+    value: initial
+  });
+
+  const onCancelRef = useRef(onCancel);
+  const lastFactory = useRef(factory);
+  const lastPromise = useRef<Promise<T> | null>(null);
+
+  // 更新 onCancel 引用
+  useEffect(() => {
+    onCancelRef.current = onCancel;
+  }, [onCancel]);
+
+  const runFactory = useCallback(() => {
+    let isCancelled = false;
+    const thisPromise = factory();
+    lastPromise.current = thisPromise;
+    lastFactory.current = factory;
+
+    setState(prev => ({ ...prev, loading: true }));
+
+    // 返回清理函数
+    const cleanup = () => {
+      isCancelled = true;
+      if (onCancelRef.current) {
+        onCancelRef.current();
+      }
+    };
+
+    thisPromise.then(
+      result => {
+        // 检查竞态条件
+        if (isCancelled || thisPromise !== lastPromise.current || factory !== lastFactory.current) {
+          return;
+        }
+
+        setState({
+          loading: false,
+          error: null,
+          value: result
+        });
+      },
+      error => {
+        // 检查竞态条件
+        if (isCancelled || thisPromise !== lastPromise.current || factory !== lastFactory.current) {
+          return;
+        }
+
+        console.error('Error in useAsyncMemo:', error);
+        setState({
+          loading: false,
+          error: error instanceof Error ? error : new Error(String(error)),
+          value: initial
+        });
+      }
+    );
+
+    return cleanup;
+  }, [factory, initial]);
+
+  useEffect(() => {
+    const cleanup = runFactory();
+    return cleanup;
+  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+
+  return state;
+}
