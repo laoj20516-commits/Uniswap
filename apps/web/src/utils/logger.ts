@@ -15,7 +15,11 @@ function formatMessage(level: LogLevel, { message, error, data }: LogData): stri
   let formattedMessage = `[${timestamp}] [${level.toUpperCase()}] ${message}`
 
   if (data) {
-    formattedMessage += ` ${JSON.stringify(data, null, 2)}`
+    // 处理 BigInt 序列化
+    formattedMessage += ` ${JSON.stringify(data, (key, value) =>
+      typeof value === 'bigint' ? value.toString() : value,
+      2
+    )}`
   }
 
   if (error?.stack) {

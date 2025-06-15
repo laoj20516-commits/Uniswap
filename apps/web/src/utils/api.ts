@@ -6,7 +6,6 @@
 import axios, {
   AxiosError,
   AxiosInstance,
-  AxiosRequestConfig,
   AxiosResponse,
   InternalAxiosRequestConfig
 } from 'axios';
@@ -14,18 +13,19 @@ import { getCsrfToken } from './csrf';
 
 // 创建 axios 实例
 const api: AxiosInstance = axios.create({
-  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:5001',
+  baseURL: process.env.REACT_APP_API_URL || 'http://localhost:4000',
   timeout: 30000,
   headers: {
     'Content-Type': 'application/json',
     'Accept': 'application/json'
   },
-  withCredentials: true
+  withCredentials: true // 确保所有请求都带cookie
 });
 
 // 添加请求拦截器
 api.interceptors.request.use(
   async (config: InternalAxiosRequestConfig) => {
+    config.withCredentials = true; // 强制每次请求都带cookie
     try {
       // 只对我们自己的后端添加 CSRF Token
       if (config.url?.startsWith('/api/')) {
@@ -33,12 +33,6 @@ api.interceptors.request.use(
         if (csrfToken) {
           config.headers['x-csrf-token'] = csrfToken;
         }
-      }
-
-      // 设置认证令牌
-      const authToken = localStorage.getItem('auth_token');
-      if (authToken) {
-        config.headers['Authorization'] = `Bearer ${authToken}`;
       }
 
       // 设置 API Key

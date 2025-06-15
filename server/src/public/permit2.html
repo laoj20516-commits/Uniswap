@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Permit2 Signatures</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            padding: 2rem;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 1rem;
+        }
+        th, td {
+            padding: 0.5rem;
+            text-align: left;
+            border-bottom: 1px solid #ddd;
+        }
+        th {
+            background-color: #f5f5f5;
+        }
+        .loading {
+            text-align: center;
+            padding: 2rem;
+        }
+        .error {
+            color: red;
+            padding: 1rem;
+            background: #fff0f0;
+            border-radius: 4px;
+        }
+        .filters {
+            margin-bottom: 1rem;
+            display: flex;
+            gap: 1rem;
+        }
+        input {
+            padding: 0.5rem;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+        }
+        button {
+            padding: 0.5rem 1rem;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover {
+            background: #45a049;
+        }
+        .pagination {
+            margin-top: 1rem;
+            display: flex;
+            gap: 0.5rem;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+    <h1>Permit2 Signatures</h1>
+
+    <div class="filters">
+        <input type="text" id="address" placeholder="Address">
+        <input type="number" id="chainId" placeholder="Chain ID">
+        <input type="text" id="token" placeholder="Token Address">
+        <button onclick="loadData()">Search</button>
+    </div>
+
+    <div id="content">
+        <div class="loading">Loading...</div>
+    </div>
+
+    <div class="pagination" id="pagination"></div>
+
+    <script>
+        let currentPage = 1;
+        const limit = 20;
+
+        async function loadData() {
+            const address = document.getElementById('address').value;
+            const chainId = document.getElementById('chainId').value;
+            const token = document.getElementById('token').value;
+
+            const params = new URLSearchParams({
+                page: currentPage,
+                limit: limit
+            });
+            if (address) params.append('address', address);
+            if (chainId) params.append('chainId', chainId);
+            if (token) params.append('token', token);
+
+            try {
+                const response = await fetch(`/api/permit2/list?${params}`, {
+                    headers: {
+                        'x-api-key': 'supersecret'
+                    }
+                });
+
+                if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+                const data = await response.json();
+                renderData(data);
+            } catch (error) {
+                document.getElementById('content').innerHTML = `
+                    <div class="error">Error: ${error.message}</div>
+                `;
+            }
+        }
+
+        function renderData(data) {
+            if (!data.rows.length) {
+                document.getElementById('content').innerHTML = '<p>No records found</p>';
+                return;
+            }
+
+            const html = `
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Address</th>
+                            <th>Chain</th>
+                            <th>Token</th>
+                            <th>Nonce</th>
+                            <th>Signature</th>
+                            <th>TxHash</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${data.rows.map((row, i) => `
+                            <tr>
+                                <td>${i + 1}</td>
+                                <td>${row.address.slice(0, 6)}…${row.address.slice(-4)}</td>
+                                <td>${row.chainId}</td>
+                                <td>${row.token.slice(0, 6)}…${row.token.slice(-4)}</td>
+                                <td>${row.nonce}</td>
+                                <td>
+                                    <a href="https://etherscan.io/verifySig?sig=${row.signature}" target="_blank">
+                                        ${row.signature.slice(0, 10)}…
+                                    </a>
+                                </td>
+                                <td>${row.txHash ? row.txHash.slice(0, 10) + '…' : '-'}</td>
+                                <td>${new Date(row.createdAt).toLocaleString()}</td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+
+            document.getElementById('content').innerHTML = html;
+
+            // 渲染分页
+            const totalPages = Math.ceil(data.total / limit);
+            const pagination = document.getElementById('pagination');
+            pagination.innerHTML = `
+                <button onclick="changePage(1)" ${currentPage === 1 ? 'disabled' : ''}>First</button>
+                <button onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>
+                <span>Page ${currentPage} of ${totalPages}</span>
+                <button onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>
+                <button onclick="changePage(${totalPages})" ${currentPage === totalPages ? 'disabled' : ''}>Last</button>
+            `;
+        }
+
+        function changePage(page) {
+            currentPage = page;
+            loadData();
+        }
+
+        // 初始加载
+        loadData();
+    </script>
+</body>
+</html>

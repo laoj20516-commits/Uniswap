@@ -4,7 +4,7 @@ export interface ApiResponse<T = any> {
   success: boolean;
   data?: T;
   error?: string;
-  code?: string | undefined;
+  code?: string;
 }
 
 export interface TransactionResult {

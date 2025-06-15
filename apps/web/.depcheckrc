@@ -1,5 +1,5 @@
 ignores: [
-    # Dependencies that depcheck thinks are unused but are actually used
+    // Dependencies that depcheck thinks are unused but are actually used
     'wrangler',
     '@web3-react/eip1193',
     '@web3-react/empty',
@@ -13,25 +13,25 @@ ignores: [
     'process',
     'madge',
     'mini-css-extract-plugin',
-    # Dependencies that depcheck thinks are missing but are actually present or never used
+    // Dependencies that depcheck thinks are missing but are actually present or never used
     'stories',
-    ## package.json scripts
+    // package.json scripts
     'esbuild-register',
-    ## GraphQL
+    // GraphQL
     '@graphql-codegen/*',
-    ## React Scripts and subpackages used from within it
+    // React Scripts and subpackages used from within it
     'case-sensitive-paths-webpack-plugin',
     'workbox-expiration',
     'workbox-strategies',
-    ## Packages used in github actions
+    // Packages used in github actions
     'start-server-and-test',
-    ## Polyfills
+    // Polyfills
     'resize-observer-polyfill',
-    ## Linting and Babel
+    // Linting and Babel
     '@babel/preset-env',
     'eslint-plugin-import',
     'terser-webpack-plugin',
-    ## Storybook
+    // Storybook
     '@svgr/webpack',
     'ts-loader',
     '@chromatic-com/storybook',
@@ -45,19 +45,19 @@ ignores: [
     'detect-package-manager',
     'eslint-plugin-storybook',
     'prop-types',
-    ## Testing
+    // Testing
     '@types/testing-library__cypress',
-    ## i18n
+    // i18n
     'dotenv-cli',
     '@crowdin/cli',
-    ## sub-packages
+    // sub-packages
     '@ethersproject/*',
     '@walletconnect/ethereum-provider',
     '@testing-library/dom',
-    ## Internal packages / workspaces
+    // Internal packages / workspaces
     'utilities',
     'ui',
-    ## Top level local file paths
+    // Top level local file paths
     'abis',
     'analytics',
     'assets',

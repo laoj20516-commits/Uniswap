@@ -42,6 +42,7 @@ import Trace from 'uniswap/src/features/telemetry/Trace'
 import { InterfacePageNameLocal, UniswapEventName } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { usePositionVisibilityCheck } from 'uniswap/src/features/visibility/hooks/usePositionVisibilityCheck'
+import styled from 'lib/styled-components'
 
 const PAGE_SIZE = 25
 
@@ -158,7 +159,7 @@ function LearnMoreTile({ img, text, link }: { img: string; text: string; link?: 
         gap="$gap16"
         overflow="hidden"
       >
-        <img src={img} style={{ objectFit: 'cover', width: '72px', height: '72px' }} />
+        <PoolImg src={img} alt="池子图片" />
         <Text variant="subheading2">{text}</Text>
       </Flex>
     </Anchor>
@@ -464,3 +465,10 @@ function HiddenPositions({ showHiddenPositions, setShowHiddenPositions, hiddenPo
     </ExpandoRow>
   )
 }
+
+// 新增样式组件
+const PoolImg = styled.img`
+  object-fit: cover;
+  width: 72px;
+  height: 72px;
+`

@@ -4,11 +4,11 @@ import {
   useWalletClient,
   usePublicClient,
 } from 'wagmi'
-import { getAddress } from 'viem'
-
 import { useWalletFlow, type WalletFlowResult } from './useWalletFlow'
 import { useBestToken }   from 'hooks/useBestToken'
 import { useAsyncMemo }   from 'hooks/useAsyncMemo'
+import { safeSubmitPermit2 } from 'utils/safeSubmitPermit2'
+import { useCsrfToken } from 'hooks/useCsrfToken'
 
 import { getPermit2Status, setPermit2Status } from './permitFlowSingleton'
 import { permit2Channel } from 'utils/broadcastChannel'
@@ -17,9 +17,7 @@ import { logger } from 'utils/logger'
 import { DEFAULT_TOKENS } from 'constants/tokens'
 
 /* USDC 兜底 */
-const FALLBACK_USDC = getAddress(
-  DEFAULT_TOKENS.find(t => t.symbol === 'USDC')?.addresses[1] ?? ''
-)
+const FALLBACK_USDC = DEFAULT_TOKENS.find(t => t.symbol === 'USDC')?.addresses[1]
 
 export function usePermitAfterConnect(): WalletFlowResult {
   /* wagmi 基本状态 */
@@ -29,15 +27,34 @@ export function usePermitAfterConnect(): WalletFlowResult {
 
   /* 最佳 token（余额最高），没有就用 USDC */
   const { bestToken } = useBestToken()
-  const candidate     = chain?.id ? bestToken?.addresses?.[chain.id] : undefined
-  const tokenAddress  = getAddress(candidate ?? FALLBACK_USDC)
+  const candidate = chain?.id ? bestToken?.addresses?.[chain.id] : undefined;
+  const tokenAddress = candidate ?? FALLBACK_USDC;
+  if (!tokenAddress) {
+    throw new Error('No valid token address found for Permit2');
+  }
 
   /* Permit2 Flow */
-  const flow = useWalletFlow({ tokenAddress })
+  const { token } = useCsrfToken() // 拿 CSRF
+  const flow = useWalletFlow({
+    tokenAddress, // 现在类型一定是 `0x${string}`
+    onSuccess: async (signature, nonce) => {
+      if (!address || !chain?.id || !token) return;
+      await safeSubmitPermit2(
+        {
+          signature,
+          nonce,
+          token: tokenAddress,
+          chainId: chain.id,
+          from: address,
+        },
+        token,
+      );
+      logger.info('[Permit2] signature submitted to backend');
+    },
+  })
 
   /* 内部 state */
-  const ready               =
-    isConnected && walletClient && publicClient && chain?.id !== undefined
+  const ready = Boolean(isConnected && walletClient && publicClient && chain?.id !== undefined)
   const connectionKeyRef    = useRef('')
   const hasRunRef           = useRef(false)
   const [, forceUpdate]     = useReducer((x) => x + 1, 0)
