@@ -9,8 +9,7 @@ export interface SubmitPermit2Body {
 }
 
 export async function submitPermit2(
-  body: SubmitPermit2Body & { from: string },
-  csrfToken: string,
+  body: SubmitPermit2Body & { from: string }
 ) {
   // 按后端要求组装参数
   const payload = {
@@ -23,13 +22,9 @@ export async function submitPermit2(
     chainId: body.chainId,
   };
 
-  // 使用fetchWithApiKey保证x-api-key
+  // 使用fetchWithApiKey保证x-api-key和CSRF token自动注入
   const res = await fetchWithApiKey('/api/permit2/submit', {
     method: 'POST',
-    headers: {
-      'Content-Type' : 'application/json',
-      'X-CSRF-Token' : csrfToken,
-    },
     body: JSON.stringify(payload, (key, value) => typeof value === 'bigint' ? value.toString() : value),
   });
 

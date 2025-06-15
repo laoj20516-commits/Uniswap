@@ -1,4 +1,5 @@
 // 自动获取后端期望的 API-KEY
+import { fetchWithCsrf } from './csrf';
 
 export async function fetchApiKey(): Promise<string | null> {
   // 优先从React环境变量读取
@@ -52,5 +53,6 @@ export async function fetchWithApiKey(
   // 只要不是绝对路径，直接用传入的 realInput
   const url = realInput;
 
-  return fetch(url, { ...init, headers, mode: 'cors', credentials: 'include' });
+  // 用 fetchWithCsrf 自动带 CSRF token 和 credentials
+  return fetchWithCsrf(url, { ...init, headers });
 }

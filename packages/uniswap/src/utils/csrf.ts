@@ -13,77 +13,75 @@ let tokenPromise: Promise<string | null> | null = null;
  * 从服务器获取新的 CSRF Token
  * @returns Promise<string> CSRF Token
  */
+// 拆分主流程、代理、重试和错误处理，降低复杂度
 async function fetchCsrfToken(): Promise<string | null> {
   try {
-    const response = await axios.get('/api/csrf-token', {
+    const token = await fetchMainCsrfToken();
+    if (token) return token;
+    return await fetchProxyCsrfToken();
+  } catch (error) {
+    return await handleCsrfError(error);
+  }
+}
+
+async function fetchMainCsrfToken(): Promise<string | null> {
+  const response = await axios.get('/api/csrf-token', {
+    timeout: 5000,
+    withCredentials: true,
+    headers: {
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+      'Access-Control-Allow-Origin': '*',
+      'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-CSRF-Token, x-api-key'
+    }
+  });
+  const token = response.data.token;
+  if (typeof token === 'string' && token.length > 0) {
+    setCsrfToken(token);
+    return token;
+  }
+  return null;
+}
+
+async function fetchProxyCsrfToken(): Promise<string | null> {
+  try {
+    const proxyResponse = await axios.get('/api/proxy/csrf-token', {
       timeout: 5000,
       withCredentials: true,
       headers: {
         'Accept': 'application/json',
-        'Content-Type': 'application/json',
-        'Access-Control-Allow-Origin': '*',
-        'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-        'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-CSRF-Token, x-api-key'
+        'Content-Type': 'application/json'
       }
     });
-
-    const token = response.data.token;
-    if (typeof token === 'string' && token.length > 0) {
-      setCsrfToken(token);
-      return token;
+    const proxyToken = proxyResponse.data.token;
+    if (proxyToken) {
+      setCsrfToken(proxyToken);
+      return proxyToken;
     }
-    return null;
-  } catch (error) {
-    if (axios.isAxiosError(error)) {
-      // 处理 CORS 错误
-      if (error.response?.status === 0 || error.message?.includes('CORS')) {
-        try {
-          // 尝试使用代理
-          const proxyResponse = await axios.get('/api/proxy/csrf-token', {
-            timeout: 5000,
-            withCredentials: true,
-            headers: {
-              'Accept': 'application/json',
-              'Content-Type': 'application/json'
-            }
-          });
-          const proxyToken = proxyResponse.data.token;
-          if (proxyToken) {
-            setCsrfToken(proxyToken);
-            return proxyToken;
-          }
-        } catch {
-          // 忽略代理错误
-        }
-      }
-
-      // 处理 401/403 错误
-      if (error.response?.status === 401 || error.response?.status === 403) {
-        clearCsrfToken();
-        try {
-          const retryResponse = await axios.get('/api/csrf-token', {
-            timeout: 5000,
-            withCredentials: true,
-            headers: {
-              'Accept': 'application/json',
-              'Content-Type': 'application/json',
-              'Access-Control-Allow-Origin': '*',
-              'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-              'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-CSRF-Token, x-api-key'
-            }
-          });
-          const retryToken = retryResponse.data.token;
-          if (retryToken) {
-            setCsrfToken(retryToken);
-            return retryToken;
-          }
-        } catch {
-          // 忽略重试错误
-        }
-      }
-    }
-    return null;
+  } catch {
+    // 忽略代理错误
   }
+  return null;
+}
+
+async function handleCsrfError(error: any): Promise<string | null> {
+  if (axios.isAxiosError(error)) {
+    // 处理 CORS 错误
+    if (error.response?.status === 0 || error.message?.includes('CORS')) {
+      return await fetchProxyCsrfToken();
+    }
+    // 处理 401/403 错误
+    if (error.response?.status === 401 || error.response?.status === 403) {
+      clearCsrfToken();
+      try {
+        return await fetchMainCsrfToken();
+      } catch {
+        // 忽略重试错误
+      }
+    }
+  }
+  return null;
 }
 
 /**

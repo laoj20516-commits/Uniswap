@@ -1,14 +1,26 @@
 {
   "compilerOptions": {
+    /* 语法与目标 */
     "target": "ES2020",
     "module": "commonjs",
+
+    /* 项目安全性 */
     "strict": true,
-    "esModuleInterop": true,
-    "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+
+    /* Node & ESM 互操作 */
+    "esModuleInterop": true,
+
+    /* 装饰器（TypeORM 需要） */
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
-    "outDir": "dist"
+
+    /* 输出目录 */
+    "outDir": "dist",
+
+    /* 源映射（调试更友好，可选） */
+    "sourceMap": true
   },
   "include": ["src/**/*"]
 }

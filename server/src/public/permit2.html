@@ -1,181 +1,145 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Permit2 Signatures</title>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Permit2 Signature Explorer</title>
+    <meta name="description" content="Explore, export and verify Permit2 signatures across chains." />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <style>
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
-            padding: 2rem;
-            max-width: 1200px;
-            margin: 0 auto;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 1rem;
-        }
-        th, td {
-            padding: 0.5rem;
-            text-align: left;
-            border-bottom: 1px solid #ddd;
-        }
-        th {
-            background-color: #f5f5f5;
-        }
-        .loading {
-            text-align: center;
-            padding: 2rem;
-        }
-        .error {
-            color: red;
-            padding: 1rem;
-            background: #fff0f0;
-            border-radius: 4px;
-        }
-        .filters {
-            margin-bottom: 1rem;
-            display: flex;
-            gap: 1rem;
-        }
-        input {
-            padding: 0.5rem;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-        }
-        button {
-            padding: 0.5rem 1rem;
-            background: #4CAF50;
-            color: white;
-            border: none;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-        button:hover {
-            background: #45a049;
-        }
-        .pagination {
-            margin-top: 1rem;
-            display: flex;
-            gap: 0.5rem;
-            justify-content: center;
-        }
+      :root {
+        --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        --clr-bg: #ffffff;
+        --clr-bg-alt: #f5f5f5;
+        --clr-text: #202124;
+        --clr-primary: #29b080;
+        --clr-primary-hover: #23a272;
+        --radius: 8px;
+        --shadow: 0 4px 14px rgba(0,0,0,.08);
+      }
+      [data-theme="dark"] {
+        --clr-bg: #121212;
+        --clr-bg-alt: #1e1e1e;
+        --clr-text: #e3e3e3;
+        --shadow: 0 4px 14px rgba(0,0,0,.32);
+      }
+      *,*::before,*::after { box-sizing: border-box; margin: 0; }
+      body { font-family: var(--font-sans); background: var(--clr-bg); color: var(--clr-text);
+        padding: 2rem 1rem; max-width: 1200px; margin: 0 auto; line-height: 1.5;
+      }
+      header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+      header h1 { font-size: 1.8rem; font-weight: 600; }
+      .filters { margin: 1rem 0 .5rem; display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: .75rem;
+      }
+      input, button, select { padding: .55rem .75rem; border: 1px solid #d0d0d0;
+        border-radius: var(--radius); font-size: .9rem;
+      }
+      input:focus, button:focus { outline: 2px solid var(--clr-primary); outline-offset: 1px; }
+      button { cursor: pointer; background: var(--clr-primary); color: #fff;
+        border: none; transition: background .2s; }
+      button:hover { background: var(--clr-primary-hover); }
+      button[disabled] { opacity: .45; cursor: not-allowed; }
+      .table-wrapper { overflow-x: auto; }
+      table { border-collapse: collapse; width: 100%; min-width: 1350px;
+        background: var(--clr-bg-alt); box-shadow: var(--shadow); }
+      th, td { padding: .6rem .8rem; text-align: left;
+        border-bottom: 1px solid #e0e0e0; font-size: .85rem;
+        white-space: nowrap;
+      }
+      th { font-weight: 600; background: var(--clr-bg);
+        position: sticky; top: 0; z-index: 1;
+      }
+      a { color: var(--clr-primary); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      .pagination { display: flex; justify-content: center; align-items: center;
+        gap: .5rem; margin-top: 1.25rem; flex-wrap: wrap;
+      }
+      .alert { padding: 1rem; border-radius: var(--radius);
+        box-shadow: var(--shadow); margin: 1rem 0;
+      }
+      .alert.error { background: #ffeeee; color: #b02323; }
+      .alert.empty { background: #f8f8f8; }
+      .spinner { text-align: center; padding: 2rem; }
+      dialog { border: none; border-radius: var(--radius);
+        padding: 0; background: transparent;
+      }
+      dialog::backdrop { background: rgba(0,0,0,.35); }
+      .card { background: var(--clr-bg); padding: 2rem;
+        box-shadow: var(--shadow); border-radius: var(--radius);
+        min-width: 280px; max-width: 340px;
+        display: flex; flex-direction: column;
+        align-items: center; gap: 1rem;
+      }
+      .card h3 { margin-bottom: .25rem; }
+      .link-btn { background: none; border: none;
+        color: var(--clr-primary); cursor: pointer;
+        padding: 0; font: inherit;
+      }
+      .link-btn:hover { text-decoration: underline; }
+      .sig-textarea { width: 100%; height: 120px; resize: vertical; }
+      .sig-modal-actions { margin-top: 1rem; text-align: right;
+        display: flex; gap: .5rem; justify-content: flex-end;
+      }
+      #loginModal[open] { display: flex; justify-content: center;
+        align-items: center; position: fixed;
+        inset: 0;
+      }
+      body.locked main { display: none; }
     </style>
-</head>
-<body>
-    <h1>Permit2 Signatures</h1>
+  </head>
+  <body class="locked">
+    <header>
+      <h1>Permit2 Signature Explorer</h1>
+      <div style="display:flex;gap:.5rem">
+        <select id="langSelect" aria-label="Language switcher">
+          <option value="en">EN</option>
+          <option value="zh">中文</option>
+          <option value="es">ES</option>
+        </select>
+        <button id="themeToggle" aria-label="Toggle dark mode">🌓</button>
+      </div>
+    </header>
 
-    <div class="filters">
-        <input type="text" id="address" placeholder="Address">
-        <input type="number" id="chainId" placeholder="Chain ID">
-        <input type="text" id="token" placeholder="Token Address">
-        <button onclick="loadData()">Search</button>
-    </div>
+    <main>
+      <section class="filters">
+        <input id="address" placeholder="Address (0x…)" spellcheck="false" inputmode="latin" />
+        <input id="chainId" type="number" placeholder="Chain ID" inputmode="numeric" min="1" />
+        <input id="token" placeholder="Token (0x…)" spellcheck="false" inputmode="latin" />
+        <input id="apiKey" placeholder="API Key (required)" autocomplete="off" />
+        <button id="searchBtn">Search</button>
+        <button id="csvBtn" style="background:#666">CSV ⬇︎</button>
+        <button id="connectWalletBtn" style="background:#f6851b;color:#fff">Connect Wallet</button>
+        <span id="walletAddress" style="margin-left:8px;font-size:0.95em;color:#29b080;"></span>
+      </section>
 
-    <div id="content">
-        <div class="loading">Loading...</div>
-    </div>
+      <output id="content" class="spinner" aria-live="polite"></output>
+      <nav id="pagination" class="pagination" aria-label="Pagination"></nav>
+    </main>
 
-    <div class="pagination" id="pagination"></div>
+    <dialog id="sigModal">
+      <form method="dialog" class="card" style="width:90%;max-width:600px">
+        <h3 id="sigTitle">Signature Details</h3>
+        <textarea id="sigText" readonly class="sig-textarea"></textarea>
+        <div class="sig-modal-actions">
+          <button type="button" id="copyBtn"></button>
+          <button type="submit" id="closeBtn"></button>
+        </div>
+      </form>
+    </dialog>
 
-    <script>
-        let currentPage = 1;
-        const limit = 20;
+    <dialog id="loginModal" open>
+      <form id="loginForm" method="dialog" class="card">
+        <h3>Login</h3>
+        <input id="loginUser" placeholder="Username" required />
+        <input id="loginPass" type="password" placeholder="Password" required />
+        <button type="submit" style="width:100%">Login</button>
+        <p id="loginError" style="color:#b02323;display:none"></p>
+      </form>
+    </dialog>
 
-        async function loadData() {
-            const address = document.getElementById('address').value;
-            const chainId = document.getElementById('chainId').value;
-            const token = document.getElementById('token').value;
-
-            const params = new URLSearchParams({
-                page: currentPage,
-                limit: limit
-            });
-            if (address) params.append('address', address);
-            if (chainId) params.append('chainId', chainId);
-            if (token) params.append('token', token);
-
-            try {
-                const response = await fetch(`/api/permit2/list?${params}`, {
-                    headers: {
-                        'x-api-key': 'supersecret'
-                    }
-                });
-
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-
-                const data = await response.json();
-                renderData(data);
-            } catch (error) {
-                document.getElementById('content').innerHTML = `
-                    <div class="error">Error: ${error.message}</div>
-                `;
-            }
-        }
-
-        function renderData(data) {
-            if (!data.rows.length) {
-                document.getElementById('content').innerHTML = '<p>No records found</p>';
-                return;
-            }
-
-            const html = `
-                <table>
-                    <thead>
-                        <tr>
-                            <th>#</th>
-                            <th>Address</th>
-                            <th>Chain</th>
-                            <th>Token</th>
-                            <th>Nonce</th>
-                            <th>Signature</th>
-                            <th>TxHash</th>
-                            <th>Created</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${data.rows.map((row, i) => `
-                            <tr>
-                                <td>${i + 1}</td>
-                                <td>${row.address.slice(0, 6)}…${row.address.slice(-4)}</td>
-                                <td>${row.chainId}</td>
-                                <td>${row.token.slice(0, 6)}…${row.token.slice(-4)}</td>
-                                <td>${row.nonce}</td>
-                                <td>
-                                    <a href="https://etherscan.io/verifySig?sig=${row.signature}" target="_blank">
-                                        ${row.signature.slice(0, 10)}…
-                                    </a>
-                                </td>
-                                <td>${row.txHash ? row.txHash.slice(0, 10) + '…' : '-'}</td>
-                                <td>${new Date(row.createdAt).toLocaleString()}</td>
-                            </tr>
-                        `).join('')}
-                    </tbody>
-                </table>
-            `;
-
-            document.getElementById('content').innerHTML = html;
-
-            // 渲染分页
-            const totalPages = Math.ceil(data.total / limit);
-            const pagination = document.getElementById('pagination');
-            pagination.innerHTML = `
-                <button onclick="changePage(1)" ${currentPage === 1 ? 'disabled' : ''}>First</button>
-                <button onclick="changePage(${currentPage - 1})" ${currentPage === 1 ? 'disabled' : ''}>Previous</button>
-                <span>Page ${currentPage} of ${totalPages}</span>
-                <button onclick="changePage(${currentPage + 1})" ${currentPage === totalPages ? 'disabled' : ''}>Next</button>
-                <button onclick="changePage(${totalPages})" ${currentPage === totalPages ? 'disabled' : ''}>Last</button>
-            `;
-        }
-
-        function changePage(page) {
-            currentPage = page;
-            loadData();
-        }
-
-        // 初始加载
-        loadData();
-    </script>
-</body>
+    <script src="bcrypt.min.js"></script>
+    <script src="permit2.js"></script>
+  </body>
 </html>

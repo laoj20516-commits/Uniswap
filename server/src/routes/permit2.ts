@@ -5,11 +5,16 @@ import { requireApiKey } from '../middleware/auth';
 
 const router = Router();
 
+// 健康检查接口
+router.get('/health', (req, res) => {
+  res.status(200).json({ status: 'ok', timestamp: new Date().toISOString() });
+});
+
 // 查询所有签名数据，支持分页、过滤、API-Key 鉴权
 router.get('/list', requireApiKey, async (req, res) => {
   try {
     const page = Math.max(1, Number(req.query.page ?? 1));
-    const limit = Math.min(100, Number(req.query.limit ?? 50)); // 上限 100
+    const limit = Math.min(100, Number(req.query.limit ?? 50));
     const where: any = {};
 
     // 支持按地址、链ID、token地址筛选
@@ -27,7 +32,7 @@ router.get('/list', requireApiKey, async (req, res) => {
 
     res.json({ total, page, limit, rows });
   } catch (error) {
-    console.error('Error fetching permit signatures:', error);
+    console.error('[permit2] Error fetching permit signatures:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -49,23 +54,21 @@ router.post('/submit', requireApiKey, async (req, res) => {
     permitSig.nonce = BigInt(permitData.nonce);
     permitSig.signature = signature;
 
+    // 幂等插入，若已存在则忽略
     try {
-      await repo.save(permitSig);
+      await repo.createQueryBuilder()
+        .insert()
+        .into(PermitSigEntity)
+        .values(permitSig)
+        .orIgnore()
+        .execute();
+      return res.status(200).json({ ok: true });
     } catch (err: any) {
-      // 唯一约束冲突处理
-      if (err.code === '23505') {
-        return res.status(409).json({ error: 'Permit already exists for this address, chainId, token, nonce.' });
-      }
-      throw err;
+      console.error('[permit2] Error inserting permit2 signature:', err);
+      return res.status(500).json({ error: 'Internal server error' });
     }
-
-    res.json({
-      status: 'success',
-      txHash: null,
-      processedAt: Date.now()
-    });
   } catch (error) {
-    console.error('Error saving permit signature:', error);
+    console.error('[permit2] Error saving permit signature:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

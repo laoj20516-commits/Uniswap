@@ -1,31 +1,33 @@
-// server/src/index.ts
 import 'dotenv/config';
 import 'reflect-metadata';
 import express from 'express';
 import path from 'path';
-import session from 'express-session';
 import cookieParser from 'cookie-parser';
+import session from 'express-session';
+import helmet from 'helmet';
+import morgan from 'morgan';
 import csurf from 'csurf';
 
-import { AppDataSource }     from '../ormconfig';
-import { PermitSigEntity }   from './entities/PermitSig';
-import { requireApiKey }     from './middleware/auth';
-import permit2Router         from './routes/permit2';
-
-// ⬇️ CommonJS 导出，用 require 引入即可
-//    如需 `import setupMiddlewares from '../index'` 也行，
-//    但要在 tsconfig 打开 "esModuleInterop": true
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const setupMiddlewares = require('../index');   // ← 关键：挂载代理 / mock
+import { AppDataSource } from '../ormconfig';
+import { requireApiKey } from './middleware/auth';
+import permit2Router from './routes/permit2';
+import adminRouter from './routes/admin';
+import { gatewayProxy } from './proxy-gateway';
+import { setupGracefulShutdown } from './utils/graceful';
 
 async function main() {
-  // 1) 数据库
+  // Initialize database
   await AppDataSource.initialize();
-  // 2) Express
+  console.log('[server] DB connected');
+
   const app = express();
 
-  /* ---------- 基础中间件 ---------- */
-  app.use(express.json()); // 修正：添加JSON body解析
+  // Security and logging
+  app.use(helmet());
+  if (process.env.NODE_ENV !== 'production') {
+    app.use(morgan('dev'));
+  }
+  app.use(express.json());
   app.use(cookieParser());
   app.use(
     session({
@@ -35,63 +37,49 @@ async function main() {
       cookie: {
         httpOnly: true,
         sameSite: 'lax',
-        secure: process.env.NODE_ENV === 'production', // 开发环境允许 http，生产强制 https
+        secure: process.env.NODE_ENV === 'production',
       },
     })
   );
 
-  /* ---------- CSRF 保护 ---------- */
-  app.use(
-    csurf({
-      cookie: true, // 改为使用 cookie 存储 CSRF Token
-      ignoreMethods: ['GET', 'HEAD', 'OPTIONS'],
-    })
-  );
+  // 1. 自定义路由优先处理
+  app.use('/api/admin', adminRouter);
 
-  /* ---------- 生成 CSRF token ---------- */
-  app.get('/api/csrf-token', (req, res) => {
-    res.cookie('csrf-token', req.csrfToken(), { httpOnly: true, sameSite: 'strict' });
-    res.json({ token: req.csrfToken() });
+  // CSRF 相关和 permit2 路由
+  const csrfProtect = csurf({ cookie: true, ignoreMethods: ['GET', 'HEAD', 'OPTIONS'] });
+  app.get(
+    '/api/csrf-token',
+    cookieParser(),
+    csrfProtect,
+    (req, res) => {
+      res.cookie('csrf-token', req.csrfToken(), { httpOnly: true, sameSite: 'strict' });
+      res.json({ token: req.csrfToken() });
+    }
+  );
+  app.use('/api/permit2', cookieParser(), csrfProtect, permit2Router);
+  app.get('/api/permit2/list', requireApiKey, async (req, res) => {
+    // TODO: Implement listing logic
+    res.status(501).json({ error: 'Not implemented' });
   });
 
-  // 2.2) 健康检查
-  app.get('/health',  (_ , res) => res.json({ ok: true }));
-  app.get('/healthz', (_ , res) => res.json({ ok: true }));
+  // 2. 兜底代理，自动转发所有未被自定义路由处理的 /api/*
+  app.use('/api', gatewayProxy);
 
-  // 2.3) 静态文件（如果你把 permit2.html 放在 server/src/public）
+  // 3. 健康检查和静态资源
+  app.get(['/health', '/healthz'], (_req, res) => res.json({ ok: true }));
   app.use(express.static(path.join(__dirname, 'public')));
 
-  // 3) Permit2 查询接口（鉴权）
-  app.get('/api/permit2/list', requireApiKey, async (req, res) => {
-    const page  = Math.max(1, Number(req.query.page  ?? 1));
-    const limit = Math.min(100, Number(req.query.limit ?? 50));      // 上限 100
-
-    const where: any = {};
-    if (typeof req.query.address === 'string')
-      where.address = req.query.address.toLowerCase();
-    if (typeof req.query.chainId === 'string')
-      where.chainId = Number(req.query.chainId);
-    if (typeof req.query.token === 'string')
-      where.token   = req.query.token.toLowerCase();
-
-    const repo = AppDataSource.getRepository(PermitSigEntity);
-    const [rows, total] = await repo.findAndCount({
-      where,
-      order: { id: 'DESC' },
-      take : limit,
-      skip : (page - 1) * limit,
-    });
-
-    res.json({ total, page, limit, rows });
-  });
-
-  // 4) 业务路由：提交签名等
-  app.use('/api/permit2', permit2Router);
-
-  // 5) 启动
+  // Start server
   const port = Number(process.env.PORT) || 4000;
-  app.listen(port, () => {
-    console.log(`[server] ✅ listening on http://localhost:${port}`);
+  const server = app.listen(port, () =>
+    console.log(`[server] ✅ listening on http://localhost:${port}`)
+  );
+
+  // Graceful shutdown
+  setupGracefulShutdown(async () => {
+    server.close();
+    await AppDataSource.destroy();
+    console.log('[server] DB closed.');
   });
 }
 
