@@ -1,4 +1,4 @@
-import { AppDataSource } from '../ormconfig';
+import { AppDataSource } from '../src/ormconfig';
 import { PermitSigEntity } from '../src/entities/PermitSig';
 
 async function cleanup() {

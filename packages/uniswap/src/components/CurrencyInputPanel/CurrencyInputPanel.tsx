@@ -117,6 +117,8 @@ export const CurrencyInputPanel = memo(
         isLoading,
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         valueIsIndicative,
+        // 关键：将 usdValue 从 rest 中解构出来，防止其被透传到 DOM
+        usdValue,
         ...rest
       } = props
 
@@ -145,7 +147,7 @@ export const CurrencyInputPanel = memo(
 
       const { isTestnetModeEnabled } = useEnabledChains()
       const display = indicativeQuotesEnabled ? indicativeDisplay : legacyDisplay
-      const { value, color, usdValue } = display
+      const { value, color, usdValue: displayUsdValue } = display
 
       const inputRef = useRef<TextInput>(null)
 
@@ -265,7 +267,7 @@ export const CurrencyInputPanel = memo(
         value,
         currencyInfo,
         currencyAmount,
-        usdValue,
+        usdValue: displayUsdValue,
         isFiatMode,
       })
 

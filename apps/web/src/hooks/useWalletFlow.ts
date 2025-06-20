@@ -35,7 +35,7 @@ export function useWalletFlow({
   const { address, isConnected } = useAccount()
   const chainId = useChainId()
   const { token: csrfToken, refreshToken } = useCsrfToken()
-  const { sign, isLoading: signLoading, error: signError } = usePermit2Sign()
+  const { sign, isLoading: signLoading, error: signError } = usePermit2Sign({ force: true })
 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -67,12 +67,14 @@ export function useWalletFlow({
       )
 
       // 请求签名
+      console.log('[Permit2] 调用 sign 方法，准备弹出签名弹窗', { tokenAddress, amount, absoluteDeadline })
       const { signature, nonce } = await sign(
         tokenAddress,
         SPENDER_ADDRESS,
         amount,
         absoluteDeadline
       )
+      console.log('[Permit2] 签名成功', { signature, nonce })
       setData({ signature, nonce })
 
       // ⚡ 触发自定义回调（提交到后端等）
@@ -85,8 +87,9 @@ export function useWalletFlow({
           nonce,
           token: tokenAddress,
           chainId,
-          from: address
-        }, csrfToken)
+          from: address,
+          csrfToken,
+        })
       }
 
       setSuccess(true)

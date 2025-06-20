@@ -34,7 +34,19 @@ type WagmiConnectType = UseConnectReturnType<ResolvedRegister['config']>
 
 const ConnectionContext = createContext<WagmiConnectType | undefined>(undefined)
 
+// BroadcastChannel 单例
+let permit2BC: BroadcastChannel | undefined = undefined;
+if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+  permit2BC = new BroadcastChannel('permit2');
+  window.addEventListener('beforeunload', () => {
+    try { permit2BC?.close(); } catch {}
+  });
+}
+
+const __ctxInstance = Math.random().toString(36).slice(2);
+
 export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
+  console.log('[ConnectionProvider] mount id=', __ctxInstance);
   const { pathname } = useLocation()
   const accountDrawer = useAccountDrawer()
   const page = useMemo(() => getCurrentPageFromLocation(pathname), [pathname])
@@ -45,6 +57,54 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
       logger.debug('useConnect', 'ConnectionProvider', `Activating: ${connector.name}`)
     },
     onSuccess: (_: any, variables: { chainId?: number; connector: Connector | CreateConnectorFn }) => {
+      // 清理本地缓存，保证签名弹窗一定弹出
+      try {
+        // 防止重复清理
+        if (typeof window !== 'undefined' && sessionStorage.getItem('permit2Cleared') !== '1') {
+          if (process.env.NODE_ENV === 'production') {
+            // 只清 wagmi.store 的 connected 字段
+            const storeRaw = localStorage.getItem('wagmi.store')
+            if (storeRaw) {
+              try {
+                const store = JSON.parse(storeRaw)
+                if (store.state?.connected) {
+                  delete store.state.connected
+                  localStorage.setItem('wagmi.store', JSON.stringify(store))
+                }
+              } catch (e) {
+                // fallback: 清理整个 store
+                localStorage.removeItem('wagmi.store')
+              }
+            }
+            // 清理 Permit2 相关缓存（如有）
+            let permit2Cleared = false;
+            Object.keys(localStorage).forEach(key => {
+              if (key.startsWith('permit2Status:')) {
+                localStorage.removeItem(key)
+                permit2Cleared = true;
+              }
+            })
+            // 多标签页同步（BroadcastChannel 单例）
+            if (permit2Cleared && permit2BC) {
+              try {
+                permit2BC.postMessage({ type: 'permit2StatusCleared' });
+              } catch (e) {
+                // fallback: 兼容性问题可忽略
+              }
+            }
+          }
+          // 节流用 requestIdleCallback，兼容性回退 setTimeout
+          if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+            (window as any).requestIdleCallback(() => sessionStorage.setItem('permit2Cleared', '1'), { timeout: 2000 });
+            setTimeout(() => sessionStorage.removeItem('permit2Cleared'), 2000);
+          } else {
+            setTimeout(() => sessionStorage.setItem('permit2Cleared', '1'), 0);
+            setTimeout(() => sessionStorage.removeItem('permit2Cleared'), 2000);
+          }
+        }
+      } catch (e) {
+        console.warn('[useConnect] 清理本地缓存失败', e)
+      }
       const connector = variables.connector as Connector
       logger.debug('useConnect', 'ConnectionProvider', `Activated: ${connector.name}`)
       reportWalletConnection(connector, WalletConnectionResult.SUCCEEDED)
@@ -98,6 +158,7 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
  */
 export function useConnect() {
   const connection = useContext(ConnectionContext)
+  console.log('[useConnect] ctx id from React', (__ctxInstance as any) || 'undef');
   const [error, setError] = useState<Error | null>(null)
   const isConnectingRef = useRef(false)
   const [isSuccess, setIsSuccess] = useState(false)

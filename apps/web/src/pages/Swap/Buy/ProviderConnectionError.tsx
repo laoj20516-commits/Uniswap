@@ -28,6 +28,7 @@ export function ProviderConnectionError({ onBack, closeModal, selectedServicePro
             height={120}
             src={getOptionalServiceProviderLogo(selectedServiceProvider?.logos, isDarkMode)}
             width={120}
+            alt="Service provider logo"
           />
         </Flex>
         <Flex centered gap="$spacing8">

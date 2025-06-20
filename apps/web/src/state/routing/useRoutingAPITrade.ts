@@ -106,6 +106,15 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
   const isFetching = currentData !== tradeResult || !currentData
 
   return useMemo(() => {
+    if (!tradeResult && !currentData) {
+      console.warn('⚠️ Trading API returned empty response, fallback to INVALID');
+      return {
+        state: TradeState.INVALID,
+        trade: undefined,
+        currentTrade: undefined,
+        swapQuoteLatency: undefined,
+      };
+    }
     if (amountSpecified && otherCurrency && queryArgs === skipToken) {
       return {
         state: TradeState.STALE,

@@ -4,6 +4,7 @@ import { Header } from 'pages/App/Header'
 import { GRID_AREAS } from 'pages/App/utils/shared'
 import { breakpoints } from 'ui/src/theme'
 import { useConnect } from 'hooks/useConnect'
+import React from 'react'
 
 const AppContainer = styled.div`
   min-height: 100vh;
@@ -35,12 +36,11 @@ const AppBody = styled.div`
 `
 
 export function AppLayout() {
-  try {
-    const connection = useConnect()
-    console.log('[AppLayout] useConnect context:', connection)
-  } catch (e) {
-    console.error('[AppLayout] useConnect error:', e)
-  }
+  const connectCtx = useConnect();
+
+  React.useEffect(() => {
+    console.log('[AppLayout] useConnect context:', connectCtx);
+  }, [connectCtx]);
 
   return (
     <AppContainer>

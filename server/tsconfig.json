@@ -2,7 +2,8 @@
   "compilerOptions": {
     /* 语法与目标 */
     "target": "ES2020",
-    "module": "commonjs",
+    "module": "NodeNext",
+    "resolveJsonModule": true,
 
     /* 项目安全性 */
     "strict": true,
@@ -18,6 +19,7 @@
 
     /* 输出目录 */
     "outDir": "dist",
+    "rootDir": "src",
 
     /* 源映射（调试更友好，可选） */
     "sourceMap": true

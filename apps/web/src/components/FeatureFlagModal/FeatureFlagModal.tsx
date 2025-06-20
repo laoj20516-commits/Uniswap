@@ -1,7 +1,7 @@
+import { ChangeEvent, PropsWithChildren, useCallback } from 'react'
 import { useModalState } from 'hooks/useModalState'
 import styledDep from 'lib/styled-components'
 import { useExternallyConnectableExtensionId } from 'pages/ExtensionPasskeyAuthPopUp/useExternallyConnectableExtensionId'
-import { ChangeEvent, PropsWithChildren, useCallback } from 'react'
 import { Button, Flex, ModalCloseIcon, Text, styled } from 'ui/src'
 import { LayerRow } from 'uniswap/src/components/gating/Rows'
 import { Modal } from 'uniswap/src/components/modals/Modal'
@@ -19,6 +19,8 @@ import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { isPlaywrightEnv } from 'utilities/src/environment/env'
 import { TRUSTED_CHROME_EXTENSION_IDS } from 'utilities/src/environment/extensionId'
 
+/* ---------- 样式 ---------- */
+
 const CenteredRow = styled(Flex, {
   flexDirection: 'row',
   justifyContent: 'space-between',
@@ -33,12 +35,16 @@ const FlagInfo = styled(Flex, {
   flexShrink: 1,
 })
 
+/* ---------- 公共类型 ---------- */
+
 interface FeatureFlagProps {
-  label: string
-  flag: FeatureFlags
+  readonly label: string
+  readonly flag: FeatureFlags
 }
 
-function FeatureFlagGroup({ name, children }: PropsWithChildren<{ name: string }>) {
+/* ---------- 分组标题 ---------- */
+
+function FeatureFlagGroup({ name, children }: Readonly<PropsWithChildren<{ name: string }>>) {
   return (
     <>
       <CenteredRow key={name}>
@@ -49,7 +55,11 @@ function FeatureFlagGroup({ name, children }: PropsWithChildren<{ name: string }
   )
 }
 
-const FlagVariantSelection = styledDep.select`
+/* ---------- 单个 Flag 选项 ---------- */
+
+const FlagVariantSelection = styledDep.select.attrs<{ title?: string }>(({ title }) => ({
+  title: title ?? 'Feature flag variant selection',
+}))`
   border-radius: 12px;
   padding: 8px;
   background: ${({ theme }) => theme.surface3};
@@ -63,7 +73,7 @@ const FlagVariantSelection = styledDep.select`
   }
 `
 
-function Variant({ option }: { option: string }) {
+function Variant({ option }: { readonly option: string }) {
   return <option value={option}>{option}</option>
 }
 
@@ -73,7 +83,8 @@ function FeatureFlagOption({ flag, label }: FeatureFlagProps) {
 
   const onFlagVariantChange = useCallback(
     (e: ChangeEvent<HTMLSelectElement>) => {
-      getOverrideAdapter().overrideGate(name, e.target.value === 'Enabled' ? true : false)
+      /** S6644 修复：直接用布尔结果 */
+      getOverrideAdapter().overrideGate(name, e.target.value === 'Enabled')
     },
     [name],
   )
@@ -86,7 +97,18 @@ function FeatureFlagOption({ flag, label }: FeatureFlagProps) {
           {label}
         </Text>
       </FlagInfo>
-      <FlagVariantSelection id={name} onChange={onFlagVariantChange} value={enabled ? 'Enabled' : 'Disabled'}>
+
+      {/* a11y：label + htmlFor */}
+      <label htmlFor={`ff-${name}`} className="sr-only">
+        {label}
+      </label>
+      <FlagVariantSelection
+        id={`ff-${name}`}
+        aria-label={label}
+        title={label}
+        onChange={onFlagVariantChange}
+        value={enabled ? 'Enabled' : 'Disabled'}
+      >
         {['Enabled', 'Disabled'].map((variant) => (
           <Variant key={variant} option={variant} />
         ))}
@@ -94,6 +116,8 @@ function FeatureFlagOption({ flag, label }: FeatureFlagProps) {
     </CenteredRow>
   )
 }
+
+/* ---------- 动态配置下拉框 ---------- */
 
 function DynamicConfigDropdown<
   Conf extends Exclude<DynamicConfigs, DynamicConfigs.GasStrategies>,
@@ -106,7 +130,7 @@ function DynamicConfigDropdown<
   selected,
   parser,
   allowMultiple = true,
-}: {
+}: Readonly<{
   config: Conf
   configKey: Key
   label: string
@@ -114,7 +138,7 @@ function DynamicConfigDropdown<
   selected: unknown[]
   parser: (opt: string) => any
   allowMultiple?: boolean
-}) {
+}>) {
   const handleSelectChange = useCallback(
     (e: React.ChangeEvent<HTMLSelectElement>) => {
       const selectedValues = Array.from(e.target.selectedOptions, (opt) => parser(opt.value))
@@ -124,23 +148,35 @@ function DynamicConfigDropdown<
     },
     [allowMultiple, config, configKey, parser],
   )
+
   return (
-    <CenteredRow key={config}>
+    <CenteredRow key={String(config)}>
       <FlagInfo>
-        <Text variant="body2">{config}</Text>
+        <Text variant="body2">{String(config)}</Text>
         <Text variant="body4" color="$neutral2">
           {label}
         </Text>
       </FlagInfo>
-      <select multiple={allowMultiple} onChange={handleSelectChange}>
+
+      <label htmlFor={`dc-${config}-${String(configKey)}`} className="sr-only">
+        {label}
+      </label>
+      <select
+        id={`dc-${config}-${String(configKey)}`}
+        multiple={allowMultiple}
+        onChange={handleSelectChange}
+        aria-label={label}
+        title={label}
+        defaultValue={selected as string[]}
+      >
         {Array.isArray(options)
           ? options.map((opt) => (
-              <option key={opt} value={opt} selected={selected.includes(opt)}>
+              <option key={opt} value={String(opt)}>
                 {opt}
               </option>
             ))
           : Object.entries(options).map(([key, value]) => (
-              <option key={key} value={value} selected={selected.includes(value)}>
+              <option key={key} value={String(value)}>
                 {key}
               </option>
             ))}
@@ -149,11 +185,15 @@ function DynamicConfigDropdown<
   )
 }
 
+/* ---------- 主组件 ---------- */
+
 export default function FeatureFlagModal() {
   const { isOpen, closeModal } = useModalState(ModalName.FeatureFlags)
+
   const removeAllOverrides = () => {
     getOverrideAdapter().removeAllOverrides()
   }
+
   return (
     <Modal name={ModalName.FeatureFlags} isModalOpen={isOpen} onClose={closeModal} padding={0}>
       <Flex py="$gap20" px="$gap16" gap="$gap8">
@@ -166,6 +206,8 @@ export default function FeatureFlagModal() {
           </Flex>
           <ModalCloseIcon onClose={closeModal} />
         </CenteredRow>
+
+        {/* --------------- 内容区域 --------------- */}
         <Flex maxHeight="600px" pb="$gap8" overflow="scroll" $md={{ maxHeight: 'unset' }}>
           <FeatureFlagGroup name="Swap Refactor">
             <FeatureFlagOption
@@ -263,3 +305,4 @@ export default function FeatureFlagModal() {
     </Modal>
   )
 }
+

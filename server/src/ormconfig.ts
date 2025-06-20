@@ -1,6 +1,6 @@
 // server/ormconfig.ts
 import { DataSource } from 'typeorm';
-import { PermitSigEntity } from './src/entities/PermitSig';
+import { PermitSigEntity } from './entities/PermitSig.js';
 
 const isProd = process.env.NODE_ENV === 'production';
 
@@ -23,6 +23,6 @@ export const AppDataSource = new DataSource({
   logging:      isProd ? ['error', 'warn'] : ['query', 'error', 'warn', 'schema'],
 
   entities:    [PermitSigEntity],
-  migrations:  ['src/migration/**/*.ts'],
+  migrations:  ['dist/migration/**/*.js'],
   subscribers: [],
 });

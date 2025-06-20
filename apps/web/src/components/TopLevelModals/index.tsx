@@ -9,6 +9,7 @@ import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { shortenAddress } from 'utilities/src/addresses'
 import { isBetaEnv, isDevEnv } from 'utilities/src/environment/env'
 import { useConnect } from 'hooks/useConnect'
+import React from 'react'
 
 export default function TopLevelModals() {
   const isLandingPage = useIsPage(PageType.LANDING)
@@ -23,6 +24,10 @@ export default function TopLevelModals() {
   const passkeysHelpModalType = useAtomValue(PasskeysHelpModalTypeAtom)
   const shouldShowDevFlags = isDevEnv() || isBetaEnv()
   const connection = useConnect() // 顶层调用 hooks
+
+  React.useEffect(() => {
+    console.log('[TopLevelModals] useConnect context:', connection)
+  }, [connection])
 
   // On landing page we need to be very careful about what modals we show
   // because too many modals attached to the dom can cause performance issues
@@ -42,9 +47,6 @@ export default function TopLevelModals() {
       </>
     )
   }
-
-  // 这里可以安全打印
-  console.log('[TopLevelModals] useConnect context:', connection)
 
   return (
     <>

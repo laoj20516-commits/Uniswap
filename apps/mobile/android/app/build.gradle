@@ -1,5 +1,3 @@
-import com.android.build.OutputFile
-
 plugins {
   id 'com.android.application'
   id 'com.facebook.react'

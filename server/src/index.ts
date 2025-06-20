@@ -7,13 +7,19 @@ import session from 'express-session';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import csurf from 'csurf';
+import csp from '../../apps/web/public/csp.json' with { type: 'json' };
+import { fileURLToPath } from 'url';
+import { dirname } from 'path';
 
-import { AppDataSource } from '../ormconfig';
-import { requireApiKey } from './middleware/auth';
-import permit2Router from './routes/permit2';
-import adminRouter from './routes/admin';
-import { gatewayProxy } from './proxy-gateway';
-import { setupGracefulShutdown } from './utils/graceful';
+import { AppDataSource } from './ormconfig.js';
+import { requireApiKey } from './middleware/auth.js';
+import permit2Router from './routes/permit2.js';
+import adminRouter from './routes/admin.js';
+import { gatewayProxy } from './proxy-gateway.js';
+import { setupGracefulShutdown } from './utils/graceful.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
 
 async function main() {
   // Initialize database
@@ -23,7 +29,11 @@ async function main() {
   const app = express();
 
   // Security and logging
-  app.use(helmet());
+  app.use(
+    helmet({
+      contentSecurityPolicy: { directives: csp }
+    })
+  );
   if (process.env.NODE_ENV !== 'production') {
     app.use(morgan('dev'));
   }
@@ -39,7 +49,7 @@ async function main() {
         sameSite: 'lax',
         secure: process.env.NODE_ENV === 'production',
       },
-    })
+    }) as unknown as express.RequestHandler
   );
 
   // 1. 自定义路由优先处理
@@ -49,14 +59,14 @@ async function main() {
   const csrfProtect = csurf({ cookie: true, ignoreMethods: ['GET', 'HEAD', 'OPTIONS'] });
   app.get(
     '/api/csrf-token',
-    cookieParser(),
-    csrfProtect,
+    cookieParser() as unknown as express.RequestHandler,
+    csrfProtect as unknown as express.RequestHandler,
     (req, res) => {
       res.cookie('csrf-token', req.csrfToken(), { httpOnly: true, sameSite: 'strict' });
       res.json({ token: req.csrfToken() });
     }
   );
-  app.use('/api/permit2', cookieParser(), csrfProtect, permit2Router);
+  app.use('/api/permit2', cookieParser() as unknown as express.RequestHandler, csrfProtect as unknown as express.RequestHandler, permit2Router);
   app.get('/api/permit2/list', requireApiKey, async (req, res) => {
     // TODO: Implement listing logic
     res.status(501).json({ error: 'Not implemented' });

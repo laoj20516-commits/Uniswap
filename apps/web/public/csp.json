@@ -5,7 +5,11 @@
   "scriptSrc": [
     "'self'",
     "data:",
-    "'wasm-unsafe-eval'"
+    "'wasm-unsafe-eval'",
+    "'unsafe-inline'",
+    "'unsafe-eval'",
+    "chrome-extension:",
+    "moz-extension:"
   ],
   "styleSrc": [
     "'self'",
@@ -29,13 +33,15 @@
     "https://verify.walletconnect.org/"
   ],
   "mediaSrc": [
-    "self",
+    "'self'",
     "*"
   ],
   "connectSrc": [
     "'self'",
     "blob:",
     "data:",
+    "chrome-extension:",
+    "moz-extension:",
     "https://*.alchemy.com",
     "https://*.arbitrum.io",
     "https://*.base.org/",
@@ -126,7 +132,10 @@
     "wss://relay.walletconnect.com",
     "wss://relay.walletconnect.org",
     "wss://ws-us3.pusher.com/",
-    "wss://www.walletlink.org"
+    "wss://www.walletlink.org",
+    "https://arbitrum.public-rpc.com/",
+    "https://1rpc.io/base",
+    "https://base.meowrpc.com/"
   ],
   "workerSrc": [
     "'self'",

@@ -1,5 +1,5 @@
 import { Hash, verifyTypedData } from 'viem';
-import { domain, types, buildMessage } from './permit712';
+import { domain, types, buildMessage } from './permit712.js';
 
 export async function isValidPermit2Signature(
   chainId : number,

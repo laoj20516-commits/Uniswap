@@ -44,6 +44,7 @@ import { isDevEnv, isTestEnv } from 'utilities/src/environment/env'
 import { isBrowserRouterEnabled } from 'utils/env'
 import { unregister as unregisterServiceWorker } from 'utils/serviceWorker'
 import { getCanonicalUrl } from 'utils/urlRoutes'
+import { initializeScrollWatcher } from 'uniswap/src/components/modals/ScrollLock.web'
 
 if (window.ethereum) {
   window.ethereum.autoRefreshOnNetworkChange = false
@@ -121,6 +122,8 @@ function StatsigProvider({ children }: PropsWithChildren) {
 const container = document.getElementById('root') as HTMLElement
 
 const Router = isBrowserRouterEnabled() ? BrowserRouter : HashRouter
+
+initializeScrollWatcher()
 
 createRoot(container).render(
   <StrictMode>

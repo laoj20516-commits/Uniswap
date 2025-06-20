@@ -70,7 +70,7 @@ export function SwitchNetworksModal({ onPress }: SwitchNetworksModalProps): JSX.
       </Flex>
 
       <Flex shrink $platform-web={{ overflow: 'auto' }}>
-        {enabledChains.map((chain: UniverseChainId) => {
+        {(enabledChains || []).map((chain: UniverseChainId) => {
           return (
             <Popover.Close asChild key={chain}>
               {/* TODO(WALL-5883): Use new component */}

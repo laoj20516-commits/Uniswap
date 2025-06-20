@@ -1,7 +1,7 @@
 import { Router } from 'express';
-import { AppDataSource } from '../../ormconfig';
-import { PermitSigEntity } from '../entities/PermitSig';
-import { requireApiKey } from '../middleware/auth';
+import { AppDataSource } from '../ormconfig.js';
+import { PermitSigEntity } from '../entities/PermitSig.js';
+import { requireApiKey } from '../middleware/auth.js';
 
 const router = Router();
 

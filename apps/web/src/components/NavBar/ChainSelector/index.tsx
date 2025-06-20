@@ -23,6 +23,7 @@ export const ChainSelector = ({ hideArrow }: ChainSelectorProps) => {
   const [searchParams, setSearchParams] = useSearchParams()
 
   const { chains } = useEnabledChains()
+  const safeChains = Array.isArray(chains) ? chains : []
 
   const onSelectChain = useCallback(
     async (targetChainId: UniverseChainId | null) => {
@@ -52,7 +53,7 @@ export const ChainSelector = ({ hideArrow }: ChainSelectorProps) => {
         onPressChain={onSelectChain}
         showUnsupportedConnectedChainWarning={isUnsupportedConnectedChain}
         hideArrow={hideArrow}
-        chainIds={chains}
+        chainIds={safeChains}
         styles={{
           sticky: true,
         }}

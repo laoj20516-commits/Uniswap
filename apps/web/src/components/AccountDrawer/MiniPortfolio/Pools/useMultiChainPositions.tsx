@@ -203,7 +203,7 @@ export default function useMultiChainPositions(account: string): UseMultiChainPo
 
   const fetchAllPositions = useCallback(async () => {
     positionsFetching.current = true
-    const positions = (await Promise.all(chains.map(fetchPositionsForChain))).flat()
+    const positions = (await Promise.all((chains || []).map(fetchPositionsForChain))).flat()
     positionsFetching.current = false
     setPositions(positions)
   }, [chains, fetchPositionsForChain, setPositions])

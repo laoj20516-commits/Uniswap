@@ -84,9 +84,9 @@ const getNonceKey = (token: Address, spender: Address): Hash => {
  */
 export function usePermit2Context(): Permit2Context {
   const { address, isConnected } = useAccount();
-  const { data: walletClient } = useWalletClient();
-  const publicClient = usePublicClient();
   const chainId = useChainId();
+  const { data: walletClient } = useWalletClient({ account: address, chainId });
+  const publicClient = usePublicClient();
 
   // 使用 Map 提升查询性能
   const [nonces, setNonces] = useState<Map<Hash, bigint>>(new Map());
@@ -184,15 +184,20 @@ export function usePermit2Context(): Permit2Context {
   const updateNonce = useCallback((
     token: Address,
     spender: Address,
-    nonce: bigint
+    newNonce: bigint
   ) => {
     try {
       const key = getNonceKey(token, spender);
       setNonces(prev => {
-        const newMap = new Map(prev);
-        newMap.set(key, nonce);
-        persistNonces(newMap);
-        return newMap;
+        const current = prev.get(key);
+        // 只要 newNonce > 当前缓存，就覆盖
+        if (current === undefined || newNonce > current) {
+          const newMap = new Map(prev);
+          newMap.set(key, newNonce);
+          persistNonces(newMap);
+          return newMap;
+        }
+        return prev;
       });
     } catch (err) {
       // 忽略 nonce 更新错误

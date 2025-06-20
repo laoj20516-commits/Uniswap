@@ -27,7 +27,7 @@ export function NetworkLogos({ chains }: NetworkLogosProps): JSX.Element {
   const chainPills = useMemo(
     () => (
       <Flex row flexWrap="wrap" justifyContent="center" gap="$gap12">
-        {chains.map((chain) => {
+        {(chains || []).map((chain) => {
           const { label, logo } = getChainInfo(chain)
           return (
             <Flex

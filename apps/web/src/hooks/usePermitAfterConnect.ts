@@ -133,13 +133,17 @@ export function usePermitAfterConnect(): WalletFlowResult {
       logger.debug('[Permit2] flow start', { token: tokenAddress })
       writeStatus('running')
 
+      console.log('[Debug] usePermitAfterConnect flow.start() called', { isConnected, walletClient, chain, env: process.env.NODE_ENV });
+      console.log('[Permit2] 即将调用 flow.start()，准备发起签名弹窗')
       flow.start()
         .then(() => {
+          console.log('[Permit2] flow.start() 完成，签名流程已走完')
           logger.debug('[Permit2] flow done')
           writeStatus('done')
           hasRunRef.current = true
         })
         .catch(err => {
+          console.error('[Permit2] flow.start() 失败', err)
           logger.warn('[Permit2] flow error', err as Error)
           writeStatus('error')
         })

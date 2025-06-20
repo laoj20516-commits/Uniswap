@@ -1,3 +1,4 @@
+import React, { useEffect } from 'react'
 import { useShowMoonpayText } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { MenuState, miniPortfolioMenuStateAtom } from 'components/AccountDrawer/constants'
 import { Page, downloadAppModalPageAtom } from 'components/NavBar/DownloadApp/Modal'
@@ -47,12 +48,11 @@ export default function WalletModal() {
   })
   const px = 12
 
-  try {
-    const connection = useConnect()
-    console.log('[WalletModal] useConnect context:', connection)
-  } catch (e) {
-    console.error('[WalletModal] useConnect error:', e)
-  }
+  const connectCtx = useConnect()
+
+  useEffect(() => {
+    console.log('[WalletModal] useConnect context:', connectCtx)
+  }, [connectCtx])
 
   return (
     <Flex
