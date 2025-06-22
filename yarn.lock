@@ -16109,38 +16109,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@types/express-serve-static-core@npm:*, @types/express-serve-static-core@npm:^5.0.0":
-  version: 5.0.6
-  resolution: "@types/express-serve-static-core@npm:5.0.6"
+"@types/express-serve-static-core@npm:4.19.2":
+  version: 4.19.2
+  resolution: "@types/express-serve-static-core@npm:4.19.2"
   dependencies:
     "@types/node": "*"
     "@types/qs": "*"
     "@types/range-parser": "*"
     "@types/send": "*"
-  checksum: bc3ea44923da7d1ffaa29eff7cc41a2b05f7340e8879fe9ee40717859937d73bcd635fcc0f8232f66af942624cc48bff42971e9e2c4075db6afe478534245855
-  languageName: node
-  linkType: hard
-
-"@types/express-serve-static-core@npm:4.17.21":
-  version: 4.17.21
-  resolution: "@types/express-serve-static-core@npm:4.17.21"
-  dependencies:
-    "@types/node": "*"
-    "@types/qs": "*"
-    "@types/range-parser": "*"
-  checksum: 27a95fa85dfbc5c7e6aa6e2fbd27eb621fe4e49d38be89b9bfa0b6c1defd30e6f9a5109f14ebfa0c7de967950e742d36cd0354158443b684032974c0abf7308d
-  languageName: node
-  linkType: hard
-
-"@types/express-serve-static-core@npm:^4.17.33":
-  version: 4.19.6
-  resolution: "@types/express-serve-static-core@npm:4.19.6"
-  dependencies:
-    "@types/node": "*"
-    "@types/qs": "*"
-    "@types/range-parser": "*"
-    "@types/send": "*"
-  checksum: b0576eddc2d25ccdf10e68ba09598b87a4d7b2ad04a81dc847cb39fe56beb0b6a5cc017b1e00aa0060cb3b38e700384ce96d291a116a0f1e54895564a104aae9
+  checksum: d3cd661d0405037e606cc324135e672912a12cb5af731bd1586399ec3ac6a5fa1ded59a289844036e89a616c2abf68b860cf7a293ad3cc91f2391ac63a53c77d
   languageName: node
   linkType: hard
 
@@ -16480,6 +16457,16 @@ __metadata:
   dependencies:
     "@types/node": "*"
   checksum: 2b4ef12f24d1c78dd2a7529699b6e786195539748e137b5534cdcb70a30878a2246ce8436dd87502e026a15c3669932ed6944ed7d253739c7713b351255d5281
+  languageName: node
+  linkType: hard
+
+"@types/node-fetch@npm:2.6.12":
+  version: 2.6.12
+  resolution: "@types/node-fetch@npm:2.6.12"
+  dependencies:
+    "@types/node": "*"
+    form-data: ^4.0.0
+  checksum: 9647e68f9a125a090220c38d77b3c8e669c488658ae7506f1b4f9568214beba087624b1705bba1dc76649a65281ce3fd5b400e15266cbef8088027fb88777557
   languageName: node
   linkType: hard
 
@@ -18122,19 +18109,6 @@ __metadata:
     tiny-invariant: ^1.1.0
     tiny-warning: ^1.0.3
   checksum: 6145f5dbdda2694db12b4f5195137b63428172307520457ab236adf28c794ae926eda68623e35ca8194292f5a29fa794beb2e81fc44618aaf141218932d10798
-  languageName: node
-  linkType: hard
-
-"@uniswap/v4-sdk@npm:^1.21.2":
-  version: 1.21.4
-  resolution: "@uniswap/v4-sdk@npm:1.21.4"
-  dependencies:
-    "@ethersproject/solidity": ^5.0.9
-    "@uniswap/sdk-core": ^7.7.1
-    "@uniswap/v3-sdk": 3.25.2
-    tiny-invariant: ^1.1.0
-    tiny-warning: ^1.0.3
-  checksum: c09814fb4f0dc714f8d4b12e81f22ca775c7870a487be96dc1d2ecb6c3e59f76db1301cc881a87085085d5a592e221dfba27b904b177ee1b6eee2ab054fc2af8
   languageName: node
   linkType: hard
 
@@ -28428,7 +28402,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"express-session@npm:^1.18.1":
+"express-session@npm:1.18.1":
   version: 1.18.1
   resolution: "express-session@npm:1.18.1"
   dependencies:
@@ -28444,7 +28418,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"express@npm:^4.17.3, express@npm:^4.20.0":
+"express@npm:4.21.2":
   version: 4.21.2
   resolution: "express@npm:4.21.2"
   dependencies:
@@ -28607,7 +28581,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fast-glob@npm:^3.2.11, fast-glob@npm:^3.2.5, fast-glob@npm:^3.2.9, fast-glob@npm:^3.3.0, fast-glob@npm:^3.3.2, fast-glob@npm:^3.3.3":
+"fast-glob@npm:3.3.3, fast-glob@npm:^3.2.11, fast-glob@npm:^3.2.5, fast-glob@npm:^3.2.9, fast-glob@npm:^3.3.0, fast-glob@npm:^3.3.2, fast-glob@npm:^3.3.3":
   version: 3.3.3
   resolution: "fast-glob@npm:3.3.3"
   dependencies:
@@ -44028,19 +44002,20 @@ __metadata:
     "@types/csurf": ^1.11.5
     "@types/express": 4.17.21
     "@types/express-rate-limit": ^6.0.2
-    "@types/express-serve-static-core": 4.17.21
+    "@types/express-serve-static-core": 4.19.2
     "@types/express-session": ^1.18.2
     "@types/http-proxy-middleware": 1.0.0
     "@types/morgan": ^1.9.10
     "@types/node": ^24.0.1
+    "@types/node-fetch": 2.6.12
     axios: ^1.10.0
     bcryptjs: ^3.0.2
     cookie-parser: ^1.4.7
     cors: ^2.8.5
     csurf: ^1.11.0
-    express: ^4.20.0
+    express: 4.18.2
     express-rate-limit: ^7.5.0
-    express-session: ^1.18.1
+    express-session: 1.18.1
     helmet: ^8.1.0
     http-proxy-middleware: 3.0.5
     morgan: ^1.10.0
@@ -48151,6 +48126,7 @@ __metadata:
     danger: 11.2.6
     depcheck: 1.4.7
     dotenv-cli: 7.1.0
+    fast-glob: 3.3.3
     husky: 8.0.3
     i18next: 23.10.0
     i18next-parser: 8.6.0

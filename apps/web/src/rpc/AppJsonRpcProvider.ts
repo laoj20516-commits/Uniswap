@@ -12,7 +12,7 @@ class Controller {
   private timeout: ReturnType<typeof setTimeout> | undefined
   private exponentialBackoffFactor = 1
 
-  constructor(private minimumBackoffTime: number) {}
+  constructor(private readonly minimumBackoffTime: number) {}
 
   private reset() {
     this.isEnabled = true
@@ -95,10 +95,18 @@ export default class AppJsonRpcProvider extends ConfiguredJsonRpcProvider {
   static sortProviders(providers: ReadonlyArray<ControlledProvider>): Array<ControlledProvider> {
     // Try enabled providers before resorting to disabled providers.
     // Note that we do not filtered out disabled providers.
-    return [...providers].sort(({ controller: { enabled: a } }, { controller: { enabled: b } }) => {
-      if (a && !b) {
+    function isFirstEnabled(first: ControlledProvider, second: ControlledProvider): boolean {
+      return first.controller.enabled && !second.controller.enabled
+    }
+
+    function isSecondEnabled(first: ControlledProvider, second: ControlledProvider): boolean {
+      return !first.controller.enabled && second.controller.enabled
+    }
+
+    return [...providers].sort((first, second) => {
+      if (isFirstEnabled(first, second)) {
         return -1
-      } else if (!a && b) {
+      } else if (isSecondEnabled(first, second)) {
         return 1
       } else {
         return 0 // sort is stable

@@ -4,6 +4,7 @@ import store from 'state'
 import { ReactRouterUrlProvider } from 'uniswap/src/contexts/UrlContext'
 import { TamaguiProvider } from '../src/theme/tamaguiProvider'
 import Web3Provider from '../src/components/Web3Provider'
+import { ConnectionProvider } from 'hooks/useConnect'
 
 import '@reach/dialog/styles.css'
 import { MemoryRouter } from 'react-router-dom'
@@ -18,8 +19,9 @@ const preview: Preview = {
           <Provider store={store}>
             <Web3Provider>
               <TamaguiProvider>
-                {/* 👇 Decorators in Storybook also accept a function. Replace <Story/> with Story() to enable it  */}
+                <ConnectionProvider>
                 <Story />
+                </ConnectionProvider>
               </TamaguiProvider>
             </Web3Provider>
           </Provider>

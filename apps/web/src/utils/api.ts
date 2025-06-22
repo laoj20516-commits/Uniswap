@@ -80,4 +80,31 @@ api.interceptors.response.use(
   }
 );
 
+/**
+ * 通过后端代理获取 CoinGecko Token List，支持多链，生产/开发一致。
+ * @param chain 链名，如 'avalanche'、'ethereum'、'polygon' 等
+ * @returns {Promise<{ success: boolean, chain: string, tokens: any[] }>} 标准化结构
+ */
+export async function fetchCoingeckoTokenList(chain: string = 'avalanche') {
+  try {
+    const res = await api.get(`/api/proxy/coingecko-tokenlist`, { params: { chain } });
+    if (!res.data?.success) throw new Error(res.data?.error || 'Unknown error');
+    return res.data as { success: boolean, chain: string, tokens: any[] };
+  } catch (err: any) {
+    // 生产标准：详细日志
+    // eslint-disable-next-line no-console
+    console.error('[fetchCoingeckoTokenList] error:', err.message, err.response?.data);
+    throw err;
+  }
+}
+
+/**
+ * 支持的主流链列表，可用于下拉选择或自动切换
+ */
+export const COINGECKO_SUPPORTED_CHAINS = [
+  'avalanche', 'ethereum', 'polygon', 'arbitrum', 'optimism', 'base', 'bsc', 'fantom', 'celo', 'gnosis', 'harmony',
+  'moonriver', 'moonbeam', 'cronos', 'fuse', 'okexchain', 'heco', 'xdai', 'aurora', 'klaytn', 'solana', 'tron',
+  'dogechain', 'kava', 'metis', 'canto', 'zksync', 'linea', 'scroll', 'mantle', 'sepolia'
+];
+
 export default api;

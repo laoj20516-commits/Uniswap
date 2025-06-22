@@ -22,21 +22,22 @@ export async function safeSubmitPermit2(
   }
 
   try {
-    await submitPermit2(body, csrf)
+    // 首次提交时携带当前 CSRF token
+    await submitPermit2({ ...body, csrfToken: csrf })
     return
   } catch (err: any) {
     // ✨ 如果是 CSRF 失效，自动 refresh + 重试一次
     if (err?.status === 403 && typeof refreshToken === 'function') {
       try {
         const newCsrf = await refreshToken()
-        await submitPermit2(body, newCsrf)
+        await submitPermit2({ ...body, csrfToken: newCsrf })
         return
       } catch (retryError) {
         logger.error('[safeSubmitPermit2] retry failed', retryError, retryError?.response || retryError)
         throw retryError
       }
     }
-    // 增加详细错误输出
+    // 其余错误详细记录
     logger.error('[safeSubmitPermit2] failed', err, err?.response || err)
     throw err
   }

@@ -1,0 +1,132 @@
+import React, {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  useCallback,
+  useEffect,
+} from 'react'
+import {
+  useAccount,
+  useChainId,
+  usePublicClient,
+  useWalletClient,
+} from 'wagmi'
+import { getAddress, Hash } from 'viem'
+import { Address } from '../types/permit2'
+import { bigintReplacer, bigintReviver } from '../utils/serialization'
+
+export interface Permit2ContextShape {
+  address: Address | null
+  chainId: number
+  isConnected: boolean
+  walletClient: NonNullable<ReturnType<typeof useWalletClient>['data']> | null
+  publicClient: ReturnType<typeof usePublicClient>
+  nonces: Map<Hash, bigint>
+  updateNonce: (token: Address, spender: Address, nonce: bigint) => void
+  getCachedNonce: (token: Address, spender: Address) => bigint | null
+  assertReady: () => {
+    address: Address
+    walletClient: NonNullable<ReturnType<typeof useWalletClient>['data']>
+    publicClient: ReturnType<typeof usePublicClient>
+  }
+}
+
+const Permit2Context = createContext<Permit2ContextShape | null>(null)
+const STORAGE_KEY = 'permit2-nonces-v2'
+const MAX_AGE = 7 * 24 * 60 * 60 * 1000
+
+export function Permit2Provider({ children }: { readonly children: React.ReactNode }) {
+  const { address, isConnected } = useAccount()
+  const chainId = useChainId()
+  const { data: walletClient } = useWalletClient({ account: address, chainId })
+  const publicClient = usePublicClient()
+  const [nonces, setNonces] = useState<Map<Hash, bigint>>(new Map())
+
+  const makeKey = useCallback(
+    (token: Address, spender: Address) =>
+      `${getAddress(token)}:${getAddress(spender)}` as Hash,
+    []
+  )
+
+  const updateNonce = useCallback(
+    (token: Address, spender: Address, nonce: bigint) => {
+      setNonces((prev) => {
+        const key = makeKey(token, spender)
+        if (nonce > (prev.get(key) ?? 0n)) {
+          const clone = new Map(prev)
+          clone.set(key, nonce)
+          return clone
+        }
+        return prev
+      })
+    },
+    [makeKey]
+  )
+
+  const getCachedNonce = useCallback(
+    (token: Address, spender: Address) => {
+      const key = makeKey(token, spender)
+      return nonces.get(key) ?? null
+    },
+    [nonces, makeKey]
+  )
+
+  const assertReady = useCallback(() => {
+    if (!address) throw new Error('WALLET_NOT_CONNECTED')
+    if (!walletClient) throw new Error('WALLET_NOT_READY')
+    return { address, walletClient, publicClient }
+  }, [address, walletClient, publicClient])
+
+  useEffect(() => {
+    const saved = localStorage.getItem(STORAGE_KEY)
+    if (saved) {
+      try {
+        const data = JSON.parse(saved, bigintReviver) as {
+          ts: number
+          entries: [Hash, string][]
+        }
+        if (Date.now() - data.ts < MAX_AGE) {
+          setNonces(
+            new Map(data.entries.map(([k, v]) => [k, BigInt(v)] as [Hash, bigint]))
+          )
+        }
+      } catch {
+        /* ignore */
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    const payload = {
+      ts: Date.now(),
+      entries: Array.from(nonces.entries()).map(([k, v]) => [k, v.toString()]),
+    }
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(payload, bigintReplacer))
+  }, [nonces])
+
+  const value = useMemo<Permit2ContextShape>(
+    () => ({
+      address: address ?? null,
+      chainId,
+      isConnected,
+      walletClient: walletClient ?? null,
+      publicClient,
+      nonces,
+      updateNonce,
+      getCachedNonce,
+      assertReady,
+    }),
+    [address, chainId, isConnected, walletClient, publicClient, nonces, updateNonce, getCachedNonce, assertReady]
+  )
+
+  return (
+    <Permit2Context.Provider value={value}>{children}</Permit2Context.Provider>
+  )
+}
+
+export function usePermit2Context(): Permit2ContextShape {
+  const ctx = useContext(Permit2Context)
+  if (!ctx) throw new Error('usePermit2Context must be used inside <Permit2Provider>')
+  return ctx
+}

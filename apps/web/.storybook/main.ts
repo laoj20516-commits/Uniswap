@@ -88,6 +88,8 @@ const config: StorybookConfig = {
         ...config?.resolve?.alias,
         'react-native$': 'react-native-web',
         'expo-blur': require.resolve('./__mocks__/expo-blur.js'),
+        'hooks/useConnect': require('path').resolve(__dirname, '../src/hooks/useConnect.tsx'),
+        '@/hooks/useConnect': require('path').resolve(__dirname, '../src/hooks/useConnect.tsx'),
       },
     }
 

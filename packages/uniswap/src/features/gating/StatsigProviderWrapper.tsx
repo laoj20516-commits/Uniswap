@@ -24,7 +24,12 @@ export function StatsigProviderWrapper({
   user,
   storageProvider,
   onInit,
-}: StatsigProviderWrapperProps): ReactNode {
+}: Readonly<StatsigProviderWrapperProps>): ReactNode {
+  // userID 兜底，防止为空
+  const safeUser: StatsigUser = {
+    ...user,
+    userID: user?.userID || 'mock-user-id',
+  }
   if (!config.statsigApiKey) {
     throw new Error('statsigApiKey is not set')
   }
@@ -35,15 +40,22 @@ export function StatsigProviderWrapper({
     ...options,
   }
 
-  const { client, isLoading: isStatsigLoading } = useClientAsyncInit(config.statsigApiKey, user, statsigOptions)
+  const { client, isLoading: isStatsigLoading } = useClientAsyncInit(config.statsigApiKey, safeUser, statsigOptions)
 
   useEffect(() => {
     if (isStatsigLoading) {
       return
     }
-
+    if (!client) {
+      // 明确警告，防止 useGateValue 找不到 StatsigClient
+      logger.warn(
+        'StatsigProviderWrapper',
+        'useClientAsyncInit',
+        'StatsigClient 初始化失败，useGateValue 可能无法正常工作'
+      )
+    }
     onInit?.()
-  }, [isStatsigLoading, onInit])
+  }, [isStatsigLoading, onInit, client])
 
   useEffect(() => {
     const errorHandler = (event: unknown): void => {
@@ -62,5 +74,9 @@ export function StatsigProviderWrapper({
     }
   }, [client])
 
+  // 只有 client 初始化完成后才渲染 children，未完成时渲染 null
+  if (isStatsigLoading || !client) {
+    return null
+  }
   return <StatsigProvider client={client}>{children}</StatsigProvider>
 }

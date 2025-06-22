@@ -1,6 +1,5 @@
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import {
-  ALCHEMY_API_KEY,
   AMPLITUDE_PROXY_URL_OVERRIDE,
   API_BASE_URL_OVERRIDE,
   API_BASE_URL_V2_OVERRIDE,

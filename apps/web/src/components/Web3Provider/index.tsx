@@ -33,10 +33,8 @@ export default function Web3Provider({ children }: { children: ReactNode }) {
 
   return (
     <WagmiProvider config={wagmiConfig}>
-      <ConnectionProvider>
-        <WalletCapabilitiesEffects />
-        {children}
-      </ConnectionProvider>
+      <WalletCapabilitiesEffects />
+      {children}
     </WagmiProvider>
   )
 }

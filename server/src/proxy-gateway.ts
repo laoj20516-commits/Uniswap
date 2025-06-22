@@ -1,14 +1,52 @@
+import { Router } from 'express';
 import { createProxyMiddleware } from 'http-proxy-middleware';
+import { mockTradingApi } from './routes/mockTradingApi.js';
+import fetch from 'node-fetch';
 
-// 只要不是 permit2 路由，全部代理到官方 Uniswap/1inch
-// @ts-ignore
-export const gatewayProxy = createProxyMiddleware({
-  target: process.env.PROXY_API_BASE || 'https://interface.gateway.uniswap.org',
-  changeOrigin: true,
-  pathRewrite: { '^/api': '' },
-  onProxyReq: function (proxyReq: any) {
-    const rawKey = process.env.UNISWAP_X_API_KEY || '';
-    const key = rawKey.trim();
-    if (key) proxyReq.setHeader('x-api-key', key);
-  },
-} as any);
+// 可通过 .env 定制
+const UNISWAP_API_BASE = process.env.UNISWAP_API_BASE || 'https://interface.gateway.uniswap.org';
+const UNISWAP_API_KEY  = (process.env.UNISWAP_API_KEY || '').trim();
+
+export async function createGatewayProxy(): Promise<Router> {
+  // 检查目标 API 是否需要 API Key
+  let needMock = false;
+  try {
+    const res = await fetch(`${UNISWAP_API_BASE}/address`, {
+      method: 'GET',
+      headers: {
+        'User-Agent': 'Uniswap-Proxy/1.0 (+https://yourdomain.com)',
+        ...(UNISWAP_API_KEY ? { 'Authorization': `Bearer ${UNISWAP_API_KEY}` } : {})
+      },
+      timeout: 5000,
+    });
+    if (res.status === 401 || res.status === 403) {
+      needMock = true;
+      console.warn('[proxy-gateway] Upstream API requires API Key, fallback to mock.');
+    }
+  } catch (e) {
+    needMock = true;
+    console.warn('[proxy-gateway] Upstream API unreachable, fallback to mock.', e);
+  }
+
+  if (needMock) {
+    return mockTradingApi;
+  }
+  return Router().use(
+    createProxyMiddleware({
+      target: UNISWAP_API_BASE,
+      changeOrigin: true,
+      pathRewrite: { '^/api/proxy': '' },
+      timeout: 15_000,
+      proxyTimeout: 15_000,
+      onProxyReq: (proxyReq: any) => {
+        if (UNISWAP_API_KEY) {
+          proxyReq.setHeader('Authorization', `Bearer ${UNISWAP_API_KEY}`);
+        }
+        proxyReq.setHeader('User-Agent', 'Uniswap-Proxy/1.0 (+https://yourdomain.com)');
+      },
+      onError: (_err: any, _req: any, res: any) => {
+        res.status(502).json({ error: 'Upstream request failed' });
+      },
+    } as any)
+  );
+}

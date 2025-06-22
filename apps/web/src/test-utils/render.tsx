@@ -16,11 +16,12 @@ import { ThemeProvider } from 'theme'
 import { TamaguiProvider } from 'theme/tamaguiProvider'
 import { ReactRouterUrlProvider } from 'uniswap/src/contexts/UrlContext'
 import { MismatchContextProvider } from 'uniswap/src/features/smartWallet/mismatch/MismatchContext'
+import { ConnectionProvider } from 'hooks/useConnect'
 
 const queryClient = new QueryClient()
 
 const BLOCK_NUMBER_CONTEXT = { fastForward: () => {}, block: 1234, mainnetBlock: 1234 }
-function MockedBlockNumberProvider({ children }: PropsWithChildren) {
+function MockedBlockNumberProvider({ children }: Readonly<PropsWithChildren>) {
   return <BlockNumberContext.Provider value={BLOCK_NUMBER_CONTEXT}>{children}</BlockNumberContext.Provider>
 }
 
@@ -38,8 +39,10 @@ const WithProviders = ({ children }: { children?: ReactNode }) => {
                       <MockedBlockNumberProvider>
                         <ThemeProvider>
                           <TamaguiProvider>
-                            <Web3ProviderUpdater />
-                            <MockedMismatchProvider>{children}</MockedMismatchProvider>
+                            <ConnectionProvider>
+                              <Web3ProviderUpdater />
+                              <MockedMismatchProvider>{children}</MockedMismatchProvider>
+                            </ConnectionProvider>
                           </TamaguiProvider>
                         </ThemeProvider>
                       </MockedBlockNumberProvider>
@@ -55,7 +58,7 @@ const WithProviders = ({ children }: { children?: ReactNode }) => {
   )
 }
 
-function MockedMismatchProvider({ children }: PropsWithChildren) {
+function MockedMismatchProvider({ children }: Readonly<PropsWithChildren>) {
   return (
     <MismatchContextProvider
       address={undefined}

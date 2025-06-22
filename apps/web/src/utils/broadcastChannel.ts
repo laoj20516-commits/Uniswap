@@ -12,14 +12,14 @@ export interface Permit2Message {
 }
 
 class SafeBroadcastChannel {
-  private channel: BroadcastChannel | null = null
-  private fallbackStorage = false
+  private readonly channel: BroadcastChannel | null = null
+  private readonly fallbackStorage: boolean = false
   private readonly tabId: string
 
-  constructor(private channelName: string) {
+  constructor(private readonly channelName: string) {
     // 生成唯一的标签页 ID
     this.tabId = Math.random().toString(36).slice(2, 15)
-    
+
     try {
       if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
         this.channel = new BroadcastChannel(channelName)
@@ -29,7 +29,7 @@ class SafeBroadcastChannel {
       }
     } catch (err) {
       this.fallbackStorage = true
-      logger.warn('Failed to create BroadcastChannel, falling back to localStorage')
+      logger.warn('Failed to create BroadcastChannel, falling back to localStorage', { error: err })
     }
 
     // 在隐私浏览模式下检查 localStorage 可用性
@@ -38,8 +38,11 @@ class SafeBroadcastChannel {
         localStorage.setItem('_test_', '1')
         localStorage.removeItem('_test_')
       } catch (err) {
-        logger.warn('localStorage not available, communication disabled')
-        this.fallbackStorage = false
+        if (logger && typeof logger.warn === 'function') {
+          logger.warn('localStorage not available, communication disabled', { error: err })
+        }
+        // Set a flag or handle gracefully: disable communication
+        (this as any).communicationDisabled = true
       }
     }
   }
@@ -87,8 +90,21 @@ class SafeBroadcastChannel {
 
         callback(message)
       } catch (err) {
-        logger.warn('Error processing message', { error: err })
+        // 增强异常日志，便于排查空 error
+        if (!err || (typeof err === 'object' && Object.keys(err).length === 0)) {
+          logger.warn('Error processing message: empty error object', { raw: err, typeof: typeof err })
+          console.warn('Error processing message: empty error object', err)
+        } else {
+          logger.warn('Error processing message', {
+            error: err,
+            stack: err?.stack,
+            message: err?.message,
+            typeof: typeof err
+          })
+          console.error('Error processing message', err)
+        }
       }
+      return undefined;
     }
 
     if (this.channel) {
@@ -105,7 +121,7 @@ class SafeBroadcastChannel {
     requestIdleCallback(() => {
       const toRemove = Object.keys(localStorage)
         .filter(k => k.startsWith(this.channelName))
-        .sort()
+        .sort((a, b) => a.localeCompare(b))
         .slice(0, -CLEANUP_THRESHOLD)
 
       toRemove.forEach(key => localStorage.removeItem(key))

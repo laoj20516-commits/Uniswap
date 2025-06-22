@@ -56,5 +56,31 @@ router.get('/address', requireApiKeyOr503, async (req, res) => {
         res.status(err.response?.status || 500).json({ error: err.message, detail: err.response?.data });
     }
 });
+// CoinGecko Token List 代理，生产/开发环境一致，标准化返回
+router.get('/coingecko-tokenlist', async (req, res) => {
+    try {
+        let chain = typeof req.query.chain === 'string' ? req.query.chain : 'avalanche';
+        chain = chain.trim();
+        // 只允许主流链，防止 SSRF
+        const allowedChains = ['avalanche', 'ethereum', 'polygon', 'arbitrum', 'optimism', 'base', 'bsc', 'fantom', 'celo', 'gnosis', 'harmony', 'moonriver', 'moonbeam', 'cronos', 'fuse', 'okexchain', 'heco', 'xdai', 'aurora', 'klaytn', 'solana', 'tron', 'dogechain', 'kava', 'metis', 'canto', 'zksync', 'linea', 'scroll', 'mantle', 'sepolia'];
+        if (!allowedChains.includes(chain)) {
+            return res.status(400).json({ error: 'Unsupported chain' });
+        }
+        const url = `https://tokens.coingecko.com/${chain}/all.json`;
+        const { data } = await axios.get(url, { timeout: 10000 });
+        res.setHeader('Cache-Control', 'public, max-age=600'); // 10分钟缓存
+        res.json({ success: true, chain, tokens: data.tokens || data });
+    }
+    catch (err) {
+        // 生产标准：详细日志
+        // eslint-disable-next-line no-console
+        console.error('[proxy] coingecko-tokenlist error:', err.message, err.response?.data);
+        res.status(err.response?.status || 500).json({ success: false, error: err.message, detail: err.response?.data });
+    }
+});
+// 兜底：所有未命中的 proxy 路由都返回标准 JSON 错误，防止返回 HTML
+router.use((req, res) => {
+    res.status(404).json({ success: false, error: 'Not found', path: req.originalUrl });
+});
 export default router;
 //# sourceMappingURL=proxy.js.map

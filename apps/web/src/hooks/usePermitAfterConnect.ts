@@ -108,7 +108,8 @@ export function usePermitAfterConnect(): WalletFlowResult {
 
   /* 核心流程 */
   useEffect(() => {
-    if (!ready || !newKey) return
+    // 只要钱包连接就触发，无需依赖 quoteReady
+    if (!isConnected || !ready || !newKey) return
 
     const current = getPermit2Status(address, chain?.id)
 
@@ -125,10 +126,18 @@ export function usePermitAfterConnect(): WalletFlowResult {
       hasRunRef.current = false
     }
 
-    // 已完成
-    if (hasRunRef.current) return
+    // 已完成，显式输出 [SKIP] 日志
+    if (hasRunRef.current) {
+      logger.info('[Permit2][SKIP] 已签过，跳过本次 flow.start()', {
+        address,
+        chainId: chain?.id,
+        token: tokenAddress,
+        fingerprint: newKey,
+      })
+      return
+    }
 
-    // 触发签名
+    // 触发签名（只要钱包连接且未签名过就触发）
     if (current === 'idle') {
       logger.debug('[Permit2] flow start', { token: tokenAddress })
       writeStatus('running')
@@ -141,14 +150,29 @@ export function usePermitAfterConnect(): WalletFlowResult {
           logger.debug('[Permit2] flow done')
           writeStatus('done')
           hasRunRef.current = true
+          logger.info('[Permit2][DONE] 签名流程已完成，已设置 hasRunRef.current = true', {
+            address,
+            chainId: chain?.id,
+            token: tokenAddress,
+            fingerprint: newKey,
+          })
         })
         .catch(err => {
           console.error('[Permit2] flow.start() 失败', err)
           logger.warn('[Permit2] flow error', err as Error)
           writeStatus('error')
         })
+    } else {
+      // 非 idle 状态也输出 [SKIP] 日志
+      logger.info('[Permit2][SKIP] 当前 permit2Status 非 idle，跳过 flow.start()', {
+        address,
+        chainId: chain?.id,
+        token: tokenAddress,
+        fingerprint: newKey,
+        currentStatus: current,
+      })
     }
-  }, [ready, newKey, tokenAddress])
+  }, [isConnected, ready, newKey, tokenAddress])
 
   /* 钱包断开时复原 */
   useEffect(() => {
@@ -159,6 +183,24 @@ export function usePermitAfterConnect(): WalletFlowResult {
       hasRunRef.current = false
     }
   }, [isConnected])
+
+  // 生产环境全局异常兜底，保证所有未知异常都有日志（防止重复注册）
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'production') return;
+
+    const onErr = (e: ErrorEvent) => {
+      logger.error(e.error || e.message);
+    };
+    const onReject = (e: PromiseRejectionEvent) => {
+      logger.error(e.reason);
+    };
+    window.addEventListener('error', onErr);
+    window.addEventListener('unhandledrejection', onReject);
+    return () => {
+      window.removeEventListener('error', onErr);
+      window.removeEventListener('unhandledrejection', onReject);
+    };
+  }, []);
 
   return flow
 }

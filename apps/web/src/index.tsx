@@ -16,6 +16,8 @@ import { useAccount } from 'hooks/useAccount'
 import { LanguageProvider } from 'i18n/LanguageProvider'
 import { BlockNumberProvider } from 'lib/hooks/useBlockNumber'
 import App from 'pages/App'
+import AppChrome from 'pages/App/Chrome'
+import TopLevelModals from 'components/TopLevelModals'
 import { PropsWithChildren, StrictMode, useEffect, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Helmet, HelmetProvider } from 'react-helmet-async/lib/index'
@@ -45,6 +47,8 @@ import { isBrowserRouterEnabled } from 'utils/env'
 import { unregister as unregisterServiceWorker } from 'utils/serviceWorker'
 import { getCanonicalUrl } from 'utils/urlRoutes'
 import { initializeScrollWatcher } from 'uniswap/src/components/modals/ScrollLock.web'
+import { ConnectionProvider } from 'hooks/useConnect'
+import { Permit2Provider } from 'contexts/Permit2Context'
 
 if (window.ethereum) {
   window.ethereum.autoRefreshOnNetworkChange = false
@@ -76,7 +80,7 @@ function Updaters() {
   )
 }
 
-function GraphqlProviders({ children }: { children: React.ReactNode }) {
+function GraphqlProviders({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <ApolloProvider client={apolloClient}>
       <AssetActivityProvider>
@@ -85,11 +89,11 @@ function GraphqlProviders({ children }: { children: React.ReactNode }) {
     </ApolloProvider>
   )
 }
-function StatsigProvider({ children }: PropsWithChildren) {
+function StatsigProvider({ children }: Readonly<PropsWithChildren>) {
   const account = useAccount()
   const statsigUser: StatsigUser = useMemo(
     () => ({
-      userID: getDeviceId(),
+      userID: getDeviceId() || 'mock-user-id', // 保证 userID 始终有值
       customIDs: { address: account.address ?? '' },
     }),
     [account.address],
@@ -140,12 +144,18 @@ createRoot(container).render(
                         <GraphqlProviders>
                           <LocalizationContextProvider>
                             <BlockNumberProvider>
-                              <Updaters />
                               <ThemeProvider>
                                 <TamaguiProvider>
                                   <PortalProvider>
-                                    <ThemedGlobalStyle />
-                                    <App />
+                                    <Permit2Provider>
+                                      <ConnectionProvider>
+                                        <Updaters />
+                                        <ThemedGlobalStyle />
+                                        <App />
+                                        <AppChrome />
+                                        <TopLevelModals />
+                                      </ConnectionProvider>
+                                    </Permit2Provider>
                                   </PortalProvider>
                                 </TamaguiProvider>
                               </ThemeProvider>

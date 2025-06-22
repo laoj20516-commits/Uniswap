@@ -104,7 +104,7 @@ module.exports = {
         maxRetries: 3,
       }),
     ],
-    configure: (webpackConfig) => {
+    configure: (webpackConfig, { env, paths }) => {
       webpackConfig.resolve.extensions.unshift('.web.tsx')
       webpackConfig.resolve.extensions.unshift('.web.ts')
       webpackConfig.resolve.extensions.unshift('.web.js')
@@ -172,6 +172,9 @@ module.exports = {
         alias: {
           ...webpackConfig.resolve.alias,
           '@web3-react/core': path.resolve(__dirname, 'src/connection/web3reactShim.ts'),
+          'hooks/useConnect': path.resolve(__dirname, 'src/hooks/useConnect.tsx'),
+          '@/hooks/useConnect': path.resolve(__dirname, 'src/hooks/useConnect.tsx'),
+          [path.resolve(__dirname, 'src/hooks/useConnect.tsx')]: path.resolve(__dirname, 'src/hooks/useConnect.tsx'),
           crypto: require.resolve('expo-crypto'),
           'react-native-gesture-handler$': require.resolve('react-native-gesture-handler'),
           'react-native$': 'react-native-web',
@@ -333,6 +336,16 @@ module.exports = {
         test: /\.stories\.[tj]sx?$|\.mdx$/,
         use: 'ignore-loader',
       })
+
+      if (process.env.UNISWAP_ANALYZE_BUNDLE_SIZE) {
+        webpackConfig.plugins.push(
+          new BundleAnalyzerPlugin({
+            analyzerMode: process.env.UNISWAP_ANALYZE_BUNDLE_SIZE,
+            openAnalyzer: true,
+            reportFilename: 'bundle-report.html',
+          })
+        );
+      }
 
       return webpackConfig
     },

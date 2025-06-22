@@ -1,5 +1,5 @@
 import { StatsigClientEventCallback, StatsigLoadingStatus } from '@statsig/client-core'
-import { useEffect, useMemo, useState } from 'react'
+import { useContext, useEffect, useMemo, useState } from 'react'
 import { DynamicConfigKeys } from 'uniswap/src/features/gating/configs'
 import { ExperimentProperties, Experiments } from 'uniswap/src/features/gating/experiments'
 import { FeatureFlags, getFeatureFlagName } from 'uniswap/src/features/gating/flags'
@@ -14,11 +14,26 @@ import {
   useStatsigClient,
 } from 'uniswap/src/features/gating/sdk/statsig'
 import { logger } from 'utilities/src/logger/logger'
+import { StatsigContext } from 'uniswap/src/features/gating/sdk/statsig'
+
+function useSafeGateValue(name: string, options?: any): boolean {
+  // Always call the hook unconditionally
+  const ctx = useContext(StatsigContext)
+  const gateValue = useGateValue(name, options)
+  if (!ctx?.client) {
+    logger.warn(
+      'gating/hooks.ts',
+      'useSafeGateValue',
+      `No valid StatsigClient for gate '${name}', returning false by default.`,
+    )
+    return false
+  }
+  return gateValue
+}
 
 export function useFeatureFlag(flag: FeatureFlags): boolean {
   const name = getFeatureFlagName(flag)
-  const value = useGateValue(name)
-  return value
+  return useSafeGateValue(name)
 }
 
 export function useFeatureFlagWithLoading(flag: FeatureFlags): { value: boolean; isLoading: boolean } {
@@ -40,8 +55,7 @@ export function getFeatureFlag(flag: FeatureFlags): boolean {
 
 export function useFeatureFlagWithExposureLoggingDisabled(flag: FeatureFlags): boolean {
   const name = getFeatureFlagName(flag)
-  const value = useGateValue(name, { disableExposureLog: true })
-  return value
+  return useSafeGateValue(name, { disableExposureLog: true })
 }
 
 export function getFeatureFlagWithExposureLoggingDisabled(flag: FeatureFlags): boolean {

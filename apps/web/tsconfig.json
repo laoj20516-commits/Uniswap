@@ -30,6 +30,10 @@
     "tsBuildInfoFile": "node_modules/.cache/tsbuildinfo/build", // avoid clobbering the cypress tsbuildinfo
     "types": ["jest", "chrome"],
     "useUnknownInCatchVariables": false,
+    "paths": {
+      "hooks/useConnect": ["hooks/useConnect.tsx"],
+      "@/hooks/useConnect": ["hooks/useConnect.tsx"]
+    },
   },
   "include": ["src/**/*", "src/**/*.json", ".storybook/preview.tsx", ".storybook/main.ts", "src/types/global.d.ts"],
   "references": [

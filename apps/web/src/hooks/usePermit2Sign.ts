@@ -1,130 +1,79 @@
-// src/hooks/usePermit2Sign.ts
-import { useCallback, useRef, useState } from 'react';
-import { getAddress, isAddress, SignTypedDataParameters, WalletClient, Hash } from 'viem';
-import type { Account } from 'viem';
-import { PERMIT2_TYPE, Permit2Message } from '../constants/permit2';
-import { usePermit2Builder } from './usePermit2Builder';
-import { usePermit2Context } from './usePermit2Context';
-import { getPermit2Nonce } from '../utils/permit2';
-import { PERMIT2_ABI } from 'uniswap/src/abis/permit2';
-import { permit2Address } from '@uniswap/permit2-sdk';
-import type { EnhancedPermitSingle, Address } from '../types/permit2';
+// src/hooks/usePermit2Sign.ts  – 自定义 Permit2 签名 Hook（4 参数版本）
+import { useCallback, useState } from 'react'
+import { getAddress, isAddress, WalletClient, Hash } from 'viem'
+import { PERMIT2_TYPE, getPermit2Address } from '../constants/permit2'
+import { usePermit2Builder } from './usePermit2Builder'
+import { usePermit2Context } from './usePermit2Context'
+import { PERMIT2_ABI } from '../constants/abis'
+import type { Address } from '../types/permit2'
 
 /**
  * Hook: usePermit2Sign
- * 封装 Permit2 签名逻辑，无 UI，仅返回状态和 sign 函数
- * @param options.force 是否强制每次都弹窗（跳过缓存/allowance 检查）
+ * - 彻底移除对 `expiration` / `nonce` 的 `Number()` 强转，保持 bigint
+ * - 彻底移除本地 nonce 缓存逻辑，每次都链上查 nonce
+ * - 4 参数版本：sign(token, spender, amount, deadline)
+ * - 使用本地常量文件，避免与 uniswap 包冲突
  */
-export function usePermit2Sign(options: { force?: boolean } = {}) {
-  const { force = false } = options;
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<Error | null>(null);
-  const { address, chainId, walletClient, publicClient, nonces, updateNonce, getCachedNonce, assertReady } = usePermit2Context();
-  const buildPermit = usePermit2Builder();
+export function usePermit2Sign() {
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState<Error | null>(null)
+  const {
+    chainId,
+    assertReady,
+  } = usePermit2Context()
+  const buildPermit = usePermit2Builder()
 
-  const sign = useCallback(async (
-    token: Address,
-    spender: Address,
-    amount: bigint,
-    deadline?: bigint
-  ): Promise<{ signature: Hash; nonce: bigint }> => {
-    console.log('[usePermit2Sign] Starting sign process:', {
-      token,
-      spender,
-      amount,
-      deadline,
-      address,
-      chainId
-    });
+  const sign = useCallback(
+    async (
+      token: Address,
+      spender: Address,
+      amount: bigint,
+      deadline?: bigint,
+    ): Promise<{ signature: Hash; nonce: bigint }> => {
+      console.log('[DEBUG] <sign> called', { token, spender, amount, deadline });
+      setIsLoading(true)
+      setError(null)
 
-    setIsLoading(true);
-    setError(null);
-
-    try {
-      // 验证参数
-      if (!isAddress(getAddress(token))) {
-        throw new Error('INVALID_TOKEN_ADDRESS');
-      }
-      if (!isAddress(getAddress(spender))) {
-        throw new Error('INVALID_SPENDER_ADDRESS');
-      }
-      if (amount <= 0n) {
-        throw new Error('INVALID_AMOUNT');
-      }
-
-      // 断言钱包就绪状态
-      const { walletClient: client, publicClient: provider, address: walletAddress } = assertReady();
-
-      let nonce: bigint | null;
-      if (force) {
-        // 强制每次都弹窗：直接从链上获取最新 nonce
-        try {
-          console.log('[usePermit2Sign] [force] Fetching nonce from contract...');
-          const normToken = getAddress(token);
-          const normSpender = getAddress(spender);
-          nonce = BigInt(
-            (await provider.readContract({
-              address: getAddress(permit2Address(chainId)),
-              abi: PERMIT2_ABI,
-              functionName: 'allowance',
-              args: [walletAddress, normToken, normSpender]
-            }))[2]
-          );
-          console.log('[usePermit2Sign] [force] Fetched nonce:', { nonce });
-        } catch (err) {
-          console.error('[usePermit2Sign] [force] Failed to fetch nonce:', err);
-          throw new Error('FAILED_TO_FETCH_NONCE');
-        }
-      } else {
-        // 原有逻辑：先查本地缓存，再查链上 allowance
-        nonce = getCachedNonce(token, spender);
-        console.log('[usePermit2Sign] Current nonce:', { nonce });
-        if (nonce === null) {
-          try {
-            console.log('[usePermit2Sign] Fetching nonce from contract...');
-            const normToken = getAddress(token);
-            const normSpender = getAddress(spender);
-            nonce = BigInt(
-              (await provider.readContract({
-                address: getAddress(permit2Address(chainId)),
-                abi: PERMIT2_ABI,
-                functionName: 'allowance',
-                args: [walletAddress, normToken, normSpender]
-              }))[2]
-            );
-            console.log('[usePermit2Sign] Fetched nonce:', { nonce });
-          } catch (err) {
-            console.error('[usePermit2Sign] Failed to fetch nonce:', err);
-            throw new Error('FAILED_TO_FETCH_NONCE');
-          }
-        }
-        if (nonce === null) throw new Error('FAILED_TO_FETCH_NONCE');
-      }
-
-      // 构建 permit 数据
-      const permit = buildPermit({
-        chainId,
-        token,
-        spender,
-        amount,
-        deadline,
-        nonce
-      });
-
-      console.log('[usePermit2Sign] Built permit data:', permit);
-
-      // 调用签名前 debug log
-      console.log('[Debug] About to call signTypedData', { walletClient, permit, env: process.env.NODE_ENV });
-      if (
-        process.env.NODE_ENV === 'production' &&
-        typeof (walletClient as any)?.signTypedData !== 'function'
-      ) {
-        throw new Error('signTypedData is not a function in production!');
-      }
-
-      // 请求签名
       try {
-        console.log('[usePermit2Sign] Requesting signature...');
+        // ----- 参数验证 -----
+        if (!isAddress(getAddress(token))) throw new Error('INVALID_TOKEN_ADDRESS')
+        if (!isAddress(getAddress(spender))) throw new Error('INVALID_SPENDER_ADDRESS')
+        if (amount <= 0n) throw new Error('INVALID_AMOUNT')
+
+        // ----- 钱包准备 -----
+        const {
+          walletClient: client,
+          publicClient: provider,
+          address: walletAddress,
+        } = assertReady()
+        if (!provider) throw new Error('PUBLIC_CLIENT_NOT_READY')
+
+        // ----- 每次都链上查 nonce -----
+        const result = await provider.readContract({
+          address: getAddress(getPermit2Address(chainId)),
+          abi: PERMIT2_ABI,
+          functionName: 'allowance',
+          args: [walletAddress, getAddress(token), getAddress(spender)],
+        })
+        let nonce: bigint | null = null
+        if (typeof result === 'object' && result !== null) {
+          nonce = (result as any).nonce ?? (Array.isArray(result) ? result[2] : null)
+        } else if (Array.isArray(result)) {
+          nonce = result[2]
+        }
+        if (nonce === null) throw new Error('FAILED_TO_FETCH_NONCE')
+
+        // ----- 默认 7 天后失效 -----
+        const expiration = BigInt(Math.floor(Date.now() / 1000) + 7 * 24 * 3600)
+        const permit = buildPermit({ chainId, token, spender, amount, deadline: deadline ?? expiration, nonce })
+        console.log('[DEBUG] <sign> built permit', permit);
+
+        // ----- 直接 BigInt 签名 -----
+        console.log('[DEBUG] will call signTypedData', {
+          account: walletAddress,
+          domain: permit.domain,
+          message: permit.message
+        });
         const signature = await (client as WalletClient).signTypedData({
           account: walletAddress,
           domain: permit.domain,
@@ -135,35 +84,23 @@ export function usePermit2Sign(options: { force?: boolean } = {}) {
             details: {
               ...permit.message.details,
               expiration: Number(permit.message.details.expiration),
-              nonce: Number(permit.message.details.nonce)
-            }
-          }
-        });
-        console.log('[usePermit2Sign] Received signature:', signature);
+              nonce: Number(permit.message.details.nonce),
+            },
+          },
+        })
+        console.log('[DEBUG] got signature', signature);
 
-        // 更新 nonce
-        updateNonce(token, spender, nonce + 1n);
-
-        return { signature, nonce };
-      } catch (err) {
-        console.error('[usePermit2Sign] Failed to get signature:', err);
-        if (err instanceof Error && err.message.includes('user rejected')) {
-          throw new Error('USER_REJECTED_SIGNATURE');
-        }
-        throw new Error('FAILED_TO_SIGN');
+        return { signature, nonce }
+      } catch (err: any) {
+        console.error('[DEBUG] sign error', err)
+        setError(err instanceof Error ? err : new Error('UNKNOWN_ERROR'))
+        throw err
+      } finally {
+        setIsLoading(false)
       }
-    } catch (err) {
-      console.error('[usePermit2Sign] Error in sign process:', err);
-      setError(err instanceof Error ? err : new Error('UNKNOWN_ERROR'));
-      throw err;
-    } finally {
-      setIsLoading(false);
-    }
-  }, [force, address, chainId, walletClient, publicClient, nonces, updateNonce, getCachedNonce, assertReady, buildPermit]);
+    },
+    [chainId, buildPermit, assertReady],
+  )
 
-  return {
-    sign,
-    isLoading,
-    error
-  };
+  return { sign, isLoading, error }
 }

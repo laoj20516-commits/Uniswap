@@ -17,3 +17,13 @@ declare module 'tamagui' {
     groupNames(): TamaguiGroupNames
   }
 }
+
+// CRA/Craco 环境下兼容 import.meta.env 类型提示
+interface ImportMeta {
+  readonly env: {
+    [key: string]: string | boolean | undefined;
+    VITE_API_BASE?: string;
+    NODE_ENV: 'development' | 'production' | 'test';
+    PUBLIC_URL?: string;
+  }
+}

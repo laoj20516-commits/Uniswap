@@ -16,7 +16,8 @@ import {
   useDisconnect,
   useAccount,
   Connector,
-  CreateConnectorFn
+  CreateConnectorFn,
+  useChainId
 } from 'wagmi'
 import { UserRejectedRequestError } from 'viem'
 import { InterfaceEventName, WalletConnectionResult } from '@uniswap/analytics-events'
@@ -32,96 +33,134 @@ import { usePermitAfterConnect } from './usePermitAfterConnect'
 
 type WagmiConnectType = UseConnectReturnType<ResolvedRegister['config']>
 
-const ConnectionContext = createContext<WagmiConnectType | undefined>(undefined)
+type ConnectionContextType = WagmiConnectType & {
+  __ctxId: string;
+};
+const ConnectionContext = createContext<ConnectionContextType | undefined>(undefined)
+
+// LoggerTag enum for logger
+enum LoggerTag {
+  Connect = 'useConnect',
+  Provider = 'ConnectionProvider',
+}
 
 // BroadcastChannel 单例
-let permit2BC: BroadcastChannel | undefined = undefined;
+let permit2BC: BroadcastChannel | null = null;
 if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
   permit2BC = new BroadcastChannel('permit2');
   window.addEventListener('beforeunload', () => {
-    try { permit2BC?.close(); } catch {}
+    try {
+      if (permit2BC && !(permit2BC as any).closed) permit2BC.close();
+    } catch {}
   });
 }
 
-const __ctxInstance = Math.random().toString(36).slice(2);
+// 1. safeIdle工具函数
+function safeIdle(cb: () => void, timeout = 2000) {
+  if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
+    (window as any).requestIdleCallback(cb, { timeout });
+  } else {
+    setTimeout(cb, 0);
+  }
+}
 
 export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
-  console.log('[ConnectionProvider] mount id=', __ctxInstance);
+  const idRef = useRef(Math.random().toString(36).slice(2));
+  const lastErrTS = useRef(0);
+  console.log('[ConnectionProvider] mount ctxId=', idRef.current);
   const { pathname } = useLocation()
   const accountDrawer = useAccountDrawer()
   const page = useMemo(() => getCurrentPageFromLocation(pathname), [pathname])
 
-  const mutationConfig = useMemo(() => ({
-    onMutate: (variables: { chainId?: number; connector: Connector | CreateConnectorFn }) => {
-      const connector = variables.connector as Connector
-      logger.debug('useConnect', 'ConnectionProvider', `Activating: ${connector.name}`)
-    },
-    onSuccess: (_: any, variables: { chainId?: number; connector: Connector | CreateConnectorFn }) => {
-      // 清理本地缓存，保证签名弹窗一定弹出
+  // Helper to clean up local storage and session storage after connect
+  function clearWagmiStore() {
+    const storeRaw = localStorage.getItem('wagmi.store');
+    if (storeRaw) {
       try {
-        // 防止重复清理
-        if (typeof window !== 'undefined' && sessionStorage.getItem('permit2Cleared') !== '1') {
-          if (process.env.NODE_ENV === 'production') {
-            // 只清 wagmi.store 的 connected 字段
-            const storeRaw = localStorage.getItem('wagmi.store')
-            if (storeRaw) {
-              try {
-                const store = JSON.parse(storeRaw)
-                if (store.state?.connected) {
-                  delete store.state.connected
-                  localStorage.setItem('wagmi.store', JSON.stringify(store))
-                }
-              } catch (e) {
-                // fallback: 清理整个 store
-                localStorage.removeItem('wagmi.store')
-              }
-            }
-            // 清理 Permit2 相关缓存（如有）
-            let permit2Cleared = false;
-            Object.keys(localStorage).forEach(key => {
-              if (key.startsWith('permit2Status:')) {
-                localStorage.removeItem(key)
-                permit2Cleared = true;
-              }
-            })
-            // 多标签页同步（BroadcastChannel 单例）
-            if (permit2Cleared && permit2BC) {
-              try {
-                permit2BC.postMessage({ type: 'permit2StatusCleared' });
-              } catch (e) {
-                // fallback: 兼容性问题可忽略
-              }
-            }
-          }
-          // 节流用 requestIdleCallback，兼容性回退 setTimeout
-          if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-            (window as any).requestIdleCallback(() => sessionStorage.setItem('permit2Cleared', '1'), { timeout: 2000 });
-            setTimeout(() => sessionStorage.removeItem('permit2Cleared'), 2000);
-          } else {
-            setTimeout(() => sessionStorage.setItem('permit2Cleared', '1'), 0);
-            setTimeout(() => sessionStorage.removeItem('permit2Cleared'), 2000);
-          }
+        const store = JSON.parse(storeRaw);
+        if (store.state?.connected) {
+          delete store.state.connected;
+          localStorage.setItem('wagmi.store', JSON.stringify(store));
         }
       } catch (e) {
-        console.warn('[useConnect] 清理本地缓存失败', e)
+        logger.debug(LoggerTag.Connect, LoggerTag.Provider, '[useConnect] Failed to parse wagmi.store, removing store', e);
+        localStorage.removeItem('wagmi.store');
       }
-      const connector = variables.connector as Connector
-      logger.debug('useConnect', 'ConnectionProvider', `Activated: ${connector.name}`)
-      reportWalletConnection(connector, WalletConnectionResult.SUCCEEDED)
-      if (connector.id === CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID) {
-        accountDrawer.open()
-      } else {
-        accountDrawer.close()
+    }
+  }
+
+  function clearPermit2Cache() {
+    let permit2Cleared = false;
+    Object.keys(localStorage).forEach(key => {
+      if (key.startsWith('permit2Status:')) {
+        localStorage.removeItem(key);
+        permit2Cleared = true;
       }
-    },
+    });
+    if (permit2Cleared && permit2BC) {
+      try {
+        permit2BC.postMessage({ type: 'permit2StatusCleared' });
+      } catch (e) {
+        logger.debug(LoggerTag.Connect, LoggerTag.Provider, '[useConnect] BroadcastChannel postMessage error', e);
+      }
+    }
+  }
+
+  function setPermit2ClearedFlag() {
+    safeIdle(() => sessionStorage.setItem('permit2Cleared', '1'));
+    setTimeout(() => sessionStorage.removeItem('permit2Cleared'), 2000);
+  }
+
+  function getConnectorFromArgs(args: IArguments): Connector | undefined {
+    if (typeof args[0] === 'object' && args[0] !== null && 'connector' in args[0]) {
+      return (args[0] as { connector: Connector }).connector;
+    }
+    return undefined;
+  }
+
+  function handleConnectorActions(connector: Connector | undefined) {
+    if (!connector) return;
+    logger.debug(LoggerTag.Connect, LoggerTag.Provider, `Activated: ${connector.name}`);
+    reportWalletConnection(connector, WalletConnectionResult.SUCCEEDED);
+    if (connector.id === CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID) {
+      accountDrawer.open();
+    } else {
+      accountDrawer.close();
+    }
+  }
+
+  function handleLocalStorageCleanup() {
+    if (typeof window === 'undefined' || sessionStorage.getItem('permit2Cleared') === '1') return;
+    if (process.env.NODE_ENV !== 'production') return;
+
+    try {
+      if (typeof window !== 'undefined' && sessionStorage.getItem('permit2Cleared') !== '1') {
+        clearWagmiStore();
+        clearPermit2Cache();
+        setPermit2ClearedFlag();
+      }
+    } catch (e) {
+      logger.debug(LoggerTag.Connect, LoggerTag.Provider, '[useConnect] 清理本地缓存失败', e);
+    }
+
+    const connector = getConnectorFromArgs(arguments);
+    handleConnectorActions(connector);
+  }
+
+  const mutationConfig = useMemo(() => ({
+    onSuccess: handleLocalStorageCleanup,
     onError: (error: unknown, variables: { chainId?: number; connector: Connector | CreateConnectorFn }) => {
       const connector = variables.connector as Connector
       if (error instanceof UserRejectedRequestError) {
-        connection.reset()
+        connection.reset?.()
         return
       }
-      logger.warn('useConnect', 'ConnectionProvider', `Failed: ${connector.name}`)
-      reportWalletConnection(connector, WalletConnectionResult.FAILED, (error as Error).message)
+      // Throttle error analytics
+      if (Date.now() - lastErrTS.current > 5000) {
+        reportWalletConnection(connector, WalletConnectionResult.FAILED, (error as Error).message)
+        lastErrTS.current = Date.now();
+      }
+      logger.warn(LoggerTag.Connect, LoggerTag.Provider, `Failed: ${connector.name}`)
     }
   }), [accountDrawer])
 
@@ -129,6 +168,24 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
 
   // 添加 Permit2 流程
   usePermitAfterConnect()
+
+  // 多标签页 walletDisconnected 同步
+  useEffect(() => {
+    if (!permit2BC) return;
+    const handler = (e: MessageEvent) => {
+      if (e.data?.type === 'walletDisconnected') {
+        connection.reset?.();
+      }
+    };
+    permit2BC.addEventListener('message', handler);
+    return () => permit2BC?.removeEventListener('message', handler);
+  }, [connection]);
+
+  useEffect(() => {
+    return () => {
+      try { if (permit2BC && !(permit2BC as any).closed) permit2BC.close(); } catch (e) { logger.debug('BroadcastChannel close error', LoggerTag.Provider, e); }
+    };
+  }, []);
 
   function reportWalletConnection(
     connector: { name: string; type?: string },
@@ -144,7 +201,7 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
     })
   }
 
-  const value = useMemo(() => connection, [connection])
+  const value = useMemo(() => ({ ...connection, __ctxId: idRef.current }), [connection]);
 
   return (
     <ConnectionContext.Provider value={value}>
@@ -158,13 +215,13 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
  */
 export function useConnect() {
   const connection = useContext(ConnectionContext)
-  console.log('[useConnect] ctx id from React', (__ctxInstance as any) || 'undef');
   const [error, setError] = useState<Error | null>(null)
-  const isConnectingRef = useRef(false)
+  const [isConnecting, setIsConnecting] = useState(false)
   const [isSuccess, setIsSuccess] = useState(false)
   const { isConnected } = useAccount()
   const { disconnect } = useDisconnect()
-  const [variables, setVariables] = useState<{ connector?: Connector }>({})
+  const chainId = useChainId();
+  const variablesRef = useRef<{ connector?: Connector }>({})
 
   useEffect(() => {
     if (!connection) {
@@ -175,34 +232,51 @@ export function useConnect() {
   useEffect(() => {
     if (isConnected) {
       setIsSuccess(true)
-      isConnectingRef.current = false
+      setIsConnecting(false)
     } else {
       setIsSuccess(false)
     }
   }, [isConnected])
 
-  const connectWallet = useCallback(async (connector: Connector) => {
-    if (!connection || isConnectingRef.current) return
-
-    try {
-      isConnectingRef.current = true
-      setError(null)
-      setVariables({ connector })
-      await connection.connect({ connector })
-    } catch (err) {
-      setError(err as Error)
-      isConnectingRef.current = false
-      setVariables({})
+  useEffect(() => {
+    if (connection?.status === 'pending') setIsConnecting(true);
+    else setIsConnecting(false);
+    if (connection?.status === 'error' || connection?.status === 'idle') {
+      setIsConnecting(false);
     }
-  }, [connection])
+  }, [connection?.status]);
 
-  const disconnectWallet = useCallback(async () => {
+  // 链切换兼容
+  useEffect(() => {
+    // 假设有 supported(chainId) 工具函数
+    const supported = (id: number) => [1, 5, 11155111].includes(id); // 例：主网、Goerli、Sepolia
+    if (chainId && !supported(chainId)) setIsSuccess(false);
+  }, [chainId]);
+
+  const connectWallet = useCallback(async (connector: Connector) => {
+    if (!connection || isConnecting) return
     try {
-      await disconnect()
-      isConnectingRef.current = false
-      setVariables({})
+      setIsConnecting(true)
+      setError(null)
+      variablesRef.current = { connector }
+      connection.connect({ connector });
     } catch (err) {
       setError(err as Error)
+      setIsConnecting(false)
+      variablesRef.current = {}
+      logger.debug(LoggerTag.Connect, 'useConnect', '[useConnect] connectWallet error', err)
+    }
+  }, [connection, isConnecting])
+
+  const disconnectWallet = useCallback(() => {
+    try {
+      disconnect()
+      setIsConnecting(false)
+      variablesRef.current = {}
+      if (permit2BC) permit2BC.postMessage({ type: 'walletDisconnected' });
+    } catch (err) {
+      setError(err as Error)
+      logger.debug(LoggerTag.Connect, 'useConnect', '[useConnect] disconnectWallet error', err)
     }
   }, [disconnect])
 
@@ -211,10 +285,11 @@ export function useConnect() {
     error,
     connectWallet,
     disconnectWallet,
-    isConnecting: isConnectingRef.current,
+    isConnecting,
     isSuccess,
-    variables
-  }), [connection, error, connectWallet, disconnectWallet, isSuccess, variables])
+    variables: variablesRef.current,
+    clearError: () => setError(null)
+  }), [connection, error, connectWallet, disconnectWallet, isSuccess, isConnecting])
 
   return value
 }

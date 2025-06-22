@@ -11,6 +11,14 @@ if (isProd && /^postgres$/i.test(dbPassword)) {
   process.exit(1);
 }
 
+console.log('[DEBUG] DB config:', {
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT,
+  user: process.env.DB_USER,
+  pass: process.env.DB_PASS,
+  name: process.env.DB_NAME,
+});
+
 export const AppDataSource = new DataSource({
   type: 'postgres',
   host:     process.env.DB_HOST ?? 'localhost',

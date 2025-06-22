@@ -34,7 +34,14 @@ export async function submitPermit2(
 
   if (!res.ok) {
     let errDetail = '';
-    try { errDetail = await res.text(); } catch {}
+    let rawText = '';
+    try { rawText = await res.text(); errDetail = rawText; } catch {}
+    // 检查是否返回 HTML
+    if (rawText.trim().startsWith('<')) {
+      // eslint-disable-next-line no-console
+      console.error('[permit2Service] API 返回 HTML，可能路由未命中或后端未启动:', rawText.slice(0, 200));
+      throw new Error('API 返回 HTML，可能路由未命中或后端未启动');
+    }
     throw new Error(`Submit permit2 failed: ${res.status} ${errDetail}`);
   }
   return res.json(); // { txHash, status, … }

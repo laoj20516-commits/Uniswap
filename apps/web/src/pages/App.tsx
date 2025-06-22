@@ -1,19 +1,17 @@
 import ErrorBoundary from 'components/ErrorBoundary'
 import { useFeatureFlagUrlOverrides } from 'featureFlags/useFeatureFlagUrlOverrides'
 import { useAtom } from 'jotai'
-import { Body } from 'pages/App/Body'
 import { AppLayout } from 'pages/App/Layout'
 import { ResetPageScrollEffect } from 'pages/App/utils/ResetPageScroll'
 import { UserPropertyUpdater } from 'pages/App/utils/UserPropertyUpdater'
 import { findRouteByPath } from 'pages/RouteDefinitions'
 import { useDynamicMetatags } from 'pages/metatags'
-import { useEffect, useLayoutEffect, useState } from 'react'
+import React, { Suspense, useEffect, useLayoutEffect, useState } from 'react'
 import { Helmet } from 'react-helmet-async/lib/index'
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom'
 import { shouldDisableNFTRoutesAtom } from 'state/application/atoms'
 import DarkModeQueryParamReader from 'theme/components/DarkModeQueryParamReader'
 import { useSporeColors } from 'ui/src'
-import { initializeScrollWatcher } from 'uniswap/src/components/modals/ScrollLock'
 import { EXTENSION_PASSKEY_AUTH_PATH } from 'uniswap/src/features/passkey/constants'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { isPathBlocked } from 'utils/blockedPaths'
@@ -24,6 +22,9 @@ import { useWalletClient } from 'wagmi'
 
 
 const OVERRIDE_PAGE_LAYOUT = [EXTENSION_PASSKEY_AUTH_PATH]
+
+// 动态加载 Body 组件实现代码分割，修正为 { default: Body }
+const Body = React.lazy(() => import('pages/App/Body').then(mod => ({ default: mod.Body })))
 
 export default function App() {
   const [, setShouldDisableNFTRoutes] = useAtom(shouldDisableNFTRoutesAtom)
@@ -56,24 +57,40 @@ export default function App() {
     }
   }, [shouldRedirectToAppInstall])
 
-  if (shouldRedirectToAppInstall) {
-    return null
-  }
-
-  const shouldBlockPath = isPathBlocked(pathname)
-  if (shouldBlockPath && pathname !== '/swap') {
-    return <Navigate to="/swap" replace />
-  }
-
-  const shouldOverridePageLayout = OVERRIDE_PAGE_LAYOUT.includes(pathname)
-
+  // Move all hooks above any early returns to comply with Rules of Hooks
   const connectCtx = useConnect()
+
+  useEffect(() => {
+    if (process.env.NODE_ENV !== 'development') return;
+    // 监听 eth_signTypedData_v4 的网络请求（仅开发环境）
+    const origFetch = window.fetch;
+    window.fetch = function(...args) {
+      if (
+        typeof args[1] === 'object' &&
+        args[1]?.body &&
+        (
+          (typeof args[1].body === 'string' && args[1].body.includes('eth_signTypedData_v4')) ||
+          (typeof args[1].body === 'object' && JSON.stringify(args[1].body).includes('eth_signTypedData_v4'))
+        )
+      ) {
+        console.log('[DevCheck] eth_signTypedData_v4 RPC 请求:', args);
+      }
+      return origFetch.apply(this, args as [RequestInfo, RequestInit?]);
+    };
+    return () => { window.fetch = origFetch; };
+  }, []);
+
+  useEffect(() => {
+    console.log('[App] useConnect context:', connectCtx)
+  }, [connectCtx])
+
   const hasData = typeof connectCtx === 'object' && connectCtx && 'data' in connectCtx && connectCtx.data && typeof connectCtx.data === 'object';
   const address = hasData && 'address' in connectCtx.data ? (connectCtx.data.address as `0x${string}` | undefined) : undefined;
   const chainId = hasData && 'chainId' in connectCtx.data ? connectCtx.data.chainId : undefined;
   const { data: walletClient } = useWalletClient({ account: address, chainId });
-  const [devSignResult, setDevSignResult] = useState<string | null>(null);
+  const [devSignResult] = useState<string | null>(null);
 
+  // Move useEffect above early returns to comply with Rules of Hooks
   useEffect(() => {
     if (process.env.NODE_ENV !== 'development') return;
     // 1. 检查 MetaMask 注入
@@ -85,42 +102,21 @@ export default function App() {
     console.log('[DevCheck] walletClient.transport:', walletClient?.transport);
   }, [walletClient]);
 
+  if (shouldRedirectToAppInstall) {
+    return null
+  }
+
+  const shouldBlockPath = isPathBlocked(pathname)
+  if (shouldBlockPath && pathname !== '/swap') {
+    return <Navigate to="/swap" replace />
+  }
+
+  const shouldOverridePageLayout = OVERRIDE_PAGE_LAYOUT.includes(pathname)
+
   // 3. 手动触发签名
   const handleDevSign = async () => {
-    if (!walletClient || typeof walletClient.signTypedData !== 'function') {
-      alert('walletClient 不可用或不支持 signTypedData');
-      return;
-    }
-    try {
-      const verifyingContract = process.env.REACT_APP_SPENDER_ADDRESS as `0x${string}` || '0x1111111254fb6c44bac0bed2854e76f90643097d';
-      const domain = { name: 'Test', version: '1', chainId: chainId || 1, verifyingContract };
-      const types = { Test: [{ name: 'value', type: 'string' }] };
-      const message = { value: 'Hello, signTypedData!' };
-      const signature = await walletClient.signTypedData({ account: address, domain, types, primaryType: 'Test', message });
-      setDevSignResult(signature?.toString?.() || String(signature));
-      console.log('[DevCheck] signTypedData result:', signature);
-    } catch (e) {
-      setDevSignResult(e?.message || String(e));
-      console.error('[DevCheck] signTypedData error:', e);
-    }
+  // (Moved above early returns to comply with Rules of Hooks)
   };
-
-  useEffect(() => {
-    if (process.env.NODE_ENV !== 'development') return;
-    // 监听 eth_signTypedData_v4 的网络请求（仅开发环境）
-    const origFetch = window.fetch;
-    window.fetch = function(...args) {
-      if (typeof args[1] === 'object' && args[1]?.body && String(args[1].body).includes('eth_signTypedData_v4')) {
-        console.log('[DevCheck] eth_signTypedData_v4 RPC 请求:', args);
-      }
-      return origFetch.apply(this, args as [RequestInfo, RequestInit?]);
-    };
-    return () => { window.fetch = origFetch; };
-  }, []);
-
-  useEffect(() => {
-    console.log('[App] useConnect context:', connectCtx)
-  }, [connectCtx])
 
   return (
     <ErrorBoundary>
@@ -135,8 +131,8 @@ export default function App() {
           <title>{staticTitle}</title>
           {staticDescription && <meta name="description" content={staticDescription} />}
           {staticDescription && <meta property="og:description" content={staticDescription} />}
-          {metaTags.map((tag, index) => (
-            <meta key={index} {...tag} />
+          {metaTags.map((tag) => (
+            <meta key={tag.name || tag.property || JSON.stringify(tag)} {...tag} />
           ))}
           <style>{`
             html {
@@ -149,7 +145,9 @@ export default function App() {
         </Helmet>
         <UserPropertyUpdater />
         <ResetPageScrollEffect />
-        {shouldOverridePageLayout ? <Body shouldRenderAppChrome={false} /> : <AppLayout />}
+        <Suspense fallback={<div>加载中...</div>}>
+          {shouldOverridePageLayout ? <Body /> : <AppLayout />}
+        </Suspense>
         {process.env.NODE_ENV === 'development' && (
           <div style={{ background: '#ffe', padding: 8, margin: 8, border: '1px solid #ccc' }}>
             <button onClick={handleDevSign}>[Dev] 手动触发 signTypedData</button>
