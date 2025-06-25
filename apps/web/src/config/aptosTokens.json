@@ -1,0 +1,9 @@
+[
+  { "symbol": "APT",  "address": "0x1::aptos_coin::AptosCoin" },
+  { "symbol": "USDT", "address": "0xcee2b7a6c7b1e5e3e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8::usdt::USDT" },
+  { "symbol": "USDC", "address": "0x335a0b7b1e5e3e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8::usdc::USDC" },
+  { "symbol": "BTC",  "address": "0x5a1e5e3e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8::btc::BTC" },
+  { "symbol": "ETH",  "address": "0x2::eth::ETH" },
+  { "symbol": "CETUS", "address": "0x49b6ea83453c0b6e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8::cetus::CETUS" },
+  { "symbol": "tAPT", "address": "0x5e156f6b3c6e4b2e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8e8::tap_coin::TAP" }
+]

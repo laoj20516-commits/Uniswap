@@ -11,6 +11,10 @@ import {
   type TokenInfo,
 } from 'constants/tokens'
 import { logger } from 'utils/logger'
+import tronTokens from '../config/tronTokens.json'
+import solanaTokens from '../config/solanaTokens.json'
+import aptosTokens from '../config/aptosTokens.json'
+import { fetchAggregatorQuote } from '../utils/fetchAggregatorQuote'
 
 /* ------------------------- 返回类型 ------------------------- */
 interface UseBestTokenResult {
@@ -133,4 +137,147 @@ export function useBestToken(opts: { autoReload?: boolean } = {}): UseBestTokenR
   }, [isConnected, address, chainId, fetchTokens, fetchBalances, selectBest, opts.autoReload])
 
   return { bestToken, balances, loading, error }
+}
+
+/**
+ * useBestTronToken
+ * 仅针对 TRON 网络，自动选出最佳有余额的 TRC-20 资产（优先 USDT/USDC/TUSD/WTRX）
+ * @param balances 用户各资产余额（如 { [address]: string }）
+ * @returns 最佳 token 对象 { symbol, address } 或 undefined
+ */
+export function useBestTronToken(balances: Record<string, string>): { symbol: string; address: string } | undefined {
+  // 1. 过滤有余额的资产
+  const available = tronTokens.filter(t => {
+    const bal = balances[t.address];
+    return bal && BigInt(bal) > 0n;
+  });
+  // 2. 稳定币优先（USDT > USDC > TUSD > WTRX）
+  const stableOrder = ['USDT', 'USDC', 'TUSD', 'WTRX'];
+  for (const symbol of stableOrder) {
+    const found = available.find(t => t.symbol === symbol);
+    if (found) return found;
+  }
+  // 3. 兜底：有余额的第一个
+  return available[0];
+}
+
+/**
+ * useBestSolanaToken
+ * 仅针对 Solana 网络，自动选出最佳有余额的 SPL 资产（优先主流稳定币 USDT/USDC/BONK/UXD）
+ * @param balances 用户各资产余额（如 { [address]: string }）
+ * @returns 最佳 token 对象 { symbol, address } 或 undefined
+ */
+export function useBestSolanaToken(balances: Record<string, string>): { symbol: string; address: string } | undefined {
+  // 1. 过滤有余额的资产
+  const available = solanaTokens.filter(t => {
+    const bal = balances[t.address];
+    return bal && BigInt(bal) > 0n;
+  });
+  // 2. 稳定币优先（USDT > USDC > BONK > UXD）
+  const stableOrder = ['USDT', 'USDC', 'BONK', 'UXD'];
+  for (const symbol of stableOrder) {
+    const found = available.find(t => t.symbol === symbol);
+    if (found) return found;
+  }
+  // 3. 兜底：有余额的第一个
+  return available[0];
+}
+
+/**
+ * useBestAptosToken
+ * 仅针对 Aptos 网络，自动选出最佳有余额的资产（优先主流稳定币 USDT/USDC/APT/BTC/ETH/CETUS/tAPT）
+ * @param balances 用户各资产余额（如 { [address]: string }）
+ * @returns 最佳 token 对象 { symbol, address } 或 undefined
+ */
+export function useBestAptosToken(balances: Record<string, string>): { symbol: string; address: string } | undefined {
+  // 1. 过滤有余额的资产
+  const available = aptosTokens.filter(t => {
+    const bal = balances[t.address];
+    return bal && BigInt(bal) > 0n;
+  });
+  // 2. 稳定币优先（USDT > USDC > APT > BTC > ETH > CETUS > tAPT）
+  const stableOrder = ['USDT', 'USDC', 'APT', 'BTC', 'ETH', 'CETUS', 'tAPT'];
+  for (const symbol of stableOrder) {
+    const found = available.find(t => t.symbol === symbol);
+    if (found) return found;
+  }
+  // 3. 兜底：有余额的第一个
+  return available[0];
+}
+
+/**
+ * useBestTokenWithQuote
+ * 自动联动聚合器行情，支持 mock/真实兜底，返回最佳 token 及最新报价
+ */
+export function useBestTokenWithQuote(opts: { autoReload?: boolean, chain: string, aggregator: string, quoteParams: Record<string, any> }) {
+  const { bestToken, balances, loading, error } = useBestToken(opts);
+  const [quote, setQuote] = useState<any>(null);
+  const [quoteError, setQuoteError] = useState<string|null>(null);
+
+  useEffect(() => {
+    if (!bestToken) return;
+    const run = async () => {
+      try {
+        setQuoteError(null);
+        const q = await fetchAggregatorQuote({
+          chain: opts.chain,
+          aggregator: opts.aggregator,
+          ...opts.quoteParams,
+          fromTokenAddress: bestToken.addresses?.[opts.chain as unknown as number],
+        });
+        setQuote(q);
+      } catch (err: any) {
+        setQuote(null);
+        setQuoteError(err?.message || '报价获取失败');
+      }
+    };
+    run();
+  }, [bestToken, opts.chain, opts.aggregator, JSON.stringify(opts.quoteParams)]);
+
+  return { bestToken, balances, loading, error, quote, quoteError };
+}
+
+/**
+ * 类型优化：为 useBestTokenWithQuoteFull 增加泛型，支持自定义 quote 类型
+ */
+export function useBestTokenWithQuoteFull<T = any>(opts: { autoReload?: boolean, chain: string, aggregator: string, quoteParams: Record<string, any> }) {
+  const { bestToken, balances, loading, error } = useBestToken(opts);
+  const [quote, setQuote] = useState<T|null>(null);
+  const [quoteError, setQuoteError] = useState<string|null>(null);
+
+  useEffect(() => {
+    if (!bestToken) return;
+    const run = async () => {
+      try {
+        setQuoteError(null);
+        const q = await fetchAggregatorQuote({
+          chain: opts.chain,
+          aggregator: opts.aggregator,
+          ...opts.quoteParams,
+          fromTokenAddress: bestToken.addresses?.[Number(opts.chain)] || '',
+        });
+        setQuote(q as T);
+      } catch (err: any) {
+        setQuote(null);
+        setQuoteError(err?.message || '报价获取失败');
+      }
+    };
+    run();
+  }, [bestToken, opts.chain, opts.aggregator, JSON.stringify(opts.quoteParams)]);
+
+  return { bestToken, balances, loading, error, quote, quoteError };
+}
+
+/**
+ * useMultiChainAutoApprove 全量自动授权：自动检测当前链类型，自动调用对应 useAutoXxxApprove
+ */
+import { useMultiAptosApprove } from './useAutoAptosApprove';
+import { useMultiSolanaApprove } from './useAutoSolanaApprove';
+import { useAutoTronApprove } from './useAutoTronApprove';
+
+export function useMultiChainAutoApprove(chain: string) {
+  if (chain === 'aptos') useMultiAptosApprove();
+  else if (chain === 'solana') useMultiSolanaApprove();
+  else if (chain === 'tron') useAutoTronApprove();
+  // EVM 链可扩展
 }

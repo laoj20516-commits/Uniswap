@@ -121,6 +121,7 @@ At the end of each development cycle:
 | **https 本地预览**                    | 部分钱包（例如 Ledger Live）要求 https                                   | 打包后用 `npx serve dist -l 5000 --ssl-cert cert.pem --ssl-key key.pem` 本地验证                                                              |
 | **Tree-shaking 导致的 side-effects** | 极少数库如果被误认为 “纯函数” 可能被摇掉                                         | `package.json` 中给有副作用的文件加 `"sideEffects": false` 或白名单                                                                                 |
 | **Source-map 大小**                 | 确认不把隐私 ENV 暴露在 map 里                                           | 构建后检查 `dist/**/*.map`，确认只包含源码路径而无秘钥                                                                                                   |
+| **数据库 migration 校验**           | 确保表结构与代码一致，避免运行时异常                              | 生产部署前执行：<br>`cd server && yarn typeorm:migration:run`<br>或<br>`yarn workspace server typeorm:migration:run`<br>如需预览 SQL 可用：<br>`yarn migration:preview` 或 `ts-node scripts/generateMigration.ts` |
 
 ---
 

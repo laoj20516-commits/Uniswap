@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { AppDataSource } from '../ormconfig.js';
+import AppDataSource from '../ormconfig.js';
 import { PermitSigEntity } from '../entities/PermitSig.js';
 import { requireApiKey } from '../middleware/auth.js';
 import { getRpcProviderByChainId } from '../utils/rpc.js';

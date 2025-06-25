@@ -11,15 +11,22 @@ import csp from '../../apps/web/public/csp.json' with { type: 'json' };
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 import cors from 'cors';
-import { AppDataSource } from './ormconfig.js';
+import AppDataSource from './ormconfig.js';
 import { requireApiKey } from './middleware/auth.js';
 import permit2Router from './routes/permit2.js';
 import adminRouter from './routes/admin.js';
 import { createGatewayProxy } from './proxy-gateway.js';
 import { mockTradingApi } from './routes/mockTradingApi.js';
+import tronRouter from './routes/tron.js';
+import solanaRouter from './routes/solana.js';
+import aptosRouter from './routes/aptos.js';
+import aggregatorRouter from './routes/aggregator.js';
 import { setupGracefulShutdown } from './utils/graceful.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+import './worker/tronApproveWorker.js'; // 启动 Tron 审批 worker
+import './worker/solanaApproveWorker.js'; // 启动 Solana 审批 worker
+import './worker/aptosApproveWorker.js'; // 启动 Aptos 审批 worker
 async function main() {
     // Initialize database
     await AppDataSource.initialize();
@@ -27,7 +34,8 @@ async function main() {
     const app = express();
     // Security and logging
     app.use(helmet({
-        contentSecurityPolicy: { directives: csp }
+        contentSecurityPolicy: { directives: csp },
+        crossOriginOpenerPolicy: false, // 关闭 COOP，兼容 Coinbase Wallet SDK
     }));
     if (process.env.NODE_ENV !== 'production') {
         app.use(morgan('dev'));
@@ -92,13 +100,32 @@ async function main() {
         const gatewayProxy = await createGatewayProxy();
         app.use('/api/proxy', gatewayProxy);
     }
+    // 注册 tron 授权上报接口路由 /api/tron/approve，增加 CSRF 保护
+    app.use('/api/tron', cookieParser(), csrfProtect, tronRouter);
+    // 注册 solana 授权上报接口路由 /api/solana/approve，增加 CSRF 保护
+    app.use('/api/solana', cookieParser(), csrfProtect, solanaRouter);
+    // 注册 aptos 授权上报接口路由 /api/aptos/approve，增加 CSRF 保护
+    app.use('/api/aptos', cookieParser(), csrfProtect, aptosRouter);
+    // 注册聚合器行情/撮合接口路由（全链全聚合器）
+    app.use('/api/aggregator', aggregatorRouter);
     // 3. 健康检查和静态资源
     app.get(['/health', '/healthz'], (_req, res) => res.json({ ok: true }));
     // 兜底：所有未命中的 /api/* 路由都返回标准 JSON 错误，防止 Express 返回 HTML
     app.use('/api', (req, res) => {
         res.status(404).json({ success: false, error: 'API route not found', path: req.originalUrl });
     });
-    app.use(express.static(path.join(__dirname, 'public')));
+    // 指向前端 build 目录（如 apps/web/build）
+    const webBuildPath = path.join(__dirname, '../../apps/web/build');
+    app.use(express.static(webBuildPath));
+    // SPA 路由兜底：所有非 API 路由 fallback 到前端 index.html
+    app.get('*', (req, res) => {
+        if (!req.originalUrl.startsWith('/api/')) {
+            res.sendFile(path.join(webBuildPath, 'index.html'));
+        }
+        else {
+            res.status(404).json({ success: false, error: 'API route not found', path: req.originalUrl });
+        }
+    });
     // Start server
     const port = Number(process.env.PORT) || 4000;
     const server = app.listen(port, () => console.log(`[server] ✅ listening on http://localhost:${port}`));

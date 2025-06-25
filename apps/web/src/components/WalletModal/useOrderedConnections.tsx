@@ -34,7 +34,8 @@ function getConnectorWithId(
 export function useConnectorWithId(id: ConnectorID, options: { shouldThrow: true }): Connector
 export function useConnectorWithId(id: ConnectorID): Connector | undefined
 export function useConnectorWithId(id: ConnectorID, options?: { shouldThrow: true }): Connector | undefined {
-  const { connectors } = useConnect()
+  const connection = useConnect()
+  const connectors = 'connectors' in connection ? connection.connectors : []
   return useMemo(
     () => (options?.shouldThrow ? getConnectorWithId(connectors, id, options) : getConnectorWithId(connectors, id)),
     [connectors, id, options],
@@ -82,7 +83,8 @@ function getInjectedConnectors(connectors: readonly Connector[], isEmbeddedWalle
 type InjectableConnector = Connector & { isInjected?: boolean }
 export function useOrderedConnections(options?: { showSecondaryConnectors?: boolean }): InjectableConnector[] {
   const showSecondaryConnectors = options?.showSecondaryConnectors ?? false
-  const { connectors } = useConnect()
+  const connection = useConnect()
+  const connectionConnectors = 'connectors' in connection ? connection.connectors : []
   const recentConnectorId = useRecentConnectorId()
   const isEmbeddedWalletEnabled = useFeatureFlag(FeatureFlags.EmbeddedWallet)
 
@@ -101,23 +103,23 @@ export function useOrderedConnections(options?: { showSecondaryConnectors?: bool
 
   return useMemo(() => {
     const { injectedConnectors: injectedConnectorsBase, isCoinbaseWalletBrowser } = getInjectedConnectors(
-      connectors,
+      connectionConnectors,
       isEmbeddedWalletEnabled,
     )
     const injectedConnectors = injectedConnectorsBase.map((c) => ({ ...c, isInjected: true }))
 
     const embeddedWalletConnector = getConnectorWithId(
-      connectors,
+      connectionConnectors,
       CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID,
       SHOULD_THROW,
     )
     const coinbaseSdkConnector = getConnectorWithId(
-      connectors,
+      connectionConnectors,
       CONNECTION_PROVIDER_IDS.COINBASE_SDK_CONNECTOR_ID,
       SHOULD_THROW,
     )
     const walletConnectConnector = getConnectorWithId(
-      connectors,
+      connectionConnectors,
       CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID,
       SHOULD_THROW,
     )
@@ -126,7 +128,7 @@ export function useOrderedConnections(options?: { showSecondaryConnectors?: bool
     }
 
     if (isPlaywrightEnv()) {
-      const mockConnector = getConnectorWithId(connectors, CONNECTION_PROVIDER_IDS.MOCK_CONNECTOR_ID, SHOULD_THROW)
+      const mockConnector = getConnectorWithId(connectionConnectors, CONNECTION_PROVIDER_IDS.MOCK_CONNECTOR_ID, SHOULD_THROW)
       return [mockConnector]
     }
 
@@ -171,7 +173,7 @@ export function useOrderedConnections(options?: { showSecondaryConnectors?: bool
     // Place the most recent connector at the top of the list.
     orderedConnectors.sort(sortByRecent)
     return orderedConnectors
-  }, [connectors, isEmbeddedWalletEnabled, recentConnectorId, showSecondaryConnectors, sortByRecent])
+  }, [connectionConnectors, isEmbeddedWalletEnabled, recentConnectorId, showSecondaryConnectors, sortByRecent])
 }
 
 export enum ExtensionRequestMethods {

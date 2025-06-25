@@ -211,9 +211,31 @@ function useBridgingTokensToTokenOptions(
 
         const isNative = token.address === NATIVE_ADDRESS_FOR_TRADING_API
         const currencyId = isNative ? buildNativeCurrencyId(chainId) : buildCurrencyId(chainId, token.address)
-        return {
-          ...(portfolioBalancesById?.[currencyId.toLowerCase()] ?? createEmptyTokenOptionFromBridgingToken(token)),
-          type: OnchainItemListOptionType.Token,
+
+        // 增加错误处理，确保 createEmptyTokenOptionFromBridgingToken 失败时不会影响整个数组
+        try {
+          const emptyTokenOption = createEmptyTokenOptionFromBridgingToken(token)
+          if (!emptyTokenOption) {
+            // 只在调试模式下记录警告，避免生产环境中的噪音
+            if (process.env.NODE_ENV === 'development') {
+              logger.debug('bridging/hooks/tokens.ts', 'useBridgingTokensToTokenOptions', 'Failed to create empty token option from bridging token', {
+                tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensToTokenOptions' },
+                extra: { token: { chainId: token.chainId, address: token.address, symbol: token.symbol } },
+              })
+            }
+            return undefined
+          }
+
+          return {
+            ...(portfolioBalancesById?.[currencyId.toLowerCase()] ?? emptyTokenOption),
+            type: OnchainItemListOptionType.Token,
+          }
+        } catch (error) {
+          logger.error('Error creating empty token option from bridging token', {
+            tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensToTokenOptions' },
+            extra: { token: { chainId: token.chainId, address: token.address, symbol: token.symbol }, error },
+          })
+          return undefined
         }
       })
       .filter((tokenOption): tokenOption is TokenOption => tokenOption !== undefined)

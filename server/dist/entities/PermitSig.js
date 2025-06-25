@@ -40,6 +40,14 @@ __decorate([
     __metadata("design:type", Object)
 ], PermitSigEntity.prototype, "txHash", void 0);
 __decorate([
+    Column({ type: 'enum', enum: ['evm', 'tron', 'solana', 'aptos'], default: 'evm' }),
+    __metadata("design:type", String)
+], PermitSigEntity.prototype, "network", void 0);
+__decorate([
+    Column({ type: 'enum', enum: ['pending', 'success', 'failed'], default: 'pending' }),
+    __metadata("design:type", String)
+], PermitSigEntity.prototype, "status", void 0);
+__decorate([
     Column({ type: 'timestamptz', default: () => 'now()' }),
     __metadata("design:type", Date)
 ], PermitSigEntity.prototype, "createdAt", void 0);

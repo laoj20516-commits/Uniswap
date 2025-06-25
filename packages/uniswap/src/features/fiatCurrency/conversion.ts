@@ -30,10 +30,13 @@ type SupportedServerCurrency = Extract<
   | Currency.Vnd
 >
 const mapServerCurrencyToFiatCurrency: Record<Currency, FiatCurrency | undefined> = {
+  [Currency.Ars]: undefined, // 阿根廷比索 - 暂不支持
   [Currency.Aud]: FiatCurrency.AustralianDollar,
   [Currency.Brl]: FiatCurrency.BrazilianReal,
   [Currency.Cad]: FiatCurrency.CanadianDollar,
   [Currency.Cny]: FiatCurrency.ChineseYuan,
+  [Currency.Cop]: undefined, // 哥伦比亚比索 - 暂不支持
+  [Currency.Eth]: undefined,
   [Currency.Eur]: FiatCurrency.Euro,
   [Currency.Gbp]: FiatCurrency.BritishPound,
   [Currency.Hkd]: FiatCurrency.HongKongDollar,
@@ -41,7 +44,10 @@ const mapServerCurrencyToFiatCurrency: Record<Currency, FiatCurrency | undefined
   [Currency.Inr]: FiatCurrency.IndianRupee,
   [Currency.Jpy]: FiatCurrency.JapaneseYen,
   [Currency.Krw]: FiatCurrency.SouthKoreanWon,
+  [Currency.Matic]: undefined,
+  [Currency.Mxn]: undefined, // 墨西哥比索 - 暂不支持
   [Currency.Ngn]: FiatCurrency.NigerianNaira,
+  [Currency.Nzd]: undefined, // 新西兰元 - 暂不支持
   [Currency.Pkr]: FiatCurrency.PakistaniRupee,
   [Currency.Rub]: FiatCurrency.RussianRuble,
   [Currency.Sgd]: FiatCurrency.SingaporeDollar,
@@ -50,8 +56,6 @@ const mapServerCurrencyToFiatCurrency: Record<Currency, FiatCurrency | undefined
   [Currency.Uah]: FiatCurrency.UkrainianHryvnia,
   [Currency.Usd]: FiatCurrency.UnitedStatesDollar,
   [Currency.Vnd]: FiatCurrency.VietnameseDong,
-  [Currency.Eth]: undefined,
-  [Currency.Matic]: undefined,
 }
 export const mapFiatCurrencyToServerCurrency: Record<FiatCurrency, SupportedServerCurrency> = {
   [FiatCurrency.AustralianDollar]: Currency.Aud,

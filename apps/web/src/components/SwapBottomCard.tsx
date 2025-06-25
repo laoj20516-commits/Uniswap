@@ -131,7 +131,16 @@ function MaybeExternalBridgeCard({ chainId }: { chainId: UniverseChainId }) {
   return chainInfo.bridge ? (
     <ExternalLink href={chainInfo.bridge}>
       <CardInner
-        image={<img width="40px" height="40px" style={{ borderRadius: '12px' }} src={logoUri} />}
+        image={
+          <img
+            width="40px"
+            height="40px"
+            style={{ borderRadius: '12px' }}
+            src={logoUri}
+            alt="token logo"
+            title="token logo"
+          />
+        }
         title={t('token.bridge', { label: chainInfo.label })}
         subtitle={t('common.deposit.toNetwork', { label: chainInfo.label })}
         textColor={textColor}

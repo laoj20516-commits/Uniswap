@@ -13,7 +13,7 @@ export function tradingApiSwappableTokenToCurrencyInfo(
   const isNative = token.address === NATIVE_ADDRESS_FOR_TRADING_API
   const supportedChainId = toSupportedChainId(token.chainId)
 
-  if (!supportedChainId) {
+  if (!supportedChainId || !token.project) {
     return undefined
   }
 

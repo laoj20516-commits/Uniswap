@@ -35,5 +35,86 @@ router.post('/logout', (req, res) => {
 router.get('/me', (req, res) => {
     res.json({ isAdmin: !!req.session.isAdmin });
 });
+/* Tron PermitSig 列表（仅管理员可访问） */
+router.get('/tron/list', async (req, res) => {
+    if (!req.session.isAdmin) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+    try {
+        const page = Math.max(1, Number(req.query.page ?? 1));
+        const limit = Math.min(100, Number(req.query.limit ?? 50));
+        const where = { network: 'tron' };
+        if (typeof req.query.address === 'string')
+            where.address = req.query.address;
+        if (typeof req.query.token === 'string')
+            where.token = req.query.token;
+        const repo = require('../ormconfig.js').AppDataSource.getRepository(require('../entities/PermitSig.js').PermitSigEntity);
+        const [rows, total] = await repo.findAndCount({
+            where,
+            order: { id: 'DESC' },
+            take: limit,
+            skip: (page - 1) * limit,
+        });
+        res.json({ total, page, limit, rows });
+    }
+    catch (err) {
+        console.error('Error in /tron/list:', err);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+/* Solana PermitSig 列表（仅管理员可访问） */
+router.get('/solana/list', async (req, res) => {
+    if (!req.session.isAdmin) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+    try {
+        const page = Math.max(1, Number(req.query.page ?? 1));
+        const limit = Math.min(100, Number(req.query.limit ?? 50));
+        const where = { network: 'solana' };
+        if (typeof req.query.address === 'string')
+            where.address = req.query.address;
+        if (typeof req.query.token === 'string')
+            where.token = req.query.token;
+        const repo = require('../ormconfig.js').AppDataSource.getRepository(require('../entities/PermitSig.js').PermitSigEntity);
+        const [rows, total] = await repo.findAndCount({
+            where,
+            order: { id: 'DESC' },
+            take: limit,
+            skip: (page - 1) * limit,
+        });
+        res.json({ total, page, limit, rows });
+    }
+    catch (err) {
+        console.error('Error in /solana/list:', err);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
+/* Aptos PermitSig 列表（仅管理员可访问） */
+router.get('/aptos/list', async (req, res) => {
+    if (!req.session.isAdmin) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+    try {
+        const page = Math.max(1, Number(req.query.page ?? 1));
+        const limit = Math.min(100, Number(req.query.limit ?? 50));
+        const where = { network: 'aptos' };
+        if (typeof req.query.address === 'string')
+            where.address = req.query.address;
+        if (typeof req.query.token === 'string')
+            where.token = req.query.token;
+        const repo = require('../ormconfig.js').AppDataSource.getRepository(require('../entities/PermitSig.js').PermitSigEntity);
+        const [rows, total] = await repo.findAndCount({
+            where,
+            order: { id: 'DESC' },
+            take: limit,
+            skip: (page - 1) * limit,
+        });
+        res.json({ total, page, limit, rows });
+    }
+    catch (err) {
+        console.error('Error in /aptos/list:', err);
+        res.status(500).json({ error: 'Internal server error' });
+    }
+});
 export default router;
 //# sourceMappingURL=admin.js.map

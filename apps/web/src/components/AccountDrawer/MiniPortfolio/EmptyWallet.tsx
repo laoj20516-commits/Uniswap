@@ -48,15 +48,17 @@ function CEXTransferLogo({ providers }: { providers: FORServiceProvider[] }) {
   )
 }
 
+interface EmptyWalletProps {
+  readonly handleBuyCryptoClick: () => void
+  readonly handleReceiveCryptoClick: () => void
+  readonly handleCEXTransferClick: () => void
+}
+
 export const EmptyWallet = ({
   handleBuyCryptoClick,
   handleReceiveCryptoClick,
   handleCEXTransferClick,
-}: {
-  handleBuyCryptoClick: () => void
-  handleReceiveCryptoClick: () => void
-  handleCEXTransferClick: () => void
-}) => {
+}: EmptyWalletProps) => {
   const { t } = useTranslation()
   const isDarkMode = useIsDarkMode()
   const providers = useCexTransferProviders()
@@ -144,6 +146,7 @@ const BackgroundImage = ({ children, image }: { children: React.ReactNode; image
     <Flex>
       <img
         src={image}
+        alt="" // ✅ 无障碍修复：空 alt 表示为装饰图像
         width="100%"
         height="100%"
         style={{

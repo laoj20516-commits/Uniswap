@@ -129,7 +129,7 @@ export function PresetAmountButton({
       currencySymbol={currencyBalance?.currency.symbol}
       setIsShowingMaxNativeBalanceModal={setIsShowingMaxNativeBalanceModal}
       {...buttonProps}
-      onPress={onPress}
+      onPress={onPress as () => void}
     />
   )
 }
@@ -200,7 +200,7 @@ const PresetButtonContent = memo(function _PresetButtonContent({
           hoverStyle={{
             scale: 1.02,
           }}
-          onPress={onPress}
+          onPress={onPress as () => void}
           {...rest}
         >
           {isMax ? t('swap.button.max') : `${percentage}%`}

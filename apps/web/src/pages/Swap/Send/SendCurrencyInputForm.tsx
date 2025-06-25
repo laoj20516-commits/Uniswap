@@ -248,21 +248,16 @@ export default function SendCurrencyInputForm({
     }
   }, [exactAmountOut, inputInFiat, setSendState])
 
-  const handleMaxInput = useCallback(
-    (e: Parameters<NonNullable<ButtonProps['onPress']>>[0]) => {
-      e.stopPropagation()
-
-      if (maxInputAmount) {
-        setSendState((prev) => ({
-          ...prev,
-          exactAmountToken: maxInputAmount.toExact(),
-          exactAmountFiat: undefined,
-          inputInFiat: false,
-        }))
-      }
-    },
-    [maxInputAmount, setSendState],
-  )
+  const handleMaxInput = useCallback(() => {
+    if (maxInputAmount) {
+      setSendState((prev) => ({
+        ...prev,
+        exactAmountToken: maxInputAmount.toExact(),
+        exactAmountFiat: undefined,
+        inputInFiat: false,
+      }))
+    }
+  }, [maxInputAmount, setSendState])
 
   return (
     <Wrapper disabled={disabled}>

@@ -475,7 +475,7 @@ export function formatTokenAmount(
   const abbreviate = options.abbreviate ?? false;
 
   // 转换为带小数点的数字
-  const divisor = 10n ** BigInt(tokenInfo.decimals);
+  const divisor = BigInt(Math.pow(10, tokenInfo.decimals));
   const integerPart = amount / divisor;
   const fractionalPart = amount % divisor;
 
@@ -495,12 +495,12 @@ export function formatTokenAmount(
   }
 
   // 如果需要缩写大数
-  if (abbreviate && integerPart > 1000n) {
-    if (integerPart >= 1000000000n) {
+  if (abbreviate && integerPart > BigInt(1000)) {
+    if (integerPart >= BigInt(1000000000)) {
       result = `${(Number(integerPart) / 1000000000).toFixed(1)}B`;
-    } else if (integerPart >= 1000000n) {
+    } else if (integerPart >= BigInt(1000000)) {
       result = `${(Number(integerPart) / 1000000).toFixed(1)}M`;
-    } else if (integerPart >= 1000n) {
+    } else if (integerPart >= BigInt(1000)) {
       result = `${(Number(integerPart) / 1000).toFixed(1)}K`;
     }
   }

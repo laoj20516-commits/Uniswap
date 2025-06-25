@@ -5,12 +5,13 @@
   "compilerOptions": {
     "esModuleInterop": true,
     "allowJs": false,
-    "jsx": "preserve",
+    "jsx": "react-jsx",
     "resolveJsonModule": true,
     "noEmit": false,
-    "target": "es2019",
+    "target": "ES2020",
     "types": [
-      "node"
-    ],
+      "node",
+      "dom"
+    ]
   }
 }

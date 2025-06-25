@@ -63,6 +63,8 @@ export default function WalletModal() {
       flex={1}
       gap="$gap16"
       data-testid="wallet-modal"
+      // 自动无障碍优化：仅用 inert 替代 aria-hidden，防止焦点冲突
+      {...(typeof window !== 'undefined' && document.activeElement && expandMoreWallets ? { inert: '' } : {})}
     >
       <ConnectionErrorView />
       {showDownloadHeader && (

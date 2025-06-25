@@ -102,8 +102,7 @@ export function LiquidityPositionInfo({
         borderRadius="$rounded4"
         emphasis="secondary"
         size="xxsmall"
-        onPress={(e) => {
-          e.preventDefault()
+        onPress={() => {
           navigate(`/migrate/v3/${chainInfo.urlParam}/${positionInfo.tokenId}`)
         }}
       >

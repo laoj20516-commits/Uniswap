@@ -95,7 +95,7 @@ export function LongMarkdownText(props: LongMarkdownTextProps): JSX.Element {
               body: { ...markdownStyle.body, height: 'auto' },
               paragraph: { ...markdownStyle.paragraph, lineHeight: fonts[variant].lineHeight },
             }}
-            {...{ children: '.' }}
+            {...{ children: 'A' }}
           />
         </Flex>
         <Markdown

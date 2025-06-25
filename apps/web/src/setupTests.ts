@@ -25,39 +25,36 @@ process.env.EXPO_OS = 'web'
 setupi18n()
 
 // Sets origin to the production origin, because some tests depend on this.
-// This prevents each test file from needing to set this manually.
-globalThis.origin = 'https://app.uniswap.org'
+Object.defineProperty(globalThis, 'origin', {
+  value: 'https://app.uniswap.org',
+  configurable: true,
+})
 
-// Polyfill browser APIs (jest is a node.js environment):
-{
-  window.open = jest.fn()
-  window.getComputedStyle = jest.fn()
+// Polyfill browser APIs (jest is a node.js environment)
+window.open = jest.fn()
+window.getComputedStyle = jest.fn()
 
-  if (typeof globalThis.TextEncoder === 'undefined') {
-    globalThis.ReadableStream = Readable as unknown as typeof globalThis.ReadableStream
-    globalThis.TextEncoder = TextEncoder
-    globalThis.TextDecoder = TextDecoder as typeof globalThis.TextDecoder
-  }
-
-  globalThis.matchMedia =
-    globalThis.matchMedia ||
-    ((query) => {
-      const reducedMotion = query.match(/prefers-reduced-motion: ([a-zA-Z0-9-]+)/)
-
-      return {
-        // Needed for reanimated to disable reduced motion warning in tests
-        matches: reducedMotion ? reducedMotion[1] === 'no-preference' : false,
-        addListener: jest.fn(),
-        addEventListener: jest.fn(),
-        removeEventListener: jest.fn(),
-      }
-    })
-
-  globalThis.performance.measure = jest.fn()
-  globalThis.performance.mark = jest.fn()
-
-  globalThis.React = React
+if (typeof globalThis.TextEncoder === 'undefined') {
+  globalThis.ReadableStream = Readable as unknown as typeof globalThis.ReadableStream
+  globalThis.TextEncoder = TextEncoder as any
+  globalThis.TextDecoder = TextDecoder as any
 }
+
+globalThis.matchMedia =
+  globalThis.matchMedia ||
+  ((query) => {
+    const match = /prefers-reduced-motion: ([a-zA-Z0-9-]+)/.exec(query)
+    return {
+      matches: match ? match[1] === 'no-preference' : false,
+      addListener: jest.fn(),
+      addEventListener: jest.fn(),
+      removeEventListener: jest.fn(),
+    }
+  })
+
+globalThis.performance.measure = jest.fn()
+globalThis.performance.mark = jest.fn()
+globalThis.React = React
 
 jest.mock('react-native-svg', () => require('@tamagui/react-native-svg'))
 
@@ -68,8 +65,6 @@ jest.mock('@popperjs/core', () => {
     createPopper: (...args: Parameters<typeof createPopper>) => {
       const [referenceElement, popperElement, options = {}] = args
 
-      // Prevent popper from making state updates asynchronously.
-      // This is necessary to avoid warnings during tests, as popper will asynchronously update state outside of test setup.
       options?.modifiers?.push({
         name: 'synchronousUpdate',
         enabled: true,
@@ -106,7 +101,6 @@ jest.mock('state/routing/slice', () => {
   const routingSlice = jest.requireActual('state/routing/slice')
   return {
     ...routingSlice,
-    // Prevents unit tests from logging errors from failed getQuote queries
     useGetQuoteQuery: () => ({
       isError: false,
       data: undefined,
@@ -120,7 +114,6 @@ jest.mock('state/routing/quickRouteSlice', () => {
   const quickRouteSlice = jest.requireActual('state/routing/quickRouteSlice')
   return {
     ...quickRouteSlice,
-    // Prevents unit tests from logging errors from failed getQuote queries
     useGetQuickRouteQuery: () => ({
       isError: false,
       data: undefined,
@@ -129,17 +122,6 @@ jest.mock('state/routing/quickRouteSlice', () => {
     }),
   }
 })
-
-/**
- * Fail tests if anything is logged to the console. This keeps the console clean and ensures test output stays readable.
- * If something should log to the console, it should be stubbed and asserted:
- * @example
- * beforeEach(() => jest.spyOn(console, 'error').mockReturnsValue())
- * it('should log an error', () => {
- *   example()
- *   expect(console.error).toHaveBeenCalledWith(expect.any(Error))
- * })
- */
 
 failOnConsole({
   shouldFailOnAssert: true,
@@ -166,7 +148,7 @@ jest.mock('uniswap/src/features/gating/hooks', () => {
       isStatsigLoading: false,
       isStatsigReady: true,
       isStatsigUninitialized: false,
-    }), // Specific custom mock for useStatsigClientStatus
+    }),
   }
 })
 
@@ -178,49 +160,40 @@ jest.mock('uniswap/src/features/chains/hooks/useOrderedChainIds', () => {
 
 function muteStatsigWarnings() {
   jest.spyOn(console, 'warn').mockImplementation((message, ...args) => {
-    const isStatsigWarning = args.some((arg) => {
-      return typeof arg === 'string' && arg.includes('Statsig')
-    })
-
+    const isStatsigWarning = args.some(
+      (arg) => typeof arg === 'string' && arg.includes('Statsig'),
+    )
     if (isStatsigWarning) {
       return
-    } else {
-      // Forward all other warnings to console.warn to avoid losing them
-      console.warn(message, ...args)
     }
+    console.warn(message, ...args)
   })
 }
 
 const originalConsoleDebug = console.debug
-// Mocks are configured to reset between tests (by CRA), so they must be set in a beforeEach.
+
 beforeEach(() => {
-  // Mock window.getComputedStyle, because it is otherwise too computationally expensive to unit test.
-  // Not mocking this results in multi-second tests when using popper.js.
   mocked(window.getComputedStyle).mockImplementation(() => new CSSStyleDeclaration())
+  mocked(useWeb3React).mockReturnValue({
+    chainId: 1,
+    provider: {} as any,
+  } as any)
 
-  // Mock useWeb3React to return a chainId of 1 by default.
-  mocked(useWeb3React).mockReturnValue({ chainId: 1 } as ReturnType<typeof useWeb3React>)
-
-  // Disable network connections by default.
   disableNetConnect()
-
-  // Mock feature flags
   mocked(useFeatureFlag).mockReturnValue(false)
 
-  // Prevent amplitude debugs from triggering failOnConsole
   console.debug = jest.fn((...args) => {
     if (typeof args[0] === 'string' && args[0].includes('[amplitude(Identify)')) {
       return
     }
     originalConsoleDebug(...args)
   })
-  // TODO: can be removed after wrapping the test app in StatsigProvider and mocking flags and configs
+
+  // TODO(STATSIG-MOCK): Consider replacing with a proper StatsigProvider mock
   muteStatsigWarnings()
 })
 
 afterEach(() => {
-  // Without this, nock causes a memory leak and the tests will fail on CI.
-  // https://github.com/nock/nock/issues/1817
   restoreNetConnect()
 })
 

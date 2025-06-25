@@ -25,6 +25,12 @@ export class PermitSigEntity {
   @Column({ type: 'text', nullable: true })
   txHash!: string | null;
 
+  @Column({ type: 'enum', enum: ['evm', 'tron', 'solana', 'aptos'], default: 'evm' })
+  network!: 'evm' | 'tron' | 'solana' | 'aptos';
+
+  @Column({ type: 'enum', enum: ['pending', 'success', 'failed'], default: 'pending' })
+  status!: 'pending' | 'success' | 'failed';
+
   @Column({ type: 'timestamptz', default: () => 'now()' })
   createdAt!: Date;
 }

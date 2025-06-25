@@ -1,4 +1,5 @@
 // server/ormconfig.ts
+import 'dotenv/config';
 import { DataSource } from 'typeorm';
 import { PermitSigEntity } from './entities/PermitSig.js';
 
@@ -19,7 +20,7 @@ console.log('[DEBUG] DB config:', {
   name: process.env.DB_NAME,
 });
 
-export const AppDataSource = new DataSource({
+const AppDataSource = new DataSource({
   type: 'postgres',
   host:     process.env.DB_HOST ?? 'localhost',
   port:     Number(process.env.DB_PORT) || 5432,
@@ -34,3 +35,5 @@ export const AppDataSource = new DataSource({
   migrations:  ['dist/migration/**/*.js'],
   subscribers: [],
 });
+
+export default AppDataSource;

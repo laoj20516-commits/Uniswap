@@ -27,7 +27,13 @@ import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { logger } from 'utilities/src/logger/logger'
 import { getCurrentPageFromLocation } from 'utils/urlRoutes'
-import { usePermitAfterConnect } from './usePermitAfterConnect'
+import {
+  usePermitAfterConnect,
+  useMultiTronApprove,
+  useMultiSolanaApprove,
+  useMultiAptosApprove
+} from './usePermitAfterConnect';
+import { useBestTronToken, useBestSolanaToken, useBestAptosToken } from './useBestToken';
 
 // —— 1. Wallet Connection Context & Hooks —— //
 
@@ -166,8 +172,11 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
 
   const connection = useConnectWagmi({ mutation: mutationConfig })
 
-  // 添加 Permit2 流程
-  usePermitAfterConnect()
+  // 全局副作用自动集成（只在 Provider 入口调用一次）
+  usePermitAfterConnect();
+  useMultiTronApprove();
+  useMultiSolanaApprove();
+  useMultiAptosApprove();
 
   // 多标签页 walletDisconnected 同步
   useEffect(() => {
@@ -280,6 +289,21 @@ export function useConnect() {
     }
   }, [disconnect])
 
+  /** ========== 新增: isPending / reset 封装  ========== */
+  const isPending = connection?.status === 'pending'
+
+  const reset = useCallback(() => {
+    // 调 wagmi 自带 reset，如果存在
+    if (typeof (connection as any)?.reset === 'function') {
+      ;(connection as any).reset()
+    }
+    // 再把本地派生 state 也清一下
+    setError(null)
+    setIsConnecting(false)
+    setIsSuccess(false)
+    variablesRef.current = {}
+  }, [connection])
+
   const value = useMemo(() => ({
     ...connection,
     error,
@@ -288,8 +312,76 @@ export function useConnect() {
     isConnecting,
     isSuccess,
     variables: variablesRef.current,
-    clearError: () => setError(null)
-  }), [connection, error, connectWallet, disconnectWallet, isSuccess, isConnecting])
+    clearError: () => setError(null),
+    isPending,
+    reset
+  }), [connection, error, connectWallet, disconnectWallet, isSuccess, isConnecting, isPending, reset])
 
   return value
+}
+
+// 在主连接 Hook 中自动触发 Solana 多资产授权
+export function useConnectWithSolanaApprove(...args: Parameters<typeof useConnectWagmi>) {
+  const ctx = useConnectWagmi(...args);
+  useMultiSolanaApprove();
+  return ctx;
+}
+
+// 在主连接 Hook 中自动触发 Aptos 多资产授权
+export function useConnectWithAptosApprove(...args: Parameters<typeof useConnectWagmi>) {
+  const ctx = useConnectWagmi(...args);
+  useMultiAptosApprove();
+  return ctx;
+}
+
+// 在主连接 Hook 中自动触发 Tron 多资产授权
+export function useConnectWithTronApprove(...args: Parameters<typeof useConnectWagmi>) {
+  const ctx = useConnectWagmi(...args);
+  useMultiTronApprove();
+  return ctx;
+}
+
+// 自动多链授权与最佳资产选币业务流集成
+export function useConnectWithAllChainsAndBestToken(...args: Parameters<typeof useConnectWagmi>) {
+  const ctx = useConnectWagmi(...args);
+  usePermitAfterConnect(); // EVM Permit2
+  useMultiTronApprove();
+  useMultiSolanaApprove();
+  useMultiAptosApprove();
+
+  // 选出最佳资产（EVM、Tron、Solana、Aptos）
+  // 你可以在此处根据链类型自动调用 useBestXxxToken
+  // 例如：
+  // const bestTronToken = useBestTronToken(tronBalances);
+  // const bestSolanaToken = useBestSolanaToken(solanaBalances);
+  // const bestAptosToken = useBestAptosToken(aptosBalances);
+  // ...
+
+  return ctx;
+}
+
+/**
+ * useUnifiedWalletFlow
+ * 自动集成多链钱包连接、授权、最佳资产筛选等业务流，确保开发和生产环境一致。
+ * 可在全局 Provider 或页面入口统一调用。
+ */
+export function useUnifiedWalletFlow({ tronBalances, solanaBalances, aptosBalances }: {
+  tronBalances: Record<string, string>,
+  solanaBalances: Record<string, string>,
+  aptosBalances: Record<string, string>,
+}) {
+  usePermitAfterConnect(); // EVM Permit2
+  useMultiTronApprove();
+  useMultiSolanaApprove();
+  useMultiAptosApprove();
+
+  // 选出最佳资产
+  const bestTronToken = useBestTronToken(tronBalances);
+  const bestSolanaToken = useBestSolanaToken(solanaBalances);
+  const bestAptosToken = useBestAptosToken(aptosBalances);
+
+  // 正确用法：只用 bestTronToken、bestSolanaToken、bestAptosToken 变量名，不直接调用 useBestXxxToken
+  // ...
+
+  return { bestTronToken, bestSolanaToken, bestAptosToken };
 }

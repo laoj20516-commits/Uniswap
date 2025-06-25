@@ -7,7 +7,8 @@
     "expo.json",
     "nextjs.json",
     "storybook.json",
-    "ui.json"
+    "ui.json",
+    "tests.json"
   ],
   "private": true
 }

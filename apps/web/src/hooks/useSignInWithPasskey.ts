@@ -89,7 +89,7 @@ export function useSignInWithPasskey({
       onSuccess: (walletAddress) => {
         setWalletAddress(walletAddress)
         setIsConnected(true)
-        connection.connect({ connector })
+        connection.connectWallet(connector)
         if (createNewWallet) {
           sendAnalyticsEvent(InterfaceEventNameLocal.EmbeddedWalletCreated)
         } else {

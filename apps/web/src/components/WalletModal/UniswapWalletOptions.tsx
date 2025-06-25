@@ -53,7 +53,16 @@ export function OptionContainer({ hideBackground, recent, children, onPress, tes
 export function UniswapWalletOptions() {
   const uniswapExtensionConnector = useConnectorWithId(CONNECTION_PROVIDER_IDS.UNISWAP_EXTENSION_RDNS)
   const [, setPersistHideMobileAppPromoBanner] = useAtom(persistHideMobileAppPromoBannerAtom)
-  const { connect } = useConnect()
+  const connection = useConnect()
+
+  // 使用类型守卫确保 connect 存在，否则使用 connectWallet
+  const handleConnect = (connector: any) => {
+    if ('connect' in connection && connection.connect) {
+      connection.connect({ connector })
+    } else if ('connectWallet' in connection) {
+      connection.connectWallet(connector)
+    }
+  }
 
   return (
     <Flex gap={16}>
@@ -61,7 +70,7 @@ export function UniswapWalletOptions() {
         {uniswapExtensionConnector ? (
           // If the extension is detected, show the option to connect
           <OptionContainer
-            onPress={() => connect({ connector: uniswapExtensionConnector })}
+            onPress={() => handleConnect(uniswapExtensionConnector)}
             testID="connect-uniswap-extension"
           >
             <Image height={iconSizes.icon40} source={UNISWAP_LOGO} width={iconSizes.icon40} />
@@ -78,12 +87,7 @@ export function UniswapWalletOptions() {
         <OptionContainer
           onPress={() => {
             setPersistHideMobileAppPromoBanner(true)
-            connect({
-              // Initialize Uniswap Wallet on click instead of in wagmi config
-              // to avoid multiple wallet connect sockets being opened
-              // and causing issues with messages getting dropped
-              connector: uniswapWalletConnect(),
-            })
+            handleConnect(uniswapWalletConnect())
           }}
         >
           {isMobileWeb ? (

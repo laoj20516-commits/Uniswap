@@ -37,7 +37,7 @@ export default function ConnectionErrorView() {
       return
     }
 
-    connection?.connect({ connector })
+    connection?.connectWallet(connector)
   }, [connection])
 
   return connection?.error ? (

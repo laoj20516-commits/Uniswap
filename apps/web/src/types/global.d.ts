@@ -5,6 +5,7 @@ declare global {
       prototype: BroadcastChannel;
       new(name: string): BroadcastChannel;
     };
+    tronWeb?: typeof import('tronweb');
   }
 }
 

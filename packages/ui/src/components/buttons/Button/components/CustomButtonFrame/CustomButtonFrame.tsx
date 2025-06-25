@@ -191,9 +191,8 @@ const CustomButtonFrameWithoutCustomProps = styled(XStack, {
     },
     // TODO(WEB-6347): change variant name back to `disabled`
     isDisabled: (untypedIsDisabled, { props }) => {
-      // @ts-expect-error we know this will potentially be on `props`
-      if (props.onClick) {
-        // `onClick` takes priority over `isDisabled` here;我们依然希望按钮在 hover、click、focus 等状态下是可交互的
+      if (props.onPress) {
+        // `onPress` takes priority over `isDisabled` here;我们依然希望按钮在 hover、click、focus 等状态下是可交互的
         return {}
       }
 
