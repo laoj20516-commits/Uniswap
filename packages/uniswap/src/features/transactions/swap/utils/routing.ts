@@ -1,4 +1,4 @@
-import { ADDRESS_ZERO } from '@uniswap/v3-sdk'
+import { ADDRESS_ZERO } from '@laotl5342/v3-sdk'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
 
 export function isUniswapX<T extends { routing: Routing }>(

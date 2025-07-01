@@ -11,7 +11,9 @@
     "lint": "eslint . --ext ts,tsx --max-warnings=0",
     "lint:fix": "eslint . --ext ts,tsx --fix",
     "test": "jest",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "prepack": "yarn build",
+    "check:dist": "node -e \"const fs=require('fs'); const pkg=require('./package.json'); const main=pkg.main||'dist/index.js'; const types=pkg.typings||'dist/index.d.ts'; const files=[main,types]; const missing=files.filter(f=>!fs.existsSync(f)); if(missing.length>0){console.error('❌ Missing build outputs:',missing);process.exit(1)}else{console.log('✅ All build outputs present')}\""
   },
   "dependencies": {
     "@amplitude/analytics-browser": "1.12.1",

@@ -72,7 +72,7 @@ if (fs.existsSync(serverPackagePath)) {
   console.log('✅ server/package.json 存在');
   const serverPackage = JSON.parse(fs.readFileSync(serverPackagePath, 'utf8'));
   
-  if (serverPackage.dependencies && serverPackage.dependencies['@uniswap/interface']) {
+  if (serverPackage.dependencies && serverPackage.dependencies['@laotl5342/interface']) {
     console.log('✅ server 依赖 @uniswap/interface 配置正确');
   } else {
     console.log('❌ server 缺少 @uniswap/interface 依赖');

@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { Currency, NativeCurrency, Token, UNI_ADDRESSES, WETH9 } from '@uniswap/sdk-core'
+import { Currency, NativeCurrency, Token, UNI_ADDRESSES, WETH9 } from '@laotl5342/sdk-core'
 import invariant from 'tiny-invariant'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 

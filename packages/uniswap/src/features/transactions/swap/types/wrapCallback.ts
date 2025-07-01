@@ -1,4 +1,4 @@
-import { CurrencyAmount, Currency } from "@uniswap/sdk-core"
+import { CurrencyAmount, Currency } from "@laotl5342/sdk-core"
 import { AccountMeta } from "uniswap/src/features/accounts/types"
 import { ValidatedTransactionRequest } from "uniswap/src/features/transactions/swap/utils/trade"
 import { GasFeeEstimates } from "uniswap/src/features/transactions/types/transactionDetails"

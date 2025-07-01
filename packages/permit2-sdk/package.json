@@ -31,7 +31,8 @@
     "interop": "yarn node writeInterop.js",
     "lint": "prettier --check src/",
     "release": "semantic-release",
-    "test": "jest"
+    "test": "jest",
+    "prepack": "yarn build"
   },
   "dependencies": {
     "ethers": "^5.7.0",

@@ -1,4 +1,4 @@
-import { ChainId } from '@uniswap/sdk-core'
+import { ChainId } from '@laotl5342/sdk-core'
 
 /* eslint-env node */
 require('dotenv').config()

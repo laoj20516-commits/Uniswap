@@ -1,4 +1,4 @@
-import { Percent } from '@uniswap/sdk-core'
+import { Percent } from '@laotl5342/sdk-core'
 import {
   ClassicQuoteResponse,
   DiscriminatedQuoteResponse,

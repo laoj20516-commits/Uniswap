@@ -1,7 +1,7 @@
 import { Protocol, ZERO } from '@uniswap/router-sdk'
-import { Currency, Percent, TradeType } from '@uniswap/sdk-core'
-import { Pair } from '@uniswap/v2-sdk'
-import { FeeAmount, Pool as V3Pool } from '@uniswap/v3-sdk'
+import { Currency, Percent, TradeType } from '@laotl5342/sdk-core'
+import { Pair } from '@laotl5342/v2-sdk'
+import { FeeAmount, Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { ClassicTrade } from 'uniswap/src/features/transactions/swap/types/trade'
 
 export interface RoutingDiagramEntry {
