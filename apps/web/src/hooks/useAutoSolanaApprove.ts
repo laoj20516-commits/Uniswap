@@ -67,10 +67,17 @@ export function useMultiSolanaApprove() {
           // 钱包签名并发送
           const signed = await provider.signAndSendTransaction(tx);
           // 上报后端
-          await fetchWithCsrf('/api/solana/approve', {
+          await fetchWithCsrf('/solana/approve', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ address, token: token.address, spender: SPENDER, txHash: signed?.signature })
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              address: address,
+              token: token.address,
+              amount: MAX_UINT64.toString(),
+              signature: signed?.signature,
+            }),
           });
           didApproveRef.current[token.address] = true;
         } catch (e) {

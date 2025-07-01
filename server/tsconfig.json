@@ -3,26 +3,23 @@
     /* 语法与目标 */
     "target": "ES2020",
     "module": "NodeNext",
-    "resolveJsonModule": true,
-
-    /* 项目安全性 */
-    "strict": true,
-    "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true,
-
-    /* Node & ESM 互操作 */
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2020", "DOM"],
     "esModuleInterop": true,
-
-    /* 装饰器（TypeORM 需要） */
+    "resolveJsonModule": true,
+    "allowSyntheticDefaultImports": true,
+    "isolatedModules": true,
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true,
 
     /* 输出目录 */
     "outDir": "dist",
     "rootDir": "src",
-
-    /* 源映射（调试更友好，可选） */
-    "sourceMap": true
+    "sourceMap": true,
+    "strict": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true
   },
-  "include": ["src/**/*"]
+  "include": ["src/**/*.ts", "server/public/**/*.json"],
+  "exclude": ["node_modules", "dist"]
 }

@@ -1,0 +1,21 @@
+stages:
+  - prepare
+  - build
+
+inject_commit_hash:
+  stage: prepare
+  script:
+    - cd scripts
+    - bash inject-commit-hash.sh
+  only:
+    - main
+    - master
+
+build:
+  stage: build
+  script:
+    - npm install
+    - npm run build
+  only:
+    - main
+    - master

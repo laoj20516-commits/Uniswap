@@ -6,6 +6,7 @@ import fetch from 'node-fetch';
 // 可通过 .env 定制
 const UNISWAP_API_BASE = process.env.UNISWAP_API_BASE || 'https://interface.gateway.uniswap.org';
 const UNISWAP_API_KEY  = (process.env.UNISWAP_API_KEY || '').trim();
+const DOMAIN = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://127.0.0.1:3000';
 
 export async function createGatewayProxy(): Promise<Router> {
   // 检查目标 API 是否需要 API Key
@@ -14,7 +15,7 @@ export async function createGatewayProxy(): Promise<Router> {
     const res = await fetch(`${UNISWAP_API_BASE}/address`, {
       method: 'GET',
       headers: {
-        'User-Agent': 'Uniswap-Proxy/1.0 (+https://yourdomain.com)',
+        'User-Agent': `Uniswap-Proxy/1.0 (+${DOMAIN})`,
         ...(UNISWAP_API_KEY ? { 'Authorization': `Bearer ${UNISWAP_API_KEY}` } : {})
       },
       timeout: 5000,
@@ -42,7 +43,7 @@ export async function createGatewayProxy(): Promise<Router> {
         if (UNISWAP_API_KEY) {
           proxyReq.setHeader('Authorization', `Bearer ${UNISWAP_API_KEY}`);
         }
-        proxyReq.setHeader('User-Agent', 'Uniswap-Proxy/1.0 (+https://yourdomain.com)');
+        proxyReq.setHeader('User-Agent', `Uniswap-Proxy/1.0 (+${DOMAIN})`);
       },
       onError: (_err: any, _req: any, res: any) => {
         res.status(502).json({ error: 'Upstream request failed' });

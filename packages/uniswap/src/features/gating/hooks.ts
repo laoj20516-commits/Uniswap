@@ -16,7 +16,7 @@ import {
 import { logger } from 'utilities/src/logger/logger'
 import { StatsigContext } from 'uniswap/src/features/gating/sdk/statsig'
 
-function useSafeGateValue(name: string, options?: any): boolean {
+function useSafeGateValue(name: string, options?: { disableExposureLog?: boolean }): boolean {
   // Always call the hook unconditionally
   const ctx = useContext(StatsigContext)
   const gateValue = useGateValue(name, options)

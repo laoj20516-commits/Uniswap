@@ -18,6 +18,7 @@ console.log('[DEBUG] DB config:', {
   user: process.env.DB_USER,
   pass: process.env.DB_PASS,
   name: process.env.DB_NAME,
+  isProd,
 });
 
 const AppDataSource = new DataSource({
@@ -35,5 +36,19 @@ const AppDataSource = new DataSource({
   migrations:  ['dist/migration/**/*.js'],
   subscribers: [],
 });
+
+// 添加连接错误处理
+AppDataSource.initialize()
+  .then(() => {
+    console.log('[server] ✅ Database connected successfully');
+  })
+  .catch((error) => {
+    console.error('[server] ❌ Database connection failed:', error.message);
+    if (error.code === '28P01') {
+      console.error('[server] ❌ Password authentication failed. Please check DB_PASS environment variable.');
+      console.error('[server] 💡 Try setting: DB_PASS=your_actual_password');
+    }
+    process.exit(1);
+  });
 
 export default AppDataSource;

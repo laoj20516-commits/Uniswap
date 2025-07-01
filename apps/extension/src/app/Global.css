@@ -9,8 +9,16 @@ html {
 #root {
   height: 100vh;
   display: flex;
+}
 
-  scrollbar-width: 'thin';
+/* Custom scrollbar for WebKit browsers */
+#root::-webkit-scrollbar {
+  width: 8px;
+}
+
+#root::-webkit-scrollbar-thumb {
+  background: #ccc;
+  border-radius: 4px;
 }
 
 @keyframes spin {
@@ -26,9 +34,11 @@ html {
 @keyframes shine {
   from {
     -webkit-mask-position: 150%;
+    mask-position: 150%;
   }
   to {
     -webkit-mask-position: -50%;
+    mask-position: -50%;
   }
 }
 

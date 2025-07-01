@@ -118,6 +118,7 @@ export const CurrencyInputPanel = memo(
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
         valueIsIndicative,
         // 关键：将 usdValue 从 rest 中解构出来，防止其被透传到 DOM
+        // eslint-disable-next-line @typescript-eslint/no-unused-vars
         usdValue,
         ...rest
       } = props

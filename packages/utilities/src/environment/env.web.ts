@@ -23,7 +23,7 @@ export function isDevEnv(): boolean {
       // eslint-disable-next-line no-console
       console.warn(
         'Avoid using `isDevEnv()` inside the injected script. Use `__DEV__` instead. ' +
-          '`chrome.runtime` is only available when the injected script is running inside a trusted site (`app.uniswap.org`). ' +
+          '`chrome.runtime` is only available when the injected script is running inside a trusted site (' + (process.env.REACT_APP_DOMAIN || 'app.uniswap.org') + '). ' +
           'This helper only works reliably when running the app locally but not when publishing the Dev build.',
       )
       return __DEV__

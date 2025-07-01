@@ -38,7 +38,7 @@ const CLASSIC_QUOTE_RESPONSE: ClassicQuoteResponse = {
     txFailureReasons: [],
     gasPrice: '5629546',
     gasFee: '2609240163336',
-    gasEstimates: [],
+    
     aggregatedOutputs: [
       {
         amount: '10000000000',

@@ -116,8 +116,7 @@ const _config: Config = {
 export const config = Object.freeze(_config)
 
 if (isNonJestDev) {
-  // eslint-disable-next-line no-console
-  console.debug('Using app config:', config)
   // 输出调试信息，确认环境变量注入
-  console.debug('REACT_APP_ALCHEMY_KEY:', process.env.REACT_APP_ALCHEMY_KEY)
+  // console.debug('Using app config:', config)
+  // console.debug('REACT_APP_ALCHEMY_KEY:', process.env.REACT_APP_ALCHEMY_KEY)
 }

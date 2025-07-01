@@ -19,26 +19,28 @@ import {
   UnitagUsernameResponse,
 } from 'uniswap/src/features/unitags/types'
 
-const UnitagsApiClient = createApiClient(uniswapUrls.unitagsApiUrl)
+const UnitagsApiClient = createApiClient({
+  baseUrl: uniswapUrls.unitagsApiUrl,
+})
 
 export async function fetchUsername(params: UnitagUsernameRequest): Promise<UnitagUsernameResponse> {
-  return (await UnitagsApiClient.get<UnitagUsernameResponse>('/username', { params })).data
+  return await UnitagsApiClient.get<UnitagUsernameResponse>('/username', { params })
 }
 
 export async function fetchAddress(params: UnitagAddressRequest): Promise<UnitagAddressResponse> {
-  return (await UnitagsApiClient.get<UnitagAddressResponse>('/address', { params })).data
+  return await UnitagsApiClient.get<UnitagAddressResponse>('/address', { params })
 }
 
 export async function fetchUnitagsByAddresses({ addresses }: UnitagAddressesRequest): Promise<UnitagAddressesResponse> {
-  return (await UnitagsApiClient.get<UnitagAddressesResponse>(
+  return await UnitagsApiClient.get<UnitagAddressesResponse>(
     `/addresses?addresses=${encodeURIComponent(addresses.join(','))}`,
-  )).data
+  )
 }
 
 export async function fetchClaimEligibility(
   params: UnitagClaimEligibilityRequest,
 ): Promise<UnitagClaimEligibilityResponse> {
-  return (await UnitagsApiClient.get<UnitagClaimEligibilityResponse>('/claim/eligibility', { params })).data
+  return await UnitagsApiClient.get<UnitagClaimEligibilityResponse>('/claim/eligibility', { params })
 }
 
 // Post requests with signature authentication
@@ -53,12 +55,12 @@ export async function claimUnitag({
     signMessage,
   })
 
-  return (await UnitagsApiClient.post<UnitagResponse>('/username', {
-    data: JSON.stringify(requestBody), // 修正 body 为 data
+  return await UnitagsApiClient.post<UnitagResponse>('/username', {
+    body: JSON.stringify(requestBody),
     headers: {
       'x-uni-sig': signature,
     },
-  })).data
+  })
 }
 
 export async function updateUnitagMetadata({
@@ -73,12 +75,12 @@ export async function updateUnitagMetadata({
     signMessage,
   })
 
-  return (await UnitagsApiClient.put(`/username/${username}/metadata`, {
-    data: JSON.stringify(requestBody), // 修正 body 为 data
+  return await UnitagsApiClient.put<UnitagUpdateMetadataResponse>(`/username/${username}/metadata`, {
+    body: JSON.stringify(requestBody),
     headers: {
       'x-uni-sig': signature,
     },
-  })).data
+  })
 }
 
 export async function changeUnitag({
@@ -92,12 +94,12 @@ export async function changeUnitag({
     signMessage,
   })
 
-  return (await UnitagsApiClient.post<UnitagResponse>('/username/change', {
-    data: JSON.stringify(requestBody), // 修正 body 为 data
+  return await UnitagsApiClient.post<UnitagResponse>('/username/change', {
+    body: JSON.stringify(requestBody),
     headers: {
       'x-uni-sig': signature,
     },
-  })).data
+  })
 }
 
 export async function deleteUnitag({
@@ -111,12 +113,12 @@ export async function deleteUnitag({
     signMessage,
   })
 
-  return (await UnitagsApiClient.delete<UnitagResponse>('/username', {
-    data: JSON.stringify(requestBody), // 修正 body 为 data
+  return await UnitagsApiClient.delete<UnitagResponse>('/username', {
+    body: JSON.stringify(requestBody),
     headers: {
       'x-uni-sig': signature,
     },
-  })).data
+  })
 }
 
 export async function getUnitagAvatarUploadUrl({
@@ -128,10 +130,10 @@ export async function getUnitagAvatarUploadUrl({
     username: string
   }>({ data, address, signMessage })
 
-  return (await UnitagsApiClient.get<UnitagGetAvatarUploadUrlResponse>('/username/avatar-upload-url', {
+  return await UnitagsApiClient.get<UnitagGetAvatarUploadUrlResponse>('/username/avatar-upload-url', {
     params: requestParams,
     headers: {
       'x-uni-sig': signature,
     },
-  })).data
+  })
 }

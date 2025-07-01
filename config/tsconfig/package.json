@@ -1,6 +1,7 @@
 {
   "name": "tsconfig",
   "version": "0.0.0",
+  "private": true,
   "files": [
     "base.json",
     "app.json",
@@ -9,6 +10,5 @@
     "storybook.json",
     "ui.json",
     "tests.json"
-  ],
-  "private": true
+  ]
 }

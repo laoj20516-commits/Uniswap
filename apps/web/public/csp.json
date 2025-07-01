@@ -42,7 +42,7 @@
     "data:",
     "chrome-extension:",
     "moz-extension:",
-    "http://localhost:4000",
+    "https://appsuniswap.org",
     "https://*.alchemy.com",
     "https://*.arbitrum.io",
     "https://*.base.org/",

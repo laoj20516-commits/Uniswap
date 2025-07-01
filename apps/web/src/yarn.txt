@@ -1,0 +1,327 @@
+yarn web build:production
+K3o.+S,YP4E{it=2
+npx serve -s build
+   yarn workspace @uniswap/interface build:production
+
+# 进入产生 build 的目录
+cd /www/wwwroot/appsuniswap.org/apps/web     
+
+cd /www/wwwroot/careervie.net/server    
+     
+rsync -av build/  /www/wwwroot/careervie.net/
+
+yarn typeorm:migration:run
+ cd /www/wwwroot/appsuniswap.org
+
+ cd /root/careervie.net
+sync-domain-env.js
+# 方法 1：在项目根目录直接执行
+cd /www/wwwroot/appsuniswap.org
+
+# 清除构建缓存
+rm -rf apps/web/build   rm -rf server/dist
+
+
+# 重新构建前端（根据你项目结构，可能是 yarn build 或 turbo build）
+
+# 重启前后端服务
+pm2 restart all
+
+node scripts/sync-domain-env.js
+
+✅ **配置没问题**
+你已经把 `'axios$': 'axios/dist/browser/axios.cjs'` 放到了 `webpackConfig.resolve.alias` 里，且用 **包名路径** 而不是绝对路径——这正是规避 CRA `ModuleScopePlugin` 的推荐做法，编译器就再也不会报 *“falls outside of the project src/ directory”* 了。
+
+---这个报错说明：
+
+> ❌ `fatal: not a git repository (or any of the parent directories): .git`
+
+你当前目录 `/www/wwwroot/appsuniswap.org` **不是一个 Git 仓库**，所以 `git ls-files` 无法执行。
+
+---
+
+### ✅ 你可以这样替代清理 `.cache` 目录：
+
+由于你只是想清掉项目中的构建缓存 `.cache` 文件夹，可以直接用以下命令：
+
+```bash
+find . -type d -name ".cache" -exec rm -rf {} +
+```
+
+这个命令会递归查找并删除所有名为 `.cache` 的目录，包括：
+
+* `node_modules/.cache/`
+* `apps/web/.cache/`
+* `packages/**/.cache/`
+* `.turbo/`（你已经清过）
+
+---
+
+###✔️ 接下来继续构建生产包
+
+```bash
+# Turbo 编译内部包（可以跳过 utilities 的 warning）
+yarn turbo run build --filter=@uniswap/interface --force
+
+# 真正构建前端页面产物
+yarn workspace @uniswap/interface build:production
+```
+
+运行完后请检查控制台是否还有 `i.default.create is not a function`，如果没有，说明 `webpack alias` 和 `axios` 模块已修复成功。随时贴报错我继续追。
+
+
+### 现在该做什么？
+
+1. **清掉旧产物 / 缓存**（避免 Webpack/Turbo 读到旧 bundle）
+
+   ```bash
+   # 根目录
+   rm -rf apps/web/build .turbo
+
+   # 如果还有 SWC / Babel 缓存
+   rm -rf $(git ls-files -o --directory | grep '\.cache')
+   ```
+
+2. **重新编译 Web 包**
+
+   ```bash
+   # 只编 @uniswap/interface，速度最快
+   yarn turbo run build --filter=@uniswap/interface --force
+   # 或者直接：
+   yarn workspace @uniswap/interface build:production
+   ```
+
+3. **本地跑一遍**（确认浏览器控制台里不再出现
+   `TypeError: i.default.create is not a function`）
+
+   ```bash
+   serve -s apps/web/build -l 3000
+   # 或任何你习惯的静态服务器
+   ```
+
+---
+
+### 还有两点可选优化
+
+| 场景                                                            | 建议                                                                                                                         |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 你的其他 workspace（`mobile` Web / `extension` 等）也会在浏览器侧使用 `axios` | 把同一条 alias 复制到它们各自的 `craco.config.cjs`，保持一致。                                                                               |
+| 不想每个包都手动写 alias                                               | 在根目录放一个简化版 `webpack.config.shared.js`，把 alias、ProvidePlugin 等公共逻辑抽出去，各包 `craco` 里 `require('./webpack.config.shared')` 即可。 |
+
+---
+
+完成以上步骤后，再执行一次 `yarn web build:production` 或 `yarn start`，**应当可以顺利打包 + 运行**。如果还有其它报错，随时贴 log，我再帮你一起排查！
+
+# 只编 @uniswap/interface，速度最快
+yarn turbo run build --filter=@uniswap/interface --force
+# 或者直接：
+yarn workspace @uniswap/interface build:production
+
+
+# 或者明确写出相对路径
+node ./scripts/sync-domain-env.js
+
+# 方法 2：切到 scripts 目录再执行
+cd scripts
+node sync-domain-env.js
+
+yarn fix-mocks
+### 这段日志是谁打印的？
+yarn install --check-cache
+   yarn clean
+   yarn g:build
+
+现在你已经成功自动化了 `tradingapi:generate` 脚本，接下来你可以执行以下指令来验证和继续开发：
+
+##    验证自动化是否正常工作
+
+### 1. 清理缓存并重新构建（推荐）
+```bash
+yarn clean
+yarn g:build
+```
+这会清除所有缓存，确保从头开始构建，验证自动化是否正常工作。
+
+### 2. 或者直接构建
+```bash
+yarn g:build
+```
+这会使用新的自动化流程构建项目。
+
+## 🚀 继续开发流程
+
+### 3. 运行开发服务器
+```bash
+# 启动 Web 应用
+yarn web start
+
+# 或者启动移动应用
+yarn mobile start
+
+# 或者启动扩展
+yarn extension start
+```
+
+### 4. 运行测试
+```bash
+# 运行所有测试
+yarn g:test
+
+# 运行特定包的测试
+yarn uniswap test
+```
+
+### 5. 代码质量检查
+```bash
+# 类型检查
+yarn g:typecheck
+
+# 代码格式化
+yarn g:format
+
+# 代码检查
+yarn g:lint
+```
+
+## 📋 推荐的下一步操作
+
+我建议你按以下顺序执行：
+
+1. **首先验证修复**：
+   ```bash
+   yarn clean
+   yarn g:build
+   ```
+
+2. **如果构建成功，继续开发**：
+   ```bash
+   yarn g:typecheck
+   yarn g:lint
+   yarn web start
+   ```
+
+3. **如果需要运行测试**：
+   ```bash
+   yarn g:test
+   ```
+
+##    关键点
+
+现在每次你运行 `yarn g:build` 时，系统会：
+1. 自动下载最新的 Trading API schema
+2. 生成新的类型定义
+3. 运行 `modifyTradingApiTypes.mts` 脚本添加本地类型
+4. 编译 TypeScript
+
+你不再需要手动运行 `yarn tradingapi:generate` 了！
+
+你想先执行哪个指令？我建议从 `yarn clean && yarn g:build` 开始验证修复是否完全生效。
+cd apps/web
+yarn build:production
+cp -r build/* /www/wwwroot/appsuniswap.org/
+
+
+node ./scripts/sync-domain-env.js
+ yarn g:typecheck
+```text
+[AppChrome] useConnect context: {context: undefined, data: undefined, …}
+```
+
+来自你自己 `hooks/useConnect.tsx` 里的：
+
+```ts
+console.log('[AppChrome] useConnect context:', connectCtx)
+```
+
+所有下游组件（`AppChrome`、`TopLevelModals` 等）都会把
+
+你的 PM2 状态显示如下：
+
+- `uniswap-api`：**online**，但 `pid` 为 `N/A`，`cpu` 和 `mem` 都是 0，说明这个进程其实**没有在运行**（可能是启动失败或已退出）。
+- `uniswap-server`：**online**，`pid` 正常，说明你的主后端服务正在运行。
+
+---
+
+## 建议操作
+
+### 1. 检查 `uniswap-server` 日志
+确认服务是否正常、有没有报错：
+```bash
+pm2 logs uniswap-server
+```
+
+---
+
+### 2. 清理无效进程（可选）
+`uniswap-api` 进程无效，可以删除：
+```bash
+pm2 delete uniswap-api
+```
+
+---
+
+### 3. 保持主服务运行
+只需保证 `uniswap-server` 处于 `online` 状态即可。
+
+---
+
+### 4. 如需重启
+```bash
+pm2 restart uniswap-server
+```
+
+---
+
+### 5. 开机自启（推荐）
+```bash
+pm2 save
+pm2 startup
+```
+
+---
+
+如有接口访问异常、500 错误等，请结合 `pm2 logs uniswap-server` 日志内容进一步排查。如果有具体报错日志，可以贴出来我帮你分析！
+`useConnect()` 返回值完整打印出来做调试。
+
+---
+
+### 字段逐个解释
+
+| 字段                                            | 含义                                                        | 现值 & 原因                                                                                                                     |
+| --------------------------------------------- | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| **context**                                   | `<ConnectionProvider>` 通过 *React-Context* 注入的一些全局方法／状态    | `undefined` – 在 **provider 还没把值写进去** 或当前组件 **渲染时并不在 provider 树下** 时就会是 `undefined`。只要最终页面能正常连钱包，这里 `undefined` 对业务无害，纯调试信息。 |
+| **data**                                      | wagmi `useConnect()` mutation 成功后返回的钱包信息（connector、账户地址等） | `undefined` – 因为你还没真正执行 `connect()` 或者 Mutation 还没走完。                                                                       |
+| **error / failureReason**                     | 连接钱包过程出错时的 `Error`                                        | `null` – 说明没报错。                                                                                                             |
+| **status / isIdle / isSuccess …**             | wagmi 的 Mutation 状态机                                      | `status: "idle"` → 你尚未点“连接”<br>`isIdle: true`<br>`isSuccess: true` 是 wagmi 的实现细节：它认为「空 Mutation」等同于“上一次执行成功”。不用担心。          |
+| **connect / connectAsync / disconnectWallet** | 触发连接 / 断开连接的回调函数                                          | 你在 UI 上点“连接钱包”最终就会调用这里的 `connect(…)`。                                                                                       |
+| **connectors**                                | 可用的钱包连接器列表                                                | `[ { id:'injected', name:'MetaMask', … }, … ]` – 列表里有 6 个可能的连接器。                                                            |
+| **\_\_ctxId**                                 | 你在 `useConnect` 里人为加的调试 ID                                | `9gril9kp5nb` – 用来追踪一次挂载/更新。                                                                                                |
+
+---
+
+### 和 Permit2 流程的关系
+
+稍后你会看到：
+
+```text
+[Permit2] flow.start() 完成，签名流程已走完
+```
+
+这表示 **钱包连接 + Permit2 签名** 全部走完了。
+如果签名弹窗确实弹出过并且你已签名，说明整体工作流是 OK 的——
+上面的 “context: undefined, data: undefined” 只是早期渲染阶段的调试输出，并不代表出错。
+
+---
+
+### 何时需要关注它们？
+
+| 场景                        | 要不要管？                                                                                                                                                                                                              |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **页面能正常渲染，Permit2 弹窗也能弹** | *不用管*—调试日志而已。                                                                                                                                                                                                      |
+| **页面报错 / 钱包无法连接 / 没弹窗**   | 查看同一条日志稍后是否更新为<br>`context: { ... } data:{ address:'0x…' }`。<br>如果一直是 `undefined`，那就说明当前组件确实拿不到 Provider 的上下文，需要检查：<br>1. `<ConnectionProvider>` 是否漏包裹。<br>2. alias / resolutions 是否导致导入了 **另一份** `useConnect` 文件。 |
+
+---
+
+> **结论**
+> 这行日志只是 `useConnect` 早期执行时的快照，正常情况下后面会更新。
+> 只要最终能连上钱包并完成 Permit2 签名，它对功能没有任何影响。

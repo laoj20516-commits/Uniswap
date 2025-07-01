@@ -17,7 +17,7 @@ jest.mock('uniswap/src/features/chains/utils')
 
 describe('changeChain', () => {
   const mockRequestId = 'test-request-id'
-  const mockProviderUrl = 'http://localhost:8545'
+  const mockProviderUrl = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://localhost:8545'
   const mockChainId = 1 as UniverseChainId
 
   let mockProvider: JsonRpcProvider

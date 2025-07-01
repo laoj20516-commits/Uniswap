@@ -1,4 +1,4 @@
-import { AppDataSource } from '../src/ormconfig';
+import AppDataSource from '../src/ormconfig';
 
 async function generateMigration() {
   await AppDataSource.initialize();

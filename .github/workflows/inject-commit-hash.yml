@@ -1,0 +1,27 @@
+name: Inject Commit Hash and Build
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: 注入 commit hash 到 .env
+        run: |
+          cd scripts
+          bash inject-commit-hash.sh
+      - name: 安装依赖
+        run: npm install
+      - name: 构建项目
+        run: npm run build
+      # 你可以在此处添加部署、测试等后续步骤

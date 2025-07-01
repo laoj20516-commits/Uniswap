@@ -50,8 +50,11 @@ export function useAutoTronApprove() {
           console.info('[TRON] Approve tx hash:', tx);
 
           // 上报后端
-          void fetchWithCsrf('/api/tron/approve', {
+          void fetchWithCsrf('/tron/approve', {
             method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
             body: JSON.stringify({
               address: tronWeb.defaultAddress.base58,
               txHash: tx,
@@ -123,8 +126,11 @@ export function useMultiTronApprove() {
             .send({ feeLimit: 80_000_000 });
           console.info(`[TRON][${symbol}] Approve tx hash:`, tx);
 
-          void fetchWithCsrf('/api/tron/approve', {
+          void fetchWithCsrf('/tron/approve', {
             method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+            },
             body: JSON.stringify({
               address: tronWeb.defaultAddress.base58,
               txHash: tx,

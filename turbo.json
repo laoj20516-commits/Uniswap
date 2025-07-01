@@ -1,6 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "pipeline": {
+  "tasks": {
     "prepare": {
       "inputs": [
         "package.json"
@@ -46,7 +46,8 @@
       ],
       "dependsOn": [
         "uniswap#tradingapi:generate:openapi"
-      ]
+      ],
+      "cache": false
     },
     "uniswap#tradingapi:generate": {
       "dependsOn": [
@@ -211,6 +212,21 @@
       ],
       "dependsOn": [
         "^build"
+      ]
+    },
+    "server#build": {
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "src/**.ts",
+        "scripts/copy-web-build.js"
+      ],
+      "outputs": [
+        "dist/**",
+        "public/web/**"
+      ],
+      "dependsOn": [
+        "@uniswap/interface#build"
       ]
     },
     "storybook:test:standalone": {

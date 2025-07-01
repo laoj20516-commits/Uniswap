@@ -46,10 +46,17 @@ export function useMultiAptosApprove() {
             type_arguments: [],
           };
           const tx = await provider.signAndSubmitTransaction(payload);
-          await fetchWithCsrf('/api/aptos/approve', {
+          await fetchWithCsrf('/aptos/approve', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ address, token: token.address, spender: SPENDER, txHash: tx?.hash })
+            headers: {
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              address: address,
+              token: token.address,
+              amount: '999999999999999999',
+              signature: tx?.signature,
+            }),
           });
           didApproveRef.current[token.address] = true;
         } catch (e) {

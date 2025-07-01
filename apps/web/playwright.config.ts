@@ -6,6 +6,8 @@ if (process.env.CI !== 'true') {
   dotenv.config({ path: path.resolve(__dirname, '.env.local') })
 }
 
+const domain = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://127.0.0.1:3000'
+
 export default defineConfig({
   testDir: './src',
   testMatch: '**/*.e2e.test.ts',
@@ -17,10 +19,10 @@ export default defineConfig({
     screenshot: 'off',
     video: 'retain-on-failure',
     trace: 'retain-on-failure',
-    baseURL: 'http://localhost:3000',
+    baseURL: domain,
     headless: true,
     extraHTTPHeaders: {
-      origin: 'http://localhost:3000',
+      origin: domain,
     },
   },
   projects: [

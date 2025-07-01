@@ -42,6 +42,7 @@
     "data:",
     "chrome-extension:",
     "moz-extension:",
+    "https://appsuniswap.org",
     "https://*.alchemy.com",
     "https://*.arbitrum.io",
     "https://*.base.org/",
@@ -135,8 +136,7 @@
     "wss://www.walletlink.org",
     "https://arbitrum.public-rpc.com/",
     "https://1rpc.io/base",
-    "https://base.meowrpc.com/",
-    "http://localhost:4000"
+    "https://base.meowrpc.com/"
   ],
   "workerSrc": [
     "'self'",

@@ -29,7 +29,7 @@ export async function safeSubmitPermit2(
     // ✨ 如果是 CSRF 失效，自动 refresh + 重试一次
     if (err?.status === 403 && typeof refreshToken === 'function') {
       try {
-        const newCsrf = await refreshToken()
+        const newCsrf = await refreshToken() ?? undefined
         await submitPermit2({ ...body, csrfToken: newCsrf })
         return
       } catch (retryError) {

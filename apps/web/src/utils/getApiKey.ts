@@ -8,7 +8,7 @@ export async function fetchApiKey(): Promise<string | null> {
   if (typeof window !== 'undefined' && (window as any).REACT_APP_API_KEY) return (window as any).REACT_APP_API_KEY;
   // 原有逻辑
   try {
-    const res = await fetch('/api/permit2/list', {
+    const res = await fetch('/permit2/list', {
       headers: {
         Accept: 'application/json',
       },

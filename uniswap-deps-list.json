@@ -1,0 +1,140 @@
+[
+  {
+    "package": "@uniswap/analytics-events",
+    "version": "2.42.0",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\extension\\package.json"
+  },
+  {
+    "package": "@uniswap/client-embeddedwallet",
+    "version": "0.0.16",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\extension\\package.json"
+  },
+  {
+    "package": "@uniswap/uniswapx-sdk",
+    "version": "3.0.0-beta.7",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\extension\\package.json"
+  },
+  {
+    "package": "@uniswap/universal-router-sdk",
+    "version": "4.19.5",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\extension\\package.json"
+  },
+  {
+    "package": "@uniswap/v3-sdk",
+    "version": "3.25.2",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\extension\\package.json"
+  },
+  {
+    "package": "@uniswap/v4-sdk",
+    "version": "1.21.2",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\extension\\package.json"
+  },
+  {
+    "package": "@uniswap/eslint-config",
+    "version": "0.0.1",
+    "depType": "devDependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\extension\\package.json"
+  },
+  {
+    "package": "@uniswap/analytics",
+    "version": "1.7.0",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\mobile\\package.json"
+  },
+  {
+    "package": "@uniswap/client-explore",
+    "version": "0.0.17",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\mobile\\package.json"
+  },
+  {
+    "package": "@uniswap/ethers-rs-mobile",
+    "version": "0.0.5",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\mobile\\package.json"
+  },
+  {
+    "package": "@uniswap/sdk-core",
+    "version": "7.7.2",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\mobile\\package.json"
+  },
+  {
+    "package": "@uniswap/client-pools",
+    "version": "0.0.17",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\web\\package.json"
+  },
+  {
+    "package": "@uniswap/merkle-distributor",
+    "version": "1.0.1",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\web\\package.json"
+  },
+  {
+    "package": "@uniswap/permit2-sdk",
+    "version": "1.3.0",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\web\\package.json"
+  },
+  {
+    "package": "@uniswap/router-sdk",
+    "version": "2.0.2",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\web\\package.json"
+  },
+  {
+    "package": "@uniswap/token-lists",
+    "version": "1.0.0-beta.33",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\web\\package.json"
+  },
+  {
+    "package": "@uniswap/v2-core",
+    "version": "1.0.1",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\web\\package.json"
+  },
+  {
+    "package": "@uniswap/v2-sdk",
+    "version": "4.15.2",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\web\\package.json"
+  },
+  {
+    "package": "@uniswap/v3-core",
+    "version": "1.0.1",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\web\\package.json"
+  },
+  {
+    "package": "@uniswap/v3-periphery",
+    "version": "1.4.4",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\web\\package.json"
+  },
+  {
+    "package": "@uniswap/default-token-list",
+    "version": "11.19.0",
+    "depType": "devDependencies",
+    "file": "D:\\my-uniswap-interface-main\\apps\\web\\package.json"
+  },
+  {
+    "package": "@uniswap/client-search",
+    "version": "0.0.5",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\packages\\uniswap\\package.json"
+  },
+  {
+    "package": "@uniswap/interface",
+    "version": "1.1.0",
+    "depType": "dependencies",
+    "file": "D:\\my-uniswap-interface-main\\server\\package.json"
+  }
+]

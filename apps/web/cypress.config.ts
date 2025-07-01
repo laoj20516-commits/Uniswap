@@ -2,6 +2,7 @@ import { defineConfig } from 'cypress'
 import { setupHardhatEvents } from 'cypress-hardhat'
 
 const TIMEOUT = 24000 // 2x average block time
+const domain = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://localhost:3000'
 
 export default defineConfig({
   projectId: 'fabfoi',
@@ -16,7 +17,7 @@ export default defineConfig({
       await setupHardhatEvents(on, config)
       return config
     },
-    baseUrl: 'http://localhost:3000',
+    baseUrl: domain,
     specPattern: 'cypress/{e2e,staging}/**/*.test.ts',
   },
 })

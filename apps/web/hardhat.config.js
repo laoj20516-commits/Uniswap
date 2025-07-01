@@ -3,9 +3,10 @@ import { ChainId } from '@uniswap/sdk-core'
 /* eslint-env node */
 require('dotenv').config()
 
+const ORIGIN = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://127.0.0.1:3000'
 const forkingConfig = {
   httpHeaders: {
-    Origin: 'localhost:3000', // infura allowlists requests by origin
+    Origin: ORIGIN, // infura allowlists requests by origin
   },
 }
 

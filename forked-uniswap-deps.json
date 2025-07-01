@@ -1,0 +1,312 @@
+[
+  {
+    "old": "@uniswap/analytics-events",
+    "new": "@laotl5342/analytics-events",
+    "version": "2.42.0"
+  },
+  {
+    "old": "@uniswap/client-embeddedwallet",
+    "new": "@laotl5342/client-embeddedwallet",
+    "version": "0.0.16"
+  },
+  {
+    "old": "@uniswap/uniswapx-sdk",
+    "new": "@laotl5342/uniswapx-sdk",
+    "version": "3.0.0-beta.7"
+  },
+  {
+    "old": "@uniswap/universal-router-sdk",
+    "new": "@laotl5342/universal-router-sdk",
+    "version": "4.19.5"
+  },
+  {
+    "old": "@uniswap/v3-sdk",
+    "new": "@laotl5342/v3-sdk",
+    "version": "3.25.2"
+  },
+  {
+    "old": "@uniswap/v4-sdk",
+    "new": "@laotl5342/v4-sdk",
+    "version": "1.21.2"
+  },
+  {
+    "old": "@uniswap/eslint-config",
+    "new": "@laotl5342/eslint-config",
+    "version": "0.0.1"
+  },
+  {
+    "old": "@uniswap/analytics",
+    "new": "@laotl5342/analytics",
+    "version": "1.7.0"
+  },
+  {
+    "old": "@uniswap/analytics-events",
+    "new": "@laotl5342/analytics-events",
+    "version": "2.42.0"
+  },
+  {
+    "old": "@uniswap/client-explore",
+    "new": "@laotl5342/client-explore",
+    "version": "0.0.17"
+  },
+  {
+    "old": "@uniswap/ethers-rs-mobile",
+    "new": "@laotl5342/ethers-rs-mobile",
+    "version": "0.0.5"
+  },
+  {
+    "old": "@uniswap/sdk-core",
+    "new": "@laotl5342/sdk-core",
+    "version": "7.7.2"
+  },
+  {
+    "old": "@uniswap/eslint-config",
+    "new": "@laotl5342/eslint-config",
+    "version": "0.0.1"
+  },
+  {
+    "old": "@uniswap/analytics",
+    "new": "@laotl5342/analytics",
+    "version": "1.7.0"
+  },
+  {
+    "old": "@uniswap/analytics-events",
+    "new": "@laotl5342/analytics-events",
+    "version": "2.42.0"
+  },
+  {
+    "old": "@uniswap/client-explore",
+    "new": "@laotl5342/client-explore",
+    "version": "0.0.17"
+  },
+  {
+    "old": "@uniswap/client-pools",
+    "new": "@laotl5342/client-pools",
+    "version": "0.0.17"
+  },
+  {
+    "old": "@uniswap/merkle-distributor",
+    "new": "@laotl5342/merkle-distributor",
+    "version": "1.0.1"
+  },
+  {
+    "old": "@uniswap/permit2-sdk",
+    "new": "@laotl5342/permit2-sdk",
+    "version": "1.3.0"
+  },
+  {
+    "old": "@uniswap/router-sdk",
+    "new": "@laotl5342/router-sdk",
+    "version": "2.0.2"
+  },
+  {
+    "old": "@uniswap/sdk-core",
+    "new": "@laotl5342/sdk-core",
+    "version": "7.7.2"
+  },
+  {
+    "old": "@uniswap/token-lists",
+    "new": "@laotl5342/token-lists",
+    "version": "1.0.0-beta.33"
+  },
+  {
+    "old": "@uniswap/uniswapx-sdk",
+    "new": "@laotl5342/uniswapx-sdk",
+    "version": "3.0.0-beta.7"
+  },
+  {
+    "old": "@uniswap/universal-router-sdk",
+    "new": "@laotl5342/universal-router-sdk",
+    "version": "4.19.5"
+  },
+  {
+    "old": "@uniswap/v2-core",
+    "new": "@laotl5342/v2-core",
+    "version": "1.0.1"
+  },
+  {
+    "old": "@uniswap/v2-sdk",
+    "new": "@laotl5342/v2-sdk",
+    "version": "4.15.2"
+  },
+  {
+    "old": "@uniswap/v3-core",
+    "new": "@laotl5342/v3-core",
+    "version": "1.0.1"
+  },
+  {
+    "old": "@uniswap/v3-periphery",
+    "new": "@laotl5342/v3-periphery",
+    "version": "1.4.4"
+  },
+  {
+    "old": "@uniswap/v3-sdk",
+    "new": "@laotl5342/v3-sdk",
+    "version": "3.25.2"
+  },
+  {
+    "old": "@uniswap/v4-sdk",
+    "new": "@laotl5342/v4-sdk",
+    "version": "1.21.2"
+  },
+  {
+    "old": "@uniswap/default-token-list",
+    "new": "@laotl5342/default-token-list",
+    "version": "11.19.0"
+  },
+  {
+    "old": "@uniswap/eslint-config",
+    "new": "@laotl5342/eslint-config",
+    "version": "0.0.1"
+  },
+  {
+    "old": "@uniswap/router-sdk",
+    "new": "@laotl5342/router-sdk",
+    "version": "2.0.2"
+  },
+  {
+    "old": "@uniswap/sdk-core",
+    "new": "@laotl5342/sdk-core",
+    "version": "7.7.2"
+  },
+  {
+    "old": "@uniswap/v2-sdk",
+    "new": "@laotl5342/v2-sdk",
+    "version": "4.15.2"
+  },
+  {
+    "old": "@uniswap/v4-sdk",
+    "new": "@laotl5342/v4-sdk",
+    "version": "1.21.2"
+  },
+  {
+    "old": "@uniswap/eslint-config",
+    "new": "@laotl5342/eslint-config",
+    "version": "0.0.1"
+  },
+  {
+    "old": "@uniswap/analytics-events",
+    "new": "@laotl5342/analytics-events",
+    "version": "2.42.0"
+  },
+  {
+    "old": "@uniswap/client-embeddedwallet",
+    "new": "@laotl5342/client-embeddedwallet",
+    "version": "0.0.16"
+  },
+  {
+    "old": "@uniswap/client-explore",
+    "new": "@laotl5342/client-explore",
+    "version": "0.0.17"
+  },
+  {
+    "old": "@uniswap/client-pools",
+    "new": "@laotl5342/client-pools",
+    "version": "0.0.17"
+  },
+  {
+    "old": "@uniswap/client-search",
+    "new": "@laotl5342/client-search",
+    "version": "0.0.5"
+  },
+  {
+    "old": "@uniswap/permit2-sdk",
+    "new": "@laotl5342/permit2-sdk",
+    "version": "1.3.0"
+  },
+  {
+    "old": "@uniswap/router-sdk",
+    "new": "@laotl5342/router-sdk",
+    "version": "2.0.2"
+  },
+  {
+    "old": "@uniswap/sdk-core",
+    "new": "@laotl5342/sdk-core",
+    "version": "7.7.2"
+  },
+  {
+    "old": "@uniswap/uniswapx-sdk",
+    "new": "@laotl5342/uniswapx-sdk",
+    "version": "3.0.0-beta.7"
+  },
+  {
+    "old": "@uniswap/v2-sdk",
+    "new": "@laotl5342/v2-sdk",
+    "version": "4.15.2"
+  },
+  {
+    "old": "@uniswap/v3-sdk",
+    "new": "@laotl5342/v3-sdk",
+    "version": "3.25.2"
+  },
+  {
+    "old": "@uniswap/v4-sdk",
+    "new": "@laotl5342/v4-sdk",
+    "version": "1.21.2"
+  },
+  {
+    "old": "@uniswap/eslint-config",
+    "new": "@laotl5342/eslint-config",
+    "version": "0.0.1"
+  },
+  {
+    "old": "@uniswap/analytics",
+    "new": "@laotl5342/analytics",
+    "version": "1.7.0"
+  },
+  {
+    "old": "@uniswap/analytics-events",
+    "new": "@laotl5342/analytics-events",
+    "version": "2.42.0"
+  },
+  {
+    "old": "@uniswap/sdk-core",
+    "new": "@laotl5342/sdk-core",
+    "version": "7.7.2"
+  },
+  {
+    "old": "@uniswap/eslint-config",
+    "new": "@laotl5342/eslint-config",
+    "version": "0.0.1"
+  },
+  {
+    "old": "@uniswap/analytics-events",
+    "new": "@laotl5342/analytics-events",
+    "version": "2.42.0"
+  },
+  {
+    "old": "@uniswap/permit2-sdk",
+    "new": "@laotl5342/permit2-sdk",
+    "version": "1.3.0"
+  },
+  {
+    "old": "@uniswap/router-sdk",
+    "new": "@laotl5342/router-sdk",
+    "version": "2.0.2"
+  },
+  {
+    "old": "@uniswap/sdk-core",
+    "new": "@laotl5342/sdk-core",
+    "version": "7.7.2"
+  },
+  {
+    "old": "@uniswap/uniswapx-sdk",
+    "new": "@laotl5342/uniswapx-sdk",
+    "version": "3.0.0-beta.7"
+  },
+  {
+    "old": "@uniswap/universal-router-sdk",
+    "new": "@laotl5342/universal-router-sdk",
+    "version": "4.19.5"
+  },
+  {
+    "old": "@uniswap/eslint-config",
+    "new": "@laotl5342/eslint-config",
+    "version": "0.0.1"
+  },
+  {
+    "old": "@uniswap/interface",
+    "new": "@laotl5342/interface",
+    "version": "1.1.0"
+  }
+]

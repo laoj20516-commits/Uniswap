@@ -7,7 +7,14 @@ const { IgnorePlugin, ProvidePlugin, DefinePlugin } = require('webpack')
 const { RetryChunkLoadPlugin } = require('webpack-retry-chunk-load-plugin')
 const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer')
 
-const commitHash = execSync('git rev-parse HEAD').toString().trim()
+let commitHash = process.env.REACT_APP_GIT_COMMIT_HASH || 'unknown'
+if (commitHash === 'unknown') {
+  try {
+    commitHash = execSync('git rev-parse HEAD').toString().trim()
+  } catch (e) {
+    console.warn('[BUILD] Unable to read git commit hash, fallback to "unknown".', e);
+  }
+}
 const isProduction = process.env.NODE_ENV === 'production'
 const isDev =  process.env.NODE_ENV === 'development'
 

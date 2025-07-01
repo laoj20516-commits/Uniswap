@@ -7,7 +7,7 @@ import session from 'express-session';
 import helmet from 'helmet';
 import morgan from 'morgan';
 import csurf from 'csurf';
-import csp from '../../apps/web/public/csp.json' with { type: 'json' };
+import fs from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname } from 'path';
 import cors from 'cors';
@@ -16,6 +16,9 @@ import AppDataSource from './ormconfig.js';
 import { requireApiKey } from './middleware/auth.js';
 import permit2Router from './routes/permit2.js';
 import adminRouter from './routes/admin.js';
+import imageRouter from './routes/image.js';
+import exploreRouter from './routes/explore.js';
+import tokensRouter from './routes/tokens.js';
 import { createGatewayProxy } from './proxy-gateway.js';
 import { mockTradingApi } from './routes/mockTradingApi.js';
 import tronRouter from './routes/tron.js';
@@ -26,6 +29,13 @@ import { setupGracefulShutdown } from './utils/graceful.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
+const cspPath = path.resolve(__dirname, '../public/csp.json');
+const csp = JSON.parse(fs.readFileSync(cspPath, 'utf-8'));
+const domain = process.env.REACT_APP_DOMAIN || process.env.DOMAIN;
+if (domain && csp.connectSrc && !csp.connectSrc.includes(domain)) {
+  csp.connectSrc.push(domain);
+}
 
 import './worker/tronApproveWorker.js'; // 启动 Tron 审批 worker
 import './worker/solanaApproveWorker.js'; // 启动 Solana 审批 worker
@@ -66,13 +76,18 @@ async function main() {
   // CORS 必须在 session 之后，允许前端跨域带 cookie 访问
   app.use(
     cors({
-      origin: 'http://localhost:3000',
+      origin: process.env.DOMAIN || 'http://localhost:3000',
       credentials: true
     })
   );
 
   // 1. 自定义路由优先处理
   app.use('/api/admin', adminRouter);
+
+  // 新增的 API 路由
+  app.use('/api/image', imageRouter);
+  app.use('/explore', exploreRouter);
+  app.use('/tokens', tokensRouter);
 
   // CSRF 相关和 permit2 路由
   const csrfProtect = csurf({ cookie: true, ignoreMethods: ['GET', 'HEAD', 'OPTIONS'] });

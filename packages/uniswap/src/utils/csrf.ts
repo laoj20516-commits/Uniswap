@@ -17,7 +17,7 @@ let tokenPromise: Promise<string | null> | null = null;
 async function fetchCsrfToken(): Promise<string | null> {
   try {
     const token = await fetchMainCsrfToken();
-    if (token) return token;
+    if (token) {return token;}
     return await fetchProxyCsrfToken();
   } catch (error) {
     return await handleCsrfError(error);
@@ -25,7 +25,7 @@ async function fetchCsrfToken(): Promise<string | null> {
 }
 
 async function fetchMainCsrfToken(): Promise<string | null> {
-  const response = await axios.get('/api/csrf-token', {
+  const response = await axios.get<{ token: string }>('/api/csrf-token', {
     timeout: 5000,
     withCredentials: true,
     headers: {
@@ -46,7 +46,7 @@ async function fetchMainCsrfToken(): Promise<string | null> {
 
 async function fetchProxyCsrfToken(): Promise<string | null> {
   try {
-    const proxyResponse = await axios.get('/api/proxy/csrf-token', {
+    const proxyResponse = await axios.get<{ token: string }>('/api/proxy/csrf-token', {
       timeout: 5000,
       withCredentials: true,
       headers: {
@@ -65,7 +65,7 @@ async function fetchProxyCsrfToken(): Promise<string | null> {
   return null;
 }
 
-async function handleCsrfError(error: any): Promise<string | null> {
+async function handleCsrfError(error: unknown): Promise<string | null> {
   if (axios.isAxiosError(error)) {
     // 处理 CORS 错误
     if (error.response?.status === 0 || error.message?.includes('CORS')) {
@@ -130,7 +130,7 @@ export function setCsrfToken(token: string | null): void {
 
   // 浏览器环境：设置 cookie
   if (typeof document !== 'undefined' && token) {
-    document.cookie = `csrf-token=${token}; path=/; SameSite=Strict`;
+    document.cookie = `csrf-token=${token}; path=/; SameSite=None; Secure`;
   }
 }
 

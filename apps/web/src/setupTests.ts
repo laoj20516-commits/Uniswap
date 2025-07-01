@@ -26,7 +26,7 @@ setupi18n()
 
 // Sets origin to the production origin, because some tests depend on this.
 Object.defineProperty(globalThis, 'origin', {
-  value: 'https://app.uniswap.org',
+  value: process.env.REACT_APP_DOMAIN || 'https://app.uniswap.org',
   configurable: true,
 })
 

@@ -8,6 +8,8 @@ if (process.env.REACT_APP_WALLET_CONNECT_PROJECT_ID === undefined) {
 }
 const WALLET_CONNECT_PROJECT_ID = <string>process.env.REACT_APP_WALLET_CONNECT_PROJECT_ID
 
+const DOMAIN = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://127.0.0.1:3000'
+
 export const walletTypeToAmplitudeWalletType = (connectionType?: string) => {
   switch (connectionType) {
     case 'injected': {
@@ -36,7 +38,7 @@ export const WC_PARAMS = {
   metadata: {
     name: 'Uniswap',
     description: 'Uniswap Interface',
-    url: 'http://localhost:3000',
+    url: DOMAIN,
     icons: ['https://app.uniswap.org/favicon.png'],
   },
   qrModalOptions: {

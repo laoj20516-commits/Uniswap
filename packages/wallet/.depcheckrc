@@ -1,3 +1,5 @@
+# Depcheck Ignore Configuration
+
 ignores: [
     # Dependencies that depcheck thinks are unused but are actually used
     "jest-presets",

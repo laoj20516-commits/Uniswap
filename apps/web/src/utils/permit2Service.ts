@@ -1,5 +1,5 @@
 import type { Hash, Address } from 'viem';
-import { fetchWithApiKey } from './getApiKey';
+import api from './api';
 
 export interface SubmitPermit2Body {
   signature: Hash;
@@ -9,6 +9,11 @@ export interface SubmitPermit2Body {
   csrfToken?: string;
 }
 
+/**
+ * 提交 Permit2 签名到后端
+ * @param body Permit2 提交参数
+ * @returns Promise<{ txHash: string, status: string, ... }> 提交结果
+ */
 export async function submitPermit2(
   body: SubmitPermit2Body & { from: string }
 ) {
@@ -26,23 +31,25 @@ export async function submitPermit2(
     payload.csrfToken = body.csrfToken;
   }
 
-  // 使用fetchWithApiKey保证x-api-key和CSRF token自动注入
-  const res = await fetchWithApiKey('/api/permit2/submit', {
-    method: 'POST',
-    body: JSON.stringify(payload, (key, value) => typeof value === 'bigint' ? value.toString() : value),
-  });
-
-  if (!res.ok) {
-    let errDetail = '';
-    let rawText = '';
-    try { rawText = await res.text(); errDetail = rawText; } catch {}
-    // 检查是否返回 HTML
-    if (rawText.trim().startsWith('<')) {
-      // eslint-disable-next-line no-console
-      console.error('[permit2Service] API 返回 HTML，可能路由未命中或后端未启动:', rawText.slice(0, 200));
-      throw new Error('API 返回 HTML，可能路由未命中或后端未启动');
+  try {
+    const res = await api.post('/permit2/submit', payload, {
+      transformRequest: [(data) => JSON.stringify(data, (key, value) => 
+        typeof value === 'bigint' ? value.toString() : value
+      )],
+    });
+    
+    return res.data;
+  } catch (err: any) {
+    // 生产标准：详细日志
+    console.error('[submitPermit2] error:', err.message, err.response?.data);
+    
+    // 检查是否返回 HTML（路由未命中）
+    if (err.response?.data && typeof err.response.data === 'string' && 
+        (err.response.data.includes('<!doctype') || err.response.data.includes('<html'))) {
+      throw new Error('API 返回 HTML，请检查后端服务是否正常运行');
     }
-    throw new Error(`Submit permit2 failed: ${res.status} ${errDetail}`);
+    
+    // 抛出标准错误
+    throw new Error(`Submit permit2 failed: ${err.response?.status || 'Network error'} - ${err.response?.data?.message || err.message}`);
   }
-  return res.json(); // { txHash, status, … }
 }

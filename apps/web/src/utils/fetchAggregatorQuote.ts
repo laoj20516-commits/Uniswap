@@ -15,7 +15,7 @@ export async function fetchAggregatorQuote(params: Record<string, any>) {
   } catch (err: any) {
     // fallback 到 mockTradingApi
     try {
-      const mockRes = await api.get(`/api/proxy/${chain}/quote`, { params: { aggregator, ...rest } });
+      const mockRes = await api.get(`/proxy/${chain}/quote`, { params: { aggregator, ...rest } });
       if (mockRes.data && !mockRes.data.error) return mockRes.data;
       throw new Error(mockRes.data?.error || 'Mock aggregator error');
     } catch (mockErr: any) {
