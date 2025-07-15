@@ -71,7 +71,13 @@ export function SwapAndLimitContextProvider({
     if (!isUserSelectedToken && initialChainId && previousInitialChainId !== initialChainId) {
       setSelectedChainId(initialChainId)
     }
-  }, [initialChainId, isUserSelectedToken, prefilledState, previousInitialChainId, setSelectedChainId])
+  }, [
+    initialChainId,
+    isUserSelectedToken,
+    prefilledState,
+    previousInitialChainId,
+    setSelectedChainId,
+  ])
 
   const value = useMemo(() => {
     return {

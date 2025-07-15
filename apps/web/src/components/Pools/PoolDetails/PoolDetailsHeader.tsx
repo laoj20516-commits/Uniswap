@@ -1,5 +1,9 @@
 import { Percent } from '@uniswap/sdk-core'
-import { BreadcrumbNavContainer, BreadcrumbNavLink, CurrentPageBreadcrumb } from 'components/BreadcrumbNav'
+import {
+  BreadcrumbNavContainer,
+  BreadcrumbNavLink,
+  CurrentPageBreadcrumb,
+} from 'components/BreadcrumbNav'
 import { DropdownSelector } from 'components/DropdownSelector'
 import { EtherscanLogo } from 'components/Icons/Etherscan'
 import { ExplorerIcon } from 'components/Icons/ExplorerIcon'
@@ -27,7 +31,10 @@ import { ClickableStyle, ClickableTamaguiStyle, EllipsisStyle } from 'theme/comp
 import { textFadeIn } from 'theme/styles'
 import { Flex, TouchableArea, useIsTouchDevice, useMedia } from 'ui/src'
 import { BIPS_BASE } from 'uniswap/src/constants/misc'
-import { ProtocolVersion, Token } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  ProtocolVersion,
+  Token,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
@@ -68,7 +75,13 @@ interface PoolDetailsBreadcrumbProps {
   loading?: boolean
 }
 
-export function PoolDetailsBreadcrumb({ chainId, poolAddress, token0, token1, loading }: PoolDetailsBreadcrumbProps) {
+export function PoolDetailsBreadcrumb({
+  chainId,
+  poolAddress,
+  token0,
+  token1,
+  loading,
+}: PoolDetailsBreadcrumbProps) {
   const { defaultChainId } = useEnabledChains()
   const chainUrlParam = getChainUrlParam(chainId ?? defaultChainId)
   const exploreOrigin = `/explore/${chainUrlParam}`
@@ -85,7 +98,10 @@ export function PoolDetailsBreadcrumb({ chainId, poolAddress, token0, token1, lo
       {loading || !poolAddress ? (
         <DetailBubble $width={200} />
       ) : (
-        <CurrentPageBreadcrumb address={poolAddress} poolName={`${token0?.symbol} / ${token1?.symbol}`} />
+        <CurrentPageBreadcrumb
+          address={poolAddress}
+          poolName={`${token0?.symbol} / ${token1?.symbol}`}
+        />
       )}
     </BreadcrumbNavContainer>
   )
@@ -158,7 +174,9 @@ const PoolDetailsTitle = ({
           {protocolVersion?.toLowerCase()}
         </PoolDetailsBadge>
         {hookAddress && (
-          <ExternalLink href={getExplorerLink(chainId ?? defaultChainId, hookAddress, ExplorerDataType.ADDRESS)}>
+          <ExternalLink
+            href={getExplorerLink(chainId ?? defaultChainId, hookAddress, ExplorerDataType.ADDRESS)}
+          >
             <PoolDetailsBadge variant="body3" {...ClickableTamaguiStyle}>
               {shortenAddress(hookAddress, 0, 4)}
             </PoolDetailsBadge>
@@ -215,7 +233,11 @@ const ContractsDropdownRow = ({
     getExplorerLink(
       chainId,
       address,
-      isNative ? ExplorerDataType.NATIVE : isPool ? ExplorerDataType.ADDRESS : ExplorerDataType.TOKEN,
+      isNative
+        ? ExplorerDataType.NATIVE
+        : isPool
+        ? ExplorerDataType.ADDRESS
+        : ExplorerDataType.TOKEN,
     )
 
   if (!chainId || !explorerUrl) {
@@ -286,7 +308,11 @@ const PoolDetailsHeaderActions = ({
       >
         <>
           {protocolVersion !== ProtocolVersion.V4 && (
-            <ContractsDropdownRow address={poolAddress} chainId={chainId} tokens={[token0, token1]} />
+            <ContractsDropdownRow
+              address={poolAddress}
+              chainId={chainId}
+              tokens={[token0, token1]}
+            />
           )}
           <ContractsDropdownRow address={token0?.address} chainId={chainId} tokens={[token0]} />
           <ContractsDropdownRow address={token1?.address} chainId={chainId} tokens={[token1]} />
@@ -379,11 +405,17 @@ export function PoolDetailsHeader({
             protocolVersion={protocolVersion}
             toggleReversed={toggleReversed}
           />
-          {showRewards && <LpIncentivesAprDisplay lpIncentiveRewardApr={rewardsApr} hideBackground />}
+          {showRewards && (
+            <LpIncentivesAprDisplay lpIncentiveRewardApr={rewardsApr} hideBackground />
+          )}
         </Flex>
       ) : (
         <Flex row gap={showRewards ? '$spacing16' : '$spacing12'} alignItems="center" width="100%">
-          <DoubleCurrencyLogo size={showRewards ? 56 : 30} currencies={currencies} data-testid="double-token-logo" />
+          <DoubleCurrencyLogo
+            size={showRewards ? 56 : 30}
+            currencies={currencies}
+            data-testid="double-token-logo"
+          />
           <Flex flex={1}>
             <Flex row justifyContent="space-between" alignItems="center" width="100%">
               <PoolDetailsTitle
@@ -404,7 +436,9 @@ export function PoolDetailsHeader({
                 protocolVersion={protocolVersion}
               />
             </Flex>
-            {showRewards && <LpIncentivesAprDisplay lpIncentiveRewardApr={rewardsApr} hideBackground />}
+            {showRewards && (
+              <LpIncentivesAprDisplay lpIncentiveRewardApr={rewardsApr} hideBackground />
+            )}
           </Flex>
         </Flex>
       )}

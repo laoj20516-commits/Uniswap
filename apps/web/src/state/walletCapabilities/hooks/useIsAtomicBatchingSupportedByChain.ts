@@ -3,7 +3,11 @@ import { selectIsAtomicBatchingSupportedByChainId } from 'state/walletCapabiliti
 import { useEvent } from 'utilities/src/react/hooks'
 
 // used in function calls, not component bodies
-export function useIsAtomicBatchingSupportedByChainIdCallback(): (chainId: number) => boolean | undefined {
-  const isAtomicBatchingSupportedByChainId = useAppSelector(selectIsAtomicBatchingSupportedByChainId)
+export function useIsAtomicBatchingSupportedByChainIdCallback(): (
+  chainId: number,
+) => boolean | undefined {
+  const isAtomicBatchingSupportedByChainId = useAppSelector(
+    selectIsAtomicBatchingSupportedByChainId,
+  )
   return useEvent(isAtomicBatchingSupportedByChainId)
 }

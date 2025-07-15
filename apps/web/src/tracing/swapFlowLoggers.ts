@@ -5,7 +5,10 @@ import { UniswapXOrderStatus } from 'types/uniswapx'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { SwapRouting } from 'uniswap/src/features/telemetry/types'
-import { SwapEventType, timestampTracker } from 'uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker'
+import {
+  SwapEventType,
+  timestampTracker,
+} from 'uniswap/src/features/transactions/swap/utils/SwapEventTimestampTracker'
 import { TransactionOriginType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { logger } from 'utilities/src/logger/logger'
 import { ITraceContext } from 'utilities/src/telemetry/trace/TraceContext'
@@ -40,7 +43,10 @@ export function logSwapFinalized(
     time_to_swap: hasSetSwapSuccess ? undefined : elapsedTime,
     time_to_swap_since_first_input: hasSetSwapSuccess
       ? undefined
-      : timestampTracker.getElapsedTime(SwapEventType.FirstSwapSuccess, SwapEventType.FirstSwapAction),
+      : timestampTracker.getElapsedTime(
+          SwapEventType.FirstSwapSuccess,
+          SwapEventType.FirstSwapAction,
+        ),
     hash,
     batch_id: batchId,
     chain_id: chainInId,
@@ -92,7 +98,10 @@ export function logUniswapXSwapFinalized(
     time_to_swap: hasSetSwapSuccess ? undefined : elapsedTime,
     time_to_swap_since_first_input: hasSetSwapSuccess
       ? undefined
-      : timestampTracker.getElapsedTime(SwapEventType.FirstSwapSuccess, SwapEventType.FirstSwapAction),
+      : timestampTracker.getElapsedTime(
+          SwapEventType.FirstSwapSuccess,
+          SwapEventType.FirstSwapAction,
+        ),
     hash,
     chain_id: chainId,
     ...analyticsContext,

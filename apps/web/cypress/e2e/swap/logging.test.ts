@@ -20,13 +20,21 @@ describe('swap flow logging', () => {
     })
 
     // Verify Swap Quote
-    cy.waitForAmplitudeEvent(SwapEventName.SWAP_QUOTE_FETCH, ['time_to_first_quote_request']).then((event: any) => {
-      // Price quotes don't include these values, so we only verify the types if they exist
-      cy.wrap(event.event_properties.time_to_first_quote_request).should('be.a', 'number')
-      cy.wrap(event.event_properties.time_to_first_quote_request).should('be.gte', 0)
-      cy.wrap(event.event_properties.time_to_first_quote_request_since_first_input).should('be.a', 'number')
-      cy.wrap(event.event_properties.time_to_first_quote_request_since_first_input).should('be.gte', 0)
-    })
+    cy.waitForAmplitudeEvent(SwapEventName.SWAP_QUOTE_FETCH, ['time_to_first_quote_request']).then(
+      (event: any) => {
+        // Price quotes don't include these values, so we only verify the types if they exist
+        cy.wrap(event.event_properties.time_to_first_quote_request).should('be.a', 'number')
+        cy.wrap(event.event_properties.time_to_first_quote_request).should('be.gte', 0)
+        cy.wrap(event.event_properties.time_to_first_quote_request_since_first_input).should(
+          'be.a',
+          'number',
+        )
+        cy.wrap(event.event_properties.time_to_first_quote_request_since_first_input).should(
+          'be.gte',
+          0,
+        )
+      },
+    )
 
     // Submit transaction
     cy.get('#swap-button').click()
@@ -47,7 +55,10 @@ describe('swap flow logging', () => {
 
     // Second swap in the session:
     // Enter amount to swap (different from first trade, to trigger a new quote request)
-    cy.get('#swap-currency-output .token-amount-input').clear().type('10').should('have.value', '10')
+    cy.get('#swap-currency-output .token-amount-input')
+      .clear()
+      .type('10')
+      .should('have.value', '10')
     cy.get('#swap-currency-input .token-amount-input').should('not.have.value', '')
 
     // Verify second Swap Quote
@@ -55,7 +66,9 @@ describe('swap flow logging', () => {
       // Price quotes don't include these values, so we only verify the types if they exist
       if (event.event_properties.time_to_first_quote_request) {
         cy.wrap(event.event_properties.time_to_first_quote_request).should('be.undefined')
-        cy.wrap(event.event_properties.time_to_first_quote_request_since_first_input).should('be.undefined')
+        cy.wrap(event.event_properties.time_to_first_quote_request_since_first_input).should(
+          'be.undefined',
+        )
       }
     })
 

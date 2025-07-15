@@ -51,7 +51,8 @@ export function SwapPreview({
                   components={{
                     amount: (
                       <b>
-                        {trade.minimumAmountOut(allowedSlippage).toSignificant(6)} {trade.outputAmount.currency.symbol}
+                        {trade.minimumAmountOut(allowedSlippage).toSignificant(6)}{' '}
+                        {trade.outputAmount.currency.symbol}
                       </b>
                     ),
                   }}
@@ -64,7 +65,8 @@ export function SwapPreview({
                   components={{
                     amount: (
                       <b>
-                        {trade.maximumAmountIn(allowedSlippage).toSignificant(6)} {trade.inputAmount.currency.symbol}
+                        {trade.maximumAmountIn(allowedSlippage).toSignificant(6)}{' '}
+                        {trade.inputAmount.currency.symbol}
                       </b>
                     ),
                   }}

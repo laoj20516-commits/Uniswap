@@ -45,7 +45,11 @@ export const OneClickSwap: TransactionSettingConfig = {
   Control() {
     const oneClickSwapSetting = useOneClickSwapSetting()
     return (
-      <Switch checked={oneClickSwapSetting.enabled} variant="branded" onCheckedChange={oneClickSwapSetting.toggle} />
+      <Switch
+        checked={oneClickSwapSetting.enabled}
+        variant="branded"
+        onCheckedChange={oneClickSwapSetting.toggle}
+      />
     )
   },
 }

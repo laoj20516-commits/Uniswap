@@ -1,4 +1,7 @@
-import { ExploreStatsResponse, ProtocolStatsResponse } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
+import {
+  ExploreStatsResponse,
+  ProtocolStatsResponse,
+} from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
 import { createContext, useMemo } from 'react'
 import { ALL_NETWORKS_ARG } from 'uniswap/src/data/rest/base'
 import { useExploreStatsQuery } from 'uniswap/src/data/rest/exploreStats'
@@ -22,7 +25,10 @@ interface ExploreContextType {
   protocolStats: QueryResult<ProtocolStatsResponse>
 }
 
-export const giveExploreStatDefaultValue = (value: number | undefined, defaultValue = 0): number => {
+export const giveExploreStatDefaultValue = (
+  value: number | undefined,
+  defaultValue = 0,
+): number => {
   return value ?? defaultValue
 }
 

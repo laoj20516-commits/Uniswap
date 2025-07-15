@@ -4,8 +4,14 @@ import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { isUniverseChainId } from 'uniswap/src/features/chains/types'
 import { isAddress } from 'utilities/src/addresses'
 
-export function getInitialLogoUrl(address?: string | null, chainId?: number | null, backupImg?: string | null) {
-  const networkName = isUniverseChainId(chainId) ? getChainInfo(chainId).assetRepoNetworkName ?? 'ethereum' : 'ethereum'
+export function getInitialLogoUrl(
+  address?: string | null,
+  chainId?: number | null,
+  backupImg?: string | null,
+) {
+  const networkName = isUniverseChainId(chainId)
+    ? getChainInfo(chainId).assetRepoNetworkName ?? 'ethereum'
+    : 'ethereum'
   const checksummedAddress = isAddress(address)
 
   if (chainId && isCelo(chainId) && address === nativeOnChain(chainId).wrapped.address) {

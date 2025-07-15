@@ -43,12 +43,20 @@ export default function RangeSelector({
     <Flex gap="$gap8" width="100%">
       <StepCounter
         width="100%"
-        value={ticksAtLimit[isSorted ? Bound.LOWER : Bound.UPPER] ? '0' : leftPrice?.toSignificant(8) ?? ''}
+        value={
+          ticksAtLimit[isSorted ? Bound.LOWER : Bound.UPPER]
+            ? '0'
+            : leftPrice?.toSignificant(8) ?? ''
+        }
         onUserInput={onLeftRangeInput}
         decrement={isSorted ? getDecrementLower : getIncrementUpper}
         increment={isSorted ? getIncrementLower : getDecrementUpper}
-        decrementDisabled={leftPrice === undefined || ticksAtLimit[isSorted ? Bound.LOWER : Bound.UPPER]}
-        incrementDisabled={leftPrice === undefined || ticksAtLimit[isSorted ? Bound.LOWER : Bound.UPPER]}
+        decrementDisabled={
+          leftPrice === undefined || ticksAtLimit[isSorted ? Bound.LOWER : Bound.UPPER]
+        }
+        incrementDisabled={
+          leftPrice === undefined || ticksAtLimit[isSorted ? Bound.LOWER : Bound.UPPER]
+        }
         feeAmount={feeAmount}
         label={leftPrice ? `${currencyB?.symbol}` : '-'}
         title={<Trans i18nKey="common.lowPrice" />}
@@ -57,12 +65,20 @@ export default function RangeSelector({
       />
       <StepCounter
         width="100%"
-        value={ticksAtLimit[isSorted ? Bound.UPPER : Bound.LOWER] ? '∞' : rightPrice?.toSignificant(8) ?? ''}
+        value={
+          ticksAtLimit[isSorted ? Bound.UPPER : Bound.LOWER]
+            ? '∞'
+            : rightPrice?.toSignificant(8) ?? ''
+        }
         onUserInput={onRightRangeInput}
         decrement={isSorted ? getDecrementUpper : getIncrementLower}
         increment={isSorted ? getIncrementUpper : getDecrementLower}
-        incrementDisabled={rightPrice === undefined || ticksAtLimit[isSorted ? Bound.UPPER : Bound.LOWER]}
-        decrementDisabled={rightPrice === undefined || ticksAtLimit[isSorted ? Bound.UPPER : Bound.LOWER]}
+        incrementDisabled={
+          rightPrice === undefined || ticksAtLimit[isSorted ? Bound.UPPER : Bound.LOWER]
+        }
+        decrementDisabled={
+          rightPrice === undefined || ticksAtLimit[isSorted ? Bound.UPPER : Bound.LOWER]
+        }
         feeAmount={feeAmount}
         label={rightPrice ? `${currencyB?.symbol}` : '-'}
         tokenA={currencyA?.symbol}

@@ -1,5 +1,10 @@
 import { getTokenDetailsURL } from 'graphql/data/util'
-import { approvedERC20, approvedERC721, InteractiveToken, TokenStandard } from 'pages/Landing/assets/approvedTokens'
+import {
+  approvedERC20,
+  approvedERC721,
+  InteractiveToken,
+  TokenStandard,
+} from 'pages/Landing/assets/approvedTokens'
 import { Ticker } from 'pages/Landing/components/TokenCloud/Ticker'
 import { useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'

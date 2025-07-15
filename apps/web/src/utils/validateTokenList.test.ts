@@ -32,7 +32,9 @@ const INLINE_TOKEN_LIST = [
 
 describe('validateTokens', () => {
   it('throws on invalid tokens', async () => {
-    await expect(validateTokens([INVALID_TOKEN])).rejects.toThrow(/^Tokens failed validation:.*address/)
+    await expect(validateTokens([INVALID_TOKEN])).rejects.toThrow(
+      /^Tokens failed validation:.*address/,
+    )
   })
 
   it('validates the passed token info', async () => {

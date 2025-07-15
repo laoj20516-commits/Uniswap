@@ -1,5 +1,9 @@
-# Windows files should use crlf line endings
-# https://help.github.com/articles/dealing-with-line-endings/
+# ───── 行尾控制 ──────────────────────────
+# shell 脚本一律 LF，保证容器 shebang 可执行
+*.sh text eol=lf
+
+# Windows 批处理保留 CRLF
 *.bat text eol=crlf
 
+# 其它文件：自动，仓库 LF
 * text=auto eol=lf

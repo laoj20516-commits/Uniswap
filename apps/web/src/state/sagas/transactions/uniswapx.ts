@@ -23,7 +23,8 @@ import { UniswapXSignatureStep } from 'uniswap/src/features/transactions/swap/st
 import { UniswapXTrade } from 'uniswap/src/features/transactions/swap/types/trade'
 import { slippageToleranceToPercent } from 'uniswap/src/features/transactions/swap/utils/format'
 
-interface HandleUniswapXSignatureStepParams extends HandleSignatureStepParams<UniswapXSignatureStep> {
+interface HandleUniswapXSignatureStepParams
+  extends HandleSignatureStepParams<UniswapXSignatureStep> {
   trade: UniswapXTrade
   analytics: SwapTradeBaseProperties
 }
@@ -57,7 +58,11 @@ export function* handleUniswapXSignatureStep(params: HandleUniswapXSignatureStep
     throw new HandledTransactionInterrupt('User signed after deadline')
   }
 
-  addTransactionBreadcrumb({ step, data: { routing, ...signatureDetails.swapInfo }, status: 'in progress' })
+  addTransactionBreadcrumb({
+    step,
+    data: { routing, ...signatureDetails.swapInfo },
+    status: 'in progress',
+  })
   sendAnalyticsEvent(
     SwapEventName.SWAP_SIGNED,
     formatSwapSignedAnalyticsEventProperties({

@@ -5,11 +5,15 @@ import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 test.describe('Wallet Connection', () => {
   test('disconnect wallet', async ({ page }) => {
-    await page.goto(`/swap?featureFlagOverrideOff=${getFeatureFlagName(FeatureFlags.EmbeddedWallet)}`)
+    await page.goto(
+      `/swap?featureFlagOverrideOff=${getFeatureFlagName(FeatureFlags.EmbeddedWallet)}`,
+    )
     await page.getByTestId(TestID.AmountInputIn).fill('1')
 
     // Verify wallet is connected
-    await expect(await page.getByText(await TEST_WALLET_ADDRESS.substring(0, 6)).first()).toBeVisible()
+    await expect(
+      await page.getByText(await TEST_WALLET_ADDRESS.substring(0, 6)).first(),
+    ).toBeVisible()
     await expect(await page.getByText('10,000.00 ETH')).toBeVisible()
 
     // Disconnect the wallet
@@ -27,7 +31,9 @@ test.describe('Wallet Connection', () => {
 
   test('should connect wallet', async ({ page }) => {
     await page.goto(
-      `/swap?eagerlyConnect=false&featureFlagOverrideOff=${getFeatureFlagName(FeatureFlags.EmbeddedWallet)}`,
+      `/swap?eagerlyConnect=false&featureFlagOverrideOff=${getFeatureFlagName(
+        FeatureFlags.EmbeddedWallet,
+      )}`,
     )
 
     await page.getByText('Connect Wallet').click()

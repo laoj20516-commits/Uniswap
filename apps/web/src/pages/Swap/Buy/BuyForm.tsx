@@ -17,13 +17,19 @@ import { useTranslation } from 'react-i18next'
 import { Flex, Text, styled } from 'ui/src'
 import { useUrlContext } from 'uniswap/src/contexts/UrlContext'
 import { TradeableAsset } from 'uniswap/src/entities/assets'
-import { useAppFiatCurrency, useFiatCurrencyComponents } from 'uniswap/src/features/fiatCurrency/hooks'
+import {
+  useAppFiatCurrency,
+  useFiatCurrencyComponents,
+} from 'uniswap/src/features/fiatCurrency/hooks'
 import { FiatOnRampCountryPicker } from 'uniswap/src/features/fiatOnRamp/FiatOnRampCountryPicker'
 import { SelectTokenButton } from 'uniswap/src/features/fiatOnRamp/SelectTokenButton'
 import { useFiatOnRampAggregatorGetCountryQuery } from 'uniswap/src/features/fiatOnRamp/api'
 import { FiatOnRampCurrency } from 'uniswap/src/features/fiatOnRamp/types'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { FiatOnRampEventName, InterfacePageNameLocal } from 'uniswap/src/features/telemetry/constants'
+import {
+  FiatOnRampEventName,
+  InterfacePageNameLocal,
+} from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import useResizeObserver from 'use-resize-observer'
@@ -64,9 +70,16 @@ function BuyFormInner({ disabled, initialCurrency }: BuyFormProps) {
   const { symbol: fiatSymbol } = useFiatCurrencyComponents(fiatCurrency)
 
   const { buyFormState, setBuyFormState, derivedBuyFormInfo } = useBuyFormContext()
-  const { inputAmount, selectedCountry, quoteCurrency, currencyModalOpen, countryModalOpen, providerModalOpen } =
-    buyFormState
-  const { amountOut, amountOutLoading, supportedTokens, countryOptionsResult, error } = derivedBuyFormInfo
+  const {
+    inputAmount,
+    selectedCountry,
+    quoteCurrency,
+    currencyModalOpen,
+    countryModalOpen,
+    providerModalOpen,
+  } = buyFormState
+  const { amountOut, amountOutLoading, supportedTokens, countryOptionsResult, error } =
+    derivedBuyFormInfo
 
   const postWidthAdjustedDisplayValue = useWidthAdjustedDisplayValue(inputAmount)
   const hiddenObserver = useResizeObserver<HTMLElement>()
@@ -109,7 +122,9 @@ function BuyFormInner({ disabled, initialCurrency }: BuyFormProps) {
       const quoteCurrencyCode = parsedQs.quoteCurrencyCode
       if (quoteCurrencyCode) {
         // Defaults the quote currency to the initial currency (from query params) if supported
-        supportedToken = supportedTokens?.find((meldToken) => meldToken.meldCurrencyCode === quoteCurrencyCode)
+        supportedToken = supportedTokens?.find(
+          (meldToken) => meldToken.meldCurrencyCode === quoteCurrencyCode,
+        )
       }
     }
 
@@ -122,7 +137,10 @@ function BuyFormInner({ disabled, initialCurrency }: BuyFormProps) {
     }
     // If connected to a non-mainnet chain, default to the native chain of that token if supported.
     const supportedNativeToken = supportedTokens?.find((meldToken) => {
-      return meldToken.currencyInfo?.currency.chainId === account.chainId && meldToken.currencyInfo?.currency.isNative
+      return (
+        meldToken.currencyInfo?.currency.chainId === account.chainId &&
+        meldToken.currencyInfo?.currency.isNative
+      )
     })
     if (supportedNativeToken) {
       setBuyFormState((state) => ({
@@ -154,7 +172,9 @@ function BuyFormInner({ disabled, initialCurrency }: BuyFormProps) {
               </Text>
             )}
             <NumericalInputWrapper>
-              <NumericalInputSymbolContainer showPlaceholder={!inputAmount}>{fiatSymbol}</NumericalInputSymbolContainer>
+              <NumericalInputSymbolContainer showPlaceholder={!inputAmount}>
+                {fiatSymbol}
+              </NumericalInputSymbolContainer>
               <StyledNumericalInput
                 value={postWidthAdjustedDisplayValue}
                 disabled={disabled}
@@ -222,7 +242,9 @@ function BuyFormInner({ disabled, initialCurrency }: BuyFormProps) {
       )}
       {countryOptionsResult?.supportedCountries && (
         <CountryListModal
-          onSelectCountry={(selectedCountry) => setBuyFormState((state) => ({ ...state, selectedCountry }))}
+          onSelectCountry={(selectedCountry) =>
+            setBuyFormState((state) => ({ ...state, selectedCountry }))
+          }
           countryList={countryOptionsResult?.supportedCountries}
           isOpen={countryModalOpen}
           onDismiss={() => setBuyFormState((state) => ({ ...state, countryModalOpen: false }))}

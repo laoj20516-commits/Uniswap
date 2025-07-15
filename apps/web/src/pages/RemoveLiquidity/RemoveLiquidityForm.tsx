@@ -9,7 +9,11 @@ import {
 import { useRemoveLiquidityTxContext } from 'components/RemoveLiquidity/RemoveLiquidityTxContext'
 import { canUnwrapCurrency } from 'pages/Pool/Positions/create/utils'
 import { ClickablePill } from 'pages/Swap/Buy/PredefinedAmount'
-import { NumericalInputMimic, NumericalInputSymbolContainer, NumericalInputWrapper } from 'pages/Swap/common/shared'
+import {
+  NumericalInputMimic,
+  NumericalInputSymbolContainer,
+  NumericalInputWrapper,
+} from 'pages/Swap/common/shared'
 import { useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Button, Flex, Switch, Text, useSporeColors } from 'ui/src'
@@ -26,8 +30,15 @@ export function RemoveLiquidityForm() {
   const { t } = useTranslation()
   const colors = useSporeColors()
 
-  const { percent, positionInfo, setPercent, setStep, percentInvalid, unwrapNativeCurrency, setUnwrapNativeCurrency } =
-    useRemoveLiquidityModalContext()
+  const {
+    percent,
+    positionInfo,
+    setPercent,
+    setStep,
+    percentInvalid,
+    unwrapNativeCurrency,
+    setUnwrapNativeCurrency,
+  } = useRemoveLiquidityModalContext()
   const { gasFeeEstimateUSD, txContext, error, refetch } = useRemoveLiquidityTxContext()
 
   if (!positionInfo) {
@@ -58,12 +69,17 @@ export function RemoveLiquidityForm() {
         px="$padding16"
       >
         <Text variant="body3" color="$neutral2">
-          <Trans i18nKey="pool.withdrawAs" values={{ nativeWrappedSymbol: nativeCurrency.symbol }} />
+          <Trans
+            i18nKey="pool.withdrawAs"
+            values={{ nativeWrappedSymbol: nativeCurrency.symbol }}
+          />
         </Text>
         <Switch
           id="add-as-weth"
           checked={unwrapNativeCurrency}
-          onCheckedChange={() => setUnwrapNativeCurrency((unwrapNativeCurrency) => !unwrapNativeCurrency)}
+          onCheckedChange={() =>
+            setUnwrapNativeCurrency((unwrapNativeCurrency) => !unwrapNativeCurrency)
+          }
           variant="branded"
         />
       </Flex>
@@ -104,7 +120,9 @@ export function RemoveLiquidityForm() {
                 maxDecimals={0}
                 maxLength={3}
               />
-              <NumericalInputSymbolContainer showPlaceholder={!percent}>%</NumericalInputSymbolContainer>
+              <NumericalInputSymbolContainer showPlaceholder={!percent}>
+                %
+              </NumericalInputSymbolContainer>
               <NumericalInputMimic ref={hiddenObserver.ref}>{percent}</NumericalInputMimic>
             </NumericalInputWrapper>
           </Flex>
@@ -121,7 +139,9 @@ export function RemoveLiquidityForm() {
                   $disabled={disabled}
                   $active={active}
                   customBorderColor={colors.surface3.val}
-                  foregroundColor={colors[disabled ? 'neutral3' : active ? 'neutral1' : 'neutral2'].val}
+                  foregroundColor={
+                    colors[disabled ? 'neutral3' : active ? 'neutral1' : 'neutral2'].val
+                  }
                   label={option < 100 ? option + '%' : t('swap.button.max')}
                   px="$spacing16"
                   textVariant="buttonLabel2"

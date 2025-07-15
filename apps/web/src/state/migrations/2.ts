@@ -11,7 +11,7 @@ export type PersistAppStateV2 = {
  * since forced local routing is now deprecated
  */
 export const migration2 = (state: PersistAppStateV2 | undefined) => {
-  // @ts-ignore this is intentionally a string and not the `RouterPreference` enum because `client` is a deprecated option
+  // @ts-expect-error this is intentionally a string and not the `RouterPreference` enum because `client` is a deprecated option
   if (state?.user && state.user?.userRouterPreference === 'client') {
     return {
       ...state,

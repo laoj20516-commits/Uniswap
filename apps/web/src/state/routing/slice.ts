@@ -39,7 +39,13 @@ const DEFAULT_QUERY_PARAMS = {
 }
 
 function getRoutingAPIConfig(args: GetQuoteArgs): RoutingConfig {
-  const { account, uniswapXForceSyntheticQuotes, routerPreference, protocolPreferences, routingType } = args
+  const {
+    account,
+    uniswapXForceSyntheticQuotes,
+    routerPreference,
+    protocolPreferences,
+    routingType,
+  } = args
 
   const uniswapX: UniswapXConfig = {
     useSyntheticQuotes: uniswapXForceSyntheticQuotes,
@@ -66,7 +72,8 @@ function getRoutingAPIConfig(args: GetQuoteArgs): RoutingConfig {
 
   const classic: ClassicAPIConfig = {
     ...DEFAULT_QUERY_PARAMS,
-    protocols: protocolPreferences && protocolPreferences.length > 0 ? protocolPreferences : protocols,
+    protocols:
+      protocolPreferences && protocolPreferences.length > 0 ? protocolPreferences : protocols,
     routingType: URAQuoteType.CLASSIC,
     recipient: account,
     enableFeeOnTransferFeeFetching: true,
@@ -81,7 +88,11 @@ function getRoutingAPIConfig(args: GetQuoteArgs): RoutingConfig {
     return [classic]
   }
 
-  let uniswapXConfig: UniswapXConfig | UniswapXPriorityOrdersConfig | UniswapXv2Config | UniswapXv3Config
+  let uniswapXConfig:
+    | UniswapXConfig
+    | UniswapXPriorityOrdersConfig
+    | UniswapXv2Config
+    | UniswapXv3Config
   switch (routingType) {
     case URAQuoteType.PRIORITY:
       uniswapXConfig = uniswapXPriorityOrders
@@ -129,7 +140,9 @@ export const routingApi = createApi({
             sendPortionEnabled,
             type: isExactInput(tradeType) ? 'EXACT_INPUT' : 'EXACT_OUTPUT',
             intent:
-              args.routerPreference === INTERNAL_ROUTER_PREFERENCE_PRICE ? QuoteIntent.Pricing : QuoteIntent.Quote,
+              args.routerPreference === INTERNAL_ROUTER_PREFERENCE_PRICE
+                ? QuoteIntent.Pricing
+                : QuoteIntent.Quote,
             configs: getRoutingAPIConfig(args),
             useUniswapX: args.routerPreference === RouterPreference.X,
             swapper: args.account,
@@ -153,7 +166,8 @@ export const routingApi = createApi({
                   // NO_ROUTE should be treated as a valid response to prevent retries.
                   if (
                     typeof errorData === 'object' &&
-                    (errorData?.errorCode === 'NO_ROUTE' || errorData?.detail === 'No quotes available')
+                    (errorData?.errorCode === 'NO_ROUTE' ||
+                      errorData?.detail === 'No quotes available')
                   ) {
                     sendAnalyticsEvent(InterfaceEventNameLocal.NoQuoteReceivedFromRoutingAPI, {
                       requestBody,
@@ -170,7 +184,11 @@ export const routingApi = createApi({
               }
 
               const uraQuoteResponse = response.data as URAQuoteResponse
-              const tradeResult = await transformQuoteToTrade(args, uraQuoteResponse, QuoteMethod.ROUTING_API)
+              const tradeResult = await transformQuoteToTrade(
+                args,
+                uraQuoteResponse,
+                QuoteMethod.ROUTING_API,
+              )
               return { data: { ...tradeResult, latencyMs: trace.now() } }
             })
           } catch (error: any) {

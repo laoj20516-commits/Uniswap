@@ -42,9 +42,23 @@ interface GetHelpHeaderProps {
   className?: string
 }
 
-export function GetHelpHeader({ title, goBack, link, closeModal, closeDataTestId, className }: GetHelpHeaderProps) {
+export function GetHelpHeader({
+  title,
+  goBack,
+  link,
+  closeModal,
+  closeDataTestId,
+  className,
+}: GetHelpHeaderProps) {
   return (
-    <Flex row justifyContent="space-between" alignItems="center" gap="$spacing4" width="100%" className={className}>
+    <Flex
+      row
+      justifyContent="space-between"
+      alignItems="center"
+      gap="$spacing4"
+      width="100%"
+      className={className}
+    >
       {goBack && (
         <TouchableArea onPress={goBack}>
           <BackArrow size="$icon.24" color="$neutral2" hoverColor="$neutral2Hovered" />

@@ -7,7 +7,10 @@ import { useCallback, useEffect } from 'react'
 import { useMultichainContext } from 'state/multichain/useMultichainContext'
 import { useSwapAndLimitContext } from 'state/swap/useSwapContext'
 import { Flex } from 'ui/src'
-import { TokenSelectorContent, TokenSelectorVariation } from 'uniswap/src/components/TokenSelector/TokenSelector'
+import {
+  TokenSelectorContent,
+  TokenSelectorVariation,
+} from 'uniswap/src/components/TokenSelector/TokenSelector'
 import { TokenSelectorFlow } from 'uniswap/src/components/TokenSelector/types'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -24,10 +27,20 @@ interface CurrencySearchProps {
   chainIds?: UniverseChainId[]
 }
 
-export function CurrencySearch({ currencyField, onCurrencySelect, onDismiss, chainIds }: CurrencySearchProps) {
+export function CurrencySearch({
+  currencyField,
+  onCurrencySelect,
+  onDismiss,
+  chainIds,
+}: CurrencySearchProps) {
   const account = useAccount()
-  const { chainId, setSelectedChainId, isUserSelectedToken, setIsUserSelectedToken, isMultichainContext } =
-    useMultichainContext()
+  const {
+    chainId,
+    setSelectedChainId,
+    isUserSelectedToken,
+    setIsUserSelectedToken,
+    isMultichainContext,
+  } = useMultichainContext()
   const { currentTab } = useSwapAndLimitContext()
   const prevChainId = usePrevious(chainId)
   const showSwapNetworkNotification = useShowSwapNetworkNotification()
@@ -49,7 +62,14 @@ export function CurrencySearch({ currencyField, onCurrencySelect, onDismiss, cha
       setIsUserSelectedToken(true)
       onDismiss()
     },
-    [onCurrencySelect, onDismiss, setSelectedChainId, setIsUserSelectedToken, selectChain, isMultichainContext],
+    [
+      onCurrencySelect,
+      onDismiss,
+      setSelectedChainId,
+      setIsUserSelectedToken,
+      selectChain,
+      isMultichainContext,
+    ],
   )
 
   useEffect(() => {
@@ -76,7 +96,9 @@ export function CurrencySearch({ currencyField, onCurrencySelect, onDismiss, cha
           flow={TokenSelectorFlow.Swap}
           isSurfaceReady={true}
           variation={
-            currencyField === CurrencyField.INPUT ? TokenSelectorVariation.SwapInput : TokenSelectorVariation.SwapOutput
+            currencyField === CurrencyField.INPUT
+              ? TokenSelectorVariation.SwapInput
+              : TokenSelectorVariation.SwapOutput
           }
           onClose={onDismiss}
           onSelectCurrency={handleCurrencySelectTokenSelectorCallback}

@@ -69,13 +69,17 @@ export function ChainConnectivityWarning() {
   const isLandingPage = useIsPage(PageType.LANDING)
 
   const waitMsBeforeWarning = useMemo(
-    () => (chainId ? getChainInfo(chainId)?.blockWaitMsBeforeWarning : undefined) ?? DEFAULT_MS_BEFORE_WARNING,
+    () =>
+      (chainId ? getChainInfo(chainId)?.blockWaitMsBeforeWarning : undefined) ??
+      DEFAULT_MS_BEFORE_WARNING,
     [chainId],
   )
   const machineTime = useMachineTimeMs(AVERAGE_L1_BLOCK_TIME_MS)
   const blockTime = useCurrentBlockTimestamp({ refetchInterval: ms('5min') })
 
-  const warning = Boolean(!!blockTime && machineTime - Number(blockTime) * 1000 > waitMsBeforeWarning)
+  const warning = Boolean(
+    !!blockTime && machineTime - Number(blockTime) * 1000 > waitMsBeforeWarning,
+  )
   const isMonadDown = chainId === UniverseChainId.MonadTestnet && isMonadDownFlag
 
   if (hide || (!isMonadDown && (!warning || isLandingPage))) {
@@ -101,7 +105,10 @@ export function ChainConnectivityWarning() {
         )}{' '}
         {info.statusPage !== undefined && (
           <span>
-            <Trans i18nKey="common.checkNetwork" components={{ link: <Link href={info.statusPage || ''} /> }} />
+            <Trans
+              i18nKey="common.checkNetwork"
+              components={{ link: <Link href={info.statusPage || ''} /> }}
+            />
           </span>
         )}
       </BodyRow>

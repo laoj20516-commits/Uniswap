@@ -18,7 +18,10 @@ describe('LiquidityModalHeader', () => {
     expect(getByText('Test Title')).toBeInTheDocument()
     expect(onClose).not.toHaveBeenCalled()
     act(() => {
-      fireEvent(getByTestId('LiquidityModalHeader-close'), new MouseEvent('click', { bubbles: true }))
+      fireEvent(
+        getByTestId('LiquidityModalHeader-close'),
+        new MouseEvent('click', { bubbles: true }),
+      )
     })
     expect(onClose).toHaveBeenCalled()
   })

@@ -15,7 +15,12 @@ interface UseLpIncentiveClaimMutationProps {
   onError?: (error: unknown) => void
 }
 
-export function useLpIncentiveClaimMutation({ token, onSuccess, onClose, onError }: UseLpIncentiveClaimMutationProps) {
+export function useLpIncentiveClaimMutation({
+  token,
+  onSuccess,
+  onClose,
+  onError,
+}: UseLpIncentiveClaimMutationProps) {
   const account = useAccount()
   const { address, chainId } = account
   const lpIncentivesClaim = useLpIncentivesClaim()

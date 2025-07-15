@@ -26,9 +26,13 @@ export function LiquidityPositionAmountsTile({
   const currencyInfo0 = useCurrencyInfo(currency0Amount.currency)
   const currencyInfo1 = useCurrencyInfo(currency1Amount.currency)
   const { formatCurrencyAmount, formatPercent } = useLocalizationContext()
-  const totalFiatValue = fiatValue0?.add(fiatValue1 ?? CurrencyAmount.fromRawAmount(fiatValue0.currency, 0))
+  const totalFiatValue = fiatValue0?.add(
+    fiatValue1 ?? CurrencyAmount.fromRawAmount(fiatValue0.currency, 0),
+  )
 
-  const chainUrlParam = getChainInfo(currencyInfo0?.currency.chainId || UniverseChainId.Mainnet).urlParam
+  const chainUrlParam = getChainInfo(
+    currencyInfo0?.currency.chainId || UniverseChainId.Mainnet,
+  ).urlParam
   const currency0Link = getTokenDetailsURL({
     address: currencyInfo0?.currency.isToken ? currencyInfo0?.currency.address : undefined, // util handles native addresses
     chainUrlParam,

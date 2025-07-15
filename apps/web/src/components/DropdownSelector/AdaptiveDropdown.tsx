@@ -113,8 +113,12 @@ export function AdaptiveDropdown({
       if (dropdownNode.current && node.current) {
         const rect = node.current.getBoundingClientRect()
         const verticalPageOffset = rect.height + rect.top + 15
-        const dropdownContainerHeight = positionFixed ? window.innerHeight : document.body.offsetHeight
-        setFlipVertical(dropdownNode.current.offsetHeight + verticalPageOffset > dropdownContainerHeight)
+        const dropdownContainerHeight = positionFixed
+          ? window.innerHeight
+          : document.body.offsetHeight
+        setFlipVertical(
+          dropdownNode.current.offsetHeight + verticalPageOffset > dropdownContainerHeight,
+        )
       }
     }
   }, [isOpen, allowFlip, dropdownNode, node, positionFixed, isSheet])

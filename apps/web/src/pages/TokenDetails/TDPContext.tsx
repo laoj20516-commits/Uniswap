@@ -3,7 +3,11 @@ import { Currency } from '@uniswap/sdk-core'
 import { TDPChartState } from 'components/Tokens/TokenDetails/ChartSection'
 import { PortfolioBalance } from 'graphql/data/portfolios'
 import { PropsWithChildren, createContext, useContext } from 'react'
-import { Chain, Exact, TokenWebQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  Chain,
+  Exact,
+  TokenWebQuery,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { GqlChainId, UniverseChainId } from 'uniswap/src/features/chains/types'
 
 export type MultiChainMap = {
@@ -44,6 +48,9 @@ export function useTDPContext(): LoadedTDPContext {
   return context
 }
 
-export function TDPProvider({ children, contextValue }: PropsWithChildren<{ contextValue: LoadedTDPContext }>) {
+export function TDPProvider({
+  children,
+  contextValue,
+}: PropsWithChildren<{ contextValue: LoadedTDPContext }>) {
   return <TDPContext.Provider value={contextValue}>{children}</TDPContext.Provider>
 }

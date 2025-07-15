@@ -81,11 +81,17 @@ export function Filter<T extends string>({
         <Portal>
           <FilterDropdown
             ref={filterModalRef}
-            top={isMobile ? 'unset' : anchorRef.current.getBoundingClientRect().y + 42 + window.scrollY}
+            top={
+              isMobile ? 'unset' : anchorRef.current.getBoundingClientRect().y + 42 + window.scrollY
+            }
             left={anchorRef.current.getBoundingClientRect().x}
           >
             {allFilters.map((filter) => (
-              <FilterRow key={filter} onPress={() => handleFilterOptionClick(filter)} cursor="pointer">
+              <FilterRow
+                key={filter}
+                onPress={() => handleFilterOptionClick(filter)}
+                cursor="pointer"
+              >
                 <Text $short={{ variant: 'buttonLabel4' }} variant="subheading2">
                   {filter}
                 </Text>

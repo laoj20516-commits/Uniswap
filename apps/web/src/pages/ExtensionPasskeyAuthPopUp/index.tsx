@@ -39,7 +39,9 @@ export default function ExtensionPasskeyAuthPopUp() {
   const { t } = useTranslation()
   const extensionId = useExternallyConnectableExtensionId()
 
-  const [signInAttemptStatus, setSignInAttemptStatus] = useState<ReferrerVerification>(ReferrerVerification.Verifying)
+  const [signInAttemptStatus, setSignInAttemptStatus] = useState<ReferrerVerification>(
+    ReferrerVerification.Verifying,
+  )
   const [passkeyRequestData, setPasskeyRequestData] = useState<PasskeyRequest | null>(null)
 
   const [searchParams] = useSearchParams()
@@ -147,7 +149,9 @@ export default function ExtensionPasskeyAuthPopUp() {
 
   useTimeout(() => {
     setSignInAttemptStatus((currentStatus) => {
-      return currentStatus === ReferrerVerification.Verifying ? ReferrerVerification.Denied : currentStatus
+      return currentStatus === ReferrerVerification.Verifying
+        ? ReferrerVerification.Denied
+        : currentStatus
     })
   }, EXTENSION_REFERRER_VERIFICATION_TIMEOUT)
 
@@ -155,7 +159,7 @@ export default function ExtensionPasskeyAuthPopUp() {
     // TODO(WALL-6386): add InterfacePageName.EXTENSION_PASSKEY_SIGN_IN_PAGE to @uniswap/analytics-events
     <Trace logImpression page="extension-passkey-sign-in-page">
       <Flex flexDirection="column" alignItems="center" justifyContent="center" minHeight="100vh">
-        <Flex width="400px" padding="$spacing16" flexDirection="column" gap="$spacing16">
+        <Flex width="400px" p="$spacing16" flexDirection="column" gap="$spacing16">
           <Flex row justifyContent="flex-end">
             <Flex row width="fit-content">
               <Anchor
@@ -196,13 +200,21 @@ export default function ExtensionPasskeyAuthPopUp() {
 
               <Flex row py="$spacing16">
                 <Button
-                  icon={signInAttemptStatus === ReferrerVerification.Verifying ? <SpinningLoader /> : <Passkey />}
+                  icon={
+                    signInAttemptStatus === ReferrerVerification.Verifying ? (
+                      <SpinningLoader />
+                    ) : (
+                      <Passkey />
+                    )
+                  }
                   size="large"
                   variant="branded"
                   onPress={onPressSignIn}
                   isDisabled={signInAttemptStatus !== ReferrerVerification.Allowed}
                 >
-                  {signInAttemptStatus === ReferrerVerification.Allowed ? t('nav.logIn.button') : undefined}
+                  {signInAttemptStatus === ReferrerVerification.Allowed
+                    ? t('nav.logIn.button')
+                    : undefined}
                 </Button>
               </Flex>
             </>

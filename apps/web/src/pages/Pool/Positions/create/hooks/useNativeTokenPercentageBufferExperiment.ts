@@ -1,4 +1,7 @@
-import { Experiments, NativeTokenPercentageBufferProperties } from 'uniswap/src/features/gating/experiments'
+import {
+  Experiments,
+  NativeTokenPercentageBufferProperties,
+} from 'uniswap/src/features/gating/experiments'
 import { useExperimentValue } from 'uniswap/src/features/gating/hooks'
 
 export function useNativeTokenPercentageBufferExperiment() {

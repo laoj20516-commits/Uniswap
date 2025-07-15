@@ -5,7 +5,12 @@ import { Locale } from 'uniswap/src/features/language/constants'
 import { useCurrentLocale } from 'uniswap/src/features/language/hooks'
 import { escapeRegExp } from 'utils/escapeRegExp'
 
-export const StyledInput = styled.input<{ error?: boolean; fontSize?: string; align?: string; disabled?: boolean }>`
+export const StyledInput = styled.input<{
+  error?: boolean
+  fontSize?: string
+  align?: string
+  disabled?: boolean
+}>`
   color: ${({ error, theme }) => (error ? theme.critical : theme.neutral1)};
   pointer-events: ${({ disabled }) => (disabled ? 'none' : 'auto')};
   width: 0;
@@ -50,7 +55,8 @@ export function localeUsesComma(locale: Locale): boolean {
 
 const inputRegex = RegExp(`^\\d*(?:\\\\[.])?\\d*$`) // match escaped "." characters via in a non-capturing group
 
-export interface InputProps extends Omit<React.HTMLProps<HTMLInputElement>, 'ref' | 'onChange' | 'as'> {
+export interface InputProps
+  extends Omit<React.HTMLProps<HTMLInputElement>, 'ref' | 'onChange' | 'as'> {
   value: string | number
   onUserInput: (input: string) => void
   error?: boolean
@@ -67,7 +73,10 @@ export function isInputGreaterThanDecimals(value: string, maxDecimals?: number):
 }
 
 const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ value, onUserInput, placeholder, prependSymbol, maxDecimals, testId, ...rest }: InputProps, ref) => {
+  (
+    { value, onUserInput, placeholder, prependSymbol, maxDecimals, testId, ...rest }: InputProps,
+    ref,
+  ) => {
     const locale = useCurrentLocale()
 
     const enforcer = (nextUserInput: string) => {
@@ -91,7 +100,11 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
       <StyledInput
         {...rest}
         ref={ref}
-        value={prependSymbol && value ? prependSymbol + valueFormattedWithLocale : valueFormattedWithLocale}
+        value={
+          prependSymbol && value
+            ? prependSymbol + valueFormattedWithLocale
+            : valueFormattedWithLocale
+        }
         data-testid={testId}
         onChange={(event) => {
           if (prependSymbol) {

@@ -24,7 +24,13 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
 import { useFormatter } from 'utils/formatNumbers'
 
-export function FailedNetworkSwitchPopup({ chainId, onClose }: { chainId: UniverseChainId; onClose: () => void }) {
+export function FailedNetworkSwitchPopup({
+  chainId,
+  onClose,
+}: {
+  chainId: UniverseChainId
+  onClose: () => void
+}) {
   const isSupportedChain = useIsSupportedChainId(chainId)
   const chainInfo = isSupportedChain ? getChainInfo(chainId) : undefined
   const { t } = useTranslation()
@@ -59,7 +65,8 @@ function ActivityPopupContent({ activity, onClick, onClose }: ActivityPopupConte
   const showPortfolioLogo = success || pending || !!activity.offchainOrderDetails
   const colors = useSporeColors()
 
-  const isBridgeActivity = activity.outputChainId && activity.chainId && activity.chainId !== activity.outputChainId
+  const isBridgeActivity =
+    activity.outputChainId && activity.chainId && activity.chainId !== activity.outputChainId
   return (
     <Flex
       row
@@ -129,14 +136,19 @@ export function TransactionPopupContent({
 }) {
   const transaction = useTransaction(hash)
   const { formatNumber } = useFormatter()
-  const { data: activity } = useQuery(getTransactionToActivityQueryOptions(transaction, chainId, formatNumber))
+  const { data: activity } = useQuery(
+    getTransactionToActivityQueryOptions(transaction, chainId, formatNumber),
+  )
 
   if (!transaction || !activity) {
     return null
   }
 
   const onClick = () =>
-    window.open(getExplorerLink(activity.chainId, activity.hash, ExplorerDataType.TRANSACTION), '_blank')
+    window.open(
+      getExplorerLink(activity.chainId, activity.hash, ExplorerDataType.TRANSACTION),
+      '_blank',
+    )
 
   const explorerUrlUnavailable = isPendingTx(transaction) && transaction.batchInfo
 
@@ -149,7 +161,13 @@ export function TransactionPopupContent({
   )
 }
 
-export function UniswapXOrderPopupContent({ orderHash, onClose }: { orderHash: string; onClose: () => void }) {
+export function UniswapXOrderPopupContent({
+  orderHash,
+  onClose,
+}: {
+  orderHash: string
+  onClose: () => void
+}) {
   const order = useOrder(orderHash)
   const openOffchainActivityModal = useOpenOffchainActivityModal()
 
@@ -161,7 +179,10 @@ export function UniswapXOrderPopupContent({ orderHash, onClose }: { orderHash: s
   }
 
   const onClick = () =>
-    openOffchainActivityModal(order, { inputLogo: activity?.logos?.[0], outputLogo: activity?.logos?.[1] })
+    openOffchainActivityModal(order, {
+      inputLogo: activity?.logos?.[0],
+      outputLogo: activity?.logos?.[1],
+    })
 
   return <ActivityPopupContent activity={activity} onClose={onClose} onClick={onClick} />
 }

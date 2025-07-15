@@ -17,7 +17,9 @@ export const MismatchToastItem = React.memo((props: { onDismiss: () => void }): 
   const { chainId } = useAccount()
 
   const onDismiss = useEvent(() => {
-    sendAnalyticsEvent(InterfaceEventNameLocal.LimitedWalletSupportToastDismissed, { chainId: chainId?.valueOf() })
+    sendAnalyticsEvent(InterfaceEventNameLocal.LimitedWalletSupportToastDismissed, {
+      chainId: chainId?.valueOf(),
+    })
     props.onDismiss()
   })
 

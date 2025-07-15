@@ -79,7 +79,13 @@ export function LiquidityPositionPriceRangeTile({
   }, [priceOrdering, token0CurrentPrice, token1CurrentPrice, token1, pricesInverted])
 
   return (
-    <Flex backgroundColor="$surface2" borderRadius="$rounded12" p="$padding12" width="100%" gap="$gap12">
+    <Flex
+      backgroundColor="$surface2"
+      borderRadius="$rounded12"
+      p="$padding12"
+      width="100%"
+      gap="$gap12"
+    >
       <Flex row width="100%" justifyContent="space-between" alignItems="center">
         <Flex row alignItems="center" gap="$gap12">
           <Text variant="subheading1">

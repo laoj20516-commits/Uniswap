@@ -1,4 +1,8 @@
-import { FilledUniswapXOrderDetails, SignatureDetails, UnfilledUniswapXOrderDetails } from 'state/signatures/types'
+import {
+  FilledUniswapXOrderDetails,
+  SignatureDetails,
+  UnfilledUniswapXOrderDetails,
+} from 'state/signatures/types'
 import { ConfirmedTransactionDetails, TransactionDetails } from 'state/transactions/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 

@@ -47,8 +47,7 @@ const IconStyles = css<{ hideHorizontal?: boolean }>`
   }
   :active {
     background-color: ${({ theme }) => theme.surface1};
-    transition:
-      background-color ${({ theme }) => theme.transition.duration.fast} linear,
+    transition: background-color ${({ theme }) => theme.transition.duration.fast} linear,
       ${getWidthTransition};
   }
 `
@@ -82,12 +81,15 @@ interface IconButtonProps extends React.ComponentPropsWithoutRef<'button'>, Base
 
 type IconBlockProps = React.ComponentPropsWithoutRef<'a' | 'button'>
 
-const IconBlock = forwardRef<HTMLAnchorElement | HTMLDivElement, IconBlockProps>(function IconBlock(props, ref) {
+const IconBlock = forwardRef<HTMLAnchorElement | HTMLDivElement, IconBlockProps>(function IconBlock(
+  props,
+  ref,
+) {
   if ('href' in props) {
     return <IconBlockLink ref={ref as React.ForwardedRef<HTMLAnchorElement>} {...props} />
   }
   // ignoring 'button' 'type' conflict between React and styled-components
-  // @ts-ignore
+  // @ts-expect-error - styled-components type conflict
   return <IconBlockButton ref={ref} {...props} />
 })
 
@@ -117,9 +119,10 @@ const TextWrapper = styled.div`
 
 const TextHide = styled.div`
   overflow: hidden;
-  transition:
-    width ${({ theme }) => theme.transition.timing.inOut} ${({ theme }) => theme.transition.duration.fast},
-    max-width ${({ theme }) => theme.transition.timing.inOut} ${({ theme }) => theme.transition.duration.fast};
+  transition: width ${({ theme }) => theme.transition.timing.inOut}
+      ${({ theme }) => theme.transition.duration.fast},
+    max-width ${({ theme }) => theme.transition.timing.inOut}
+      ${({ theme }) => theme.transition.duration.fast};
 `
 
 /**
@@ -219,8 +222,7 @@ export const IconWithConfirmTextButton = ({
         paddingLeft: xPad,
         paddingRight: xPad,
       }}
-      // @ts-ignore MouseEvent is valid, its a subset of the two mouse events,
-      // even manually typing this all out more specifically it still gets mad about any casting for some reason
+      // @ts-expect-error - MouseEvent type casting issue
       onClick={(e: MouseEvent<HTMLAnchorElement>) => {
         if (showText) {
           onConfirm?.()

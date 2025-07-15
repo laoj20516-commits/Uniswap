@@ -21,7 +21,9 @@ describe('useCurrencyInfo', () => {
   })
 
   it('returns undefined if skip is true and no common base is found', () => {
-    const { result } = renderHook(() => useCurrencyInfo(TEST_TOKEN_1.address, UniverseChainId.Mainnet, true))
+    const { result } = renderHook(() =>
+      useCurrencyInfo(TEST_TOKEN_1.address, UniverseChainId.Mainnet, true),
+    )
 
     expect(result.current).toBeUndefined()
   })
@@ -30,18 +32,24 @@ describe('useCurrencyInfo', () => {
     it('calls useUniswapCurrencyInfo with the correct arguments', () => {
       renderHook(() => useCurrencyInfo(DAI.address, UniverseChainId.Mainnet))
 
-      expect(useUniswapCurrencyInfo).toHaveBeenCalledWith(`${UniverseChainId.Mainnet}-${DAI.address}`, {
-        skip: undefined,
-      })
+      expect(useUniswapCurrencyInfo).toHaveBeenCalledWith(
+        `${UniverseChainId.Mainnet}-${DAI.address}`,
+        {
+          skip: undefined,
+        },
+      )
     })
 
     it('calls useUniswapCurrencyInfo with the correct arguments when Currency is provided', () => {
       const currency = new Token(UniverseChainId.Mainnet, DAI.address, 18, DAI.symbol, DAI.name)
       renderHook(() => useCurrencyInfo(currency))
 
-      expect(useUniswapCurrencyInfo).toHaveBeenCalledWith(`${UniverseChainId.Mainnet}-${DAI.address}`, {
-        skip: undefined,
-      })
+      expect(useUniswapCurrencyInfo).toHaveBeenCalledWith(
+        `${UniverseChainId.Mainnet}-${DAI.address}`,
+        {
+          skip: undefined,
+        },
+      )
     })
   })
 
@@ -50,7 +58,9 @@ describe('useCurrencyInfo', () => {
       renderHook(() => useCurrencyInfo('ETH', UniverseChainId.Mainnet))
 
       expect(useUniswapCurrencyInfo).toHaveBeenCalledWith(
-        `${UniverseChainId.Mainnet}-${getChainInfo(UniverseChainId.Mainnet).nativeCurrency.address}`,
+        `${UniverseChainId.Mainnet}-${
+          getChainInfo(UniverseChainId.Mainnet).nativeCurrency.address
+        }`,
         { skip: undefined },
       )
     })
@@ -59,7 +69,9 @@ describe('useCurrencyInfo', () => {
       renderHook(() => useCurrencyInfo(undefined, UniverseChainId.Mainnet))
 
       expect(useUniswapCurrencyInfo).toHaveBeenCalledWith(
-        `${UniverseChainId.Mainnet}-${getChainInfo(UniverseChainId.Mainnet).nativeCurrency.address}`,
+        `${UniverseChainId.Mainnet}-${
+          getChainInfo(UniverseChainId.Mainnet).nativeCurrency.address
+        }`,
         { skip: undefined },
       )
     })
@@ -69,7 +81,9 @@ describe('useCurrencyInfo', () => {
       renderHook(() => useCurrencyInfo(currency))
 
       expect(useUniswapCurrencyInfo).toHaveBeenCalledWith(
-        `${UniverseChainId.Mainnet}-${getChainInfo(UniverseChainId.Mainnet).nativeCurrency.address}`,
+        `${UniverseChainId.Mainnet}-${
+          getChainInfo(UniverseChainId.Mainnet).nativeCurrency.address
+        }`,
         { skip: undefined },
       )
     })

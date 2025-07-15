@@ -5,7 +5,13 @@ import { Flex, Loader } from 'ui/src'
 
 const Pools = lazy(() => import('components/AccountDrawer/MiniPortfolio/Pools/PoolsTab'))
 
-export function UniExtensionPoolsMenu({ onClose, account }: { account: string; onClose: () => void }) {
+export function UniExtensionPoolsMenu({
+  onClose,
+  account,
+}: {
+  account: string
+  onClose: () => void
+}) {
   return (
     <SlideOutMenu title={<Trans i18nKey="common.pools" />} onClose={onClose}>
       <Flex height="100%">

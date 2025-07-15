@@ -4,7 +4,11 @@ import { migration10 } from 'state/migrations/10'
 import { migration11 } from 'state/migrations/11'
 import { migration12 } from 'state/migrations/12'
 import { PersistAppStateV13, migration13 } from 'state/migrations/13'
-import { hideSmallBalancesAtomName, hideSpamBalancesAtomName, migration14 } from 'state/migrations/14'
+import {
+  hideSmallBalancesAtomName,
+  hideSpamBalancesAtomName,
+  migration14,
+} from 'state/migrations/14'
 import { migration2 } from 'state/migrations/2'
 import { migration3 } from 'state/migrations/3'
 import { migration4 } from 'state/migrations/4'

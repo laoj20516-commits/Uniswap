@@ -38,15 +38,25 @@ export function ReceiveCryptoModal() {
   })
 
   if (!account.address) {
-    logger.debug('ReceiveCryptoModal', 'ReceiveCryptoModal', 'Modal opened with invalid state. Closing modal.')
+    logger.debug(
+      'ReceiveCryptoModal',
+      'ReceiveCryptoModal',
+      'Modal opened with invalid state. Closing modal.',
+    )
     onClose()
     return null
   }
 
-  const currentIndex = modalState === ModalState.CEX_TRANSFER || modalState === ModalState.DEFAULT ? 0 : 1
+  const currentIndex =
+    modalState === ModalState.CEX_TRANSFER || modalState === ModalState.DEFAULT ? 0 : 1
 
   return (
-    <Modal name={ModalName.ReceiveCryptoModal} isModalOpen={modalState !== undefined} onClose={onClose} maxWidth={420}>
+    <Modal
+      name={ModalName.ReceiveCryptoModal}
+      isModalOpen={modalState !== undefined}
+      onClose={onClose}
+      maxWidth={420}
+    >
       <ContentWrapper>
         <GetHelpHeader
           goBack={modalState !== initialModalState.current ? goBack : undefined}

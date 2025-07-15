@@ -22,7 +22,10 @@ export function TokenDetailsPoolsTable({
   const sortMethod = useAtomValue(sortMethodAtom)
   const sortAscending = useAtomValue(sortAscendingAtom)
   const sortState = useMemo(
-    () => ({ sortBy: sortMethod, sortDirection: sortAscending ? OrderDirection.Asc : OrderDirection.Desc }),
+    () => ({
+      sortBy: sortMethod,
+      sortDirection: sortAscending ? OrderDirection.Asc : OrderDirection.Desc,
+    }),
     [sortAscending, sortMethod],
   )
   const { pools, loading, errorV2, errorV3, loadMore } = usePoolsFromTokenAddress(

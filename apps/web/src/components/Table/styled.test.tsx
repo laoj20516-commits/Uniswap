@@ -5,7 +5,9 @@ import { Chain } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/t
 
 describe('TokenLinkCell', () => {
   it('renders unknown token', () => {
-    const { asFragment } = render(<TokenLinkCell token={{ ...validBEPoolToken0, symbol: undefined }} />)
+    const { asFragment } = render(
+      <TokenLinkCell token={{ ...validBEPoolToken0, symbol: undefined }} />,
+    )
     expect(screen.getByText('UNKNOWN')).toBeDefined()
     expect(asFragment()).toMatchSnapshot()
   })
@@ -17,7 +19,9 @@ describe('TokenLinkCell', () => {
   })
 
   it('renders known token on a different chain', () => {
-    const { asFragment } = render(<TokenLinkCell token={{ ...validBEPoolToken0, chain: Chain.Polygon }} />)
+    const { asFragment } = render(
+      <TokenLinkCell token={{ ...validBEPoolToken0, chain: Chain.Polygon }} />,
+    )
     const networkLogo = screen.getByTestId('network-logo')
     expect(networkLogo.querySelector('img')).toHaveAttribute('src', 'polygon-logo.png')
     expect(asFragment()).toMatchSnapshot()

@@ -57,12 +57,22 @@ export default async function fetchTokenList(
     try {
       response = await fetch(url, { credentials: 'omit' })
     } catch (error) {
-      logger.debug('fetchTokenList', 'fetchTokenList', `failed to fetch list: ${listUrl} (${url})`, error)
+      logger.debug(
+        'fetchTokenList',
+        'fetchTokenList',
+        `failed to fetch list: ${listUrl} (${url})`,
+        error,
+      )
       continue
     }
 
     if (!response.ok) {
-      logger.debug('fetchTokenList', 'fetchTokenList', `failed to fetch list ${listUrl} (${url})`, response.statusText)
+      logger.debug(
+        'fetchTokenList',
+        'fetchTokenList',
+        `failed to fetch list ${listUrl} (${url})`,
+        response.statusText,
+      )
       continue
     }
 

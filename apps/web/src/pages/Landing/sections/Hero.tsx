@@ -35,7 +35,13 @@ export function Hero({ scrollToRef, transition }: HeroProps) {
   )
 
   const swapRedirectCallback = useCallback(
-    ({ inputCurrency, outputCurrency, typedValue, independentField, chainId }: Parameters<SwapRedirectFn>[0]) => {
+    ({
+      inputCurrency,
+      outputCurrency,
+      typedValue,
+      independentField,
+      chainId,
+    }: Parameters<SwapRedirectFn>[0]) => {
       navigate(
         `/swap${serializeSwapStateToURLParameters({
           inputCurrency,
@@ -132,7 +138,13 @@ export function Hero({ scrollToRef, transition }: HeroProps) {
         </RiseIn>
 
         <RiseIn delay={0.3}>
-          <Text variant="body1" textAlign="center" maxWidth={430} color="$neutral2" $short={{ variant: 'body2' }}>
+          <Text
+            variant="body1"
+            textAlign="center"
+            maxWidth={430}
+            color="$neutral2"
+            $short={{ variant: 'body2' }}
+          >
             <Trans i18nKey="hero.subtitle" />
           </Text>
         </RiseIn>

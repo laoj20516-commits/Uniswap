@@ -19,7 +19,9 @@ export function anonymizeLink(href: string): string {
     if (EXPLORER_HOSTNAMES[url.hostname]) {
       const pathPieces = url.pathname.split('/')
 
-      const anonymizedPath = pathPieces.map((pc) => (/0x[a-fA-F0-9]+/.test(pc) ? '***' : pc)).join('/')
+      const anonymizedPath = pathPieces
+        .map((pc) => (/0x[a-fA-F0-9]+/.test(pc) ? '***' : pc))
+        .join('/')
 
       return `${url.protocol}//${url.hostname}${anonymizedPath}`
     }

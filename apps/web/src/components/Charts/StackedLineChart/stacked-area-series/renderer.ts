@@ -39,7 +39,9 @@ function cumulativeBuildUp(arr: number[]): number[] {
   })
 }
 
-export class StackedAreaSeriesRenderer<TData extends StackedAreaData> implements ICustomSeriesPaneRenderer {
+export class StackedAreaSeriesRenderer<TData extends StackedAreaData>
+  implements ICustomSeriesPaneRenderer
+{
   _data: PaneRendererCustomData<Time, TData> | null = null
   _options: StackedAreaSeriesOptions | null = null
 
@@ -52,7 +54,10 @@ export class StackedAreaSeriesRenderer<TData extends StackedAreaData> implements
     this._options = options
   }
 
-  _drawImpl(renderingScope: BitmapCoordinatesRenderingScope, priceToCoordinate: PriceToCoordinateConverter): void {
+  _drawImpl(
+    renderingScope: BitmapCoordinatesRenderingScope,
+    priceToCoordinate: PriceToCoordinateConverter,
+  ): void {
     if (
       this._data === null ||
       this._data.bars.length === 0 ||
@@ -68,7 +73,9 @@ export class StackedAreaSeriesRenderer<TData extends StackedAreaData> implements
     const bars: StackedAreaBarItem[] = this._data.bars.map((bar) => {
       return {
         x: bar.x,
-        ys: cumulativeBuildUp(bar.originalData.values).map((value) => priceToCoordinate(value) ?? 0),
+        ys: cumulativeBuildUp(bar.originalData.values).map(
+          (value) => priceToCoordinate(value) ?? 0,
+        ),
       }
     })
     const zeroY = priceToCoordinate(0) ?? 0
@@ -84,7 +91,9 @@ export class StackedAreaSeriesRenderer<TData extends StackedAreaData> implements
     )
 
     const fullLinesMeshed = linesMeshed.slice(0, colorsCount + 1)
-    const highlightLinesMeshed = options.hoveredLogicalIndex ? linesMeshed.slice(colorsCount + 1) : []
+    const highlightLinesMeshed = options.hoveredLogicalIndex
+      ? linesMeshed.slice(colorsCount + 1)
+      : []
 
     const areaPaths = this._createAreas(fullLinesMeshed)
 
@@ -101,8 +110,14 @@ export class StackedAreaSeriesRenderer<TData extends StackedAreaData> implements
         : undefined
       gradient?.addColorStop(0, options.gradients?.[index % colorsCount].start ?? 'transparent')
       // End the gradient at the x-coordinate of the crosshair relative to chart width or the end of the chart
-      const gradientStop = Math.max(hoverInfo.x ? hoverInfo.x / renderingScope.bitmapSize.width : 1, 0)
-      gradient?.addColorStop(gradientStop, options.gradients?.[index % colorsCount].end ?? 'transparent')
+      const gradientStop = Math.max(
+        hoverInfo.x ? hoverInfo.x / renderingScope.bitmapSize.width : 1,
+        0,
+      )
+      gradient?.addColorStop(
+        gradientStop,
+        options.gradients?.[index % colorsCount].end ?? 'transparent',
+      )
 
       ctx.fillStyle = gradient ?? options.colors[index % colorsCount]
       ctx.fill(areaPath)
@@ -381,7 +396,10 @@ export class StackedAreaSeriesRenderer<TData extends StackedAreaData> implements
       const areaPath = new Path2D(linesMeshed[baseReferenceIndex].path)
       areaPath.lineTo(linesMeshed[i].first.x, linesMeshed[i].first.y)
       areaPath.addPath(linesMeshed[i].path)
-      areaPath.lineTo(linesMeshed[baseReferenceIndex].first.x, linesMeshed[baseReferenceIndex].first.y)
+      areaPath.lineTo(
+        linesMeshed[baseReferenceIndex].first.x,
+        linesMeshed[baseReferenceIndex].first.y,
+      )
       areaPath.closePath()
       areas.push(areaPath)
     }

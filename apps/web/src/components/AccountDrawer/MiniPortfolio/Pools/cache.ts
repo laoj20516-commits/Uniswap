@@ -28,7 +28,10 @@ const POSITION_CACHE_EXPIRY = ms(`1m`) // 1 minute is arbitrary here
 // Allows reusing recently fetched positions between component mounts
 type CachedPositionsEntry = { result: PositionInfo[]; stale: boolean }
 const cachedPositionsAtom = atom<{ [address: string]: CachedPositionsEntry | undefined }>({})
-type UseCachedPositionsReturnType = [CachedPositionsEntry | undefined, (positions: PositionInfo[]) => void]
+type UseCachedPositionsReturnType = [
+  CachedPositionsEntry | undefined,
+  (positions: PositionInfo[]) => void,
+]
 /**
  * Caches positions to allow reusing between component mounts
  * @param account address to cache positions for
@@ -81,7 +84,10 @@ export function usePoolAddressCache() {
 }
 
 // These values are static, so we can persist them across sessions using `WithStorage`
-const tokenCacheAtom = atomWithStorage<{ [key: string]: SerializedToken | undefined }>('cachedAsyncTokens', {})
+const tokenCacheAtom = atomWithStorage<{ [key: string]: SerializedToken | undefined }>(
+  'cachedAsyncTokens',
+  {},
+)
 function useTokenCache() {
   const [cache, setCache] = useAtom(tokenCacheAtom)
   const get = useCallback(
@@ -102,7 +108,10 @@ function useTokenCache() {
   return { get, set }
 }
 
-type TokenGetterFn = (addresses: string[], chainId: UniverseChainId) => Promise<{ [key: string]: Token | undefined }>
+type TokenGetterFn = (
+  addresses: string[],
+  chainId: UniverseChainId,
+) => Promise<{ [key: string]: Token | undefined }>
 export function useGetCachedTokens(chains: UniverseChainId[]): TokenGetterFn {
   const multicallContracts = useInterfaceMulticallContracts(chains)
   const tokenCache = useTokenCache()

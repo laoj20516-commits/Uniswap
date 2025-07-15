@@ -24,7 +24,9 @@ interface TPreferencesHeaderProps {
 export function PreferencesHeader({ children, onExitMenu }: TPreferencesHeaderProps) {
   return (
     <Header clickable={!!onExitMenu} onPress={() => onExitMenu?.()} group>
-      {onExitMenu && <ChevronLeft size="$icon.24" color="$neutral1" $group-hover={{ opacity: 0.6 }} />}
+      {onExitMenu && (
+        <ChevronLeft size="$icon.24" color="$neutral1" $group-hover={{ opacity: 0.6 }} />
+      )}
       <Text variant="subheading1" color="$neutral1" textAlign="left" width="100%">
         {children}
       </Text>

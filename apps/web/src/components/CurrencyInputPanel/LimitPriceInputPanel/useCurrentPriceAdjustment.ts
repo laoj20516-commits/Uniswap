@@ -33,7 +33,10 @@ export function useCurrentPriceAdjustment({
       !quoteCurrency ||
       !parsedLimitPrice.baseCurrency.equals(baseCurrency)
     ) {
-      return { currentPriceAdjustment: undefined, priceError: LimitPriceErrorType.CALCULATION_ERROR }
+      return {
+        currentPriceAdjustment: undefined,
+        priceError: LimitPriceErrorType.CALCULATION_ERROR,
+      }
     }
     const oneUnitOfBaseCurrency = CurrencyAmount.fromRawAmount(
       baseCurrency,
@@ -52,7 +55,9 @@ export function useCurrentPriceAdjustment({
 
     const currentPriceAdjustment = Math.round(Number(percentageChange.multiply(100).toFixed(2)))
 
-    const priceBelowMarket = limitPriceInverted ? currentPriceAdjustment > 0 : currentPriceAdjustment < 0
+    const priceBelowMarket = limitPriceInverted
+      ? currentPriceAdjustment > 0
+      : currentPriceAdjustment < 0
 
     return {
       currentPriceAdjustment,

@@ -28,9 +28,14 @@ export function useUSDTokenUpdater(
     }
 
     if (isFiatInput) {
-      const exactAmountUSD = (parseFloat(exactAmount || '0') / conversionRate).toFixed(NUM_DECIMALS_USD)
+      const exactAmountUSD = (parseFloat(exactAmount || '0') / conversionRate).toFixed(
+        NUM_DECIMALS_USD,
+      )
       const stablecoinAmount = supportedChainId
-        ? tryParseCurrencyAmount(exactAmountUSD, getChainInfo(supportedChainId).spotPriceStablecoinAmount.currency)
+        ? tryParseCurrencyAmount(
+            exactAmountUSD,
+            getChainInfo(supportedChainId).spotPriceStablecoinAmount.currency,
+          )
         : undefined
 
       const currencyAmount = stablecoinAmount ? price?.invert().quote(stablecoinAmount) : undefined

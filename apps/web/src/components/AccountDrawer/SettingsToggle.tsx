@@ -10,7 +10,14 @@ interface SettingsToggleProps {
   toggle: () => void
 }
 
-export function SettingsToggle({ title, description, dataid, isActive, toggle, disabled }: SettingsToggleProps) {
+export function SettingsToggle({
+  title,
+  description,
+  dataid,
+  isActive,
+  toggle,
+  disabled,
+}: SettingsToggleProps) {
   return (
     <Flex row alignItems="center" justifyContent="space-between" py="$padding12">
       <Flex maxWidth="80%" $xl={{ maxWidth: '70%' }}>
@@ -23,7 +30,13 @@ export function SettingsToggle({ title, description, dataid, isActive, toggle, d
           </Text>
         )}
       </Flex>
-      <Switch testID={dataid} variant="branded" checked={isActive} onCheckedChange={toggle} disabled={disabled} />
+      <Switch
+        testID={dataid}
+        variant="branded"
+        checked={isActive}
+        onCheckedChange={toggle}
+        disabled={disabled}
+      />
     </Flex>
   )
 }

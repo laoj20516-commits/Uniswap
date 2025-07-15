@@ -115,7 +115,9 @@ export function useERC20Permit(
 } {
   const account = useAccount()
   const provider = useEthersWeb3Provider()
-  const tokenAddress = currencyAmount?.currency?.isToken ? currencyAmount.currency.address : undefined
+  const tokenAddress = currencyAmount?.currency?.isToken
+    ? currencyAmount.currency.address
+    : undefined
   const isArgentWallet = useIsArgentWallet()
 
   const { data: nonce, isLoading: nonceLoading } = useReadContract({

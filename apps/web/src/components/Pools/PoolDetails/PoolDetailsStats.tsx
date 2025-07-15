@@ -128,7 +128,13 @@ type TokenFullData = Token & {
   currency?: Currency
 }
 
-const PoolBalanceTokenNames = ({ token, chainId }: { token: TokenFullData; chainId?: UniverseChainId }) => {
+const PoolBalanceTokenNames = ({
+  token,
+  chainId,
+}: {
+  token: TokenFullData
+  chainId?: UniverseChainId
+}) => {
   const media = useMedia()
   const isLargeScreen = !media.xl
   const { formatNumber } = useFormatter()
@@ -165,7 +171,12 @@ interface PoolDetailsStatsProps {
   loading?: boolean
 }
 
-export function PoolDetailsStats({ poolData, isReversed, chainId, loading }: PoolDetailsStatsProps) {
+export function PoolDetailsStats({
+  poolData,
+  isReversed,
+  chainId,
+  loading,
+}: PoolDetailsStatsProps) {
   const media = useMedia()
   const isLargeScreen = !media.xl
   const theme = useTheme()
@@ -174,8 +185,15 @@ export function PoolDetailsStats({ poolData, isReversed, chainId, loading }: Poo
   const currency1 = useCurrency(poolData?.token1?.address, chainId)
 
   const [token0, token1] = useMemo(() => {
-    if (poolData && poolData.tvlToken0 && poolData.token0Price && poolData.tvlToken1 && poolData.token1Price) {
-      const fullWidth = poolData?.tvlToken0 * poolData?.token0Price + poolData?.tvlToken1 * poolData?.token1Price
+    if (
+      poolData &&
+      poolData.tvlToken0 &&
+      poolData.token0Price &&
+      poolData.tvlToken1 &&
+      poolData.token1Price
+    ) {
+      const fullWidth =
+        poolData?.tvlToken0 * poolData?.token0Price + poolData?.tvlToken1 * poolData?.token1Price
       const token0FullData: TokenFullData = {
         ...poolData?.token0,
         price: poolData?.token0Price,

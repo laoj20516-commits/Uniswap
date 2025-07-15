@@ -5,7 +5,9 @@ import { SlippageTolerance } from 'state/user/types'
 import { ThemedText } from 'theme/components'
 import { Flex, TouchableArea } from 'ui/src'
 import { useFormatter } from 'utils/formatNumbers'
-import validateUserSlippageTolerance, { SlippageValidationResult } from 'utils/validateUserSlippageTolerance'
+import validateUserSlippageTolerance, {
+  SlippageValidationResult,
+} from 'utils/validateUserSlippageTolerance'
 
 const ButtonContent = ({ compact }: { compact: boolean }) => {
   const [userSlippageTolerance] = useUserSlippageTolerance()
@@ -19,7 +21,8 @@ const ButtonContent = ({ compact }: { compact: boolean }) => {
     )
   }
 
-  const isInvalidSlippage = validateUserSlippageTolerance(userSlippageTolerance) !== SlippageValidationResult.Valid
+  const isInvalidSlippage =
+    validateUserSlippageTolerance(userSlippageTolerance) !== SlippageValidationResult.Valid
 
   return (
     <Flex
@@ -35,7 +38,10 @@ const ButtonContent = ({ compact }: { compact: boolean }) => {
         {compact ? (
           formatPercent(userSlippageTolerance)
         ) : (
-          <Trans i18nKey="swap.slippage.amt" values={{ amt: formatPercent(userSlippageTolerance) }} />
+          <Trans
+            i18nKey="swap.slippage.amt"
+            values={{ amt: formatPercent(userSlippageTolerance) }}
+          />
         )}
       </ThemedText.Caption>
       <Settings height="24px" width="24px" fill="neutral2" />

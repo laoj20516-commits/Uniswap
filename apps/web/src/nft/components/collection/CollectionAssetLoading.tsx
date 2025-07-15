@@ -10,12 +10,26 @@ const CollectionAssetLoading = ({ height }: { height?: number }) => {
         <Flex height="100%" width="100%" />
         <Image width="100%" opacity={0} src={SizingImage} />
       </Flex>
-      <Flex row alignItems="center" justifyContent="space-between" mt="$spacing12" pl="$spacing12" pr="$spacing12">
+      <Flex
+        row
+        alignItems="center"
+        justifyContent="space-between"
+        mt="$spacing12"
+        pl="$spacing12"
+        pr="$spacing12"
+      >
         <Shine>
           <Flex height={12} width={120} />
         </Shine>
       </Flex>
-      <Flex row alignItems="center" justifyContent="space-between" mt="$spacing12" pl="$spacing12" pr="$spacing12">
+      <Flex
+        row
+        alignItems="center"
+        justifyContent="space-between"
+        mt="$spacing12"
+        pl="$spacing12"
+        pr="$spacing12"
+      >
         <Shine>
           <Flex height={16} width={80} />
         </Shine>

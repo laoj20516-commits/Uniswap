@@ -1,15 +1,16 @@
 import { ModalRenderer } from 'components/TopLevelModals/modalRegistry'
 import { useAccount } from 'hooks/useAccount'
 import useAccountRiskCheck from 'hooks/useAccountRiskCheck'
+import { useConnect } from 'hooks/useConnect'
 import { PageType, useIsPage } from 'hooks/useIsPage'
 import { PasskeysHelpModalTypeAtom } from 'hooks/usePasskeyAuthWithHelpModal'
 import { useAtomValue } from 'jotai/utils'
+import React from 'react'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { shortenAddress } from 'utilities/src/addresses'
 import { isBetaEnv, isDevEnv } from 'utilities/src/environment/env'
-import { useConnect } from 'hooks/useConnect'
-import React from 'react'
+import { logger } from 'utilities/src/logger/logger'
 
 export default function TopLevelModals() {
   const isLandingPage = useIsPage(PageType.LANDING)
@@ -18,15 +19,15 @@ export default function TopLevelModals() {
   const accountName = unitag?.username
     ? unitag.username + '.uni.eth'
     : account.address
-      ? shortenAddress(account.address)
-      : undefined
+    ? shortenAddress(account.address)
+    : undefined
   useAccountRiskCheck(account.address)
   const passkeysHelpModalType = useAtomValue(PasskeysHelpModalTypeAtom)
   const shouldShowDevFlags = isDevEnv() || isBetaEnv()
   const connection = useConnect() // 顶层调用 hooks
 
   React.useEffect(() => {
-    console.log('[TopLevelModals] useConnect context:', connection)
+    logger.debug('TopLevelModals', 'useEffect', '[TopLevelModals] useConnect context:', connection)
   }, [connection])
 
   // On landing page we need to be very careful about what modals we show
@@ -67,7 +68,10 @@ export default function TopLevelModals() {
       <ModalRenderer modalName={ModalName.RemoveLiquidity} />
       <ModalRenderer modalName={ModalName.ClaimFee} />
       <ModalRenderer modalName={ModalName.RecoveryPhrase} />
-      <ModalRenderer modalName={ModalName.PasskeysHelp} componentProps={{ type: passkeysHelpModalType, accountName }} />
+      <ModalRenderer
+        modalName={ModalName.PasskeysHelp}
+        componentProps={{ type: passkeysHelpModalType, accountName }}
+      />
       <ModalRenderer modalName={ModalName.DelegationMismatch} />
     </>
   )

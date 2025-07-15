@@ -21,8 +21,13 @@ const RecipientDisplay = ({
     return (
       <Flex centered gap="$gap4">
         <Flex row centered gap="$gap4">
-          {(identiconType === IdenticonType.ENS_AVATAR || identiconType === IdenticonType.UNITAG_PROFILE_PICTURE) && (
-            <Identicon data-testid="speedbump-identicon" size={16} account={recipientData?.address ?? ''} />
+          {(identiconType === IdenticonType.ENS_AVATAR ||
+            identiconType === IdenticonType.UNITAG_PROFILE_PICTURE) && (
+            <Identicon
+              data-testid="speedbump-identicon"
+              size={16}
+              account={recipientData?.address ?? ''}
+            />
           )}
           <Text variant="body2">{ensOrUnitag}</Text>
           {recipientData?.unitag && <Unitag size={18} />}

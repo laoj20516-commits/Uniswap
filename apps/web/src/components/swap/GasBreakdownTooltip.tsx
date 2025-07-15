@@ -41,7 +41,11 @@ const GasCostItem = ({ title, amount, itemValue }: GasCostItemProps) => {
 
 const GaslessSwapLabel = () => {
   const { formatNumber } = useFormatter()
-  return <UniswapXRouterLabel>{formatNumber({ input: 0, type: NumberType.FiatGasPrice })}</UniswapXRouterLabel>
+  return (
+    <UniswapXRouterLabel>
+      {formatNumber({ input: 0, type: NumberType.FiatGasPrice })}
+    </UniswapXRouterLabel>
+  )
 }
 
 type GasBreakdownTooltipProps = { trade: InterfaceTrade }
@@ -56,11 +60,18 @@ export function GasBreakdownTooltip({ trade }: GasBreakdownTooltipProps) {
   }
 
   const swapEstimate = !isUniswapX ? trade.gasUseEstimateUSD : undefined
-  const approvalEstimate = trade.approveInfo.needsApprove ? trade.approveInfo.approveGasEstimateUSD : undefined
-  const wrapEstimate = isUniswapX && trade.wrapInfo.needsWrap ? trade.wrapInfo.wrapGasEstimateUSD : undefined
+  const approvalEstimate = trade.approveInfo.needsApprove
+    ? trade.approveInfo.approveGasEstimateUSD
+    : undefined
+  const wrapEstimate =
+    isUniswapX && trade.wrapInfo.needsWrap ? trade.wrapInfo.wrapGasEstimateUSD : undefined
   const showEstimateDetails = Boolean(wrapEstimate || approvalEstimate)
 
-  const description = isUniswapX ? <UniswapXDescription /> : <NetworkCostDescription native={native} />
+  const description = isUniswapX ? (
+    <UniswapXDescription />
+  ) : (
+    <NetworkCostDescription native={native} />
+  )
 
   if (!showEstimateDetails) {
     return description
@@ -78,7 +89,9 @@ export function GasBreakdownTooltip({ trade }: GasBreakdownTooltipProps) {
           amount={approvalEstimate}
         />
         <GasCostItem title={<Trans i18nKey="common.swap" />} amount={swapEstimate} />
-        {isUniswapX && <GasCostItem title={<Trans i18nKey="common.swap" />} itemValue={<GaslessSwapLabel />} />}
+        {isUniswapX && (
+          <GasCostItem title={<Trans i18nKey="common.swap" />} itemValue={<GaslessSwapLabel />} />
+        )}
       </AutoColumn>
       <Divider />
       {description}

@@ -1,4 +1,9 @@
-import type { ExternalProvider, FallbackProvider, JsonRpcProvider, Web3Provider } from '@ethersproject/providers'
+import type {
+  ExternalProvider,
+  FallbackProvider,
+  JsonRpcProvider,
+  Web3Provider,
+} from '@ethersproject/providers'
 import type WalletConnectProvider from '@walletconnect/ethereum-provider'
 
 function isWeb3Provider(provider: JsonRpcProvider | FallbackProvider): provider is Web3Provider {
@@ -60,7 +65,9 @@ function getInjectedMeta(provider: ExternalProvider & Record<string, unknown>): 
 
   const names =
     properties
-      .filter((name) => name.match(/^is.*$/) && (provider as Record<string, unknown>)[name] === true)
+      .filter(
+        (name) => name.match(/^is.*$/) && (provider as Record<string, unknown>)[name] === true,
+      )
       .map((name) => name.slice(2)) ?? []
 
   // Many wallets spoof MetaMask by setting `isMetaMask` along with their own identifier,
@@ -81,7 +88,9 @@ function getInjectedMeta(provider: ExternalProvider & Record<string, unknown>): 
   }
 }
 
-export function getWalletMeta(provider: JsonRpcProvider | FallbackProvider): WalletMeta | undefined {
+export function getWalletMeta(
+  provider: JsonRpcProvider | FallbackProvider,
+): WalletMeta | undefined {
   if (!isWeb3Provider(provider)) {
     return undefined
   }

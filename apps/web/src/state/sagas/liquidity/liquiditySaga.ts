@@ -50,9 +50,18 @@ type LiquidityParams = {
   account: SignerMnemonicAccountMeta
   analytics?:
     | Omit<UniverseEventProperties[LiquidityEventName.ADD_LIQUIDITY_SUBMITTED], 'transaction_hash'>
-    | Omit<UniverseEventProperties[LiquidityEventName.REMOVE_LIQUIDITY_SUBMITTED], 'transaction_hash'>
-    | Omit<UniverseEventProperties[LiquidityEventName.MIGRATE_LIQUIDITY_SUBMITTED], 'transaction_hash'>
-    | Omit<UniverseEventProperties[LiquidityEventName.COLLECT_LIQUIDITY_SUBMITTED], 'transaction_hash'>
+    | Omit<
+        UniverseEventProperties[LiquidityEventName.REMOVE_LIQUIDITY_SUBMITTED],
+        'transaction_hash'
+      >
+    | Omit<
+        UniverseEventProperties[LiquidityEventName.MIGRATE_LIQUIDITY_SUBMITTED],
+        'transaction_hash'
+      >
+    | Omit<
+        UniverseEventProperties[LiquidityEventName.COLLECT_LIQUIDITY_SUBMITTED],
+        'transaction_hash'
+      >
   liquidityTxContext: ValidatedLiquidityTxContext
   setCurrentStep: SetCurrentStepFn
   setSteps: (steps: TransactionStep[]) => void
@@ -101,9 +110,18 @@ interface HandlePositionStepParams extends Omit<HandleOnChainStepParams, 'step' 
   action: LiquidityAction
   analytics?:
     | Omit<UniverseEventProperties[LiquidityEventName.ADD_LIQUIDITY_SUBMITTED], 'transaction_hash'>
-    | Omit<UniverseEventProperties[LiquidityEventName.REMOVE_LIQUIDITY_SUBMITTED], 'transaction_hash'>
-    | Omit<UniverseEventProperties[LiquidityEventName.MIGRATE_LIQUIDITY_SUBMITTED], 'transaction_hash'>
-    | Omit<UniverseEventProperties[LiquidityEventName.COLLECT_LIQUIDITY_SUBMITTED], 'transaction_hash'>
+    | Omit<
+        UniverseEventProperties[LiquidityEventName.REMOVE_LIQUIDITY_SUBMITTED],
+        'transaction_hash'
+      >
+    | Omit<
+        UniverseEventProperties[LiquidityEventName.MIGRATE_LIQUIDITY_SUBMITTED],
+        'transaction_hash'
+      >
+    | Omit<
+        UniverseEventProperties[LiquidityEventName.COLLECT_LIQUIDITY_SUBMITTED],
+        'transaction_hash'
+      >
 }
 function* handlePositionTransactionStep(params: HandlePositionStepParams) {
   const { action, step, signature, analytics } = params
@@ -135,11 +153,7 @@ function* handlePositionTransactionStep(params: HandlePositionStepParams) {
     sendAnalyticsEvent(getLiquidityEventName(onChainStep.type), {
       ...analytics,
       transaction_hash: hash,
-    } satisfies
-      | UniverseEventProperties[LiquidityEventName.ADD_LIQUIDITY_SUBMITTED]
-      | UniverseEventProperties[LiquidityEventName.REMOVE_LIQUIDITY_SUBMITTED]
-      | UniverseEventProperties[LiquidityEventName.MIGRATE_LIQUIDITY_SUBMITTED]
-      | UniverseEventProperties[LiquidityEventName.COLLECT_LIQUIDITY_SUBMITTED])
+    } satisfies UniverseEventProperties[LiquidityEventName.ADD_LIQUIDITY_SUBMITTED] | UniverseEventProperties[LiquidityEventName.REMOVE_LIQUIDITY_SUBMITTED] | UniverseEventProperties[LiquidityEventName.MIGRATE_LIQUIDITY_SUBMITTED] | UniverseEventProperties[LiquidityEventName.COLLECT_LIQUIDITY_SUBMITTED])
   }
 
   popupRegistry.addPopup({ type: PopupType.Transaction, hash }, hash)
@@ -180,7 +194,14 @@ function* modifyLiquidity(params: LiquidityParams & { steps: TransactionStep[] }
         case TransactionStepType.MigratePositionTransaction:
         case TransactionStepType.MigratePositionTransactionAsync:
         case TransactionStepType.CollectFeesTransactionStep:
-          yield* call(handlePositionTransactionStep, { account, step, setCurrentStep, action, signature, analytics })
+          yield* call(handlePositionTransactionStep, {
+            account,
+            step,
+            setCurrentStep,
+            action,
+            signature,
+            analytics,
+          })
           break
         default: {
           throw new Error('Unexpected step type')
@@ -189,7 +210,10 @@ function* modifyLiquidity(params: LiquidityParams & { steps: TransactionStep[] }
     }
   } catch (e: unknown) {
     const cause = e instanceof Error && e.cause // this will contain the trading api error and requestID
-    logger.error(e, { tags: { file: 'liquiditySaga', function: 'modifyLiquidity' }, extra: { tradingApiError: cause } })
+    logger.error(e, {
+      tags: { file: 'liquiditySaga', function: 'modifyLiquidity' },
+      extra: { tradingApiError: cause },
+    })
     onFailure()
     return
   }

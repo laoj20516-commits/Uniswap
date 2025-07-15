@@ -59,10 +59,20 @@ export function FiatOnRampCurrencyModal({
                   itemData={currencies}
                   itemCount={currencies.length}
                   itemSize={ROW_ITEM_SIZE}
-                  itemKey={(index: number, data: typeof currencies) => data[index]?.meldCurrencyCode ?? index}
+                  itemKey={(index: number, data: typeof currencies) =>
+                    data[index]?.meldCurrencyCode ?? index
+                  }
                   {...ScrollBarStyles}
                 >
-                  {({ style, data, index }: { data: FiatOnRampCurrency[]; index: number; style: CSSProperties }) => {
+                  {({
+                    style,
+                    data,
+                    index,
+                  }: {
+                    data: FiatOnRampCurrency[]
+                    index: number
+                    style: CSSProperties
+                  }) => {
                     const currencyInfo = data[index].currencyInfo
                     if (!currencyInfo) {
                       return null
@@ -75,7 +85,9 @@ export function FiatOnRampCurrencyModal({
                           onSelectCurrency(data[index])
                           onDismiss()
                         }}
-                        isSelected={selectedCurrency?.meldCurrencyCode === data[index].meldCurrencyCode}
+                        isSelected={
+                          selectedCurrency?.meldCurrencyCode === data[index].meldCurrencyCode
+                        }
                         eventProperties={{}}
                         otherSelected={false}
                       />

@@ -73,7 +73,7 @@ export default function UnsupportedCurrencyFooter({
         onClose={() => setShowDetails(false)}
         padding={0}
       >
-        <Card padding="2rem">
+        <Card p="2rem">
           <AutoColumn gap="lg">
             <RowBetween>
               <ThemedText.DeprecatedMediumHeader>
@@ -83,7 +83,11 @@ export default function UnsupportedCurrencyFooter({
             </RowBetween>
             {tokens.map((token) => {
               return (
-                <UnsupportedTokenCard key={token?.address?.concat('not-supported')} token={token} chainId={chainId} />
+                <UnsupportedTokenCard
+                  key={token?.address?.concat('not-supported')}
+                  token={token}
+                  chainId={chainId}
+                />
               )
             })}
             <AutoColumn gap="lg">
@@ -95,7 +99,11 @@ export default function UnsupportedCurrencyFooter({
         </Card>
       </Modal>
       <Flex centered>
-        <Button emphasis="secondary" onPress={() => setShowDetails(true)} data-testid="read-more-button">
+        <Button
+          emphasis="secondary"
+          onPress={() => setShowDetails(true)}
+          data-testid="read-more-button"
+        >
           {t('swap.unsupportedAssets.readMore')}
         </Button>
       </Flex>
@@ -106,7 +114,10 @@ export default function UnsupportedCurrencyFooter({
 function UnsupportedTokenCard({ token, chainId }: { token?: Token; chainId?: UniverseChainId }) {
   const currencyInfo = useCurrencyInfo(token)
 
-  if (!token || (!currencyInfo?.isSpam && currencyInfo?.safetyInfo?.tokenList === TokenList.Default)) {
+  if (
+    !token ||
+    (!currencyInfo?.isSpam && currencyInfo?.safetyInfo?.tokenList === TokenList.Default)
+  ) {
     return null
   }
 

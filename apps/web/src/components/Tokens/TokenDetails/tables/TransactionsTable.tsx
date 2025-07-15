@@ -48,12 +48,21 @@ interface SwapLeg {
   token: GQLToken
 }
 
-export function TransactionsTable({ chainId, referenceToken }: { chainId: UniverseChainId; referenceToken: Token }) {
+export function TransactionsTable({
+  chainId,
+  referenceToken,
+}: {
+  chainId: UniverseChainId
+  referenceToken: Token
+}) {
   const activeLocalCurrency = useAppFiatCurrency()
   const { formatNumber, formatFiatPrice } = useFormatter()
   const [filterModalIsOpen, toggleFilterModal] = useReducer((s) => !s, false)
   const filterAnchorRef = useRef<HTMLDivElement>(null)
-  const [filter, setFilters] = useState<TokenTransactionType[]>([TokenTransactionType.BUY, TokenTransactionType.SELL])
+  const [filter, setFilters] = useState<TokenTransactionType[]>([
+    TokenTransactionType.BUY,
+    TokenTransactionType.SELL,
+  ])
   const { transactions, loading, loadMore, errorV2, errorV3 } = useTokenTransactions(
     referenceToken.address,
     chainId,
@@ -151,11 +160,17 @@ export function TransactionsTable({ chainId, referenceToken }: { chainId: Univer
           </HeaderCell>
         ),
         cell: (outputTokenAddress) => {
-          const isBuy = String(outputTokenAddress.getValue?.()).toLowerCase() === referenceToken.address.toLowerCase()
+          const isBuy =
+            String(outputTokenAddress.getValue?.()).toLowerCase() ===
+            referenceToken.address.toLowerCase()
           return (
             <Cell loading={showLoadingSkeleton} justifyContent="flex-start" grow>
               <TableText color={isBuy ? '$statusSuccess' : '$statusCritical'}>
-                {isBuy ? <Trans i18nKey="common.buy.label" /> : <Trans i18nKey="common.sell.label" />}
+                {isBuy ? (
+                  <Trans i18nKey="common.buy.label" />
+                ) : (
+                  <Trans i18nKey="common.sell.label" />
+                )}
               </TableText>
             </Cell>
           )
@@ -190,7 +205,9 @@ export function TransactionsTable({ chainId, referenceToken }: { chainId: Univer
       columnHelper.accessor(
         (row) => {
           const nonReferenceSwapLeg =
-            row.input.address?.toLowerCase() === referenceToken.address.toLowerCase() ? row.output : row.input
+            row.input.address?.toLowerCase() === referenceToken.address.toLowerCase()
+              ? row.output
+              : row.input
           return (
             <Flex row gap="$gap8" justifyContent="flex-end" alignItems="center">
               <EllipsisText maxWidth={75}>
@@ -248,7 +265,9 @@ export function TransactionsTable({ chainId, referenceToken }: { chainId: Univer
         ),
         cell: (makerAddress) => (
           <Cell loading={showLoadingSkeleton} justifyContent="flex-end">
-            <StyledExternalLink href={getExplorerLink(chainId, makerAddress.getValue?.(), ExplorerDataType.ADDRESS)}>
+            <StyledExternalLink
+              href={getExplorerLink(chainId, makerAddress.getValue?.(), ExplorerDataType.ADDRESS)}
+            >
               <TableText>{shortenAddress(makerAddress.getValue?.())}</TableText>
             </StyledExternalLink>
           </Cell>

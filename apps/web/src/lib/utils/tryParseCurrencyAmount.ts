@@ -24,13 +24,21 @@ export default function tryParseCurrencyAmount<T extends Currency>(
     return undefined
   }
   try {
-    const typedValueParsed = parseUnits(truncateValue(value, currency.decimals), currency.decimals).toString()
+    const typedValueParsed = parseUnits(
+      truncateValue(value, currency.decimals),
+      currency.decimals,
+    ).toString()
     if (typedValueParsed !== '0') {
       return CurrencyAmount.fromRawAmount(currency, JSBI.BigInt(typedValueParsed))
     }
   } catch (error) {
     // fails if the user specifies too many decimal places of precision (or maybe exceed max uint?)
-    logger.debug('tryParseCurrencyAmount', 'tryParseCurrencyAmount', `Failed to parse input amount: "${value}"`, error)
+    logger.debug(
+      'tryParseCurrencyAmount',
+      'tryParseCurrencyAmount',
+      `Failed to parse input amount: "${value}"`,
+      error,
+    )
   }
   return undefined
 }

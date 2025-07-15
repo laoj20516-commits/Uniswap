@@ -167,7 +167,10 @@ function Token({ chainId, address }: { chainId: UniverseChainId; address: string
               display: 'none',
             }}
           >
-            <DeltaArrow delta={pricePercentChange} formattedDelta={formatDelta(pricePercentChange)} />
+            <DeltaArrow
+              delta={pricePercentChange}
+              formattedDelta={formatDelta(pricePercentChange)}
+            />
             <Text
               textAlign="right"
               fontSize={24}
@@ -207,7 +210,13 @@ export function WebappCard() {
       $theme-light={{
         backgroundColor: 'rgba(0, 102, 255, 0.04)',
       }}
-      button={<PillButton color={primary} label={t('common.webApp')} icon={<Computer size="24px" fill={primary} />} />}
+      button={
+        <PillButton
+          color={primary}
+          label={t('common.webApp')}
+          icon={<Computer size="24px" fill={primary} />}
+        />
+      }
       titleText={t('landing.swapSimple')}
     >
       <Flex
@@ -228,7 +237,11 @@ export function WebappCard() {
         }}
       >
         {tokens.map((token) => (
-          <Token key={`tokenRow-${token.address}`} chainId={token.chainId} address={token.address} />
+          <Token
+            key={`tokenRow-${token.address}`}
+            chainId={token.chainId}
+            address={token.address}
+          />
         ))}
       </Flex>
     </ValuePropCard>

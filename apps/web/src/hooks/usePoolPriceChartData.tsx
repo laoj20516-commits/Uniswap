@@ -37,7 +37,10 @@ export function usePoolPriceChartData(
       priceHistory
         ?.filter((price): price is TimestampedPoolPrice => price !== null)
         .map((price) => {
-          const value = isSameAddress(sortedCurrencyAAddress, getCurrencyAddressWithWrap(currencyA, protocolVersion))
+          const value = isSameAddress(
+            sortedCurrencyAAddress,
+            getCurrencyAddressWithWrap(currencyA, protocolVersion),
+          )
             ? price?.token0Price
             : price?.token1Price
 
@@ -53,8 +56,17 @@ export function usePoolPriceChartData(
 
     // TODO(WEB-3769): Append current price based on active tick to entries
     /* const dataQuality = checkDataQuality(entries, ChartType.PRICE, variables.duration) */
-    const dataQuality = loading || !priceHistory || !priceHistory.length ? DataQuality.INVALID : DataQuality.VALID
+    const dataQuality =
+      loading || !priceHistory || !priceHistory.length ? DataQuality.INVALID : DataQuality.VALID
 
     return { chartType: ChartType.PRICE, entries, loading, dataQuality }
-  }, [data?.v2Pair, data?.v3Pool, data?.v4Pool, loading, sortedCurrencyAAddress, currencyA, protocolVersion])
+  }, [
+    data?.v2Pair,
+    data?.v3Pool,
+    data?.v4Pool,
+    loading,
+    sortedCurrencyAAddress,
+    currencyA,
+    protocolVersion,
+  ])
 }

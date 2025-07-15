@@ -5,5 +5,6 @@ import { useTokenBalancesQuery } from 'graphql/data/apollo/AdaptiveTokenBalances
  * Analytics should use balances from transaction flows instead of initiating fetches at pageload.
  */
 export function useTotalBalancesUsdForAnalytics(): number | undefined {
-  return useTokenBalancesQuery({ cacheOnly: true }).data?.portfolios?.[0]?.tokensTotalDenominatedValue?.value
+  return useTokenBalancesQuery({ cacheOnly: true }).data?.portfolios?.[0]
+    ?.tokensTotalDenominatedValue?.value
 }

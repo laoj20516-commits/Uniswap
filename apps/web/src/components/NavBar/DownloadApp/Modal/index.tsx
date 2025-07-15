@@ -50,7 +50,10 @@ export function GetTheAppModal() {
     >
       <Flex data-testid={TestID.DownloadUniswapModal} position="relative" userSelect="none">
         {/* The Page enum value corresponds to the modal page's index */}
-        <AnimateTransition currentIndex={page} animationType={page === Page.GetStarted ? 'forward' : 'backward'}>
+        <AnimateTransition
+          currentIndex={page}
+          animationType={page === Page.GetStarted ? 'forward' : 'backward'}
+        >
           <GetStarted
             onClose={close}
             setPage={setPage}

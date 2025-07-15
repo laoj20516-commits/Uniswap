@@ -82,7 +82,10 @@ export function ChooseProvider({
 
   if (errorProvider) {
     return (
-      <ProviderConnectionError onBack={() => setErrorProvider(undefined)} selectedServiceProvider={errorProvider} />
+      <ProviderConnectionError
+        onBack={() => setErrorProvider(undefined)}
+        selectedServiceProvider={errorProvider}
+      />
     )
   }
 
@@ -97,7 +100,9 @@ export function ChooseProvider({
           {providersOnly ? t('home.empty.cexTransfer') : t('fiatOnRamp.receiveCrypto.title')}
         </Text>
         <Text color="$neutral2" mt="$spacing2" textAlign="center" variant="body3">
-          {providersOnly ? t('home.empty.cexTransfer.description') : t('fiatOnRamp.receiveCrypto.transferFunds')}
+          {providersOnly
+            ? t('home.empty.cexTransfer.description')
+            : t('fiatOnRamp.receiveCrypto.transferFunds')}
         </Text>
       </Flex>
       <Flex gap="$spacing12">

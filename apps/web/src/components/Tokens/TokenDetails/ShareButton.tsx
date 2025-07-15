@@ -29,7 +29,8 @@ const ShareAction = styled.div`
   color: ${({ theme }) => theme.neutral1};
   cursor: pointer;
   :hover {
-    background-color: ${({ theme }) => opacify(10, theme.darkMode ? colors.gray200 : colors.gray300)};
+    background-color: ${({ theme }) =>
+      opacify(10, theme.darkMode ? colors.gray200 : colors.gray300)};
   }
 `
 
@@ -51,7 +52,9 @@ export default function ShareButton({ name, utmSource }: { name: string; utmSour
   const media = useMedia()
 
   const [searchParams] = useSearchParams()
-  const utmTag = `${searchParams.size > 0 ? '&' : '?'}utm_source=${utmSource}&utm_medium=${isMobileWeb ? 'mobile' : 'web'}`
+  const utmTag = `${searchParams.size > 0 ? '&' : '?'}utm_source=${utmSource}&utm_medium=${
+    isMobileWeb ? 'mobile' : 'web'
+  }`
   const currentLocation = window.location.href + utmTag
 
   const [isCopied, setCopied] = useCopyClipboard()

@@ -22,7 +22,13 @@ export function BuyFormButton({ forceDisabled }: BuyFormButtonProps) {
 
   if (!account.isConnected) {
     return (
-      <Button size={buttonSize} variant="branded" emphasis="secondary" fill onPress={accountDrawer.open}>
+      <Button
+        size={buttonSize}
+        variant="branded"
+        emphasis="secondary"
+        fill
+        onPress={accountDrawer.open}
+      >
         {t('common.connectWallet.button')}
       </Button>
     )
@@ -34,8 +40,8 @@ export function BuyFormButton({ forceDisabled }: BuyFormButtonProps) {
         {notAvailableInThisRegion
           ? t('common.notAvailableInRegion.error')
           : quoteCurrency
-            ? t('common.noAmount.error')
-            : t('common.selectToken.label')}
+          ? t('common.noAmount.error')
+          : t('common.selectToken.label')}
       </Button>
     )
   }
@@ -46,7 +52,9 @@ export function BuyFormButton({ forceDisabled }: BuyFormButtonProps) {
       variant="branded"
       loading={fetchingQuotes}
       key="BuyFormButton"
-      isDisabled={Boolean(fetchingQuotes || !quotes || !quotes.quotes || quotes.quotes.length === 0 || error)}
+      isDisabled={Boolean(
+        fetchingQuotes || !quotes || !quotes.quotes || quotes.quotes.length === 0 || error,
+      )}
       onPress={() => {
         setBuyFormState((prev) => ({ ...prev, providerModalOpen: true }))
       }}

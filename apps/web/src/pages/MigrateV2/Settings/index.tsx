@@ -76,7 +76,12 @@ export default function MigrateV2SettingsTab({
 
   return (
     <Flex position="relative" ref={toggleButtonNode}>
-      <MenuButton disabled={!isChainSupported} isActive={isOpen} compact={compact} onClick={toggleModal} />
+      <MenuButton
+        disabled={!isChainSupported}
+        isActive={isOpen}
+        compact={compact}
+        onClick={toggleModal}
+      />
       {isOpenDesktop && <MenuFlyout ref={menuNode}>{Settings}</MenuFlyout>}
       {isOpenMobile && (
         <Portal>

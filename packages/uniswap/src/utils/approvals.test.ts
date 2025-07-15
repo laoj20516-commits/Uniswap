@@ -1,4 +1,4 @@
-import { MaxUint256 } from '@laotl5342/sdk-core'
+import { MaxUint256 } from '@uniswap/sdk-core'
 import { parseERC20ApproveCalldata } from 'uniswap/src/utils/approvals'
 
 describe(parseERC20ApproveCalldata, () => {

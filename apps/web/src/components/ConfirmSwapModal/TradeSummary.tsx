@@ -6,7 +6,11 @@ import { InterfaceTrade } from 'state/routing/types'
 import { ThemedText } from 'theme/components'
 import { useFormatter } from 'utils/formatNumbers'
 
-export function TradeSummary({ trade }: { trade: Pick<InterfaceTrade, 'inputAmount' | 'outputAmount'> }) {
+export function TradeSummary({
+  trade,
+}: {
+  trade: Pick<InterfaceTrade, 'inputAmount' | 'outputAmount'>
+}) {
   const theme = useTheme()
   const { formatReviewSwapCurrencyAmount } = useFormatter()
 

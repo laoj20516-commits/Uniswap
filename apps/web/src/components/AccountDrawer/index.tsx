@@ -181,7 +181,11 @@ function AccountSideDrawer({ isOpen, onClose, children }: AccountDrawerProps) {
   return (
     <Flex row height={`calc(100% - 2 * ${DRAWER_SPECS.MARGIN})`}>
       {isOpen && (
-        <Trace logPress eventOnTrigger={InterfaceEventName.MINI_PORTFOLIO_TOGGLED} properties={{ type: 'close' }}>
+        <Trace
+          logPress
+          eventOnTrigger={InterfaceEventName.MINI_PORTFOLIO_TOGGLED}
+          properties={{ type: 'close' }}
+        >
           <TouchableArea group zIndex={zIndexes.background} width={60}>
             <CloseDrawer onPress={onClose} data-testid="close-account-drawer">
               <ChevronsRight color={colors.neutral2.val} size={24} />
@@ -212,7 +216,11 @@ function Drawer({ children }: { children: JSX.Element | JSX.Element[] }) {
 
   if (media.md) {
     return (
-      <WebBottomSheet data-testid="account-drawer" isOpen={accountDrawer.isOpen} onClose={accountDrawer.close}>
+      <WebBottomSheet
+        data-testid="account-drawer"
+        isOpen={accountDrawer.isOpen}
+        onClose={accountDrawer.close}
+      >
         {children}
       </WebBottomSheet>
     )

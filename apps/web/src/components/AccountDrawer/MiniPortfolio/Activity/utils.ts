@@ -152,7 +152,9 @@ export function useCancelMultipleOrdersCallback(
         if (order.status === UniswapXOrderStatus.FILLED) {
           return
         }
-        store.dispatch(updateSignature({ ...order, status: UniswapXOrderStatus.PENDING_CANCELLATION }))
+        store.dispatch(
+          updateSignature({ ...order, status: UniswapXOrderStatus.PENDING_CANCELLATION }),
+        )
       })
       return result
     })
@@ -190,7 +192,10 @@ async function cancelMultipleUniswapXOrders({
     return transactions
   } catch (error) {
     if (!didUserReject(error)) {
-      logger.debug('utils', 'cancelMultipleUniswapXOrders', 'Failed to cancel multiple orders', { error, orders })
+      logger.debug('utils', 'cancelMultipleUniswapXOrders', 'Failed to cancel multiple orders', {
+        error,
+        orders,
+      })
     }
     return undefined
   }
@@ -206,7 +211,10 @@ async function getCancelMultipleUniswapXOrdersTransaction(
     return undefined
   }
   try {
-    const tx = await permit2.populateTransaction.invalidateUnorderedNonces(cancelParams[0].word, cancelParams[0].mask)
+    const tx = await permit2.populateTransaction.invalidateUnorderedNonces(
+      cancelParams[0].word,
+      cancelParams[0].mask,
+    )
     return {
       ...tx,
       chainId,

@@ -37,7 +37,10 @@ import { TransactionSettingsContextProvider } from 'uniswap/src/features/transac
 import { TransactionSettingKey } from 'uniswap/src/features/transactions/components/settings/slice'
 import { SwapFlow } from 'uniswap/src/features/transactions/swap/SwapFlow'
 import { SwapDependenciesContextProvider } from 'uniswap/src/features/transactions/swap/contexts/SwapDependenciesContextProvider'
-import { SwapFormContextProvider, SwapFormState } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
+import {
+  SwapFormContextProvider,
+  SwapFormState,
+} from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import { selectFilteredChainIds } from 'uniswap/src/features/transactions/swap/contexts/selectors'
 import { useSwapPrefilledState } from 'uniswap/src/features/transactions/swap/form/hooks/useSwapPrefilledState'
 import { currencyToAsset } from 'uniswap/src/features/transactions/swap/utils/asset'
@@ -152,7 +155,11 @@ export function Swap({
           initialOutputCurrency={initialOutputCurrency}
         >
           <PrefetchBalancesWrapper>
-            <SwapFormContextProvider prefilledState={prefilledState} hideSettings={hideHeader} hideFooter={hideFooter}>
+            <SwapFormContextProvider
+              prefilledState={prefilledState}
+              hideSettings={hideHeader}
+              hideFooter={hideFooter}
+            >
               <Flex position="relative" gap="$spacing16" opacity={isSharedSwapDisabled ? 0.6 : 1}>
                 {isSharedSwapDisabled && <DisabledSwapOverlay />}
                 <UniversalSwapFlow
@@ -292,7 +299,9 @@ function UniversalSwapFlow({
       {currentTab === SwapTab.Send && (
         <SendForm disableTokenInputs={disableTokenInputs} onCurrencyChange={onCurrencyChange} />
       )}
-      {currentTab === SwapTab.Buy && <BuyForm disabled={disableTokenInputs} initialCurrency={prefilledState?.output} />}
+      {currentTab === SwapTab.Buy && (
+        <BuyForm disabled={disableTokenInputs} initialCurrency={prefilledState?.output} />
+      )}
     </Flex>
   )
 }

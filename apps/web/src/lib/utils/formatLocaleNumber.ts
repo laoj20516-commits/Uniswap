@@ -27,7 +27,8 @@ export default function formatLocaleNumber({
   options.maximumFractionDigits = options.maximumFractionDigits || fixedDecimals
 
   // Fixed decimals should override significant figures.
-  options.maximumSignificantDigits = options.maximumSignificantDigits || fixedDecimals ? undefined : sigFigs
+  options.maximumSignificantDigits =
+    options.maximumSignificantDigits || fixedDecimals ? undefined : sigFigs
 
   let numberString: number
   if (typeof number === 'number') {

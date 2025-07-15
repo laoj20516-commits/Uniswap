@@ -13,7 +13,9 @@ describe('navigation quick keys', () => {
 
   it('should all be unique', () => {
     const hotKeyValues = keys.map((key) => (sourceTranslations as { [key: string]: string })[key])
-    const hasDuplicateKeys = hotKeyValues.some((item, index) => hotKeyValues.includes(item, index + 1))
+    const hasDuplicateKeys = hotKeyValues.some((item, index) =>
+      hotKeyValues.includes(item, index + 1),
+    )
     expect(hasDuplicateKeys).toEqual(false)
   })
 })

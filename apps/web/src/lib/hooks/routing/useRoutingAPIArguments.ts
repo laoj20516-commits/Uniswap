@@ -35,7 +35,8 @@ export function useRoutingAPIArguments(input: RoutingAPIInput): GetQuoteArgs | S
     [canUseUniswapX, isPriorityOrdersEnabled, isDutchV3Enabled],
   )
 
-  const { tokenIn, tokenOut, amount, account, routerPreference, protocolPreferences, tradeType } = input
+  const { tokenIn, tokenOut, amount, account, routerPreference, protocolPreferences, tradeType } =
+    input
 
   const inputValidated = validateRoutingAPIInput(input)
 

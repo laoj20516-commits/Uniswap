@@ -58,7 +58,9 @@ const DEFAULT_ROUTING_PREFERENCE: RoutingPreference = {
 }
 
 const routingPreferencesAtom = atom(DEFAULT_ROUTING_PREFERENCE)
-const routePreferenceOptionsAtom = atom<RoutePreferenceOptionsType>(DEFAULT_ROUTE_PREFERENCE_OPTIONS)
+const routePreferenceOptionsAtom = atom<RoutePreferenceOptionsType>(
+  DEFAULT_ROUTE_PREFERENCE_OPTIONS,
+)
 
 function UniswapXPreferenceLabel() {
   return (
@@ -127,7 +129,8 @@ export default function MultipleRoutingOptions({ chainId }: { chainId?: number }
   const [routePreferenceOptions, setRoutePreferenceOptions] = useAtom(routePreferenceOptionsAtom)
   const [, setRoutingPreferences] = useAtom(routingPreferencesAtom)
   const shouldDisableProtocolOptionToggle =
-    !routePreferenceOptions[RoutePreferenceOption.v2] || !routePreferenceOptions[RoutePreferenceOption.v3]
+    !routePreferenceOptions[RoutePreferenceOption.v2] ||
+    !routePreferenceOptions[RoutePreferenceOption.v3]
   const uniswapXSupportedChain = useIsUniswapXSupportedChain(chainId)
   const handleSetRoutePreferenceOptions = useCallback(
     (options: RoutePreferenceOptionsType) => {
@@ -207,25 +210,27 @@ export default function MultipleRoutingOptions({ chainId }: { chainId?: number }
         toggle={() => handleRoutePreferenceToggle(RoutePreferenceOption.Optimal)}
       />
       {!routePreferenceOptions[RoutePreferenceOption.Optimal] &&
-        [RoutePreferenceOption.UniswapX, RoutePreferenceOption.v3, RoutePreferenceOption.v2].map((preference) => {
-          if (preference === RoutePreferenceOption.UniswapX && !uniswapXSupportedChain) {
-            return null
-          }
+        [RoutePreferenceOption.UniswapX, RoutePreferenceOption.v3, RoutePreferenceOption.v2].map(
+          (preference) => {
+            if (preference === RoutePreferenceOption.UniswapX && !uniswapXSupportedChain) {
+              return null
+            }
 
-          return (
-            <RoutePreferenceToggle
-              key={preference}
-              preference={preference}
-              isActive={routePreferenceOptions[preference]}
-              disabled={
-                preference !== RoutePreferenceOption.UniswapX &&
-                routePreferenceOptions[preference] &&
-                shouldDisableProtocolOptionToggle
-              }
-              toggle={() => handleRoutePreferenceToggle(preference)}
-            />
-          )
-        })}
+            return (
+              <RoutePreferenceToggle
+                key={preference}
+                preference={preference}
+                isActive={routePreferenceOptions[preference]}
+                disabled={
+                  preference !== RoutePreferenceOption.UniswapX &&
+                  routePreferenceOptions[preference] &&
+                  shouldDisableProtocolOptionToggle
+                }
+                toggle={() => handleRoutePreferenceToggle(preference)}
+              />
+            )
+          },
+        )}
     </Column>
   )
 }

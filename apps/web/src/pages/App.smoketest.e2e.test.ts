@@ -1,5 +1,9 @@
 import { expect, test } from 'playwright/fixtures'
-import { FeatureFlagClient, FeatureFlags, getFeatureFlagName } from 'uniswap/src/features/gating/flags'
+import {
+  FeatureFlagClient,
+  FeatureFlags,
+  getFeatureFlagName,
+} from 'uniswap/src/features/gating/flags'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 // Note: only run critical tests in this file

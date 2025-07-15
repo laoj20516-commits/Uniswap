@@ -50,7 +50,11 @@ export function ChooseUnitagModal({
         goBack={goBack}
       >
         <Flex px="$spacing32" width="100%" pb="$spacing32">
-          <ClaimUnitagContent animateY={false} entryPoint={ExtensionScreens.Home} onComplete={onContinue} />
+          <ClaimUnitagContent
+            animateY={false}
+            entryPoint={ExtensionScreens.Home}
+            onComplete={onContinue}
+          />
         </Flex>
       </ModalContent>
     </Trace>

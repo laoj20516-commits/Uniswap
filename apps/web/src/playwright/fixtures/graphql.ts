@@ -2,6 +2,7 @@
 import { test as base } from '@playwright/test'
 import path from 'path'
 import { Mocks } from 'playwright/mocks/mocks'
+import { logger } from 'utilities/src/logger/logger'
 
 type GraphqlFixture = {
   graphql: {
@@ -15,7 +16,11 @@ type GraphqlFixture = {
      * If no variables are provided, all operations with the specified operationName will match and return the mock response.
      * If variables are provided, the request will only match if all variables match (case insensitive).
      */
-    intercept: (operationName: string, mockPath: string, variables?: Record<string, unknown>) => Promise<void>
+    intercept: (
+      operationName: string,
+      mockPath: string,
+      variables?: Record<string, unknown>,
+    ) => Promise<void>
     waitForResponse: (operationName: string) => Promise<void>
   }
   interceptLongRunning: void
@@ -32,7 +37,11 @@ export const test = base.extend<GraphqlFixture>({
   async graphql({ page }, use) {
     interceptConfigs.clear()
 
-    const intercept = async (operationName: string, mockPath: string, variables?: Record<string, unknown>) => {
+    const intercept = async (
+      operationName: string,
+      mockPath: string,
+      variables?: Record<string, unknown>,
+    ) => {
       interceptConfigs.set(operationName, { mockPath, variables })
     }
 
@@ -65,7 +74,9 @@ export const test = base.extend<GraphqlFixture>({
 
         if (config?.variables) {
           const matches = Object.keys(config.variables).every(
-            (key) => variables[key]?.toString().toLowerCase() === config.variables?.[key]?.toString().toLowerCase(),
+            (key) =>
+              variables[key]?.toString().toLowerCase() ===
+              config.variables?.[key]?.toString().toLowerCase(),
           )
           if (matches) {
             return route.fulfill({ path: path.resolve(__dirname, config.mockPath) })
@@ -77,7 +88,7 @@ export const test = base.extend<GraphqlFixture>({
         return route.continue()
       } catch (error) {
         // eslint-disable-next-line no-console
-        console.warn('GraphQL intercept error:', error)
+        logger.debug('graphql', 'intercept', 'GraphQL intercept error:', error)
         return route.continue()
       }
     })

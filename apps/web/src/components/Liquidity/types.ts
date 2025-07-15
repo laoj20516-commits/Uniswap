@@ -119,7 +119,10 @@ export type V3OrV4PositionDerivedInfo = BasePositionDerivedInfo & {
   token1CurrentPrice?: Price<Currency, Currency>
 }
 
-export type PositionDerivedInfo = BasePositionDerivedInfo | V2PositionDerivedInfo | V3OrV4PositionDerivedInfo
+export type PositionDerivedInfo =
+  | BasePositionDerivedInfo
+  | V2PositionDerivedInfo
+  | V3OrV4PositionDerivedInfo
 
 export type FeeTierData = {
   id?: string

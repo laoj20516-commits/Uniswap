@@ -119,7 +119,12 @@ export const PageChainBalanceSummary = ({
       <ThemedText.HeadlineSmall color="neutral1">
         <Trans i18nKey="tdp.balanceSummary.title" />
       </ThemedText.HeadlineSmall>
-      <Balance currency={currency} chainId={currency?.chainId} gqlBalance={pageChainBalance} alignLeft={alignLeft} />
+      <Balance
+        currency={currency}
+        chainId={currency?.chainId}
+        gqlBalance={pageChainBalance}
+        alignLeft={alignLeft}
+      />
     </BalanceSection>
   )
 }
@@ -150,7 +155,8 @@ const OtherChainsBalanceSummary = ({
       )}
       {otherChainBalances.map((balance) => {
         const currency = balance.token && gqlToCurrency(balance.token)
-        const chainId = (balance.token && supportedChainIdFromGQLChain(balance.token.chain)) ?? defaultChainId
+        const chainId =
+          (balance.token && supportedChainIdFromGQLChain(balance.token.chain)) ?? defaultChainId
         return (
           <Balance
             key={balance.id}
@@ -191,7 +197,10 @@ export default function BalanceSummary() {
   return (
     <BalancesCard>
       <PageChainBalanceSummary pageChainBalance={pageChainBalance} />
-      <OtherChainsBalanceSummary otherChainBalances={otherChainBalances} hasPageChainBalance={!!pageChainBalance} />
+      <OtherChainsBalanceSummary
+        otherChainBalances={otherChainBalances}
+        hasPageChainBalance={!!pageChainBalance}
+      />
     </BalancesCard>
   )
 }

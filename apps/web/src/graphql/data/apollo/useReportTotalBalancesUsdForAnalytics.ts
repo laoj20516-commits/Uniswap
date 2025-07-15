@@ -11,7 +11,9 @@ import { reportBalancesForAnalytics } from 'uniswap/src/features/accounts/report
 export function useReportTotalBalancesUsdForAnalytics() {
   const account = useAccount()
   const totalBalancesUsd = useTotalBalancesUsdForAnalytics()
-  const totalBalancesUsdPerChain = useTotalBalancesUsdPerChain(useTokenBalancesQuery({ cacheOnly: true }))
+  const totalBalancesUsdPerChain = useTotalBalancesUsdPerChain(
+    useTokenBalancesQuery({ cacheOnly: true }),
+  )
   const { trackConversions } = useConversionTracking()
 
   const sendBalancesReport = useCallback(async () => {
@@ -28,7 +30,13 @@ export function useReportTotalBalancesUsdForAnalytics() {
     }
 
     trackConversions(CONVERSION_EVENTS.Web.WalletFunded)
-  }, [totalBalancesUsd, totalBalancesUsdPerChain, account.address, account.connector?.name, trackConversions])
+  }, [
+    totalBalancesUsd,
+    totalBalancesUsdPerChain,
+    account.address,
+    account.connector?.name,
+    trackConversions,
+  ])
 
   useEffect(() => {
     if (totalBalancesUsd !== undefined && totalBalancesUsdPerChain !== undefined) {

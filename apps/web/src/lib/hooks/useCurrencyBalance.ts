@@ -23,7 +23,9 @@ export function useRpcTokenBalancesWithLoadingIndicator(
     () =>
       skip
         ? []
-        : tokens?.filter((t?: Token): t is Token => isAddress(t?.address) !== false && t?.chainId === chainId) ?? [],
+        : tokens?.filter(
+            (t?: Token): t is Token => isAddress(t?.address) !== false && t?.chainId === chainId,
+          ) ?? [],
     [chainId, tokens, skip],
   )
 
@@ -38,7 +40,7 @@ export function useRpcTokenBalancesWithLoadingIndicator(
               abi: erc20Abi,
               functionName: 'balanceOf',
               args: [address],
-            }) as const,
+            } as const),
         ),
       [address, chainId, validatedTokens],
     ),
@@ -48,18 +50,21 @@ export function useRpcTokenBalancesWithLoadingIndicator(
   return useMemo(
     () => [
       address && validatedTokens.length > 0
-        ? validatedTokens.reduce<{ [tokenAddress: string]: CurrencyAmount<Token> | undefined }>((memo, token, i) => {
-            const value = data?.[i].result
-            if (!value) {
-              return memo
-            }
+        ? validatedTokens.reduce<{ [tokenAddress: string]: CurrencyAmount<Token> | undefined }>(
+            (memo, token, i) => {
+              const value = data?.[i].result
+              if (!value) {
+                return memo
+              }
 
-            const amount = value ? JSBI.BigInt(value.toString()) : undefined
-            if (amount) {
-              memo[token.address] = CurrencyAmount.fromRawAmount(token, amount)
-            }
-            return memo
-          }, {})
+              const amount = value ? JSBI.BigInt(value.toString()) : undefined
+              if (amount) {
+                memo[token.address] = CurrencyAmount.fromRawAmount(token, amount)
+              }
+              return memo
+            },
+            {},
+          )
         : {},
       balancesLoading,
     ],
@@ -85,7 +90,10 @@ function useRpcCurrencyBalances(
 
   const { chainId } = useAccount()
   const tokenBalances = useRpcTokenBalances(account, tokens)
-  const containsETH: boolean = useMemo(() => currencies?.some((currency) => currency?.isNative) ?? false, [currencies])
+  const containsETH: boolean = useMemo(
+    () => currencies?.some((currency) => currency?.isNative) ?? false,
+    [currencies],
+  )
   const { data: nativeBalance } = useBalance({
     address: assume0xAddress(account),
     chainId,
@@ -176,7 +184,10 @@ export function useCurrencyBalances(
 }
 
 // get the balance for a single token/account combo
-export function useTokenBalance(account?: string, token?: Token): CurrencyAmount<Token> | undefined {
+export function useTokenBalance(
+  account?: string,
+  token?: Token,
+): CurrencyAmount<Token> | undefined {
   return useCurrencyBalance(account, token) as CurrencyAmount<Token> | undefined
 }
 

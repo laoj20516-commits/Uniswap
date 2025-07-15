@@ -5,7 +5,7 @@ import { Route, Routes } from 'react-router-dom'
 
 // The Chrome is always loaded, but is lazy-loaded because it is not needed without user interaction.
 // Annotating it with webpackPreload allows it to be ready when requested.
-const AppChrome = lazy(() => import(/* webpackPreload: true */ './Chrome'))
+const _AppChrome = lazy(() => import(/* webpackPreload: true */ './Chrome'))
 
 export const Body = memo(function Body() {
   const routerConfig = useRouterConfig()

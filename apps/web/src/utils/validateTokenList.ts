@@ -8,8 +8,9 @@ enum ValidationSchema {
 
 function getValidationErrors(validate: ValidateFunction | undefined): string {
   return (
-    validate?.errors?.map((error) => [error.instancePath, error.message].filter(Boolean).join(' ')).join('; ') ??
-    'unknown error'
+    validate?.errors
+      ?.map((error) => [error.instancePath, error.message].filter(Boolean).join(' '))
+      .join('; ') ?? 'unknown error'
   )
 }
 

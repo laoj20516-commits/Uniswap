@@ -25,7 +25,13 @@ export function LiquidityCard() {
       $theme-dark={{
         backgroundColor: 'rgba(136, 63, 255, 0.12)',
       }}
-      button={<PillButton color={primary} label={t('common.liquidity')} icon={<Bars size="24px" fill={primary} />} />}
+      button={
+        <PillButton
+          color={primary}
+          label={t('common.liquidity')}
+          icon={<Bars size="24px" fill={primary} />}
+        />
+      }
       titleText={t('landing.provideLiquidity.message')}
       alignTextToBottom
     >

@@ -100,9 +100,11 @@ export default function MaxSlippageSettings({ autoSlippage }: { autoSlippage: Pe
   }
 
   const tooLow =
-    userSlippageTolerance !== SlippageTolerance.Auto && userSlippageTolerance.lessThan(MINIMUM_RECOMMENDED_SLIPPAGE)
+    userSlippageTolerance !== SlippageTolerance.Auto &&
+    userSlippageTolerance.lessThan(MINIMUM_RECOMMENDED_SLIPPAGE)
   const tooHigh =
-    userSlippageTolerance !== SlippageTolerance.Auto && userSlippageTolerance.greaterThan(MAXIMUM_RECOMMENDED_SLIPPAGE)
+    userSlippageTolerance !== SlippageTolerance.Auto &&
+    userSlippageTolerance.greaterThan(MAXIMUM_RECOMMENDED_SLIPPAGE)
 
   return (
     <Expand

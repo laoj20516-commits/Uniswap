@@ -35,7 +35,11 @@ export default function useWrapCallback(
   inputCurrency: Currency | undefined | null,
   outputCurrency: Currency | undefined | null,
   typedValue: string | undefined,
-): { wrapType: WrapType; execute?: () => Promise<string | undefined>; inputError?: WrapInputError } {
+): {
+  wrapType: WrapType
+  execute?: () => Promise<string | undefined>
+  inputError?: WrapInputError
+} {
   const account = useAccount()
   const { chainId } = useMultichainContext()
 
@@ -76,7 +80,9 @@ export default function useWrapCallback(
       token_in_symbol: inputCurrency.symbol,
       token_out_symbol: outputCurrency.symbol,
       chain_id: inputCurrency.chainId,
-      amount: inputAmount ? formatToDecimal(inputAmount, inputAmount?.currency.decimals) : undefined,
+      amount: inputAmount
+        ? formatToDecimal(inputAmount, inputAmount?.currency.decimals)
+        : undefined,
     }
 
     if (inputCurrency.isNative && weth.equals(outputCurrency)) {
@@ -106,8 +112,9 @@ Please file a bug detailing how this happened - https://github.com/Uniswap/inter
                     setError(error)
                     throw error
                   }
-                  const txReceipt = await trace.child({ name: 'Deposit', op: 'wallet.send_transaction' }, () =>
-                    wethContract.deposit({ value: `0x${inputAmount.quotient.toString(16)}` }),
+                  const txReceipt = await trace.child(
+                    { name: 'Deposit', op: 'wallet.send_transaction' },
+                    () => wethContract.deposit({ value: `0x${inputAmount.quotient.toString(16)}` }),
                   )
                   addTransaction(txReceipt, {
                     type: TransactionType.WRAP,
@@ -126,8 +133,8 @@ Please file a bug detailing how this happened - https://github.com/Uniswap/inter
         inputError: sufficientBalance
           ? undefined
           : hasInputAmount
-            ? WrapInputError.INSUFFICIENT_NATIVE_BALANCE
-            : WrapInputError.ENTER_NATIVE_AMOUNT,
+          ? WrapInputError.INSUFFICIENT_NATIVE_BALANCE
+          : WrapInputError.ENTER_NATIVE_AMOUNT,
       }
     } else if (weth.equals(inputCurrency) && outputCurrency.isNative) {
       return {
@@ -141,8 +148,9 @@ Please file a bug detailing how this happened - https://github.com/Uniswap/inter
                     if (!wethContract) {
                       throw new Error('wethContract is null')
                     }
-                    const txReceipt = await trace.child({ name: 'Withdraw', op: 'wallet.send_transaction' }, () =>
-                      wethContract.withdraw(`0x${inputAmount.quotient.toString(16)}`),
+                    const txReceipt = await trace.child(
+                      { name: 'Withdraw', op: 'wallet.send_transaction' },
+                      () => wethContract.withdraw(`0x${inputAmount.quotient.toString(16)}`),
                     )
                     addTransaction(txReceipt, {
                       type: TransactionType.WRAP,
@@ -165,8 +173,8 @@ Please file a bug detailing how this happened - https://github.com/Uniswap/inter
         inputError: sufficientBalance
           ? undefined
           : hasInputAmount
-            ? WrapInputError.INSUFFICIENT_WRAPPED_BALANCE
-            : WrapInputError.ENTER_WRAPPED_AMOUNT,
+          ? WrapInputError.INSUFFICIENT_WRAPPED_BALANCE
+          : WrapInputError.ENTER_WRAPPED_AMOUNT,
       }
     } else {
       return NOT_APPLICABLE

@@ -67,7 +67,8 @@ export function use24hProtocolVolume() {
   )
 
   const totalLatest = (latestVolumes.v2 || 0) + (latestVolumes.v3 || 0) + (latestVolumes.v4 || 0)
-  const totalPrevious = (previousVolumes.v2 || 0) + (previousVolumes.v3 || 0) + (previousVolumes.v4 || 0)
+  const totalPrevious =
+    (previousVolumes.v2 || 0) + (previousVolumes.v3 || 0) + (previousVolumes.v4 || 0)
 
   const computeChangePercent = (latest: number, previous: number): number => {
     // If previous is 0, we treat the change as 0 to avoid division by zero.

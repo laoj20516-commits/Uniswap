@@ -1,6 +1,10 @@
 import { routes } from 'pages/RouteDefinitions'
 import { getExploreTitle } from 'pages/getExploreTitle'
-import { getAddLiquidityPageTitle, getPositionPageDescription, getPositionPageTitle } from 'pages/getPositionPageTitle'
+import {
+  getAddLiquidityPageTitle,
+  getPositionPageDescription,
+  getPositionPageTitle,
+} from 'pages/getPositionPageTitle'
 import { paths } from 'pages/paths'
 
 describe('Paths', () => {
@@ -38,31 +42,45 @@ describe('getExploreTitle', () => {
   })
 
   it('should return the correct title for /explore/transactions', () => {
-    expect(getExploreTitle('/explore/transactions')).toBe('Explore top transactions on Ethereum on Uniswap')
+    expect(getExploreTitle('/explore/transactions')).toBe(
+      'Explore top transactions on Ethereum on Uniswap',
+    )
   })
 
   it('should return the correct title for /explore/tokens/ethereum', () => {
-    expect(getExploreTitle('/explore/tokens/ethereum')).toBe('Explore top tokens on Ethereum on Uniswap')
+    expect(getExploreTitle('/explore/tokens/ethereum')).toBe(
+      'Explore top tokens on Ethereum on Uniswap',
+    )
   })
 
   it('should return the correct title for /explore/pools/ethereum', () => {
-    expect(getExploreTitle('/explore/pools/ethereum')).toBe('Explore top pools on Ethereum on Uniswap')
+    expect(getExploreTitle('/explore/pools/ethereum')).toBe(
+      'Explore top pools on Ethereum on Uniswap',
+    )
   })
 
   it('should return the correct title for /explore/transactions/ethereum', () => {
-    expect(getExploreTitle('/explore/transactions/ethereum')).toBe('Explore top transactions on Ethereum on Uniswap')
+    expect(getExploreTitle('/explore/transactions/ethereum')).toBe(
+      'Explore top transactions on Ethereum on Uniswap',
+    )
   })
 
   it('should return the correct title for /explore/tokens/optimism', () => {
-    expect(getExploreTitle('/explore/tokens/optimism')).toBe('Explore top tokens on Optimism on Uniswap')
+    expect(getExploreTitle('/explore/tokens/optimism')).toBe(
+      'Explore top tokens on Optimism on Uniswap',
+    )
   })
 
   it('should return the correct title for /explore/pools/optimism', () => {
-    expect(getExploreTitle('/explore/pools/optimism')).toBe('Explore top pools on Optimism on Uniswap')
+    expect(getExploreTitle('/explore/pools/optimism')).toBe(
+      'Explore top pools on Optimism on Uniswap',
+    )
   })
 
   it('should return the correct title for /explore/transactions/optimism', () => {
-    expect(getExploreTitle('/explore/transactions/optimism')).toBe('Explore top transactions on Optimism on Uniswap')
+    expect(getExploreTitle('/explore/transactions/optimism')).toBe(
+      'Explore top transactions on Optimism on Uniswap',
+    )
   })
 })
 

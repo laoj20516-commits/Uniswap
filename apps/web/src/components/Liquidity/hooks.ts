@@ -21,7 +21,10 @@ import { ZERO_ADDRESS } from 'constants/misc'
 import useIsTickAtLimit from 'hooks/useIsTickAtLimit'
 import JSBI from 'jsbi'
 import { OptionalCurrency } from 'pages/Pool/Positions/create/types'
-import { getCurrencyAddressForTradingApi, getSortedCurrenciesTupleWithWrap } from 'pages/Pool/Positions/create/utils'
+import {
+  getCurrencyAddressForTradingApi,
+  getSortedCurrenciesTupleWithWrap,
+} from 'pages/Pool/Positions/create/utils'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { LiquidityModalInitialState } from 'state/application/reducer'
@@ -68,7 +71,11 @@ export function useAllFeeTierPoolData({
 }): { feeTierData: Record<number, FeeTierData>; hasExistingFeeTiers: boolean } {
   const { t } = useTranslation()
   const { formatPercent } = useFormatter()
-  const sortedCurrencies = getSortedCurrenciesTupleWithWrap(currencies[0], currencies[1], protocolVersion)
+  const sortedCurrencies = getSortedCurrenciesTupleWithWrap(
+    currencies[0],
+    currencies[1],
+    protocolVersion,
+  )
 
   const { data: poolData } = useGetPoolsByTokens(
     {
@@ -185,7 +192,8 @@ export function usePositionDerivedInfo(positionInfo?: PositionInfo): PositionDer
 
   const priceOrdering = useMemo(() => {
     if (
-      (positionInfo?.version !== ProtocolVersion.V3 && positionInfo?.version !== ProtocolVersion.V4) ||
+      (positionInfo?.version !== ProtocolVersion.V3 &&
+        positionInfo?.version !== ProtocolVersion.V4) ||
       !positionInfo.position ||
       !liquidity ||
       !tickLower ||
@@ -228,7 +236,17 @@ export function usePositionDerivedInfo(positionInfo?: PositionInfo): PositionDer
       token0CurrentPrice: positionInfo.pool?.token0Price,
       token1CurrentPrice: positionInfo.pool?.token1Price,
     } satisfies V3OrV4PositionDerivedInfo
-  }, [fiatFeeValue0, fiatFeeValue1, fiatValue0, fiatValue1, priceOrdering, feeValue0, feeValue1, positionInfo, apr])
+  }, [
+    fiatFeeValue0,
+    fiatFeeValue1,
+    fiatValue0,
+    fiatValue1,
+    priceOrdering,
+    feeValue0,
+    feeValue1,
+    positionInfo,
+    apr,
+  ])
 }
 
 export function useGetRangeDisplay({
@@ -305,7 +323,9 @@ export function useGetPoolTokenPercentage(positionInfo?: PositionInfo) {
   const { totalSupply, liquidityAmount } = positionInfo ?? {}
 
   const poolTokenPercentage = useMemo(() => {
-    return !!liquidityAmount && !!totalSupply && JSBI.greaterThanOrEqual(totalSupply.quotient, liquidityAmount.quotient)
+    return !!liquidityAmount &&
+      !!totalSupply &&
+      JSBI.greaterThanOrEqual(totalSupply.quotient, liquidityAmount.quotient)
       ? new Percent(liquidityAmount.quotient, totalSupply.quotient)
       : undefined
   }, [liquidityAmount, totalSupply])

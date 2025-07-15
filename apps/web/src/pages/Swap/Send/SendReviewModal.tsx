@@ -101,7 +101,13 @@ function SendReviewModalInner({ onConfirm, onDismiss }: SendModalInnerProps) {
 
   const {
     sendState: { inputCurrency, inputInFiat, exactAmountFiat },
-    derivedSendInfo: { parsedTokenAmount, exactAmountOut, gasFeeCurrencyAmount, recipientData, currencyBalance },
+    derivedSendInfo: {
+      parsedTokenAmount,
+      exactAmountOut,
+      gasFeeCurrencyAmount,
+      recipientData,
+      currencyBalance,
+    },
   } = useSendContext()
   const hasDismissedLowNetworkTokenWarning = useSelector(selectHasDismissedLowNetworkTokenWarning)
 
@@ -121,7 +127,9 @@ function SendReviewModalInner({ onConfirm, onDismiss }: SendModalInnerProps) {
     type: NumberType.PortfolioBalance,
   })
 
-  const currencySymbolAmount = `${formattedInputAmount} ${inputCurrency?.symbol ?? inputCurrency?.name}`
+  const currencySymbolAmount = `${formattedInputAmount} ${
+    inputCurrency?.symbol ?? inputCurrency?.name
+  }`
 
   const [primaryInputView, secondaryInputView] = inputInFiat
     ? [formattedFiatInputAmount, currencySymbolAmount]
@@ -129,7 +137,8 @@ function SendReviewModalInner({ onConfirm, onDismiss }: SendModalInnerProps) {
 
   const maxInputAmount = maxAmountSpend(currencyBalance)
   const isMax =
-    maxInputAmount && (parsedTokenAmount?.equalTo(maxInputAmount) || parsedTokenAmount?.greaterThan(maxInputAmount))
+    maxInputAmount &&
+    (parsedTokenAmount?.equalTo(maxInputAmount) || parsedTokenAmount?.greaterThan(maxInputAmount))
 
   const handleConfirm = () => {
     if (!hasDismissedLowNetworkTokenWarning && isMax && inputCurrency?.isNative) {
@@ -153,7 +162,11 @@ function SendReviewModalInner({ onConfirm, onDismiss }: SendModalInnerProps) {
               header={primaryInputView}
               subheader={secondaryInputView}
               image={
-                <PortfolioLogo currencies={[inputCurrency]} size={36} chainId={chainId ?? UniverseChainId.Mainnet} />
+                <PortfolioLogo
+                  currencies={[inputCurrency]}
+                  size={36}
+                  chainId={chainId ?? UniverseChainId.Mainnet}
+                />
               }
             />
             <SendModalHeader
@@ -161,14 +174,19 @@ function SendReviewModalInner({ onConfirm, onDismiss }: SendModalInnerProps) {
               header={
                 recipientData?.unitag || recipientData?.ensName ? (
                   <Flex row gap="$gap4" alignItems="center">
-                    <ThemedText.HeadlineLarge>{recipientData.unitag ?? recipientData.ensName}</ThemedText.HeadlineLarge>
+                    <ThemedText.HeadlineLarge>
+                      {recipientData.unitag ?? recipientData.ensName}
+                    </ThemedText.HeadlineLarge>
                     {recipientData?.unitag && <Unitag size={18} />}
                   </Flex>
                 ) : (
                   shortenAddress(recipientData?.address)
                 )
               }
-              subheader={(recipientData?.unitag || recipientData?.ensName) && shortenAddress(recipientData.address)}
+              subheader={
+                (recipientData?.unitag || recipientData?.ensName) &&
+                shortenAddress(recipientData.address)
+              }
               image={<Identicon account={recipientData?.address} size={36} />}
             />
           </Flex>

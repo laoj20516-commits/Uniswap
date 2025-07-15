@@ -59,7 +59,9 @@ export function useDensityChartData({
     for (let i = 0; i < data.length; i++) {
       const t: TickProcessed = data[i]
 
-      const price0 = invertPrices ? t.sdkPrice.invert().toSignificant(8) : t.sdkPrice.toSignificant(8)
+      const price0 = invertPrices
+        ? t.sdkPrice.invert().toSignificant(8)
+        : t.sdkPrice.toSignificant(8)
 
       const { amount0Locked, amount1Locked } = await (version === ProtocolVersion.V3
         ? calculateTokensLockedV3(currencyA?.wrapped, currencyB?.wrapped, feeAmount, t)

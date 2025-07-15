@@ -1,4 +1,9 @@
-import { ExternalProvider, JsonRpcProvider, JsonRpcSigner, Web3Provider } from '@ethersproject/providers'
+import {
+  ExternalProvider,
+  JsonRpcProvider,
+  JsonRpcSigner,
+  Web3Provider,
+} from '@ethersproject/providers'
 import { Mutable } from 'types/mutable'
 import { signTypedData } from 'utils/signing'
 
@@ -43,36 +48,41 @@ describe('signing', () => {
     })
 
     function itFallsBackToEthSignIfUnimplemented(signingMethod: string) {
-      it.each(['not found', 'not implemented'])(`falls back to eth_sign if ${signingMethod} is %s`, async (message) => {
-        const send = jest
-          .spyOn(signer.provider, 'send')
-          .mockImplementationOnce((method) => {
-            if (method === signingMethod) {
-              return Promise.reject({ message: `method ${message}` })
-            }
-            throw new Error('Unimplemented')
-          })
-          .mockImplementationOnce((method) => {
-            if (method === 'eth_sign') {
-              return Promise.resolve()
-            }
-            throw new Error('Unimplemented')
-          })
-        jest.spyOn(console, 'warn').mockImplementation(() => undefined)
+      it.each(['not found', 'not implemented'])(
+        `falls back to eth_sign if ${signingMethod} is %s`,
+        async (message) => {
+          const send = jest
+            .spyOn(signer.provider, 'send')
+            .mockImplementationOnce((method) => {
+              if (method === signingMethod) {
+                return Promise.reject({ message: `method ${message}` })
+              }
+              throw new Error('Unimplemented')
+            })
+            .mockImplementationOnce((method) => {
+              if (method === 'eth_sign') {
+                return Promise.resolve()
+              }
+              throw new Error('Unimplemented')
+            })
+          jest.spyOn(console, 'warn').mockImplementation(() => undefined)
 
-        await signTypedData(signer, domain, types, value)
-        expect(console.warn).toHaveBeenCalledWith(
-          expect.anything(),
-          expect.anything(),
-          expect.stringContaining('signTypedData: wallet does not implement EIP-712, falling back to eth_sign'),
-          expect.anything(),
-        )
-        expect(send).toHaveBeenCalledTimes(2)
-        expect(send).toHaveBeenCalledWith(signingMethod, [wallet, expect.anything()])
-        expect(send).toHaveBeenCalledWith('eth_sign', [wallet, expect.anything()])
-        const hash = send.mock.lastCall?.[1]?.[1]
-        expect(hash).toBe('0xbe609aee343fb3c4b28e1df9e632fca64fcfaede20f02e86244efddf30957bd2')
-      })
+          await signTypedData(signer, domain, types, value)
+          expect(console.warn).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.anything(),
+            expect.stringContaining(
+              'signTypedData: wallet does not implement EIP-712, falling back to eth_sign',
+            ),
+            expect.anything(),
+          )
+          expect(send).toHaveBeenCalledTimes(2)
+          expect(send).toHaveBeenCalledWith(signingMethod, [wallet, expect.anything()])
+          expect(send).toHaveBeenCalledWith('eth_sign', [wallet, expect.anything()])
+          const hash = send.mock.lastCall?.[1]?.[1]
+          expect(hash).toBe('0xbe609aee343fb3c4b28e1df9e632fca64fcfaede20f02e86244efddf30957bd2')
+        },
+      )
     }
 
     function itFailsIfRejected(signingMethod: string) {
@@ -84,7 +94,9 @@ describe('signing', () => {
           throw new Error('Unimplemented')
         })
 
-        await expect(async () => await signTypedData(signer, domain, types, value)).rejects.toThrow('User rejected')
+        await expect(async () => await signTypedData(signer, domain, types, value)).rejects.toThrow(
+          'User rejected',
+        )
         expect(send).toHaveBeenCalledTimes(1)
         expect(send).toHaveBeenCalledWith(signingMethod, [wallet, expect.anything()])
         const data = send.mock.lastCall?.[1]?.[1]

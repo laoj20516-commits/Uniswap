@@ -1,4 +1,7 @@
-import { GenericPasskeyMenuModal, PasskeyMenuModalState } from 'components/AccountDrawer/PasskeyMenu/PasskeyMenuModal'
+import {
+  GenericPasskeyMenuModal,
+  PasskeyMenuModalState,
+} from 'components/AccountDrawer/PasskeyMenu/PasskeyMenuModal'
 import { Dispatch, SetStateAction } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button, Flex, Text } from 'ui/src'

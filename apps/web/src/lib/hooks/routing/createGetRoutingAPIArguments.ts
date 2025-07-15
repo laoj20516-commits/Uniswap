@@ -1,7 +1,12 @@
 import { SkipToken } from '@reduxjs/toolkit/query/react'
 import { Protocol } from '@uniswap/router-sdk'
 import { Currency, CurrencyAmount, TradeType } from '@uniswap/sdk-core'
-import { GetQuoteArgs, INTERNAL_ROUTER_PREFERENCE_PRICE, RouterPreference, URAQuoteType } from 'state/routing/types'
+import {
+  GetQuoteArgs,
+  INTERNAL_ROUTER_PREFERENCE_PRICE,
+  RouterPreference,
+  URAQuoteType,
+} from 'state/routing/types'
 import { currencyAddressForSwapQuote } from 'state/routing/utils'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
@@ -39,7 +44,8 @@ export function createGetRoutingAPIArguments(ctx: RoutingAPIContext) {
       throw new Error(`Invalid routing API input: ${JSON.stringify(input)}`)
     }
 
-    const { account, tokenIn, tokenOut, amount, tradeType, routerPreference, protocolPreferences } = input
+    const { account, tokenIn, tokenOut, amount, tradeType, routerPreference, protocolPreferences } =
+      input
 
     // Don't enable fee logic if this is a quote for pricing
     const sendPortionEnabled = routerPreference !== INTERNAL_ROUTER_PREFERENCE_PRICE

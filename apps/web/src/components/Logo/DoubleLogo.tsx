@@ -11,7 +11,11 @@ import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isMobileApp } from 'utilities/src/platform'
 
-const MissingImageLogo = styled.div<{ $size?: string; $textColor: string; $backgroundColor: string }>`
+const MissingImageLogo = styled.div<{
+  $size?: string
+  $textColor: string
+  $backgroundColor: string
+}>`
   --size: ${({ $size }) => $size};
   border-radius: 100px;
   color: ${({ $textColor }) => $textColor};
@@ -37,7 +41,9 @@ function LogolessPlaceholder({
   size: number
   includeNetwork?: boolean
 }) {
-  const { foreground, background } = useColorSchemeFromSeed(currency?.name ?? currency?.symbol ?? '')
+  const { foreground, background } = useColorSchemeFromSeed(
+    currency?.name ?? currency?.symbol ?? '',
+  )
 
   const chainId = currency?.chainId
   const showNetworkLogo = includeNetwork && chainId && chainId !== UniverseChainId.Mainnet
@@ -49,7 +55,11 @@ function LogolessPlaceholder({
       {currency?.symbol?.toUpperCase().replace('$', '').replace(/\s+/g, '').slice(0, 3)}
       {showNetworkLogo && (
         <Flex bottom={-2} position="absolute" right={-3} zIndex={zIndexes.mask}>
-          <NetworkLogo borderWidth={networkLogoBorderWidth} chainId={chainId} size={networkLogoSize} />
+          <NetworkLogo
+            borderWidth={networkLogoBorderWidth}
+            chainId={chainId}
+            size={networkLogoSize}
+          />
         </Flex>
       )}
     </MissingImageLogo>
@@ -73,7 +83,13 @@ export const DoubleCurrencyLogo = memo(function DoubleCurrencyLogo({
   const chainId = includeNetwork ? currencyInfos[0]?.currency.chainId ?? null : null
 
   if (invalidCurrencyLogo0 && invalidCurrencyLogo1) {
-    return <LogolessPlaceholder currency={currencies?.[0]} size={size} includeNetwork={Boolean(chainId)} />
+    return (
+      <LogolessPlaceholder
+        currency={currencies?.[0]}
+        size={size}
+        includeNetwork={Boolean(chainId)}
+      />
+    )
   }
   if (invalidCurrencyLogo0 && currencyInfos[1]?.logoUrl) {
     return <TokenLogo url={currencyInfos[1].logoUrl} size={size} chainId={chainId} />

@@ -1,7 +1,13 @@
-import { uniswapUrls } from '../../constants/urls'
-import { FetchError } from '../apiClients/FetchError'
-import { REQUEST_SOURCE, getVersionHeader } from '../constants'
+import axios, {
+  type AxiosResponse,
+  type AxiosRequestConfig,
+  type InternalAxiosRequestConfig,
+} from 'axios'
+import { uniswapUrls } from 'uniswap/src/constants/urls'
+import { FetchError } from 'uniswap/src/data/apiClients/FetchError'
+import { REQUEST_SOURCE, getVersionHeader } from 'uniswap/src/data/constants'
 import { isMobileApp } from 'utilities/src/platform'
+import { getCsrfToken, setCsrfToken } from 'uniswap/src/utils/csrf'
 
 export const BASE_UNISWAP_HEADERS = {
   'x-request-source': REQUEST_SOURCE,
@@ -9,109 +15,123 @@ export const BASE_UNISWAP_HEADERS = {
   ...(isMobileApp ? { Origin: uniswapUrls.apiOrigin } : {}),
 }
 
-type StandardFetchOptions = Parameters<typeof fetch>[1]
+export function createAxiosApiClient(): ReturnType<typeof axios.create> {
+  const instance = axios.create({
+    baseURL: '/api/uniswap',
+    headers: BASE_UNISWAP_HEADERS,
+    withCredentials: true,
+    timeout: 10_000,
+  })
 
-type CustomOptions = StandardFetchOptions & {
-  params?: Record<string, string | number | boolean | undefined | null>
-  on404?: () => void
+  instance.interceptors.request.use(
+    async (config: InternalAxiosRequestConfig) => {
+      const csrf = await getCsrfToken()
+      if (csrf) {
+        config.headers['X-CSRF-Token'] = csrf
+      }
+
+      const token = localStorage.getItem('auth_token')
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`
+      }
+
+      if (config.url?.includes('/unitags')) {
+        config.baseURL = '/api/unitags'
+      } else if (config.url?.includes('/trading')) {
+        config.baseURL = '/api/trading'
+      }
+
+      if (config.url?.startsWith('/api/')) {
+        console.warn('[createAxiosApiClient] 请求路径已包含 /api，可能会导致重复前缀:', config.url);
+        console.warn('[createAxiosApiClient] 建议改为:', config.url.replace('/api/', '/'));
+      }
+
+      return config
+    },
+    (err: unknown) => Promise.reject(err as Error),
+  )
+
+  instance.interceptors.response.use(
+    (res: AxiosResponse) => res,
+    async (err: unknown) => {
+      const { response, config } = err as { response?: { status: number }; config?: unknown }
+      if (response?.status === 401) {
+        localStorage.removeItem('auth_token')
+      }
+      if (response?.status === 403) {
+        try {
+          await getCsrfToken()
+          if (config) {
+            return instance(config)
+          }
+        } catch {
+          /* ignore */
+        }
+      }
+      return Promise.reject(err as Error)
+    },
+  )
+
+  return instance
 }
 
-export function createApiClient({
-  baseUrl,
-  includeBaseUniswapHeaders = true,
-  additionalHeaders = {},
-}: {
-  baseUrl: string
-  includeBaseUniswapHeaders?: boolean
-  additionalHeaders?: HeadersInit & {
-    'x-uniquote-enabled'?: string
+export function createApiClient(baseUrl: string, cfg?: {
+  headers?: Record<string, string>
+  isBackendApi?: boolean
+}): ReturnType<typeof axios.create> {
+  if (typeof baseUrl !== 'string') {
+    throw new Error(`createApiClient: baseUrl must be a string, got ${typeof baseUrl}`)
   }
-}): {
-  readonly fetch: (path: string, options: StandardFetchOptions) => Promise<Response>
-  readonly get: <T>(path: string, options?: CustomOptions) => Promise<T>
-  readonly post: <T>(path: string, options: CustomOptions) => Promise<T>
-  readonly put: <T>(path: string, options: CustomOptions) => Promise<T>
-  readonly delete: <T>(path: string, options: CustomOptions) => Promise<T>
-} {
-  const headers = includeBaseUniswapHeaders ? { ...BASE_UNISWAP_HEADERS, ...additionalHeaders } : additionalHeaders
 
-  return {
-    get fetch() {
-      return (path: string, options: StandardFetchOptions) => {
-        return fetch(`${baseUrl}${path}`, {
-          ...options,
-          headers: {
-            ...headers,
-            ...options?.headers,
-          },
-        })
-      }
+  const isUniswapApi = baseUrl.includes('interface.gateway.uniswap.org')
+
+  const client = axios.create({
+    baseURL: isUniswapApi ? '/api/proxy' : baseUrl,
+    headers: {
+      'Content-Type': 'application/json',
+      'x-request-source': 'uniswap-interface',
+      'x-app-version': process.env.REACT_APP_VERSION || '0.0.0',
+      ...cfg?.headers,
     },
+    withCredentials: false,
+  })
 
-    get get() {
-      return async <T>(path: string, options?: CustomOptions): Promise<T> => {
-        if (options?.params) {
-          const searchParams = new URLSearchParams()
-          for (const [key, value] of Object.entries(options.params)) {
-            if (value !== undefined && value !== null) {
-              searchParams.append(key, value.toString())
-            }
-          }
-          path += '?' + searchParams.toString()
-        }
-
-        const { on404, ...standardOptions } = options ?? {}
-
-        const response = await this.fetch(path, standardOptions)
-
-        if (on404 && response.status === 404) {
-          on404()
-        }
-
-        if (!response.ok) {
-          let data: object | undefined
-          try {
-            data = await response.json()
-          } catch (e) {
-            throw new FetchError({ response, cause: e })
-          }
-          throw new FetchError({ response, data })
-        }
-
-        return (await response.json()) as T
+  client.interceptors.request.use(
+    async (config: InternalAxiosRequestConfig & { isBackendApi?: boolean }) => {
+      if (isUniswapApi) {
+        config.headers['X-Original-URL'] = baseUrl + config.url
       }
-    },
-
-    get post() {
-      return async <T>(path: string, options: CustomOptions): Promise<T> => {
-        const _options = options ?? {}
-
-        _options.headers = {
-          'Content-Type': 'application/json',
-          ...(options?.headers ?? {}),
+      if (config.isBackendApi) {
+        const csrf = await getCsrfToken()
+        if (csrf) {
+          config.headers['X-CSRF-Token'] = csrf
         }
-
-        return await this.get(path, { ..._options, method: 'POST' })
       }
+      return config
     },
+    (err) => Promise.reject(err),
+  )
 
-    get put() {
-      return async <T>(path: string, options: CustomOptions): Promise<T> => {
-        const _options = options ?? {}
-
-        _options.headers = {
-          'Content-Type': 'application/json',
-          ...(options?.headers ?? {}),
-        }
-
-        return await this.get(path, { ..._options, method: 'PUT' })
+  client.interceptors.response.use(
+    (res) => {
+      const newToken = res.headers['x-csrf-token']
+      if (newToken) {
+        setCsrfToken(newToken)
       }
+      return res
     },
-
-    get delete() {
-      return async <T>(path: string, options: CustomOptions = {}): Promise<T> => {
-        return await this.get(path, { ...options, method: 'DELETE' })
+    (err) => {
+      if (err.response?.status === 403 && err.response?.headers['x-csrf-token']) {
+        setCsrfToken(err.response.headers['x-csrf-token'])
       }
+      return Promise.reject(new FetchError(err.message))
     },
-  }
+  )
+
+  return client
 }
+
+export default { createApiClient }
+
+
+

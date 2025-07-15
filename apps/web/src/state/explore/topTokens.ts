@@ -1,4 +1,8 @@
-import { Amount, PriceHistory, TokenStats } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
+import {
+  Amount,
+  PriceHistory,
+  TokenStats,
+} from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
 import {
   TokenSortMethod,
   exploreSearchStringAtom,
@@ -104,10 +108,16 @@ function useFilteredTokens(tokens: TokenStat[] | undefined) {
     let returnTokens = tokens
     if (lowercaseFilterString) {
       returnTokens = returnTokens?.filter((token) => {
-        const addressIncludesFilterString = token?.address?.toLowerCase().includes(lowercaseFilterString)
-        const projectNameIncludesFilterString = token?.project?.name?.toLowerCase().includes(lowercaseFilterString)
+        const addressIncludesFilterString = token?.address
+          ?.toLowerCase()
+          .includes(lowercaseFilterString)
+        const projectNameIncludesFilterString = token?.project?.name
+          ?.toLowerCase()
+          .includes(lowercaseFilterString)
         const nameIncludesFilterString = token?.name?.toLowerCase().includes(lowercaseFilterString)
-        const symbolIncludesFilterString = token?.symbol?.toLowerCase().includes(lowercaseFilterString)
+        const symbolIncludesFilterString = token?.symbol
+          ?.toLowerCase()
+          .includes(lowercaseFilterString)
         return (
           projectNameIncludesFilterString ||
           nameIncludesFilterString ||
@@ -137,7 +147,10 @@ export function useTopTokens() {
         if (!cur?.address) {
           return acc
         }
-        const currCurrencyId = buildCurrencyId(fromGraphQLChain(cur.chain) ?? UniverseChainId.Mainnet, cur.address)
+        const currCurrencyId = buildCurrencyId(
+          fromGraphQLChain(cur.chain) ?? UniverseChainId.Mainnet,
+          cur.address,
+        )
         return {
           ...acc,
           [currCurrencyId]: i + 1,
@@ -154,7 +167,8 @@ export function useTopTokens() {
     const map: SparklineMap = {}
     unwrappedTokens?.forEach((current) => {
       if (current !== undefined) {
-        const address = current?.address === NATIVE_CHAIN_ID ? NATIVE_CHAIN_ID : current?.address?.toLowerCase()
+        const address =
+          current?.address === NATIVE_CHAIN_ID ? NATIVE_CHAIN_ID : current?.address?.toLowerCase()
         map[address] = current?.priceHistory
       }
     })

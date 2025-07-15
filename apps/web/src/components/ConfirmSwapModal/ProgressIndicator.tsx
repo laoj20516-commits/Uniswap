@@ -79,10 +79,13 @@ export default function ProgressIndicator({
   }, [blockConfirmationTime, estimatedTransactionTime])
 
   const swapStatus = useSwapTransactionStatus(swapResult)
-  const uniswapXOrder = useOrder(isUniswapXTradeType(swapResult?.type) ? swapResult.response.orderHash : '')
+  const uniswapXOrder = useOrder(
+    isUniswapXTradeType(swapResult?.type) ? swapResult.response.orderHash : '',
+  )
 
   const swapConfirmed =
-    swapStatus === TransactionStatus.Confirmed || uniswapXOrder?.status === UniswapXOrderStatus.FILLED
+    swapStatus === TransactionStatus.Confirmed ||
+    uniswapXOrder?.status === UniswapXOrderStatus.FILLED
   const wrapConfirmed = useIsTransactionConfirmed(wrapTxHash)
 
   const swapPending = swapResult !== undefined && !swapConfirmed
@@ -125,7 +128,9 @@ export default function ProgressIndicator({
         icon: <CurrencyLogo currency={trade?.inputAmount.currency} size={ICON_SIZE} />,
         rippleColor: inputTokenColor,
         previewTitle: t('common.resetLimit', { symbol: trade?.inputAmount.currency.symbol }),
-        actionRequiredTitle: t('common.resetLimitWallet', { symbol: trade?.inputAmount.currency.symbol }),
+        actionRequiredTitle: t('common.resetLimitWallet', {
+          symbol: trade?.inputAmount.currency.symbol,
+        }),
         inProgressTitle: t('common.resettingLimit', { symbol: trade?.inputAmount.currency.symbol }),
       },
       [ConfirmModalState.APPROVING_TOKEN]: {
@@ -149,8 +154,12 @@ export default function ProgressIndicator({
         icon: <Swap />,
         rippleColor: colors.blue400,
         previewTitle: isLimitTrade(trade) ? t('common.confirm') : t('swap.confirmSwap'),
-        actionRequiredTitle: isLimitTrade(trade) ? t('common.confirmWallet') : t('common.confirmSwap'),
-        inProgressTitle: isLimitTrade(trade) ? t('common.pendingEllipsis') : t('common.swapPending'),
+        actionRequiredTitle: isLimitTrade(trade)
+          ? t('common.confirmWallet')
+          : t('common.confirmSwap'),
+        inProgressTitle: isLimitTrade(trade)
+          ? t('common.pendingEllipsis')
+          : t('common.swapPending'),
         ...(isUniswapXSwapTrade(trade) && {
           timeToStart: trade.order.info.deadline - Math.floor(Date.now() / 1000),
           delayedStartTitle: t('common.confirmTimedOut'),
@@ -177,7 +186,9 @@ export default function ProgressIndicator({
         return (
           <Flex key={`progress-indicator-step-${i}`}>
             <Step stepStatus={getStatus(step)} stepDetails={stepDetails[step]} />
-            {i !== steps.length - 1 && <Flex width={2} height={10} backgroundColor="$neutral3" ml={18} />}
+            {i !== steps.length - 1 && (
+              <Flex width={2} height={10} backgroundColor="$neutral3" ml={18} />
+            )}
           </Flex>
         )
       })}

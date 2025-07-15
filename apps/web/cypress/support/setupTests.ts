@@ -1,3 +1,4 @@
+/* eslint-env node */
 import { CyHttpMessages } from 'cypress/types/net-stubbing'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { revertHardhat, setupHardhat } from '../utils'
@@ -42,8 +43,12 @@ export function registerSetupTests() {
     cy.intercept(/statsig/, { statusCode: 409 })
 
     // Mock graphql ops required by TokenSelector
-    cy.interceptGraphqlOperation('PortfolioBalances', 'portfolio_balances.json').as('PortfolioBalances')
-    cy.interceptGraphqlOperation('QuickTokenBalancesWeb', 'quick_token_balances.json').as('QuickTokenBalancesWeb')
+    cy.interceptGraphqlOperation('PortfolioBalances', 'portfolio_balances.json').as(
+      'PortfolioBalances',
+    )
+    cy.interceptGraphqlOperation('QuickTokenBalancesWeb', 'quick_token_balances.json').as(
+      'QuickTokenBalancesWeb',
+    )
     cy.interceptGraphqlOperation('TopTokens', 'top_tokens.json').as('TopTokens')
     cy.interceptGraphqlOperation('TokenProjects', 'token_projects.json').as('TokenProjects')
   })

@@ -250,7 +250,10 @@ export abstract class ChartModel<TDataType extends SeriesDataItemType> {
 const isBetween = (num: number, lower: number, upper: number) => num > lower && num < upper
 
 /** Returns a div injected with a lightweight-chart, corresponding to the given Model and params */
-export function Chart<TParamType extends ChartDataParams<TDataType>, TDataType extends SeriesDataItemType>({
+export function Chart<
+  TParamType extends ChartDataParams<TDataType>,
+  TDataType extends SeriesDataItemType,
+>({
   Model,
   TooltipBody,
   params,
@@ -259,7 +262,10 @@ export function Chart<TParamType extends ChartDataParams<TDataType>, TDataType e
   className,
   disableChartTouchPanning,
 }: {
-  Model: new (chartDiv: HTMLDivElement, params: TParamType & ChartUtilParams<TDataType>) => ChartModel<TDataType>
+  Model: new (
+    chartDiv: HTMLDivElement,
+    params: TParamType & ChartUtilParams<TDataType>,
+  ) => ChartModel<TDataType>
   TooltipBody?: ChartTooltipBodyComponent<TDataType>
   params: TParamType
   height?: number
@@ -311,9 +317,13 @@ export function Chart<TParamType extends ChartDataParams<TDataType>, TDataType e
     }
   }, [setRefitChartContent])
 
-  useOnClickOutside({ current: chartDivElement } as React.RefObject<HTMLDivElement>, () => setCrosshairData(undefined))
+  useOnClickOutside({ current: chartDivElement } as React.RefObject<HTMLDivElement>, () =>
+    setCrosshairData(undefined),
+  )
 
-  const touchMoveHandler = disableChartTouchPanning ? (e: TouchEvent<HTMLElement>) => e.stopPropagation() : undefined
+  const touchMoveHandler = disableChartTouchPanning
+    ? (e: TouchEvent<HTMLElement>) => e.stopPropagation()
+    : undefined
 
   return (
     <Flex

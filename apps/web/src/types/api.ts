@@ -1,30 +1,30 @@
-import { EnhancedPermitSingle } from './permit2';
+import { EnhancedPermitSingle } from 'types/permit2'
 
 export interface ApiResponse<T = any> {
-  success: boolean;
-  data?: T;
-  error?: string;
-  code?: string;
+  success: boolean
+  data?: T
+  error?: string
+  code?: string
 }
 
 export interface TransactionResult {
-  hash: string;
-  from: string;
-  to: string;
-  value: string;
-  data: string;
-  chainId: number;
+  hash: string
+  from: string
+  to: string
+  value: string
+  data: string
+  chainId: number
 }
 
 export interface Permit2RequestBody {
-  signature: string;
-  permitData: EnhancedPermitSingle;
-  from: string;
-  chainId: number;
+  signature: string
+  permitData: EnhancedPermitSingle
+  from: string
+  chainId: number
 }
 
 export interface ValidationResult {
-  valid: boolean;
-  error?: string;
-  data?: Permit2RequestBody;
+  valid: boolean
+  error?: string
+  data?: Permit2RequestBody
 }

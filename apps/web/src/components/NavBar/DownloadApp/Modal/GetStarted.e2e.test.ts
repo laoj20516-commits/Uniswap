@@ -7,14 +7,19 @@ const UNITAG_NAME = 'newunitag'
 test('sign up a user', async ({ page }) => {
   await setupWebAuthn(page)
 
-  await page.goto(`https://app.corn-staging.com/?eagerlyConnect=false&featureFlagOverride=embedded_wallet`)
+  await page.goto(
+    `https://app.corn-staging.com/?eagerlyConnect=false&featureFlagOverride=embedded_wallet`,
+  )
 
   // stub the response for unitag
-  await page.route(`${uniswapUrls.unitagsApiUrl}/username?username=${UNITAG_NAME}`, async (route) => {
-    await route.fulfill({
-      body: JSON.stringify({ available: true, requiresEnsMatch: false }),
-    })
-  })
+  await page.route(
+    `${uniswapUrls.unitagsApiUrl}/username?username=${UNITAG_NAME}`,
+    async (route) => {
+      await route.fulfill({
+        body: JSON.stringify({ available: true, requiresEnsMatch: false }),
+      })
+    },
+  )
 
   await page.getByTestId(TestID.NewUserCTAButton).click()
   await page.getByTestId(TestID.CreateAccount).click()

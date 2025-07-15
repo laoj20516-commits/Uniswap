@@ -26,7 +26,12 @@ const localTransactionSlice = createSlice({
       transactions,
       {
         payload: { chainId, hash, ...details },
-      }: { payload: { chainId: UniverseChainId } & Omit<PendingTransactionDetails, 'status' | 'addedTime'> },
+      }: {
+        payload: { chainId: UniverseChainId } & Omit<
+          PendingTransactionDetails,
+          'status' | 'addedTime'
+        >
+      },
     ) {
       if (transactions[chainId]?.[hash]) {
         throw Error('Attempted to add existing transaction.')
@@ -40,7 +45,10 @@ const localTransactionSlice = createSlice({
       }
       transactions[chainId] = txs
     },
-    clearAllTransactions(transactions, { payload: { chainId } }: { payload: { chainId: UniverseChainId } }) {
+    clearAllTransactions(
+      transactions,
+      { payload: { chainId } }: { payload: { chainId: UniverseChainId } },
+    ) {
       if (!transactions[chainId]) {
         return
       }

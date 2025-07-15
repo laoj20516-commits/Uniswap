@@ -6,7 +6,10 @@ import { SPECIAL_CASE_TOKEN_COLORS } from 'ui/src/utils/colors'
 
 const DEFAULT_COLOR = { red: 35, green: 43, blue: 43 }
 
-export async function getRGBColor(imageUrl: string | undefined, checkDistance = false): Promise<RgbColor | RgbaColor> {
+export async function getRGBColor(
+  imageUrl: string | undefined,
+  checkDistance = false,
+): Promise<RgbColor | RgbaColor> {
   if (!imageUrl) {
     return DEFAULT_COLOR
   }
@@ -65,7 +68,9 @@ function getAverageColor(arrayBuffer: Uint8Array, type: string, checkDistance: b
   blue = Math.floor(blue / (pixelCount - transparentPixels))
 
   if (checkDistance) {
-    const distance = Math.sqrt(Math.pow(red - 255, 2) + Math.pow(green - 255, 2) + Math.pow(blue - 255, 2))
+    const distance = Math.sqrt(
+      Math.pow(red - 255, 2) + Math.pow(green - 255, 2) + Math.pow(blue - 255, 2),
+    )
 
     if (distance < 50) {
       return DEFAULT_COLOR

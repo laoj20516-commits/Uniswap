@@ -16,7 +16,11 @@ export const BreadcrumbNavContainer = styled(Flex, {
   width: 'fit-content',
 })
 
-export const BreadcrumbNavLink = ({ to, children, ...rest }: { to: string; children: React.ReactNode } & TextProps) => {
+export const BreadcrumbNavLink = ({
+  to,
+  children,
+  ...rest
+}: { to: string; children: React.ReactNode } & TextProps) => {
   return (
     <Link to={to} style={{ textDecoration: 'none' }}>
       <Text
@@ -49,7 +53,7 @@ const PageTitleText = styled(Text, {
   lineHeight: 'inherit',
   color: '$neutral1',
   whiteSpace: 'nowrap',
-  margin: 0,
+  m: 0,
 })
 
 const TokenAddressHoverContainer = styled(Flex, {
@@ -125,7 +129,12 @@ export const CurrentPageBreadcrumb = ({
             (isCopied ? (
               <CheckCircle size={16} color={statusSuccess.val} />
             ) : (
-              <Copy data-testid="breadcrumb-hover-copy" width={16} height={16} color={neutral2.val} />
+              <Copy
+                data-testid="breadcrumb-hover-copy"
+                width={16}
+                height={16}
+                color={neutral2.val}
+              />
             ))}
         </TokenAddressHoverContainer>
       )}

@@ -101,7 +101,14 @@ export interface DialogProps {
  * All the content of the dialog that doesn't relate to the modal presentation.
  * Use this if you want to use the dialog within a different modal.
  */
-export function DialogContent({ icon, title, description, body, buttonsConfig, removeIconBackground }: DialogProps) {
+export function DialogContent({
+  icon,
+  title,
+  description,
+  body,
+  buttonsConfig,
+  removeIconBackground,
+}: DialogProps) {
   const { left, right, gap } = buttonsConfig ?? {}
   return (
     <ColumnCenter gap="lg">
@@ -167,7 +174,12 @@ export function DialogContent({ icon, title, description, body, buttonsConfig, r
  */
 export function Dialog(props: DialogProps) {
   return (
-    <Modal name={ModalName.Dialog} isModalOpen={props.isVisible} onClose={props.onCancel} padding={0}>
+    <Modal
+      name={ModalName.Dialog}
+      isModalOpen={props.isVisible}
+      onClose={props.onCancel}
+      padding={0}
+    >
       <Container gap="lg">
         <DialogHeader closeModal={props.onCancel} closeDataTestId="Dialog-closeButton" />
         <DialogContent {...props} />

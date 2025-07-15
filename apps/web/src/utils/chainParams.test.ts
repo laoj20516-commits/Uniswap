@@ -1,6 +1,10 @@
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
-import { getChainIdFromBackendChain, getChainIdFromChainUrlParam, getChainUrlParam } from 'utils/chainParams'
+import {
+  getChainIdFromBackendChain,
+  getChainIdFromChainUrlParam,
+  getChainUrlParam,
+} from 'utils/chainParams'
 
 describe('getChainFromChainUrlParam', () => {
   it('should return true for valid chain slug', () => {
@@ -36,7 +40,9 @@ describe('getChainUrlParam', () => {
 
 describe('getChainIdFromBackendChain', () => {
   it('should return url param for ethereum', () => {
-    expect(getChainIdFromBackendChain(toGraphQLChain(UniverseChainId.Mainnet))).toBe(UniverseChainId.Mainnet)
+    expect(getChainIdFromBackendChain(toGraphQLChain(UniverseChainId.Mainnet))).toBe(
+      UniverseChainId.Mainnet,
+    )
   })
 
   it('should return url param for unichain sepolia', () => {

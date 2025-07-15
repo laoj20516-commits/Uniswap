@@ -33,6 +33,8 @@ export function LimitContextProvider({ children }: PropsWithChildren) {
   const derivedLimitInfo = useDerivedLimitInfo(limitState)
 
   return (
-    <LimitContext.Provider value={{ limitState, setLimitState, derivedLimitInfo }}>{children}</LimitContext.Provider>
+    <LimitContext.Provider value={{ limitState, setLimitState, derivedLimitInfo }}>
+      {children}
+    </LimitContext.Provider>
   )
 }

@@ -20,7 +20,10 @@ import { Flex } from 'ui/src'
 import { Verified } from 'ui/src/components/icons/Verified'
 import WarningIcon from 'uniswap/src/components/warnings/WarningIcon'
 import { getWarningIconColors } from 'uniswap/src/components/warnings/utils'
-import { Token, TokenStandard } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  Token,
+  TokenStandard,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { addToSearchHistory } from 'uniswap/src/features/search/searchHistorySlice'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
@@ -90,7 +93,9 @@ interface SuggestionRowProps {
   eventProperties: InterfaceSearchResultSelectionProperties
 }
 
-export function suggestionIsToken(suggestion: GenieCollection | GqlSearchToken): suggestion is GqlSearchToken {
+export function suggestionIsToken(
+  suggestion: GenieCollection | GqlSearchToken,
+): suggestion is GqlSearchToken {
   return (suggestion as GqlSearchToken).decimals !== undefined
 }
 
@@ -117,7 +122,9 @@ export function SuggestionRow({
 
   const handleClick = useCallback(() => {
     const address =
-      !suggestion.address && suggestion.standard === TokenStandard.Native ? NATIVE_CHAIN_ID : suggestion.address
+      !suggestion.address && suggestion.standard === TokenStandard.Native
+        ? NATIVE_CHAIN_ID
+        : suggestion.address
 
     if (isToken && address) {
       const chainId = fromGraphQLChain(suggestion.chain)
@@ -131,7 +138,9 @@ export function SuggestionRow({
     sendAnalyticsEvent(InterfaceEventName.NAVBAR_RESULT_SELECTED, { ...eventProperties })
   }, [suggestion, isToken, toggleOpen, eventProperties, dispatch])
 
-  const path = isToken ? getTokenDetailsURL({ ...suggestion }) : `/nfts/collection/${suggestion.address}`
+  const path = isToken
+    ? getTokenDetailsURL({ ...suggestion })
+    : `/nfts/collection/${suggestion.address}`
   // Close the modal on escape
   useEffect(() => {
     const keyDownHandler = (event: KeyboardEvent) => {
@@ -162,7 +171,11 @@ export function SuggestionRow({
       $isFocused={isHovered}
       onMouseEnter={() => !isHovered && setHoveredIndex(index)}
       onMouseLeave={() => isHovered && setHoveredIndex(undefined)}
-      data-testid={isToken ? `searchbar-token-row-${suggestion.chain}-${suggestion.address ?? NATIVE_CHAIN_ID}` : ''}
+      data-testid={
+        isToken
+          ? `searchbar-token-row-${suggestion.chain}-${suggestion.address ?? NATIVE_CHAIN_ID}`
+          : ''
+      }
     >
       <Flex row gap="$spacing8" shrink grow overflow="hidden">
         {isToken ? (
@@ -218,7 +231,10 @@ export function SuggestionRow({
           <PrimaryText width="100%">
             {isToken
               ? formatFiatPrice({ price: suggestion.market?.price?.value })
-              : `${formatNumberOrString({ input: suggestion.stats?.floor_price, type: NumberType.NFTToken })} ETH`}
+              : `${formatNumberOrString({
+                  input: suggestion.stats?.floor_price,
+                  type: NumberType.NFTToken,
+                })} ETH`}
           </PrimaryText>
         </Flex>
 

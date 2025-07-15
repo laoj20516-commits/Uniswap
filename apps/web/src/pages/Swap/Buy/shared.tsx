@@ -33,7 +33,11 @@ interface ConnectingViewWrapperProps {
   onBack?: () => void
 }
 
-export function ConnectingViewWrapper({ children, closeModal, onBack }: PropsWithChildren<ConnectingViewWrapperProps>) {
+export function ConnectingViewWrapper({
+  children,
+  closeModal,
+  onBack,
+}: PropsWithChildren<ConnectingViewWrapperProps>) {
   const theme = useTheme()
   const colors = useSporeColors()
 
@@ -43,10 +47,20 @@ export function ConnectingViewWrapper({ children, closeModal, onBack }: PropsWit
       <ConnectingBackgroundImageFadeLayer
         background={`radial-gradient(70% 50% at center, transparent 0%, ${colors.surface1.val} 100%)`}
       />
-      <Flex flexDirection="row-reverse" alignItems="center" justifyContent="space-between" zIndex={2}>
+      <Flex
+        flexDirection="row-reverse"
+        alignItems="center"
+        justifyContent="space-between"
+        zIndex={2}
+      >
         {closeModal && <ModalCloseIcon testId="ConnectingViewWrapper-close" onClose={closeModal} />}
         {onBack && (
-          <ArrowLeft data-testid="ConnectingViewWrapper-back" fill={theme.neutral2} onClick={onBack} cursor="pointer" />
+          <ArrowLeft
+            data-testid="ConnectingViewWrapper-back"
+            fill={theme.neutral2}
+            onClick={onBack}
+            cursor="pointer"
+          />
         )}
       </Flex>
       <Flex mt="$spacing40" zIndex={2} width="100%" height="100%">
@@ -57,5 +71,7 @@ export function ConnectingViewWrapper({ children, closeModal, onBack }: PropsWit
 }
 
 export function formatFiatOnRampFiatAmount(amount: number, fiatCurrencyInfo: FiatCurrencyInfo) {
-  return fiatCurrencyInfo.symbolAtFront ? `${fiatCurrencyInfo.symbol}${amount}` : `${amount}${fiatCurrencyInfo.symbol}`
+  return fiatCurrencyInfo.symbolAtFront
+    ? `${fiatCurrencyInfo.symbol}${amount}`
+    : `${amount}${fiatCurrencyInfo.symbol}`
 }

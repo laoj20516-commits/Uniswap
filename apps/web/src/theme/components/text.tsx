@@ -38,13 +38,17 @@ export const ThemedText = {
     return <TextWrapper fontWeight={485} fontSize={14} color="neutral1" {...props} />
   },
   HeadlineSmall(props: TextProps) {
-    return <TextWrapper fontWeight={485} fontSize={20} lineHeight="28px" color="neutral1" {...props} />
+    return (
+      <TextWrapper fontWeight={485} fontSize={20} lineHeight="28px" color="neutral1" {...props} />
+    )
   },
   HeadlineMedium(props: TextProps) {
     return <TextWrapper fontWeight={485} fontSize={28} color="neutral1" {...props} />
   },
   HeadlineLarge(props: TextProps) {
-    return <TextWrapper fontWeight={485} fontSize={36} lineHeight="44px" color="neutral1" {...props} />
+    return (
+      <TextWrapper fontWeight={485} fontSize={36} lineHeight="44px" color="neutral1" {...props} />
+    )
   },
   LargeHeader(props: TextProps) {
     return <TextWrapper fontWeight={485} fontSize={36} color="neutral1" {...props} />
@@ -59,7 +63,9 @@ export const ThemedText = {
     return <TextWrapper fontWeight={485} fontSize={12} color="neutral2" {...props} />
   },
   Caption(props: TextProps) {
-    return <TextWrapper fontWeight={485} fontSize={12} lineHeight="16px" color="neutral1" {...props} />
+    return (
+      <TextWrapper fontWeight={485} fontSize={12} lineHeight="16px" color="neutral1" {...props} />
+    )
   },
   Link(props: TextProps) {
     return <TextWrapper fontWeight={485} fontSize={14} color="accent1" {...props} />
@@ -71,7 +77,9 @@ export const ThemedText = {
     return <TextWrapper fontWeight={485} fontSize={20} color="neutral1" {...props} />
   },
   SubHeader(props: TextProps) {
-    return <TextWrapper fontWeight={485} fontSize={16} color="neutral1" lineHeight="24px" {...props} />
+    return (
+      <TextWrapper fontWeight={485} fontSize={16} color="neutral1" lineHeight="24px" {...props} />
+    )
   },
   SubHeaderSmall(props: TextProps) {
     return <TextWrapper fontWeight={485} fontSize={14} color="neutral2" {...props} />

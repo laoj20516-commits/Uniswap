@@ -1,12 +1,24 @@
 import { permit2Address } from '@uniswap/permit2-sdk'
 import { CurrencyAmount, Token } from '@uniswap/sdk-core'
 import { useAccount } from 'hooks/useAccount'
-import { PermitSignature, usePermitAllowance, useUpdatePermitAllowance } from 'hooks/usePermitAllowance'
-import { useRevokeTokenAllowance, useTokenAllowance, useUpdateTokenAllowance } from 'hooks/useTokenAllowance'
+import {
+  PermitSignature,
+  usePermitAllowance,
+  useUpdatePermitAllowance,
+} from 'hooks/usePermitAllowance'
+import {
+  useRevokeTokenAllowance,
+  useTokenAllowance,
+  useUpdateTokenAllowance,
+} from 'hooks/useTokenAllowance'
 import useInterval from 'lib/hooks/useInterval'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { TradeFillType } from 'state/routing/types'
-import { useHasPendingApproval, useHasPendingRevocation, useTransactionAdder } from 'state/transactions/hooks'
+import {
+  useHasPendingApproval,
+  useHasPendingRevocation,
+  useTransactionAdder,
+} from 'state/transactions/hooks'
 import { AVERAGE_L1_BLOCK_TIME_MS } from 'uniswap/src/features/transactions/hooks/usePollingIntervalByChain'
 
 enum ApprovalState {
@@ -102,22 +114,34 @@ export default function usePermit2Allowance(
     if (!amount || !signature) {
       return false
     }
-    return signature.details.token === token?.address && signature.spender === spender && signature.sigDeadline >= now
+    return (
+      signature.details.token === token?.address &&
+      signature.spender === spender &&
+      signature.sigDeadline >= now
+    )
   }, [amount, now, signature, spender, token?.address])
 
-  const { permitAllowance, expiration: permitExpiration, nonce } = usePermitAllowance(token, account.address, spender)
+  const {
+    permitAllowance,
+    expiration: permitExpiration,
+    nonce,
+  } = usePermitAllowance(token, account.address, spender)
   const updatePermitAllowance = useUpdatePermitAllowance(token, spender, nonce, setSignature)
   const isPermitted = useMemo(() => {
     if (!amount || !permitAllowance || !permitExpiration) {
       return false
     }
-    return (permitAllowance.greaterThan(amount) || permitAllowance.equalTo(amount)) && permitExpiration >= now
+    return (
+      (permitAllowance.greaterThan(amount) || permitAllowance.equalTo(amount)) &&
+      permitExpiration >= now
+    )
   }, [amount, now, permitAllowance, permitExpiration])
 
   const shouldRequestApproval = !(isApproved || isApprovalLoading)
 
   // UniswapX trades do not need a permit signature step in between because the swap step _is_ the permit signature
-  const shouldRequestSignature = tradeFillType === TradeFillType.Classic && !(isPermitted || isSigned)
+  const shouldRequestSignature =
+    tradeFillType === TradeFillType.Classic && !(isPermitted || isSigned)
 
   const addTransaction = useTransactionAdder()
   const approveAndPermit = useCallback(async () => {
@@ -128,7 +152,13 @@ export default function usePermit2Allowance(
     if (shouldRequestSignature) {
       await updatePermitAllowance()
     }
-  }, [addTransaction, shouldRequestApproval, shouldRequestSignature, updatePermitAllowance, updateTokenAllowance])
+  }, [
+    addTransaction,
+    shouldRequestApproval,
+    shouldRequestSignature,
+    updatePermitAllowance,
+    updateTokenAllowance,
+  ])
 
   const approve = useCallback(async () => {
     const { response, info } = await updateTokenAllowance()

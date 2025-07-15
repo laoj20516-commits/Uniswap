@@ -63,22 +63,30 @@ describe('DoubleLogo', () => {
   })
 
   it('renders with two valid currencies', () => {
-    const { asFragment } = render(<DoubleCurrencyLogo currencies={[mockCurrency1, mockCurrency2]} size={32} />)
+    const { asFragment } = render(
+      <DoubleCurrencyLogo currencies={[mockCurrency1, mockCurrency2]} size={32} />,
+    )
     expect(asFragment()).toMatchSnapshot()
   })
 
   it('renders with one valid and one undefined currency', () => {
-    const { asFragment } = render(<DoubleCurrencyLogo currencies={[mockCurrency1, undefined]} size={32} />)
+    const { asFragment } = render(
+      <DoubleCurrencyLogo currencies={[mockCurrency1, undefined]} size={32} />,
+    )
     expect(asFragment()).toMatchSnapshot()
   })
 
   it('renders with two undefined currencies', () => {
-    const { asFragment } = render(<DoubleCurrencyLogo currencies={[undefined, undefined]} size={32} />)
+    const { asFragment } = render(
+      <DoubleCurrencyLogo currencies={[undefined, undefined]} size={32} />,
+    )
     expect(asFragment()).toMatchSnapshot()
   })
 
   it('renders with custom size', () => {
-    const { asFragment } = render(<DoubleCurrencyLogo currencies={[mockCurrency1, mockCurrency2]} size={48} />)
+    const { asFragment } = render(
+      <DoubleCurrencyLogo currencies={[mockCurrency1, mockCurrency2]} size={48} />,
+    )
     expect(asFragment()).toMatchSnapshot()
   })
 

@@ -59,7 +59,8 @@ export function LiquidityPositionInfo({
   includeLpIncentives = false,
   includeNetwork = false,
 }: LiquidityPositionInfoProps) {
-  const { currency0Amount, currency1Amount, status, feeTier, v4hook, version, chainId } = positionInfo
+  const { currency0Amount, currency1Amount, status, feeTier, v4hook, version, chainId } =
+    positionInfo
   const versionLabel = getProtocolVersionLabel(version)
   const navigate = useNavigate()
   const chainInfo = getChainInfo(positionInfo.chainId)
@@ -112,7 +113,12 @@ export function LiquidityPositionInfo({
   }
 
   return (
-    <Flex row gap="$gap16" $md={{ width: '100%' }} alignItems={isMiniVersion ? 'center' : 'flex-start'}>
+    <Flex
+      row
+      gap="$gap16"
+      $md={{ width: '100%' }}
+      alignItems={isMiniVersion ? 'center' : 'flex-start'}
+    >
       <SplitLogo
         inputCurrencyInfo={currency0Info}
         outputCurrencyInfo={currency1Info}
@@ -128,7 +134,10 @@ export function LiquidityPositionInfo({
         >
           <Flex>
             {linkToPool ? (
-              <Anchor href={getPoolDetailsURL(positionInfo.poolId, positionInfo.chainId)} textDecorationLine="none">
+              <Anchor
+                href={getPoolDetailsURL(positionInfo.poolId, positionInfo.chainId)}
+                textDecorationLine="none"
+              >
                 <Text variant="subheading1" {...ClickableTamaguiStyle}>
                   {currency0Amount?.currency.symbol} / {currency1Amount?.currency.symbol}
                 </Text>
@@ -140,7 +149,12 @@ export function LiquidityPositionInfo({
             )}
           </Flex>
           <Flex row gap={2} alignItems="center">
-            <LiquidityPositionInfoBadges size="small" versionLabel={versionLabel} v4hook={v4hook} feeTier={feeTier} />
+            <LiquidityPositionInfoBadges
+              size="small"
+              versionLabel={versionLabel}
+              v4hook={v4hook}
+              feeTier={feeTier}
+            />
           </Flex>
           {isMigrateToV4ButtonVisible && migrateToV4Button()}
         </Flex>
@@ -168,7 +182,8 @@ export function LiquidityPositionInfo({
                   currency0Info,
                   currency1Info,
                   poolApr: positionInfo.apr,
-                  totalApr: positionInfo.version === ProtocolVersion.V4 ? positionInfo.totalApr : undefined,
+                  totalApr:
+                    positionInfo.version === ProtocolVersion.V4 ? positionInfo.totalApr : undefined,
                 }}
               />
             )}

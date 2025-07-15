@@ -28,11 +28,16 @@
     "strictNullChecks": true,
     "target": "ESNext",
     "tsBuildInfoFile": "node_modules/.cache/tsbuildinfo/build", // avoid clobbering the cypress tsbuildinfo
-    "types": ["jest", "chrome"],
+    "types": ["jest", "chrome", "react", "react-dom"],
     "useUnknownInCatchVariables": false,
     "paths": {
       "hooks/useConnect": ["hooks/useConnect.tsx"],
-      "@/hooks/useConnect": ["hooks/useConnect.tsx"]
+      "@/hooks/useConnect": ["hooks/useConnect.tsx"],
+      "ui/*": ["../../packages/ui/src/*"],
+      "ui/src": ["../../packages/ui/src"],
+      "ui/src/*": ["../../packages/ui/src/*"],
+      "uniswap/*": ["../../packages/uniswap/src/*"],
+      "utilities/*": ["../../packages/utilities/src/*"]
     },
   },
   "include": ["src/**/*", "src/**/*.json", ".storybook/preview.tsx", ".storybook/main.ts", "src/types/global.d.ts"],

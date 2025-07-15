@@ -53,7 +53,10 @@ const TestComponent24HrTVL = () => {
 }
 
 beforeEach(() => {
-  ;(GatingHooks.useFeatureFlagWithLoading as jest.Mock).mockReturnValue({ value: true, isLoading: false })
+  ;(GatingHooks.useFeatureFlagWithLoading as jest.Mock).mockReturnValue({
+    value: true,
+    isLoading: false,
+  })
 })
 
 describe('use24hProtocolVolume', () => {

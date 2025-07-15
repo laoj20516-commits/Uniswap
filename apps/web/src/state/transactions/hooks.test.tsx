@@ -83,7 +83,11 @@ describe('Transactions hooks', () => {
 
   it('useTransactionAdder adds a transaction', () => {
     addPendingTransaction(mockApprovalTransactionInfo)
-    expect(store.getState().localWebTransactions[UniverseChainId.Mainnet][pendingTransactionResponse.hash]).toEqual({
+    expect(
+      store.getState().localWebTransactions[UniverseChainId.Mainnet][
+        pendingTransactionResponse.hash
+      ],
+    ).toEqual({
       hash: pendingTransactionResponse.hash,
       info: mockApprovalTransactionInfo,
       from: pendingTransactionResponse.from,
@@ -102,14 +106,18 @@ describe('Transactions hooks', () => {
       remover.current(pendingTransactionResponse.hash)
     })
     expect(
-      store.getState().localWebTransactions[UniverseChainId.Mainnet][pendingTransactionResponse.hash],
+      store.getState().localWebTransactions[UniverseChainId.Mainnet][
+        pendingTransactionResponse.hash
+      ],
     ).toBeUndefined()
   })
 
   describe('useHasPendingApproval', () => {
     it('returns true when there is a pending transaction', () => {
       addPendingTransaction(mockApprovalTransactionInfo)
-      const { result } = renderHook(() => useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET))
+      const { result } = renderHook(() =>
+        useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
+      )
       expect(result.current).toBe(true)
     })
 
@@ -117,31 +125,43 @@ describe('Transactions hooks', () => {
       addPendingTransaction({
         type: TransactionType.SUBMIT_PROPOSAL,
       })
-      const { result } = renderHook(() => useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET))
+      const { result } = renderHook(() =>
+        useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
+      )
       expect(result.current).toBe(false)
     })
 
     it('returns false when there is a pending approval but it is not for the current chain', () => {
-      mocked(useAccount).mockReturnValue({ chainId: UniverseChainId.Base } as ReturnType<typeof useAccount>)
+      mocked(useAccount).mockReturnValue({ chainId: UniverseChainId.Base } as ReturnType<
+        typeof useAccount
+      >)
       addPendingTransaction(mockApprovalTransactionInfo)
-      const { result } = renderHook(() => useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET))
+      const { result } = renderHook(() =>
+        useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
+      )
       expect(result.current).toBe(false)
     })
 
     it('returns false when there is a confirmed approval transaction', () => {
       addConfirmedTransaction(mockApprovalTransactionInfo)
-      const { result } = renderHook(() => useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET))
+      const { result } = renderHook(() =>
+        useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
+      )
       expect(result.current).toBe(false)
     })
 
     it('returns false when there are no pending transactions', () => {
-      const { result } = renderHook(() => useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET))
+      const { result } = renderHook(() =>
+        useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
+      )
       expect(result.current).toBe(false)
     })
 
     it('returns false when there is a pending revocation', () => {
       addPendingTransaction(mockRevocationTransactionInfo)
-      const { result } = renderHook(() => useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET))
+      const { result } = renderHook(() =>
+        useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
+      )
       expect(result.current).toBe(false)
     })
   })
@@ -149,7 +169,9 @@ describe('Transactions hooks', () => {
   describe('useHasPendingRevocation', () => {
     it('returns true when there is a pending revocation', () => {
       addPendingTransaction(mockRevocationTransactionInfo)
-      const { result } = renderHook(() => useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET))
+      const { result } = renderHook(() =>
+        useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
+      )
       expect(result.current).toBe(true)
     })
 
@@ -157,31 +179,43 @@ describe('Transactions hooks', () => {
       addPendingTransaction({
         type: TransactionType.SUBMIT_PROPOSAL,
       })
-      const { result } = renderHook(() => useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET))
+      const { result } = renderHook(() =>
+        useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
+      )
       expect(result.current).toBe(false)
     })
 
     it('returns false when there is a pending revocation but it is not for the current chain', () => {
-      mocked(useAccount).mockReturnValue({ chainId: UniverseChainId.Base } as ReturnType<typeof useAccount>)
+      mocked(useAccount).mockReturnValue({ chainId: UniverseChainId.Base } as ReturnType<
+        typeof useAccount
+      >)
       addPendingTransaction(mockRevocationTransactionInfo)
-      const { result } = renderHook(() => useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET))
+      const { result } = renderHook(() =>
+        useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
+      )
       expect(result.current).toBe(false)
     })
 
     it('returns false when there is a confirmed approval transaction', () => {
       addConfirmedTransaction(mockRevocationTransactionInfo)
-      const { result } = renderHook(() => useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET))
+      const { result } = renderHook(() =>
+        useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
+      )
       expect(result.current).toBe(false)
     })
 
     it('returns false when there are no pending transactions', () => {
-      const { result } = renderHook(() => useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET))
+      const { result } = renderHook(() =>
+        useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
+      )
       expect(result.current).toBe(false)
     })
 
     it('returns false when there is a pending approval', () => {
       addPendingTransaction(mockApprovalTransactionInfo)
-      const { result } = renderHook(() => useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET))
+      const { result } = renderHook(() =>
+        useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
+      )
       expect(result.current).toBe(false)
     })
   })
@@ -192,12 +226,18 @@ describe('Transactions hooks', () => {
       const { result: canceller } = renderHook(() => useTransactionCanceller())
 
       const originalTransactionDetails =
-        store.getState().localWebTransactions[UniverseChainId.Mainnet][pendingTransactionResponse.hash]
+        store.getState().localWebTransactions[UniverseChainId.Mainnet][
+          pendingTransactionResponse.hash
+        ]
 
-      act(() => canceller.current(pendingTransactionResponse.hash, UniverseChainId.Mainnet, '0x456'))
+      act(() =>
+        canceller.current(pendingTransactionResponse.hash, UniverseChainId.Mainnet, '0x456'),
+      )
 
       expect(
-        store.getState().localWebTransactions[UniverseChainId.Mainnet][pendingTransactionResponse.hash],
+        store.getState().localWebTransactions[UniverseChainId.Mainnet][
+          pendingTransactionResponse.hash
+        ],
       ).toBeUndefined()
 
       expect(store.getState().localWebTransactions[UniverseChainId.Mainnet]['0x456']).toEqual({

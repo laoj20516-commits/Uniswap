@@ -5,19 +5,19 @@
 if (typeof window !== 'undefined' && !('requestIdleCallback' in window)) {
   const scheduling = true // 用于跟踪调度状态
 
-  function makeIdleDeadline(startTime: number): IdleDeadline {
+  const makeIdleDeadline = (startTime: number): IdleDeadline => {
     return {
       didTimeout: false,
       timeRemaining() {
         return Math.max(0, 50 - (Date.now() - startTime))
-      }
+      },
     }
   }
 
-  function requestIdleCallbackPolyfill(
+  const requestIdleCallbackPolyfill = (
     callback: (deadline: IdleDeadline) => void,
-    options?: { timeout?: number }
-  ) {
+    options?: { timeout?: number },
+  ) => {
     const startTime = Date.now()
     const timeoutId = setTimeout(() => {
       if (scheduling) {
@@ -28,7 +28,7 @@ if (typeof window !== 'undefined' && !('requestIdleCallback' in window)) {
     return Number(timeoutId) // 确保返回数字类型
   }
 
-  function cancelIdleCallbackPolyfill(handle: number) {
+  const cancelIdleCallbackPolyfill = (handle: number) => {
     clearTimeout(handle)
   }
 
@@ -37,12 +37,12 @@ if (typeof window !== 'undefined' && !('requestIdleCallback' in window)) {
     requestIdleCallback: {
       value: requestIdleCallbackPolyfill,
       configurable: true,
-      writable: true
+      writable: true,
     },
     cancelIdleCallback: {
       value: cancelIdleCallbackPolyfill,
       configurable: true,
-      writable: true
-    }
+      writable: true,
+    },
   })
 }

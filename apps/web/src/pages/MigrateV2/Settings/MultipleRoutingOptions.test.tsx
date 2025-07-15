@@ -43,10 +43,22 @@ describe('Multiple routing options', () => {
       expect(screen.getByTestId('route-preference-toggle-UniswapX')).toBeInTheDocument()
     })
 
-    expect(screen.getByTestId('route-preference-toggle-Optimal')).toHaveAttribute('aria-selected', 'false')
-    expect(screen.getByTestId('route-preference-toggle-v3')).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByTestId('route-preference-toggle-UniswapX')).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByTestId('route-preference-toggle-Optimal')).toHaveAttribute(
+      'aria-selected',
+      'false',
+    )
+    expect(screen.getByTestId('route-preference-toggle-v3')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(screen.getByTestId('route-preference-toggle-UniswapX')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
   })
 
   it('can only deselect one pool at a time', async () => {
@@ -68,20 +80,50 @@ describe('Multiple routing options', () => {
     const v3Toggle = screen.getByTestId('route-preference-toggle-v3')
     fireEvent.click(v3Toggle)
 
-    expect(screen.getByTestId('route-preference-toggle-Optimal')).toHaveAttribute('aria-selected', 'false')
-    expect(screen.getByTestId('route-preference-toggle-v3')).toHaveAttribute('aria-selected', 'false')
-    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByTestId('route-preference-toggle-UniswapX')).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByTestId('route-preference-toggle-Optimal')).toHaveAttribute(
+      'aria-selected',
+      'false',
+    )
+    expect(screen.getByTestId('route-preference-toggle-v3')).toHaveAttribute(
+      'aria-selected',
+      'false',
+    )
+    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(screen.getByTestId('route-preference-toggle-UniswapX')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
 
     const uniswapXToggle = screen.getByTestId('route-preference-toggle-UniswapX')
     fireEvent.click(uniswapXToggle)
 
-    expect(screen.getByTestId('route-preference-toggle-Optimal')).toHaveAttribute('aria-selected', 'false')
-    expect(screen.getByTestId('route-preference-toggle-v3')).toHaveAttribute('aria-selected', 'false')
-    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getByTestId('route-preference-toggle-UniswapX')).toHaveAttribute('aria-selected', 'false')
-    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByTestId('route-preference-toggle-Optimal')).toHaveAttribute(
+      'aria-selected',
+      'false',
+    )
+    expect(screen.getByTestId('route-preference-toggle-v3')).toHaveAttribute(
+      'aria-selected',
+      'false',
+    )
+    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute(
+      'aria-selected',
+      'true',
+    )
+    expect(screen.getByTestId('route-preference-toggle-UniswapX')).toHaveAttribute(
+      'aria-selected',
+      'false',
+    )
+    expect(screen.getByTestId('route-preference-toggle-v2')).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    )
   })
 
   it('does not render uniswapx toggle when uniswapx is not enabled', async () => {

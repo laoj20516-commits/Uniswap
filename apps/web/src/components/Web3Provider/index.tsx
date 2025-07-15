@@ -1,11 +1,17 @@
 import { Web3Provider as EthersWeb3Provider, ExternalProvider } from '@ethersproject/providers'
-import { CustomUserProperties, InterfaceEventName, WalletConnectionResult } from '@uniswap/analytics-events'
-import { UNISWAP_EXTENSION_CONNECTOR_NAME, recentConnectorIdAtom } from 'components/Web3Provider/constants'
+import {
+  CustomUserProperties,
+  InterfaceEventName,
+  WalletConnectionResult,
+} from '@uniswap/analytics-events'
+import {
+  UNISWAP_EXTENSION_CONNECTOR_NAME,
+  recentConnectorIdAtom,
+} from 'components/Web3Provider/constants'
 import { wagmiConfig } from 'components/Web3Provider/wagmiConfig'
 import { walletTypeToAmplitudeWalletType } from 'components/Web3Provider/walletConnect'
 import { RPC_PROVIDERS } from 'constants/providers'
 import { useAccount } from 'hooks/useAccount'
-import { ConnectionProvider } from 'hooks/useConnect'
 import { useEthersWeb3Provider } from 'hooks/useEthersProvider'
 import usePrevious from 'hooks/usePrevious'
 import { useUpdateAtom } from 'jotai/utils'
@@ -29,7 +35,7 @@ import { WalletType, getWalletMeta } from 'utils/walletMeta'
 import { WagmiProvider, useAccount as useAccountWagmi } from 'wagmi'
 
 export default function Web3Provider({ children }: { children: ReactNode }) {
-  console.log('[Web3Provider] rendered, children:', children)
+  logger.debug('Web3Provider', 'Web3Provider', 'rendered, children:', children)
 
   return (
     <WagmiProvider config={wagmiConfig}>
@@ -49,7 +55,8 @@ export function Web3ProviderUpdater() {
   const { pathname } = useLocation()
   const currentPage = getCurrentPageFromLocation(pathname)
   const analyticsContext = useTrace()
-  const networkProvider = isSupportedChain && account.chainId ? RPC_PROVIDERS[account.chainId] : undefined
+  const networkProvider =
+    isSupportedChain && account.chainId ? RPC_PROVIDERS[account.chainId] : undefined
   const { trackConversions } = useConversionTracking()
 
   const updateRecentConnectorId = useUpdateAtom(recentConnectorIdAtom)
@@ -75,9 +82,12 @@ export function Web3ProviderUpdater() {
   }, [analyticsContext, networkProvider, provider, shouldTrace])
 
   const accountWagmiChainId = useAccountWagmi().chainId // Direct using wagmi's account hook so we can log analytics for the user's wallet's chainId even if user is connected to unsupported chain
-  const previousConnectedChainId = usePrevious(account.isConnected ? accountWagmiChainId : undefined)
+  const previousConnectedChainId = usePrevious(
+    account.isConnected ? accountWagmiChainId : undefined,
+  )
   useEffect(() => {
-    const chainChanged = previousConnectedChainId && previousConnectedChainId !== accountWagmiChainId
+    const chainChanged =
+      previousConnectedChainId && previousConnectedChainId !== accountWagmiChainId
     if (chainChanged) {
       if (account.address && accountWagmiChainId) {
         // Should also update user property for chain_id when user switches chains
@@ -190,7 +200,7 @@ export function Web3ProviderUpdater() {
   return null
 }
 
-function trace(event: any) {
+function trace(event: { request?: { method: string; id: string; params: unknown } }) {
   if (!event?.request) {
     return
   }
@@ -210,4 +220,6 @@ const WalletCapabilitiesEffectsInner: React.FC = () => {
 }
 
 // we don't want to run the smart account wallet effects in tests
-const WalletCapabilitiesEffects: React.FC = isTestEnv() ? () => null : WalletCapabilitiesEffectsInner
+const WalletCapabilitiesEffects: React.FC = isTestEnv()
+  ? () => null
+  : WalletCapabilitiesEffectsInner

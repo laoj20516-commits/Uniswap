@@ -1,4 +1,8 @@
-import { MockExpiredUniswapXOrder, MockFilledUniswapXOrder, MockOpenUniswapXOrder } from 'state/signatures/fixtures'
+import {
+  MockExpiredUniswapXOrder,
+  MockFilledUniswapXOrder,
+  MockOpenUniswapXOrder,
+} from 'state/signatures/fixtures'
 import { parseRemote } from 'state/signatures/parseRemote'
 import { OrderActivity } from 'state/signatures/types'
 

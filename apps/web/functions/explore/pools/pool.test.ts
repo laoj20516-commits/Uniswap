@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config()
 const domain = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://127.0.0.1:3000'
 
 const pools = [
@@ -26,7 +26,9 @@ test.each(pools)('should inject metadata for valid pools', async (pool) => {
   const url = `${domain}/explore/pools/` + pool.network + '/' + pool.address
   const body = await fetch(new Request(url)).then((res) => res.text())
   expect(body).toMatchSnapshot()
-  expect(body).toContain(`<meta property="og:title" content="${pool.name} on Uniswap" data-rh="true">`)
+  expect(body).toContain(
+    `<meta property="og:title" content="${pool.name} on Uniswap" data-rh="true">`,
+  )
   expect(body).not.toContain(`<meta property="og:description"`)
   expect(body).not.toContain(`<meta name="description"`)
   expect(body).toContain(`<meta property="og:image" content="${pool.image}" data-rh="true">`)
@@ -34,11 +36,19 @@ test.each(pools)('should inject metadata for valid pools', async (pool) => {
   expect(body).toContain(`<meta property="og:image:height" content="630" data-rh="true">`)
   expect(body).toContain(`<meta property="og:type" content="website" data-rh="true">`)
   expect(body).toContain(`<meta property="og:url" content="${url}" data-rh="true">`)
-  expect(body).toContain(`<meta property="og:image:alt" content="${pool.name} on Uniswap" data-rh="true">`)
-  expect(body).toContain(`<meta property="twitter:card" content="summary_large_image" data-rh="true">`)
-  expect(body).toContain(`<meta property="twitter:title" content="${pool.name} on Uniswap" data-rh="true">`)
+  expect(body).toContain(
+    `<meta property="og:image:alt" content="${pool.name} on Uniswap" data-rh="true">`,
+  )
+  expect(body).toContain(
+    `<meta property="twitter:card" content="summary_large_image" data-rh="true">`,
+  )
+  expect(body).toContain(
+    `<meta property="twitter:title" content="${pool.name} on Uniswap" data-rh="true">`,
+  )
   expect(body).toContain(`<meta property="twitter:image" content="${pool.image}" data-rh="true">`)
-  expect(body).toContain(`<meta property="twitter:image:alt" content="${pool.name} on Uniswap" data-rh="true">`)
+  expect(body).toContain(
+    `<meta property="twitter:image:alt" content="${pool.name} on Uniswap" data-rh="true">`,
+  )
 })
 
 const invalidPools = [

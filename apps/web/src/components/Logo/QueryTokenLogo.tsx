@@ -14,14 +14,20 @@ export default function QueryTokenLogo(
     token?: GqlSearchToken | TokenStat
   },
 ) {
-  const chainId = getChainIdFromChainUrlParam(props.token?.chain.toLowerCase()) ?? UniverseChainId.Mainnet
+  const chainId =
+    getChainIdFromChainUrlParam(props.token?.chain.toLowerCase()) ?? UniverseChainId.Mainnet
   const isNative = props.token?.address === NATIVE_CHAIN_ID
   const isTokenStat = !!props.token && 'volume' in props.token
 
   const nativeCurrency = useNativeCurrency(chainId)
-  const currency = isNative ? nativeCurrency : props.token && !isTokenStat ? gqlToCurrency(props.token) : undefined
+  const currency = isNative
+    ? nativeCurrency
+    : props.token && !isTokenStat
+    ? gqlToCurrency(props.token)
+    : undefined
 
-  const logoUrl = !!props.token && 'id' in props.token ? props.token?.project?.logoUrl : props.token?.logo
+  const logoUrl =
+    !!props.token && 'id' in props.token ? props.token?.project?.logoUrl : props.token?.logo
 
   const currencies = useMemo(
     () => (isTokenStat && !isNative ? undefined : [currency]),

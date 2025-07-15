@@ -2,7 +2,15 @@ import { skipToken } from '@reduxjs/toolkit/query/react'
 import { useUSDTokenUpdater } from 'hooks/useUSDTokenUpdater'
 import { useFiatOnRampSupportedTokens, useMeldFiatCurrencyInfo } from 'pages/Swap/Buy/hooks'
 import { formatFiatOnRampFiatAmount } from 'pages/Swap/Buy/shared'
-import { Dispatch, PropsWithChildren, SetStateAction, createContext, useContext, useMemo, useState } from 'react'
+import {
+  Dispatch,
+  PropsWithChildren,
+  SetStateAction,
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 import { buildPartialCurrencyInfo } from 'uniswap/src/constants/routing'
 import { nativeOnChain } from 'uniswap/src/constants/tokens'
@@ -99,12 +107,17 @@ function useDerivedBuyFormInfo(state: BuyFormState): BuyInfo {
     state.quoteCurrency?.currencyInfo?.currency,
   )
 
-  const { meldSupportedFiatCurrency, notAvailableInThisRegion } = useMeldFiatCurrencyInfo(state.selectedCountry)
+  const { meldSupportedFiatCurrency, notAvailableInThisRegion } = useMeldFiatCurrencyInfo(
+    state.selectedCountry,
+  )
 
   const { data: countryOptionsResult } = useFiatOnRampAggregatorCountryListQuery({
     rampDirection: RampDirection.ONRAMP,
   })
-  const supportedTokens = useFiatOnRampSupportedTokens(meldSupportedFiatCurrency, state.selectedCountry?.countryCode)
+  const supportedTokens = useFiatOnRampSupportedTokens(
+    meldSupportedFiatCurrency,
+    state.selectedCountry?.countryCode,
+  )
 
   const {
     data: quotes,

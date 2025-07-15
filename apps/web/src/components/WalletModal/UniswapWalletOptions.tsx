@@ -26,7 +26,13 @@ interface OptionContainerProps extends PropsWithChildren {
   testID?: string
 }
 
-export function OptionContainer({ hideBackground, recent, children, onPress, testID }: OptionContainerProps) {
+export function OptionContainer({
+  hideBackground,
+  recent,
+  children,
+  onPress,
+  testID,
+}: OptionContainerProps) {
   return (
     <Flex
       row
@@ -51,7 +57,9 @@ export function OptionContainer({ hideBackground, recent, children, onPress, tes
 }
 
 export function UniswapWalletOptions() {
-  const uniswapExtensionConnector = useConnectorWithId(CONNECTION_PROVIDER_IDS.UNISWAP_EXTENSION_RDNS)
+  const uniswapExtensionConnector = useConnectorWithId(
+    CONNECTION_PROVIDER_IDS.UNISWAP_EXTENSION_RDNS,
+  )
   const [, setPersistHideMobileAppPromoBanner] = useAtom(persistHideMobileAppPromoBannerAtom)
   const connection = useConnect()
 
@@ -108,7 +116,11 @@ export function UniswapWalletOptions() {
                 <Trans i18nKey="common.uniswapMobile" />
               </Text>
               <Text variant="body4" color="$neutral2" whiteSpace="nowrap">
-                {isMobileWeb ? <Trans i18nKey="wallet.appSignIn" /> : <Trans i18nKey="wallet.scanToConnect" />}
+                {isMobileWeb ? (
+                  <Trans i18nKey="wallet.appSignIn" />
+                ) : (
+                  <Trans i18nKey="wallet.scanToConnect" />
+                )}
               </Text>
             </Flex>
           </Flex>
@@ -119,10 +131,18 @@ export function UniswapWalletOptions() {
           <OptionContainer
             onPress={() => {
               setPersistHideMobileAppPromoBanner(true)
-              openDownloadApp({ element: InterfaceElementName.UNISWAP_WALLET_MODAL_DOWNLOAD_BUTTON })
+              openDownloadApp({
+                element: InterfaceElementName.UNISWAP_WALLET_MODAL_DOWNLOAD_BUTTON,
+              })
             }}
           >
-            <PhoneDownload size="$icon.40" minWidth={40} color="$accent1" backgroundColor="$accent2" borderRadius={8} />
+            <PhoneDownload
+              size="$icon.40"
+              minWidth={40}
+              color="$accent1"
+              backgroundColor="$accent2"
+              borderRadius={8}
+            />
             <Flex row grow alignItems="center">
               <Flex grow>
                 <Text variant="buttonLabel3" color="$neutral1" whiteSpace="nowrap">

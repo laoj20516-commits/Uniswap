@@ -4,7 +4,12 @@ import localForage from 'localforage'
 import { PersistConfig, persistReducer, persistStore } from 'redux-persist'
 import createSagaMiddleware from 'redux-saga'
 import { updateVersion } from 'state/global/actions'
-import { INDEXED_DB_REDUX_TABLE_NAME, PERSIST_VERSION, customCreateMigrate, migrations } from 'state/migrations'
+import {
+  INDEXED_DB_REDUX_TABLE_NAME,
+  PERSIST_VERSION,
+  customCreateMigrate,
+  migrations,
+} from 'state/migrations'
 import { quickRouteApi } from 'state/routing/quickRouteSlice'
 import { routingApi } from 'state/routing/slice'
 import { rootWebSaga } from 'state/sagas/root'
@@ -29,7 +34,7 @@ const persistConfig: PersistConfig<InterfaceState> = {
   serialize: false,
   // The typescript definitions are wrong - we need this to be false for unserialized storage to work.
   // We need unserialized storage for inspectable db entries for debugging.
-  // @ts-ignore
+  // @ts-expect-error
   deserialize: false,
   debug: isDevEnv(),
 }

@@ -12,21 +12,27 @@ describe('retry', () => {
   }
 
   it('fails for non-retryable error', async () => {
-    await expect(retry(makeFn(1, 'abc', false), { n: 3, maxWait: 0, minWait: 0 }).promise).rejects.toThrow(
-      'bad failure',
-    )
+    await expect(
+      retry(makeFn(1, 'abc', false), { n: 3, maxWait: 0, minWait: 0 }).promise,
+    ).rejects.toThrow('bad failure')
   })
 
   it('works after one fail', async () => {
-    await expect(retry(makeFn(1, 'abc'), { n: 3, maxWait: 0, minWait: 0 }).promise).resolves.toEqual('abc')
+    await expect(
+      retry(makeFn(1, 'abc'), { n: 3, maxWait: 0, minWait: 0 }).promise,
+    ).resolves.toEqual('abc')
   })
 
   it('works after two fails', async () => {
-    await expect(retry(makeFn(2, 'abc'), { n: 3, maxWait: 0, minWait: 0 }).promise).resolves.toEqual('abc')
+    await expect(
+      retry(makeFn(2, 'abc'), { n: 3, maxWait: 0, minWait: 0 }).promise,
+    ).resolves.toEqual('abc')
   })
 
   it('throws if too many fails', async () => {
-    await expect(retry(makeFn(4, 'abc'), { n: 3, maxWait: 0, minWait: 0 }).promise).rejects.toThrow('failure')
+    await expect(retry(makeFn(4, 'abc'), { n: 3, maxWait: 0, minWait: 0 }).promise).rejects.toThrow(
+      'failure',
+    )
   })
 
   it('cancel causes promise to reject', async () => {

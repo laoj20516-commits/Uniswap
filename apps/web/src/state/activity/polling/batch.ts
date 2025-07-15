@@ -9,7 +9,8 @@ import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__g
 import { logger } from 'utilities/src/logger/logger'
 import { useEvent } from 'utilities/src/react/hooks'
 
-type PendingBatchDetails = Required<Pick<PendingTransactionDetails, 'batchInfo'>> & PendingTransactionDetails
+type PendingBatchDetails = Required<Pick<PendingTransactionDetails, 'batchInfo'>> &
+  PendingTransactionDetails
 function usePendingBatches(): PendingBatchDetails[] {
   const transactions = usePendingTransactions()
   const account = useAccount()
@@ -66,13 +67,16 @@ export function usePollPendingBatchTransactions(onActivityUpdate: OnActivityUpda
         if (result?.status === 200) {
           if (!receipt) {
             throw new Error(
-              `${transaction.batchInfo.connectorId ?? 'wallet'} breaks eip5972 spec, returning a 200 status with no receipt`,
+              `${
+                transaction.batchInfo.connectorId ?? 'wallet'
+              } breaks eip5972 spec, returning a 200 status with no receipt`,
             )
           }
 
           const hash = receipt.transactionHash
 
-          const updatedStatus = receipt.status === '0x1' ? TransactionStatus.Confirmed : TransactionStatus.Failed
+          const updatedStatus =
+            receipt.status === '0x1' ? TransactionStatus.Confirmed : TransactionStatus.Failed
           finalizeBatch({ transaction, onActivityUpdate, hash, status: updatedStatus })
         }
         if (result?.status >= 400) {
@@ -82,14 +86,20 @@ export function usePollPendingBatchTransactions(onActivityUpdate: OnActivityUpda
             return
           }
           throw new Error(
-            `Failure status of ${result.status} received from ${transaction.batchInfo.connectorId ?? 'wallet'} with no receipt`,
+            `Failure status of ${result.status} received from ${
+              transaction.batchInfo.connectorId ?? 'wallet'
+            } with no receipt`,
           )
         }
       } catch (error) {
-        FAILURE_COUNT_MAP[transaction.batchInfo.batchId] = (FAILURE_COUNT_MAP[transaction.batchInfo.batchId] ?? 0) + 1
+        FAILURE_COUNT_MAP[transaction.batchInfo.batchId] =
+          (FAILURE_COUNT_MAP[transaction.batchInfo.batchId] ?? 0) + 1
         if (FAILURE_COUNT_MAP[transaction.batchInfo.batchId] >= FAILURE_COUNT_THRESHOLD) {
           const connectorId = transaction.batchInfo.connectorId
-          logger.error(error, { tags: { file: 'batch.ts', function: 'pollAllPendingBatches' }, extra: { connectorId } })
+          logger.error(error, {
+            tags: { file: 'batch.ts', function: 'pollAllPendingBatches' },
+            extra: { connectorId },
+          })
           finalizeBatch({ transaction, onActivityUpdate, status: TransactionStatus.Failed })
         }
       }
@@ -126,7 +136,10 @@ type GetCallsResult = {
   capabilities?: Record<string, any>
 }
 
-function getCallsStatus(params: { provider: Web3Provider; batchId: string }): Promise<GetCallsResult> {
+function getCallsStatus(params: {
+  provider: Web3Provider
+  batchId: string
+}): Promise<GetCallsResult> {
   const { provider, batchId } = params
   return provider.send('wallet_getCallsStatus', [batchId])
 }

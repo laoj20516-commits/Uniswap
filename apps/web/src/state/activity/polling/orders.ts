@@ -45,17 +45,25 @@ async function fetchStatuses(
     return []
   }
 
-  const result = await global.fetch(`${UNISWAP_GATEWAY_DNS_URL}/${endpoint}?swapper=${swapper}&orderHashes=${hashes}`)
+  const result = await global.fetch(
+    `${UNISWAP_GATEWAY_DNS_URL}/${endpoint}?swapper=${swapper}&orderHashes=${hashes}`,
+  )
   const statuses = (await result.json()) as OrderQueryResponse
   return statuses.orders
 }
 
-async function fetchLimitStatuses(account: string, orders: UniswapXOrderDetails[]): Promise<UniswapXBackendOrder[]> {
+async function fetchLimitStatuses(
+  account: string,
+  orders: UniswapXOrderDetails[],
+): Promise<UniswapXBackendOrder[]> {
   const limitOrders = orders.filter((order) => order.type === SignatureType.SIGN_LIMIT)
   return fetchStatuses('limit-orders', limitOrders, account)
 }
 
-async function fetchOrderStatuses(account: string, orders: UniswapXOrderDetails[]): Promise<UniswapXBackendOrder[]> {
+async function fetchOrderStatuses(
+  account: string,
+  orders: UniswapXOrderDetails[],
+): Promise<UniswapXBackendOrder[]> {
   const uniswapXOrders = orders.filter((order) => order.type !== SignatureType.SIGN_LIMIT)
   return fetchStatuses('orders', uniswapXOrders, account)
 }
@@ -86,7 +94,8 @@ function updateOrders(
     if (updatedOrder.orderStatus === UniswapXOrderStatus.FILLED) {
       if (pendingOrder.swapInfo.tradeType === TradeType.EXACT_INPUT) {
         const exactInputSwapInfo = update.swapInfo as ExactInputSwapTransactionInfo
-        exactInputSwapInfo.settledOutputCurrencyAmountRaw = updatedOrder.settledAmounts?.[0]?.amountOut
+        exactInputSwapInfo.settledOutputCurrencyAmountRaw =
+          updatedOrder.settledAmounts?.[0]?.amountOut
       } else if (pendingOrder.swapInfo.tradeType === TradeType.EXACT_OUTPUT) {
         // TODO(WEB-3962): Handle settled EXACT_OUTPUT amounts
       }

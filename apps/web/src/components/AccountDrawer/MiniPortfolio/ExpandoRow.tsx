@@ -11,7 +11,14 @@ type ExpandoRowProps = PropsWithChildren<{
   toggle: () => void
   enableOverflow?: boolean
 }>
-export function ExpandoRow({ title, numItems, isExpanded, toggle, children, enableOverflow = false }: ExpandoRowProps) {
+export function ExpandoRow({
+  title,
+  numItems,
+  isExpanded,
+  toggle,
+  children,
+  enableOverflow = false,
+}: ExpandoRowProps) {
   const { t } = useTranslation()
   const titleWithFallback = title ?? t('common.hidden')
 
@@ -43,13 +50,21 @@ export function ExpandoRow({ title, numItems, isExpanded, toggle, children, enab
         <Text variant="subheading2" color="$neutral2">{`${titleWithFallback} (${numItems})`}</Text>
         <Button
           fill={false}
-          icon={<RotatableChevron color="$neutral2" animation="200ms" direction={isExpanded ? 'up' : 'down'} />}
+          icon={
+            <RotatableChevron
+              color="$neutral2"
+              animation="200ms"
+              direction={isExpanded ? 'up' : 'down'}
+            />
+          }
           iconPosition="after"
           size="small"
           emphasis="secondary"
           onPress={toggle}
         >
-          <Button.Text color="$neutral2">{isExpanded ? t('common.hide.button') : t('common.show.button')}</Button.Text>
+          <Button.Text color="$neutral2">
+            {isExpanded ? t('common.hide.button') : t('common.show.button')}
+          </Button.Text>
         </Button>
       </Flex>
       <HeightAnimator open={isExpanded} overflow={allowOverflow ? 'visible' : 'hidden'}>

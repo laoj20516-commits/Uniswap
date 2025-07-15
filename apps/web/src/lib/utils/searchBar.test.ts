@@ -23,7 +23,10 @@ describe('searchBar', () => {
           logoUrl: 'eth-logo.png',
           symbol: 'ETH',
           name: 'Ethereum',
-          safetyInfo: getCurrencySafetyInfo(SafetyLevel.Verified, { attackTypes: [], result: ProtectionResult.Benign }),
+          safetyInfo: getCurrencySafetyInfo(SafetyLevel.Verified, {
+            attackTypes: [],
+            result: ProtectionResult.Benign,
+          }),
           feeData: null,
         }
 

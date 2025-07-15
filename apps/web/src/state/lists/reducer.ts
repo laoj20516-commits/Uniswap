@@ -108,7 +108,10 @@ export default createReducer(initialState, (builder) =>
           (s, l) => s.add(l),
           new Set(),
         )
-        const newListOfListsSet = DEFAULT_INACTIVE_LIST_URLS.reduce<Set<string>>((s, l) => s.add(l), new Set())
+        const newListOfListsSet = DEFAULT_INACTIVE_LIST_URLS.reduce<Set<string>>(
+          (s, l) => s.add(l),
+          new Set(),
+        )
 
         DEFAULT_INACTIVE_LIST_URLS.forEach((listUrl) => {
           if (!lastInitializedSet.has(listUrl)) {

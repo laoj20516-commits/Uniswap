@@ -12,7 +12,11 @@ import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__g
 import { useFormatter } from 'utils/formatNumbers'
 
 /** Detects transactions from same account with the same nonce and different hash */
-function findCancelTx(localActivity: Activity, remoteMap: ActivityMap, account: string): string | undefined {
+function findCancelTx(
+  localActivity: Activity,
+  remoteMap: ActivityMap,
+  account: string,
+): string | undefined {
   // handles locally cached tx's that were stored before we started tracking nonces
   if (!localActivity.nonce || localActivity.status !== TransactionStatus.Pending) {
     return undefined
@@ -38,7 +42,10 @@ function findCancelTx(localActivity: Activity, remoteMap: ActivityMap, account: 
 }
 
 /** Deduplicates local and remote activities */
-function combineActivities(localMap: ActivityMap = {}, remoteMap: ActivityMap = {}): Array<Activity> {
+function combineActivities(
+  localMap: ActivityMap = {},
+  remoteMap: ActivityMap = {},
+): Array<Activity> {
   const txHashes = [...new Set([...Object.keys(localMap), ...Object.keys(remoteMap)])]
 
   return txHashes.reduce((acc: Array<Activity>, hash) => {
@@ -93,7 +100,10 @@ export function useAllActivities(account: string) {
     })
   }, [account, localMap, remoteMap, updateCancelledTx])
 
-  const combinedActivities = useMemo(() => combineActivities(localMap, remoteMap ?? {}), [localMap, remoteMap])
+  const combinedActivities = useMemo(
+    () => combineActivities(localMap, remoteMap ?? {}),
+    [localMap, remoteMap],
+  )
 
   return { loading, activities: combinedActivities }
 }
@@ -116,7 +126,9 @@ export function usePendingActivity() {
   const pendingTransactions = usePendingTransactions()
   const pendingOrders = usePendingOrders()
 
-  const pendingOrdersWithoutLimits = pendingOrders.filter((order) => order.type !== SignatureType.SIGN_LIMIT)
+  const pendingOrdersWithoutLimits = pendingOrders.filter(
+    (order) => order.type !== SignatureType.SIGN_LIMIT,
+  )
 
   const hasPendingActivity = pendingTransactions.length > 0 || pendingOrdersWithoutLimits.length > 0
   const pendingActivityCount = pendingTransactions.length + pendingOrdersWithoutLimits.length

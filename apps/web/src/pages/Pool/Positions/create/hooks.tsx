@@ -12,7 +12,10 @@ import { useIsPoolOutOfSync } from 'hooks/useIsPoolOutOfSync'
 import { PoolState, usePool } from 'hooks/usePools'
 import { PairState, useV2Pair } from 'hooks/useV2Pairs'
 import tryParseCurrencyAmount from 'lib/utils/tryParseCurrencyAmount'
-import { useCreatePositionContext, usePriceRangeContext } from 'pages/Pool/Positions/create/CreatePositionContext'
+import {
+  useCreatePositionContext,
+  usePriceRangeContext,
+} from 'pages/Pool/Positions/create/CreatePositionContext'
 import { useDefaultInitialPrice } from 'pages/Pool/Positions/create/hooks/useDefaultInitialPrice'
 import { useNativeTokenPercentageBufferExperiment } from 'pages/Pool/Positions/create/hooks/useNativeTokenPercentageBufferExperiment'
 import {
@@ -159,12 +162,13 @@ export function useDerivedPositionInfo(state: PositionState): CreatePositionInfo
     return poolData?.pools && poolData.pools.length === 0
   }, [protocolVersion, poolData?.pools, pairResult, v3PoolResult])
 
-  const { price: defaultInitialPrice, isLoading: isDefaultInitialPriceLoading } = useDefaultInitialPrice({
-    currencies: state.currencyInputs,
-    // V2 create flow doesn't show the liquidity range chart so we always want
-    // to get the default initial price for DisplayCurrentPrice in deposit step
-    skip: !creatingPoolOrPair && pool?.protocolVersion === ProtocolVersion.V2,
-  })
+  const { price: defaultInitialPrice, isLoading: isDefaultInitialPriceLoading } =
+    useDefaultInitialPrice({
+      currencies: state.currencyInputs,
+      // V2 create flow doesn't show the liquidity range chart so we always want
+      // to get the default initial price for DisplayCurrentPrice in deposit step
+      skip: !creatingPoolOrPair && pool?.protocolVersion === ProtocolVersion.V2,
+    })
 
   return useMemo(() => {
     const currencies: [OptionalCurrency, OptionalCurrency] = [TOKEN0, TOKEN1]
@@ -347,12 +351,22 @@ export function useDerivedDepositInfo(state: DepositState): DepositInfo {
       deposit0Disabled,
       deposit1Disabled,
     } satisfies UseDepositInfoProps
-  }, [account.address, derivedPositionInfo, derivedPriceRangeInfo, exactAmounts, exactField, protocolVersion])
+  }, [
+    account.address,
+    derivedPositionInfo,
+    derivedPriceRangeInfo,
+    exactAmounts,
+    exactField,
+    protocolVersion,
+  ])
 
   return useDepositInfo(depositInfoProps)
 }
 
-export function useTokenBalanceWithBuffer(currencyBalance: Maybe<CurrencyAmount<Currency>>, bufferPercentage: number) {
+export function useTokenBalanceWithBuffer(
+  currencyBalance: Maybe<CurrencyAmount<Currency>>,
+  bufferPercentage: number,
+) {
   return useMemo(() => {
     if (!currencyBalance) {
       return undefined
@@ -365,8 +379,16 @@ export function useTokenBalanceWithBuffer(currencyBalance: Maybe<CurrencyAmount<
 export function useDepositInfo(state: UseDepositInfoProps): DepositInfo {
   const account = useAccount()
   const bufferPercentage = useNativeTokenPercentageBufferExperiment()
-  const { protocolVersion, address, token0, token1, exactField, exactAmounts, deposit0Disabled, deposit1Disabled } =
-    state
+  const {
+    protocolVersion,
+    address,
+    token0,
+    token1,
+    exactField,
+    exactAmounts,
+    deposit0Disabled,
+    deposit1Disabled,
+  } = state
 
   const { balance: token0Balance } = useOnChainCurrencyBalance(token0, address)
   const { balance: token1Balance } = useOnChainCurrencyBalance(token1, address)
@@ -377,7 +399,8 @@ export function useDepositInfo(state: UseDepositInfoProps): DepositInfo {
   const token0MaxAmount = useMaxAmountSpend({ currencyAmount: token0BalanceWithBuffer })
   const token1MaxAmount = useMaxAmountSpend({ currencyAmount: token1BalanceWithBuffer })
 
-  const [independentToken, dependentToken] = exactField === PositionField.TOKEN0 ? [token0, token1] : [token1, token0]
+  const [independentToken, dependentToken] =
+    exactField === PositionField.TOKEN0 ? [token0, token1] : [token1, token0]
   const independentAmount = tryParseCurrencyAmount(exactAmounts[exactField], independentToken)
   const otherAmount = tryParseCurrencyAmount(
     exactAmounts[exactField === PositionField.TOKEN0 ? PositionField.TOKEN1 : PositionField.TOKEN0],
@@ -421,21 +444,37 @@ export function useDepositInfo(state: UseDepositInfoProps): DepositInfo {
             tickLower,
             tickUpper,
           })
-    return dependentToken && CurrencyAmount.fromRawAmount(dependentToken, dependentTokenAmount.quotient)
-  }, [state, protocolVersion, independentAmount, otherAmount, dependentToken, exactField, token0, token1])
+    return (
+      dependentToken && CurrencyAmount.fromRawAmount(dependentToken, dependentTokenAmount.quotient)
+    )
+  }, [
+    state,
+    protocolVersion,
+    independentAmount,
+    otherAmount,
+    dependentToken,
+    exactField,
+    token0,
+    token1,
+  ])
 
   const independentTokenUSDValue = useUSDCValue(independentAmount) || undefined
   const dependentTokenUSDValue = useUSDCValue(dependentAmount) || undefined
 
-  const dependentField = exactField === PositionField.TOKEN0 ? PositionField.TOKEN1 : PositionField.TOKEN0
+  const dependentField =
+    exactField === PositionField.TOKEN0 ? PositionField.TOKEN1 : PositionField.TOKEN0
 
-  const parsedAmounts: { [field in PositionField]: CurrencyAmount<Currency> | undefined } = useMemo(() => {
-    return {
-      [PositionField.TOKEN0]: exactField === PositionField.TOKEN0 ? independentAmount : dependentAmount,
-      [PositionField.TOKEN1]: exactField === PositionField.TOKEN0 ? dependentAmount : independentAmount,
-    }
-  }, [dependentAmount, independentAmount, exactField])
-  const { [PositionField.TOKEN0]: currency0Amount, [PositionField.TOKEN1]: currency1Amount } = parsedAmounts
+  const parsedAmounts: { [field in PositionField]: CurrencyAmount<Currency> | undefined } =
+    useMemo(() => {
+      return {
+        [PositionField.TOKEN0]:
+          exactField === PositionField.TOKEN0 ? independentAmount : dependentAmount,
+        [PositionField.TOKEN1]:
+          exactField === PositionField.TOKEN0 ? dependentAmount : independentAmount,
+      }
+    }, [dependentAmount, independentAmount, exactField])
+  const { [PositionField.TOKEN0]: currency0Amount, [PositionField.TOKEN1]: currency1Amount } =
+    parsedAmounts
 
   const { t } = useTranslation()
   const error = useMemo(() => {
@@ -496,10 +535,19 @@ export function useDepositInfo(state: UseDepositInfoProps): DepositInfo {
 
   return useMemo(
     () => ({
-      currencyBalances: { [PositionField.TOKEN0]: token0Balance, [PositionField.TOKEN1]: token1Balance },
-      formattedAmounts: { [exactField]: exactAmounts[exactField], [dependentField]: dependentAmount?.toExact() },
+      currencyBalances: {
+        [PositionField.TOKEN0]: token0Balance,
+        [PositionField.TOKEN1]: token1Balance,
+      },
+      formattedAmounts: {
+        [exactField]: exactAmounts[exactField],
+        [dependentField]: dependentAmount?.toExact(),
+      },
       currencyAmounts: { [exactField]: independentAmount, [dependentField]: dependentAmount },
-      currencyAmountsUSDValue: { [exactField]: independentTokenUSDValue, [dependentField]: dependentTokenUSDValue },
+      currencyAmountsUSDValue: {
+        [exactField]: independentTokenUSDValue,
+        [dependentField]: dependentTokenUSDValue,
+      },
       error,
     }),
     [
@@ -539,20 +587,32 @@ export function useInitialPoolInputs() {
 
   const { currencyAddressA, currencyAddressB } = useMemo(() => {
     const currencyAddressA = parseCurrencyFromURLParameter(parsedQs.currencyA ?? parsedQs.currencya)
-    const parsedCurrencyAddressB = parseCurrencyFromURLParameter(parsedQs.currencyB ?? parsedQs.currencyb)
-    const currencyAddressB = parsedCurrencyAddressB === currencyAddressA ? undefined : parsedCurrencyAddressB
+    const parsedCurrencyAddressB = parseCurrencyFromURLParameter(
+      parsedQs.currencyB ?? parsedQs.currencyb,
+    )
+    const currencyAddressB =
+      parsedCurrencyAddressB === currencyAddressA ? undefined : parsedCurrencyAddressB
 
     // prevent weth + eth
     const isETHOrWETHA =
-      checkIsNative(currencyAddressA) || currencyAddressA === WRAPPED_NATIVE_CURRENCY[supportedChainId]?.address
+      checkIsNative(currencyAddressA) ||
+      currencyAddressA === WRAPPED_NATIVE_CURRENCY[supportedChainId]?.address
     const isETHOrWETHB =
-      checkIsNative(currencyAddressB) || currencyAddressB === WRAPPED_NATIVE_CURRENCY[supportedChainId]?.address
+      checkIsNative(currencyAddressB) ||
+      currencyAddressB === WRAPPED_NATIVE_CURRENCY[supportedChainId]?.address
 
     return {
       currencyAddressA,
-      currencyAddressB: currencyAddressB && !(isETHOrWETHA && isETHOrWETHB) ? currencyAddressB : undefined,
+      currencyAddressB:
+        currencyAddressB && !(isETHOrWETHA && isETHOrWETHB) ? currencyAddressB : undefined,
     }
-  }, [parsedQs.currencyA, parsedQs.currencyB, parsedQs.currencya, parsedQs.currencyb, supportedChainId])
+  }, [
+    parsedQs.currencyA,
+    parsedQs.currencyB,
+    parsedQs.currencya,
+    parsedQs.currencyb,
+    supportedChainId,
+  ])
 
   const currencyA = useCurrency(currencyAddressA, supportedChainId)
   const currencyB = useCurrency(currencyAddressB, supportedChainId)

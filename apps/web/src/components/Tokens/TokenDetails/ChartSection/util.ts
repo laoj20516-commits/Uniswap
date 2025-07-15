@@ -35,7 +35,10 @@ const GRANULAR_STALENESS: Partial<Record<HistoryDuration, number>> = {
 }
 
 /** Maps from `ChartType` and `HistoryDuration` to expected data freshness threshold */
-const CHART_DURATION_STALE_THRESHOLD_MAP: Record<ChartType, Partial<Record<HistoryDuration, number> | undefined>> = {
+const CHART_DURATION_STALE_THRESHOLD_MAP: Record<
+  ChartType,
+  Partial<Record<HistoryDuration, number> | undefined>
+> = {
   [ChartType.PRICE]: CONSTANT_STALENESS,
   [ChartType.VOLUME]: GRANULAR_STALENESS,
   [ChartType.TVL]: CONSTANT_STALENESS,
@@ -60,6 +63,8 @@ export function checkDataQuality(
   }
 }
 
-export function withUTCTimestamp<T extends { timestamp: number }>(entry: T): T & { time: UTCTimestamp } {
+export function withUTCTimestamp<T extends { timestamp: number }>(
+  entry: T,
+): T & { time: UTCTimestamp } {
   return { ...entry, time: entry.timestamp as UTCTimestamp }
 }

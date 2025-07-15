@@ -1,4 +1,8 @@
-import { ColumnPosition, calculateColumnPositionsInPlace, positionsBox } from 'components/Charts/VolumeChart/utils'
+import {
+  ColumnPosition,
+  calculateColumnPositionsInPlace,
+  positionsBox,
+} from 'components/Charts/VolumeChart/utils'
 import { roundRect } from 'components/Charts/utils'
 import { BitmapCoordinatesRenderingScope, CanvasRenderingTarget2D } from 'fancy-canvas'
 import {
@@ -40,7 +44,9 @@ export interface LiquidityBarSeriesOptions extends CustomSeriesOptions, Liquidit
   hoveredTick?: number
 }
 
-export class LiquidityBarSeriesRenderer<TData extends LiquidityBarData> implements ICustomSeriesPaneRenderer {
+export class LiquidityBarSeriesRenderer<TData extends LiquidityBarData>
+  implements ICustomSeriesPaneRenderer
+{
   _data: PaneRendererCustomData<Time, TData> | null = null
   _options: LiquidityBarProps & Partial<LiquidityBarSeriesOptions>
 
@@ -58,7 +64,10 @@ export class LiquidityBarSeriesRenderer<TData extends LiquidityBarData> implemen
     this._options = { ...this._options, ...options }
   }
 
-  _drawImpl(renderingScope: BitmapCoordinatesRenderingScope, priceToCoordinate: PriceToCoordinateConverter): void {
+  _drawImpl(
+    renderingScope: BitmapCoordinatesRenderingScope,
+    priceToCoordinate: PriceToCoordinateConverter,
+  ): void {
     if (
       this._data === null ||
       this._data.bars.length === 0 ||
@@ -141,7 +150,8 @@ export class LiquidityBarSeriesRenderer<TData extends LiquidityBarData> implemen
 
         // Token A color takes up activeTickProgress % of the bar height
         const activeRangeAdjustedHeight = totalBox.length * this._options.activeTickProgress
-        const activeRangeAdjustedPosition = totalBox.position + (totalBox.length - activeRangeAdjustedHeight)
+        const activeRangeAdjustedPosition =
+          totalBox.position + (totalBox.length - activeRangeAdjustedHeight)
 
         ctx.fillStyle = this._options.tokenAColor
         ctx.beginPath()

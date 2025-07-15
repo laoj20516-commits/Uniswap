@@ -25,7 +25,9 @@ describe('wallets reducer', () => {
         payload: WALLET,
       }
       const expectedState = { connectedWallets: [WALLET], switchingChain: false }
-      expect(walletsReducer({ ...INITIAL_STATE, connectedWallets: [WALLET] }, action)).toEqual(expectedState)
+      expect(walletsReducer({ ...INITIAL_STATE, connectedWallets: [WALLET] }, action)).toEqual(
+        expectedState,
+      )
     })
   })
 

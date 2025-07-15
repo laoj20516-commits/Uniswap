@@ -82,12 +82,36 @@ const filledOrderDetails: UniswapXOrderDetails = {
 
 describe('Pending - classic trade titles', () => {
   it.each([
-    [false, false, undefined, TEST_TRADE_EXACT_INPUT, classicSwapResult, TransactionStatus.Pending, 'Swap submitted'],
-    [false, false, undefined, TEST_TRADE_EXACT_INPUT, classicSwapResult, TransactionStatus.Confirmed, 'Swap success!'],
+    [
+      false,
+      false,
+      undefined,
+      TEST_TRADE_EXACT_INPUT,
+      classicSwapResult,
+      TransactionStatus.Pending,
+      'Swap submitted',
+    ],
+    [
+      false,
+      false,
+      undefined,
+      TEST_TRADE_EXACT_INPUT,
+      classicSwapResult,
+      TransactionStatus.Confirmed,
+      'Swap success!',
+    ],
     [false, false, undefined, TEST_TRADE_EXACT_INPUT, undefined, undefined, 'Confirm swap'],
   ])(
     'renders classic trade correctly, with approvalPending= %p , revocationPending= %p, wrapTxHash= %p',
-    async (approvalPending, revocationPending, wrapTxHash, trade, swapResult, swapTxStatus, expectedTitle) => {
+    async (
+      approvalPending,
+      revocationPending,
+      wrapTxHash,
+      trade,
+      swapResult,
+      swapTxStatus,
+      expectedTitle,
+    ) => {
       mocked(useSwapTransactionStatus).mockReturnValue(swapTxStatus)
       const { asFragment } = render(
         <Pending
@@ -107,11 +131,27 @@ describe('Pending - classic trade titles', () => {
 describe('Pending - uniswapX trade titles', () => {
   it.each([
     [false, false, undefined, LIMIT_ORDER_TRADE, uniswapXSwapResult, undefined, 'Limit submitted'],
-    [false, false, undefined, LIMIT_ORDER_TRADE, uniswapXSwapResult, filledOrderDetails, 'Limit filled!'],
+    [
+      false,
+      false,
+      undefined,
+      LIMIT_ORDER_TRADE,
+      uniswapXSwapResult,
+      filledOrderDetails,
+      'Limit filled!',
+    ],
     [false, false, undefined, LIMIT_ORDER_TRADE, undefined, undefined, 'Confirm limit'],
   ])(
     'renders limit order correctly, with approvalPending= %p , revocationPending= %p, wrapTxHash= %p',
-    async (approvalPending, revocationPending, wrapTxHash, trade, swapResult, orderDetails, expectedTitle) => {
+    async (
+      approvalPending,
+      revocationPending,
+      wrapTxHash,
+      trade,
+      swapResult,
+      orderDetails,
+      expectedTitle,
+    ) => {
       mocked(useOrder).mockReturnValue(orderDetails)
       const { asFragment } = render(
         <Pending

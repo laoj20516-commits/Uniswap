@@ -1,7 +1,7 @@
 /* eslint-disable max-lines */
 import { ApolloClient, NormalizedCacheObject } from '@apollo/client'
 import { SwapEventName } from '@uniswap/analytics-events'
-import { TradeType } from '@laotl5342/sdk-core'
+import { TradeType } from '@uniswap/sdk-core'
 import { BigNumber, BigNumberish, providers } from 'ethers'
 import { formatEther } from 'ethers/lib/utils'
 import { call, cancel, delay, fork, put, race, select, take, takeEvery } from 'typed-redux-saga'

@@ -56,10 +56,18 @@ export const AxisRight = ({
     const minCoordinate = min ? yScale(min) : undefined
     const maxCoordinate = max ? yScale(max) : undefined
     const currentCoordinate = current ? yScale(current) : undefined
-    if (minCoordinate && currentCoordinate && Math.abs(minCoordinate - currentCoordinate) < TEXT_Y_OFFSET) {
+    if (
+      minCoordinate &&
+      currentCoordinate &&
+      Math.abs(minCoordinate - currentCoordinate) < TEXT_Y_OFFSET
+    ) {
       return [min, max].filter(Boolean) as number[]
     }
-    if (maxCoordinate && currentCoordinate && Math.abs(maxCoordinate - currentCoordinate) < TEXT_Y_OFFSET) {
+    if (
+      maxCoordinate &&
+      currentCoordinate &&
+      Math.abs(maxCoordinate - currentCoordinate) < TEXT_Y_OFFSET
+    ) {
       return [min, max].filter(Boolean) as number[]
     }
     return [min, current, max].filter(Boolean) as number[]

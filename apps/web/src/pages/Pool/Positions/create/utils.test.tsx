@@ -1,7 +1,13 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency, CurrencyAmount, Price } from '@uniswap/sdk-core'
 import { Pair } from '@uniswap/v2-sdk'
-import { FeeAmount, TICK_SPACINGS, TickMath, Pool as V3Pool, nearestUsableTick } from '@uniswap/v3-sdk'
+import {
+  FeeAmount,
+  TICK_SPACINGS,
+  TickMath,
+  Pool as V3Pool,
+  nearestUsableTick,
+} from '@uniswap/v3-sdk'
 import { ZERO_ADDRESS } from 'constants/misc'
 import JSBI from 'jsbi'
 import tryParseCurrencyAmount from 'lib/utils/tryParseCurrencyAmount'
@@ -37,7 +43,12 @@ function getInitialPrice(base: Currency, quote: Currency, input: string) {
   return (
     baseAmount &&
     parsedQuoteAmount &&
-    new Price(baseAmount.currency, parsedQuoteAmount.currency, baseAmount.quotient, parsedQuoteAmount.quotient)
+    new Price(
+      baseAmount.currency,
+      parsedQuoteAmount.currency,
+      baseAmount.quotient,
+      parsedQuoteAmount.quotient,
+    )
   )
 }
 
@@ -207,7 +218,10 @@ describe('getV3PriceRangeInfo', () => {
       refetchPoolData: () => undefined,
     }
 
-    const pricesAtLimit = [getTickToPrice(DAI, WETH, tickSpaceLimits[0]), getTickToPrice(DAI, WETH, tickSpaceLimits[1])]
+    const pricesAtLimit = [
+      getTickToPrice(DAI, WETH, tickSpaceLimits[0]),
+      getTickToPrice(DAI, WETH, tickSpaceLimits[1]),
+    ]
 
     describe('not manually inverted', () => {
       it('returns correct info for full range', () => {
@@ -413,7 +427,10 @@ describe('getV3PriceRangeInfo', () => {
       refetchPoolData: () => undefined,
     }
 
-    const pricesAtLimit = [getTickToPrice(DAI, WETH, tickSpaceLimits[0]), getTickToPrice(DAI, WETH, tickSpaceLimits[1])]
+    const pricesAtLimit = [
+      getTickToPrice(DAI, WETH, tickSpaceLimits[0]),
+      getTickToPrice(DAI, WETH, tickSpaceLimits[1]),
+    ]
 
     describe('not manually inverted', () => {
       it('returns correct info for full range', () => {
@@ -609,7 +626,10 @@ describe('getV3PriceRangeInfo', () => {
       refetchPoolData: () => undefined,
     }
 
-    const pricesAtLimit = [getTickToPrice(DAI, ETH, tickSpaceLimits[0]), getTickToPrice(DAI, ETH, tickSpaceLimits[1])]
+    const pricesAtLimit = [
+      getTickToPrice(DAI, ETH, tickSpaceLimits[0]),
+      getTickToPrice(DAI, ETH, tickSpaceLimits[1]),
+    ]
 
     describe('not manually inverted', () => {
       const mockPool = new V3Pool(
@@ -835,7 +855,10 @@ describe('getV3PriceRangeInfo', () => {
       refetchPoolData: () => undefined,
     }
 
-    const pricesAtLimit = [getTickToPrice(DAI, ETH, tickSpaceLimits[0]), getTickToPrice(DAI, ETH, tickSpaceLimits[1])]
+    const pricesAtLimit = [
+      getTickToPrice(DAI, ETH, tickSpaceLimits[0]),
+      getTickToPrice(DAI, ETH, tickSpaceLimits[1]),
+    ]
 
     describe('not manually inverted', () => {
       const mockPool = new V3Pool(
@@ -1083,8 +1106,12 @@ describe('getCurrencyAddressWithWrap', () => {
   })
 
   it('returns wrapped token address for native currency in V2/V3', () => {
-    expect(getCurrencyAddressWithWrap(nativeCurrency, ProtocolVersion.V2)).toBe(nativeCurrency.wrapped.address)
-    expect(getCurrencyAddressWithWrap(nativeCurrency, ProtocolVersion.V3)).toBe(nativeCurrency.wrapped.address)
+    expect(getCurrencyAddressWithWrap(nativeCurrency, ProtocolVersion.V2)).toBe(
+      nativeCurrency.wrapped.address,
+    )
+    expect(getCurrencyAddressWithWrap(nativeCurrency, ProtocolVersion.V3)).toBe(
+      nativeCurrency.wrapped.address,
+    )
     expect(getCurrencyAddressWithWrap(nativeCurrency, ProtocolVersion.V4)).toBe(ZERO_ADDRESS)
   })
 })

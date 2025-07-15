@@ -42,7 +42,9 @@ export function useDefaultInitialPrice({
 
   useEffect(() => {
     if (trade?.outputAmount && currencyIn && currencyOut) {
-      setPrice(new Price(currencyIn, currencyOut, trade.inputAmount.quotient, trade.outputAmount.quotient))
+      setPrice(
+        new Price(currencyIn, currencyOut, trade.inputAmount.quotient, trade.outputAmount.quotient),
+      )
     }
   }, [trade, currencyIn, currencyOut])
 

@@ -8,7 +8,11 @@ describe('ProviderConnectionError', () => {
     const closeModal = jest.fn()
 
     const { container } = render(
-      <ProviderConnectionError onBack={onBack} closeModal={closeModal} selectedServiceProvider={mockServiceProvider} />,
+      <ProviderConnectionError
+        onBack={onBack}
+        closeModal={closeModal}
+        selectedServiceProvider={mockServiceProvider}
+      />,
     )
 
     expect(container.firstChild).toMatchSnapshot()

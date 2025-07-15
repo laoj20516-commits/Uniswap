@@ -77,7 +77,9 @@ describe('signature reducer', () => {
         },
       })
 
-      expect(() => store.dispatch(updateSignature({ ...signature, id: 'non existent id' }))).toThrow()
+      expect(() =>
+        store.dispatch(updateSignature({ ...signature, id: 'non existent id' })),
+      ).toThrow()
     })
   })
 

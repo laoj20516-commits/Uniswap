@@ -1,5 +1,8 @@
 import { OffchainOrderType } from 'state/routing/types'
-import { ExactInputSwapTransactionInfo, ExactOutputSwapTransactionInfo } from 'state/transactions/types'
+import {
+  ExactInputSwapTransactionInfo,
+  ExactOutputSwapTransactionInfo,
+} from 'state/transactions/types'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import {
   AssetActivityPartsFragment,
@@ -18,7 +21,9 @@ export enum SignatureType {
   SIGN_PRIORITY_ORDER = 'signPriorityOrder',
 }
 
-export const OFFCHAIN_ORDER_TYPE_TO_SIGNATURE_TYPE: Partial<Record<OffchainOrderType, SignatureType>> = {
+export const OFFCHAIN_ORDER_TYPE_TO_SIGNATURE_TYPE: Partial<
+  Record<OffchainOrderType, SignatureType>
+> = {
   [OffchainOrderType.DUTCH_AUCTION]: SignatureType.SIGN_UNISWAPX_ORDER,
   [OffchainOrderType.DUTCH_V2_AUCTION]: SignatureType.SIGN_UNISWAPX_V2_ORDER,
   [OffchainOrderType.DUTCH_V3_AUCTION]: SignatureType.SIGN_UNISWAPX_V3_ORDER,
@@ -44,7 +49,9 @@ interface BaseSignatureFields {
 interface BaseUniswapXOrderDetails extends BaseSignatureFields {
   orderHash: string
   type?: SignatureType
-  swapInfo: (ExactInputSwapTransactionInfo | ExactOutputSwapTransactionInfo) & { isUniswapXOrder: true }
+  swapInfo: (ExactInputSwapTransactionInfo | ExactOutputSwapTransactionInfo) & {
+    isUniswapXOrder: true
+  }
   encodedOrder?: string
 }
 
@@ -58,6 +65,8 @@ export interface FilledUniswapXOrderDetails extends BaseUniswapXOrderDetails {
   txHash: string
 }
 
-export type UniswapXOrderDetails = Prettify<UnfilledUniswapXOrderDetails | FilledUniswapXOrderDetails>
+export type UniswapXOrderDetails = Prettify<
+  UnfilledUniswapXOrderDetails | FilledUniswapXOrderDetails
+>
 
 export type SignatureDetails = UniswapXOrderDetails

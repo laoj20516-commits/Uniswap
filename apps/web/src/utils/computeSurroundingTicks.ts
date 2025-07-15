@@ -38,7 +38,11 @@ export default function computeSurroundingTicks(
   // Iterate outwards (either up or down depending on direction) from the active tick,
   // building active liquidity for every tick.
   let processedTicks: TickProcessed[] = []
-  for (let i = pivot + (ascending ? 1 : -1); ascending ? i < sortedTickData.length : i >= 0; ascending ? i++ : i--) {
+  for (
+    let i = pivot + (ascending ? 1 : -1);
+    ascending ? i < sortedTickData.length : i >= 0;
+    ascending ? i++ : i--
+  ) {
     const tick = Number(sortedTickData[i]?.tick)
     const sdkPrice =
       version === ProtocolVersion.V3

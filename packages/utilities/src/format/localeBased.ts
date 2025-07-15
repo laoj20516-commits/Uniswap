@@ -1,4 +1,4 @@
-import { Currency, CurrencyAmount } from '@laotl5342/sdk-core'
+import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import {
   FormatterRule,
   StandardCurrency,

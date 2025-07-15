@@ -42,7 +42,13 @@ export function TokenCarousel() {
             background: `linear-gradient(90deg, ${colors.surface1.variable} 0%, ${colors.transparent.variable} 40%, ${colors.transparent.variable} 60%, ${colors.surface1.variable} 100%)`,
           }}
         />
-        <Flex row position="absolute" top="0" left="0" style={{ animation: 'scroll 90s linear infinite' }}>
+        <Flex
+          row
+          position="absolute"
+          top="0"
+          left="0"
+          style={{ animation: 'scroll 90s linear infinite' }}
+        >
           <Tokens />
           {/* Duplicate circles to make the scrolling look continuous */}
           <Tokens />

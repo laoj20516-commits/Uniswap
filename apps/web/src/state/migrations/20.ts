@@ -17,7 +17,9 @@ export const migration20 = (state: PersistAppStateV20 | undefined) => {
     return undefined
   }
   // Translate existing atom value
-  const atomLocalCurrencyAtomValue = localStorage.getItem(activeLocalCurrencyAtomName) as FiatCurrency
+  const atomLocalCurrencyAtomValue = localStorage.getItem(
+    activeLocalCurrencyAtomName,
+  ) as FiatCurrency
   const migratedAtomCurrency = Object.values(FiatCurrency).includes(atomLocalCurrencyAtomValue)
     ? atomLocalCurrencyAtomValue
     : 'USD' // (FiatCurrency.UnitedStatesDollar)

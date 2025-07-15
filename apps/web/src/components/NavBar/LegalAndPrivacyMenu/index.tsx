@@ -53,7 +53,9 @@ export function LegalAndPrivacyMenu({ closeMenu }: { closeMenu?: () => void }) {
         <MenuLink onPress={handleOnMenuPress(openPrivacyChoices)}>
           <PrivacyOptions /> {t('common.privacyChoices')}
         </MenuLink>
-        <MenuLink onPress={handleOnMenuPress(togglePrivacyPolicy)}>{t('common.privacyPolicy')}</MenuLink>
+        <MenuLink onPress={handleOnMenuPress(togglePrivacyPolicy)}>
+          {t('common.privacyPolicy')}
+        </MenuLink>
         <MenuLink href={uniswapUrls.termsOfServiceUrl} target="_blank">
           {t('common.termsOfService')}
         </MenuLink>

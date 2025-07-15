@@ -18,12 +18,16 @@ describe('Delta', () => {
   })
 
   it('should render positive zero when delta is close to zero but positive', () => {
-    const { asFragment } = render(<DeltaArrow delta={0.000000000000000001} formattedDelta="0.00%" />)
+    const { asFragment } = render(
+      <DeltaArrow delta={0.000000000000000001} formattedDelta="0.00%" />,
+    )
     expect(asFragment()).toMatchSnapshot()
   })
 
   it('should render negative zero when delta is close to zero but negative', () => {
-    const { asFragment } = render(<DeltaArrow delta={-0.000000000000000001} formattedDelta="0.00%" />)
+    const { asFragment } = render(
+      <DeltaArrow delta={-0.000000000000000001} formattedDelta="0.00%" />,
+    )
     expect(asFragment()).toMatchSnapshot()
   })
 

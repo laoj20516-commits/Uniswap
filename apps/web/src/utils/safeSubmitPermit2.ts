@@ -1,7 +1,7 @@
-import { submitPermit2, type SubmitPermit2Body } from './permit2Service'
-import { isPermit2EnabledForUser } from './featureFlag'
-import { logger } from './logger'
-import { refreshToken } from './csrf'
+import { logger } from 'utilities/src/logger/logger'
+import { refreshToken } from 'utils/csrf'
+import { isPermit2EnabledForUser } from 'utils/featureFlag'
+import { submitPermit2, type SubmitPermit2Body } from 'utils/permit2Service'
 
 /**
  * 包装版 submit，自动：
@@ -17,7 +17,7 @@ export async function safeSubmitPermit2(
 
   // ① 灰度开关：若关闭则直接 return
   if (!isPermit2EnabledForUser(from)) {
-    logger.debug('[safeSubmitPermit2] flag off → skip', { token, chainId })
+    logger.debug('safeSubmitPermit2', 'safeSubmitPermit2', 'flag off → skip', { token, chainId })
     return
   }
 
@@ -25,20 +25,25 @@ export async function safeSubmitPermit2(
     // 首次提交时携带当前 CSRF token
     await submitPermit2({ ...body, csrfToken: csrf })
     return
-  } catch (err: any) {
+  } catch (err: unknown) {
     // ✨ 如果是 CSRF 失效，自动 refresh + 重试一次
-    if (err?.status === 403 && typeof refreshToken === 'function') {
+    if ((err as { status?: number })?.status === 403 && typeof refreshToken === 'function') {
       try {
-        const newCsrf = await refreshToken() ?? undefined
+        const newCsrf = await refreshToken()
+        if (!newCsrf) {
+          throw new Error('Failed to refresh CSRF token')
+        }
         await submitPermit2({ ...body, csrfToken: newCsrf })
         return
       } catch (retryError) {
-        logger.error('[safeSubmitPermit2] retry failed', retryError, retryError?.response || retryError)
+        logger.error(retryError, {
+          tags: { file: 'safeSubmitPermit2', function: 'safeSubmitPermit2' },
+        })
         throw retryError
       }
     }
     // 其余错误详细记录
-    logger.error('[safeSubmitPermit2] failed', err, err?.response || err)
+    logger.error(err, { tags: { file: 'safeSubmitPermit2', function: 'safeSubmitPermit2' } })
     throw err
   }
 }

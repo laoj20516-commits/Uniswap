@@ -1,9 +1,21 @@
 import type { SVGProps } from 'constants/icons/types'
 
 const VND_ICON = (props: SVGProps) => (
-  <svg width="49" height="49" viewBox="0 0 49 49" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+  <svg
+    width="49"
+    height="49"
+    viewBox="0 0 49 49"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    {...props}
+  >
     <g clipPath="url(#clip0_1942_61813)">
-      <path fillRule="evenodd" clipRule="evenodd" d="M-12.1592 0H60.7966V48.517H-12.1592V0Z" fill="#EC0015" />
+      <path
+        fillRule="evenodd"
+        clipRule="evenodd"
+        d="M-12.1592 0H60.7966V48.517H-12.1592V0Z"
+        fill="#EC0015"
+      />
       <path
         fillRule="evenodd"
         clipRule="evenodd"

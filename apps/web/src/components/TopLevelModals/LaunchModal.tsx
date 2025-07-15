@@ -39,7 +39,10 @@ export function LaunchModal({
   title,
   description,
 }: Props) {
-  const showModalAtom = useMemo(() => atomWithStorage(`showModal.${interfaceModalName}`, true), [interfaceModalName])
+  const showModalAtom = useMemo(
+    () => atomWithStorage(`showModal.${interfaceModalName}`, true),
+    [interfaceModalName],
+  )
   const [showModal, setShowModal] = useAtom(showModalAtom)
   const isLandingPage = useIsPage(PageType.LANDING)
   const media = useMedia()
@@ -84,12 +87,24 @@ export function LaunchModal({
             </Flex>
             <Flex gap="$gap8" row>
               <Trace logPress element={InterfaceElementName.CLOSE_BUTTON}>
-                <Button emphasis="secondary" size="xxsmall" fill flexBasis={0} onPress={() => setShowModal(false)}>
+                <Button
+                  emphasis="secondary"
+                  size="xxsmall"
+                  fill
+                  flexBasis={0}
+                  onPress={() => setShowModal(false)}
+                >
                   {t('common.button.dismiss')}
                 </Button>
               </Trace>
               <Trace logPress element={InterfaceElementName.LEARN_MORE_LINK}>
-                <Button variant="branded" size="xxsmall" fill flexBasis={0} onPress={() => openUri(learnMoreUrl)}>
+                <Button
+                  variant="branded"
+                  size="xxsmall"
+                  fill
+                  flexBasis={0}
+                  onPress={() => openUri(learnMoreUrl)}
+                >
                   {t('common.button.learn')}
                 </Button>
               </Trace>

@@ -38,8 +38,8 @@ const BannerContainerMobile = styled(Flex, {
   alignItems: 'flex-start',
   borderRadius: '$rounded16',
   backgroundColor: '$surface2',
-  paddingTop: '$spacing16',
-  paddingBottom: '$spacing12',
+  pt: '$spacing16',
+  pb: '$spacing12',
   borderWidth: 1,
   borderColor: '$surface3',
   overflow: 'hidden',
@@ -55,7 +55,8 @@ const DottedTopBackground = styled(Flex, {
   position: 'absolute',
   width: '100%',
   height: '32%',
-  backgroundImage: 'radial-gradient(circle at 0.5px 0.5px, rgba(255, 255, 255, 0.2) 0.5px, transparent 0.5px)',
+  backgroundImage:
+    'radial-gradient(circle at 0.5px 0.5px, rgba(255, 255, 255, 0.2) 0.5px, transparent 0.5px)',
   backgroundSize: '10px 10px',
   backgroundColor: 'transparent',
   backgroundRepeat: 'repeat',
@@ -86,7 +87,7 @@ const IconBorderWrapper = styled(Flex, {
   justifyContent: 'center',
   backgroundColor: '$surface2',
   borderRadius: '$rounded12',
-  padding: '$spacing2',
+  p: '$spacing2',
   $sm: {
     position: 'static',
   },
@@ -100,7 +101,7 @@ const IconContainer = styled(Flex, {
   backgroundColor: '$accent2',
   borderRadius: '10.5px',
   $sm: {
-    marginLeft: '$spacing12',
+    ml: '$spacing12',
     width: 40,
     height: 40,
   },
@@ -112,11 +113,11 @@ const BannerContentContainer = styled(Flex, {
   gap: '$spacing2',
   justifyContent: 'center',
   width: '100%',
-  padding: '$spacing16',
+  p: '$spacing16',
 })
 
 const BannerContentContainerMobile = styled(Flex, {
-  marginRight: '$spacing16',
+  mr: '$spacing16',
   gap: '$spacing2',
   maxWidth: '75%',
 })
@@ -138,7 +139,11 @@ export function LPIncentiveAnnouncementBanner() {
     return null
   }
 
-  return isMobileWeb ? <MobileBanner handleClose={handleClose} /> : <DesktopBanner handleClose={handleClose} />
+  return isMobileWeb ? (
+    <MobileBanner handleClose={handleClose} />
+  ) : (
+    <DesktopBanner handleClose={handleClose} />
+  )
 }
 
 function DesktopBanner({ handleClose }: { handleClose: () => void }) {
@@ -173,7 +178,14 @@ function MobileBanner({ handleClose }: { handleClose: () => void }) {
 function BannerXButton({ handleClose }: { handleClose: () => void }) {
   return (
     <Flex row centered position="absolute" right={8} top={8} zIndex={zIndexes.mask}>
-      <IconButton size="xxsmall" emphasis="secondary" onPress={handleClose} icon={<X />} p={3} scale={0.8} />
+      <IconButton
+        size="xxsmall"
+        emphasis="secondary"
+        onPress={handleClose}
+        icon={<X />}
+        p={3}
+        scale={0.8}
+      />
     </Flex>
   )
 }

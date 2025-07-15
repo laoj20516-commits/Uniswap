@@ -20,7 +20,12 @@ import { hasURL } from 'utils/urlChecks'
 
 function getUniqueAddressesFromPositions(positions: PositionDetails[]): string[] {
   return Array.from(
-    new Set(positions.reduce<string[]>((acc, position) => acc.concat(position.token0, position.token1), [])),
+    new Set(
+      positions.reduce<string[]>(
+        (acc, position) => acc.concat(position.token0, position.token1),
+        [],
+      ),
+    ),
   )
 }
 
@@ -67,13 +72,20 @@ function getPositionCurrencyInfosQueryOptions(position: PositionDetails, chainId
  *
  * The hope is that this approach removes the cheapest version of the attack without punishing non-malicious url symbols
  */
-export function useFilterPossiblyMaliciousPositions(positions: PositionDetails[]): PositionDetails[] {
+export function useFilterPossiblyMaliciousPositions(
+  positions: PositionDetails[],
+): PositionDetails[] {
   const { chainId } = useAccount()
   const { defaultChainId } = useEnabledChains()
-  const nonListPositionTokenAddresses = useMemo(() => getUniqueAddressesFromPositions(positions), [positions])
+  const nonListPositionTokenAddresses = useMemo(
+    () => getUniqueAddressesFromPositions(positions),
+    [positions],
+  )
 
   const positionCurrencyInfos = useQueries({
-    queries: positions.map((position) => getPositionCurrencyInfosQueryOptions(position, chainId ?? defaultChainId)),
+    queries: positions.map((position) =>
+      getPositionCurrencyInfosQueryOptions(position, chainId ?? defaultChainId),
+    ),
   })
   const symbols = useTokenContractsConstant(nonListPositionTokenAddresses, 'symbol')
 

@@ -18,7 +18,15 @@
     "sourceMap": true,
     "strict": true,
     "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true
+    "skipLibCheck": true,
+
+    /* 类型自动发现 */
+
+    /* 模块解析 */
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["src/*"]
+    }
   },
   "include": ["src/**/*.ts", "server/public/**/*.json"],
   "exclude": ["node_modules", "dist"]

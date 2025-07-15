@@ -12,7 +12,9 @@ export async function transformResponse(
       data = await getRequest(request.url, data, (data): data is Data => true)
     }
     if (data) {
-      return new HTMLRewriter().on(MetaTagInjector.SELECTOR, new MetaTagInjector(data, request)).transform(response)
+      return new HTMLRewriter()
+        .on(MetaTagInjector.SELECTOR, new MetaTagInjector(data, request))
+        .transform(response)
     } else {
       return response
     }

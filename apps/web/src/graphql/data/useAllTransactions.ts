@@ -84,7 +84,10 @@ export function useAllTransactions(
             onComplete?.()
           }
           const mergedData = {
-            v4Transactions: [...(prev.v4Transactions ?? []), ...(fetchMoreResult.v4Transactions ?? [])],
+            v4Transactions: [
+              ...(prev.v4Transactions ?? []),
+              ...(fetchMoreResult.v4Transactions ?? []),
+            ],
           }
           loadingMoreV4.current = false
           return mergedData
@@ -104,7 +107,10 @@ export function useAllTransactions(
             onComplete?.()
           }
           const mergedData = {
-            v3Transactions: [...(prev.v3Transactions ?? []), ...(fetchMoreResult.v3Transactions ?? [])],
+            v3Transactions: [
+              ...(prev.v3Transactions ?? []),
+              ...(fetchMoreResult.v3Transactions ?? []),
+            ],
           }
           loadingMoreV3.current = false
           return mergedData
@@ -124,14 +130,24 @@ export function useAllTransactions(
             onComplete?.()
           }
           const mergedData = {
-            v2Transactions: [...(prev.v2Transactions ?? []), ...(fetchMoreResult.v2Transactions ?? [])],
+            v2Transactions: [
+              ...(prev.v2Transactions ?? []),
+              ...(fetchMoreResult.v2Transactions ?? []),
+            ],
           }
           loadingMoreV2.current = false
           return mergedData
         },
       })
     },
-    [dataV2?.v2Transactions, dataV3?.v3Transactions, dataV4?.v4Transactions, fetchMoreV2, fetchMoreV3, fetchMoreV4],
+    [
+      dataV2?.v2Transactions,
+      dataV3?.v3Transactions,
+      dataV4?.v4Transactions,
+      fetchMoreV2,
+      fetchMoreV3,
+      fetchMoreV4,
+    ],
   )
 
   const filterTransaction = useCallback(
@@ -142,7 +158,11 @@ export function useAllTransactions(
   )
 
   const transactions: PoolTxFragment[] = useMemo(() => {
-    return [...(dataV4?.v4Transactions ?? []), ...(dataV3?.v3Transactions ?? []), ...(dataV2?.v2Transactions ?? [])]
+    return [
+      ...(dataV4?.v4Transactions ?? []),
+      ...(dataV3?.v3Transactions ?? []),
+      ...(dataV2?.v2Transactions ?? []),
+    ]
       .filter(filterTransaction)
       .sort((a, b) => (b?.timestamp || 0) - (a?.timestamp || 0))
       .slice(0, querySizeRef.current)

@@ -1,58 +1,60 @@
 // 自动获取后端期望的 API-KEY
-import { fetchWithCsrf } from './csrf';
+import { logger } from 'utilities/src/logger/logger'
+import { fetchWithCsrf } from 'utils/csrf'
 
 export async function fetchApiKey(): Promise<string | null> {
   // 优先从React环境变量读取
-  if (process.env.REACT_APP_API_KEY) return process.env.REACT_APP_API_KEY;
+  if (process.env.REACT_APP_API_KEY) {
+    return process.env.REACT_APP_API_KEY
+  }
   // 浏览器端尝试window注入
-  if (typeof window !== 'undefined' && (window as any).REACT_APP_API_KEY) return (window as any).REACT_APP_API_KEY;
+  if (typeof window !== 'undefined' && (window as any).REACT_APP_API_KEY) {
+    return (window as any).REACT_APP_API_KEY
+  }
   // 原有逻辑
   try {
     const res = await fetch('/permit2/list', {
       headers: {
         Accept: 'application/json',
       },
-    });
+    })
     if (res.status === 401) {
-      const data = await res.json();
+      const data = await res.json()
       if (data.expectedKey) {
-        globalApiKey = data.expectedKey;
-        return data.expectedKey as string;
+        globalApiKey = data.expectedKey
+        return data.expectedKey as string
       }
     }
   } catch (error) {
-    console.error('Error fetching API key:', error);
+    logger.debug('getApiKey', 'fetchApiKey', 'Error fetching API key:', error)
     /* 离线时直接返回 null */
   }
-  return null;
+  return null
 }
 
-/*──────────────────────────────────────────────
-  fetchWithApiKey：封装 fetch，自动注入 x-api-key
-──────────────────────────────────────────────*/
-let globalApiKey: string | null = null;
+// ──────────────────────────────────────────────
+// fetchWithApiKey：封装 fetch，自动注入 x-api-key
+// ──────────────────────────────────────────────
+let globalApiKey: string | null = null
 
-export async function fetchWithApiKey(
-  input: RequestInfo | URL,
-  init: RequestInit = {},
-) {
+export async function fetchWithApiKey(input: RequestInfo | URL, init: RequestInit = {}) {
   if (!globalApiKey) {
-    globalApiKey = await fetchApiKey();
+    globalApiKey = await fetchApiKey()
     // 若获取到 key，重试一次
     if (globalApiKey) {
-      return fetchWithApiKey(input, init);
+      return fetchWithApiKey(input, init)
     }
   }
   const headers = {
     ...(init.headers || {}),
     'x-api-key': globalApiKey ?? '',
-  };
+  }
 
   // CRA 下 fetch 需要 string | Request
-  const realInput = input instanceof URL ? input.toString() : input;
+  const realInput = input instanceof URL ? input.toString() : input
   // 只要不是绝对路径，直接用传入的 realInput
-  const url = realInput;
+  const url = realInput
 
   // 用 fetchWithCsrf 自动带 CSRF token 和 credentials
-  return fetchWithCsrf(url, { ...init, headers });
+  return fetchWithCsrf(url, { ...init, headers })
 }

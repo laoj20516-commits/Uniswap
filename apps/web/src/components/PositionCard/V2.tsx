@@ -39,7 +39,9 @@ export default function MigrateV2PositionCard({ pair, stakedBalance }: PositionC
   const totalPoolTokens = useTotalSupply(pair.liquidityToken)
 
   // if staked balance balance provided, add to standard liquidity amount
-  const userPoolBalance = stakedBalance ? userDefaultPoolBalance?.add(stakedBalance) : userDefaultPoolBalance
+  const userPoolBalance = stakedBalance
+    ? userDefaultPoolBalance?.add(stakedBalance)
+    : userDefaultPoolBalance
 
   const poolTokenPercentage =
     !!userPoolBalance &&
@@ -67,7 +69,10 @@ export default function MigrateV2PositionCard({ pair, stakedBalance }: PositionC
       p="$spacing16"
       borderRadius="$rounded16"
       $platform-web={{
-        background: `radial-gradient(91.85% 100% at 1.84% 0%, ${transparentize(0.8, backgroundColor)} 0%, ${colors.surface2.val} 100%) `,
+        background: `radial-gradient(91.85% 100% at 1.84% 0%, ${transparentize(
+          0.8,
+          backgroundColor,
+        )} 0%, ${colors.surface2.val} 100%) `,
       }}
     >
       <CardNoise />
@@ -101,7 +106,9 @@ export default function MigrateV2PositionCard({ pair, stakedBalance }: PositionC
           <Flex gap="$spacing6">
             <Flex row alignItems="center" justifyContent="space-between">
               <Text variant="body2">{t('pool.totalTokens')}</Text>
-              <Text variant="body2">{userPoolBalance ? userPoolBalance.toSignificant(4) : '-'}</Text>
+              <Text variant="body2">
+                {userPoolBalance ? userPoolBalance.toSignificant(4) : '-'}
+              </Text>
             </Flex>
             {stakedBalance && (
               <Flex row alignItems="center" justifyContent="space-between">
@@ -110,7 +117,9 @@ export default function MigrateV2PositionCard({ pair, stakedBalance }: PositionC
               </Flex>
             )}
             <Flex row alignItems="center" justifyContent="space-between">
-              <Text variant="body2">{t('removeLiquidity.pooled', { symbol: currency0.symbol })}</Text>
+              <Text variant="body2">
+                {t('removeLiquidity.pooled', { symbol: currency0.symbol })}
+              </Text>
               {token0Deposited ? (
                 <Flex row centered>
                   <Text variant="body2" mr="$spacing4">
@@ -141,31 +150,34 @@ export default function MigrateV2PositionCard({ pair, stakedBalance }: PositionC
               <Text variant="body2">{t('pool.share.label')}</Text>
               <Text variant="body2">
                 {poolTokenPercentage
-                  ? (poolTokenPercentage.toFixed(2) === '0.00' ? '<0.01' : poolTokenPercentage.toFixed(2)) + '%'
+                  ? (poolTokenPercentage.toFixed(2) === '0.00'
+                      ? '<0.01'
+                      : poolTokenPercentage.toFixed(2)) + '%'
                   : '-'}
               </Text>
             </Flex>
 
-            {userDefaultPoolBalance && JSBI.greaterThan(userDefaultPoolBalance.quotient, BIG_INT_ZERO) && (
-              <Flex row justifyContent="space-between" mt="$spacing16" width="100%">
-                <Link
-                  to={`/migrate/v2/${pair.liquidityToken.address}`}
-                  style={{ textDecoration: 'none', width: '64%' }}
-                >
-                  <Button size="medium" variant="branded" width="100%">
-                    {t('common.migrate')}
-                  </Button>
-                </Link>
-                <Link
-                  to={`/remove/v2/${currencyId(currency0)}/${currencyId(currency1)}`}
-                  style={{ textDecoration: 'none', width: '32%' }}
-                >
-                  <Button size="medium" variant="branded" emphasis="tertiary" width="100%">
-                    {t('common.remove.label')}
-                  </Button>
-                </Link>
-              </Flex>
-            )}
+            {userDefaultPoolBalance &&
+              JSBI.greaterThan(userDefaultPoolBalance.quotient, BIG_INT_ZERO) && (
+                <Flex row justifyContent="space-between" mt="$spacing16" width="100%">
+                  <Link
+                    to={`/migrate/v2/${pair.liquidityToken.address}`}
+                    style={{ textDecoration: 'none', width: '64%' }}
+                  >
+                    <Button size="medium" variant="branded" width="100%">
+                      {t('common.migrate')}
+                    </Button>
+                  </Link>
+                  <Link
+                    to={`/remove/v2/${currencyId(currency0)}/${currencyId(currency1)}`}
+                    style={{ textDecoration: 'none', width: '32%' }}
+                  >
+                    <Button size="medium" variant="branded" emphasis="tertiary" width="100%">
+                      {t('common.remove.label')}
+                    </Button>
+                  </Link>
+                </Flex>
+              )}
           </Flex>
         )}
       </Flex>

@@ -39,15 +39,30 @@ export default function Loader({
 export function LoaderV2() {
   const theme = useTheme()
   return (
-    <StyledRotatingSVG size="16px" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
-      <StyledSVG size="16px" viewBox="0 0 16 16" fill={theme.surface3} xmlns="http://www.w3.org/2000/svg">
+    <StyledRotatingSVG
+      size="16px"
+      viewBox="0 0 16 16"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      <StyledSVG
+        size="16px"
+        viewBox="0 0 16 16"
+        fill={theme.surface3}
+        xmlns="http://www.w3.org/2000/svg"
+      >
         <path
           fillRule="evenodd"
           clipRule="evenodd"
           d="M8 2.66667C5.05448 2.66667 2.66667 5.05448 2.66667 8C2.66667 10.9455 5.05448 13.3333 8 13.3333C10.9455 13.3333 13.3333 10.9455 13.3333 8C13.3333 5.05448 10.9455 2.66667 8 2.66667ZM0 8C0 3.58172 3.58172 0 8 0C12.4183 0 16 3.58172 16 8C16 12.4183 12.4183 16 8 16C3.58172 16 0 12.4183 0 8Z"
         />
       </StyledSVG>
-      <StyledSVG size="16px" viewBox="0 0 16 16" fill={theme.accent1} xmlns="http://www.w3.org/2000/svg">
+      <StyledSVG
+        size="16px"
+        viewBox="0 0 16 16"
+        fill={theme.accent1}
+        xmlns="http://www.w3.org/2000/svg"
+      >
         <path
           fillRule="evenodd"
           clipRule="evenodd"
@@ -58,7 +73,15 @@ export function LoaderV2() {
   )
 }
 
-export function LoaderV3({ size = '16px', color, ...rest }: { size?: string; color?: string; [k: string]: any }) {
+export function LoaderV3({
+  size = '16px',
+  color,
+  ...rest
+}: {
+  size?: string
+  color?: string
+  [k: string]: any
+}) {
   const theme = useTheme()
   return (
     <StyledRotatingSVG

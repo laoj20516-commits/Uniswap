@@ -38,14 +38,20 @@ export function ModalContent({
             </TouchableArea>
           )}
           {onClose && (
-            <Flex marginLeft="auto">
-              <ModalCloseIcon size="$icon.20" onClose={onClose} data-testid="get-the-app-close-button" />
+            <Flex ml="auto">
+              <ModalCloseIcon
+                size="$icon.20"
+                onClose={onClose}
+                data-testid="get-the-app-close-button"
+              />
             </Flex>
           )}
         </Flex>
         <Flex alignItems="center" gap="$spacing32" maxWidth="480px" {...rest}>
           <Flex alignItems="center" gap="$spacing12">
-            {header ?? <Image height={iconSizes.icon64} source={UNISWAP_LOGO} width={iconSizes.icon64} />}
+            {header ?? (
+              <Image height={iconSizes.icon64} source={UNISWAP_LOGO} width={iconSizes.icon64} />
+            )}
             <Flex alignItems="center" gap="$spacing12" px="$spacing40">
               <Text variant="heading3" color="$neutral1">
                 {title}

@@ -15,8 +15,12 @@ jest.mock('hooks/useEthersProvider', () => ({
 
 const ACCOUNT1 = '0x0000000000000000000000000000000000000000'
 const ACCOUNT2 = '0x0000000000000000000000000000000000000001'
-const account1Result = { address: ACCOUNT1, connector: { name: 'test' } } as unknown as ReturnType<typeof useAccount>
-const account2Result = { address: ACCOUNT2, connector: { name: 'test' } } as unknown as ReturnType<typeof useAccount>
+const account1Result = { address: ACCOUNT1, connector: { name: 'test' } } as unknown as ReturnType<
+  typeof useAccount
+>
+const account2Result = { address: ACCOUNT2, connector: { name: 'test' } } as unknown as ReturnType<
+  typeof useAccount
+>
 
 jest.mock('uniswap/src/features/telemetry/send', () => ({
   sendAnalyticsEvent: jest.fn(),

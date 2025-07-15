@@ -10,7 +10,9 @@ export function MultichainContextProvider({
 }: PropsWithChildren<{
   initialChainId?: UniverseChainId
 }>) {
-  const [selectedChainId, setSelectedChainId] = useState<UniverseChainId | undefined | null>(initialChainId)
+  const [selectedChainId, setSelectedChainId] = useState<UniverseChainId | undefined | null>(
+    initialChainId,
+  )
   const [isUserSelectedToken, setIsUserSelectedToken] = useState<boolean>(false)
 
   const setMulticallUpdaterChainId = useUpdateAtom(multicallUpdaterSwapChainIdAtom)

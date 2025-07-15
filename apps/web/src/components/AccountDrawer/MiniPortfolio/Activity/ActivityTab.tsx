@@ -45,7 +45,10 @@ export function ActivityTab({ account }: { account: string }) {
     } else {
       return (
         <>
-          <OpenLimitOrdersActivityButton openLimitsMenu={() => setMenu(MenuState.LIMITS)} account={account} />
+          <OpenLimitOrdersActivityButton
+            openLimitsMenu={() => setMenu(MenuState.LIMITS)}
+            account={account}
+          />
           <EmptyWalletModule type="activity" onNavigateClick={accountDrawer.close} />
         </>
       )
@@ -54,7 +57,10 @@ export function ActivityTab({ account }: { account: string }) {
     return (
       <>
         {/* OpenLimitOrdersActivityButton is rendered outside of the wrapper to avoid the flash on loading */}
-        <OpenLimitOrdersActivityButton openLimitsMenu={() => setMenu(MenuState.LIMITS)} account={account} />
+        <OpenLimitOrdersActivityButton
+          openLimitsMenu={() => setMenu(MenuState.LIMITS)}
+          account={account}
+        />
         <AnimatePresence>
           {activityGroups.map((activityGroup) => (
             <ActivityGroupWrapper key={activityGroup.title}>
@@ -64,7 +70,9 @@ export function ActivityTab({ account }: { account: string }) {
               <Flex data-testid="activity-content" width="100%">
                 {activityGroup.transactions.map(
                   (activity) =>
-                    !(hideSpam && activity.isSpam) && <ActivityRow key={activity.hash} activity={activity} />,
+                    !(hideSpam && activity.isSpam) && (
+                      <ActivityRow key={activity.hash} activity={activity} />
+                    ),
                 )}
               </Flex>
             </ActivityGroupWrapper>

@@ -75,7 +75,9 @@ function fetchClaimMapping(): Promise<ClaimAddressMapping> {
   )
 }
 
-const FETCH_CLAIM_FILE_PROMISES: { [startingAddress: string]: Promise<{ [address: string]: UserClaimData }> } = {}
+const FETCH_CLAIM_FILE_PROMISES: {
+  [startingAddress: string]: Promise<{ [address: string]: UserClaimData }>
+} = {}
 function fetchClaimFile(key: string): Promise<{ [address: string]: UserClaimData }> {
   return (
     FETCH_CLAIM_FILE_PROMISES[key] ??
@@ -102,7 +104,9 @@ function fetchClaim(account: string): Promise<UserClaimData> {
     FETCH_CLAIM_PROMISES[account] ??
     (FETCH_CLAIM_PROMISES[account] = fetchClaimMapping()
       .then((mapping) => {
-        const sorted = Object.keys(mapping).sort((a, b) => (a.toLowerCase() < b.toLowerCase() ? -1 : 1))
+        const sorted = Object.keys(mapping).sort((a, b) =>
+          a.toLowerCase() < b.toLowerCase() ? -1 : 1,
+        )
 
         for (const startingAddress of sorted) {
           const lastAddress = mapping[startingAddress]
@@ -181,7 +185,9 @@ export function useUserHasAvailableClaim(account: string | null | undefined): bo
   return Boolean(userClaimData && !isClaimedLoading && !isClaimed)
 }
 
-export function useUserUnclaimedAmount(account: string | null | undefined): CurrencyAmount<Token> | undefined {
+export function useUserUnclaimedAmount(
+  account: string | null | undefined,
+): CurrencyAmount<Token> | undefined {
   const { chainId } = useAccount()
   const userClaimData = useUserClaimData(account)
   const canClaim = useUserHasAvailableClaim(account)

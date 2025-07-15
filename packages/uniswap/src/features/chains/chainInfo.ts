@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { CurrencyAmount, ChainId as UniswapSDKChainId } from '@laotl5342/sdk-core'
+import { CurrencyAmount, ChainId as UniswapSDKChainId } from '@uniswap/sdk-core'
 import {
   ARBITRUM_LOGO,
   AVALANCHE_LOGO,

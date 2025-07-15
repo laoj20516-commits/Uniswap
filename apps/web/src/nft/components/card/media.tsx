@@ -1,6 +1,10 @@
 import Row from 'components/deprecated/Row'
 import styled from 'lib/styled-components'
-import { getHeightFromAspectRatio, getMediaAspectRatio, handleUniformAspectRatio } from 'nft/components/card/utils'
+import {
+  getHeightFromAspectRatio,
+  getMediaAspectRatio,
+  handleUniformAspectRatio,
+} from 'nft/components/card/utils'
 import { UniformAspectRatio, UniformAspectRatios } from 'nft/types'
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { Pause, Play } from 'react-feather'
@@ -13,12 +17,19 @@ const StyledImageContainer = styled.div<{ isDisabled?: boolean }>`
   position: relative;
   pointer-events: auto;
   &:hover {
-    opacity: ${({ isDisabled, theme }) => (isDisabled ? theme.opacity.disabled : theme.opacity.enabled)};
+    opacity: ${({ isDisabled, theme }) =>
+      isDisabled ? theme.opacity.disabled : theme.opacity.enabled};
   }
   cursor: ${({ isDisabled }) => (isDisabled ? 'default' : 'pointer')};
 `
 
-export const MediaContainer = ({ isDisabled, children }: { isDisabled: boolean; children: ReactNode }) => {
+export const MediaContainer = ({
+  isDisabled,
+  children,
+}: {
+  isDisabled: boolean
+  children: ReactNode
+}) => {
   return <StyledImageContainer isDisabled={isDisabled}>{children}</StyledImageContainer>
 }
 
@@ -43,7 +54,8 @@ export const StyledImage = styled.img<{
 }>`
   width: 100%;
   aspect-ratio: ${({ $aspectRatio }) => $aspectRatio};
-  transition: ${({ theme }) => `${theme.transition.duration.medium} ${theme.transition.timing.ease} transform`};
+  transition: ${({ theme }) =>
+    `${theme.transition.duration.medium} ${theme.transition.timing.ease} transform`};
   will-change: transform;
   object-fit: contain;
   visibility: ${({ $hidden }) => ($hidden ? 'hidden' : 'visible')};
@@ -62,7 +74,9 @@ export const NftImage = ({
   const [loaded, setLoaded] = useState(false)
 
   if (noContent) {
-    return <NoContentContainer height={getHeightFromAspectRatio(uniformAspectRatio, renderedHeight)} />
+    return (
+      <NoContentContainer height={getHeightFromAspectRatio(uniformAspectRatio, renderedHeight)} />
+    )
   }
 
   return (
@@ -74,7 +88,13 @@ export const NftImage = ({
         draggable={false}
         onError={() => setNoContent(true)}
         onLoad={(e) => {
-          handleUniformAspectRatio(uniformAspectRatio, e, setUniformAspectRatio, renderedHeight, setRenderedHeight)
+          handleUniformAspectRatio(
+            uniformAspectRatio,
+            e,
+            setUniformAspectRatio,
+            renderedHeight,
+            setRenderedHeight,
+          )
           setLoaded(true)
         }}
       />
@@ -152,7 +172,9 @@ export const NftPlayableMedia = ({
   }, [shouldPlay])
 
   if (noContent) {
-    return <NoContentContainer height={getHeightFromAspectRatio(uniformAspectRatio, renderedHeight)} />
+    return (
+      <NoContentContainer height={getHeightFromAspectRatio(uniformAspectRatio, renderedHeight)} />
+    )
   }
 
   return (
@@ -165,7 +187,13 @@ export const NftPlayableMedia = ({
           draggable={false}
           onError={() => setNoContent(true)}
           onLoad={(e) => {
-            handleUniformAspectRatio(uniformAspectRatio, e, setUniformAspectRatio, renderedHeight, setRenderedHeight)
+            handleUniformAspectRatio(
+              uniformAspectRatio,
+              e,
+              setUniformAspectRatio,
+              renderedHeight,
+              setRenderedHeight,
+            )
             setImageLoaded(true)
           }}
           $hidden={shouldPlay && !isAudio}
@@ -231,7 +259,8 @@ const NoContentContainerBackground = styled.div<{ $height?: number }>`
   width: 100%;
   height: ${({ $height }) => ($height ? `${$height}px` : 'auto')};
   padding-top: 100%;
-  background: ${({ theme }) => `linear-gradient(90deg, ${theme.surface1} 0%, ${theme.surface3} 95.83%)`};
+  background: ${({ theme }) =>
+    `linear-gradient(90deg, ${theme.surface1} 0%, ${theme.surface3} 95.83%)`};
 `
 
 const NoContentText = styled(ThemedText.BodyPrimary)`

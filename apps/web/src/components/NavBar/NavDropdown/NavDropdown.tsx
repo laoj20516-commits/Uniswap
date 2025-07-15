@@ -1,5 +1,12 @@
 import { ReactNode, RefObject } from 'react'
-import { Flex, Popover, WebBottomSheet, styled, useScrollbarStyles, useShadowPropsMedium } from 'ui/src'
+import {
+  Flex,
+  Popover,
+  WebBottomSheet,
+  styled,
+  useScrollbarStyles,
+  useShadowPropsMedium,
+} from 'ui/src'
 import { INTERFACE_NAV_HEIGHT } from 'ui/src/theme'
 
 const NavDropdownContent = styled(Flex, {
@@ -42,7 +49,15 @@ interface NavDropdownProps {
   mr?: number
 }
 
-export function NavDropdown({ children, width, dropdownRef, isOpen, padded, dataTestId, mr = 0 }: NavDropdownProps) {
+export function NavDropdown({
+  children,
+  width,
+  dropdownRef,
+  isOpen,
+  padded,
+  dataTestId,
+  mr = 0,
+}: NavDropdownProps) {
   const shadowProps = useShadowPropsMedium()
   const scrollbarStyles = useScrollbarStyles()
 

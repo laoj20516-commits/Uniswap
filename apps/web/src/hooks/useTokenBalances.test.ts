@@ -26,7 +26,10 @@ jest.mock('uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hoo
 describe('useTokenBalances', () => {
   it('should return empty balances when loading', () => {
     mocked(useTokenBalancesQuery).mockReturnValueOnce({ data: undefined, loading: true } as any)
-    mocked(useQuickTokenBalancesWebQuery).mockReturnValueOnce({ data: undefined, loading: true } as any)
+    mocked(useQuickTokenBalancesWebQuery).mockReturnValueOnce({
+      data: undefined,
+      loading: true,
+    } as any)
 
     const { loading, balanceList, balanceMap } = renderHook(() => useTokenBalances()).result.current
     expect(balanceMap).toEqual({})
@@ -36,7 +39,10 @@ describe('useTokenBalances', () => {
   it('should return empty balances when user is not connected', () => {
     mocked(useWeb3React).mockReturnValueOnce({ account: undefined, chainId: undefined } as any)
     mocked(useTokenBalancesQuery).mockReturnValueOnce({ data: undefined, loading: false } as any)
-    mocked(useQuickTokenBalancesWebQuery).mockReturnValueOnce({ data: undefined, loading: false } as any)
+    mocked(useQuickTokenBalancesWebQuery).mockReturnValueOnce({
+      data: undefined,
+      loading: false,
+    } as any)
     const { loading, balanceList, balanceMap } = renderHook(() => useTokenBalances()).result.current
     expect(balanceMap).toEqual({})
     expect(loading).toEqual(false)

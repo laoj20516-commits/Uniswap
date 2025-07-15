@@ -1,4 +1,8 @@
-import { InterfaceElementName, InterfaceEventName, InterfaceSectionName } from '@uniswap/analytics-events'
+import {
+  InterfaceElementName,
+  InterfaceEventName,
+  InterfaceSectionName,
+} from '@uniswap/analytics-events'
 import { ScrollBarStyles } from 'components/Common/styles'
 import { NavIcon } from 'components/NavBar/NavIcon'
 import { SearchBarDropdown } from 'components/NavBar/SearchBar/SearchBarDropdown'
@@ -229,14 +233,20 @@ export const SearchBar = ({
 
   const trace = useTrace({ section: InterfaceSectionName.NAVBAR_SEARCH })
 
-  const placeholderText = poolSearchEnabled ? t('search.input.placeholder') : t('tokens.selector.search.placeholder')
+  const placeholderText = poolSearchEnabled
+    ? t('search.input.placeholder')
+    : t('tokens.selector.search.placeholder')
 
   if (searchRevampEnabled) {
     return (
       <Trace section={InterfaceSectionName.NAVBAR_SEARCH}>
         <SearchModal />
         {isNavSearchInputVisible ? (
-          <TouchableArea onPress={openSearchModal} data-testid="nav-search-input" width={NAV_SEARCH_MIN_WIDTH}>
+          <TouchableArea
+            onPress={openSearchModal}
+            data-testid="nav-search-input"
+            width={NAV_SEARCH_MIN_WIDTH}
+          >
             <Flex
               row
               backgroundColor="$surface2"

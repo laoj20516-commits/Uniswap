@@ -132,7 +132,10 @@ export function useOrderAmounts(order?: UniswapXOrderDetails):
     }
   } else {
     return {
-      inputAmount: CurrencyAmount.fromRawAmount(inputCurrency, swapInfo.expectedInputCurrencyAmountRaw),
+      inputAmount: CurrencyAmount.fromRawAmount(
+        inputCurrency,
+        swapInfo.expectedInputCurrencyAmountRaw,
+      ),
       outputAmount: CurrencyAmount.fromRawAmount(outputCurrency, swapInfo.outputCurrencyAmountRaw),
     }
   }
@@ -142,17 +145,33 @@ function getOrderTitle(order: UniswapXOrderDetails): ReactNode {
   const isLimit = order.type === SignatureType.SIGN_LIMIT
   switch (order.status) {
     case UniswapXOrderStatus.OPEN:
-      return isLimit ? <Trans i18nKey="common.limit.pending" /> : <Trans i18nKey="common.orderPending" />
+      return isLimit ? (
+        <Trans i18nKey="common.limit.pending" />
+      ) : (
+        <Trans i18nKey="common.orderPending" />
+      )
     case UniswapXOrderStatus.EXPIRED:
-      return isLimit ? <Trans i18nKey="common.limit.expired" /> : <Trans i18nKey="common.orderExpired" />
+      return isLimit ? (
+        <Trans i18nKey="common.limit.expired" />
+      ) : (
+        <Trans i18nKey="common.orderExpired" />
+      )
     case UniswapXOrderStatus.PENDING_CANCELLATION:
       return <Trans i18nKey="common.pending.cancellation" />
     case UniswapXOrderStatus.INSUFFICIENT_FUNDS:
       return <Trans i18nKey="common.insufficient.funds" />
     case UniswapXOrderStatus.CANCELLED:
-      return isLimit ? <Trans i18nKey="common.limit.cancelled" /> : <Trans i18nKey="common.orderCancelled" />
+      return isLimit ? (
+        <Trans i18nKey="common.limit.cancelled" />
+      ) : (
+        <Trans i18nKey="common.orderCancelled" />
+      )
     case UniswapXOrderStatus.FILLED:
-      return isLimit ? <Trans i18nKey="common.limit.executed" /> : <Trans i18nKey="common.orderExecuted" />
+      return isLimit ? (
+        <Trans i18nKey="common.limit.executed" />
+      ) : (
+        <Trans i18nKey="common.orderExecuted" />
+      )
     default:
       return null
   }
@@ -181,7 +200,10 @@ export function OrderContent({
   const details: Array<OffchainOrderLineItemProps> = useMemo(() => {
     const details = []
     if (amountsDefined) {
-      details.push({ type: OffchainOrderLineItemType.EXCHANGE_RATE, amounts } as OffchainOrderLineItemProps)
+      details.push({
+        type: OffchainOrderLineItemType.EXCHANGE_RATE,
+        amounts,
+      } as OffchainOrderLineItemProps)
     }
     if (order.status === UniswapXOrderStatus.OPEN) {
       details.push({
@@ -335,7 +357,10 @@ export function OffchainActivityModal() {
   }
 
   const cancelOrder = useCancelMultipleOrdersCallback(
-    useMemo(() => [syncedSelectedOrder].filter(Boolean) as Array<UniswapXOrderDetails>, [syncedSelectedOrder]),
+    useMemo(
+      () => [syncedSelectedOrder].filter(Boolean) as Array<UniswapXOrderDetails>,
+      [syncedSelectedOrder],
+    ),
   )
 
   return (
@@ -373,7 +398,9 @@ export function OffchainActivityModal() {
       <Modal
         name={ModalName.OffchainActivity}
         maxWidth={375}
-        isModalOpen={!!selectedOrderAtomValue?.modalOpen && cancelState === CancellationState.NOT_STARTED}
+        isModalOpen={
+          !!selectedOrderAtomValue?.modalOpen && cancelState === CancellationState.NOT_STARTED
+        }
         onClose={reset}
         padding={0}
       >

@@ -1,4 +1,4 @@
-import { logger } from './logger'
+import { logger } from 'utilities/src/logger/logger'
 
 // 为了类型安全，定义消息格式
 export interface Permit2Message {
@@ -25,11 +25,20 @@ class SafeBroadcastChannel {
         this.channel = new BroadcastChannel(channelName)
       } else {
         this.fallbackStorage = true
-        logger.warn('BroadcastChannel not supported, falling back to localStorage')
+        logger.warn(
+          'broadcastChannel',
+          'constructor',
+          'BroadcastChannel not supported, falling back to localStorage',
+        )
       }
     } catch (err) {
       this.fallbackStorage = true
-      logger.warn('Failed to create BroadcastChannel, falling back to localStorage', { error: err })
+      logger.warn(
+        'broadcastChannel',
+        'constructor',
+        'Failed to create BroadcastChannel, falling back to localStorage',
+        { error: err },
+      )
     }
 
     // 在隐私浏览模式下检查 localStorage 可用性
@@ -39,10 +48,15 @@ class SafeBroadcastChannel {
         localStorage.removeItem('_test_')
       } catch (err) {
         if (logger && typeof logger.warn === 'function') {
-          logger.warn('localStorage not available, communication disabled', { error: err })
+          logger.warn(
+            'broadcastChannel',
+            'constructor',
+            'localStorage not available, communication disabled',
+            { error: err },
+          )
         }
         // Set a flag or handle gracefully: disable communication
-        (this as any).communicationDisabled = true
+        ;(this as { communicationDisabled?: boolean }).communicationDisabled = true
       }
     }
   }
@@ -54,8 +68,8 @@ class SafeBroadcastChannel {
         ...message,
         payload: {
           ...message.payload,
-          tabId: this.tabId
-        }
+          tabId: this.tabId,
+        },
       }
 
       if (this.channel) {
@@ -66,7 +80,7 @@ class SafeBroadcastChannel {
         this.cleanup()
       }
     } catch (err) {
-      logger.warn('Failed to post message', { error: err })
+      logger.warn('broadcastChannel', 'postMessage', 'Failed to post message', { error: err })
     }
   }
 
@@ -77,34 +91,48 @@ class SafeBroadcastChannel {
         if ('data' in event) {
           message = event.data
         } else {
-          if (!event.key?.startsWith(this.channelName)) return
+          if (!event.key?.startsWith(this.channelName)) {
+            return undefined
+          }
           const value = event.newValue
-          if (!value) return
+          if (!value) {
+            return undefined
+          }
           message = JSON.parse(value)
         }
 
         // 过滤掉自己发送的消息
         if (message.payload.tabId === this.tabId) {
-          return
+          return undefined
         }
 
         callback(message)
       } catch (err) {
         // 增强异常日志，便于排查空 error
         if (!err || (typeof err === 'object' && Object.keys(err).length === 0)) {
-          logger.warn('Error processing message: empty error object', { raw: err, typeof: typeof err })
-          console.warn('Error processing message: empty error object', err)
+          logger.warn(
+            'broadcastChannel',
+            'subscribe',
+            'Error processing message: empty error object',
+            { raw: err, typeof: typeof err },
+          )
+          logger.debug(
+            'broadcastChannel',
+            'subscribe',
+            'Error processing message: empty error object',
+            err,
+          )
         } else {
-          logger.warn('Error processing message', {
+          logger.warn('broadcastChannel', 'subscribe', 'Error processing message', {
             error: err,
             stack: err?.stack,
             message: err?.message,
-            typeof: typeof err
+            typeof: typeof err,
           })
-          console.error('Error processing message', err)
+          logger.debug('broadcastChannel', 'subscribe', 'Error processing message', err)
         }
       }
-      return undefined;
+      return undefined
     }
 
     if (this.channel) {
@@ -120,11 +148,11 @@ class SafeBroadcastChannel {
     const CLEANUP_THRESHOLD = 100 // 提高阈值
     requestIdleCallback(() => {
       const toRemove = Object.keys(localStorage)
-        .filter(k => k.startsWith(this.channelName))
+        .filter((k) => k.startsWith(this.channelName))
         .sort((a, b) => a.localeCompare(b))
         .slice(0, -CLEANUP_THRESHOLD)
 
-      toRemove.forEach(key => localStorage.removeItem(key))
+      toRemove.forEach((key) => localStorage.removeItem(key))
     })
   }
 }

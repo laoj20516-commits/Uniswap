@@ -3,8 +3,14 @@ import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { usePositionDerivedInfo } from 'components/Liquidity/hooks'
 import { V3PositionInfo } from 'components/Liquidity/types'
 import { ZERO_ADDRESS } from 'constants/misc'
-import { useCreatePositionContext, usePriceRangeContext } from 'pages/Pool/Positions/create/CreatePositionContext'
-import { getCurrencyAddressForTradingApi, getCurrencyForProtocol } from 'pages/Pool/Positions/create/utils'
+import {
+  useCreatePositionContext,
+  usePriceRangeContext,
+} from 'pages/Pool/Positions/create/CreatePositionContext'
+import {
+  getCurrencyAddressForTradingApi,
+  getCurrencyForProtocol,
+} from 'pages/Pool/Positions/create/utils'
 import { PropsWithChildren, createContext, useContext, useEffect, useMemo, useState } from 'react'
 import { useUniswapContext } from 'uniswap/src/contexts/UniswapContext'
 import { useCheckLpApprovalQuery } from 'uniswap/src/data/apiClients/tradingApi/useCheckLpApprovalQuery'
@@ -21,10 +27,16 @@ import {
   LiquidityTransactionType,
   MigrateV3PositionTxAndGasInfo,
 } from 'uniswap/src/features/transactions/liquidity/types'
-import { getErrorMessageToDisplay, parseErrorMessageTitle } from 'uniswap/src/features/transactions/liquidity/utils'
+import {
+  getErrorMessageToDisplay,
+  parseErrorMessageTitle,
+} from 'uniswap/src/features/transactions/liquidity/utils'
 import { TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
 import { PermitMethod } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
-import { validatePermit, validateTransactionRequest } from 'uniswap/src/features/transactions/swap/utils/trade'
+import {
+  validatePermit,
+  validateTransactionRequest,
+} from 'uniswap/src/features/transactions/swap/utils/trade'
 import { logger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useAccount } from 'wagmi'
@@ -36,12 +48,16 @@ interface MigrateV3PositionTxContextType {
   refetch?: () => void
 }
 
-const MigrateV3PositionTxContext = createContext<MigrateV3PositionTxContextType | undefined>(undefined)
+const MigrateV3PositionTxContext = createContext<MigrateV3PositionTxContextType | undefined>(
+  undefined,
+)
 
 export function useMigrateV3TxContext() {
   const context = useContext(MigrateV3PositionTxContext)
   if (!context) {
-    throw new Error('useMigrateV3TxContext must be used within a MigrateV3PositionTxContextProvider')
+    throw new Error(
+      'useMigrateV3TxContext must be used within a MigrateV3PositionTxContextProvider',
+    )
   }
   return context
 }
@@ -59,7 +75,9 @@ export function MigrateV3PositionTxContextProvider({
     derivedPriceRangeInfo,
     priceRangeState: { fullRange },
   } = usePriceRangeContext()
-  const generatePermitAsTransaction = useUniswapContext().getGeneratePermitAsTransaction?.(positionInfo?.chainId)
+  const generatePermitAsTransaction = useUniswapContext().getGeneratePermitAsTransaction?.(
+    positionInfo?.chainId,
+  )
 
   const increaseLiquidityApprovalParams: CheckApprovalLPRequest | undefined = useMemo(() => {
     if (!positionInfo || !account.address) {
@@ -90,7 +108,9 @@ export function MigrateV3PositionTxContextProvider({
   })
 
   if (approvalError) {
-    const message = parseErrorMessageTitle(approvalError, { defaultTitle: 'unknown CheckLpApprovalQuery' })
+    const message = parseErrorMessageTitle(approvalError, {
+      defaultTitle: 'unknown CheckLpApprovalQuery',
+    })
     logger.error(message, {
       tags: {
         file: 'MigrateV3LiquidityTxContext',
@@ -121,10 +141,19 @@ export function MigrateV3PositionTxContextProvider({
     if (!destinationPool) {
       return undefined
     }
-    const tickLower = fullRange ? derivedPriceRangeInfo.tickSpaceLimits[0] : derivedPriceRangeInfo.ticks?.[0]
-    const tickUpper = fullRange ? derivedPriceRangeInfo.tickSpaceLimits[1] : derivedPriceRangeInfo.ticks?.[1]
+    const tickLower = fullRange
+      ? derivedPriceRangeInfo.tickSpaceLimits[0]
+      : derivedPriceRangeInfo.ticks?.[0]
+    const tickUpper = fullRange
+      ? derivedPriceRangeInfo.tickSpaceLimits[1]
+      : derivedPriceRangeInfo.ticks?.[1]
 
-    if (tickLower === undefined || tickUpper === undefined || !positionInfo.pool || !positionInfo.liquidity) {
+    if (
+      tickLower === undefined ||
+      tickUpper === undefined ||
+      !positionInfo.pool ||
+      !positionInfo.liquidity
+    ) {
       return undefined
     }
     return {
@@ -162,11 +191,19 @@ export function MigrateV3PositionTxContextProvider({
         tickLower,
         tickUpper,
       },
-      outputPoolLiquidity: derivedPositionInfo.creatingPoolOrPair ? undefined : destinationPool.liquidity.toString(),
-      outputSqrtRatioX96: derivedPositionInfo.creatingPoolOrPair ? undefined : destinationPool.sqrtRatioX96.toString(),
-      outputCurrentTick: derivedPositionInfo.creatingPoolOrPair ? undefined : destinationPool.tickCurrent,
+      outputPoolLiquidity: derivedPositionInfo.creatingPoolOrPair
+        ? undefined
+        : destinationPool.liquidity.toString(),
+      outputSqrtRatioX96: derivedPositionInfo.creatingPoolOrPair
+        ? undefined
+        : destinationPool.sqrtRatioX96.toString(),
+      outputCurrentTick: derivedPositionInfo.creatingPoolOrPair
+        ? undefined
+        : destinationPool.tickCurrent,
 
-      initialPrice: derivedPositionInfo.creatingPoolOrPair ? destinationPool.sqrtRatioX96.toString() : undefined,
+      initialPrice: derivedPositionInfo.creatingPoolOrPair
+        ? destinationPool.sqrtRatioX96.toString()
+        : undefined,
 
       chainId: positionInfo.currency0Amount.currency.chainId,
       walletAddress: account.address,
@@ -219,7 +256,9 @@ export function MigrateV3PositionTxContextProvider({
   }, [migrateError, migratePositionRequestArgs])
 
   if (migrateError) {
-    const message = parseErrorMessageTitle(migrateError, { defaultTitle: 'unknown MigrateLpPositionCalldataQuery' })
+    const message = parseErrorMessageTitle(migrateError, {
+      defaultTitle: 'unknown MigrateLpPositionCalldataQuery',
+    })
     logger.error(message, {
       tags: {
         file: 'MigrateV3LiquidityTxContext',
@@ -245,7 +284,10 @@ export function MigrateV3PositionTxContextProvider({
     const validatedPositionTokenPermitTransaction = validateTransactionRequest(
       migrateTokenApprovals?.positionTokenPermitTransaction,
     )
-    if (migrateTokenApprovals?.positionTokenPermitTransaction && !validatedPositionTokenPermitTransaction) {
+    if (
+      migrateTokenApprovals?.positionTokenPermitTransaction &&
+      !validatedPositionTokenPermitTransaction
+    ) {
       return undefined
     }
 

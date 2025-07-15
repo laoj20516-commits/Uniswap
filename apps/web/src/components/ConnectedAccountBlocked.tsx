@@ -21,7 +21,12 @@ export default function ConnectedAccountBlocked(props: ModalState) {
   const account = useAccount()
   const theme = useTheme()
   return (
-    <Modal name={ModalName.AccountBlocked} isModalOpen={props.isOpen} onClose={props.closeModal} padding={0}>
+    <Modal
+      name={ModalName.AccountBlocked}
+      isModalOpen={props.isOpen}
+      onClose={props.closeModal}
+      padding={0}
+    >
       <ContentWrapper>
         <Slash size="22px" color={theme.neutral2} />
         <ThemedText.DeprecatedLargeHeader lineHeight={2} marginBottom={1} marginTop={1}>
@@ -33,7 +38,9 @@ export default function ConnectedAccountBlocked(props: ModalState) {
         <ThemedText.DeprecatedMain fontSize={12} marginBottom={12}>
           <Trans
             i18nKey="common.blocked.reason"
-            components={{ link: <ExternalLink href="https://help.uniswap.org/en/articles/6149816" /> }}
+            components={{
+              link: <ExternalLink href="https://help.uniswap.org/en/articles/6149816" />,
+            }}
           />
         </ThemedText.DeprecatedMain>
         <ThemedText.DeprecatedMain fontSize={12}>

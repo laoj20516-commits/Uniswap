@@ -15,7 +15,10 @@ const PercentInput = forwardRef<HTMLInputElement, InputProps>(
 
     const enforcer = (nextUserInput: string) => {
       const sanitizedInput = nextUserInput.replace(/,/g, '.') // Normalize the input
-      if (sanitizedInput === '' || (maxDecimals <= 0 ? noDecimalRegex : inputRegex).test(sanitizedInput)) {
+      if (
+        sanitizedInput === '' ||
+        (maxDecimals <= 0 ? noDecimalRegex : inputRegex).test(sanitizedInput)
+      ) {
         onUserInput(sanitizedInput)
       }
     }
@@ -59,7 +62,8 @@ const MemoizedInput = React.memo(PercentInput)
 export const StyledPercentInput = styled(MemoizedInput)<{ $width?: number; $fontSize?: number }>`
   max-height: 84px;
   max-width: 100%;
-  width: ${({ $width }) => `${$width ?? 43}px`}; // this value is from the size of a 0 which is the default value
+  width: ${({ $width }) =>
+    `${$width ?? 43}px`}; // this value is from the size of a 0 which is the default value
   ${NumericalInputFontStyle}
 
   ::placeholder {

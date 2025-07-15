@@ -37,7 +37,9 @@ export default function PoolFinder() {
     account.chainId ? nativeOnChain(account.chainId) : undefined,
   )
   const [currency1, setCurrency1] = useState<Currency | undefined>()
-  const [currencySearchInputState, setCurrencySearchInputState] = useState<PositionField | undefined>(undefined)
+  const [currencySearchInputState, setCurrencySearchInputState] = useState<
+    PositionField | undefined
+  >(undefined)
 
   const [, pair] = useV2Pair(currency0, currency1)
   const addPair = usePairAdder()
@@ -47,7 +49,10 @@ export default function PoolFinder() {
     }
   }, [pair, addPair])
 
-  const position: CurrencyAmount<Token> | undefined = useTokenBalance(account.address, pair?.liquidityToken)
+  const position: CurrencyAmount<Token> | undefined = useTokenBalance(
+    account.address,
+    pair?.liquidityToken,
+  )
   const hasPosition = Boolean(position && JSBI.greaterThan(position.quotient, JSBI.BigInt(0)))
 
   const userPoolBalance = useTokenBalance(account.address, pair?.liquidityToken)
@@ -87,7 +92,13 @@ export default function PoolFinder() {
 
         <Text variant="heading2">{t('pool.import.positions.v2')}</Text>
 
-        <Flex mt="$spacing40" borderRadius="$rounded20" borderColor="$surface3" borderWidth="$spacing1" p="$spacing24">
+        <Flex
+          mt="$spacing40"
+          borderRadius="$rounded20"
+          borderColor="$surface3"
+          borderWidth="$spacing1"
+          p="$spacing24"
+        >
           <Text variant="subheading1">{t('pool.selectPair')}</Text>
           <Text variant="body3" mt="$gap4">
             {t('pool.import.positions.v2.selectPair.description')}
@@ -175,7 +186,11 @@ export default function PoolFinder() {
                   }
                 }}
               >
-                {hasPosition ? (success ? t('pool.import.success') : t('pool.import')) : t('common.button.continue')}
+                {hasPosition
+                  ? success
+                    ? t('pool.import.success')
+                    : t('pool.import')
+                  : t('common.button.continue')}
               </Button>
             )}
           </Flex>

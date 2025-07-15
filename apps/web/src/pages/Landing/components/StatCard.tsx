@@ -159,7 +159,12 @@ export function StatCard(props: StatCardProps) {
   )
 }
 
-function StringInterpolationWithMotion({ value, delay, inView, live }: Omit<StatCardProps, 'title'>) {
+function StringInterpolationWithMotion({
+  value,
+  delay,
+  inView,
+  live,
+}: Omit<StatCardProps, 'title'>) {
   const chars = value.split('')
   const theme = useTheme()
 
@@ -174,18 +179,33 @@ function StringInterpolationWithMotion({ value, delay, inView, live }: Omit<Stat
         const charset = numeric.includes(char)
           ? numeric
           : delineators.includes(char)
-            ? delineators
-            : currency.includes(char)
-              ? currency
-              : suffixes
+          ? delineators
+          : currency.includes(char)
+          ? currency
+          : suffixes
 
-        return <NumberSprite char={char} key={index} charset={charset} color={live ? theme.success : theme.neutral1} />
+        return (
+          <NumberSprite
+            char={char}
+            key={index}
+            charset={charset}
+            color={live ? theme.success : theme.neutral1}
+          />
+        )
       })}
     </Mask>
   )
 }
 
-function NumberSprite({ char, charset, color }: { char: string; charset: string[]; color: string }) {
+function NumberSprite({
+  char,
+  charset,
+  color,
+}: {
+  char: string
+  charset: string[]
+  color: string
+}) {
   const height = 60
 
   // rotate array so that the char is at the top

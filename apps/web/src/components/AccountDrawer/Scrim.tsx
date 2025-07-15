@@ -17,7 +17,8 @@ const ScrimBackground = styled.div<{ $open: boolean; $maxWidth?: number; $zIndex
 
   opacity: 0;
   pointer-events: none;
-  @media only screen and (max-width: ${({ theme, $maxWidth }) => `${$maxWidth ?? theme.breakpoint.md}px`}) {
+  @media only screen and (max-width: ${({ theme, $maxWidth }) =>
+      `${$maxWidth ?? theme.breakpoint.md}px`}) {
     opacity: ${({ $open }) => ($open ? 1 : 0)};
     pointer-events: ${({ $open }) => ($open ? 'auto' : 'none')};
     transition: opacity ${({ theme }) => theme.transition.duration.medium} ease-in-out;

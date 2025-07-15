@@ -1,5 +1,13 @@
 import { useModalLiquidityInitialState } from 'components/Liquidity/hooks'
-import { Dispatch, PropsWithChildren, SetStateAction, createContext, useContext, useMemo, useState } from 'react'
+import {
+  Dispatch,
+  PropsWithChildren,
+  SetStateAction,
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+} from 'react'
 import { LiquidityModalInitialState } from 'state/application/reducer'
 import { TransactionStep } from 'uniswap/src/features/transactions/steps/types'
 
@@ -18,7 +26,9 @@ type RemoveLiquidityModalState = {
   unwrapNativeCurrency: boolean
   setUnwrapNativeCurrency: Dispatch<SetStateAction<boolean>>
   currentTransactionStep?: { step: TransactionStep; accepted: boolean }
-  setCurrentTransactionStep: Dispatch<SetStateAction<{ step: TransactionStep; accepted: boolean } | undefined>>
+  setCurrentTransactionStep: Dispatch<
+    SetStateAction<{ step: TransactionStep; accepted: boolean } | undefined>
+  >
 }
 
 const RemoveLiquidityModalContext = createContext<RemoveLiquidityModalState>({
@@ -67,14 +77,20 @@ export function RemoveLiquidityModalContextProvider({ children }: PropsWithChild
     ],
   )
 
-  return <RemoveLiquidityModalContext.Provider value={ctx}>{children}</RemoveLiquidityModalContext.Provider>
+  return (
+    <RemoveLiquidityModalContext.Provider value={ctx}>
+      {children}
+    </RemoveLiquidityModalContext.Provider>
+  )
 }
 
 export function useRemoveLiquidityModalContext() {
   const removeModalContext = useContext(RemoveLiquidityModalContext)
 
   if (removeModalContext === undefined) {
-    throw new Error('`useRemoveLiquidityTxContext` must be used inside of `RemoveLiquidityTxContextProvider`')
+    throw new Error(
+      '`useRemoveLiquidityTxContext` must be used inside of `RemoveLiquidityTxContextProvider`',
+    )
   }
 
   return removeModalContext

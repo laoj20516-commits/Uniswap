@@ -17,7 +17,9 @@ jest.mock('uniswap/src/features/gating/hooks', () => ({
 describe('UniswapWalletOptions Test', () => {
   beforeEach(() => {
     mocked(useConnectorWithId).mockImplementation((id) =>
-      id === CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID ? WALLET_CONNECT_CONNECTOR : undefined,
+      id === CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID
+        ? WALLET_CONNECT_CONNECTOR
+        : undefined,
     )
   })
   it('Download wallet option should be visible if extension is not detected', () => {
@@ -32,7 +34,9 @@ describe('UniswapWalletOptions Test', () => {
   })
   it('Extension connecter should be shown if detected', () => {
     mocked(useConnectorWithId).mockImplementation((id) =>
-      id === CONNECTION_PROVIDER_IDS.UNISWAP_EXTENSION_RDNS ? UNISWAP_EXTENSION_CONNECTOR : WALLET_CONNECT_CONNECTOR,
+      id === CONNECTION_PROVIDER_IDS.UNISWAP_EXTENSION_RDNS
+        ? UNISWAP_EXTENSION_CONNECTOR
+        : WALLET_CONNECT_CONNECTOR,
     )
     mocked(useFeatureFlag).mockReturnValue(false)
     const { asFragment } = render(<UniswapWalletOptions />)

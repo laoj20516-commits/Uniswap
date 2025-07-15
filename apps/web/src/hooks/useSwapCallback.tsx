@@ -39,7 +39,12 @@ function getUniversalRouterFeeFields(trade?: InterfaceTrade): UniversalRouterFee
   if (trade.tradeType === TradeType.EXACT_INPUT) {
     return { feeOptions: { fee: trade.swapFee.percent, recipient: trade.swapFee.recipient } }
   } else {
-    return { flatFeeOptions: { amount: BigNumber.from(trade.swapFee.amount), recipient: trade.swapFee.recipient } }
+    return {
+      flatFeeOptions: {
+        amount: BigNumber.from(trade.swapFee.amount),
+        recipient: trade.swapFee.recipient,
+      },
+    }
   }
 }
 
@@ -95,17 +100,22 @@ export function useSwapCallback(
       type: TransactionType.SWAP,
       inputCurrencyId: currencyId(trade.inputAmount.currency),
       outputCurrencyId: currencyId(trade.outputAmount.currency),
-      isUniswapXOrder: result.type === TradeFillType.UniswapX || result.type === TradeFillType.UniswapXv2,
+      isUniswapXOrder:
+        result.type === TradeFillType.UniswapX || result.type === TradeFillType.UniswapXv2,
       ...(trade.tradeType === TradeType.EXACT_INPUT
         ? {
             tradeType: TradeType.EXACT_INPUT,
             inputCurrencyAmountRaw: trade.inputAmount.quotient.toString(),
             expectedOutputCurrencyAmountRaw: trade.outputAmount.quotient.toString(),
-            minimumOutputCurrencyAmountRaw: trade.minimumAmountOut(allowedSlippage).quotient.toString(),
+            minimumOutputCurrencyAmountRaw: trade
+              .minimumAmountOut(allowedSlippage)
+              .quotient.toString(),
           }
         : {
             tradeType: TradeType.EXACT_OUTPUT,
-            maximumInputCurrencyAmountRaw: trade.maximumAmountIn(allowedSlippage).quotient.toString(),
+            maximumInputCurrencyAmountRaw: trade
+              .maximumAmountIn(allowedSlippage)
+              .quotient.toString(),
             outputCurrencyAmountRaw: trade.outputAmount.quotient.toString(),
             expectedInputCurrencyAmountRaw: trade.inputAmount.quotient.toString(),
           }),
@@ -143,8 +153,12 @@ export function useSwapCallback(
   ])
 }
 
-export function useSwapTransactionStatus(swapResult: SwapResult | undefined): TransactionStatus | undefined {
-  const transaction = useTransaction(swapResult?.type === TradeFillType.Classic ? swapResult.response.hash : undefined)
+export function useSwapTransactionStatus(
+  swapResult: SwapResult | undefined,
+): TransactionStatus | undefined {
+  const transaction = useTransaction(
+    swapResult?.type === TradeFillType.Classic ? swapResult.response.hash : undefined,
+  )
   if (!transaction) {
     return undefined
   }

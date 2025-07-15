@@ -71,12 +71,20 @@ export function PreferenceSettings({
     {
       label: t('common.language'),
       component: (
-        <SelectButton label={languageInfo.displayName} onClick={() => setSettingsView(PreferencesView.LANGUAGE)} />
+        <SelectButton
+          label={languageInfo.displayName}
+          onClick={() => setSettingsView(PreferencesView.LANGUAGE)}
+        />
       ),
     },
     {
       label: t('common.currency'),
-      component: <SelectButton label={activeLocalCurrency} onClick={() => setSettingsView(PreferencesView.CURRENCY)} />,
+      component: (
+        <SelectButton
+          label={activeLocalCurrency}
+          onClick={() => setSettingsView(PreferencesView.CURRENCY)}
+        />
+      ),
     },
   ]
 

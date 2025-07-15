@@ -48,7 +48,9 @@ export const TokenDetailsHeader = () => {
   const twitterUrl = twitterName && `https://x.com/${twitterName}`
 
   const [searchParams] = useSearchParams()
-  const utmTag = `${searchParams.size > 0 ? '&' : '?'}utm_source=share-tdp&utm_medium=${isMobileScreen ? 'mobile' : 'web'}`
+  const utmTag = `${searchParams.size > 0 ? '&' : '?'}utm_source=share-tdp&utm_medium=${
+    isMobileScreen ? 'mobile' : 'web'
+  }`
   const currentLocation = window.location.href + utmTag
 
   const twitterShareName =
@@ -126,13 +128,23 @@ export const TokenDetailsHeader = () => {
       animation="quick"
       data-testid="token-info-container"
     >
-      <Flex row alignItems="center" $sm={{ alignItems: 'flex-start', flexDirection: 'column' }} gap="$gap12">
+      <Flex
+        row
+        alignItems="center"
+        $sm={{ alignItems: 'flex-start', flexDirection: 'column' }}
+        gap="$gap12"
+      >
         <PortfolioLogo currencies={[currency]} chainId={currency.chainId} size={32} />
         <Flex row gap="$gap8" alignItems="center">
           <Text variant="heading3" minWidth={40} {...EllipsisTamaguiStyle}>
             {currency.name ?? t('tdp.nameNotFound')}
           </Text>
-          <Text variant="heading3" textTransform="uppercase" color="$neutral2" $sm={{ display: 'none' }}>
+          <Text
+            variant="heading3"
+            textTransform="uppercase"
+            color="$neutral2"
+            $sm={{ display: 'none' }}
+          >
             {tokenSymbolName}
           </Text>
         </Flex>
@@ -156,7 +168,11 @@ interface MobileTokenActionsProps {
   HeaderActions: HeaderAction[]
 }
 
-function MobileTokenActions({ mobileSheetOpen, toggleMobileSheet, HeaderActions }: MobileTokenActionsProps) {
+function MobileTokenActions({
+  mobileSheetOpen,
+  toggleMobileSheet,
+  HeaderActions,
+}: MobileTokenActionsProps) {
   const colors = useSporeColors()
 
   return (
@@ -207,7 +223,12 @@ function DesktopTokenActions({ HeaderActions, twitterShareName }: DesktopTokenAc
       {HeaderActions.map(
         (action) =>
           action.show && (
-            <MouseoverTooltip key={action.title} text={action.title} placement="top" size={TooltipSize.Max}>
+            <MouseoverTooltip
+              key={action.title}
+              text={action.title}
+              placement="top"
+              size={TooltipSize.Max}
+            >
               <Text onPress={action.onPress} {...ActionButtonStyle}>
                 {action.icon}
               </Text>

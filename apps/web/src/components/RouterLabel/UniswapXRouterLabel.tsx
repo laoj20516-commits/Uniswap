@@ -24,7 +24,14 @@ export const UniswapXRouterIcon = ({ testId }: { testId?: string }) => {
   const componentId = `AutoRouterIconGradient${componentIdRef.current}`
 
   return (
-    <svg width="10" height="14" viewBox="0 0 10 14" fill="none" xmlns="http://www.w3.org/2000/svg" data-testid={testId}>
+    <svg
+      width="10"
+      height="14"
+      viewBox="0 0 10 14"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      data-testid={testId}
+    >
       <defs>
         <linearGradient
           id={componentId}

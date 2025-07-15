@@ -8,7 +8,11 @@ import reducer, {
   initialState,
   LocalWebTransactionState,
 } from 'state/transactions/reducer'
-import { ConfirmedTransactionDetails, PendingTransactionDetails, TransactionType } from 'state/transactions/types'
+import {
+  ConfirmedTransactionDetails,
+  PendingTransactionDetails,
+  TransactionType,
+} from 'state/transactions/types'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
@@ -194,12 +198,18 @@ describe('transaction reducer', () => {
         }),
       )
       expect(Object.keys(store.getState())).toHaveLength(2)
-      expect(Object.keys(store.getState())).toEqual([String(UniverseChainId.Mainnet), String(UniverseChainId.Optimism)])
+      expect(Object.keys(store.getState())).toEqual([
+        String(UniverseChainId.Mainnet),
+        String(UniverseChainId.Optimism),
+      ])
       expect(Object.keys(store.getState()[UniverseChainId.Mainnet] ?? {})).toEqual(['0x0'])
       expect(Object.keys(store.getState()[UniverseChainId.Optimism] ?? {})).toEqual(['0x1'])
       store.dispatch(clearAllTransactions({ chainId: UniverseChainId.Mainnet }))
       expect(Object.keys(store.getState())).toHaveLength(2)
-      expect(Object.keys(store.getState())).toEqual([String(UniverseChainId.Mainnet), String(UniverseChainId.Optimism)])
+      expect(Object.keys(store.getState())).toEqual([
+        String(UniverseChainId.Mainnet),
+        String(UniverseChainId.Optimism),
+      ])
       expect(Object.keys(store.getState()[UniverseChainId.Mainnet] ?? {})).toEqual([])
       expect(Object.keys(store.getState()[UniverseChainId.Optimism] ?? {})).toEqual(['0x1'])
     })

@@ -40,7 +40,10 @@ export async function getApproveInfo(
 
   let approveGasUseEstimate
   try {
-    const allowance = await tokenContract.callStatic.allowance(account, permit2Address(currency.chainId))
+    const allowance = await tokenContract.callStatic.allowance(
+      account,
+      permit2Address(currency.chainId),
+    )
     if (allowance.gte(amount)) {
       return { needsApprove: false }
     }
@@ -50,7 +53,10 @@ export async function getApproveInfo(
   }
 
   try {
-    const approveTx = await tokenContract.populateTransaction.approve(permit2Address(currency.chainId), MaxUint256)
+    const approveTx = await tokenContract.populateTransaction.approve(
+      permit2Address(currency.chainId),
+      MaxUint256,
+    )
     approveGasUseEstimate = (await provider.estimateGas({ from: account, ...approveTx })).toNumber()
   } catch (_) {
     // estimateGas will error if the account doesn't have sufficient token balance, but we should show an estimated cost anyway

@@ -34,7 +34,9 @@ export function useCreateTransferTransaction(transferInfo: TransferInfo) {
   return useAsyncData(transactionFetcher).data
 }
 
-async function getTransferTransaction(transferInfo: TransferInfo): Promise<TransactionRequest | undefined> {
+async function getTransferTransaction(
+  transferInfo: TransferInfo,
+): Promise<TransactionRequest | undefined> {
   const { provider, account, chainId, currencyAmount, toAddress } = transferInfo
 
   if (!provider || !account || !chainId || !currencyAmount || !toAddress) {
@@ -72,9 +74,13 @@ async function getTokenTransferRequest(
   const tokenContract = getContract(tokenAddress, ERC20_ABI, provider, account) as Erc20
 
   try {
-    const populatedTransaction = await tokenContract.populateTransaction.transfer(toAddress, amountInWei, {
-      from: account,
-    })
+    const populatedTransaction = await tokenContract.populateTransaction.transfer(
+      toAddress,
+      amountInWei,
+      {
+        from: account,
+      },
+    )
 
     return { ...populatedTransaction, chainId }
   } catch (error) {

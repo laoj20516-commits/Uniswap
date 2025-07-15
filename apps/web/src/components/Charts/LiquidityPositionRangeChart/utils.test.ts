@@ -105,7 +105,12 @@ describe('LiquidityPositionRangeChart utils', () => {
 
       const baseAmount = CurrencyAmount.fromRawAmount(noDecimalsCurrency, '1')
       const quoteAmount = CurrencyAmount.fromRawAmount(noDecimalsCurrency, '2')
-      const price = new Price(noDecimalsCurrency, noDecimalsCurrency, baseAmount.quotient, quoteAmount.quotient)
+      const price = new Price(
+        noDecimalsCurrency,
+        noDecimalsCurrency,
+        baseAmount.quotient,
+        quoteAmount.quotient,
+      )
 
       expect(priceToNumber(price, 0)).toBe(2)
     })

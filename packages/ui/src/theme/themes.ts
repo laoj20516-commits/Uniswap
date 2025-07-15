@@ -9,6 +9,8 @@ const { none: lightTransparent, ...tamaguiColorsLight } = colorsLight
 // TODO can convert tokens to createTokens() and then use them here
 // Tamagui will automatically convert them though, so it just saves a small amount of performance
 const light = {
+  id: 'light',
+  displayName: 'light',
   // Uniswap Design System
   ...tamaguiColorsLight,
   transparent: lightTransparent,
@@ -34,6 +36,8 @@ const light = {
 type BaseTheme = typeof light
 
 const dark: BaseTheme = {
+  id: 'dark',
+  displayName: 'dark',
   ...tamaguiColorsDark,
   transparent: darkTransparent,
   background: colorsDark.surface1,

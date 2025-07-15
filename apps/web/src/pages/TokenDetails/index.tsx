@@ -8,7 +8,12 @@ import { useCurrency } from 'hooks/Tokens'
 import { useAccount } from 'hooks/useAccount'
 import { useSrcColor } from 'hooks/useColor'
 import { ExploreTab } from 'pages/Explore/constants'
-import { LoadedTDPContext, MultiChainMap, PendingTDPContext, TDPProvider } from 'pages/TokenDetails/TDPContext'
+import {
+  LoadedTDPContext,
+  MultiChainMap,
+  PendingTDPContext,
+  TDPProvider,
+} from 'pages/TokenDetails/TDPContext'
 import { getTokenPageDescription, getTokenPageTitle } from 'pages/TokenDetails/utils'
 import { useDynamicMetatags } from 'pages/metatags'
 import { useEffect, useMemo } from 'react'
@@ -80,7 +85,9 @@ function useMultiChainMap(tokenQuery: ReturnType<typeof useTokenWebQuery>) {
         }
         const update = map[current.chain] ?? {}
         update.address = current.address
-        update.balance = tokenBalances?.find((tokenBalance) => tokenBalance?.token?.id === current.id)
+        update.balance = tokenBalances?.find(
+          (tokenBalance) => tokenBalance?.token?.id === current.id,
+        )
         map[current.chain] = update
       }
       return map
@@ -98,7 +105,9 @@ function useCreateTDPContext(): PendingTDPContext | LoadedTDPContext {
 
   const isNative = tokenAddress === NATIVE_CHAIN_ID
 
-  const tokenDBAddress = isNative ? getNativeTokenDBAddress(currencyChainInfo.backendChain.chain) : tokenAddress
+  const tokenDBAddress = isNative
+    ? getNativeTokenDBAddress(currencyChainInfo.backendChain.chain)
+    : tokenAddress
 
   const tokenQuery = useTokenWebQuery({
     variables: { address: tokenDBAddress, chain: currencyChainInfo.backendChain.chain },
@@ -171,7 +180,14 @@ export default function TokenDetailsPage() {
       url: window.location.href,
       description: getTokenPageDescription(currency, currencyChainId),
     }
-  }, [address, currency, currencyChain, currencyChainId, tokenQueryData?.name, tokenQueryData?.symbol])
+  }, [
+    address,
+    currency,
+    currencyChain,
+    currencyChainId,
+    tokenQueryData?.name,
+    tokenQueryData?.symbol,
+  ])
   const metatags = useDynamicMetatags(metatagProperties)
 
   // redirect to /explore if token is not found

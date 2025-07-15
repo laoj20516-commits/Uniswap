@@ -8,7 +8,10 @@ import {
   useGetCachedTokens,
   usePoolAddressCache,
 } from 'components/AccountDrawer/MiniPortfolio/Pools/cache'
-import { Call, DEFAULT_GAS_LIMIT } from 'components/AccountDrawer/MiniPortfolio/Pools/getTokensAsync'
+import {
+  Call,
+  DEFAULT_GAS_LIMIT,
+} from 'components/AccountDrawer/MiniPortfolio/Pools/getTokensAsync'
 import {
   useInterfaceMulticallContracts,
   usePoolPriceMap,
@@ -18,7 +21,7 @@ import { Interface } from 'ethers/lib/utils'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { PositionDetails } from 'types/position'
 import { NonfungiblePositionManager, UniswapInterfaceMulticall } from 'uniswap/src/abis/types/v3'
-import { UniswapV3PoolInterface } from 'uniswap/src/abis/types/v3/UniswapV3Pool'
+import { UniswapV3PoolInterface } from 'uniswap/src/abis/types/v3/v3-core/artifacts/contracts/UniswapV3Pool'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -87,14 +90,11 @@ export default function useMultiChainPositions(account: string): UseMultiChainPo
           { tokenId: id, recipient: account, amount0Max: MAX_UINT128, amount1Max: MAX_UINT128 },
         ]),
       )
-      const fees = (await pm.callStatic.multicall(callData)).reduce(
-        (acc, feeBytes, index) => {
-          const key = chainId.toString() + positionIds[index]
-          acc[key] = pm.interface.decodeFunctionResult('collect', feeBytes) as FeeAmounts
-          return acc
-        },
-        {} as { [key: string]: FeeAmounts },
-      )
+      const fees = (await pm.callStatic.multicall(callData)).reduce((acc, feeBytes, index) => {
+        const key = chainId.toString() + positionIds[index]
+        acc[key] = pm.interface.decodeFunctionResult('collect', feeBytes) as FeeAmounts
+        return acc
+      }, {} as { [key: string]: FeeAmounts })
 
       setFeeMap((prev) => ({ ...prev, ...fees }))
     },
@@ -111,20 +111,27 @@ export default function useMultiChainPositions(account: string): UseMultiChainPo
     [account],
   )
 
-  const fetchPositionDetails = useCallback(async (pm: NonfungiblePositionManager, positionIds: BigNumber[]) => {
-    const callData = positionIds.map((id) => pm.interface.encodeFunctionData('positions', [id]))
-    return (await pm.callStatic.multicall(callData)).map(
-      (positionBytes, index) =>
-        ({
-          ...pm.interface.decodeFunctionResult('positions', positionBytes),
-          tokenId: positionIds[index],
-        }) as unknown as PositionDetails,
-    )
-  }, [])
+  const fetchPositionDetails = useCallback(
+    async (pm: NonfungiblePositionManager, positionIds: BigNumber[]) => {
+      const callData = positionIds.map((id) => pm.interface.encodeFunctionData('positions', [id]))
+      return (await pm.callStatic.multicall(callData)).map(
+        (positionBytes, index) =>
+          ({
+            ...pm.interface.decodeFunctionResult('positions', positionBytes),
+            tokenId: positionIds[index],
+          } as unknown as PositionDetails),
+      )
+    },
+    [],
+  )
 
   // Combines PositionDetails with Pool data to build our return type
   const fetchPositionInfo = useCallback(
-    async (positionDetails: PositionDetails[], chainId: UniverseChainId, multicall: UniswapInterfaceMulticall) => {
+    async (
+      positionDetails: PositionDetails[],
+      chainId: UniverseChainId,
+      multicall: UniswapInterfaceMulticall,
+    ) => {
       const poolInterface = new Interface(IUniswapV3PoolStateJSON.abi) as UniswapV3PoolInterface
       const tokens = await getTokens(
         positionDetails.flatMap((details) => [details.token0, details.token1]),
@@ -134,8 +141,10 @@ export default function useMultiChainPositions(account: string): UseMultiChainPo
       const calls: Call[] = []
       const poolPairs: [Token, Token][] = []
       positionDetails.forEach((details) => {
-        const tokenA = tokens[details.token0] ?? new Token(chainId, details.token0, DEFAULT_ERC20_DECIMALS)
-        const tokenB = tokens[details.token1] ?? new Token(chainId, details.token1, DEFAULT_ERC20_DECIMALS)
+        const tokenA =
+          tokens[details.token0] ?? new Token(chainId, details.token0, DEFAULT_ERC20_DECIMALS)
+        const tokenB =
+          tokens[details.token1] ?? new Token(chainId, details.token1, DEFAULT_ERC20_DECIMALS)
 
         let poolAddress = poolAddressCache.get(details, chainId)
         if (!poolAddress) {
@@ -157,15 +166,25 @@ export default function useMultiChainPositions(account: string): UseMultiChainPo
         })
       }, [])
 
-      return (await multicall.callStatic.multicall(calls)).returnData.reduce((acc: PositionInfo[], result, i) => {
-        if (result.success) {
-          const slot0 = poolInterface.decodeFunctionResult('slot0', result.returnData)
-          acc.push(createPositionInfo(account, chainId, positionDetails[i], slot0, ...poolPairs[i]))
-        } else {
-          logger.debug('useMultiChainPositions', 'fetchPositionInfo', 'slot0 fetch errored', result)
-        }
-        return acc
-      }, [])
+      return (await multicall.callStatic.multicall(calls)).returnData.reduce(
+        (acc: PositionInfo[], result, i) => {
+          if (result.success) {
+            const slot0 = poolInterface.decodeFunctionResult('slot0', result.returnData)
+            acc.push(
+              createPositionInfo(account, chainId, positionDetails[i], slot0, ...poolPairs[i]),
+            )
+          } else {
+            logger.debug(
+              'useMultiChainPositions',
+              'fetchPositionInfo',
+              'slot0 fetch errored',
+              result,
+            )
+          }
+          return acc
+        },
+        [],
+      )
     },
     [account, poolAddressCache, getTokens],
   )
@@ -198,7 +217,15 @@ export default function useMultiChainPositions(account: string): UseMultiChainPo
         return []
       }
     },
-    [account, fetchPositionDetails, fetchPositionFees, fetchPositionIds, fetchPositionInfo, pms, multicalls],
+    [
+      account,
+      fetchPositionDetails,
+      fetchPositionFees,
+      fetchPositionIds,
+      fetchPositionInfo,
+      pms,
+      multicalls,
+    ],
   )
 
   const fetchAllPositions = useCallback(async () => {
@@ -235,11 +262,24 @@ export default function useMultiChainPositions(account: string): UseMultiChainPo
         const fees = feeMap[key]
           ? [
               // We parse away from SDK/ethers types so fees can be multiplied by primitive number prices
-              parseFloat(CurrencyAmount.fromRawAmount(position.pool.token0, feeMap[key]?.[0].toString()).toExact()),
-              parseFloat(CurrencyAmount.fromRawAmount(position.pool.token1, feeMap[key]?.[1].toString()).toExact()),
+              parseFloat(
+                CurrencyAmount.fromRawAmount(
+                  position.pool.token0,
+                  feeMap[key]?.[0].toString(),
+                ).toExact(),
+              ),
+              parseFloat(
+                CurrencyAmount.fromRawAmount(
+                  position.pool.token1,
+                  feeMap[key]?.[1].toString(),
+                ).toExact(),
+              ),
             ]
           : undefined
-        const prices = [priceMap[currencyKey(position.pool.token0)], priceMap[currencyKey(position.pool.token1)]]
+        const prices = [
+          priceMap[currencyKey(position.pool.token0)],
+          priceMap[currencyKey(position.pool.token1)],
+        ]
         return { ...position, fees, prices } as PositionInfo
       }),
     [feeMap, positions, priceMap],

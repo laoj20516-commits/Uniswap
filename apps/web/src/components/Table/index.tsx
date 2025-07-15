@@ -47,13 +47,15 @@ import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 const ROW_HEIGHT_DESKTOP = 56
 const ROW_HEIGHT_MOBILE_WEB = 48
 
-const TableCell = memo(({ cell, colors }: { cell: Cell<RowData, unknown>; colors: UseSporeColorsReturn }) => {
-  return (
-    <CellContainer style={getCommonPinningStyles(cell.column, colors)}>
-      {flexRender(cell.column.columnDef.cell, cell.getContext())}
-    </CellContainer>
-  )
-})
+const TableCell = memo(
+  ({ cell, colors }: { cell: Cell<RowData, unknown>; colors: UseSporeColorsReturn }) => {
+    return (
+      <CellContainer style={getCommonPinningStyles(cell.column, colors)}>
+        {flexRender(cell.column.columnDef.cell, cell.getContext())}
+      </CellContainer>
+    )
+  },
+)
 
 TableCell.displayName = 'TableCell'
 
@@ -107,49 +109,51 @@ type TableBodyProps<T extends RowData = unknown> = {
   error?: ApolloError | boolean
 }
 
-const TableBody = forwardRef<HTMLDivElement, TableBodyProps<RowData>>(({ table, loading, error }, ref) => {
-  const rows = table.getRowModel().rows
+const TableBody = forwardRef<HTMLDivElement, TableBodyProps<RowData>>(
+  ({ table, loading, error }, ref) => {
+    const rows = table.getRowModel().rows
 
-  if (loading || error) {
+    if (loading || error) {
+      return (
+        <>
+          {Array.from({ length: 20 }, (_, rowIndex) => (
+            <DataRow key={`skeleton-row-${rowIndex}`}>
+              {table.getAllColumns().map((column, columnIndex) => (
+                <CellContainer key={`skeleton-row-${rowIndex}-column-${columnIndex}`}>
+                  {flexRender(column.columnDef.cell, {} as CellContext<RowData, any>)}
+                </CellContainer>
+              ))}
+            </DataRow>
+          ))}
+          {error && (
+            <ErrorModal
+              header={<Trans i18nKey="common.errorLoadingData.error" />}
+              subtitle={<Trans i18nKey="error.dataUnavailable" />}
+            />
+          )}
+        </>
+      )
+    }
+
+    if (!rows.length) {
+      return (
+        <NoDataFoundTableRow py="$spacing20">
+          <ThemedText.BodySecondary>
+            <Trans i18nKey="error.noData" />
+          </ThemedText.BodySecondary>
+        </NoDataFoundTableRow>
+      )
+    }
+
     return (
-      <>
-        {Array.from({ length: 20 }, (_, rowIndex) => (
-          <DataRow key={`skeleton-row-${rowIndex}`}>
-            {table.getAllColumns().map((column, columnIndex) => (
-              <CellContainer key={`skeleton-row-${rowIndex}-column-${columnIndex}`}>
-                {flexRender(column.columnDef.cell, {} as CellContext<RowData, any>)}
-              </CellContainer>
-            ))}
-          </DataRow>
+      <Flex ref={ref} position="relative">
+        {rows.map((row) => (
+          <TableRow key={row.id} row={row} />
         ))}
-        {error && (
-          <ErrorModal
-            header={<Trans i18nKey="common.errorLoadingData.error" />}
-            subtitle={<Trans i18nKey="error.dataUnavailable" />}
-          />
-        )}
-      </>
+      </Flex>
     )
-  }
-
-  if (!rows.length) {
-    return (
-      <NoDataFoundTableRow py="$spacing20">
-        <ThemedText.BodySecondary>
-          <Trans i18nKey="error.noData" />
-        </ThemedText.BodySecondary>
-      </NoDataFoundTableRow>
-    )
-  }
-
-  return (
-    <Flex ref={ref} position="relative">
-      {rows.map((row) => (
-        <TableRow key={row.id} row={row} />
-      ))}
-    </Flex>
-  )
-})
+  },
+)
 
 TableBody.displayName = 'TableBody'
 
@@ -210,7 +214,8 @@ export function Table<T extends RowData>({
       } else {
         setScrollPosition({
           distanceFromTop: scrollableElement.scrollY,
-          distanceToBottom: document.body.scrollHeight - scrollableElement.scrollY - scrollableElement.innerHeight,
+          distanceToBottom:
+            document.body.scrollHeight - scrollableElement.scrollY - scrollableElement.innerHeight,
         })
       }
     }
@@ -219,7 +224,13 @@ export function Table<T extends RowData>({
   }, [loadMore, maxHeight, loadingMore, tableBodyRef])
 
   useEffect(() => {
-    if (distanceToBottom < LOAD_MORE_BOTTOM_OFFSET && !loadingMore && loadMore && canLoadMore.current && !error) {
+    if (
+      distanceToBottom < LOAD_MORE_BOTTOM_OFFSET &&
+      !loadingMore &&
+      loadMore &&
+      canLoadMore.current &&
+      !error
+    ) {
       setLoadingMore(true)
       // Manually update scroll position to prevent re-triggering
       setScrollPosition({
@@ -345,7 +356,12 @@ export function Table<T extends RowData>({
   return (
     <TableSizeProvider value={tableSize}>
       <ScrollSync horizontal>
-        <TableContainer maxWidth={maxWidth} maxHeight={maxHeight} position="relative" ref={parentRef}>
+        <TableContainer
+          maxWidth={maxWidth}
+          maxHeight={maxHeight}
+          position="relative"
+          ref={parentRef}
+        >
           <TableHead $isSticky={isSticky} $top={headerHeight}>
             {hasPinnedColumns && (
               <>
@@ -362,7 +378,13 @@ export function Table<T extends RowData>({
                     direction="left"
                   />
                 </Flex>
-                <Flex position="absolute" top={scrollButtonTop} right={0} pr="$spacing12" zIndex={zIndexes.default}>
+                <Flex
+                  position="absolute"
+                  top={scrollButtonTop}
+                  right={0}
+                  pr="$spacing12"
+                  zIndex={zIndexes.default}
+                >
                   <ScrollButton
                     onPress={onScrollButtonPress('right')}
                     opacity={showScrollRightButton ? 1 : 0}
@@ -379,20 +401,25 @@ export function Table<T extends RowData>({
             <ScrollSyncPane group="table-sync">
               <HeaderRow dimmed={!!error}>
                 {table.getFlatHeaders().map((header) => (
-                  <CellContainer key={header.id} style={getCommonPinningStyles(header.column, colors)}>
+                  <CellContainer
+                    key={header.id}
+                    style={getCommonPinningStyles(header.column, colors)}
+                  >
                     {flexRender(header.column.columnDef.header, header.getContext())}
                   </CellContainer>
                 ))}
               </HeaderRow>
             </ScrollSyncPane>
           </TableHead>
-          {hasPinnedColumns && <TableScrollMask zIndex={zIndexes.default} borderBottomRightRadius="$rounded20" />}
+          {hasPinnedColumns && (
+            <TableScrollMask zIndex={zIndexes.default} borderBottomRightRadius="$rounded20" />
+          )}
           <ScrollSyncPane group="table-sync">
             <TableBodyContainer maxHeight={maxHeight ? maxHeight - headerHeight : 'unset'}>
               <TableBody
                 loading={loading}
                 error={error}
-                // @ts-ignore
+                // @ts-expect-error
                 table={table}
                 ref={tableBodyRef}
               />

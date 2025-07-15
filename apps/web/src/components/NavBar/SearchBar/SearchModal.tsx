@@ -29,10 +29,18 @@ export const SearchModal = memo(function _SearchModal(): JSX.Element {
 
   const { isOpen: isModalOpen, toggleModal: toggleSearchModal } = useModalState(ModalName.Search)
 
-  const [activeTab, setActiveTab] = useState<SearchTab>(poolSearchEnabled ? SearchTab.All : SearchTab.Tokens)
+  const [activeTab, setActiveTab] = useState<SearchTab>(
+    poolSearchEnabled ? SearchTab.All : SearchTab.Tokens,
+  )
 
-  const { onChangeChainFilter, onChangeText, searchFilter, chainFilter, parsedChainFilter, parsedSearchFilter } =
-    useFilterCallbacks(null, ModalName.Search)
+  const {
+    onChangeChainFilter,
+    onChangeText,
+    searchFilter,
+    chainFilter,
+    parsedChainFilter,
+    parsedSearchFilter,
+  } = useFilterCallbacks(null, ModalName.Search)
   const debouncedSearchFilter = useDebounce(searchFilter)
   const debouncedParsedSearchFilter = useDebounce(parsedSearchFilter)
 
@@ -92,7 +100,11 @@ export const SearchModal = memo(function _SearchModal(): JSX.Element {
                 />
               </Flex>
             }
-            placeholder={poolSearchEnabled ? t('search.input.placeholder') : t('tokens.selector.search.placeholder')}
+            placeholder={
+              poolSearchEnabled
+                ? t('search.input.placeholder')
+                : t('tokens.selector.search.placeholder')
+            }
             px="$spacing16"
             value={searchFilter ?? ''}
             onChangeText={onChangeText}
@@ -128,7 +140,11 @@ export const SearchModal = memo(function _SearchModal(): JSX.Element {
               onSelect={onClose}
             />
           ) : (
-            <SearchModalNoQueryList chainFilter={chainFilter} activeTab={activeTab} onSelect={onClose} />
+            <SearchModalNoQueryList
+              chainFilter={chainFilter}
+              activeTab={activeTab}
+              onSelect={onClose}
+            />
           )}
         </Flex>
       </Flex>

@@ -99,11 +99,17 @@ export function LiquidityRangeInput({
   const colors = useSporeColors()
   const { t } = useTranslation()
 
-  const sortedCurrencies = getSortedCurrenciesTupleWithWrap(quoteCurrency, baseCurrency, protocolVersion)
+  const sortedCurrencies = getSortedCurrenciesTupleWithWrap(
+    quoteCurrency,
+    baseCurrency,
+    protocolVersion,
+  )
   const baseCurrencyMaybeWrapped = getCurrencyWithWrap(baseCurrency, protocolVersion)
   const isReversed = baseCurrencyMaybeWrapped?.equals(sortedCurrencies[0]) ?? false
 
-  const [selectedHistoryDuration, setSelectedHistoryDuration] = useState<HistoryDuration>(HistoryDuration.Month)
+  const [selectedHistoryDuration, setSelectedHistoryDuration] = useState<HistoryDuration>(
+    HistoryDuration.Month,
+  )
 
   const priceData = usePoolPriceChartData(
     // If the Pool doesn't exist, the poolId is undefined and we skip this query.
@@ -222,7 +228,9 @@ export function LiquidityRangeInput({
   }, [formattedData])
 
   const timePeriodOptions = useMemo(() => {
-    const options: Array<SegmentedControlOption<HistoryDuration> & { verboseDisplay: JSX.Element }> = [
+    const options: Array<
+      SegmentedControlOption<HistoryDuration> & { verboseDisplay: JSX.Element }
+    > = [
       [
         HistoryDuration.Day,
         t('token.priceExplorer.timeRangeLabel.day'),
@@ -276,9 +284,13 @@ export function LiquidityRangeInput({
           lastCall = now
 
           if (event.deltaY < 0) {
-            setMidPrice((prevMidPrice) => (prevMidPrice ? prevMidPrice + scrollIncrement : undefined))
+            setMidPrice((prevMidPrice) =>
+              prevMidPrice ? prevMidPrice + scrollIncrement : undefined,
+            )
           } else if (event.deltaY > 0 && minVisiblePrice > 0) {
-            setMidPrice((prevMidPrice) => (prevMidPrice ? prevMidPrice - scrollIncrement : undefined))
+            setMidPrice((prevMidPrice) =>
+              prevMidPrice ? prevMidPrice - scrollIncrement : undefined,
+            )
           }
         }
       }
@@ -294,7 +306,12 @@ export function LiquidityRangeInput({
 
   // If chart error view is shown on custom range, set min/max price to defaults
   useEffect(() => {
-    if (showChartErrorView && !disableBrushInteraction && minPrice === undefined && maxPrice === undefined) {
+    if (
+      showChartErrorView &&
+      !disableBrushInteraction &&
+      minPrice === undefined &&
+      maxPrice === undefined
+    ) {
       setFallbackRangePrices()
     }
 
@@ -313,7 +330,11 @@ export function LiquidityRangeInput({
         setShowDiffIndicators(false)
       }}
     >
-      <Flex height={sizes.chartHeight + sizes.bottomAxisHeight} width={sizes.chartContainerWidth} overflow="hidden">
+      <Flex
+        height={sizes.chartHeight + sizes.bottomAxisHeight}
+        width={sizes.chartContainerWidth}
+        overflow="hidden"
+      >
         {showChartErrorView && (
           <ChartErrorView>
             <Text variant="body3" color="$neutral2">
@@ -327,14 +348,17 @@ export function LiquidityRangeInput({
           overflow="hidden"
           zIndex={1}
         >
-          {(priceData.loading || showChartErrorView) && (!priceData.entries || priceData.entries.length === 0) && (
-            <Shine height={sizes.chartHeight} disabled={showChartErrorView} zIndex={0}>
-              <LoadingPriceCurve
-                size={showChartErrorView ? sizes.chartContainerWidth : sizes.loadedPriceChartWidth}
-                color="$neutral2"
-              />
-            </Shine>
-          )}
+          {(priceData.loading || showChartErrorView) &&
+            (!priceData.entries || priceData.entries.length === 0) && (
+              <Shine height={sizes.chartHeight} disabled={showChartErrorView} zIndex={0}>
+                <LoadingPriceCurve
+                  size={
+                    showChartErrorView ? sizes.chartContainerWidth : sizes.loadedPriceChartWidth
+                  }
+                  color="$neutral2"
+                />
+              </Shine>
+            )}
           {showChartErrorView ? null : (
             <Chart
               Model={LPPriceChartModel}
@@ -396,7 +420,10 @@ export function LiquidityRangeInput({
                   // but we can filter them out because they have an undefined "mode".
                   // The initial range suggestion also comes with an undefined "mode", so we allow that here.
                   const rejectAutoRangeSuggestion =
-                    minPrice !== undefined && maxPrice !== undefined && minPrice >= 0 && maxPrice >= 0
+                    minPrice !== undefined &&
+                    maxPrice !== undefined &&
+                    minPrice >= 0 &&
+                    maxPrice >= 0
                   if (!mode && rejectAutoRangeSuggestion) {
                     return
                   }
@@ -434,7 +461,10 @@ export function LiquidityRangeInput({
                   gap="$gap6"
                   {...ClickableTamaguiStyle}
                 >
-                  {timePeriodOptions.options.find((p) => p.value === timePeriodOptions.selected)?.display}
+                  {
+                    timePeriodOptions.options.find((p) => p.value === timePeriodOptions.selected)
+                      ?.display
+                  }
                   <RotatableChevron direction="down" height={16} width={16} color="$neutral2" />
                 </Flex>
               }

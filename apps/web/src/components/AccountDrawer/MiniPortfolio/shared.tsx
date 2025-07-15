@@ -25,7 +25,14 @@ interface TabButtonProps {
   className?: string
 }
 
-export function TabButton({ text, icon, extraWarning, onClick, disabled, className }: TabButtonProps) {
+export function TabButton({
+  text,
+  icon,
+  extraWarning,
+  onClick,
+  disabled,
+  className,
+}: TabButtonProps) {
   const theme = useTheme()
 
   return (

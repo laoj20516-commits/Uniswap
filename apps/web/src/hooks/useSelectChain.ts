@@ -16,7 +16,9 @@ export default function useSelectChain() {
         return true
       } catch (error) {
         if (
-          !error?.message?.includes("Request of type 'wallet_switchEthereumChain' already pending") &&
+          !error?.message?.includes(
+            "Request of type 'wallet_switchEthereumChain' already pending",
+          ) &&
           !(error instanceof UserRejectedRequestError) /* request already pending */
         ) {
           logger.warn('useSelectChain', 'useSelectChain', error.message)

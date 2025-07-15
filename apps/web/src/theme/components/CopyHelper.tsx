@@ -1,6 +1,14 @@
 import { ReactComponent as TooltipTriangle } from 'assets/svg/tooltip_triangle.svg'
 import useCopyClipboard from 'hooks/useCopyClipboard'
-import { PropsWithChildren, ReactNode, forwardRef, useCallback, useImperativeHandle, useRef, useState } from 'react'
+import {
+  PropsWithChildren,
+  ReactNode,
+  forwardRef,
+  useCallback,
+  useImperativeHandle,
+  useRef,
+  useState,
+} from 'react'
 import { CheckCircle, Copy, Icon } from 'react-feather'
 import { Trans } from 'react-i18next'
 import { ClickableTamaguiStyle, EllipsisTamaguiStyle } from 'theme/components/styles'
@@ -8,7 +16,13 @@ import { Flex, Text, isTouchable } from 'ui/src'
 
 const TOOLTIP_WIDTH = 60
 
-function Tooltip({ isCopyContractTooltip, tooltipX }: { isCopyContractTooltip: boolean; tooltipX?: number }) {
+function Tooltip({
+  isCopyContractTooltip,
+  tooltipX,
+}: {
+  isCopyContractTooltip: boolean
+  tooltipX?: number
+}) {
   return (
     <Flex
       alignItems="center"
@@ -80,7 +94,9 @@ export const CopyHelper = forwardRef<CopyHelperRefType, CopyHelperProps>(
   (
     {
       InitialIcon = Copy,
-      CopiedIcon = (props) => <CheckCircle {...props} color="var(--statusSuccess)" strokeWidth={1.5} />,
+      CopiedIcon = (props) => (
+        <CheckCircle {...props} color="var(--statusSuccess)" strokeWidth={1.5} />
+      ),
       toCopy,
       color,
       fontSize,
@@ -130,7 +146,9 @@ export const CopyHelper = forwardRef<CopyHelperRefType, CopyHelperProps>(
           color: color ?? 'inherit',
         }}
       >
-        {iconPosition === 'left' && Icon && <Icon size={iconSize} strokeWidth={1.5} color={iconColor} />}
+        {iconPosition === 'left' && Icon && (
+          <Icon size={iconSize} strokeWidth={1.5} color={iconColor} />
+        )}
         <Flex
           ref={textRef}
           maxWidth={`calc(100% - ${offset + 'px'})`}
@@ -148,7 +166,9 @@ export const CopyHelper = forwardRef<CopyHelperRefType, CopyHelperProps>(
           )}
         </Flex>
         <Flex $platform-web={{ clear: 'both' }} />
-        {iconPosition === 'right' && Icon && <Icon size={iconSize} strokeWidth={1.5} color={iconColor} />}
+        {iconPosition === 'right' && Icon && (
+          <Icon size={iconSize} strokeWidth={1.5} color={iconColor} />
+        )}
       </Flex>
     )
   },

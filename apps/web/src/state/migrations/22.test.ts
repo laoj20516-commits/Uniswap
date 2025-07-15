@@ -33,7 +33,9 @@ jest.mock('uniswap/src/features/language/utils', () => ({
   getCurrentLanguageFromNavigator: jest.fn().mockReturnValue('en'),
 }))
 
-const mockGetCurrentLanguageFromNavigator = jest.mocked(languageUtils.getCurrentLanguageFromNavigator)
+const mockGetCurrentLanguageFromNavigator = jest.mocked(
+  languageUtils.getCurrentLanguageFromNavigator,
+)
 
 jest.mock('utilities/src/platform', () => ({
   isInterface: true,

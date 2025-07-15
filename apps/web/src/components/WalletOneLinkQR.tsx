@@ -7,7 +7,14 @@ export const WalletOneLinkQR = (props: ComponentProps<'svg'>) => {
   const bg = theme.darkMode ? 'black' : 'white'
 
   return (
-    <svg width="300" height="300" viewBox="0 0 300 300" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+    <svg
+      width="300"
+      height="300"
+      viewBox="0 0 300 300"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      {...props}
+    >
       <g clipPath="url(#clip0_12_3375)">
         <path
           d="M277.215 0H22.7848C10.2011 0 0 10.2011 0 22.7848V277.215C0 289.799 10.2011 300 22.7848 300H277.215C289.799 300 300 289.799 300 277.215V22.7848C300 10.2011 289.799 0 277.215 0Z"
@@ -303,7 +310,12 @@ export const WalletOneLinkQR = (props: ComponentProps<'svg'>) => {
           <feComposite in2="hardAlpha" operator="out" />
           <feColorMatrix type="matrix" values="0 0 0 0 1 0 0 0 0 0 0 0 0 0 0.605405 0 0 0 0.15 0" />
           <feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_12_3375" />
-          <feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_12_3375" result="shape" />
+          <feBlend
+            mode="normal"
+            in="SourceGraphic"
+            in2="effect1_dropShadow_12_3375"
+            result="shape"
+          />
         </filter>
         <linearGradient
           id="paint0_linear_12_3375"

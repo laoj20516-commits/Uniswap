@@ -21,16 +21,24 @@ import { isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
 
 export type InterfaceRemoteSearchHistoryItem = GqlSearchToken | GenieCollection
 
-export function useRecentlySearchedAssets(): { data?: InterfaceRemoteSearchHistoryItem[]; loading: boolean } {
+export function useRecentlySearchedAssets(): {
+  data?: InterfaceRemoteSearchHistoryItem[]
+  loading: boolean
+} {
   const history = useSelector(selectSearchHistory)
   const shortenedHistory = useMemo(
-    () => history.filter((item) => item.type !== SearchResultType.NFTCollection).slice(0, MAX_RECENT_SEARCH_RESULTS),
+    () =>
+      history
+        .filter((item) => item.type !== SearchResultType.NFTCollection)
+        .slice(0, MAX_RECENT_SEARCH_RESULTS),
     [history],
   )
 
   const { data: queryData, loading } = useRecentlySearchedAssetsQuery({
     variables: {
-      collectionAddresses: shortenedHistory.filter(isNFTCollectionSearchResult).map((asset) => asset.address),
+      collectionAddresses: shortenedHistory
+        .filter(isNFTCollectionSearchResult)
+        .map((asset) => asset.address),
       contracts: shortenedHistory.filter(isTokenSearchResult).map((token) => ({
         address: token.address ?? undefined,
         chain: toGraphQLChain(token.chainId),

@@ -55,10 +55,18 @@ export function DepositInputForm({
   autofocus = true,
 }: InputFormProps) {
   const bufferPercentage = useNativeTokenPercentageBufferExperiment()
-  const [focusedInputField, setFocusedInputField] = useState(autofocus ? PositionField.TOKEN0 : undefined)
+  const [focusedInputField, setFocusedInputField] = useState(
+    autofocus ? PositionField.TOKEN0 : undefined,
+  )
 
-  const token0BalanceWithBuffer = useTokenBalanceWithBuffer(currencyBalances?.[PositionField.TOKEN0], bufferPercentage)
-  const token1BalanceWithBuffer = useTokenBalanceWithBuffer(currencyBalances?.[PositionField.TOKEN1], bufferPercentage)
+  const token0BalanceWithBuffer = useTokenBalanceWithBuffer(
+    currencyBalances?.[PositionField.TOKEN0],
+    bufferPercentage,
+  )
+  const token1BalanceWithBuffer = useTokenBalanceWithBuffer(
+    currencyBalances?.[PositionField.TOKEN1],
+    bufferPercentage,
+  )
 
   // TODO(WEB-4920): when the backend returns the logo info make sure that there is no call being made
   // to graphql to retrieve it
@@ -100,7 +108,9 @@ export function DepositInputForm({
             onPressIn={() => setFocusedInputField(PositionField.TOKEN0)}
             isLoading={amount0Loading}
           />
-          {token0UnderCardComponent && <UnderCardComponent>{token0UnderCardComponent}</UnderCardComponent>}
+          {token0UnderCardComponent && (
+            <UnderCardComponent>{token0UnderCardComponent}</UnderCardComponent>
+          )}
         </Flex>
       )}
       {!deposit1Disabled && (
@@ -125,7 +135,9 @@ export function DepositInputForm({
             onPressIn={() => setFocusedInputField(PositionField.TOKEN1)}
             isLoading={amount1Loading}
           />
-          {token1UnderCardComponent && <UnderCardComponent>{token1UnderCardComponent}</UnderCardComponent>}
+          {token1UnderCardComponent && (
+            <UnderCardComponent>{token1UnderCardComponent}</UnderCardComponent>
+          )}
         </Flex>
       )}
     </Flex>

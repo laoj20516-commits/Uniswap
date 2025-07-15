@@ -22,13 +22,16 @@ describe('useIsPage', () => {
     [PageType.SWAP, '/swap/details', MatchType.STARTS_WITH],
     [PageType.POSITIONS, '/view/positions', MatchType.INCLUDES],
     [PageType.SEND, '/send', MatchType.EXACT],
-  ])('overrides default MatchType for %s when custom MatchType %s is provided', (pageType, path, matchType) => {
-    window.history.pushState({}, '', path)
-    const { result } = renderHook(() => useIsPage(pageType, matchType), {
-      wrapper: BrowserRouter,
-    })
-    expect(result.current).toBe(true)
-  })
+  ])(
+    'overrides default MatchType for %s when custom MatchType %s is provided',
+    (pageType, path, matchType) => {
+      window.history.pushState({}, '', path)
+      const { result } = renderHook(() => useIsPage(pageType, matchType), {
+        wrapper: BrowserRouter,
+      })
+      expect(result.current).toBe(true)
+    },
+  )
 
   it.each([
     [PageType.SWAP, '/different/swap/location'],

@@ -48,7 +48,10 @@ export default function FeeSelector({
   const trace = useTrace()
   const { formatDelta } = useFormatter()
 
-  const { isLoading, isError, largestUsageFeeTier, distributions } = useFeeTierDistribution(currencyA, currencyB)
+  const { isLoading, isError, largestUsageFeeTier, distributions } = useFeeTierDistribution(
+    currencyA,
+    currencyB,
+  )
 
   // get pool data on-chain for latest states
   const pools = usePools(
@@ -177,7 +180,11 @@ export default function FeeSelector({
               size="small"
               fill={false}
             >
-              {showOptions ? <Trans i18nKey="common.hide.button" /> : <Trans i18nKey="common.edit.button" />}
+              {showOptions ? (
+                <Trans i18nKey="common.hide.button" />
+              ) : (
+                <Trans i18nKey="common.edit.button" />
+              )}
             </Button>
           </Flex>
         </OutlineCard>

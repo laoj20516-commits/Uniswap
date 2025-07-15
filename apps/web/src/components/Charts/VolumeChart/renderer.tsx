@@ -61,7 +61,9 @@ export interface CustomHistogramProps {
   background?: string
 }
 
-export class CustomHistogramSeriesRenderer<TData extends CustomHistogramData> implements ICustomSeriesPaneRenderer {
+export class CustomHistogramSeriesRenderer<TData extends CustomHistogramData>
+  implements ICustomSeriesPaneRenderer
+{
   _data: PaneRendererCustomData<Time, TData> | null = null
   _options: CustomHistogramSeriesOptions | null = null
   _colors: string[]
@@ -73,7 +75,9 @@ export class CustomHistogramSeriesRenderer<TData extends CustomHistogramData> im
   }
 
   draw(target: CanvasRenderingTarget2D, priceConverter: PriceToCoordinateConverter): void {
-    target.useBitmapCoordinateSpace((scope) => this._drawImpl(scope, priceConverter, this._options?.hoveredXPos))
+    target.useBitmapCoordinateSpace((scope) =>
+      this._drawImpl(scope, priceConverter, this._options?.hoveredXPos),
+    )
   }
 
   update(data: PaneRendererCustomData<Time, TData>, options: CustomHistogramSeriesOptions): void {
@@ -129,7 +133,11 @@ export class CustomHistogramSeriesRenderer<TData extends CustomHistogramData> im
       const margin = width * 0.075
 
       // Modification: draw rounded rect corresponding to total volume
-      const totalBox = positionsBox(zeroY, stack.ys[stack.ys.length - 1], renderingScope.verticalPixelRatio)
+      const totalBox = positionsBox(
+        zeroY,
+        stack.ys[stack.ys.length - 1],
+        renderingScope.verticalPixelRatio,
+      )
 
       if (this._background) {
         ctx.fillStyle = this._background
@@ -141,7 +149,8 @@ export class CustomHistogramSeriesRenderer<TData extends CustomHistogramData> im
       ctx.globalCompositeOperation = 'source-atop'
       const isStackedHistogram = stack.ys.length > 1
       // Determine if bar is being hovered by checking if the cursor is without the bounds of the bar
-      const isHovered = hoveredXPos && hoveredXPos >= stack.x - width / 4 && hoveredXPos <= stack.x + width / 4 + 1
+      const isHovered =
+        hoveredXPos && hoveredXPos >= stack.x - width / 4 && hoveredXPos <= stack.x + width / 4 + 1
       stack.ys.forEach((y, index) => {
         // Skip bars with no volume
         if (y === previousY) {
@@ -152,7 +161,12 @@ export class CustomHistogramSeriesRenderer<TData extends CustomHistogramData> im
         const stackBoxPositions = positionsBox(previousY, y, renderingScope.verticalPixelRatio)
         ctx.fillStyle = color
         ctx.globalAlpha = isStackedHistogram && !isHovered ? 0.24 : 1
-        ctx.fillRect(column.left + margin, stackBoxPositions.position, width - margin, stackBoxPositions.length)
+        ctx.fillRect(
+          column.left + margin,
+          stackBoxPositions.position,
+          width - margin,
+          stackBoxPositions.length,
+        )
         if (isStackedHistogram && !isHovered) {
           ctx.globalAlpha = 1
           ctx.fillStyle = color

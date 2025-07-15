@@ -32,12 +32,17 @@ export function gqlTokenToCurrencyInfo(token?: GqlToken): CurrencyInfo | undefin
     currencyId: currencyId(currency),
     logoUrl: token.project?.logo?.url ?? token.project?.logoUrl,
     isSpam: token.project?.isSpam ?? false,
-    safetyInfo: getCurrencySafetyInfo(token.project?.safetyLevel ?? SafetyLevel.StrongWarning, token.protectionInfo),
+    safetyInfo: getCurrencySafetyInfo(
+      token.project?.safetyLevel ?? SafetyLevel.StrongWarning,
+      token.protectionInfo,
+    ),
   })
   return currencyInfo
 }
 
-export function meldSupportedCurrencyToCurrencyInfo(forCurrency: FORSupportedToken): CurrencyInfo | undefined {
+export function meldSupportedCurrencyToCurrencyInfo(
+  forCurrency: FORSupportedToken,
+): CurrencyInfo | undefined {
   if (!isUniverseChainId(Number(forCurrency.chainId))) {
     return undefined
   }

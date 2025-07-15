@@ -5,17 +5,25 @@ import V4_HOOK from 'assets/images/v4Hooks.png'
 import { ExpandoRow } from 'components/AccountDrawer/MiniPortfolio/ExpandoRow'
 import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { Pool as PoolIcon } from 'components/Icons/Pool'
-import { LiquidityPositionCard, LiquidityPositionCardLoader } from 'components/Liquidity/LiquidityPositionCard'
+import {
+  LiquidityPositionCard,
+  LiquidityPositionCardLoader,
+} from 'components/Liquidity/LiquidityPositionCard'
 import { LpIncentiveClaimModal } from 'components/Liquidity/LpIncentiveClaimModal'
 import LpIncentiveRewardsCard from 'components/Liquidity/LpIncentiveRewardsCard'
 import { PositionInfo } from 'components/Liquidity/types'
 import { getPositionUrl, parseRestPosition } from 'components/Liquidity/utils'
-import { TopPoolTable, sortAscendingAtom, sortMethodAtom } from 'components/Pools/PoolTable/PoolTable'
+import {
+  TopPoolTable,
+  sortAscendingAtom,
+  sortMethodAtom,
+} from 'components/Pools/PoolTable/PoolTable'
 import { OrderDirection } from 'graphql/data/util'
 import { useAccount } from 'hooks/useAccount'
 import { useLpIncentives } from 'hooks/useLpIncentives'
 import { atom, useAtom } from 'jotai'
 import { useAtomValue, useResetAtom } from 'jotai/utils'
+import styled from 'lib/styled-components'
 import { PositionsHeader } from 'pages/Pool/Positions/PositionsHeader'
 import { TopPools } from 'pages/Pool/Positions/TopPools'
 import { ExternalArrowLink } from 'pages/Pool/Positions/shared'
@@ -42,11 +50,16 @@ import Trace from 'uniswap/src/features/telemetry/Trace'
 import { InterfacePageNameLocal, UniswapEventName } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { usePositionVisibilityCheck } from 'uniswap/src/features/visibility/hooks/usePositionVisibilityCheck'
-import styled from 'lib/styled-components'
 
 const PAGE_SIZE = 25
 
-function EmptyPositionsView({ chainId, isConnected }: { chainId?: UniverseChainId | null; isConnected: boolean }) {
+function EmptyPositionsView({
+  chainId,
+  isConnected,
+}: {
+  chainId?: UniverseChainId | null
+  isConnected: boolean
+}) {
   const colors = useSporeColors()
   const { t } = useTranslation()
   const navigate = useNavigate()
@@ -103,10 +116,16 @@ function EmptyPositionsView({ chainId, isConnected }: { chainId?: UniverseChainI
       >
         <Flex alignItems="center" row gap="$gap8">
           <Flex p="$padding8" borderRadius="$rounded12" backgroundColor="$accent2">
-            <PoolIcon width={iconSizes.icon24} height={iconSizes.icon24} color={colors.accent1.val} />
+            <PoolIcon
+              width={iconSizes.icon24}
+              height={iconSizes.icon24}
+              color={colors.accent1.val}
+            />
           </Flex>
           <Flex shrink>
-            <Text variant="subheading2">{isConnected ? t('pool.openPosition') : t('positions.welcome')}</Text>
+            <Text variant="subheading2">
+              {isConnected ? t('pool.openPosition') : t('positions.welcome')}
+            </Text>
             <Text variant="body2" color="$neutral2">
               {isConnected ? t('pool.openPosition.cta') : t('positions.welcome.connect')}
             </Text>
@@ -167,8 +186,15 @@ function LearnMoreTile({ img, text, link }: { img: string; text: string; link?: 
 }
 
 const chainFilterAtom = atom<UniverseChainId | null>(null)
-const versionFilterAtom = atom<ProtocolVersion[]>([ProtocolVersion.V4, ProtocolVersion.V3, ProtocolVersion.V2])
-const statusFilterAtom = atom<PositionStatus[]>([PositionStatus.IN_RANGE, PositionStatus.OUT_OF_RANGE])
+const versionFilterAtom = atom<ProtocolVersion[]>([
+  ProtocolVersion.V4,
+  ProtocolVersion.V3,
+  ProtocolVersion.V2,
+])
+const statusFilterAtom = atom<PositionStatus[]>([
+  PositionStatus.IN_RANGE,
+  PositionStatus.OUT_OF_RANGE,
+])
 
 export default function Pool() {
   const { t } = useTranslation()
@@ -225,9 +251,11 @@ export default function Pool() {
         .filter((position) => {
           const matchesChain = !chainFilter || position.data?.position?.chainId === chainFilter
           const matchesStatus =
-            position.data?.position?.status && statusFilter.includes(position.data?.position?.status)
+            position.data?.position?.status &&
+            statusFilter.includes(position.data?.position?.status)
           const matchesVersion =
-            position.data?.position?.protocolVersion && versionFilter.includes(position.data?.position?.protocolVersion)
+            position.data?.position?.protocolVersion &&
+            versionFilter.includes(position.data?.position?.protocolVersion)
           return matchesChain && matchesStatus && matchesVersion
         })
         .map((p) => p.data?.position) ?? []),
@@ -298,7 +326,12 @@ export default function Pool() {
               initialHasCollectedRewards={hasCollectedRewards}
             />
           )}
-          <Flex row justifyContent="space-between" alignItems="center" mt={isLPIncentivesEnabled ? '$spacing28' : 0}>
+          <Flex
+            row
+            justifyContent="space-between"
+            alignItems="center"
+            mt={isLPIncentivesEnabled ? '$spacing28' : 0}
+          >
             <PositionsHeader
               showFilters={account.isConnected}
               selectedChain={chainFilter}
@@ -336,7 +369,11 @@ export default function Pool() {
                     style={{ textDecoration: 'none' }}
                     to={getPositionUrl(position)}
                   >
-                    <LiquidityPositionCard showVisibilityOption liquidityPosition={position} showMigrateButton />
+                    <LiquidityPositionCard
+                      showVisibilityOption
+                      liquidityPosition={position}
+                      showMigrateButton
+                    />
                   </Link>
                 ))}
                 <HiddenPositions
@@ -357,37 +394,50 @@ export default function Pool() {
           )}
           {hasNextPage && (
             <Flex mx="auto">
-              <Button emphasis="tertiary" size="small" onPress={loadMorePositions} isDisabled={isFetching}>
+              <Button
+                emphasis="tertiary"
+                size="small"
+                onPress={loadMorePositions}
+                isDisabled={isFetching}
+              >
                 {t('common.loadMore')}
               </Button>
             </Flex>
           )}
-          {!statusFilter.includes(PositionStatus.CLOSED) && !closedCTADismissed && account.address && (
-            <Flex
-              borderWidth="$spacing1"
-              borderColor="$surface3"
-              borderRadius="$rounded12"
-              mb="$spacing24"
-              p="$padding12"
-              gap="$gap12"
-              row
-              centered
-            >
-              <Flex height="100%">
-                <InfoCircleFilled color="$neutral2" size="$icon.20" />
+          {!statusFilter.includes(PositionStatus.CLOSED) &&
+            !closedCTADismissed &&
+            account.address && (
+              <Flex
+                borderWidth="$spacing1"
+                borderColor="$surface3"
+                borderRadius="$rounded12"
+                mb="$spacing24"
+                p="$padding12"
+                gap="$gap12"
+                row
+                centered
+              >
+                <Flex height="100%">
+                  <InfoCircleFilled color="$neutral2" size="$icon.20" />
+                </Flex>
+                <Flex grow flexBasis={0}>
+                  <Text variant="body3" color="$neutral1">
+                    <Trans i18nKey="pool.closedCTA.title" />
+                  </Text>
+                  <Text variant="body3" color="$neutral2">
+                    <Trans i18nKey="pool.closedCTA.description" />
+                  </Text>
+                </Flex>
+                <CloseIconWithHover onClose={() => setClosedCTADismissed(true)} size="$icon.20" />
               </Flex>
-              <Flex grow flexBasis={0}>
-                <Text variant="body3" color="$neutral1">
-                  <Trans i18nKey="pool.closedCTA.title" />
-                </Text>
-                <Text variant="body3" color="$neutral2">
-                  <Trans i18nKey="pool.closedCTA.description" />
-                </Text>
-              </Flex>
-              <CloseIconWithHover onClose={() => setClosedCTADismissed(true)} size="$icon.20" />
-            </Flex>
-          )}
-          <Flex row centered $sm={{ flexDirection: 'column', alignItems: 'flex-start' }} mb="$spacing24" gap="$gap4">
+            )}
+          <Flex
+            row
+            centered
+            $sm={{ flexDirection: 'column', alignItems: 'flex-start' }}
+            mb="$spacing24"
+            gap="$gap4"
+          >
             <Text variant="body3" color="$neutral2">
               {t('pool.import.link.description')}
             </Text>
@@ -408,7 +458,11 @@ export default function Pool() {
                 text={t('liquidity.provideOnProtocols')}
                 link={uniswapUrls.helpArticleUrls.providingLiquidityInfo}
               />
-              <LearnMoreTile img={V4_HOOK} text={t('liquidity.hooks')} link={uniswapUrls.helpArticleUrls.v4HooksInfo} />
+              <LearnMoreTile
+                img={V4_HOOK}
+                text={t('liquidity.hooks')}
+                link={uniswapUrls.helpArticleUrls.v4HooksInfo}
+              />
             </Flex>
             <ExternalArrowLink href={uniswapUrls.helpArticleUrls.positionsLearnMore}>
               {t('common.button.learn')}
@@ -441,7 +495,11 @@ interface HiddenPositionsProps {
   hiddenPositions: PositionInfo[]
 }
 
-function HiddenPositions({ showHiddenPositions, setShowHiddenPositions, hiddenPositions }: HiddenPositionsProps) {
+function HiddenPositions({
+  showHiddenPositions,
+  setShowHiddenPositions,
+  hiddenPositions,
+}: HiddenPositionsProps) {
   const { t } = useTranslation()
   return (
     <ExpandoRow
@@ -458,7 +516,11 @@ function HiddenPositions({ showHiddenPositions, setShowHiddenPositions, hiddenPo
             style={{ textDecoration: 'none' }}
             to={getPositionUrl(position)}
           >
-            <LiquidityPositionCard showVisibilityOption liquidityPosition={position} isVisible={false} />
+            <LiquidityPositionCard
+              showVisibilityOption
+              liquidityPosition={position}
+              isVisible={false}
+            />
           </Link>
         ))}
       </Flex>

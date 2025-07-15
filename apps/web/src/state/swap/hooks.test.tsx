@@ -146,7 +146,9 @@ describe('hooks', () => {
       })
 
       expect(result).toBe(
-        `?chain=mainnet&inputCurrency=${UNI_ADDRESSES[UniverseChainId.Mainnet]}&outputCurrency=${ETH_MAINNET.isNative ? NATIVE_CHAIN_ID : ETH_MAINNET.address}&value=100&field=${CurrencyField.OUTPUT}`,
+        `?chain=mainnet&inputCurrency=${UNI_ADDRESSES[UniverseChainId.Mainnet]}&outputCurrency=${
+          ETH_MAINNET.isNative ? NATIVE_CHAIN_ID : ETH_MAINNET.address
+        }&value=100&field=${CurrencyField.OUTPUT}`,
       )
     })
 
@@ -182,7 +184,9 @@ describe('hooks', () => {
       })
 
       expect(result).toBe(
-        `?chain=mainnet&inputCurrency=${UNI_ADDRESSES[UniverseChainId.Mainnet]}&outputCurrency=${ETH_MAINNET.isNative ? NATIVE_CHAIN_ID : ETH_MAINNET.address}`,
+        `?chain=mainnet&inputCurrency=${UNI_ADDRESSES[UniverseChainId.Mainnet]}&outputCurrency=${
+          ETH_MAINNET.isNative ? NATIVE_CHAIN_ID : ETH_MAINNET.address
+        }`,
       )
     })
 
@@ -192,7 +196,11 @@ describe('hooks', () => {
         outputTokenAddress: UNI_ADDRESSES[UniverseChainId.Mainnet],
       })
 
-      expect(result).toBe(`?inputCurrency=${NATIVE_CHAIN_ID}&outputCurrency=${UNI_ADDRESSES[UniverseChainId.Mainnet]}`)
+      expect(result).toBe(
+        `?inputCurrency=${NATIVE_CHAIN_ID}&outputCurrency=${
+          UNI_ADDRESSES[UniverseChainId.Mainnet]
+        }`,
+      )
     })
 
     test('serializeSwapAddressesToURLParameters handles undefined input token', () => {
@@ -294,7 +302,13 @@ describe('hooks', () => {
 
         const {
           result: {
-            current: { initialInputCurrency, initialOutputCurrency, initialTypedValue, initialField, initialChainId },
+            current: {
+              initialInputCurrency,
+              initialOutputCurrency,
+              initialTypedValue,
+              initialField,
+              initialChainId,
+            },
           },
         } = renderHook(() => useInitialCurrencyState())
 

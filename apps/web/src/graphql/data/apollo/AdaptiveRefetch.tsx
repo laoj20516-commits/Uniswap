@@ -1,4 +1,12 @@
-import { PropsWithChildren, createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import {
+  PropsWithChildren,
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from 'react'
 import { Flex } from 'ui/src'
 
 type UnsubscribeFunction = () => void
@@ -11,7 +19,11 @@ type AdaptiveRefetchContext<T> = {
   subscribe: () => UnsubscribeFunction
 }
 
-type AdaptiveRefetchProviderProps<T> = PropsWithChildren<{ fetch: () => void; query: T; stale: boolean }>
+type AdaptiveRefetchProviderProps<T> = PropsWithChildren<{
+  fetch: () => void
+  query: T
+  stale: boolean
+}>
 
 /** Used to create Context-based Providers and hooks for graphql queries that need state-based refetching not supported by Apollo's builtin cache-policies. */
 export function createAdaptiveRefetchContext<T>() {

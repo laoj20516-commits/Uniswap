@@ -6,10 +6,16 @@ import { useMemo, useRef } from 'react'
 import { ClassicTrade, INTERNAL_ROUTER_PREFERENCE_PRICE, TradeState } from 'state/routing/types'
 import { useRoutingAPITrade } from 'state/routing/useRoutingAPITrade'
 import { nativeOnChain } from 'uniswap/src/constants/tokens'
-import { Chain, useTokenSpotPriceQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  Chain,
+  useTokenSpotPriceQuery,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
-import { useIsSupportedChainId, useSupportedChainId } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
+import {
+  useIsSupportedChainId,
+  useSupportedChainId,
+} from 'uniswap/src/features/chains/hooks/useSupportedChainId'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { getNativeTokenDBAddress } from 'utils/nativeTokens'
@@ -17,7 +23,10 @@ import { getNativeTokenDBAddress } from 'utils/nativeTokens'
 // ETH amounts used when calculating spot price for a given currency.
 // The amount is large enough to filter low liquidity pairs.
 function getEthAmountOut(chainId: UniverseChainId): CurrencyAmount<Currency> {
-  return CurrencyAmount.fromRawAmount(nativeOnChain(chainId), chainId === UniverseChainId.Mainnet ? 50e18 : 10e18)
+  return CurrencyAmount.fromRawAmount(
+    nativeOnChain(chainId),
+    chainId === UniverseChainId.Mainnet ? 50e18 : 10e18,
+  )
 }
 
 function useETHPrice(currency?: Currency): {
@@ -129,7 +138,10 @@ export function useUSDPrice(
   const { data: tokenEthPrice, isLoading: isTokenEthPriceLoading } = useETHPrice(currency)
   const isTokenEthPriced = Boolean(tokenEthPrice || isTokenEthPriceLoading)
   const { data, networkStatus } = useTokenSpotPriceQuery({
-    variables: { chain: chain ?? Chain.Ethereum, address: getNativeTokenDBAddress(chain ?? Chain.Ethereum) },
+    variables: {
+      chain: chain ?? Chain.Ethereum,
+      address: getNativeTokenDBAddress(chain ?? Chain.Ethereum),
+    },
     skip: !isTokenEthPriced || !isWindowVisible,
     pollInterval: PollingInterval.Normal,
     notifyOnNetworkStatusChange: true,
@@ -143,14 +155,23 @@ export function useUSDPrice(
     if (!currencyAmount) {
       return { data: undefined, isLoading: false }
     } else if (stablecoinPrice) {
-      return { data: parseFloat(stablecoinPrice.quote(currencyAmount).toSignificant()), isLoading: false }
+      return {
+        data: parseFloat(stablecoinPrice.quote(currencyAmount).toSignificant()),
+        isLoading: false,
+      }
     } else {
       // Otherwise, get the price of the token in ETH, and then multiply by the price of ETH.
       const ethUSDPrice = data?.token?.project?.markets?.[0]?.price?.value
       if (ethUSDPrice && tokenEthPrice) {
-        return { data: parseFloat(tokenEthPrice.quote(currencyAmount).toExact()) * ethUSDPrice, isLoading: false }
+        return {
+          data: parseFloat(tokenEthPrice.quote(currencyAmount).toExact()) * ethUSDPrice,
+          isLoading: false,
+        }
       } else {
-        return { data: undefined, isLoading: isTokenEthPriceLoading || networkStatus === NetworkStatus.loading }
+        return {
+          data: undefined,
+          isLoading: isTokenEthPriceLoading || networkStatus === NetworkStatus.loading,
+        }
       }
     }
   }, [

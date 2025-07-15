@@ -21,7 +21,9 @@ export function PositionOutOfRangeError({ positionInfo }: { positionInfo?: Posit
       description={t('position.provide.outOfRange.description')}
       title={t('position.provide.outOfRange.title')}
       action={t('position.provide.outOfRange.closePosition')}
-      onPress={() => dispatch(setOpenModal({ name: ModalName.RemoveLiquidity, initialState: positionInfo }))}
+      onPress={() =>
+        dispatch(setOpenModal({ name: ModalName.RemoveLiquidity, initialState: positionInfo }))
+      }
       pressIcon={null}
     />
   )

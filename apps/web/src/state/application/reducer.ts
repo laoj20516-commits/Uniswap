@@ -66,6 +66,11 @@ const applicationSlice = createSlice({
   },
 })
 
-export const { updateChainId, setOpenModal, setCloseModal, addSuppressedPopups, removeSuppressedPopups } =
-  applicationSlice.actions
+export const {
+  updateChainId,
+  setOpenModal,
+  setCloseModal,
+  addSuppressedPopups,
+  removeSuppressedPopups,
+} = applicationSlice.actions
 export default applicationSlice.reducer

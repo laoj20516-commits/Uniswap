@@ -7,6 +7,12 @@ export const useTableSize = () => {
   return useContext(TableSizeContext)
 }
 
-export function TableSizeProvider({ children, value }: { children: React.ReactNode; value: ParentSizeState }) {
+export function TableSizeProvider({
+  children,
+  value,
+}: {
+  children: React.ReactNode
+  value: ParentSizeState
+}) {
   return <TableSizeContext.Provider value={value}>{children}</TableSizeContext.Provider>
 }

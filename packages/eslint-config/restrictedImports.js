@@ -6,7 +6,7 @@ const sharedRules = {
       message: "Please import from 'tamagui' directly to prevent mismatches.",
     },
     {
-      name: '@laotl5342/sdk-core',
+      name: '@uniswap/sdk-core',
       importNames: ['ChainId'],
       message: "Don't use ChainId from @uniswap/sdk-core. Use the UniverseChainId from universe/uniswap.",
     },

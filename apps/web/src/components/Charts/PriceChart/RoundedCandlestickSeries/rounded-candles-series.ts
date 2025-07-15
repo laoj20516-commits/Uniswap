@@ -17,7 +17,10 @@ import {
 
 export interface RoundedCandleSeriesOptions
   extends CustomSeriesOptions,
-    Exclude<CandlestickSeriesOptions, 'borderVisible' | 'borderColor' | 'borderUpColor' | 'borderDownColor'> {
+    Exclude<
+      CandlestickSeriesOptions,
+      'borderVisible' | 'borderColor' | 'borderUpColor' | 'borderDownColor'
+    > {
   radius: (barSpacing: number) => number
   neutralColor: string
 }

@@ -111,5 +111,12 @@ export function useLpIncentivesFormattedEarnings({
     }
 
     return result
-  }, [fiatFeeValue0, fiatFeeValue1, liquidityPosition, isLPIncentivesEnabled, uniPrice, formatCurrencyAmount])
+  }, [
+    fiatFeeValue0,
+    fiatFeeValue1,
+    liquidityPosition,
+    isLPIncentivesEnabled,
+    uniPrice,
+    formatCurrencyAmount,
+  ])
 }

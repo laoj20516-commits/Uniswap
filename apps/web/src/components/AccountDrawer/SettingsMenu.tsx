@@ -49,7 +49,9 @@ const SettingsButton = ({
       {title}
     </Text>
     <LanguageLabel gap="xs" align="center" width="min-content">
-      {currentState && <ThemedText.LabelSmall color="neutral2">{currentState}</ThemedText.LabelSmall>}
+      {currentState && (
+        <ThemedText.LabelSmall color="neutral2">{currentState}</ThemedText.LabelSmall>
+      )}
       {showArrow && <StyledChevron size={20} />}
     </LanguageLabel>
   </Flex>

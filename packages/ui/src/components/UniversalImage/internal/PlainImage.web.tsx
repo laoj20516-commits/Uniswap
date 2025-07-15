@@ -14,7 +14,6 @@ export function PlainImage({ uri, size, fallback, resizeMode, style, testID, onL
 
   const imgElement = (
     <img
-      alt=""
       height={size.height}
       src={uri}
       style={{ objectFit, aspectRatio: size.aspectRatio, ...style }}

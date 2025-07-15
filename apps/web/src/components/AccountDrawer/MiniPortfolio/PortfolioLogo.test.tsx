@@ -7,13 +7,18 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 describe('PortfolioLogo', () => {
   it('renders without L2 icon', () => {
-    const { container } = render(<PortfolioLogo chainId={UniverseChainId.Mainnet} currencies={[DAI, USDC_MAINNET]} />)
+    const { container } = render(
+      <PortfolioLogo chainId={UniverseChainId.Mainnet} currencies={[DAI, USDC_MAINNET]} />,
+    )
     expect(container).toMatchSnapshot()
   })
 
   it('renders with L2 icon', () => {
     const { container } = render(
-      <PortfolioLogo chainId={UniverseChainId.ArbitrumOne} currencies={[DAI_ARBITRUM_ONE, USDC_ARBITRUM]} />,
+      <PortfolioLogo
+        chainId={UniverseChainId.ArbitrumOne}
+        currencies={[DAI_ARBITRUM_ONE, USDC_ARBITRUM]}
+      />,
     )
     expect(container).toMatchSnapshot()
   })

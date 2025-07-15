@@ -3,7 +3,11 @@ export enum FormatType {
   Long = 'long',
 }
 
-export function formatTimestamp(timestamp: number | undefined, includeYear?: boolean, type = FormatType.Long): string {
+export function formatTimestamp(
+  timestamp: number | undefined,
+  includeYear?: boolean,
+  type = FormatType.Long,
+): string {
   const options: Intl.DateTimeFormatOptions =
     type === FormatType.Long
       ? {

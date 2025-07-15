@@ -3,7 +3,10 @@ import { useAccount } from 'hooks/useAccount'
 import ms from 'ms'
 import { useAppDispatch } from 'state/hooks'
 import { handleGetCapabilities } from 'state/walletCapabilities/lib/handleGetCapabilities'
-import { setCapabilitiesByChain, setCapabilitiesNotSupported } from 'state/walletCapabilities/reducer'
+import {
+  setCapabilitiesByChain,
+  setCapabilitiesNotSupported,
+} from 'state/walletCapabilities/reducer'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { getLogger } from 'utilities/src/logger/logger'

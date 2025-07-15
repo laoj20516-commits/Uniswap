@@ -5,7 +5,11 @@ import CreatingPoolInfo from 'components/CreatingPoolInfo/CreatingPoolInfo'
 import { ErrorCallout } from 'components/ErrorCallout'
 import { HookModal } from 'components/Liquidity/HookModal'
 import { useAllFeeTierPoolData } from 'components/Liquidity/hooks'
-import { getDefaultFeeTiersWithData, hasLPFoTTransferError, isDynamicFeeTier } from 'components/Liquidity/utils'
+import {
+  getDefaultFeeTiersWithData,
+  hasLPFoTTransferError,
+  isDynamicFeeTier,
+} from 'components/Liquidity/utils'
 import { DoubleCurrencyLogo } from 'components/Logo/DoubleLogo'
 import { LpIncentivesAprDisplay } from 'components/LpIncentives/LpIncentivesAprDisplay'
 import CurrencySearchModal from 'components/SearchModal/CurrencySearchModal'
@@ -24,7 +28,16 @@ import { useMultichainContext } from 'state/multichain/useMultichainContext'
 import { serializeSwapStateToURLParameters } from 'state/swap/hooks'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { PositionField } from 'types/position'
-import { Button, DropdownButton, DropdownButtonProps, Flex, FlexProps, HeightAnimator, Text, styled } from 'ui/src'
+import {
+  Button,
+  DropdownButton,
+  DropdownButtonProps,
+  Flex,
+  FlexProps,
+  HeightAnimator,
+  Text,
+  styled,
+} from 'ui/src'
 import { CheckCircleFilled } from 'ui/src/components/icons/CheckCircleFilled'
 import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
 import { RotatableChevron } from 'ui/src/components/icons/RotatableChevron'
@@ -64,7 +77,12 @@ export const CurrencySelector = ({
   const currency = currencyInfo?.currency
 
   return (
-    <DropdownButton emphasis={emphasis} onPress={onPress} elementPositioning="grouped" isExpanded={false}>
+    <DropdownButton
+      emphasis={emphasis}
+      onPress={onPress}
+      elementPositioning="grouped"
+      isExpanded={false}
+    >
       <Flex row gap="$spacing8" alignItems="center">
         {currency && (
           <TokenLogo
@@ -126,7 +144,9 @@ const FeeTier = ({
     >
       <Flex gap="$spacing8">
         <Flex row gap={10} justifyContent="space-between">
-          <Text variant="buttonLabel3">{formatPercent(new Percent(feeTier.value.feeAmount, 1000000))}</Text>
+          <Text variant="buttonLabel3">
+            {formatPercent(new Percent(feeTier.value.feeAmount, 1000000))}
+          </Text>
           {selected && <CheckCircleFilled size="$icon.16" />}
         </Flex>
         <Text variant="body4">{feeTier.title}</Text>
@@ -175,8 +195,13 @@ export function SelectTokensStep({
   } = useCreatePositionContext()
 
   const [token0, token1] = derivedPositionInfo.currencies
-  const [currencySearchInputState, setCurrencySearchInputState] = useState<PositionField | undefined>(undefined)
-  const [isShowMoreFeeTiersEnabled, toggleShowMoreFeeTiersEnabled] = useReducer((state) => !state, false)
+  const [currencySearchInputState, setCurrencySearchInputState] = useState<
+    PositionField | undefined
+  >(undefined)
+  const [isShowMoreFeeTiersEnabled, toggleShowMoreFeeTiersEnabled] = useReducer(
+    (state) => !state,
+    false,
+  )
   const isV4UnsupportedTokenSelected =
     protocolVersion === ProtocolVersion.V4 &&
     (isV4UnsupportedChain(token0?.chainId) || isV4UnsupportedChain(token1?.chainId))
@@ -194,14 +219,19 @@ export function SelectTokensStep({
       }
 
       const otherInputState =
-        currencySearchInputState === PositionField.TOKEN0 ? PositionField.TOKEN1 : PositionField.TOKEN0
+        currencySearchInputState === PositionField.TOKEN0
+          ? PositionField.TOKEN1
+          : PositionField.TOKEN0
       const otherCurrency = currencyInputs[otherInputState]
       const wrappedCurrencyNew = currency.isNative ? currency.wrapped : currency
       const wrappedCurrencyOther = otherCurrency?.isNative ? otherCurrency.wrapped : otherCurrency
 
       setSelectedChainId(currency.chainId)
 
-      if (areCurrenciesEqual(currency, otherCurrency) || areCurrenciesEqual(wrappedCurrencyNew, wrappedCurrencyOther)) {
+      if (
+        areCurrenciesEqual(currency, otherCurrency) ||
+        areCurrenciesEqual(wrappedCurrencyNew, wrappedCurrencyOther)
+      ) {
         setPositionState((prevState) => ({
           ...prevState,
           currencyInputs: {
@@ -257,7 +287,12 @@ export function SelectTokensStep({
     hook: hook ?? ZERO_ADDRESS,
   })
 
-  const feeTiers = getDefaultFeeTiersWithData({ chainId: token0?.chainId, feeTierData, protocolVersion, t })
+  const feeTiers = getDefaultFeeTiersWithData({
+    chainId: token0?.chainId,
+    feeTierData,
+    protocolVersion,
+    t,
+  })
   const feeTierHasLpRewards = useMemo(
     () => feeTiers.some((tier) => tier.boostedApr && tier.boostedApr > 0) && isLpIncentivesEnabled,
     [feeTiers, isLpIncentivesEnabled],
@@ -294,8 +329,8 @@ export function SelectTokensStep({
     return protocolVersion === ProtocolVersion.V4
       ? chains.filter((chain) => !isV4UnsupportedChain(chain))
       : protocolVersion === ProtocolVersion.V2
-        ? chains.filter((chain) => SUPPORTED_V2POOL_CHAIN_IDS.includes(chain))
-        : undefined
+      ? chains.filter((chain) => SUPPORTED_V2POOL_CHAIN_IDS.includes(chain))
+      : undefined
   }, [protocolVersion, chains])
 
   const handleOnContinue = () => {
@@ -349,7 +384,8 @@ export function SelectTokensStep({
   const token1FoTError = hasLPFoTTransferError(token1CurrencyInfo, protocolVersion)
   const fotErrorToken = token0FoTError || token1FoTError
 
-  const hasError = isV4UnsupportedTokenSelected || Boolean(wrappedNativeWarning) || Boolean(fotErrorToken)
+  const hasError =
+    isV4UnsupportedTokenSelected || Boolean(wrappedNativeWarning) || Boolean(fotErrorToken)
 
   const lpIncentiveRewardApr = useMemo(() => {
     if (!isLpIncentivesEnabled || protocolVersion !== ProtocolVersion.V4) {
@@ -360,7 +396,9 @@ export function SelectTokensStep({
     // to ensure the current selected fee tier rewards APR matches the same fee tier in the fee tier selector,
     // grab the rewards tier from the fee tier directly
     const matchingFeeTier = feeTiers.find((tier) => tier.value.feeAmount === fee.feeAmount)
-    return matchingFeeTier?.boostedApr && matchingFeeTier.boostedApr > 0 ? matchingFeeTier.boostedApr : undefined
+    return matchingFeeTier?.boostedApr && matchingFeeTier.boostedApr > 0
+      ? matchingFeeTier.boostedApr
+      : undefined
   }, [isLpIncentivesEnabled, protocolVersion, feeTiers, fee.feeAmount])
 
   return (
@@ -382,7 +420,9 @@ export function SelectTokensStep({
           <Flex gap="$spacing16">
             <Flex gap="$spacing12">
               <Flex>
-                <Text variant="subheading1">{tokensLocked ? t('pool.tokenPair') : t('pool.selectPair')}</Text>
+                <Text variant="subheading1">
+                  {tokensLocked ? t('pool.tokenPair') : t('pool.selectPair')}
+                </Text>
                 <Text variant="body3" color="$neutral2">
                   {tokensLocked ? t('position.migrate.liquidity') : t('position.provide.liquidity')}
                 </Text>
@@ -424,12 +464,18 @@ export function SelectTokensStep({
                 <Trans i18nKey="fee.tier" />
               </Text>
               <Text variant="body3" color="$neutral2">
-                {protocolVersion === ProtocolVersion.V2 ? t('fee.tier.description.v2') : t('fee.tier.description')}
+                {protocolVersion === ProtocolVersion.V2
+                  ? t('fee.tier.description.v2')
+                  : t('fee.tier.description')}
               </Text>
             </Flex>
 
             {protocolVersion !== ProtocolVersion.V2 && (
-              <Flex gap="$spacing8" pointerEvents={hasError ? 'none' : 'auto'} opacity={hasError ? 0.5 : 1}>
+              <Flex
+                gap="$spacing8"
+                pointerEvents={hasError ? 'none' : 'auto'}
+                opacity={hasError ? 0.5 : 1}
+              >
                 <Flex borderRadius="$rounded12" borderWidth="$spacing1" borderColor="$surface3">
                   <Flex
                     row
@@ -447,7 +493,9 @@ export function SelectTokensStep({
                           ) : (
                             <Trans
                               i18nKey="fee.tierExact"
-                              values={{ fee: formatPercent(new Percent(fee.feeAmount, 1000000), 4) }}
+                              values={{
+                                fee: formatPercent(new Percent(fee.feeAmount, 1000000), 4),
+                              }}
                             />
                           )}
                         </Text>
@@ -466,8 +514,15 @@ export function SelectTokensStep({
                               </Text>
                             </Flex>
                           </MouseoverTooltip>
-                        ) : feeTiers.find((tier) => tier.value.feeAmount === fee.feeAmount) ? null : (
-                          <Flex justifyContent="center" borderRadius="$rounded6" backgroundColor="$surface3" px={7}>
+                        ) : feeTiers.find(
+                            (tier) => tier.value.feeAmount === fee.feeAmount,
+                          ) ? null : (
+                          <Flex
+                            justifyContent="center"
+                            borderRadius="$rounded6"
+                            backgroundColor="$surface3"
+                            px={7}
+                          >
                             <Text variant="buttonLabel4">
                               <Trans i18nKey="fee.tier.new" />
                             </Text>
@@ -527,7 +582,12 @@ export function SelectTokensStep({
                       width="100%"
                     >
                       <InfoCircleFilled color="$accent1" size="$icon.16" />
-                      <Text variant="body3" color="$accent1" mt="$spacing2" $sm={{ variant: 'body4', mt: '$spacing1' }}>
+                      <Text
+                        variant="body3"
+                        color="$accent1"
+                        mt="$spacing2"
+                        $sm={{ variant: 'body4', mt: '$spacing1' }}
+                      >
                         {t('pool.incentives.similarPoolHasRewards')}
                       </Text>
                       <Text
@@ -549,9 +609,13 @@ export function SelectTokensStep({
                       $platform-web={{
                         display: 'grid',
                       }}
-                      gridTemplateColumns={feeTierHasLpRewards ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)'}
+                      gridTemplateColumns={
+                        feeTierHasLpRewards ? 'repeat(2, 1fr)' : 'repeat(4, 1fr)'
+                      }
                       $md={{
-                        gridTemplateColumns: feeTierHasLpRewards ? 'repeat(1, 1fr)' : 'repeat(2, 1fr)',
+                        gridTemplateColumns: feeTierHasLpRewards
+                          ? 'repeat(1, 1fr)'
+                          : 'repeat(2, 1fr)',
                       }}
                       gap={10}
                     >
@@ -626,12 +690,16 @@ function SelectStepError({
       <ErrorCallout
         isWarning
         errorMessage={true}
-        title={t('position.wrapped.warning', { nativeToken: wrappedNativeWarning.nativeToken.symbol })}
+        title={t('position.wrapped.warning', {
+          nativeToken: wrappedNativeWarning.nativeToken.symbol,
+        })}
         description={t('position.wrapped.warning.info', {
           nativeToken: wrappedNativeWarning.nativeToken.symbol,
           wrappedToken: wrappedNativeWarning.wrappedToken.symbol,
         })}
-        action={t('position.wrapped.unwrap', { wrappedToken: wrappedNativeWarning.wrappedToken.symbol })}
+        action={t('position.wrapped.unwrap', {
+          wrappedToken: wrappedNativeWarning.wrappedToken.symbol,
+        })}
         onPress={() => navigate(`/swap${wrappedNativeWarning.swapUrlParams}`)}
       />
     )

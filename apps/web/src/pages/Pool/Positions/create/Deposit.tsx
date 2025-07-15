@@ -67,18 +67,22 @@ export const DepositStep = () => {
 
   const [token0, token1] = currencies
 
-  const { updatedFormattedAmounts, updatedUSDAmounts, updatedDeposit0Disabled, updatedDeposit1Disabled } =
-    useUpdatedAmountsFromDependentAmount({
-      token0,
-      token1,
-      dependentAmount,
-      exactField,
-      currencyAmounts,
-      currencyAmountsUSDValue,
-      formattedAmounts,
-      deposit0Disabled,
-      deposit1Disabled,
-    })
+  const {
+    updatedFormattedAmounts,
+    updatedUSDAmounts,
+    updatedDeposit0Disabled,
+    updatedDeposit1Disabled,
+  } = useUpdatedAmountsFromDependentAmount({
+    token0,
+    token1,
+    dependentAmount,
+    exactField,
+    currencyAmounts,
+    currencyAmountsUSDValue,
+    formattedAmounts,
+    deposit0Disabled,
+    deposit1Disabled,
+  })
 
   if (!token0 || !token1) {
     return null
@@ -86,7 +90,8 @@ export const DepositStep = () => {
 
   const disabled = !!inputError || !txInfo?.txRequest
   const invalidRange =
-    derivedPriceRangeInfo.protocolVersion !== ProtocolVersion.V2 && derivedPriceRangeInfo.invalidRange
+    derivedPriceRangeInfo.protocolVersion !== ProtocolVersion.V2 &&
+    derivedPriceRangeInfo.invalidRange
 
   const requestLoading = Boolean(
     !dataFetchingError &&

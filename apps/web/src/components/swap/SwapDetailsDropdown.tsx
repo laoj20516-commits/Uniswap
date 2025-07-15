@@ -86,7 +86,10 @@ export default function SwapDetailsDropdown(props: SwapDetailsProps) {
             {!showDetails && isSubmittableTrade(trade) && (
               <GasEstimateTooltip trade={trade} loading={syncing || loading} />
             )}
-            <RotatingArrow stroke={trade ? theme.neutral3 : theme.surface2} open={Boolean(trade && showDetails)} />
+            <RotatingArrow
+              stroke={trade ? theme.neutral3 : theme.surface2}
+              open={Boolean(trade && showDetails)}
+            />
           </RowFixed>
         </StyledHeaderRow>
       </Trace>

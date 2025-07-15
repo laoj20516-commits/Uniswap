@@ -41,15 +41,28 @@ function ProtocolLegend({ protocolData }: { protocolData?: ChartHeaderProtocolIn
     <ProtocolLegendWrapper id={PROTOCOL_LEGEND_ELEMENT_ID} hover={true}>
       {protocolData
         ?.map(({ value, protocol }) => {
-          const display = value ? formatFiatPrice({ price: value, type: NumberType.ChartFiatValue }) : null
+          const display = value
+            ? formatFiatPrice({ price: value, type: NumberType.ChartFiatValue })
+            : null
           return (
             !!display && (
-              <Flex row gap={8} justifyContent="flex-end" key={protocol + '_blip'} width="max-content">
+              <Flex
+                row
+                gap={8}
+                justifyContent="flex-end"
+                key={protocol + '_blip'}
+                width="max-content"
+              >
                 <Text variant="body4" textAlign="right" color="$neutral2" lineHeight={12}>
                   {getProtocolName(protocol)}
                 </Text>
 
-                <Flex borderRadius="$rounded4" width={12} height={12} backgroundColor={getProtocolColor(protocol)} />
+                <Flex
+                  borderRadius="$rounded4"
+                  width={12}
+                  height={12}
+                  backgroundColor={getProtocolColor(protocol)}
+                />
                 <Text variant="body4" textAlign="right" lineHeight={12} {...EllipsisTamaguiStyle}>
                   {display}
                 </Text>
@@ -69,7 +82,10 @@ interface HeaderValueDisplayProps {
   valueFormatterType?: NumberType
 }
 
-function HeaderValueDisplay({ value, valueFormatterType = NumberType.ChartFiatValue }: HeaderValueDisplayProps) {
+function HeaderValueDisplay({
+  value,
+  valueFormatterType = NumberType.ChartFiatValue,
+}: HeaderValueDisplayProps) {
   const { formatFiatPrice } = useFormatter()
 
   if (typeof value !== 'number' && typeof value !== 'undefined') {

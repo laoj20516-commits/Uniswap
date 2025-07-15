@@ -27,7 +27,9 @@ jest.mock('components/Banner/shared/Banners', () => ({
 
 jest.mock('components/AccountDrawer/MiniPortfolio/Activity/OffchainActivityModal', () => ({
   __esModule: true,
-  OffchainActivityModal: () => <div data-testid="mock-offchain-activity-modal">Offchain Activity Modal</div>,
+  OffchainActivityModal: () => (
+    <div data-testid="mock-offchain-activity-modal">Offchain Activity Modal</div>
+  ),
 }))
 
 jest.mock('components/TopLevelModals/UkDisclaimerModal', () => ({
@@ -52,7 +54,9 @@ describe('ModalRegistry', () => {
     })
 
     it('renders AddressClaimModal when modal is open', async () => {
-      mocked(useAppSelector).mockReturnValue({ application: { openModal: { name: ModalName.AddressClaim } } })
+      mocked(useAppSelector).mockReturnValue({
+        application: { openModal: { name: ModalName.AddressClaim } },
+      })
       await act(async () => {
         render(<ModalRenderer modalName={ModalName.AddressClaim} />)
       })
@@ -60,7 +64,9 @@ describe('ModalRegistry', () => {
     })
 
     it('renders ConnectedAccountBlocked when modal is open', async () => {
-      mocked(useAppSelector).mockReturnValue({ application: { openModal: { name: ModalName.BlockedAccount } } })
+      mocked(useAppSelector).mockReturnValue({
+        application: { openModal: { name: ModalName.BlockedAccount } },
+      })
       await act(async () => {
         render(<ModalRenderer modalName={ModalName.BlockedAccount} />)
       })
@@ -84,7 +90,9 @@ describe('ModalRegistry', () => {
     })
 
     it('renders modals with custom props', async () => {
-      mocked(useAppSelector).mockReturnValue({ application: { openModal: { name: ModalName.UniWalletConnect } } })
+      mocked(useAppSelector).mockReturnValue({
+        application: { openModal: { name: ModalName.UniWalletConnect } },
+      })
       await act(async () => {
         render(<ModalRenderer modalName={ModalName.UniWalletConnect} />)
       })
@@ -92,7 +100,9 @@ describe('ModalRegistry', () => {
     })
 
     it('handles modal state from useModalState hook', async () => {
-      mocked(useAppSelector).mockReturnValue({ application: { openModal: { name: ModalName.OffchainActivity } } })
+      mocked(useAppSelector).mockReturnValue({
+        application: { openModal: { name: ModalName.OffchainActivity } },
+      })
       await act(async () => {
         render(<ModalRenderer modalName={ModalName.OffchainActivity} />)
       })

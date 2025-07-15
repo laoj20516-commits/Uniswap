@@ -1,12 +1,18 @@
 import { useAccount } from 'hooks/useAccount'
 import { useCallback, useMemo } from 'react'
 import { useDispatch } from 'react-redux'
-import { FiatOnRampTransactionDetails, addFiatOnRampTransaction } from 'state/fiatOnRampTransactions/reducer'
+import {
+  FiatOnRampTransactionDetails,
+  addFiatOnRampTransaction,
+} from 'state/fiatOnRampTransactions/reducer'
 import { useAppSelector } from 'state/hooks'
 
 export function useAddFiatOnRampTransaction() {
   const dispatch = useDispatch()
-  return useCallback((payload: FiatOnRampTransactionDetails) => dispatch(addFiatOnRampTransaction(payload)), [dispatch])
+  return useCallback(
+    (payload: FiatOnRampTransactionDetails) => dispatch(addFiatOnRampTransaction(payload)),
+    [dispatch],
+  )
 }
 
 export function useFiatOnRampTransactions() {

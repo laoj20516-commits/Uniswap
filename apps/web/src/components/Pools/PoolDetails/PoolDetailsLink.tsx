@@ -18,7 +18,10 @@ import { ExternalLink } from 'theme/components/Links'
 import { ClickableStyle, EllipsisStyle } from 'theme/components/styles'
 import { Flex } from 'ui/src'
 import { breakpoints } from 'ui/src/theme'
-import { Token, TokenStandard } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  Token,
+  TokenStandard,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
@@ -99,14 +102,20 @@ export function PoolDetailsLink({ address, chainId, tokens, loading }: PoolDetai
     checksummedAddress && setCopied(checksummedAddress)
   }, [address, setCopied])
   const isPool = tokens.length === 2
-  const isNative = address === NATIVE_CHAIN_ID || (tokens[0] && !isPool && tokens[0].standard === TokenStandard.Native)
+  const isNative =
+    address === NATIVE_CHAIN_ID ||
+    (tokens[0] && !isPool && tokens[0].standard === TokenStandard.Native)
   const currencies = isPool && tokens[1] ? [currency, gqlToCurrency(tokens[1])] : [currency]
   const explorerUrl =
     chainId &&
     getExplorerLink(
       chainId,
       address ?? '',
-      isNative ? ExplorerDataType.NATIVE : isPool ? ExplorerDataType.ADDRESS : ExplorerDataType.TOKEN,
+      isNative
+        ? ExplorerDataType.NATIVE
+        : isPool
+        ? ExplorerDataType.ADDRESS
+        : ExplorerDataType.TOKEN,
     )
 
   const navigate = useNavigate()
@@ -147,7 +156,9 @@ export function PoolDetailsLink({ address, chainId, tokens, loading }: PoolDetai
     <Row align="space-between">
       <TokenTextWrapper
         data-testid={
-          isPool ? `pdp-pool-logo-${tokens[0]?.symbol}-${tokens[1]?.symbol}` : `pdp-token-logo-${tokens[0]?.symbol}`
+          isPool
+            ? `pdp-pool-logo-${tokens[0]?.symbol}-${tokens[1]?.symbol}`
+            : `pdp-token-logo-${tokens[0]?.symbol}`
         }
         isClickable={!isPool}
         onClick={handleTokenTextClick}
@@ -179,7 +190,11 @@ export function PoolDetailsLink({ address, chainId, tokens, loading }: PoolDetai
             text={t('common.copied')}
           >
             <CopyAddress data-testid={`copy-address-${address}`} onClick={copy}>
-              {shortenAddress(address, truncateAddress ? 2 : undefined, truncateAddress === 'both' ? 2 : undefined)}
+              {shortenAddress(
+                address,
+                truncateAddress ? 2 : undefined,
+                truncateAddress === 'both' ? 2 : undefined,
+              )}
               <StyledCopyIcon />
             </CopyAddress>
           </MouseoverTooltip>

@@ -212,8 +212,8 @@ ${defaultFill ? `defaultFill: '${defaultFill}'` : ''}
 })
 `
     .replace(/fill="(#[a-z0-9]+)"/gi, `fill={"currentColor" ?? '$1'}`)
-    .replaceAll(`xmlns:xlink="http://www.w3.org/1999/xlink"`, '')
-    .replaceAll(`xlink:href`, 'xlinkHref')
+    .replace(/xmlns:xlink="http:\/\/www\.w3\.org\/1999\/xlink"/g, '')
+    .replace(/xlink:href/g, 'xlinkHref')
 }
 
 // Helpers

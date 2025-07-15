@@ -36,8 +36,8 @@ function LPIncentiveFeeStatTooltip({
       flexDirection="column"
       gap="$spacing4"
       id="boosted-apr-tooltip"
-      paddingTop="$spacing8"
-      paddingBottom={5}
+      pt="$spacing8"
+      pb={5}
       px="$spacing4"
       maxWidth={256}
     >
@@ -125,7 +125,12 @@ type TooltipLabelProps = {
   alignItems?: 'flex-start' | 'center'
 }
 
-const TooltipLabel = ({ icon, label, color = '$neutral2', alignItems = 'flex-start' }: TooltipLabelProps) => (
+const TooltipLabel = ({
+  icon,
+  label,
+  color = '$neutral2',
+  alignItems = 'flex-start',
+}: TooltipLabelProps) => (
   <Flex row alignItems={alignItems} gap="$spacing6" flex={1} maxWidth="80%">
     <Flex pt="$spacing2" flexShrink={0}>
       {icon}

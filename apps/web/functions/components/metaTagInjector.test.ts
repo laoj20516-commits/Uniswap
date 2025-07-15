@@ -16,41 +16,68 @@ test('should append meta tag to element', () => {
     new Request('http://localhost'),
   )
   injector.appendProperty(element, property, content)
-  expect(element.append).toHaveBeenCalledWith(`<meta property="${property}" content="${content}" data-rh="true">`, {
-    html: true,
-  })
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta property="${property}" content="${content}" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
 
   injector.element(element)
-  expect(element.append).toHaveBeenCalledWith(`<meta property="og:title" content="test" data-rh="true">`, {
-    html: true,
-  })
-  expect(element.append).toHaveBeenCalledWith(`<meta name="description" content="testDescription" data-rh="true">`, {
-    html: true,
-  })
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta property="og:title" content="test" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta name="description" content="testDescription" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
   expect(element.append).toHaveBeenCalledWith(
     `<meta property="og:description" content="testDescription" data-rh="true">`,
     {
       html: true,
     },
   )
-  expect(element.append).toHaveBeenCalledWith(`<meta property="og:image" content="testImage" data-rh="true">`, {
-    html: true,
-  })
-  expect(element.append).toHaveBeenCalledWith(`<meta property="og:image:width" content="1200" data-rh="true">`, {
-    html: true,
-  })
-  expect(element.append).toHaveBeenCalledWith(`<meta property="og:image:height" content="630" data-rh="true">`, {
-    html: true,
-  })
-  expect(element.append).toHaveBeenCalledWith(`<meta property="og:image:alt" content="test" data-rh="true">`, {
-    html: true,
-  })
-  expect(element.append).toHaveBeenCalledWith(`<meta property="og:type" content="website" data-rh="true">`, {
-    html: true,
-  })
-  expect(element.append).toHaveBeenCalledWith(`<meta property="og:url" content="testUrl" data-rh="true">`, {
-    html: true,
-  })
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta property="og:image" content="testImage" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta property="og:image:width" content="1200" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta property="og:image:height" content="630" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta property="og:image:alt" content="test" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta property="og:type" content="website" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta property="og:url" content="testUrl" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
 
   expect(element.append).toHaveBeenCalledWith(
     `<meta property="twitter:card" content="summary_large_image" data-rh="true">`,
@@ -58,15 +85,24 @@ test('should append meta tag to element', () => {
       html: true,
     },
   )
-  expect(element.append).toHaveBeenCalledWith(`<meta property="twitter:title" content="test" data-rh="true">`, {
-    html: true,
-  })
-  expect(element.append).toHaveBeenCalledWith(`<meta property="twitter:image" content="testImage" data-rh="true">`, {
-    html: true,
-  })
-  expect(element.append).toHaveBeenCalledWith(`<meta property="twitter:image:alt" content="test" data-rh="true">`, {
-    html: true,
-  })
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta property="twitter:title" content="test" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta property="twitter:image" content="testImage" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta property="twitter:image:alt" content="test" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
 
   expect(element.append).toHaveBeenCalledTimes(14)
 })
@@ -87,7 +123,10 @@ test('should pass through header blocked paths', () => {
     request,
   )
   injector.element(element)
-  expect(element.append).toHaveBeenCalledWith(`<meta property="x:blocked-paths" content="/" data-rh="true">`, {
-    html: true,
-  })
+  expect(element.append).toHaveBeenCalledWith(
+    `<meta property="x:blocked-paths" content="/" data-rh="true">`,
+    {
+      html: true,
+    },
+  )
 })

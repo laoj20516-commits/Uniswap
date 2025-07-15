@@ -67,12 +67,16 @@ export function useNftBalance({
 
   // If hideSpam is true, filter out spam NFTs
   const filteredQueryAssets = hideSpam
-    ? data?.nftBalances?.edges?.filter((queryAsset) => !(queryAsset?.node.ownedAsset as NonNullable<NftAsset>).isSpam)
+    ? data?.nftBalances?.edges?.filter(
+        (queryAsset) => !(queryAsset?.node.ownedAsset as NonNullable<NftAsset>).isSpam,
+      )
     : data?.nftBalances?.edges
 
   const walletAssets: WalletAsset[] | undefined = filteredQueryAssets?.map((queryAsset) => {
     const asset = queryAsset?.node.ownedAsset as NonNullable<NftAsset>
-    const ethPrice = parseEther(wrapScientificNotation(asset?.listings?.edges[0]?.node.price.value ?? 0)).toString()
+    const ethPrice = parseEther(
+      wrapScientificNotation(asset?.listings?.edges[0]?.node.price.value ?? 0),
+    ).toString()
     return {
       id: asset?.id,
       imageUrl: asset?.image?.url,
@@ -113,5 +117,8 @@ export function useNftBalance({
       chain: asset.chain,
     }
   })
-  return useMemo(() => ({ walletAssets, hasNext, loadMore, loading }), [hasNext, loadMore, loading, walletAssets])
+  return useMemo(
+    () => ({ walletAssets, hasNext, loadMore, loading }),
+    [hasNext, loadMore, loading, walletAssets],
+  )
 }

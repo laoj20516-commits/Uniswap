@@ -21,7 +21,10 @@ class MockWalletConnectProviderV2 extends MockJsonRpcProvider {
 
   constructor(metadata: typeof WC_META | null) {
     super(metadata)
-    this.provider = { isWalletConnect: true, session: { peer: { metadata } } } as unknown as WalletConnectProvider
+    this.provider = {
+      isWalletConnect: true,
+      session: { peer: { metadata } },
+    } as unknown as WalletConnectProvider
   }
 }
 
@@ -42,12 +45,18 @@ class MockInjectedProvider extends MockJsonRpcProvider {
 
 const testCases: [MockJsonRpcProvider, WalletMeta | undefined][] = [
   [new MockJsonRpcProvider(), undefined],
-  [new MockWalletConnectProviderV2(null), { type: WalletType.WALLET_CONNECT, agent: '(WalletConnect)' }],
+  [
+    new MockWalletConnectProviderV2(null),
+    { type: WalletType.WALLET_CONNECT, agent: '(WalletConnect)' },
+  ],
   [
     new MockWalletConnectProviderV2(WC_META),
     { type: WalletType.WALLET_CONNECT, agent: 'name (WalletConnect)', ...WC_META },
   ],
-  [new MockInjectedProvider({}), { type: WalletType.INJECTED, agent: '(Injected)', name: undefined }],
+  [
+    new MockInjectedProvider({}),
+    { type: WalletType.INJECTED, agent: '(Injected)', name: undefined },
+  ],
   [
     new MockInjectedProvider({ isMetaMask: false }),
     { type: WalletType.INJECTED, agent: '(Injected)', name: undefined },
@@ -79,9 +88,12 @@ const testCases: [MockJsonRpcProvider, WalletMeta | undefined][] = [
 ]
 
 describe('meta', () => {
-  describe.each(testCases)('getWalletMeta/getWalletName returns the project meta/name', (provider, meta) => {
-    it(`${provider?.name} ${provider.arg}`, () => {
-      expect(getWalletMeta(provider)).toEqual(meta)
-    })
-  })
+  describe.each(testCases)(
+    'getWalletMeta/getWalletName returns the project meta/name',
+    (provider, meta) => {
+      it(`${provider?.name} ${provider.arg}`, () => {
+        expect(getWalletMeta(provider)).toEqual(meta)
+      })
+    },
+  )
 })

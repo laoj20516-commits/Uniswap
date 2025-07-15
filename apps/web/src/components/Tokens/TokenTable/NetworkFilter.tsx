@@ -18,8 +18,16 @@ import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledCh
 import { useNewChainIds } from 'uniswap/src/features/chains/hooks/useNewChainIds'
 import { useOrderedChainIds } from 'uniswap/src/features/chains/hooks/useOrderedChainIds'
 import { useIsSupportedChainIdCallback } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
-import { ALL_CHAIN_IDS, UniverseChainId, UniverseChainInfo } from 'uniswap/src/features/chains/types'
-import { isBackendSupportedChainId, isTestnetChain, toGraphQLChain } from 'uniswap/src/features/chains/utils'
+import {
+  ALL_CHAIN_IDS,
+  UniverseChainId,
+  UniverseChainInfo,
+} from 'uniswap/src/features/chains/types'
+import {
+  isBackendSupportedChainId,
+  isTestnetChain,
+  toGraphQLChain,
+} from 'uniswap/src/features/chains/utils'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { getChainUrlParam, useChainIdFromUrlParam } from 'utils/chainParams'
@@ -36,7 +44,11 @@ const StyledDropdown = {
   px: 0,
 } satisfies FlexProps
 
-export default function TableNetworkFilter({ showMultichainOption = true }: { showMultichainOption?: boolean }) {
+export default function TableNetworkFilter({
+  showMultichainOption = true,
+}: {
+  showMultichainOption?: boolean
+}) {
   const [isMenuOpen, toggleMenu] = useState(false)
   const isSupportedChainCallback = useIsSupportedChainIdCallback()
   const { isTestnetModeEnabled } = useEnabledChains()
@@ -75,7 +87,8 @@ export default function TableNetworkFilter({ showMultichainOption = true }: { sh
           toggleOpen={toggleMenu}
           menuLabel={
             <NetworkLabel>
-              {(!currentChainId || !isSupportedChainCallback(currentChainId)) && showMultichainOption ? (
+              {(!currentChainId || !isSupportedChainCallback(currentChainId)) &&
+              showMultichainOption ? (
                 <NetworkLogo chainId={null} />
               ) : (
                 <ChainLogo
@@ -93,7 +106,9 @@ export default function TableNetworkFilter({ showMultichainOption = true }: { sh
           alignRight={!media.lg}
         >
           <ScrollView px="$spacing8">
-            {showMultichainOption && <TableNetworkItem chainInfo={null} toggleMenu={toggleMenu} tab={tab} />}
+            {showMultichainOption && (
+              <TableNetworkItem chainInfo={null} toggleMenu={toggleMenu} tab={tab} />
+            )}
             {/* non-testnet backend supported chains */}
             {orderedChainIds
               .filter(isBackendSupportedChainId)
@@ -101,7 +116,10 @@ export default function TableNetworkFilter({ showMultichainOption = true }: { sh
               .map(tableNetworkItemRenderer)}
             {/* Testnet backend supported chains */}
             {isTestnetModeEnabled
-              ? orderedChainIds.filter(isBackendSupportedChainId).filter(isTestnetChain).map(tableNetworkItemRenderer)
+              ? orderedChainIds
+                  .filter(isBackendSupportedChainId)
+                  .filter(isTestnetChain)
+                  .map(tableNetworkItemRenderer)
               : null}
             {/* Unsupported non-testnet backend supported chains */}
             {orderedChainIds
@@ -140,7 +158,9 @@ const TableNetworkItem = memo(function TableNetworkItem({
   const chainName = chainId ? toGraphQLChain(chainId) : 'All networks'
   const chainUrlParam = chainId ? getChainUrlParam(chainId) : ''
 
-  const isCurrentChain = isAllNetworks ? !currentChainInfo : currentChainInfo?.id === chainId && exploreParams.chainName
+  const isCurrentChain = isAllNetworks
+    ? !currentChainInfo
+    : currentChainInfo?.id === chainId && exploreParams.chainName
 
   return (
     <Trace
@@ -149,14 +169,19 @@ const TableNetworkItem = memo(function TableNetworkItem({
       properties={{
         tab,
         chain: chainName.toString(),
-        previousConnectedChain: currentChainInfo?.id ? toGraphQLChain(currentChainInfo?.id) : 'All networks',
+        previousConnectedChain: currentChainInfo?.id
+          ? toGraphQLChain(currentChainInfo?.id)
+          : 'All networks',
       }}
     >
       <InternalMenuItem
         data-testid={`tokens-network-filter-option-${chainName.toLowerCase()}`}
         disabled={unsupported}
         onPress={() => {
-          !unsupported && navigate(`/explore/${tab ?? ExploreTab.Tokens}${!isAllNetworks ? `/${chainUrlParam}` : ''}`)
+          !unsupported &&
+            navigate(
+              `/explore/${tab ?? ExploreTab.Tokens}${!isAllNetworks ? `/${chainUrlParam}` : ''}`,
+            )
           toggleMenu(false)
         }}
       >

@@ -14,7 +14,11 @@ function supportsV4(provider: JsonRpcProvider): boolean {
   if (meta) {
     const { type, name } = meta
     if (name) {
-      if (type === WalletType.WALLET_CONNECT && name && WC_PEERS_LACKING_V4_SUPPORT.includes(name)) {
+      if (
+        type === WalletType.WALLET_CONNECT &&
+        name &&
+        WC_PEERS_LACKING_V4_SUPPORT.includes(name)
+      ) {
         return false
       }
     }
@@ -44,7 +48,9 @@ export async function signTypedData(
 
   const method = supportsV4(signer.provider) ? 'eth_signTypedData_v4' : 'eth_signTypedData'
   const address = (await signer.getAddress()).toLowerCase()
-  const message = JSON.stringify(_TypedDataEncoder.getPayload(populated.domain, types, populated.value))
+  const message = JSON.stringify(
+    _TypedDataEncoder.getPayload(populated.domain, types, populated.value),
+  )
 
   try {
     return await signer.provider.send(method, [address, message])

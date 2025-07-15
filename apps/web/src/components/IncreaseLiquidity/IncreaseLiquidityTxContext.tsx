@@ -27,10 +27,16 @@ import {
   IncreasePositionTxAndGasInfo,
   LiquidityTransactionType,
 } from 'uniswap/src/features/transactions/liquidity/types'
-import { getErrorMessageToDisplay, parseErrorMessageTitle } from 'uniswap/src/features/transactions/liquidity/utils'
+import {
+  getErrorMessageToDisplay,
+  parseErrorMessageTitle,
+} from 'uniswap/src/features/transactions/liquidity/utils'
 import { TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
 import { PermitMethod } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
-import { validatePermit, validateTransactionRequest } from 'uniswap/src/features/transactions/swap/utils/trade'
+import {
+  validatePermit,
+  validateTransactionRequest,
+} from 'uniswap/src/features/transactions/swap/utils/trade'
 import { currencyId } from 'uniswap/src/utils/currencyId'
 import { logger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
@@ -49,11 +55,14 @@ const IncreaseLiquidityTxContext = createContext<IncreasePositionContextType | u
 
 export function IncreaseLiquidityTxContextProvider({ children }: PropsWithChildren): JSX.Element {
   const positionInfo = useModalLiquidityInitialState()
-  const { derivedIncreaseLiquidityInfo, increaseLiquidityState, currentTransactionStep } = useIncreaseLiquidityContext()
+  const { derivedIncreaseLiquidityInfo, increaseLiquidityState, currentTransactionStep } =
+    useIncreaseLiquidityContext()
   const { customDeadline, customSlippageTolerance } = useTransactionSettingsContext()
   const [hasIncreaseErrorResponse, setHasIncreaseErrorResponse] = useState(false)
 
-  const generatePermitAsTransaction = useUniswapContext().getGeneratePermitAsTransaction?.(positionInfo?.chainId)
+  const generatePermitAsTransaction = useUniswapContext().getGeneratePermitAsTransaction?.(
+    positionInfo?.chainId,
+  )
 
   const { currencyAmounts, error } = derivedIncreaseLiquidityInfo
   const { exactField } = increaseLiquidityState
@@ -90,7 +99,9 @@ export function IncreaseLiquidityTxContextProvider({ children }: PropsWithChildr
   })
 
   if (approvalError) {
-    const message = parseErrorMessageTitle(approvalError, { defaultTitle: 'unknown CheckLpApprovalQuery' })
+    const message = parseErrorMessageTitle(approvalError, {
+      defaultTitle: 'unknown CheckLpApprovalQuery',
+    })
     logger.error(message, {
       tags: {
         file: 'IncreaseLiquidityTxContext',
@@ -165,7 +176,8 @@ export function IncreaseLiquidityTxContextProvider({ children }: PropsWithChildr
 
     const [independentAmount, dependentAmount] =
       exactField === PositionField.TOKEN0 ? [amount0, amount1] : [amount1, amount0]
-    const independentToken = exactField === PositionField.TOKEN0 ? IndependentToken.TOKEN_0 : IndependentToken.TOKEN_1
+    const independentToken =
+      exactField === PositionField.TOKEN0 ? IndependentToken.TOKEN_0 : IndependentToken.TOKEN_1
 
     return {
       simulateTransaction: !approvalsNeeded,
@@ -175,7 +187,8 @@ export function IncreaseLiquidityTxContextProvider({ children }: PropsWithChildr
       chainId: positionInfo.currency0Amount.currency.chainId,
       independentAmount,
       independentToken,
-      defaultDependentAmount: positionInfo.version === ProtocolVersion.V2 ? dependentAmount : undefined,
+      defaultDependentAmount:
+        positionInfo.version === ProtocolVersion.V2 ? dependentAmount : undefined,
       position: {
         tickLower: positionInfo.tickLower ? Number(positionInfo.tickLower) : undefined,
         tickUpper: positionInfo.tickUpper ? Number(positionInfo.tickUpper) : undefined,
@@ -229,7 +242,9 @@ export function IncreaseLiquidityTxContextProvider({ children }: PropsWithChildr
   const { increase, gasFee: actualGasFee, dependentAmount } = increaseCalldata || {}
 
   if (calldataError) {
-    const message = parseErrorMessageTitle(calldataError, { defaultTitle: 'unknown IncreaseLpPositionCalldataQuery' })
+    const message = parseErrorMessageTitle(calldataError, {
+      defaultTitle: 'unknown IncreaseLpPositionCalldataQuery',
+    })
     logger.error(message, {
       tags: {
         file: 'IncreaseLiquidityTxContext',
@@ -297,7 +312,10 @@ export function IncreaseLiquidityTxContextProvider({ children }: PropsWithChildr
       token0PermitTransaction: validatedToken0PermitTx,
       token1PermitTransaction: validatedToken1PermitTx,
       positionTokenPermitTransaction: undefined,
-      increasePositionRequestArgs: { ...increaseCalldataQueryParams, batchPermitData: permitData ?? undefined },
+      increasePositionRequestArgs: {
+        ...increaseCalldataQueryParams,
+        batchPermitData: permitData ?? undefined,
+      },
       txRequest,
       unsigned,
     }
@@ -354,14 +372,20 @@ export function IncreaseLiquidityTxContextProvider({ children }: PropsWithChildr
     fotErrorToken,
   }
 
-  return <IncreaseLiquidityTxContext.Provider value={value}>{children}</IncreaseLiquidityTxContext.Provider>
+  return (
+    <IncreaseLiquidityTxContext.Provider value={value}>
+      {children}
+    </IncreaseLiquidityTxContext.Provider>
+  )
 }
 
 export const useIncreaseLiquidityTxContext = (): IncreasePositionContextType => {
   const increaseContext = useContext(IncreaseLiquidityTxContext)
 
   if (!increaseContext) {
-    throw new Error('`useIncreaseLiquidityTxContext` must be used inside of `IncreaseLiquidityTxContextProvider`')
+    throw new Error(
+      '`useIncreaseLiquidityTxContext` must be used inside of `IncreaseLiquidityTxContextProvider`',
+    )
   }
 
   return increaseContext

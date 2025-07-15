@@ -95,7 +95,10 @@ async function parseSwap(
   ])
   const [inputRaw, outputRaw] =
     swap.tradeType === TradeType.EXACT_INPUT
-      ? [swap.inputCurrencyAmountRaw, swap.settledOutputCurrencyAmountRaw ?? swap.expectedOutputCurrencyAmountRaw]
+      ? [
+          swap.inputCurrencyAmountRaw,
+          swap.settledOutputCurrencyAmountRaw ?? swap.expectedOutputCurrencyAmountRaw,
+        ]
       : [swap.expectedInputCurrencyAmountRaw, swap.outputCurrencyAmountRaw]
 
   return {
@@ -117,13 +120,17 @@ async function parseBridge(
   ])
   const inputAmount = tokenIn
     ? formatNumber({
-        input: parseFloat(CurrencyAmount.fromRawAmount(tokenIn, bridge.inputCurrencyAmountRaw).toSignificant()),
+        input: parseFloat(
+          CurrencyAmount.fromRawAmount(tokenIn, bridge.inputCurrencyAmountRaw).toSignificant(),
+        ),
         type: NumberType.TokenNonTx,
       })
     : i18n.t('common.unknown')
   const outputAmount = tokenOut
     ? formatNumber({
-        input: parseFloat(CurrencyAmount.fromRawAmount(tokenOut, bridge.outputCurrencyAmountRaw).toSignificant()),
+        input: parseFloat(
+          CurrencyAmount.fromRawAmount(tokenOut, bridge.outputCurrencyAmountRaw).toSignificant(),
+        ),
         type: NumberType.TokenNonTx,
       })
     : i18n.t('common.unknown')
@@ -179,7 +186,9 @@ async function parseApproval(
 }
 
 type GenericLegacyLPInfo = Omit<
-  AddLiquidityV3PoolTransactionInfo | RemoveLiquidityV3TransactionInfo | AddLiquidityV2PoolTransactionInfo,
+  | AddLiquidityV3PoolTransactionInfo
+  | RemoveLiquidityV3TransactionInfo
+  | AddLiquidityV2PoolTransactionInfo,
   'type'
 >
 async function parseLegacyLP(
@@ -192,12 +201,21 @@ async function parseLegacyLP(
     getCurrency(lp.quoteCurrencyId, chainId),
   ])
   const [baseRaw, quoteRaw] = [lp.expectedAmountBaseRaw, lp.expectedAmountQuoteRaw]
-  const descriptor = buildCurrencyDescriptor(baseCurrency, baseRaw, quoteCurrency, quoteRaw, formatNumber)
+  const descriptor = buildCurrencyDescriptor(
+    baseCurrency,
+    baseRaw,
+    quoteCurrency,
+    quoteRaw,
+    formatNumber,
+  )
 
   return { descriptor, currencies: [baseCurrency, quoteCurrency] }
 }
 
-type GenericLiquidityInfo = Omit<IncreaseLiquidityTransactionInfo | DecreaseLiquidityTransactionInfo, 'type'>
+type GenericLiquidityInfo = Omit<
+  IncreaseLiquidityTransactionInfo | DecreaseLiquidityTransactionInfo,
+  'type'
+>
 async function parseLiquidity(
   lp: GenericLiquidityInfo,
   chainId: UniverseChainId,
@@ -208,7 +226,13 @@ async function parseLiquidity(
     getCurrency(lp.token1CurrencyId, chainId),
   ])
   const [token0Raw, token1Raw] = [lp.token0CurrencyAmountRaw, lp.token1CurrencyAmountRaw]
-  const descriptor = buildCurrencyDescriptor(token0Currency, token0Raw, token1Currency, token1Raw, formatNumber)
+  const descriptor = buildCurrencyDescriptor(
+    token0Currency,
+    token0Raw,
+    token1Currency,
+    token1Raw,
+    formatNumber,
+  )
 
   return { descriptor, currencies: [token0Currency, token1Currency] }
 }
@@ -312,7 +336,12 @@ export async function transactionToActivity(
     if (info.type === TransactionType.SWAP) {
       additionalFields = await parseSwap(info, chainId, formatNumber)
     } else if (info.type === TransactionType.BRIDGE) {
-      additionalFields = await parseBridge(info, chainId, info.outputChainId ?? chainId, formatNumber)
+      additionalFields = await parseBridge(
+        info,
+        chainId,
+        info.outputChainId ?? chainId,
+        formatNumber,
+      )
     } else if (info.type === TransactionType.APPROVAL) {
       additionalFields = await parseApproval(info, chainId, details.status)
     } else if (info.type === TransactionType.WRAP) {
@@ -358,7 +387,12 @@ export async function transactionToActivity(
 
     return activity
   } catch (error) {
-    logger.warn('parseLocal', 'transactionToActivity', `Failed to parse transaction ${details.hash}`, error)
+    logger.warn(
+      'parseLocal',
+      'transactionToActivity',
+      `Failed to parse transaction ${details.hash}`,
+      error,
+    )
     return undefined
   }
 }

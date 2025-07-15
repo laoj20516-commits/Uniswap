@@ -100,7 +100,9 @@ export type CreatePositionContextType = {
   dynamicFeeTierSpeedbumpData: DynamicFeeTierSpeedbumpData
   setDynamicFeeTierSpeedbumpData: Dispatch<SetStateAction<DynamicFeeTierSpeedbumpData>>
   currentTransactionStep?: { step: TransactionStep; accepted: boolean }
-  setCurrentTransactionStep: Dispatch<SetStateAction<{ step: TransactionStep; accepted: boolean } | undefined>>
+  setCurrentTransactionStep: Dispatch<
+    SetStateAction<{ step: TransactionStep; accepted: boolean } | undefined>
+  >
 }
 
 export type PriceDifference = {

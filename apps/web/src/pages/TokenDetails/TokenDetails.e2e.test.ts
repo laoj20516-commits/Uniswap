@@ -3,7 +3,10 @@ import { Mocks } from 'playwright/mocks/mocks'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 test.describe('Token Details', () => {
-  test('token with warning and low trading volume should have all information populated', async ({ page, graphql }) => {
+  test('token with warning and low trading volume should have all information populated', async ({
+    page,
+    graphql,
+  }) => {
     await graphql.intercept('TokenWeb', Mocks.TokenWeb.token_warning, {
       chain: 'ETHEREUM',
       address: '0x1eFBB78C8b917f67986BcE54cE575069c0143681',
@@ -27,7 +30,9 @@ test.describe('Token Details', () => {
     await expect(page.getByText('No token information available')).toBeVisible()
   })
 
-  test('disconnected wallet on mainnet mode should load mainnet token details', async ({ page }) => {
+  test('disconnected wallet on mainnet mode should load mainnet token details', async ({
+    page,
+  }) => {
     await page.goto('/explore/tokens/ethereum/NATIVE?eagerlyConnect=false')
     await expect(page.getByText('Ethereum').first()).toBeVisible()
   })

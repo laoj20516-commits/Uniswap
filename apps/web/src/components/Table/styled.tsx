@@ -29,7 +29,9 @@ export const TableContainer = styled(Flex, {
   className: 'scrollbar-hidden',
 })
 
-export const TableHead = (props: PropsWithChildren<{ $isSticky: boolean; $top: number }>): JSX.Element => (
+export const TableHead = (
+  props: PropsWithChildren<{ $isSticky: boolean; $top: number }>,
+): JSX.Element => (
   <Flex
     width="100%"
     zIndex={zIndexes.dropdown - 2}

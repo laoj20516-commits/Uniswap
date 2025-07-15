@@ -1,4 +1,4 @@
-import { Currency } from '@laotl5342/sdk-core'
+import { Currency } from '@uniswap/sdk-core'
 import { getNativeAddress, getWrappedNativeAddress } from 'uniswap/src/constants/addresses'
 import { TradeableAsset } from 'uniswap/src/entities/assets'
 import { DEFAULT_NATIVE_ADDRESS } from 'uniswap/src/features/chains/chainInfo'

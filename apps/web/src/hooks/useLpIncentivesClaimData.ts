@@ -32,7 +32,10 @@ export function useLpIncentivesClaimData() {
         })
         return { data: response, error: null }
       } catch (error) {
-        return { data: null, error: error instanceof Error ? error : new Error('Failed to fetch claim data') }
+        return {
+          data: null,
+          error: error instanceof Error ? error : new Error('Failed to fetch claim data'),
+        }
       }
     },
     [],

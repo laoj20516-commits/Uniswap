@@ -6,7 +6,8 @@ import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 
 export const DynamicFeeTierSpeedbump = () => {
-  const { setPositionState, dynamicFeeTierSpeedbumpData, setDynamicFeeTierSpeedbumpData } = useCreatePositionContext()
+  const { setPositionState, dynamicFeeTierSpeedbumpData, setDynamicFeeTierSpeedbumpData } =
+    useCreatePositionContext()
   const { t } = useTranslation()
 
   const handleCancel = () => {

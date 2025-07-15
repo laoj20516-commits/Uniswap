@@ -11,9 +11,7 @@ const PopoverContainer = styled.div<{ show: boolean }>`
   pointer-events: none;
   visibility: ${(props) => (props.show ? 'visible' : 'hidden')};
   opacity: ${(props) => (props.show ? 1 : 0)};
-  transition:
-    visibility 150ms linear,
-    opacity 150ms linear;
+  transition: visibility 150ms linear, opacity 150ms linear;
   color: ${({ theme }) => theme.neutral2};
 `
 
@@ -114,7 +112,11 @@ const Popover = memo(function Popover({
     [placement, offsetX, offsetY, arrowElement],
   )
 
-  const { styles, update, attributes } = usePopper(referenceElement, show ? popperElement : null, options)
+  const { styles, update, attributes } = usePopper(
+    referenceElement,
+    show ? popperElement : null,
+    options,
+  )
 
   const updateCallback = useCallback(() => {
     update && update()
@@ -129,7 +131,12 @@ const Popover = memo(function Popover({
         {children}
       </ReferenceElement>
       <Portal>
-        <PopoverContainer show={show} ref={setPopperElement as any} style={styles.popper} {...attributes.popper}>
+        <PopoverContainer
+          show={show}
+          ref={setPopperElement as any}
+          style={styles.popper}
+          {...attributes.popper}
+        >
           {content}
           {!hideArrow && (
             <Arrow

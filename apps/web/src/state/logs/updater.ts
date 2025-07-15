@@ -35,7 +35,11 @@ export default function Updater(): null {
         if (typeof fetchingBlockNumber === 'number' && fetchingBlockNumber >= blockNumber) {
           return false
         }
-        if (results && typeof results.blockNumber === 'number' && results.blockNumber >= blockNumber) {
+        if (
+          results &&
+          typeof results.blockNumber === 'number' &&
+          results.blockNumber >= blockNumber
+        ) {
           return false
         }
         // this condition ensures that if a log is historical, and it's already fetched, we don't re-fetch it
@@ -79,7 +83,10 @@ export default function Updater(): null {
           )
         })
         .catch((error) => {
-          logger.warn('logs/updater', 'Updater#useEffect', 'Failed to fetch logs', { error, filter })
+          logger.warn('logs/updater', 'Updater#useEffect', 'Failed to fetch logs', {
+            error,
+            filter,
+          })
           dispatch(
             fetchedLogsError({
               chainId,

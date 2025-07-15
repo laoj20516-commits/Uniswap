@@ -1,9 +1,8 @@
 import { CurrencyAmount } from '@uniswap/sdk-core'
+import { DAI, USDC_MAINNET, nativeOnChain } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { nativeOnChain } from 'uniswap/src/constants/tokens'
 import { getTestSelector, setupHardhat } from '../../utils'
 import { stubNonPriceQuoteWith, stubSwapTxReceipt } from '../../utils/uniswapx-swap'
-import { DAI, USDC_MAINNET } from 'uniswap/src/constants/tokens'
 
 const QuoteWhereUniswapXIsBetter = 'uniswapx-v2/quote1.json'
 const QuoteWithEthInput = 'uniswapx-v2/quote2.json'
@@ -23,7 +22,10 @@ describe('UniswapX v2', () => {
     after(() => cy.hardhat({ automine: true }))
 
     setupHardhat(async (hardhat) => {
-      await hardhat.fund(hardhat.wallet, CurrencyAmount.fromRawAmount(nativeOnChain(UniverseChainId.Mainnet), 5e18))
+      await hardhat.fund(
+        hardhat.wallet,
+        CurrencyAmount.fromRawAmount(nativeOnChain(UniverseChainId.Mainnet), 5e18),
+      )
       await hardhat.mine()
     })
 
@@ -58,7 +60,9 @@ describe('UniswapX v2', () => {
       cy.contains('Swap pending')
 
       // Verify fill
-      cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as('orderStatusFilled')
+      cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as(
+        'orderStatusFilled',
+      )
       cy.wait('@orderStatusFilled')
       cy.contains('Swap success!')
     })
@@ -102,7 +106,9 @@ describe('UniswapX v2', () => {
       cy.contains('Swap pending...')
 
       // Verify fill
-      cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as('orderStatusFilled')
+      cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as(
+        'orderStatusFilled',
+      )
       cy.wait('@orderStatusFilled')
       cy.contains('Swap success!')
 
@@ -128,13 +134,18 @@ describe('UniswapX v2', () => {
     setupHardhat(async (hardhat) => {
       await hardhat.fund(hardhat.wallet, CurrencyAmount.fromRawAmount(USDC_MAINNET, 3e8))
       await hardhat.approval.setPermit2Allowance({ owner: hardhat.wallet, token: USDC_MAINNET })
-      await hardhat.approval.setTokenAllowanceForPermit2({ owner: hardhat.wallet, token: USDC_MAINNET })
+      await hardhat.approval.setTokenAllowanceForPermit2({
+        owner: hardhat.wallet,
+        token: USDC_MAINNET,
+      })
     })
 
     beforeEach(() => {
       stubNonPriceQuoteWith(QuoteWhereUniswapXIsBetter)
       cy.intercept(Xv2OrderSubmissionEndpoint, { fixture: 'uniswapx/orderResponse.json' })
-      cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/openStatusResponse.json' }).as('orderStatusOpen')
+      cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/openStatusResponse.json' }).as(
+        'orderStatusOpen',
+      )
       cy.visit(`/swap/?inputCurrency=${USDC_MAINNET.address}&outputCurrency=${DAI.address}`)
     })
 
@@ -143,7 +154,9 @@ describe('UniswapX v2', () => {
       submitUniswapXOrder()
 
       // Verify fill
-      cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as('orderStatusFilled')
+      cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as(
+        'orderStatusFilled',
+      )
       cy.wait('@orderStatusFilled')
       cy.contains('Swap success!')
     })
@@ -153,7 +166,9 @@ describe('UniswapX v2', () => {
       submitUniswapXOrder()
 
       // Verify fill
-      cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as('orderStatusFilled')
+      cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as(
+        'orderStatusFilled',
+      )
       cy.wait('@orderStatusFilled')
       cy.contains('Swap success!')
     })
@@ -163,7 +178,9 @@ describe('UniswapX v2', () => {
       submitUniswapXOrder()
 
       // Verify expiration
-      cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/expiredStatusResponse.json' }).as('orderStatusExpired')
+      cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/expiredStatusResponse.json' }).as(
+        'orderStatusExpired',
+      )
       cy.wait('@orderStatusExpired')
       cy.contains('Order expired')
     })
@@ -173,9 +190,9 @@ describe('UniswapX v2', () => {
       submitUniswapXOrder()
 
       // Verify insufficient funds
-      cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/insufficientFundsStatusResponse.json' }).as(
-        'orderStatusInsufficient'
-      )
+      cy.intercept(OrderStatusEndpoint, {
+        fixture: 'uniswapx-v2/insufficientFundsStatusResponse.json',
+      }).as('orderStatusInsufficient')
       cy.wait('@orderStatusInsufficient')
       cy.contains('Insufficient balance')
     })
@@ -200,7 +217,7 @@ describe('UniswapX v2', () => {
 
       // Verify cancellation
       cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/cancelledStatusResponse.json' }).as(
-        'orderStatusCancelled'
+        'orderStatusCancelled',
       )
       cy.wait('@orderStatusCancelled')
       cy.contains('Swap cancelled')
@@ -223,7 +240,9 @@ describe('UniswapX v2', () => {
         cy.get(getTestSelector('offchain-activity-modal')).contains('Order pending')
 
         // Verify fill
-        cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as('orderStatusFilled')
+        cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as(
+          'orderStatusFilled',
+        )
         cy.wait('@orderStatusFilled')
         cy.get(getTestSelector('offchain-activity-modal')).contains('Order executed')
         cy.get(getTestSelector('offchain-activity-modal')).contains('Transaction ID')
@@ -246,7 +265,7 @@ describe('UniswapX v2', () => {
 
         // Verify fill
         cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/expiredStatusResponse.json' }).as(
-          'orderStatusExpired'
+          'orderStatusExpired',
         )
         cy.wait('@orderStatusExpired')
         cy.get(getTestSelector('offchain-activity-modal')).contains('Order expired')
@@ -258,7 +277,9 @@ describe('UniswapX v2', () => {
         cy.get(getTestSelector('confirmation-close-icon')).click()
 
         // Verify fill
-        cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as('orderStatusFilled')
+        cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as(
+          'orderStatusFilled',
+        )
         cy.wait('@orderStatusFilled')
         cy.contains('Swapped')
 
@@ -279,7 +300,9 @@ describe('UniswapX v2', () => {
       })
 
       it('balances should refetch after uniswapx swap is filled', () => {
-        cy.interceptGraphqlOperation('PortfolioBalances', 'portfolio_balances.json').as('PortfolioBalances')
+        cy.interceptGraphqlOperation('PortfolioBalances', 'portfolio_balances.json').as(
+          'PortfolioBalances',
+        )
         // Expect balances to fetch upon opening mini portfolio
         cy.get('#swap-currency-input .token-amount-input').type('300')
         submitUniswapXOrder()
@@ -290,7 +313,9 @@ describe('UniswapX v2', () => {
         cy.get(getTestSelector('web3-status-connected')).click()
         cy.wait('@PortfolioBalances')
 
-        cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as('orderStatusFilled')
+        cy.intercept(OrderStatusEndpoint, { fixture: 'uniswapx-v2/filledStatusResponse.json' }).as(
+          'orderStatusFilled',
+        )
         cy.wait('@orderStatusFilled')
         cy.wait('@PortfolioBalances')
       })

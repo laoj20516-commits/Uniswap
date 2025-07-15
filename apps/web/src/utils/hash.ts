@@ -12,7 +12,7 @@ export async function hashObject(obj: unknown): Promise<string> {
   // 取前 8 字节（64 位）作为指纹
   return Array.from(new Uint8Array(buf))
     .slice(0, 8)
-    .map(b => b.toString(16).padStart(2, '0'))
+    .map((b) => b.toString(16).padStart(2, '0'))
     .join('')
 }
 
@@ -23,7 +23,7 @@ export async function hashObject(obj: unknown): Promise<string> {
 export function simpleHash(str: string): string {
   let hash = 5381
   for (let i = 0; i < str.length; i++) {
-    hash = ((hash << 5) + hash) + str.charCodeAt(i)
+    hash = (hash << 5) + hash + str.charCodeAt(i)
   }
   return (hash >>> 0).toString(16).padStart(8, '0')
 }

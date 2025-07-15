@@ -12,7 +12,10 @@ import { useSelector } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { serializeSwapAddressesToURLParameters } from 'state/swap/hooks'
 import { useIsAtomicBatchingSupportedByChainIdCallback } from 'state/walletCapabilities/hooks/useIsAtomicBatchingSupportedByChain'
-import { useHasMismatchCallback, useShowMismatchToast } from 'state/walletCapabilities/hooks/useMismatchAccount'
+import {
+  useHasMismatchCallback,
+  useShowMismatchToast,
+} from 'state/walletCapabilities/hooks/useMismatchAccount'
 import { UniswapProvider } from 'uniswap/src/contexts/UniswapContext'
 import { AccountMeta, AccountType } from 'uniswap/src/features/accounts/types'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
@@ -78,7 +81,13 @@ function WebUniswapProviderInner({ children }: PropsWithChildren) {
   const { closeModal: closeSearchModal } = useModalState(ModalName.Search)
 
   const navigateToSwapFlow = useCallback(
-    ({ inputCurrencyId, outputCurrencyId }: { inputCurrencyId?: string; outputCurrencyId?: string }) => {
+    ({
+      inputCurrencyId,
+      outputCurrencyId,
+    }: {
+      inputCurrencyId?: string
+      outputCurrencyId?: string
+    }) => {
       const queryParams = serializeSwapAddressesToURLParameters({
         inputTokenAddress: inputCurrencyId ? currencyIdToAddress(inputCurrencyId) : undefined,
         outputTokenAddress: outputCurrencyId ? currencyIdToAddress(outputCurrencyId) : undefined,
@@ -101,7 +110,10 @@ function WebUniswapProviderInner({ children }: PropsWithChildren) {
   )
 
   const setReceiveModalState = useUpdateAtom(miniPortfolioModalStateAtom)
-  const navigateToReceive = useCallback(() => setReceiveModalState(ModalState.QR_CODE), [setReceiveModalState])
+  const navigateToReceive = useCallback(
+    () => setReceiveModalState(ModalState.QR_CODE),
+    [setReceiveModalState],
+  )
 
   // no-op until we have a share token screen on web
   const handleShareToken = useCallback((_: { currencyId: string }) => {
@@ -133,15 +145,18 @@ function WebUniswapProviderInner({ children }: PropsWithChildren) {
   // no-op until we have an external profile screen on web
   const navigateToExternalProfile = useCallback((_: { address: Address }) => noop(), [])
 
-  const navigateToNftCollection = useCallback((args: { collectionAddress: Address; chainId: UniverseChainId }) => {
-    window.open(
-      `https://opensea.io/assets/${getChainInfo(
-        args.chainId,
-      ).backendChain.chain.toLowerCase()}/${args.collectionAddress}`,
-      '_blank',
-      'noopener,noreferrer',
-    )
-  }, [])
+  const navigateToNftCollection = useCallback(
+    (args: { collectionAddress: Address; chainId: UniverseChainId }) => {
+      window.open(
+        `https://opensea.io/assets/${getChainInfo(args.chainId).backendChain.chain.toLowerCase()}/${
+          args.collectionAddress
+        }`,
+        '_blank',
+        'noopener,noreferrer',
+      )
+    },
+    [],
+  )
 
   const { openModal } = useModalState(ModalName.DelegationMismatch)
 
@@ -155,7 +170,10 @@ function WebUniswapProviderInner({ children }: PropsWithChildren) {
   const { enabled: isOneClickSwapSettingEnabled } = useOneClickSwapSetting()
   const getCanBatchTransactions = useEvent((chainId?: UniverseChainId | undefined) => {
     return Boolean(
-      isBatchedSwapsFlagEnabled && isOneClickSwapSettingEnabled && chainId && isAtomicBatchingSupportedByChain(chainId),
+      isBatchedSwapsFlagEnabled &&
+        isOneClickSwapSettingEnabled &&
+        chainId &&
+        isAtomicBatchingSupportedByChain(chainId),
     )
   })
 
@@ -196,11 +214,15 @@ function WebUniswapProviderInner({ children }: PropsWithChildren) {
   )
 }
 
-const MismatchContextWrapper = React.memo(function MismatchContextWrapper({ children }: PropsWithChildren) {
+const MismatchContextWrapper = React.memo(function MismatchContextWrapper({
+  children,
+}: PropsWithChildren) {
   const getHasMismatch = useHasMismatchCallback()
   const account = useAccount()
   const onHasAnyMismatch = useShowMismatchToast()
-  const { chains, defaultChainId, isTestnetModeEnabled } = useEnabledChainsWithConnector(account.connector)
+  const { chains, defaultChainId, isTestnetModeEnabled } = useEnabledChainsWithConnector(
+    account.connector,
+  )
   return (
     <MismatchContextProvider
       mismatchCallback={getHasMismatch}
@@ -222,7 +244,9 @@ MismatchContextWrapper.displayName = 'MismatchContextWrapper'
  * Sets the active chain id when the account chain id changes
  */
 function useAccountChainIdEffect() {
-  const currentChainId = useSelector((state: { delegation: DelegatedState }) => state.delegation.activeChainId)
+  const currentChainId = useSelector(
+    (state: { delegation: DelegatedState }) => state.delegation.activeChainId,
+  )
   const { chainId, connector } = useAccount()
   const { defaultChainId } = useEnabledChainsWithConnector(connector)
   const accountChainId = chainId ?? defaultChainId

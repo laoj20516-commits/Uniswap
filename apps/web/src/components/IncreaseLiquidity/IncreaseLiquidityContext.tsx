@@ -1,7 +1,15 @@
 import { useDerivedIncreaseLiquidityInfo } from 'components/IncreaseLiquidity/hooks'
 import { useModalLiquidityInitialState } from 'components/Liquidity/hooks'
 import { DepositInfo } from 'components/Liquidity/types'
-import { Dispatch, PropsWithChildren, SetStateAction, createContext, useContext, useMemo, useState } from 'react'
+import {
+  Dispatch,
+  PropsWithChildren,
+  SetStateAction,
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+} from 'react'
 import { LiquidityModalInitialState } from 'state/application/reducer'
 import { PositionField } from 'types/position'
 import { TransactionStep } from 'uniswap/src/features/transactions/steps/types'
@@ -37,7 +45,9 @@ interface IncreaseLiquidityContextType {
   unwrapNativeCurrency: boolean
   setUnwrapNativeCurrency: Dispatch<SetStateAction<boolean>>
   currentTransactionStep?: { step: TransactionStep; accepted: boolean }
-  setCurrentTransactionStep: Dispatch<SetStateAction<{ step: TransactionStep; accepted: boolean } | undefined>>
+  setCurrentTransactionStep: Dispatch<
+    SetStateAction<{ step: TransactionStep; accepted: boolean } | undefined>
+  >
 }
 
 const IncreaseLiquidityContext = createContext<IncreaseLiquidityContextType>({
@@ -69,7 +79,10 @@ export function IncreaseLiquidityContextProvider({ children }: PropsWithChildren
     { step: TransactionStep; accepted: boolean } | undefined
   >()
 
-  const derivedIncreaseLiquidityInfo = useDerivedIncreaseLiquidityInfo(increaseLiquidityState, unwrapNativeCurrency)
+  const derivedIncreaseLiquidityInfo = useDerivedIncreaseLiquidityInfo(
+    increaseLiquidityState,
+    unwrapNativeCurrency,
+  )
 
   const value = useMemo(
     () => ({
@@ -83,8 +96,16 @@ export function IncreaseLiquidityContextProvider({ children }: PropsWithChildren
       currentTransactionStep,
       setCurrentTransactionStep,
     }),
-    [increaseLiquidityState, derivedIncreaseLiquidityInfo, step, unwrapNativeCurrency, currentTransactionStep],
+    [
+      increaseLiquidityState,
+      derivedIncreaseLiquidityInfo,
+      step,
+      unwrapNativeCurrency,
+      currentTransactionStep,
+    ],
   )
 
-  return <IncreaseLiquidityContext.Provider value={value}>{children}</IncreaseLiquidityContext.Provider>
+  return (
+    <IncreaseLiquidityContext.Provider value={value}>{children}</IncreaseLiquidityContext.Provider>
+  )
 }

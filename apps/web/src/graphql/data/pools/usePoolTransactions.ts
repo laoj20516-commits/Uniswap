@@ -100,10 +100,25 @@ export function usePoolTransactions(
   const loadingMore = useRef(false)
   const { transactions, loading, fetchMore, error } =
     protocolVersion === ProtocolVersion.V4
-      ? { transactions: dataV4?.v4Pool?.transactions, loading: loadingV4, fetchMore: fetchMoreV4, error: errorV4 }
+      ? {
+          transactions: dataV4?.v4Pool?.transactions,
+          loading: loadingV4,
+          fetchMore: fetchMoreV4,
+          error: errorV4,
+        }
       : protocolVersion === ProtocolVersion.V3
-        ? { transactions: dataV3?.v3Pool?.transactions, loading: loadingV3, fetchMore: fetchMoreV3, error: errorV3 }
-        : { transactions: dataV2?.v2Pair?.transactions, loading: loadingV2, fetchMore: fetchMoreV2, error: errorV2 }
+      ? {
+          transactions: dataV3?.v3Pool?.transactions,
+          loading: loadingV3,
+          fetchMore: fetchMoreV3,
+          error: errorV3,
+        }
+      : {
+          transactions: dataV2?.v2Pair?.transactions,
+          loading: loadingV2,
+          fetchMore: fetchMoreV2,
+          error: errorV2,
+        }
 
   const loadMore = useCallback(
     ({ onComplete }: { onComplete?: () => void }) => {
@@ -133,24 +148,24 @@ export function usePoolTransactions(
                   },
                 }
               : protocolVersion === ProtocolVersion.V3
-                ? {
-                    v3Pool: {
-                      ...fetchMoreResult.v3Pool,
-                      transactions: [
-                        ...((prev as V3PoolTransactionsQuery).v3Pool?.transactions ?? []),
-                        ...fetchMoreResult.v3Pool.transactions,
-                      ],
-                    },
-                  }
-                : {
-                    v2Pair: {
-                      ...fetchMoreResult.v2Pair,
-                      transactions: [
-                        ...((prev as V2PairTransactionsQuery).v2Pair?.transactions ?? []),
-                        ...fetchMoreResult.v2Pair.transactions,
-                      ],
-                    },
-                  }
+              ? {
+                  v3Pool: {
+                    ...fetchMoreResult.v3Pool,
+                    transactions: [
+                      ...((prev as V3PoolTransactionsQuery).v3Pool?.transactions ?? []),
+                      ...fetchMoreResult.v3Pool.transactions,
+                    ],
+                  },
+                }
+              : {
+                  v2Pair: {
+                    ...fetchMoreResult.v2Pair,
+                    transactions: [
+                      ...((prev as V2PairTransactionsQuery).v2Pair?.transactions ?? []),
+                      ...fetchMoreResult.v2Pair.transactions,
+                    ],
+                  },
+                }
           loadingMore.current = false
           return mergedData
         },
@@ -177,8 +192,8 @@ export function usePoolTransactions(
               ? PoolTableTransactionType.SELL
               : PoolTableTransactionType.BUY
             : tx.type === PoolTransactionType.Remove
-              ? PoolTableTransactionType.REMOVE
-              : PoolTableTransactionType.ADD
+            ? PoolTableTransactionType.REMOVE
+            : PoolTableTransactionType.ADD
         if (!filter.includes(type)) {
           return undefined
         }
@@ -202,7 +217,10 @@ export function usePoolTransactions(
           type,
         }
       })
-      .filter((value: PoolTableTransaction | undefined): value is PoolTableTransaction => value !== undefined)
+      .filter(
+        (value: PoolTableTransaction | undefined): value is PoolTableTransaction =>
+          value !== undefined,
+      )
   }, [transactions, token0?.address, chainId, filter])
 
   return useMemo(() => {

@@ -40,7 +40,9 @@ function usePendingDepositedBridgeTransactions(): BridgeTransactionDetailsWithCh
   )
 }
 
-const SWAP_STATUS_TO_FINALIZED_STATUS: Partial<Record<SwapStatus, ConfirmedTransactionDetails['status']>> = {
+const SWAP_STATUS_TO_FINALIZED_STATUS: Partial<
+  Record<SwapStatus, ConfirmedTransactionDetails['status']>
+> = {
   [SwapStatus.SUCCESS]: TransactionStatus.Confirmed,
   [SwapStatus.FAILED]: TransactionStatus.Failed,
   [SwapStatus.EXPIRED]: TransactionStatus.Failed,
@@ -82,10 +84,15 @@ export function usePollPendingBridgeTransactions(onActivityUpdate: OnActivityUpd
             }
           }
         } catch {
-          logger.debug('bridge', `usePollPendingBridgeTransactions`, 'failed to fetch from swapStatus', {
-            chainId,
-            txHashes,
-          })
+          logger.debug(
+            'bridge',
+            `usePollPendingBridgeTransactions`,
+            'failed to fetch from swapStatus',
+            {
+              chainId,
+              txHashes,
+            },
+          )
         }
       }
     },

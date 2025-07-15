@@ -2,7 +2,10 @@ import { InterfacePageName } from '@uniswap/analytics-events'
 import { LpIncentivesPoolDetailsRewardsDistribution } from 'components/LpIncentives/LpIncentivesPoolDetailsRewardsDistribution'
 import ChartSection from 'components/Pools/PoolDetails/ChartSection'
 import { PoolDetailsApr } from 'components/Pools/PoolDetails/PoolDetailsApr'
-import { PoolDetailsBreadcrumb, PoolDetailsHeader } from 'components/Pools/PoolDetails/PoolDetailsHeader'
+import {
+  PoolDetailsBreadcrumb,
+  PoolDetailsHeader,
+} from 'components/Pools/PoolDetails/PoolDetailsHeader'
 import { PoolDetailsLink } from 'components/Pools/PoolDetails/PoolDetailsLink'
 import { PoolDetailsStats } from 'components/Pools/PoolDetails/PoolDetailsStats'
 import { PoolDetailsStatsButtons } from 'components/Pools/PoolDetails/PoolDetailsStatsButtons'
@@ -108,7 +111,9 @@ export default function PoolDetailsPage() {
   const { data: poolData, loading } = usePoolData(poolAddress?.toLowerCase() ?? '', chainInfo?.id)
   const [isReversed, toggleReversed] = useReducer((x) => !x, false)
   const unwrappedTokens = getUnwrappedPoolToken(poolData, chainInfo?.id)
-  const [token0, token1] = isReversed ? [unwrappedTokens?.[1], unwrappedTokens?.[0]] : unwrappedTokens
+  const [token0, token1] = isReversed
+    ? [unwrappedTokens?.[1], unwrappedTokens?.[0]]
+    : unwrappedTokens
   const isLPIncentivesEnabled = useFeatureFlag(FeatureFlags.LpIncentives)
 
   const poolApr = useMemo(
@@ -163,7 +168,10 @@ export default function PoolDetailsPage() {
   }
 
   return (
-    <ThemeProvider token0={color0 !== accent1 ? color0 : undefined} token1={color1 !== accent1 ? color1 : undefined}>
+    <ThemeProvider
+      token0={color0 !== accent1 ? color0 : undefined}
+      token1={color1 !== accent1 ? color1 : undefined}
+    >
       <Helmet>
         <title>{getPoolDetailPageTitle(t, poolData)}</title>
         {metatags.map((tag, index) => (
@@ -225,7 +233,7 @@ export default function PoolDetailsPage() {
             />
           </LeftColumn>
           <Flex gap="$spacing24" width={360} $xl={{ width: '100%', mt: 44, minWidth: 'unset' }}>
-            <Flex $xl={{ marginTop: -24 }}>
+            <Flex $xl={{ mt: -24 }}>
               <PoolDetailsStatsButtons
                 chainId={chainInfo?.id}
                 token0={token0}
@@ -238,13 +246,22 @@ export default function PoolDetailsPage() {
             {poolData && (
               <PoolDetailsApr
                 poolApr={poolApr}
-                rewardsApr={isLPIncentivesEnabled ? poolData?.rewardsCampaign?.boostedApr : undefined}
+                rewardsApr={
+                  isLPIncentivesEnabled ? poolData?.rewardsCampaign?.boostedApr : undefined
+                }
               />
             )}
             {showRewardsDistribution && (
-              <LpIncentivesPoolDetailsRewardsDistribution rewardsCampaign={poolData?.rewardsCampaign} />
+              <LpIncentivesPoolDetailsRewardsDistribution
+                rewardsCampaign={poolData?.rewardsCampaign}
+              />
             )}
-            <PoolDetailsStats poolData={poolData} isReversed={isReversed} chainId={chainInfo?.id} loading={loading} />
+            <PoolDetailsStats
+              poolData={poolData}
+              isReversed={isReversed}
+              chainId={chainInfo?.id}
+              loading={loading}
+            />
             <TokenDetailsWrapper>
               <TokenDetailsHeader>
                 <Trans i18nKey="common.links" />

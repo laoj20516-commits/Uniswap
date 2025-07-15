@@ -75,7 +75,11 @@ export function ConfirmSwapModal({
   clearSwapState: () => void
   onAcceptChanges?: () => void
   onConfirm: () => void
-  onCurrencySelection: (field: CurrencyField, currency: Currency, isResettingWETHAfterWrap?: boolean) => void
+  onCurrencySelection: (
+    field: CurrencyField,
+    currency: Currency,
+    isResettingWETHAfterWrap?: boolean,
+  ) => void
   onDismiss: () => void
   onXV2RetryWithClassic?: () => void
 }) {
@@ -103,11 +107,14 @@ export function ConfirmSwapModal({
 
   // Get status depending on swap type
   const swapStatus = useSwapTransactionStatus(swapResult)
-  const uniswapXOrder = useOrder(isUniswapXTradeType(swapResult?.type) ? swapResult.response.orderHash : '')
+  const uniswapXOrder = useOrder(
+    isUniswapXTradeType(swapResult?.type) ? swapResult.response.orderHash : '',
+  )
 
   // Has the transaction been confirmed onchain?
   const swapConfirmed =
-    swapStatus === TransactionStatus.Confirmed || uniswapXOrder?.status === UniswapXOrderStatus.FILLED
+    swapStatus === TransactionStatus.Confirmed ||
+    uniswapXOrder?.status === UniswapXOrderStatus.FILLED
 
   // Has a limit order been submitted?
   const limitPlaced = isLimitTrade(trade) && uniswapXOrder?.status === UniswapXOrderStatus.OPEN
@@ -133,37 +140,52 @@ export function ConfirmSwapModal({
   }, [approvalError, swapError])
 
   // Determine which view to show based on confirm modal state and other conditions
-  const { showPreview, showDetails, showProgressIndicator, showAcceptChanges, showConfirming, showSuccess, showError } =
-    useMemo(() => {
-      const showAcceptChanges = confirmModalState !== ConfirmModalState.PENDING_CONFIRMATION && doesTradeDiffer
-      let showPreview, showDetails, showProgressIndicator, showConfirming, showSuccess, showError
-      if (errorType) {
-        // When any type of error is encountered (except for SignatureExpiredError, which has special retry logic)
-        showError = true
-      } else if (swapConfirmed || limitPlaced) {
-        showSuccess = true
-      } else if (confirmModalState === ConfirmModalState.REVIEWING || showAcceptChanges) {
-        // When swap is in review, either initially or to accept changes, show the swap details
-        showPreview = true
-        showDetails = true
-      } else if (pendingModalSteps.length > 1) {
-        // When a multi-step swap is in progress (i.e. not in review and not yet confirmed), show the progress indicator
-        showPreview = true
-        showProgressIndicator = true
-      } else {
-        // When a single-step swap requires confirmation, show a loading spinner (possibly followed by a submission icon)
-        showConfirming = true
-      }
-      return {
-        showPreview,
-        showDetails,
-        showProgressIndicator,
-        showAcceptChanges,
-        showConfirming,
-        showSuccess,
-        showError,
-      }
-    }, [confirmModalState, doesTradeDiffer, errorType, limitPlaced, pendingModalSteps.length, swapConfirmed])
+  const {
+    showPreview,
+    showDetails,
+    showProgressIndicator,
+    showAcceptChanges,
+    showConfirming,
+    showSuccess,
+    showError,
+  } = useMemo(() => {
+    const showAcceptChanges =
+      confirmModalState !== ConfirmModalState.PENDING_CONFIRMATION && doesTradeDiffer
+    let showPreview, showDetails, showProgressIndicator, showConfirming, showSuccess, showError
+    if (errorType) {
+      // When any type of error is encountered (except for SignatureExpiredError, which has special retry logic)
+      showError = true
+    } else if (swapConfirmed || limitPlaced) {
+      showSuccess = true
+    } else if (confirmModalState === ConfirmModalState.REVIEWING || showAcceptChanges) {
+      // When swap is in review, either initially or to accept changes, show the swap details
+      showPreview = true
+      showDetails = true
+    } else if (pendingModalSteps.length > 1) {
+      // When a multi-step swap is in progress (i.e. not in review and not yet confirmed), show the progress indicator
+      showPreview = true
+      showProgressIndicator = true
+    } else {
+      // When a single-step swap requires confirmation, show a loading spinner (possibly followed by a submission icon)
+      showConfirming = true
+    }
+    return {
+      showPreview,
+      showDetails,
+      showProgressIndicator,
+      showAcceptChanges,
+      showConfirming,
+      showSuccess,
+      showError,
+    }
+  }, [
+    confirmModalState,
+    doesTradeDiffer,
+    errorType,
+    limitPlaced,
+    pendingModalSteps.length,
+    swapConfirmed,
+  ])
 
   // Reset modal state if user rejects the swap
   useEffect(() => {
@@ -172,14 +194,21 @@ export function ConfirmSwapModal({
     }
   }, [onCancel, swapError, swapFailed])
 
-  const { suppressPopups, unsuppressPopups } = useSuppressPopups([PopupType.Transaction, PopupType.Order])
+  const { suppressPopups, unsuppressPopups } = useSuppressPopups([
+    PopupType.Transaction,
+    PopupType.Order,
+  ])
 
   const onModalDismiss = useCallback(() => {
     if (trade && doesTradeDiffer && confirmModalState !== ConfirmModalState.PENDING_CONFIRMATION) {
       // If the user dismissed the modal while showing the price update, log the event as rejected.
       sendAnalyticsEvent(
         SwapEventName.SWAP_PRICE_UPDATE_ACKNOWLEDGED,
-        formatSwapPriceUpdatedEventProperties(trade, priceUpdate, SwapPriceUpdateUserResponse.REJECTED),
+        formatSwapPriceUpdatedEventProperties(
+          trade,
+          priceUpdate,
+          SwapPriceUpdateUserResponse.REJECTED,
+        ),
       )
     }
     onDismiss()
@@ -189,7 +218,15 @@ export function ConfirmSwapModal({
     }, ADAPTIVE_MODAL_ANIMATION_DURATION)
     // Popups are suppressed when modal is open; re-enable them on dismissal
     unsuppressPopups()
-  }, [confirmModalState, doesTradeDiffer, onCancel, onDismiss, priceUpdate, unsuppressPopups, trade])
+  }, [
+    confirmModalState,
+    doesTradeDiffer,
+    onCancel,
+    onDismiss,
+    priceUpdate,
+    unsuppressPopups,
+    trade,
+  ])
 
   return (
     // Wrapping in a new theme provider resets any color extraction overriding on the current page. Swap modal should use default/non-overridden theme.
@@ -206,7 +243,11 @@ export function ConfirmSwapModal({
         {/* Preview section displays input / output currency amounts */}
         {showPreview && (
           <Container $padding="12px 12px 0px 12px">
-            <SwapPreview inputCurrency={inputCurrency} trade={trade} allowedSlippage={allowedSlippage} />
+            <SwapPreview
+              inputCurrency={inputCurrency}
+              trade={trade}
+              allowedSlippage={allowedSlippage}
+            />
           </Container>
         )}
         {/* Details section displays rate, fees, network cost, etc. w/ additional details in drop-down menu .*/}
@@ -226,7 +267,9 @@ export function ConfirmSwapModal({
                   allowedSlippage={allowedSlippage}
                   isLoading={isPreviewTrade(trade)}
                   disabledConfirm={
-                    showAcceptChanges || isPreviewTrade(trade) || allowance.state === AllowanceState.LOADING
+                    showAcceptChanges ||
+                    isPreviewTrade(trade) ||
+                    allowance.state === AllowanceState.LOADING
                   }
                   fiatValueInput={fiatValueInput}
                   fiatValueOutput={fiatValueOutput}
@@ -249,8 +292,12 @@ export function ConfirmSwapModal({
                 trade={trade}
                 swapResult={swapResult}
                 wrapTxHash={wrapTxHash}
-                tokenApprovalPending={allowance.state === AllowanceState.REQUIRED && allowance.isApprovalPending}
-                revocationPending={allowance.state === AllowanceState.REQUIRED && allowance.isRevocationPending}
+                tokenApprovalPending={
+                  allowance.state === AllowanceState.REQUIRED && allowance.isApprovalPending
+                }
+                revocationPending={
+                  allowance.state === AllowanceState.REQUIRED && allowance.isRevocationPending
+                }
                 swapError={swapError}
                 onRetryUniswapXSignature={onConfirm}
               />
@@ -265,8 +312,12 @@ export function ConfirmSwapModal({
                 trade={trade}
                 swapResult={swapResult}
                 wrapTxHash={wrapTxHash}
-                tokenApprovalPending={allowance.state === AllowanceState.REQUIRED && allowance.isApprovalPending}
-                revocationPending={allowance.state === AllowanceState.REQUIRED && allowance.isRevocationPending}
+                tokenApprovalPending={
+                  allowance.state === AllowanceState.REQUIRED && allowance.isApprovalPending
+                }
+                revocationPending={
+                  allowance.state === AllowanceState.REQUIRED && allowance.isRevocationPending
+                }
               />
             </FadePresence>
           </Container>

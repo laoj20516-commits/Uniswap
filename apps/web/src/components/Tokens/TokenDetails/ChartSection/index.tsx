@@ -69,13 +69,20 @@ export type TDPChartState = {
 const InvalidChartMessage = () => <Trans i18nKey="chart.error.tokens" />
 
 /** Exported to `TDPContext` to fire queries on pageload. `TDPChartState` should be accessed through `useTDPContext` rather than this hook. */
-export function useCreateTDPChartState(tokenDBAddress: string | undefined, currencyChainName: Chain): TDPChartState {
+export function useCreateTDPChartState(
+  tokenDBAddress: string | undefined,
+  currencyChainName: Chain,
+): TDPChartState {
   const [timePeriod, setTimePeriod] = useState<TimePeriod>(TimePeriod.DAY)
 
   const [chartType, setChartType] = useState<TokenDetailsChartType>(ChartType.PRICE)
   const [priceChartType, setPriceChartType] = useState<PriceChartType>(PriceChartType.LINE)
 
-  const variables = { address: tokenDBAddress, chain: currencyChainName, duration: toHistoryDuration(timePeriod) }
+  const variables = {
+    address: tokenDBAddress,
+    chain: currencyChainName,
+    duration: toHistoryDuration(timePeriod),
+  }
 
   const priceQuery = useTDPPriceChartData(variables, chartType !== ChartType.PRICE, priceChartType)
   const volumeQuery = useTDPVolumeChartData(variables, chartType !== ChartType.VOLUME)
@@ -126,11 +133,21 @@ export default function ChartSection() {
     switch (activeQuery.chartType) {
       case ChartType.PRICE:
         return (
-          <PriceChart data={activeQuery.entries} height={TDP_CHART_HEIGHT_PX} type={priceChartType} stale={stale} />
+          <PriceChart
+            data={activeQuery.entries}
+            height={TDP_CHART_HEIGHT_PX}
+            type={priceChartType}
+            stale={stale}
+          />
         )
       case ChartType.VOLUME:
         return (
-          <VolumeChart data={activeQuery.entries} height={TDP_CHART_HEIGHT_PX} timePeriod={timePeriod} stale={stale} />
+          <VolumeChart
+            data={activeQuery.entries}
+            height={TDP_CHART_HEIGHT_PX}
+            timePeriod={timePeriod}
+            stale={stale}
+          />
         )
       case ChartType.TVL:
         return <LineChart data={activeQuery.entries} height={TDP_CHART_HEIGHT_PX} stale={stale} />

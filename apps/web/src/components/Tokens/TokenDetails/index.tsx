@@ -1,9 +1,15 @@
 import { InterfacePageName } from '@uniswap/analytics-events'
 import { Currency } from '@uniswap/sdk-core'
-import { BreadcrumbNavContainer, BreadcrumbNavLink, CurrentPageBreadcrumb } from 'components/BreadcrumbNav'
+import {
+  BreadcrumbNavContainer,
+  BreadcrumbNavLink,
+  CurrentPageBreadcrumb,
+} from 'components/BreadcrumbNav'
 import { MobileBottomBar, TDPActionTabs } from 'components/NavBar/MobileBottomBar'
 import { ActivitySection } from 'components/Tokens/TokenDetails/ActivitySection'
-import BalanceSummary, { PageChainBalanceSummary } from 'components/Tokens/TokenDetails/BalanceSummary'
+import BalanceSummary, {
+  PageChainBalanceSummary,
+} from 'components/Tokens/TokenDetails/BalanceSummary'
 import ChartSection from 'components/Tokens/TokenDetails/ChartSection'
 import { LeftPanel, RightPanel, TokenDetailsLayout } from 'components/Tokens/TokenDetails/Skeleton'
 import StatsSection from 'components/Tokens/TokenDetails/StatsSection'
@@ -82,8 +88,8 @@ function useSwapInitialInputCurrency() {
     return typeof parsedQs.inputCurrency === 'string'
       ? parsedQs.inputCurrency
       : currency.isNative
-        ? undefined
-        : getNativeAddress(currency.chainId)
+      ? undefined
+      : getNativeAddress(currency.chainId)
   }, [currency.chainId, currency.isNative, parsedQs.inputCurrency])
 
   return useCurrency(inputTokenAddress, currency.chainId)
@@ -101,9 +107,11 @@ function TDPSwapComponent() {
       const outputCurrencyURLAddress = getCurrencyURLAddress(tokens.outputCurrency)
 
       const inputEquivalent =
-        addressesAreEquivalent(inputCurrencyURLAddress, address) && tokens.inputCurrency?.chainId === currencyChainId
+        addressesAreEquivalent(inputCurrencyURLAddress, address) &&
+        tokens.inputCurrency?.chainId === currencyChainId
       const outputEquivalent =
-        addressesAreEquivalent(outputCurrencyURLAddress, address) && tokens.outputCurrency?.chainId === currencyChainId
+        addressesAreEquivalent(outputCurrencyURLAddress, address) &&
+        tokens.outputCurrency?.chainId === currencyChainId
 
       if (inputEquivalent || outputEquivalent || isBridgePair) {
         return
@@ -115,15 +123,22 @@ function TDPSwapComponent() {
         return
       }
 
-      const preloadedLogoSrc = getInitialLogoUrl(newDefaultToken.wrapped.address, newDefaultToken.chainId)
+      const preloadedLogoSrc = getInitialLogoUrl(
+        newDefaultToken.wrapped.address,
+        newDefaultToken.chainId,
+      )
       const url = getTokenDetailsURL({
         // The function falls back to "NATIVE" if the address is null
         address: newDefaultToken.isNative ? null : newDefaultToken.address,
-        chain: toGraphQLChain(isUniverseChainId(newDefaultToken.chainId) ? newDefaultToken.chainId : currencyChainId),
+        chain: toGraphQLChain(
+          isUniverseChainId(newDefaultToken.chainId) ? newDefaultToken.chainId : currencyChainId,
+        ),
         inputAddress:
           // If only one token was selected before we navigate, then it was the default token and it's being replaced.
           // On the new page, the *new* default token becomes the output, and we don't have another option to set as the input token.
-          tokens.inputCurrency && tokens.inputCurrency !== newDefaultToken ? inputCurrencyURLAddress : null,
+          tokens.inputCurrency && tokens.inputCurrency !== newDefaultToken
+            ? inputCurrencyURLAddress
+            : null,
       })
       navigate(url, { state: { preloadedLogoSrc } })
     },
@@ -202,7 +217,11 @@ export default function TokenDetails() {
               <PageChainBalanceSummary pageChainBalance={pageChainBalance} alignLeft />
             </Flex>
           )}
-          <StatsSection chainId={currency.chainId} address={address} tokenQueryData={tokenQueryData} />
+          <StatsSection
+            chainId={currency.chainId}
+            address={address}
+            tokenQueryData={tokenQueryData}
+          />
           <DividerLine />
           <ActivitySection />
         </LeftPanel>

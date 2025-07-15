@@ -1,7 +1,9 @@
 import { InterfaceElementName } from '@uniswap/analytics-events'
 import { ExpandoRow } from 'components/AccountDrawer/MiniPortfolio/ExpandoRow'
 import { PortfolioLogo } from 'components/AccountDrawer/MiniPortfolio/PortfolioLogo'
-import PortfolioRow, { PortfolioSkeleton } from 'components/AccountDrawer/MiniPortfolio/PortfolioRow'
+import PortfolioRow, {
+  PortfolioSkeleton,
+} from 'components/AccountDrawer/MiniPortfolio/PortfolioRow'
 import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { DeltaArrow } from 'components/Tokens/TokenDetails/Delta'
 import Row from 'components/deprecated/Row'
@@ -57,7 +59,11 @@ export default function Tokens() {
       {visibleBalances.map((tokenBalance) => (
         <TokenRow key={tokenBalance.id} tokenBalance={tokenBalance} />
       ))}
-      <ExpandoRow isExpanded={showHiddenTokens} toggle={toggleHiddenTokens} numItems={hiddenBalances.length}>
+      <ExpandoRow
+        isExpanded={showHiddenTokens}
+        toggle={toggleHiddenTokens}
+        numItems={hiddenBalances.length}
+      >
         {hiddenBalances.map((tokenBalance) => (
           <TokenRow key={tokenBalance.id} tokenBalance={tokenBalance} />
         ))}
@@ -73,7 +79,11 @@ function TokenRow({ tokenBalance }: { tokenBalance: PortfolioBalance }) {
   const navigate = useNavigate()
   const accountDrawer = useAccountDrawer()
 
-  const { value: contextMenuIsOpen, setTrue: openContextMenu, setFalse: closeContextMenu } = useBooleanState(false)
+  const {
+    value: contextMenuIsOpen,
+    setTrue: openContextMenu,
+    setFalse: closeContextMenu,
+  } = useBooleanState(false)
   const menuItems = useTokenContextMenu({
     tokenBalance,
   })

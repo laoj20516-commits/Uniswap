@@ -5,11 +5,19 @@ import { colorsDark, colorsLight } from 'ui/src/theme'
 
 const StyledUpArrow = styled(ArrowChangeUp)<{ $noColor?: boolean }>`
   color: ${({ theme, $noColor }) =>
-    $noColor ? theme.neutral2 : theme.darkMode ? colorsDark.statusSuccess : colorsLight.statusSuccess};
+    $noColor
+      ? theme.neutral2
+      : theme.darkMode
+      ? colorsDark.statusSuccess
+      : colorsLight.statusSuccess};
 `
 const StyledDownArrow = styled(ArrowChangeDown)<{ $noColor?: boolean }>`
   color: ${({ theme, $noColor }) =>
-    $noColor ? theme.neutral2 : theme.darkMode ? colorsDark.statusCritical : colorsLight.statusCritical};
+    $noColor
+      ? theme.neutral2
+      : theme.darkMode
+      ? colorsDark.statusCritical
+      : colorsLight.statusCritical};
 `
 
 export function calculateDelta(start: number, current: number) {
@@ -40,7 +48,13 @@ export function DeltaArrow({ delta, formattedDelta, noColor = false, size = 16 }
   const isZero = isDeltaZero(formattedDelta)
 
   return Math.sign(delta) < 0 && !isZero ? (
-    <StyledDownArrow width={size} height={size} key="arrow-down" aria-label="down" $noColor={noColor} />
+    <StyledDownArrow
+      width={size}
+      height={size}
+      key="arrow-down"
+      aria-label="down"
+      $noColor={noColor}
+    />
   ) : (
     <StyledUpArrow width={size} height={size} key="arrow-up" aria-label="up" $noColor={noColor} />
   )
@@ -54,7 +68,7 @@ export const DeltaText = styled.span<{ delta?: number }>`
           ? colorsDark.statusCritical
           : colorsLight.statusCritical
         : theme.darkMode
-          ? colorsDark.statusSuccess
-          : colorsLight.statusSuccess
+        ? colorsDark.statusSuccess
+        : colorsLight.statusSuccess
       : theme.neutral1};
 `

@@ -6,7 +6,9 @@ import { PasskeysHelpModalTypes } from 'uniswap/src/features/passkey/PasskeysHel
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { logger } from 'utilities/src/logger/logger'
 
-export const PasskeysHelpModalTypeAtom = atom<PasskeysHelpModalTypes>(PasskeysHelpModalTypes.Default)
+export const PasskeysHelpModalTypeAtom = atom<PasskeysHelpModalTypes>(
+  PasskeysHelpModalTypes.Default,
+)
 
 /**
  * Hook that provides a wrapper around useMutation for passkey operations
@@ -16,7 +18,12 @@ export const PasskeysHelpModalTypeAtom = atom<PasskeysHelpModalTypes>(PasskeysHe
  * @param options - Additional options for the mutation
  * @returns The mutation result with added handleError function
  */
-export function usePasskeyAuthWithHelpModal<TData = unknown, TError = Error, TVariables = void, TContext = unknown>(
+export function usePasskeyAuthWithHelpModal<
+  TData = unknown,
+  TError = Error,
+  TVariables = void,
+  TContext = unknown,
+>(
   mutationFn: (variables: TVariables) => Promise<TData>,
   options?: Omit<UseMutationOptions<TData, TError, TVariables, TContext>, 'mutationFn'>,
 ): UseMutationResult<TData, TError, TVariables, TContext> {

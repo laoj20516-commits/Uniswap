@@ -25,7 +25,13 @@ const ErrorModalContainer = styled.div`
   border-radius: 20px;
 `
 
-export const ErrorModal = ({ header, subtitle }: { header: React.ReactNode; subtitle: React.ReactNode }) => (
+export const ErrorModal = ({
+  header,
+  subtitle,
+}: {
+  header: React.ReactNode
+  subtitle: React.ReactNode
+}) => (
   <ErrorModalContainer data-testid="table-error-modal">
     <Flex>
       <MissingDataIcon />

@@ -1,7 +1,15 @@
 import type { TransactionResponse } from '@ethersproject/providers'
 import { LiquidityEventName, LiquiditySource } from '@uniswap/analytics-events'
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
-import { CurrencyAmount, Fraction, Percent, Price, Token, V2_FACTORY_ADDRESSES, type Currency } from '@uniswap/sdk-core'
+import {
+  CurrencyAmount,
+  Fraction,
+  Percent,
+  Price,
+  Token,
+  V2_FACTORY_ADDRESSES,
+  type Currency,
+} from '@uniswap/sdk-core'
 import { FeeAmount, Pool, Position, TickMath, priceToClosestTick } from '@uniswap/v3-sdk'
 import { BlueCard, DarkGrayCard, LightCard, YellowCard } from 'components/Card/cards'
 import FeeSelector from 'components/FeeSelector'
@@ -34,7 +42,11 @@ import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { useTokenBalance } from 'state/connection/hooks'
 import { useAppDispatch } from 'state/hooks'
 import { Bound, resetMintState } from 'state/mint/v3/actions'
-import { useRangeHopCallbacks, useV3DerivedMintInfo, useV3MintActionHandlers } from 'state/mint/v3/hooks'
+import {
+  useRangeHopCallbacks,
+  useV3DerivedMintInfo,
+  useV3MintActionHandlers,
+} from 'state/mint/v3/hooks'
 import { useIsTransactionPending, useTransactionAdder } from 'state/transactions/hooks'
 import { TransactionType } from 'state/transactions/types'
 import { useUserSlippageToleranceWithDefault } from 'state/user/hooks'
@@ -281,34 +293,34 @@ function V2PairMigration({
   const v3SpotPrice = poolState === PoolState.EXISTS ? pool?.token0Price : undefined
 
   let priceDifferenceFraction: Fraction | undefined =
-    v2SpotPrice && v3SpotPrice ? v3SpotPrice.divide(v2SpotPrice).subtract(1).multiply(100) : undefined
+    v2SpotPrice && v3SpotPrice
+      ? v3SpotPrice.divide(v2SpotPrice).subtract(1).multiply(100)
+      : undefined
   if (priceDifferenceFraction?.lessThan(ZERO)) {
     priceDifferenceFraction = priceDifferenceFraction.multiply(-1)
   }
 
-  const largePriceDifference = priceDifferenceFraction && !priceDifferenceFraction?.lessThan(JSBI.BigInt(2))
+  const largePriceDifference =
+    priceDifferenceFraction && !priceDifferenceFraction?.lessThan(JSBI.BigInt(2))
 
   // the following is a small hack to get access to price range data/input handlers
   const [baseToken, setBaseToken] = useState(token0)
-  const { ticks, pricesAtTicks, invertPrice, invalidRange, outOfRange, ticksAtLimit } = useV3DerivedMintInfo(
-    token0,
-    token1,
-    feeAmount,
-    baseToken,
-  )
+  const { ticks, pricesAtTicks, invertPrice, invalidRange, outOfRange, ticksAtLimit } =
+    useV3DerivedMintInfo(token0, token1, feeAmount, baseToken)
 
   // get value and prices at ticks
   const { [Bound.LOWER]: tickLower, [Bound.UPPER]: tickUpper } = ticks
   const { [Bound.LOWER]: priceLower, [Bound.UPPER]: priceUpper } = pricesAtTicks
 
-  const { getDecrementLower, getIncrementLower, getDecrementUpper, getIncrementUpper } = useRangeHopCallbacks({
-    baseCurrency: baseToken,
-    quoteCurrency: baseToken.equals(token0) ? token1 : token0,
-    feeAmount,
-    tickLower,
-    tickUpper,
-    pool,
-  })
+  const { getDecrementLower, getIncrementLower, getDecrementUpper, getIncrementUpper } =
+    useRangeHopCallbacks({
+      baseCurrency: baseToken,
+      quoteCurrency: baseToken.equals(token0) ? token1 : token0,
+      feeAmount,
+      tickLower,
+      tickUpper,
+      pool,
+    })
 
   const { onLeftRangeInput, onRightRangeInput } = useV3MintActionHandlers(noLiquidity)
 
@@ -329,18 +341,29 @@ function V2PairMigration({
       : undefined
 
   const { amount0: v3Amount0Min, amount1: v3Amount1Min } = useMemo(
-    () => (position ? position.mintAmountsWithSlippage(allowedSlippage) : { amount0: undefined, amount1: undefined }),
+    () =>
+      position
+        ? position.mintAmountsWithSlippage(allowedSlippage)
+        : { amount0: undefined, amount1: undefined },
     [position, allowedSlippage],
   )
 
   const refund0 = useMemo(
     () =>
-      position && CurrencyAmount.fromRawAmount(token0, JSBI.subtract(token0Value.quotient, position.amount0.quotient)),
+      position &&
+      CurrencyAmount.fromRawAmount(
+        token0,
+        JSBI.subtract(token0Value.quotient, position.amount0.quotient),
+      ),
     [token0Value, position, token0],
   )
   const refund1 = useMemo(
     () =>
-      position && CurrencyAmount.fromRawAmount(token1, JSBI.subtract(token1Value.quotient, position.amount1.quotient)),
+      position &&
+      CurrencyAmount.fromRawAmount(
+        token1,
+        JSBI.subtract(token1Value.quotient, position.amount1.quotient),
+      ),
     [token1Value, position, token1],
   )
 
@@ -351,7 +374,10 @@ function V2PairMigration({
 
   // approvals
   const [approval, approveManually] = useApproveCallback(pairBalance, migrator?.address)
-  const { signatureData, gatherPermitSignature } = useV2LiquidityTokenPermit(pairBalance, migrator?.address)
+  const { signatureData, gatherPermitSignature } = useV2LiquidityTokenPermit(
+    pairBalance,
+    migrator?.address,
+  )
 
   const isArgentWallet = useIsArgentWallet()
 
@@ -465,7 +491,9 @@ function V2PairMigration({
                 currency0AmountUsd: token0USD,
                 currency1AmountUsd: token1USD,
               }),
-              action: `${isNotUniswap ? LiquiditySource.SUSHISWAP : LiquiditySource.V2}->${LiquiditySource.V3}`,
+              action: `${isNotUniswap ? LiquiditySource.SUSHISWAP : LiquiditySource.V2}->${
+                LiquiditySource.V3
+              }`,
               transaction_hash: response.hash,
             })
 
@@ -542,7 +570,11 @@ function V2PairMigration({
 
       <LightCard>
         <Flex gap="$spacing16">
-          <TokenPairHeader currency0={currency0} currency1={currency1} badgeText={isNotUniswap ? 'Sushi' : 'V2'}>
+          <TokenPairHeader
+            currency0={currency0}
+            currency1={currency1}
+            badgeText={isNotUniswap ? 'Sushi' : 'V2'}
+          >
             <Trans
               i18nKey="migrate.lpTokens"
               values={{
@@ -578,7 +610,10 @@ function V2PairMigration({
           />
           {noLiquidity && (
             <BlueCard style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-              <AlertCircle color={colors.neutral1.val} style={{ marginBottom: '12px', opacity: 0.8 }} />
+              <AlertCircle
+                color={colors.neutral1.val}
+                style={{ marginBottom: '12px', opacity: 0.8 }}
+              />
               <Text variant="body3" opacity={0.8} mb="$spacing8" textAlign="center">
                 <Trans
                   i18nKey="migrate.firstLP"
@@ -667,7 +702,10 @@ function V2PairMigration({
           ) : !noLiquidity && v3SpotPrice ? (
             <Flex row justifyContent="space-between" alignItems="center">
               <Text variant="body3">
-                <Trans i18nKey="migrate.v3Price" values={{ sym: invertPrice ? currency1.symbol : currency0.symbol }} />
+                <Trans
+                  i18nKey="migrate.v3Price"
+                  values={{ sym: invertPrice ? currency1.symbol : currency0.symbol }}
+                />
               </Text>
               <Text variant="body3">
                 {invertPrice
@@ -740,12 +778,14 @@ function V2PairMigration({
                       values={{
                         amtA: formatCurrencyAmount(refund0, 4),
                         symA:
-                          account.chainId && WRAPPED_NATIVE_CURRENCY[account.chainId]?.equals(token0)
+                          account.chainId &&
+                          WRAPPED_NATIVE_CURRENCY[account.chainId]?.equals(token0)
                             ? 'ETH'
                             : token0.symbol,
                         amtB: formatCurrencyAmount(refund1, 4),
                         symB:
-                          account.chainId && WRAPPED_NATIVE_CURRENCY[account.chainId]?.equals(token1)
+                          account.chainId &&
+                          WRAPPED_NATIVE_CURRENCY[account.chainId]?.equals(token1)
                             ? 'ETH'
                             : token1.symbol,
                       }}
@@ -847,7 +887,10 @@ export default function MigrateV2Pair() {
 
   // get liquidity token balance
   const liquidityToken: Token | undefined = useMemo(
-    () => (account.chainId && validatedAddress ? new Token(account.chainId, validatedAddress, 18) : undefined),
+    () =>
+      account.chainId && validatedAddress
+        ? new Token(account.chainId, validatedAddress, 18)
+        : undefined,
     [account.chainId, validatedAddress],
   )
 
@@ -857,15 +900,24 @@ export default function MigrateV2Pair() {
   const totalSupply = useTotalSupply(liquidityToken)
 
   const [reserve0Raw, reserve1Raw] =
-    useReadContract({ address: validatedAddress || undefined, functionName: 'getReserves', abi: MIGRATE_V2_ABI })
-      .data ?? []
+    useReadContract({
+      address: validatedAddress || undefined,
+      functionName: 'getReserves',
+      abi: MIGRATE_V2_ABI,
+    }).data ?? []
 
   const reserve0 = useMemo(
-    () => (token0 && reserve0Raw ? CurrencyAmount.fromRawAmount(token0, reserve0Raw.toString()) : undefined),
+    () =>
+      token0 && reserve0Raw
+        ? CurrencyAmount.fromRawAmount(token0, reserve0Raw.toString())
+        : undefined,
     [token0, reserve0Raw],
   )
   const reserve1 = useMemo(
-    () => (token1 && reserve1Raw ? CurrencyAmount.fromRawAmount(token1, reserve1Raw.toString()) : undefined),
+    () =>
+      token1 && reserve1Raw
+        ? CurrencyAmount.fromRawAmount(token1, reserve1Raw.toString())
+        : undefined,
     [token1, reserve1Raw],
   )
 
@@ -876,7 +928,11 @@ export default function MigrateV2Pair() {
   }, [navigate])
 
   // redirect for invalid url params
-  if (!validatedAddress || !pair || (pair && !pairAddressesLoading && !token0Address && !account.isConnecting)) {
+  if (
+    !validatedAddress ||
+    !pair ||
+    (pair && !pairAddressesLoading && !token0Address && !account.isConnecting)
+  ) {
     logger.warn('MigrateV2Pair', 'MigrateV2Pair', 'Invalid pair address', {
       token0Address,
       token1Address,
@@ -914,7 +970,10 @@ export default function MigrateV2Pair() {
             <Text variant="heading3" tag="h1" fontWeight="$medium">
               <Trans i18nKey="migrate.v2Title" />
             </Text>
-            <MigrateV2SettingsTab autoSlippage={DEFAULT_MIGRATE_SLIPPAGE_TOLERANCE} chainId={account.chainId} />
+            <MigrateV2SettingsTab
+              autoSlippage={DEFAULT_MIGRATE_SLIPPAGE_TOLERANCE}
+              chainId={account.chainId}
+            />
           </Flex>
 
           {!account.isConnected || !isOwner ? (

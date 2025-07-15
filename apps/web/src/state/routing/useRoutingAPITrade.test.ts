@@ -4,7 +4,12 @@ import { CurrencyAmount, TradeType } from '@uniswap/sdk-core'
 import useIsWindowVisible from 'hooks/useIsWindowVisible'
 import ms from 'ms'
 import { useGetQuoteQuery, useGetQuoteQueryState } from 'state/routing/slice'
-import { GetQuoteArgs, INTERNAL_ROUTER_PREFERENCE_PRICE, RouterPreference, URAQuoteType } from 'state/routing/types'
+import {
+  GetQuoteArgs,
+  INTERNAL_ROUTER_PREFERENCE_PRICE,
+  RouterPreference,
+  URAQuoteType,
+} from 'state/routing/types'
 import { useRoutingAPITrade } from 'state/routing/useRoutingAPITrade'
 import { currencyAddressForSwapQuote } from 'state/routing/utils'
 import { useRouterPreference } from 'state/user/hooks'
@@ -79,7 +84,13 @@ describe('#useRoutingAPITrade ExactIn', () => {
     mocked(useIsWindowVisible).mockReturnValue(false)
 
     const { result } = renderHook(() =>
-      useRoutingAPITrade(false, TradeType.EXACT_INPUT, USDCAmount, ETH_MAINNET, RouterPreference.API),
+      useRoutingAPITrade(
+        false,
+        TradeType.EXACT_INPUT,
+        USDCAmount,
+        ETH_MAINNET,
+        RouterPreference.API,
+      ),
     )
 
     expect(useGetQuoteQuery).toHaveBeenCalledWith(skipToken, {
@@ -92,7 +103,15 @@ describe('#useRoutingAPITrade ExactIn', () => {
   it('does call routing api when window is focused for quote requests', () => {
     mocked(useIsWindowVisible).mockReturnValue(true)
 
-    renderHook(() => useRoutingAPITrade(false, TradeType.EXACT_INPUT, USDCAmount, ETH_MAINNET, RouterPreference.API))
+    renderHook(() =>
+      useRoutingAPITrade(
+        false,
+        TradeType.EXACT_INPUT,
+        USDCAmount,
+        ETH_MAINNET,
+        RouterPreference.API,
+      ),
+    )
 
     expect(useGetQuoteQuery).toHaveBeenCalledWith(MOCK_ARGS, {
       pollingInterval: AVERAGE_L1_BLOCK_TIME_MS,
@@ -106,7 +125,13 @@ describe('#useRoutingAPITrade pricing', () => {
     mocked(useIsWindowVisible).mockReturnValue(false)
 
     const { result } = renderHook(() =>
-      useRoutingAPITrade(false, TradeType.EXACT_INPUT, USDCAmount, ETH_MAINNET, INTERNAL_ROUTER_PREFERENCE_PRICE),
+      useRoutingAPITrade(
+        false,
+        TradeType.EXACT_INPUT,
+        USDCAmount,
+        ETH_MAINNET,
+        INTERNAL_ROUTER_PREFERENCE_PRICE,
+      ),
     )
 
     expect(useGetQuoteQuery).toHaveBeenCalledWith(skipToken, {
@@ -120,11 +145,21 @@ describe('#useRoutingAPITrade pricing', () => {
     mocked(useIsWindowVisible).mockReturnValue(true)
 
     renderHook(() =>
-      useRoutingAPITrade(false, TradeType.EXACT_INPUT, USDCAmount, ETH_MAINNET, INTERNAL_ROUTER_PREFERENCE_PRICE),
+      useRoutingAPITrade(
+        false,
+        TradeType.EXACT_INPUT,
+        USDCAmount,
+        ETH_MAINNET,
+        INTERNAL_ROUTER_PREFERENCE_PRICE,
+      ),
     )
 
     expect(useGetQuoteQuery).toHaveBeenCalledWith(
-      { ...MOCK_ARGS, sendPortionEnabled: false, routerPreference: INTERNAL_ROUTER_PREFERENCE_PRICE },
+      {
+        ...MOCK_ARGS,
+        sendPortionEnabled: false,
+        routerPreference: INTERNAL_ROUTER_PREFERENCE_PRICE,
+      },
       {
         pollingInterval: ms(`1m`),
         refetchOnMountOrArgChange: 2 * 60,

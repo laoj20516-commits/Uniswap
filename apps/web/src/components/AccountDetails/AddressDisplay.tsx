@@ -15,7 +15,13 @@ const IdentifierText = styled.span`
   }
 `
 
-export function AddressDisplay({ address, enableCopyAddress }: { address: Address; enableCopyAddress?: boolean }) {
+export function AddressDisplay({
+  address,
+  enableCopyAddress,
+}: {
+  address: Address
+  enableCopyAddress?: boolean
+}) {
   const { data: ENSName } = useENSName(address)
   const { unitag } = useUnitagByAddress(address)
   const uniswapUsername = unitag?.username

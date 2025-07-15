@@ -1,7 +1,10 @@
 import { Percent } from '@uniswap/sdk-core'
 import { OrderDirection } from 'graphql/data/util'
 import { BIPS_BASE } from 'uniswap/src/constants/misc'
-import { ProtocolVersion, Token } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  ProtocolVersion,
+  Token,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 
 export function sortPools(pools: TablePool[], sortState: PoolTableSortState) {
   return pools.sort((a, b) => {
@@ -11,24 +14,31 @@ export function sortPools(pools: TablePool[], sortState: PoolTableSortState) {
           ? b.volOverTvl - a.volOverTvl
           : a.volOverTvl - b.volOverTvl
       case PoolSortFields.Volume24h:
-        return sortState.sortDirection === OrderDirection.Desc ? b.volume24h - a.volume24h : a.volume24h - b.volume24h
+        return sortState.sortDirection === OrderDirection.Desc
+          ? b.volume24h - a.volume24h
+          : a.volume24h - b.volume24h
       case PoolSortFields.Volume30D:
-        return sortState.sortDirection === OrderDirection.Desc ? b.volume30d - a.volume30d : a.volume30d - b.volume30d
+        return sortState.sortDirection === OrderDirection.Desc
+          ? b.volume30d - a.volume30d
+          : a.volume30d - b.volume30d
       case PoolSortFields.Apr:
         return sortState.sortDirection === OrderDirection.Desc
           ? b.apr.greaterThan(a.apr)
             ? 1
             : -1
           : a.apr.greaterThan(b.apr)
-            ? 1
-            : -1
+          ? 1
+          : -1
       default:
         return sortState.sortDirection === OrderDirection.Desc ? b.tvl - a.tvl : a.tvl - b.tvl
     }
   })
 }
 
-export function calculate1DVolOverTvl(volume24h: number | undefined, tvl: number | undefined): number | undefined {
+export function calculate1DVolOverTvl(
+  volume24h: number | undefined,
+  tvl: number | undefined,
+): number | undefined {
   if (!volume24h || !tvl) {
     return undefined
   }

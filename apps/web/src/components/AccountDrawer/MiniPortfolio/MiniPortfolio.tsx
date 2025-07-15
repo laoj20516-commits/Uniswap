@@ -1,4 +1,8 @@
-import { InterfaceElementName, InterfaceSectionName, SharedEventName } from '@uniswap/analytics-events'
+import {
+  InterfaceElementName,
+  InterfaceSectionName,
+  SharedEventName,
+} from '@uniswap/analytics-events'
 import { usePendingActivity } from 'components/AccountDrawer/MiniPortfolio/Activity/hooks'
 import { LoaderV2 } from 'components/Icons/LoadingSpinner'
 import Column from 'components/deprecated/Column'
@@ -52,7 +56,8 @@ const NavItem = styled(ThemedText.SubHeader)<{ active?: boolean }>`
   cursor: pointer;
   display: flex;
   justify-content: space-between;
-  transition: ${({ theme }) => `${theme.transition.duration.medium} ${theme.transition.timing.ease} color`};
+  transition: ${({ theme }) =>
+    `${theme.transition.duration.medium} ${theme.transition.timing.ease} color`};
 
   &:hover {
     color: ${({ theme, active }) => (active ? theme.neutral1Hovered : theme.neutral2Hovered)};
@@ -146,7 +151,8 @@ export default function MiniPortfolio({ account }: { account: string }) {
               return null
             }
             const isUnselectedActivity = key === 'activity' && currentKey !== 'activity'
-            const showActivityIndicator = isUnselectedActivity && (hasPendingActivity || activityUnread)
+            const showActivityIndicator =
+              isUnselectedActivity && (hasPendingActivity || activityUnread)
             const handleNavItemClick = () => {
               setCurrentPage(index)
               if (key === 'activity') {
@@ -154,7 +160,12 @@ export default function MiniPortfolio({ account }: { account: string }) {
               }
             }
             return (
-              <Trace logPress eventOnTrigger={SharedEventName.NAVBAR_CLICKED} element={loggingElementName} key={index}>
+              <Trace
+                logPress
+                eventOnTrigger={SharedEventName.NAVBAR_CLICKED}
+                element={loggingElementName}
+                key={index}
+              >
                 <NavItem onClick={handleNavItemClick} active={currentPage === index} key={key}>
                   <span>{title}</span>
                   {showActivityIndicator && (
@@ -163,7 +174,13 @@ export default function MiniPortfolio({ account }: { account: string }) {
                       {hasPendingActivity ? (
                         <LoaderV2 />
                       ) : (
-                        <svg width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <svg
+                          width="8"
+                          height="8"
+                          viewBox="0 0 8 8"
+                          fill="none"
+                          xmlns="http://www.w3.org/2000/svg"
+                        >
                           <circle cx="4" cy="4" r="4" fill={theme.accent1} />
                         </svg>
                       )}

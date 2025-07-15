@@ -1,4 +1,8 @@
-import { InterfaceElementName, InterfaceSectionName, SwapEventName } from '@uniswap/analytics-events'
+import {
+  InterfaceElementName,
+  InterfaceSectionName,
+  SwapEventName,
+} from '@uniswap/analytics-events'
 import { Currency, CurrencyAmount, Token } from '@uniswap/sdk-core'
 import { UNIVERSAL_ROUTER_ADDRESS, UniversalRouterVersion } from '@uniswap/universal-router-sdk'
 import { OpenLimitOrdersButton } from 'components/AccountDrawer/MiniPortfolio/Limits/OpenLimitOrdersButton'
@@ -93,7 +97,8 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
   const isLimitSupportedChain = chainId && LIMIT_SUPPORTED_CHAINS.includes(chainId)
 
   const { limitState, setLimitState, derivedLimitInfo } = useLimitContext()
-  const { currencyBalances, parsedAmounts, parsedLimitPrice, limitOrderTrade, marketPrice } = derivedLimitInfo
+  const { currencyBalances, parsedAmounts, parsedLimitPrice, limitOrderTrade, marketPrice } =
+    derivedLimitInfo
   const [showConfirm, setShowConfirm] = useState(false)
   const [swapResult, setSwapResult] = useState<SwapResult>()
   const [swapError, setSwapError] = useState()
@@ -105,7 +110,9 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
   const [, setMenu] = useAtom(miniPortfolioMenuStateAtom)
 
   const isPermitMismatchUxEnabled = useFeatureFlag(FeatureFlags.EnablePermitMismatchUX)
-  const { data: isDelegationMismatch } = useIsMismatchAccountQuery({ chainId: LIMIT_SUPPORTED_CHAINS[0] })
+  const { data: isDelegationMismatch } = useIsMismatchAccountQuery({
+    chainId: LIMIT_SUPPORTED_CHAINS[0],
+  })
   const displayDelegationMismatchUI = isPermitMismatchUxEnabled && isDelegationMismatch?.hasMismatch
 
   const [displayDelegationMismatchModal, setDisplayDelegationMismatchModal] = useState(false)
@@ -126,9 +133,13 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
     const marketPriceString = formatCurrencyAmountWithoutUserLocale({
       amount: (() => {
         if (limitState.limitPriceInverted) {
-          return marketPrice.invert().quote(CurrencyAmount.fromRawAmount(outputCurrency, 10 ** outputCurrency.decimals))
+          return marketPrice
+            .invert()
+            .quote(CurrencyAmount.fromRawAmount(outputCurrency, 10 ** outputCurrency.decimals))
         } else {
-          return marketPrice.quote(CurrencyAmount.fromRawAmount(inputCurrency, 10 ** inputCurrency.decimals))
+          return marketPrice.quote(
+            CurrencyAmount.fromRawAmount(inputCurrency, 10 ** inputCurrency.decimals),
+          )
         }
       })(),
       type: NumberType.SwapTradeAmount,
@@ -195,7 +206,8 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
           ? [newCurrency, otherCurrency]
           : [otherCurrency, newCurrency]
         if (nativeCurrency.wrapped.equals(nonNativeCurrency)) {
-          newCurrencyState[type === 'inputCurrency' ? 'outputCurrency' : 'inputCurrency'] = currencyToBeReplaced
+          newCurrencyState[type === 'inputCurrency' ? 'outputCurrency' : 'inputCurrency'] =
+            currencyToBeReplaced
         }
       }
       // If the user selects 2 currencies on different chains we should set the other field to undefined
@@ -219,7 +231,14 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
       onCurrencyChange?.(newCurrencyState)
       setCurrencyState(newCurrencyState)
     },
-    [inputCurrency, onCurrencyChange, outputCurrency, setCurrencyState, setLimitState, switchTokens],
+    [
+      inputCurrency,
+      onCurrencyChange,
+      outputCurrency,
+      setCurrencyState,
+      setLimitState,
+      switchTokens,
+    ],
   )
 
   useEffect(() => {
@@ -235,7 +254,12 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
 
   useEffect(() => {
     // If the initial pair is eth <> weth, replace the output currency with a stablecoin
-    if (isSupportedChain && inputCurrency && outputCurrency && (inputCurrency.isNative || outputCurrency.isNative)) {
+    if (
+      isSupportedChain &&
+      inputCurrency &&
+      outputCurrency &&
+      (inputCurrency.isNative || outputCurrency.isNative)
+    ) {
       const [nativeCurrency, nonNativeCurrency] = inputCurrency.isNative
         ? [inputCurrency, outputCurrency]
         : [outputCurrency, inputCurrency]
@@ -259,10 +283,14 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
   }, [maxInputAmount, onTypeInput])
 
   const hasInsufficientFunds =
-    parsedAmounts.input && currencyBalances.input ? currencyBalances.input.lessThan(parsedAmounts.input) : false
+    parsedAmounts.input && currencyBalances.input
+      ? currencyBalances.input.lessThan(parsedAmounts.input)
+      : false
 
   const allowance = usePermit2Allowance(
-    parsedAmounts.input?.currency?.isNative ? undefined : (parsedAmounts.input as CurrencyAmount<Token>),
+    parsedAmounts.input?.currency?.isNative
+      ? undefined
+      : (parsedAmounts.input as CurrencyAmount<Token>),
     isSupportedChain ? UNIVERSAL_ROUTER_ADDRESS(UniversalRouterVersion.V1_2, chainId) : undefined,
     TradeFillType.UniswapX,
   )
@@ -379,7 +407,9 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
       </SwapSection>
       {parsedLimitPrice && <LimitExpirySection />}
       {displayDelegationMismatchUI ? (
-        <LimitOrdersNotSupportedBanner onMoreDetails={() => setDisplayDelegationMismatchModal(true)} />
+        <LimitOrdersNotSupportedBanner
+          onMoreDetails={() => setDisplayDelegationMismatchModal(true)}
+        />
       ) : (
         <SubmitOrderButton
           inputCurrency={inputCurrency}
@@ -391,17 +421,27 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
           limitPriceError={priceError}
         />
       )}
-      {isLimitSupportedChain && !!priceError && inputCurrency && outputCurrency && limitOrderTrade && (
-        <LimitPriceError
-          priceError={priceError}
-          priceAdjustmentPercentage={currentPriceAdjustment}
-          inputCurrency={inputCurrency}
-          outputCurrency={outputCurrency}
-          priceInverted={limitState.limitPriceInverted}
-        />
-      )}
+      {isLimitSupportedChain &&
+        !!priceError &&
+        inputCurrency &&
+        outputCurrency &&
+        limitOrderTrade && (
+          <LimitPriceError
+            priceError={priceError}
+            priceAdjustmentPercentage={currentPriceAdjustment}
+            inputCurrency={inputCurrency}
+            outputCurrency={outputCurrency}
+            priceInverted={limitState.limitPriceInverted}
+          />
+        )}
       {!displayDelegationMismatchUI && (
-        <Flex row backgroundColor="$surface2" borderRadius="$rounded12" p="$padding12" mt="$padding12">
+        <Flex
+          row
+          backgroundColor="$surface2"
+          borderRadius="$rounded12"
+          p="$padding12"
+          mt="$padding12"
+        >
           <AlertTriangleFilled
             size="$icon.20"
             mr="$spacing12"
@@ -431,7 +471,11 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
                 i18nKey="limits.form.disclaimer.uniswapx"
                 components={{
                   link: (
-                    <Anchor textDecorationLine="none" href={uniswapUrls.helpArticleUrls.limitsFailure} target="_blank">
+                    <Anchor
+                      textDecorationLine="none"
+                      href={uniswapUrls.helpArticleUrls.limitsFailure}
+                      target="_blank"
+                    >
                       <LearnMore>
                         <Trans i18nKey="common.button.learn" />
                       </LearnMore>
@@ -508,7 +552,8 @@ function SubmitOrderButton({
   const isShortMobileDevice = useIsShortMobileDevice()
 
   const isDisabled =
-    (!isLimitSupportedChain || hasInsufficientFunds || !!limitPriceError || !trade) && account.isConnected
+    (!isLimitSupportedChain || hasInsufficientFunds || !!limitPriceError || !trade) &&
+    account.isConnected
 
   const buttonText = useMemo(() => {
     if (!isLimitSupportedChain) {

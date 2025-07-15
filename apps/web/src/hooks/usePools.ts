@@ -106,7 +106,9 @@ export function usePools(
           return undefined
         }
 
-        return tokenA.sortsBefore(tokenB) ? [tokenA, tokenB, feeAmount] : [tokenB, tokenA, feeAmount]
+        return tokenA.sortsBefore(tokenB)
+          ? [tokenA, tokenB, feeAmount]
+          : [tokenB, tokenA, feeAmount]
       }
       return undefined
     })
@@ -118,7 +120,9 @@ export function usePools(
       return Array(poolTokens.length).fill(undefined)
     }
 
-    return poolTokens.map((value) => value && PoolCache.getPoolAddress(v3CoreFactoryAddress, ...value, chainId))
+    return poolTokens.map(
+      (value) => value && PoolCache.getPoolAddress(v3CoreFactoryAddress, ...value, chainId),
+    )
   }, [chainId, poolTokens])
 
   const { data: slot0s, isLoading: slot0sLoading } = useReadContracts({
@@ -174,7 +178,7 @@ export function usePools(
             ],
             functionName: 'slot0',
             chainId,
-          }) as const,
+          } as const),
       )
     }, [poolAddresses, chainId]),
   })
@@ -202,12 +206,19 @@ export function usePools(
             ],
             functionName: 'liquidity',
             chainId,
-          }) as const,
+          } as const),
       )
     }, [poolAddresses, chainId]),
   })
 
-  return useComputePoolState(poolKeys, slot0s, slot0sLoading, liquidities, liquiditiesLoading, poolTokens)
+  return useComputePoolState(
+    poolKeys,
+    slot0s,
+    slot0sLoading,
+    liquidities,
+    liquiditiesLoading,
+    poolTokens,
+  )
 }
 
 export function useComputePoolState(
@@ -273,7 +284,14 @@ export function useComputePoolState(
       }
 
       try {
-        const pool = PoolCache.getPool(token0, token1, fee, sqrtPriceX96.toString(), liquidity.result.toString(), tick)
+        const pool = PoolCache.getPool(
+          token0,
+          token1,
+          fee,
+          sqrtPriceX96.toString(),
+          liquidity.result.toString(),
+          tick,
+        )
         return [PoolState.EXISTS, pool]
       } catch (error) {
         logger.error(error, {

@@ -9,7 +9,14 @@ const DisclaimerText = styled(Text, {
 
 export function LimitDisclaimer(props: FlexProps) {
   return (
-    <Flex backgroundColor="$surface2" borderRadius="$rounded12" p="$spacing12" mt="$spacing12" gap="$gap4" {...props}>
+    <Flex
+      backgroundColor="$surface2"
+      borderRadius="$rounded12"
+      p="$spacing12"
+      mt="$spacing12"
+      gap="$gap4"
+      {...props}
+    >
       <DisclaimerText>
         <Trans i18nKey="pool.limitFluctuation.warning" />
       </DisclaimerText>

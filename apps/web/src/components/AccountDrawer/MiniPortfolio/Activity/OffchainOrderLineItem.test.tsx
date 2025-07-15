@@ -56,7 +56,9 @@ describe('OffchainOrderLineItem', () => {
   })
 
   it('should render type NETWORK_COST', () => {
-    const { asFragment } = render(<OffchainOrderLineItem type={OffchainOrderLineItemType.NETWORK_COST} />)
+    const { asFragment } = render(
+      <OffchainOrderLineItem type={OffchainOrderLineItemType.NETWORK_COST} />,
+    )
     expect(asFragment()).toMatchSnapshot()
     expect(screen.getByText('Network cost')).toBeInTheDocument()
   })

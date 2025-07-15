@@ -29,6 +29,8 @@ yarn-error.log*
 # local env files
 .env
 .env.defaults.local
+.env.development
+.env.production
 
 # turbo
 .turbo

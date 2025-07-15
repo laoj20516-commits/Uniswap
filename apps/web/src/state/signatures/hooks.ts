@@ -89,7 +89,9 @@ export function isFinalizedOrder(order: UniswapXOrderDetails) {
       UniswapXOrderStatus.INSUFFICIENT_FUNDS,
     ].includes(order.status)
   } else {
-    return ![UniswapXOrderStatus.OPEN, UniswapXOrderStatus.PENDING_CANCELLATION].includes(order.status)
+    return ![UniswapXOrderStatus.OPEN, UniswapXOrderStatus.PENDING_CANCELLATION].includes(
+      order.status,
+    )
   }
 }
 

@@ -63,7 +63,9 @@ export function DownloadApp({ onClick }: { onClick?: () => void }) {
             onClick()
           }
           if (isWebIOS || isWebAndroid) {
-            openDownloadApp({ element: InterfaceElementName.UNISWAP_WALLET_NAVBAR_MENU_DOWNLOAD_BUTTON })
+            openDownloadApp({
+              element: InterfaceElementName.UNISWAP_WALLET_NAVBAR_MENU_DOWNLOAD_BUTTON,
+            })
           } else {
             openGetTheAppModal()
           }

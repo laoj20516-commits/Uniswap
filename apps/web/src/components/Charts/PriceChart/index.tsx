@@ -49,7 +49,9 @@ export class PriceChartModel extends ChartModel<PriceChartData> {
     super(chartDiv, params)
     this.originalData = this.data
 
-    const { adjustedData, lowPriceRangeScaleFactor, min, max } = PriceChartModel.getAdjustedPrices(params.data)
+    const { adjustedData, lowPriceRangeScaleFactor, min, max } = PriceChartModel.getAdjustedPrices(
+      params.data,
+    )
     this.data = adjustedData
     this.lowPriceRangeScaleFactor = lowPriceRangeScaleFactor
     this.min = min
@@ -57,7 +59,9 @@ export class PriceChartModel extends ChartModel<PriceChartData> {
 
     this.type = params.type
     this.series =
-      this.type === PriceChartType.LINE ? this.api.addAreaSeries() : this.api.addCustomSeries(new RoundedCandleSeries())
+      this.type === PriceChartType.LINE
+        ? this.api.addAreaSeries()
+        : this.api.addCustomSeries(new RoundedCandleSeries())
     this.series.setData(this.data)
     this.updateOptions(params)
     this.fitContent()
@@ -83,7 +87,9 @@ export class PriceChartModel extends ChartModel<PriceChartData> {
     // so we workaround by "scaling" the prices, causing more price-axis points to be shown
     if (max - min < LOW_PRICE_RANGE_THRESHOLD) {
       lowPriceRangeScaleFactor = LOW_PRICE_RANGE_SCALE_FACTOR
-      adjustedData = data.map((point) => this.applyPriceScaleFactor(point, lowPriceRangeScaleFactor))
+      adjustedData = data.map((point) =>
+        this.applyPriceScaleFactor(point, lowPriceRangeScaleFactor),
+      )
       min = min * lowPriceRangeScaleFactor
       max = max * lowPriceRangeScaleFactor
     }
@@ -124,7 +130,8 @@ export class PriceChartModel extends ChartModel<PriceChartData> {
     // Handles changes in data, e.g. time period selection
     if (this.originalData !== data) {
       this.originalData = data
-      const { adjustedData, lowPriceRangeScaleFactor, min, max } = PriceChartModel.getAdjustedPrices(data)
+      const { adjustedData, lowPriceRangeScaleFactor, min, max } =
+        PriceChartModel.getAdjustedPrices(data)
       this.data = adjustedData
       this.lowPriceRangeScaleFactor = lowPriceRangeScaleFactor
       this.min = min
@@ -199,7 +206,10 @@ interface PriceChartDeltaProps {
 }
 
 export function PriceChartDelta({ startingPrice, endingPrice, noColor }: PriceChartDeltaProps) {
-  const delta = calculateDelta(startingPrice.close ?? startingPrice.value, endingPrice.close ?? endingPrice.value)
+  const delta = calculateDelta(
+    startingPrice.close ?? startingPrice.value,
+    endingPrice.close ?? endingPrice.value,
+  )
   const { formatDelta } = useFormatter()
 
   return (
@@ -261,7 +271,9 @@ export function PriceChart({ data, height, type, stale }: PriceChartProps) {
       {(crosshairData) => (
         <ChartHeader
           value={(crosshairData ?? lastPrice)?.value ?? (crosshairData ?? lastPrice)?.close}
-          additionalFields={<PriceChartDelta startingPrice={data?.[0]} endingPrice={crosshairData ?? lastPrice} />}
+          additionalFields={
+            <PriceChartDelta startingPrice={data?.[0]} endingPrice={crosshairData ?? lastPrice} />
+          }
           valueFormatterType={NumberType.FiatTokenPrice}
           time={crosshairData?.time}
         />

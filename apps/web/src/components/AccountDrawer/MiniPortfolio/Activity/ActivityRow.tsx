@@ -33,13 +33,14 @@ const StyledTimestamp = styled(ThemedText.BodySmall)`
   line-height: 24px;
   font-variant: small;
   padding-right: 8px;
-  font-feature-settings:
-    'tnum' on,
-    'lnum' on,
-    'ss02' on;
+  font-feature-settings: 'tnum' on, 'lnum' on, 'ss02' on;
 `
 
-function StatusIndicator({ activity: { status, timestamp, offchainOrderDetails } }: { activity: Activity }) {
+function StatusIndicator({
+  activity: { status, timestamp, offchainOrderDetails },
+}: {
+  activity: Activity
+}) {
   const timeSince = useTimeSince(timestamp)
 
   switch (status) {
@@ -92,7 +93,14 @@ export function ActivityRow({ activity }: { activity: Activity }) {
     }
 
     window.open(explorerUrl, '_blank')
-  }, [activity?.logos, activity.status, explorerUrl, hash, offchainOrderDetails, openOffchainActivityModal])
+  }, [
+    activity?.logos,
+    activity.status,
+    explorerUrl,
+    hash,
+    offchainOrderDetails,
+    openOffchainActivityModal,
+  ])
 
   return (
     <Trace

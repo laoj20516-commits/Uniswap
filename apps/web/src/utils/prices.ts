@@ -69,7 +69,10 @@ export function computeRealizedLPFeeAmount(
     const realizedLPFee = computeRealizedLPFeePercent(trade)
 
     // the amount of the input that accrues to LPs
-    return CurrencyAmount.fromRawAmount(trade.inputAmount.currency, trade.inputAmount.multiply(realizedLPFee).quotient)
+    return CurrencyAmount.fromRawAmount(
+      trade.inputAmount.currency,
+      trade.inputAmount.multiply(realizedLPFee).quotient,
+    )
   }
 
   return undefined

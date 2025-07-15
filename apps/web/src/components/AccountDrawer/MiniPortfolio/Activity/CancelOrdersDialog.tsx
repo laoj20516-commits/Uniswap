@@ -1,5 +1,9 @@
 import { CurrencyAmount } from '@uniswap/sdk-core'
-import { ConfirmedIcon, LogoContainer, SubmittedIcon } from 'components/AccountDrawer/MiniPortfolio/Activity/Logos'
+import {
+  ConfirmedIcon,
+  LogoContainer,
+  SubmittedIcon,
+} from 'components/AccountDrawer/MiniPortfolio/Activity/Logos'
 import { useCancelOrdersGasEstimate } from 'components/AccountDrawer/MiniPortfolio/Activity/hooks'
 import { Container, Dialog, DialogButtonType, DialogProps } from 'components/Dialog/Dialog'
 import { LoaderV3 } from 'components/Icons/LoadingSpinner'
@@ -90,12 +94,15 @@ export function CancelOrdersDialog(
 
   const gasEstimate = useCancelOrdersGasEstimate(orders)
   if (
-    [CancellationState.PENDING_SIGNATURE, CancellationState.PENDING_CONFIRMATION, CancellationState.CANCELLED].includes(
-      cancelState,
-    )
+    [
+      CancellationState.PENDING_SIGNATURE,
+      CancellationState.PENDING_CONFIRMATION,
+      CancellationState.CANCELLED,
+    ].includes(cancelState)
   ) {
     const cancelSubmitted =
-      (cancelState === CancellationState.CANCELLED || cancelState === CancellationState.PENDING_CONFIRMATION) &&
+      (cancelState === CancellationState.CANCELLED ||
+        cancelState === CancellationState.PENDING_CONFIRMATION) &&
       cancelTxHash
     const firstOrder = orders[0]
     return (
@@ -109,7 +116,15 @@ export function CancelOrdersDialog(
           <Row justify="center" marginTop="32px" minHeight="24px">
             {cancelSubmitted ? (
               <ExternalLink
-                href={firstOrder ? getExplorerLink(firstOrder.chainId, cancelTxHash, ExplorerDataType.TRANSACTION) : ''}
+                href={
+                  firstOrder
+                    ? getExplorerLink(
+                        firstOrder.chainId,
+                        cancelTxHash,
+                        ExplorerDataType.TRANSACTION,
+                      )
+                    : ''
+                }
                 disabled={!firstOrder}
                 color="neutral2"
               >
@@ -156,8 +171,17 @@ export function CancelOrdersDialog(
   }
 }
 
-function GasEstimateDisplay({ gasEstimateValue, chainId }: { gasEstimateValue?: string; chainId: UniverseChainId }) {
-  const gasFeeCurrencyAmount = CurrencyAmount.fromRawAmount(nativeOnChain(chainId), gasEstimateValue ?? '0')
+function GasEstimateDisplay({
+  gasEstimateValue,
+  chainId,
+}: {
+  gasEstimateValue?: string
+  chainId: UniverseChainId
+}) {
+  const gasFeeCurrencyAmount = CurrencyAmount.fromRawAmount(
+    nativeOnChain(chainId),
+    gasEstimateValue ?? '0',
+  )
   const gasFeeUSD = useUSDCValue(gasFeeCurrencyAmount)
   const { formatCurrencyAmount } = useFormatter()
   const gasFeeFormatted = formatCurrencyAmount({

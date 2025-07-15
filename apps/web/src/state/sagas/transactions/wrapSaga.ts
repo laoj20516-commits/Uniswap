@@ -12,7 +12,10 @@ import { call } from 'typed-redux-saga'
 import { isTestnetChain } from 'uniswap/src/features/chains/utils'
 import { TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
 import { WrapTransactionStep } from 'uniswap/src/features/transactions/steps/wrap'
-import { WrapCallback, WrapCallbackParams } from 'uniswap/src/features/transactions/swap/types/wrapCallback'
+import {
+  WrapCallback,
+  WrapCallbackParams,
+} from 'uniswap/src/features/transactions/swap/types/wrapCallback'
 import { createSaga } from 'uniswap/src/utils/saga'
 import { logger } from 'utilities/src/logger/logger'
 import noop from 'utilities/src/react/noop'
@@ -24,7 +27,10 @@ export function* handleWrapStep(params: HandleWrapStepParams) {
   return yield* call(handleOnChainStep, { ...params, info })
 }
 
-type WrapParams = WrapCallbackParams & { selectChain: (chainId: number) => Promise<boolean>; startChainId?: number }
+type WrapParams = WrapCallbackParams & {
+  selectChain: (chainId: number) => Promise<boolean>
+  startChainId?: number
+}
 
 function* wrap(params: WrapParams) {
   try {
@@ -39,7 +45,11 @@ function* wrap(params: WrapParams) {
       }
     }
 
-    const step = { type: TransactionStepType.WrapTransaction, txRequest, amount: inputCurrencyAmount } as const
+    const step = {
+      type: TransactionStepType.WrapTransaction,
+      txRequest,
+      amount: inputCurrencyAmount,
+    } as const
 
     const hash = yield* call(handleWrapStep, {
       step,
@@ -58,7 +68,9 @@ function* wrap(params: WrapParams) {
       return
     }
 
-    if (!(isTestnetChain(params.txRequest.chainId) && error.code === INTERNAL_JSON_RPC_ERROR_CODE)) {
+    if (
+      !(isTestnetChain(params.txRequest.chainId) && error.code === INTERNAL_JSON_RPC_ERROR_CODE)
+    ) {
       logger.error(error, {
         tags: {
           file: 'wrapSaga',

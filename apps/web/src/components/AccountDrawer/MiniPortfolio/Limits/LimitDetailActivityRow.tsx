@@ -22,7 +22,11 @@ interface LimitDetailActivityRowProps {
   selected: boolean
 }
 
-export function LimitDetailActivityRow({ order, onToggleSelect, selected }: LimitDetailActivityRowProps) {
+export function LimitDetailActivityRow({
+  order,
+  onToggleSelect,
+  selected,
+}: LimitDetailActivityRowProps) {
   const colors = useSporeColors()
   const media = useMedia()
   const { logos, currencies, offchainOrderDetails } = order
@@ -39,7 +43,10 @@ export function LimitDetailActivityRow({ order, onToggleSelect, selected }: Limi
     if (!amountsDefined) {
       return undefined
     }
-    const tradePrice = new Price({ baseAmount: amounts?.inputAmount, quoteAmount: amounts?.outputAmount })
+    const tradePrice = new Price({
+      baseAmount: amounts?.inputAmount,
+      quoteAmount: amounts?.outputAmount,
+    })
     return tradePrice.quote(
       CurrencyAmount.fromRawAmount(
         amounts.inputAmount.currency,
@@ -58,7 +65,12 @@ export function LimitDetailActivityRow({ order, onToggleSelect, selected }: Limi
   const cancelling = offchainOrderDetails.status === UniswapXOrderStatus.PENDING_CANCELLATION
 
   return (
-    <Flex row alignItems="center" onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}>
+    <Flex
+      row
+      alignItems="center"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
       <PortfolioRow
         height="unset"
         justifyContent="space-between"
@@ -74,7 +86,13 @@ export function LimitDetailActivityRow({ order, onToggleSelect, selected }: Limi
             <Text variant="body4" color="$neutral2">
               <Trans
                 i18nKey="common.limits.expires"
-                values={{ timestamp: formatTimestamp(offchainOrderDetails.expiry * 1000, true, FormatType.Short) }}
+                values={{
+                  timestamp: formatTimestamp(
+                    offchainOrderDetails.expiry * 1000,
+                    true,
+                    FormatType.Short,
+                  ),
+                }}
               />
             </Text>
           ) : undefined
@@ -82,14 +100,20 @@ export function LimitDetailActivityRow({ order, onToggleSelect, selected }: Limi
         descriptor={
           <Flex>
             <Flex row gap="$gap4" alignItems="center">
-              {inputLogo && <Image src={inputLogo} height={16} width={16} borderRadius="$roundedFull" />}
+              {inputLogo && (
+                <Image src={inputLogo} height={16} width={16} borderRadius="$roundedFull" />
+              )}
               <Text variant="subheading2" color="neutral1">
-                {formatReviewSwapCurrencyAmount(amounts.inputAmount)} {amounts.inputAmount.currency.symbol}
+                {formatReviewSwapCurrencyAmount(amounts.inputAmount)}{' '}
+                {amounts.inputAmount.currency.symbol}
               </Text>
               <ArrowRight color={colors.neutral1.val} size="12px" />
-              {outputLogo && <Image src={outputLogo} height={16} width={16} borderRadius="$roundedFull" />}
+              {outputLogo && (
+                <Image src={outputLogo} height={16} width={16} borderRadius="$roundedFull" />
+              )}
               <Text variant="subheading2" color="neutral1">
-                {formatReviewSwapCurrencyAmount(amounts.outputAmount)} {amounts.outputAmount.currency.symbol}
+                {formatReviewSwapCurrencyAmount(amounts.outputAmount)}{' '}
+                {amounts.outputAmount.currency.symbol}
               </Text>
             </Flex>
             {displayPrice && (

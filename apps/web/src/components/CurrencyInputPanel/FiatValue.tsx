@@ -48,12 +48,17 @@ export function FiatValue({
             type: NumberType.FiatTokenPrice,
           })
         ) : (
-          <MouseoverTooltip text={<Trans i18nKey="liquidity.notEnough.label" />}>-</MouseoverTooltip>
+          <MouseoverTooltip text={<Trans i18nKey="liquidity.notEnough.label" />}>
+            -
+          </MouseoverTooltip>
         )}
       </Text>
       {priceImpact && (
         <Text variant="body3" color={priceImpactColor}>
-          <MouseoverTooltip placement="right" text={<Trans i18nKey="swap.estimatedDifference.label" />}>
+          <MouseoverTooltip
+            placement="right"
+            text={<Trans i18nKey="swap.estimatedDifference.label" />}
+          >
             ({formatPercent(priceImpact.multiply(-1))})
           </MouseoverTooltip>
         </Text>

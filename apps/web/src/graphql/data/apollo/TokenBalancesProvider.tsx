@@ -15,7 +15,8 @@ function useHasAccountUpdate() {
   // Used to detect account updates without relying on subscription data.
   const { pendingActivityCount } = usePendingActivity()
   const prevPendingActivityCount = usePrevious(pendingActivityCount)
-  const hasLocalStateUpdate = !!prevPendingActivityCount && pendingActivityCount < prevPendingActivityCount
+  const hasLocalStateUpdate =
+    !!prevPendingActivityCount && pendingActivityCount < prevPendingActivityCount
 
   const account = useAccount()
   const prevAccount = usePrevious(account.address)
@@ -29,7 +30,13 @@ function useHasAccountUpdate() {
     const hasTestnetModeChanged = prevIsTestnetModeEnabled !== isTestnetModeEnabled
 
     return hasPolledTxUpdate || accountChanged || hasTestnetModeChanged
-  }, [account.address, hasLocalStateUpdate, prevAccount, prevIsTestnetModeEnabled, isTestnetModeEnabled])
+  }, [
+    account.address,
+    hasLocalStateUpdate,
+    prevAccount,
+    prevIsTestnetModeEnabled,
+    isTestnetModeEnabled,
+  ])
 }
 
 function TokenBalancesProviderInternal({ children }: PropsWithChildren) {

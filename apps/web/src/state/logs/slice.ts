@@ -26,7 +26,10 @@ const slice = createSlice({
   name: 'logs',
   initialState: {} as LogsState,
   reducers: {
-    addListener(state, { payload: { chainId, filter } }: PayloadAction<{ chainId: number; filter: Filter }>) {
+    addListener(
+      state,
+      { payload: { chainId, filter } }: PayloadAction<{ chainId: number; filter: Filter }>,
+    ) {
       if (!state[chainId]) {
         state[chainId] = {}
       }
@@ -60,14 +63,21 @@ const slice = createSlice({
       state,
       {
         payload: { chainId, filter, results },
-      }: PayloadAction<{ chainId: number; filter: Filter; results: { blockNumber: number; logs: Log[] } }>,
+      }: PayloadAction<{
+        chainId: number
+        filter: Filter
+        results: { blockNumber: number; logs: Log[] }
+      }>,
     ) {
       if (!state[chainId]) {
         return
       }
       const key = filterToKey(filter)
       const fetchState = state[chainId][key]
-      if (!fetchState || (fetchState.results && fetchState.results.blockNumber > results.blockNumber)) {
+      if (
+        !fetchState ||
+        (fetchState.results && fetchState.results.blockNumber > results.blockNumber)
+      ) {
         return
       }
       fetchState.results = results
@@ -91,7 +101,10 @@ const slice = createSlice({
         error: true,
       }
     },
-    removeListener(state, { payload: { chainId, filter } }: PayloadAction<{ chainId: number; filter: Filter }>) {
+    removeListener(
+      state,
+      { payload: { chainId, filter } }: PayloadAction<{ chainId: number; filter: Filter }>,
+    ) {
       if (!state[chainId]) {
         return
       }

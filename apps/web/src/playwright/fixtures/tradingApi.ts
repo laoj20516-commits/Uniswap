@@ -4,7 +4,11 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 /**
  * Generic helper function to stub trading API endpoints and disable transaction simulation
  */
-export async function stubTradingApiEndpoint(page: Page, endpoint: string, modifyData?: (data: any) => any) {
+export async function stubTradingApiEndpoint(
+  page: Page,
+  endpoint: string,
+  modifyData?: (data: any) => any,
+) {
   await page.route(`${uniswapUrls.tradingApiUrl}${endpoint}`, async (route) => {
     const request = route.request()
     const postData = request.postDataJSON()

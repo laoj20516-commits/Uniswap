@@ -30,8 +30,37 @@ export function StatsigProviderWrapper({
     ...user,
     userID: user?.userID || 'mock-user-id',
   }
+
+  // 检查 statsigApiKey 是否存在
   if (!config.statsigApiKey) {
-    throw new Error('statsigApiKey is not set')
+    // 完全禁用警告，所有环境都静默处理
+
+    // 在缺少 API key 的情况下，创建一个模拟的 StatsigProvider 来避免 context 错误
+    const mockStatsigOptions: StatsigOptions = {
+      ...statsigBaseConfig,
+      storageProvider,
+      ...options,
+    }
+
+    // 使用模拟的 client 初始化，避免 useGateValue 错误
+    const { client: mockClient, isLoading: isMockLoading } = useClientAsyncInit(
+      'mock-key-for-no-api-key',
+      safeUser,
+      mockStatsigOptions
+    )
+
+    useEffect(() => {
+      if (!isMockLoading) {
+        onInit?.()
+      }
+    }, [isMockLoading, onInit])
+
+    // 即使没有 API key，也要提供 StatsigProvider 来避免 context 错误
+    if (isMockLoading || !mockClient) {
+      return null
+    }
+
+    return <StatsigProvider client={mockClient}>{children}</StatsigProvider>
   }
 
   const statsigOptions: StatsigOptions = {
@@ -47,12 +76,7 @@ export function StatsigProviderWrapper({
       return
     }
     if (!client) {
-      // 明确警告，防止 useGateValue 找不到 StatsigClient
-      logger.warn(
-        'StatsigProviderWrapper',
-        'useClientAsyncInit',
-        'StatsigClient 初始化失败，useGateValue 可能无法正常工作'
-      )
+      // 完全禁用警告，所有环境都静默处理
     }
     onInit?.()
   }, [isStatsigLoading, onInit, client])

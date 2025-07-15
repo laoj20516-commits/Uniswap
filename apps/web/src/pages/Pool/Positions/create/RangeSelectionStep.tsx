@@ -3,7 +3,10 @@ import { Currency, Price } from '@uniswap/sdk-core'
 import { LiquidityRangeInput } from 'components/Charts/LiquidityRangeInput/LiquidityRangeInput'
 import { PositionInfo } from 'components/Liquidity/types'
 import { BaseQuoteFiatAmount } from 'pages/Pool/Positions/create/BaseQuoteFiatAmount'
-import { useCreatePositionContext, usePriceRangeContext } from 'pages/Pool/Positions/create/CreatePositionContext'
+import {
+  useCreatePositionContext,
+  usePriceRangeContext,
+} from 'pages/Pool/Positions/create/CreatePositionContext'
 import { PoolOutOfSyncError } from 'pages/Pool/Positions/create/PoolOutOfSyncError'
 import { PositionOutOfRangeError } from 'pages/Pool/Positions/create/PositionOutOfRangeError'
 import { useTokenControlOptions } from 'pages/Pool/Positions/create/hooks/useTokenControlOptions'
@@ -14,10 +17,22 @@ import { Minus, Plus } from 'react-feather'
 import { Trans, useTranslation } from 'react-i18next'
 import { useRangeHopCallbacks } from 'state/mint/v3/hooks'
 import { tryParsePrice } from 'state/mint/v3/utils'
-import { AnimatePresence, Button, Flex, SegmentedControl, Text, TouchableArea, useMedia, useSporeColors } from 'ui/src'
+import {
+  AnimatePresence,
+  Button,
+  Flex,
+  SegmentedControl,
+  Text,
+  TouchableArea,
+  useMedia,
+  useSporeColors,
+} from 'ui/src'
 import { AlertTriangleFilled } from 'ui/src/components/icons/AlertTriangleFilled'
 import { fonts, zIndexes } from 'ui/src/theme'
-import { AmountInput, numericInputRegex } from 'uniswap/src/components/CurrencyInputPanel/AmountInput'
+import {
+  AmountInput,
+  numericInputRegex,
+} from 'uniswap/src/components/CurrencyInputPanel/AmountInput'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
@@ -31,7 +46,13 @@ enum RangeSelection {
   CUSTOM = 'CUSTOM',
 }
 
-export function DisplayCurrentPrice({ price, isLoading }: { price?: Price<Currency, Currency>; isLoading?: boolean }) {
+export function DisplayCurrentPrice({
+  price,
+  isLoading,
+}: {
+  price?: Price<Currency, Currency>
+  isLoading?: boolean
+}) {
   return (
     <Flex gap="$gap4" row alignItems="center" $md={{ row: false, alignItems: 'flex-start' }}>
       {isLoading ? (
@@ -43,7 +64,11 @@ export function DisplayCurrentPrice({ price, isLoading }: { price?: Price<Curren
           <Text variant="body3" color="$neutral2">
             <Trans i18nKey="common.marketPrice.label" />
           </Text>
-          <BaseQuoteFiatAmount price={price} base={price?.baseCurrency} quote={price?.quoteCurrency} />
+          <BaseQuoteFiatAmount
+            price={price}
+            base={price?.baseCurrency}
+            quote={price?.quoteCurrency}
+          />
         </>
       ) : (
         <Flex row alignItems="center" gap="$spacing4">
@@ -77,7 +102,9 @@ const InitialPriceInput = () => {
       return ''
     }
 
-    return priceInverted ? defaultInitialPrice?.invert().toSignificant(8) : defaultInitialPrice?.toSignificant(8)
+    return priceInverted
+      ? defaultInitialPrice?.invert().toSignificant(8)
+      : defaultInitialPrice?.toSignificant(8)
   }, [defaultInitialPrice, priceInverted])
 
   useEffect(() => {
@@ -91,8 +118,12 @@ const InitialPriceInput = () => {
 
   useEffect(() => {
     try {
-      const base = priceInverted ? derivedPositionInfo.currencies[1] : derivedPositionInfo.currencies[0]
-      const quote = priceInverted ? derivedPositionInfo.currencies[0] : derivedPositionInfo.currencies[1]
+      const base = priceInverted
+        ? derivedPositionInfo.currencies[1]
+        : derivedPositionInfo.currencies[0]
+      const quote = priceInverted
+        ? derivedPositionInfo.currencies[0]
+        : derivedPositionInfo.currencies[1]
 
       if (initialPrice && base && quote) {
         const parsedPrice = tryParsePrice(base, quote, initialPrice)
@@ -180,8 +211,8 @@ const InitialPriceInput = () => {
                 priceDifference?.warning === WarningSeverity.Medium
                   ? '$statusWarning'
                   : priceDifference?.warning === WarningSeverity.High
-                    ? '$statusCritical'
-                    : '$neutral1'
+                  ? '$statusCritical'
+                  : '$neutral1'
               }
               fontSize={fonts.heading2.fontSize}
               fontWeight={fonts.heading2.fontWeight}
@@ -209,7 +240,12 @@ const InitialPriceInput = () => {
               />
             )}
           </Flex>
-          <Flex row $sm={{ row: false, alignItems: 'flex-start' }} alignItems="center" justifyContent="space-between">
+          <Flex
+            row
+            $sm={{ row: false, alignItems: 'flex-start' }}
+            alignItems="center"
+            justifyContent="space-between"
+          >
             <Text variant="body2" color="$neutral2" $md={{ variant: 'body3' }} flexShrink={0}>
               {initialPriceQuoteToken?.symbol} = 1 {initialPriceBaseToken?.symbol}
             </Text>
@@ -225,12 +261,20 @@ const InitialPriceInput = () => {
                 >
                   <AlertTriangleFilled
                     size={16}
-                    color={priceDifference.warning === WarningSeverity.Medium ? '$statusWarning' : '$statusCritical'}
+                    color={
+                      priceDifference.warning === WarningSeverity.Medium
+                        ? '$statusWarning'
+                        : '$statusCritical'
+                    }
                   />
 
                   <Text
                     variant="body3"
-                    color={priceDifference.warning === WarningSeverity.Medium ? '$statusWarning' : '$statusCritical'}
+                    color={
+                      priceDifference.warning === WarningSeverity.Medium
+                        ? '$statusWarning'
+                        : '$statusCritical'
+                    }
                   >
                     {priceDifference.value < 0 ? (
                       <Trans
@@ -266,7 +310,11 @@ const InitialPriceInput = () => {
           {defaultInitialPrice && (
             <Flex>
               <Button
-                isDisabled={priceDifference?.absoluteValue ? priceDifference.absoluteValue === 0 : !!initialPrice}
+                isDisabled={
+                  priceDifference?.absoluteValue
+                    ? priceDifference.absoluteValue === 0
+                    : !!initialPrice
+                }
                 variant="default"
                 emphasis="secondary"
                 size="xxsmall"
@@ -321,7 +369,10 @@ function RangeInput({
   } = usePriceRangeContext()
 
   const [typedValue, setTypedValue] = useState('')
-  const [baseCurrency, quoteCurrency] = getInvertedTuple(derivedPositionInfo.currencies, priceInverted)
+  const [baseCurrency, quoteCurrency] = getInvertedTuple(
+    derivedPositionInfo.currencies,
+    priceInverted,
+  )
   const [displayUserTypedValue, setDisplayUserTypedValue] = useState(false)
 
   const handlePriceRangeInput = useCallback(
@@ -355,10 +406,14 @@ function RangeInput({
       position="relative"
       backgroundColor="$surface2"
       borderTopLeftRadius={
-        derivedPositionInfo.creatingPoolOrPair && input === RangeSelectionInput.MIN ? '$rounded20' : '$none'
+        derivedPositionInfo.creatingPoolOrPair && input === RangeSelectionInput.MIN
+          ? '$rounded20'
+          : '$none'
       }
       borderTopRightRadius={
-        derivedPositionInfo.creatingPoolOrPair && input === RangeSelectionInput.MAX ? '$rounded20' : '$none'
+        derivedPositionInfo.creatingPoolOrPair && input === RangeSelectionInput.MAX
+          ? '$rounded20'
+          : '$none'
       }
       borderBottomRightRadius={input === RangeSelectionInput.MIN ? '$none' : '$rounded20'}
       borderBottomLeftRadius={input === RangeSelectionInput.MIN ? '$rounded20' : '$none'}
@@ -453,7 +508,10 @@ export const SelectPriceRangeStep = ({
   const { priceRangeState, setPriceRangeState, derivedPriceRangeInfo } = usePriceRangeContext()
 
   const [token0, token1] = derivedPositionInfo.currencies
-  const [baseCurrency, quoteCurrency] = getInvertedTuple(derivedPositionInfo.currencies, priceRangeState.priceInverted)
+  const [baseCurrency, quoteCurrency] = getInvertedTuple(
+    derivedPositionInfo.currencies,
+    priceRangeState.priceInverted,
+  )
   const creatingPoolOrPair = derivedPositionInfo.creatingPoolOrPair
 
   const controlOptions = useTokenControlOptions([token0, token1], 'small')
@@ -470,33 +528,35 @@ export const SelectPriceRangeStep = ({
   )
 
   const { price } = derivedPriceRangeInfo
-  const { ticks, isSorted, prices, ticksAtLimit, invalidPrice, invalidRange, invertPrice } = useMemo(() => {
-    if (derivedPriceRangeInfo.protocolVersion === ProtocolVersion.V2) {
-      return {
-        ticks: undefined,
-        isSorted: false,
-        prices: undefined,
-        pricesAtTicks: undefined,
-        ticksAtLimit: [false, false],
-        invalidPrice: false,
-        invalidRange: false,
-        invertPrice: false,
-      }
-    }
-
-    return derivedPriceRangeInfo
-  }, [derivedPriceRangeInfo])
-  const { getDecrementLower, getIncrementLower, getDecrementUpper, getIncrementUpper } = useRangeHopCallbacks(
-    derivedPositionInfo.protocolVersion === ProtocolVersion.V3
-      ? {
-          baseCurrency,
-          quoteCurrency,
-          feeAmount: fee.feeAmount,
-          tickLower: ticks?.[0],
-          tickUpper: ticks?.[1],
-          pool: derivedPositionInfo.pool,
+  const { ticks, isSorted, prices, ticksAtLimit, invalidPrice, invalidRange, invertPrice } =
+    useMemo(() => {
+      if (derivedPriceRangeInfo.protocolVersion === ProtocolVersion.V2) {
+        return {
+          ticks: undefined,
+          isSorted: false,
+          prices: undefined,
+          pricesAtTicks: undefined,
+          ticksAtLimit: [false, false],
+          invalidPrice: false,
+          invalidRange: false,
+          invertPrice: false,
         }
-      : derivedPositionInfo.protocolVersion === ProtocolVersion.V4
+      }
+
+      return derivedPriceRangeInfo
+    }, [derivedPriceRangeInfo])
+  const { getDecrementLower, getIncrementLower, getDecrementUpper, getIncrementUpper } =
+    useRangeHopCallbacks(
+      derivedPositionInfo.protocolVersion === ProtocolVersion.V3
+        ? {
+            baseCurrency,
+            quoteCurrency,
+            feeAmount: fee.feeAmount,
+            tickLower: ticks?.[0],
+            tickUpper: ticks?.[1],
+            pool: derivedPositionInfo.pool,
+          }
+        : derivedPositionInfo.protocolVersion === ProtocolVersion.V4
         ? {
             baseCurrency,
             quoteCurrency,
@@ -513,7 +573,7 @@ export const SelectPriceRangeStep = ({
             tickUpper: undefined,
             pool: undefined,
           },
-  )
+    )
 
   const handleSelectRange = useCallback(
     (option: RangeSelection) => {
@@ -588,8 +648,12 @@ export const SelectPriceRangeStep = ({
 
     if (invertPrice) {
       return {
-        rangeInputMinPrice: prices?.[1] ? parseFloat(prices?.[1].invert().toSignificant(8)) : undefined,
-        rangeInputMaxPrice: prices?.[0] ? parseFloat(prices?.[0].invert().toSignificant(8)) : undefined,
+        rangeInputMinPrice: prices?.[1]
+          ? parseFloat(prices?.[1].invert().toSignificant(8))
+          : undefined,
+        rangeInputMaxPrice: prices?.[0]
+          ? parseFloat(prices?.[0].invert().toSignificant(8))
+          : undefined,
       }
     }
 
@@ -664,8 +728,8 @@ export const SelectPriceRangeStep = ({
             {derivedPositionInfo.creatingPoolOrPair
               ? t('position.provide.liquidityDescription.creatingPool')
               : priceRangeState.fullRange
-                ? t('position.provide.liquidityDescription')
-                : t('position.provide.liquidityDescription.custom')}
+              ? t('position.provide.liquidityDescription')
+              : t('position.provide.liquidityDescription.custom')}
           </Text>
         )}
         <PositionOutOfRangeError positionInfo={positionInfo} />

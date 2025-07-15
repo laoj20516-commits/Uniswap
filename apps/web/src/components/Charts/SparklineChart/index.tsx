@@ -20,12 +20,21 @@ interface SparklineChartProps {
   sparklineMap: SparklineMap
 }
 
-function _SparklineChart({ width, height, tokenData, pricePercentChange, sparklineMap }: SparklineChartProps) {
+function _SparklineChart({
+  width,
+  height,
+  tokenData,
+  pricePercentChange,
+  sparklineMap,
+}: SparklineChartProps) {
   const colors = useSporeColors()
   // for sparkline
   const chainId = getChainIdFromChainUrlParam(tokenData?.chain.toLowerCase())
   const chainInfo = chainId && getChainInfo(chainId)
-  const isNative = addressesAreEquivalent(tokenData?.address, chainInfo?.wrappedNativeCurrency.address)
+  const isNative = addressesAreEquivalent(
+    tokenData?.address,
+    chainInfo?.wrappedNativeCurrency.address,
+  )
   const pricePoints = tokenData?.address
     ? sparklineMap[isNative ? NATIVE_CHAIN_ID : tokenData.address.toLowerCase()]
     : null
@@ -61,7 +70,11 @@ function _SparklineChart({ width, height, tokenData, pricePercentChange, sparkli
       getX={(p: PricePoint) => widthScale(p.timestamp)}
       getY={(p: PricePoint) => rdScale(p.value)}
       curve={curveCardinal.tension(curveTension)}
-      color={pricePercentChange && pricePercentChange < 0 ? colors.statusCritical.val : colors.statusSuccess.val}
+      color={
+        pricePercentChange && pricePercentChange < 0
+          ? colors.statusCritical.val
+          : colors.statusSuccess.val
+      }
       strokeWidth={1.5}
       width={width}
       height={height}

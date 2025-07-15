@@ -104,7 +104,10 @@ const StepCounter = ({
             }}
           />
           <InputTitle fontSize={12} textAlign="left">
-            <Trans i18nKey="common.feesEarnedPerBase" values={{ symbolA: tokenB, symbolB: tokenA }} />
+            <Trans
+              i18nKey="common.feesEarnedPerBase"
+              values={{ symbolA: tokenB, symbolB: tokenA }}
+            />
           </InputTitle>
         </Flex>
 

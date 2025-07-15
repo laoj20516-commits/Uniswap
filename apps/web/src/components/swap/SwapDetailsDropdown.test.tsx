@@ -25,7 +25,12 @@ describe('SwapDetailsDropdown.tsx', () => {
 
   it('renders loading state', () => {
     render(
-      <SwapDetailsDropdown trade={undefined} syncing={true} loading={true} allowedSlippage={TEST_ALLOWED_SLIPPAGE} />,
+      <SwapDetailsDropdown
+        trade={undefined}
+        syncing={true}
+        loading={true}
+        allowedSlippage={TEST_ALLOWED_SLIPPAGE}
+      />,
     )
     expect(screen.getByText('Fetching best price...')).toBeInTheDocument()
   })

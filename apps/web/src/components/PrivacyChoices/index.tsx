@@ -15,7 +15,10 @@ import { ModalName } from 'uniswap/src/features/telemetry/constants'
 export function PrivacyChoicesModal() {
   const { isOpen, closeModal } = useModalState(ModalName.PrivacyChoices)
   const { t } = useTranslation()
-  const privacySharingOptOutAtom = atomWithStorage<boolean>(PRIVACY_SHARING_OPT_OUT_STORAGE_KEY, false)
+  const privacySharingOptOutAtom = atomWithStorage<boolean>(
+    PRIVACY_SHARING_OPT_OUT_STORAGE_KEY,
+    false,
+  )
   const [privacySharingOptOut, setPrivacySharingOptOut] = useAtom(privacySharingOptOutAtom)
   const [isOptOutChecked, setIsOptOutChecked] = useState(privacySharingOptOut)
 
@@ -68,7 +71,10 @@ export function PrivacyChoicesModal() {
               gap="$gap8"
             >
               <Flex row alignItems="center" gap="$gap12">
-                <Checkbox checked={isOptOutChecked} onCheckedChange={(checked) => setIsOptOutChecked(!!checked)} />
+                <Checkbox
+                  checked={isOptOutChecked}
+                  onCheckedChange={(checked) => setIsOptOutChecked(!!checked)}
+                />
                 <Text variant="buttonLabel2" color="$neutral1">
                   {t('common.privacyChoices.checkbox.label')}
                 </Text>

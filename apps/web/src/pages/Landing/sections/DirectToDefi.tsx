@@ -14,11 +14,25 @@ export function DirectToDefi() {
           <Trans i18nKey="landing.directToDeFi" />
         </H2>
         <Flex gap="$gap16">
-          <Flex row flexWrap="wrap" height="auto" flex={1} gap="$gap16" $md={{ flexDirection: 'column' }}>
+          <Flex
+            row
+            flexWrap="wrap"
+            height="auto"
+            flex={1}
+            gap="$gap16"
+            $md={{ flexDirection: 'column' }}
+          >
             <WebappCard />
             <DownloadWalletCard />
           </Flex>
-          <Flex row flexWrap="wrap" height="auto" flex={1} gap="$gap16" $md={{ flexDirection: 'column' }}>
+          <Flex
+            row
+            flexWrap="wrap"
+            height="auto"
+            flex={1}
+            gap="$gap16"
+            $md={{ flexDirection: 'column' }}
+          >
             <DocumentationCard />
             <LiquidityCard />
           </Flex>

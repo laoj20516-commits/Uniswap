@@ -22,7 +22,9 @@ const mockLimitActivity = {
 describe('OpenLimitOrdersButton', () => {
   it('should not render if there are no open limit orders', () => {
     mocked(useOpenLimitOrders).mockReturnValue({ openLimitOrders: [], loading: false })
-    const { container } = render(<OpenLimitOrdersButton account="0x123" openLimitsMenu={jest.fn()} />)
+    const { container } = render(
+      <OpenLimitOrdersButton account="0x123" openLimitsMenu={jest.fn()} />,
+    )
     expect(container.firstChild?.firstChild?.firstChild).toBeNull()
   })
   it('should render if there are open limit orders', () => {
@@ -30,7 +32,9 @@ describe('OpenLimitOrdersButton', () => {
       openLimitOrders: [mockLimitActivity],
       loading: false,
     })
-    const { container } = render(<OpenLimitOrdersButton account="0x123" openLimitsMenu={jest.fn()} />)
+    const { container } = render(
+      <OpenLimitOrdersButton account="0x123" openLimitsMenu={jest.fn()} />,
+    )
     expect(container).toMatchSnapshot()
     expect(screen.getByText('1 open limit')).toBeInTheDocument()
   })
@@ -40,7 +44,9 @@ describe('OpenLimitOrdersButton', () => {
       loading: false,
     })
     const clickCallback = jest.fn()
-    const { container } = render(<OpenLimitOrdersButton account="0x123" openLimitsMenu={clickCallback} />)
+    const { container } = render(
+      <OpenLimitOrdersButton account="0x123" openLimitsMenu={clickCallback} />,
+    )
     act(() => {
       fireEvent.click(container.firstChild?.firstChild as HTMLElement)
     })

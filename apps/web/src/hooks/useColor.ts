@@ -11,7 +11,9 @@ export function useColor(currency?: Currency, contrastSettings?: ContrastSetting
   const currencyInfo = useCurrencyInfo(currency)
   const src = currencyInfo?.logoUrl ?? undefined
 
-  return useSrcColor(src, currency?.name, contrastSettings?.backgroundColor).tokenColor ?? theme.accent1
+  return (
+    useSrcColor(src, currency?.name, contrastSettings?.backgroundColor).tokenColor ?? theme.accent1
+  )
 }
 
 export function useSrcColor(src?: string, currencyName?: string, backgroundColor?: string) {
@@ -22,5 +24,10 @@ export function useSrcColor(src?: string, currencyName?: string, backgroundColor
     [src],
   )
 
-  return useExtractedTokenColor(extractSrc, currencyName, backgroundColor ?? theme.surface1, theme.accent1)
+  return useExtractedTokenColor(
+    extractSrc,
+    currencyName,
+    backgroundColor ?? theme.surface1,
+    theme.accent1,
+  )
 }

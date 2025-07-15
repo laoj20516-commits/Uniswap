@@ -12,7 +12,16 @@ import { TransactionStepType } from 'uniswap/src/features/transactions/steps/typ
 import { createSaga } from 'uniswap/src/utils/saga'
 
 function* lpIncentivesClaim(params: LpIncentivesClaimParams) {
-  const { account, claimData, chainId, tokenAddress, selectChain, onSuccess, onFailure, setCurrentStep } = params
+  const {
+    account,
+    claimData,
+    chainId,
+    tokenAddress,
+    selectChain,
+    onSuccess,
+    onFailure,
+    setCurrentStep,
+  } = params
 
   try {
     if (!claimData.claim) {

@@ -49,8 +49,12 @@ export function useDerivedIncreaseLiquidityInfo(
     const tickLower = tickLowerStr ? parseInt(tickLowerStr) : undefined
     const tickUpper = tickUpperStr ? parseInt(tickUpperStr) : undefined
 
-    const deposit0Disabled = Boolean(tickUpper && positionInfo.pool && positionInfo.pool.tickCurrent >= tickUpper)
-    const deposit1Disabled = Boolean(tickLower && positionInfo.pool && positionInfo.pool.tickCurrent <= tickLower)
+    const deposit0Disabled = Boolean(
+      tickUpper && positionInfo.pool && positionInfo.pool.tickCurrent >= tickUpper,
+    )
+    const deposit1Disabled = Boolean(
+      tickLower && positionInfo.pool && positionInfo.pool.tickCurrent <= tickLower,
+    )
 
     if (positionInfo.version === ProtocolVersion.V3) {
       return {

@@ -84,7 +84,11 @@ export default function UniwalletModal() {
               size="small"
               emphasis="primary"
               variant="branded"
-              onPress={() => openDownloadApp({ element: InterfaceElementName.UNISWAP_WALLET_MODAL_DOWNLOAD_BUTTON })}
+              onPress={() =>
+                openDownloadApp({
+                  element: InterfaceElementName.UNISWAP_WALLET_MODAL_DOWNLOAD_BUTTON,
+                })
+              }
             >
               {t('common.download')}
             </Button>

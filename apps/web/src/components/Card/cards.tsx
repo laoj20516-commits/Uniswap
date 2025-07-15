@@ -3,7 +3,7 @@ import { Flex, FlexProps, useSporeColors } from 'ui/src'
 
 const Card = ({ children, ...rest }: PropsWithChildren<FlexProps>) => {
   return (
-    <Flex width="100%" padding="1rem" borderRadius="$rounded12" {...rest}>
+    <Flex width="100%" borderRadius="$rounded12" {...rest}>
       {children}
     </Flex>
   )

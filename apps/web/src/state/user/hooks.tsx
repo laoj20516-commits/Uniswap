@@ -25,7 +25,10 @@ import { useSupportedChainId } from 'uniswap/src/features/chains/hooks/useSuppor
 import { isL2ChainId, toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { deserializeToken, serializeToken } from 'uniswap/src/utils/currency'
 
-export function useRouterPreference(): [RouterPreference, (routerPreference: RouterPreference) => void] {
+export function useRouterPreference(): [
+  RouterPreference,
+  (routerPreference: RouterPreference) => void,
+] {
   const dispatch = useAppDispatch()
 
   const routerPreference = useAppSelector((state) => state.user.userRouterPreference)
@@ -225,15 +228,20 @@ export function useTrackedTokenPairs(): [Token, Token][] {
 
   return useMemo(() => {
     // dedupes pairs of tokens in the combined list
-    const keyed = combinedList.reduce<{ [key: string]: [Token, Token] }>((memo, [tokenA, tokenB]) => {
-      const sorted = tokenA.sortsBefore(tokenB)
-      const key = sorted ? `${tokenA.address}:${tokenB.address}` : `${tokenB.address}:${tokenA.address}`
-      if (memo[key]) {
+    const keyed = combinedList.reduce<{ [key: string]: [Token, Token] }>(
+      (memo, [tokenA, tokenB]) => {
+        const sorted = tokenA.sortsBefore(tokenB)
+        const key = sorted
+          ? `${tokenA.address}:${tokenB.address}`
+          : `${tokenB.address}:${tokenA.address}`
+        if (memo[key]) {
+          return memo
+        }
+        memo[key] = sorted ? [tokenA, tokenB] : [tokenB, tokenA]
         return memo
-      }
-      memo[key] = sorted ? [tokenA, tokenB] : [tokenB, tokenA]
-      return memo
-    }, {})
+      },
+      {},
+    )
 
     return Object.keys(keyed).map((key) => keyed[key])
   }, [combinedList])

@@ -46,7 +46,9 @@ describe('Token details', () => {
     cy.get(getTestSelector('token-details-info-section')).should('exist')
     cy.contains('UNI is the governance token for Uniswap').should('exist')
     cy.get(getTestSelector('token-details-info-links')).within(() => {
-      cy.contains('Etherscan').should('have.attr', 'href').and('include', `etherscan.io/token/${UNI_ADDRESS}`)
+      cy.contains('Etherscan')
+        .should('have.attr', 'href')
+        .and('include', `etherscan.io/token/${UNI_ADDRESS}`)
       cy.contains('Website').should('have.attr', 'href').and('include', 'uniswap.org')
       cy.contains('Twitter').should('have.attr', 'href').and('include', 'x.com/Uniswap')
     })
@@ -103,11 +105,17 @@ describe('Token details', () => {
         cy.get(getTestSelector('token-option-1-USDT')).click()
       })
       it('can enter an amount into input', () => {
-        cy.get(getTestSelector(TestID.AmountInputIn)).clear().type('0.001').should('have.value', '0.001')
+        cy.get(getTestSelector(TestID.AmountInputIn))
+          .clear()
+          .type('0.001')
+          .should('have.value', '0.001')
       })
 
       it('zero swap amount', () => {
-        cy.get(getTestSelector(TestID.AmountInputIn)).clear().type('0.0').should('have.value', '0.0')
+        cy.get(getTestSelector(TestID.AmountInputIn))
+          .clear()
+          .type('0.0')
+          .should('have.value', '0.0')
       })
 
       it('invalid swap amount', () => {
@@ -117,11 +125,17 @@ describe('Token details', () => {
 
     describe('swap output', () => {
       it('can enter an amount into output', () => {
-        cy.get(getTestSelector(TestID.AmountInputOut)).clear().type('0.001').should('have.value', '0.001')
+        cy.get(getTestSelector(TestID.AmountInputOut))
+          .clear()
+          .type('0.001')
+          .should('have.value', '0.001')
       })
 
       it('zero output amount', () => {
-        cy.get(getTestSelector(TestID.AmountInputOut)).clear().type('0.0').should('have.value', '0.0')
+        cy.get(getTestSelector(TestID.AmountInputOut))
+          .clear()
+          .type('0.0')
+          .should('have.value', '0.0')
       })
     })
   })

@@ -30,7 +30,12 @@ describe('orderedTransportUrls', () => {
     //
     // => final array: [main1, main2, public, fallback1]
     expect(result).toHaveLength(4)
-    expect(result).toEqual(['https://main1.com', 'https://main2.com', 'https://public.com', 'https://fallback1.com'])
+    expect(result).toEqual([
+      'https://main1.com',
+      'https://main2.com',
+      'https://public.com',
+      'https://fallback1.com',
+    ])
   })
 
   it('filters out undefined or empty strings', () => {

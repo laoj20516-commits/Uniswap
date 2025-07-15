@@ -24,7 +24,9 @@ describe('Permit2', () => {
   function expectTokenAllowanceForPermit2ToBeMax(inputToken: Token) {
     // check token approval
     cy.hardhat()
-      .then(({ approval, wallet }) => approval.getTokenAllowanceForPermit2({ owner: wallet, token: inputToken }))
+      .then(({ approval, wallet }) =>
+        approval.getTokenAllowanceForPermit2({ owner: wallet, token: inputToken }),
+      )
       .then((allowance) => {
         Cypress.log({ name: `Token allowance: ${allowance.toString()}` })
         cy.wrap(allowance).should('deep.equal', MaxUint256)
@@ -34,7 +36,9 @@ describe('Permit2', () => {
   /** Asserts the universal router has a max permit2 approval for spend of the input token on-chain. */
   function expectPermit2AllowanceForUniversalRouterToBeMax(inputToken: Token) {
     cy.hardhat()
-      .then(({ approval, wallet }) => approval.getPermit2Allowance({ owner: wallet, token: inputToken }))
+      .then(({ approval, wallet }) =>
+        approval.getPermit2Allowance({ owner: wallet, token: inputToken }),
+      )
       .then((allowance) => {
         Cypress.log({ name: `Permit2 allowance: ${allowance.amount.toString()}` })
         cy.wrap(allowance.amount).should('deep.equal', MaxUint160)
@@ -108,7 +112,10 @@ describe('Permit2', () => {
     it('swaps USDT with existing but insufficient approval permit', () => {
       cy.hardhat().then({ timeout: HARDHAT_TIMEOUT }, async (hardhat) => {
         await hardhat.fund(hardhat.wallet, CurrencyAmount.fromRawAmount(USDT, 2e6))
-        await hardhat.approval.setTokenAllowanceForPermit2({ owner: hardhat.wallet, token: USDT }, 1e6)
+        await hardhat.approval.setTokenAllowanceForPermit2(
+          { owner: hardhat.wallet, token: USDT },
+          1e6,
+        )
         await hardhat.mine()
         await hardhat.approval.setPermit2Allowance({ owner: hardhat.wallet, token: USDT })
         await hardhat.mine()
@@ -123,7 +130,9 @@ describe('Permit2', () => {
       cy.wait('@eth_sendRawTransaction')
       cy.hardhat().then((hardhat) => hardhat.mine())
       cy.hardhat()
-        .then(({ approval, wallet }) => approval.getTokenAllowanceForPermit2({ owner: wallet, token: USDT }))
+        .then(({ approval, wallet }) =>
+          approval.getTokenAllowanceForPermit2({ owner: wallet, token: USDT }),
+        )
         .should('deep.equal', BigNumber.from(0))
 
       // Verify token approval
@@ -209,7 +218,10 @@ describe('Permit2', () => {
     cy.hardhat()
       .then({ timeout: HARDHAT_TIMEOUT }, async (hardhat) => {
         await hardhat.approval.setTokenAllowanceForPermit2({ owner: hardhat.wallet, token: DAI })
-        await hardhat.approval.setPermit2Allowance({ owner: hardhat.wallet, token: DAI }, expiredAllowance)
+        await hardhat.approval.setPermit2Allowance(
+          { owner: hardhat.wallet, token: DAI },
+          expiredAllowance,
+        )
       })
       .then(() => {
         setupInputs(DAI, USDT)
@@ -227,7 +239,10 @@ describe('Permit2', () => {
     cy.hardhat()
       .then({ timeout: HARDHAT_TIMEOUT }, async (hardhat) => {
         await hardhat.approval.setTokenAllowanceForPermit2({ owner: hardhat.wallet, token: DAI })
-        await hardhat.approval.setPermit2Allowance({ owner: hardhat.wallet, token: DAI }, smallAllowance)
+        await hardhat.approval.setPermit2Allowance(
+          { owner: hardhat.wallet, token: DAI },
+          smallAllowance,
+        )
       })
       .then(() => {
         setupInputs(DAI, USDT)

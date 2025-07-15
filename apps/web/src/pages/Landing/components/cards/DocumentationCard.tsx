@@ -27,7 +27,11 @@ export function DocumentationCard() {
       href="https://docs.uniswap.org/"
       color={primary}
       button={
-        <PillButton color={primary} label={t('landing.devDocs')} icon={<CodeBrackets size="24px" fill={primary} />} />
+        <PillButton
+          color={primary}
+          label={t('landing.devDocs')}
+          icon={<CodeBrackets size="24px" fill={primary} />}
+        />
       }
       titleText={t('landing.buildNextGen')}
       alignTextToBottom

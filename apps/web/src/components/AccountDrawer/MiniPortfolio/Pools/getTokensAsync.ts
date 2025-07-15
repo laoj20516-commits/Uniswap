@@ -3,7 +3,7 @@ import { INTERNAL_JSON_RPC_ERROR_CODE } from 'constants/misc'
 import { Interface } from 'ethers/lib/utils'
 import ERC20_ABI from 'uniswap/src/abis/erc20.json'
 import { Erc20Interface } from 'uniswap/src/abis/types/Erc20'
-import { Erc20Bytes32Interface } from 'uniswap/src/abis/types/Erc20Bytes32'
+import { Erc20_bytes32Interface } from 'uniswap/src/abis/types/Erc20_bytes32'
 import { UniswapInterfaceMulticall } from 'uniswap/src/abis/types/v3'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isAddress } from 'utilities/src/addresses'
@@ -18,15 +18,21 @@ type CallResult = { success: boolean; returnData: string }
 export const DEFAULT_GAS_LIMIT = 1_000_000
 
 const Erc20 = new Interface(ERC20_ABI) as Erc20Interface
-const Erc20Bytes32 = new Interface(ERC20_ABI) as Erc20Bytes32Interface // Used for tokens that return bytes32 for name/symbol rather than string
+const Erc20Bytes32 = new Interface(ERC20_ABI) as Erc20_bytes32Interface // Used for tokens that return bytes32 for name/symbol rather than string
 
 // TODO(WEB-1760): cartcrom - adapt support for multi-function multi-interface multicalls into redux-multicall to remove than this custom cache/chunking logic
 // Infura rejects calls with gas costs > 10x the current block gas limit; in such case we split the call into 2 chunks
-async function fetchChunk(multicall: UniswapInterfaceMulticall, chunk: Call[]): Promise<CallResult[]> {
+async function fetchChunk(
+  multicall: UniswapInterfaceMulticall,
+  chunk: Call[],
+): Promise<CallResult[]> {
   try {
     return (await multicall.callStatic.multicall(chunk)).returnData
   } catch (error) {
-    if (error.code === INTERNAL_JSON_RPC_ERROR_CODE || error.message?.indexOf('execution ran out of gas') !== -1) {
+    if (
+      error.code === INTERNAL_JSON_RPC_ERROR_CODE ||
+      error.message?.indexOf('execution ran out of gas') !== -1
+    ) {
       if (chunk.length > 1) {
         const half = Math.floor(chunk.length / 2)
         return Promise.all([
@@ -35,7 +41,10 @@ async function fetchChunk(multicall: UniswapInterfaceMulticall, chunk: Call[]): 
         ]).then(([c0, c1]) => [...c0, ...c1])
       }
     }
-    logger.debug('getTokensAsync', 'fetchChunk', 'Error fetching chunk', { error, extra: { chunk } })
+    logger.debug('getTokensAsync', 'fetchChunk', 'Error fetching chunk', {
+      error,
+      extra: { chunk },
+    })
     throw error
   }
 }
@@ -47,18 +56,24 @@ function tryParseToken(address: string, chainId: UniverseChainId, data: CallResu
     const name = nameData.success
       ? (Erc20.decodeFunctionResult('name', nameData.returnData)[0] as string)
       : nameDataBytes32.success
-        ? (Erc20Bytes32.decodeFunctionResult('name', nameDataBytes32.returnData)[0] as string)
-        : undefined
+      ? (Erc20Bytes32.decodeFunctionResult('name', nameDataBytes32.returnData)[0] as string)
+      : undefined
     const symbol = symbolData.success
       ? (Erc20.decodeFunctionResult('symbol', symbolData.returnData)[0] as string)
       : symbolDataBytes32.success
-        ? (Erc20Bytes32.decodeFunctionResult('symbol', symbolDataBytes32.returnData)[0] as string)
-        : undefined
-    const decimals = decimalsData.success ? parseInt(decimalsData.returnData) : DEFAULT_ERC20_DECIMALS
+      ? (Erc20Bytes32.decodeFunctionResult('symbol', symbolDataBytes32.returnData)[0] as string)
+      : undefined
+    const decimals = decimalsData.success
+      ? parseInt(decimalsData.returnData)
+      : DEFAULT_ERC20_DECIMALS
 
     return new Token(chainId, address, decimals, symbol, name)
   } catch (error) {
-    logger.debug('getTokensAsync', 'tryParseToken', 'Failed to parse token', { error, address, chainId })
+    logger.debug('getTokensAsync', 'tryParseToken', 'Failed to parse token', {
+      error,
+      address,
+      chainId,
+    })
     return undefined
   }
 }
@@ -119,12 +134,16 @@ export async function getTokensAsync(
     }
   })
 
-  const calledTokens = fetchChunk(multicall, calls).then((returnData) => parseTokens(addresses, chainId, returnData))
+  const calledTokens = fetchChunk(multicall, calls).then((returnData) =>
+    parseTokens(addresses, chainId, returnData),
+  )
 
   // Caches tokens currently being fetched for further calls to use
   formattedAddresses.forEach(
     (address) =>
-      (TokenPromiseCache[buildCurrencyKey(chainId, address)] = calledTokens.then((tokenMap) => tokenMap[address])),
+      (TokenPromiseCache[buildCurrencyKey(chainId, address)] = calledTokens.then(
+        (tokenMap) => tokenMap[address],
+      )),
   )
 
   const tokenMap = await calledTokens

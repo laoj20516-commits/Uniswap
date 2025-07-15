@@ -6,8 +6,14 @@ test.describe('Buy Crypto Form', () => {
   test.beforeEach(async ({ page }) => {
     const mockRoutes = [
       { pattern: '**/fiat-on-ramp/get-country', file: Mocks.FiatOnRamp.get_country },
-      { pattern: '**/fiat-on-ramp/supported-fiat-currencies*', file: Mocks.FiatOnRamp.supported_fiat_currencies },
-      { pattern: '**/fiat-on-ramp/supported-countries*', file: Mocks.FiatOnRamp.supported_countries },
+      {
+        pattern: '**/fiat-on-ramp/supported-fiat-currencies*',
+        file: Mocks.FiatOnRamp.supported_fiat_currencies,
+      },
+      {
+        pattern: '**/fiat-on-ramp/supported-countries*',
+        file: Mocks.FiatOnRamp.supported_countries,
+      },
       { pattern: '**/fiat-on-ramp/supported-tokens*', file: Mocks.FiatOnRamp.supported_tokens },
       { pattern: '**/fiat-on-ramp/quote*', file: Mocks.FiatOnRamp.quotes },
     ]

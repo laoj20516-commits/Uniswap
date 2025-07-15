@@ -55,7 +55,13 @@ function MenuSection({
   )
 }
 
-export function MobileMenuDrawer({ isOpen, closeMenu }: { isOpen: boolean; closeMenu: () => void }) {
+export function MobileMenuDrawer({
+  isOpen,
+  closeMenu,
+}: {
+  isOpen: boolean
+  closeMenu: () => void
+}) {
   const [openSections, setOpenSections] = useState<string[]>()
   const [settingsView, setSettingsView] = useState<PreferencesView>(PreferencesView.SETTINGS)
   const isConversionTrackingEnabled = useFeatureFlag(FeatureFlags.ConversionTracking)
@@ -71,7 +77,10 @@ export function MobileMenuDrawer({ isOpen, closeMenu }: { isOpen: boolean; close
     },
     [setSettingsView, dropdownRef],
   )
-  const onExitPreferencesMenu = useCallback(() => changeView(PreferencesView.SETTINGS), [changeView])
+  const onExitPreferencesMenu = useCallback(
+    () => changeView(PreferencesView.SETTINGS),
+    [changeView],
+  )
   const { t } = useTranslation()
   const tabsContent = useTabsContent()
   const menuContent = useMenuContent()
@@ -84,7 +93,11 @@ export function MobileMenuDrawer({ isOpen, closeMenu }: { isOpen: boolean; close
   }, [isOpen])
 
   return (
-    <NavDropdown dropdownRef={dropdownRef} isOpen={isOpen} dataTestId={TestID.CompanyMenuMobileDrawer}>
+    <NavDropdown
+      dropdownRef={dropdownRef}
+      isOpen={isOpen}
+      dataTestId={TestID.CompanyMenuMobileDrawer}
+    >
       <Flex pt="$spacing12" pb="$spacing32" px="$spacing24">
         <AnimateTransition
           currentIndex={getSettingsViewIndex(settingsView)}
@@ -125,7 +138,11 @@ export function MobileMenuDrawer({ isOpen, closeMenu }: { isOpen: boolean; close
               ))}
 
               <MenuSection title={t('common.displaySettings')}>
-                <PreferenceSettings showHeader={false} showThemeLabel={false} setSettingsView={changeView} />
+                <PreferenceSettings
+                  showHeader={false}
+                  showThemeLabel={false}
+                  setSettingsView={changeView}
+                />
               </MenuSection>
 
               <DownloadApp onClick={closeMenu} />

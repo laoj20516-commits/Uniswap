@@ -26,7 +26,10 @@ import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { useSupportedChainId } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { useAppFiatCurrency, useFiatCurrencyComponents } from 'uniswap/src/features/fiatCurrency/hooks'
+import {
+  useAppFiatCurrency,
+  useFiatCurrencyComponents,
+} from 'uniswap/src/features/fiatCurrency/hooks'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import useResizeObserver from 'use-resize-observer'
@@ -87,7 +90,13 @@ const MaxButton = ({ onPress }: { onPress: ButtonProps['onPress'] }) => {
   )
 }
 
-const AlternateCurrencyDisplay = ({ disabled, onToggle }: { disabled: boolean; onToggle: () => void }) => {
+const AlternateCurrencyDisplay = ({
+  disabled,
+  onToggle,
+}: {
+  disabled: boolean
+  onToggle: () => void
+}) => {
   const { formatConvertedFiatNumberOrString, formatNumberOrString } = useFormatter()
   const activeCurrency = useAppFiatCurrency()
 
@@ -133,7 +142,9 @@ const AlternateCurrencyDisplay = ({ disabled, onToggle }: { disabled: boolean; o
 
 const InputErrorLookup = {
   [SendInputError.INSUFFICIENT_FUNDS]: <Trans i18nKey="common.insufficient.funds" />,
-  [SendInputError.INSUFFICIENT_FUNDS_FOR_GAS]: <Trans i18nKey="common.insufficientFundsForNetworkFee.error" />,
+  [SendInputError.INSUFFICIENT_FUNDS_FOR_GAS]: (
+    <Trans i18nKey="common.insufficientFundsForNetworkFee.error" />
+  ),
 }
 
 const InputError = () => {
@@ -172,7 +183,9 @@ export default function SendCurrencyInputForm({
   const { inputInFiat, exactAmountToken, exactAmountFiat, inputCurrency } = sendState
   const { currencyBalance, exactAmountOut, parsedTokenAmount } = derivedSendInfo
   const maxInputAmount = maxAmountSpend(currencyBalance)
-  const showMaxButton = Boolean(maxInputAmount?.greaterThan(0) && !parsedTokenAmount?.equalTo(maxInputAmount))
+  const showMaxButton = Boolean(
+    maxInputAmount?.greaterThan(0) && !parsedTokenAmount?.equalTo(maxInputAmount),
+  )
 
   const [tokenSelectorOpen, setTokenSelectorOpen] = useState(false)
   const fiatCurrency = useMemo(
@@ -269,7 +282,9 @@ export default function SendCurrencyInputForm({
         </Flex>
         <NumericalInputWrapper>
           {inputInFiat && (
-            <NumericalInputSymbolContainer showPlaceholder={!displayValue}>{fiatSymbol}</NumericalInputSymbolContainer>
+            <NumericalInputSymbolContainer showPlaceholder={!displayValue}>
+              {fiatSymbol}
+            </NumericalInputSymbolContainer>
           )}
           <StyledNumericalInput
             value={displayValue}
@@ -301,9 +316,19 @@ export default function SendCurrencyInputForm({
             onPress={() => setTokenSelectorOpen(true)}
           >
             <Flex row alignItems="center" gap="$gap12">
-              <Flex alignItems="center" row width="100%" gap="$gap12" onPress={() => setTokenSelectorOpen(true)}>
+              <Flex
+                alignItems="center"
+                row
+                width="100%"
+                gap="$gap12"
+                onPress={() => setTokenSelectorOpen(true)}
+              >
                 {inputCurrency && (
-                  <PortfolioLogo currencies={[inputCurrency]} size={36} chainId={chainId ?? UniverseChainId.Mainnet} />
+                  <PortfolioLogo
+                    currencies={[inputCurrency]}
+                    size={36}
+                    chainId={chainId ?? UniverseChainId.Mainnet}
+                  />
                 )}
                 <Flex row width="100%">
                   <Flex>
@@ -315,7 +340,10 @@ export default function SendCurrencyInputForm({
                         <ThemedText.LabelMicro lineHeight="16px">{`Balance: ${formattedBalance}`}</ThemedText.LabelMicro>
                       )}
                       {Boolean(fiatBalanceValue) && (
-                        <ThemedText.LabelMicro lineHeight="16px" color="neutral3">{`(${formatCurrencyAmount({
+                        <ThemedText.LabelMicro
+                          lineHeight="16px"
+                          color="neutral3"
+                        >{`(${formatCurrencyAmount({
                           amount: fiatBalanceValue,
                           type: NumberType.FiatTokenPrice,
                         })})`}</ThemedText.LabelMicro>

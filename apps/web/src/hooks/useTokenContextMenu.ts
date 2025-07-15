@@ -86,7 +86,12 @@ export function useTokenContextMenu({ tokenBalance }: TokenMenuParams): MenuOpti
 
   const onToggleTokenVisibility = useCallback(() => {
     onUpdateCache(isVisible, tokenBalance)
-    dispatch(setTokenVisibility({ currencyId: currencyInfo.currencyId.toLowerCase(), isVisible: !isVisible }))
+    dispatch(
+      setTokenVisibility({
+        currencyId: currencyInfo.currencyId.toLowerCase(),
+        isVisible: !isVisible,
+      }),
+    )
   }, [onUpdateCache, isVisible, tokenBalance, dispatch, currencyInfo.currencyId])
 
   return useMemo(() => {

@@ -41,7 +41,10 @@ import { useTransactionGasFee, useUSDCurrencyAmountOfGasFee } from 'uniswap/src/
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useTransactionSettingsContext } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
-import { getErrorMessageToDisplay, parseErrorMessageTitle } from 'uniswap/src/features/transactions/liquidity/utils'
+import {
+  getErrorMessageToDisplay,
+  parseErrorMessageTitle,
+} from 'uniswap/src/features/transactions/liquidity/utils'
 import { TransactionStep, TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
 import { logger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
@@ -53,17 +56,21 @@ export function CreatePositionContextProvider({
   children: React.ReactNode
   initialState?: Partial<PositionState>
 }) {
-  const [positionState, setPositionState] = useState<PositionState>({ ...DEFAULT_POSITION_STATE, ...initialState })
+  const [positionState, setPositionState] = useState<PositionState>({
+    ...DEFAULT_POSITION_STATE,
+    ...initialState,
+  })
   const [step, setStep] = useState<PositionFlowStep>(PositionFlowStep.SELECT_TOKENS_AND_FEE_TIER)
   const [currentTransactionStep, setCurrentTransactionStep] = useState<
     { step: TransactionStep; accepted: boolean } | undefined
   >()
   const derivedPositionInfo = useDerivedPositionInfo(positionState)
   const [feeTierSearchModalOpen, setFeeTierSearchModalOpen] = useState(false)
-  const [dynamicFeeTierSpeedbumpData, setDynamicFeeTierSpeedbumpData] = useState<DynamicFeeTierSpeedbumpData>({
-    open: false,
-    wishFeeData: DEFAULT_POSITION_STATE.fee,
-  })
+  const [dynamicFeeTierSpeedbumpData, setDynamicFeeTierSpeedbumpData] =
+    useState<DynamicFeeTierSpeedbumpData>({
+      open: false,
+      wishFeeData: DEFAULT_POSITION_STATE.fee,
+    })
 
   const reset = useCallback(() => {
     setPositionState({
@@ -111,7 +118,10 @@ export function PriceRangeContextProvider({ children }: { children: React.ReactN
   const { positionState } = useCreatePositionContext()
   const initialPosition = positionState.initialPosition
   const fullRange = initialPosition?.isOutOfRange ? false : true
-  const [priceRangeState, setPriceRangeState] = useState<PriceRangeState>({ ...DEFAULT_PRICE_RANGE_STATE, fullRange })
+  const [priceRangeState, setPriceRangeState] = useState<PriceRangeState>({
+    ...DEFAULT_PRICE_RANGE_STATE,
+    fullRange,
+  })
 
   const reset = useCallback(() => {
     setPriceRangeState(DEFAULT_PRICE_RANGE_STATE)
@@ -137,7 +147,9 @@ export function PriceRangeContextProvider({ children }: { children: React.ReactN
   const derivedPriceRangeInfo = useDerivedPriceRangeInfo(priceRangeState)
 
   return (
-    <PriceRangeContext.Provider value={{ reset, priceRangeState, setPriceRangeState, derivedPriceRangeInfo }}>
+    <PriceRangeContext.Provider
+      value={{ reset, priceRangeState, setPriceRangeState, derivedPriceRangeInfo }}
+    >
       {children}
     </PriceRangeContext.Provider>
   )
@@ -182,7 +194,8 @@ export function CreateTxContextProvider({ children }: { children: React.ReactNod
   const [hasCreateErrorResponse, setHasCreateErrorResponse] = useState(false)
 
   const invalidRange =
-    derivedPriceRangeInfo.protocolVersion !== ProtocolVersion.V2 && derivedPriceRangeInfo.invalidRange
+    derivedPriceRangeInfo.protocolVersion !== ProtocolVersion.V2 &&
+    derivedPriceRangeInfo.invalidRange
 
   const addLiquidityApprovalParams = useMemo(() => {
     return generateAddLiquidityApprovalParams({
@@ -206,7 +219,9 @@ export function CreateTxContextProvider({ children }: { children: React.ReactNod
   })
 
   if (approvalError) {
-    const message = parseErrorMessageTitle(approvalError, { defaultTitle: 'unknown CheckLpApprovalQuery' })
+    const message = parseErrorMessageTitle(approvalError, {
+      defaultTitle: 'unknown CheckLpApprovalQuery',
+    })
 
     logger.error(message, {
       tags: {
@@ -287,7 +302,9 @@ export function CreateTxContextProvider({ children }: { children: React.ReactNod
   }, [createError, createCalldataQueryParams, addLiquidityApprovalParams])
 
   if (createError) {
-    const message = parseErrorMessageTitle(createError, { defaultTitle: 'unknown CreateLpPositionCalldataQuery' })
+    const message = parseErrorMessageTitle(createError, {
+      defaultTitle: 'unknown CreateLpPositionCalldataQuery',
+    })
 
     logger.error(message, {
       tags: {
@@ -328,14 +345,26 @@ export function CreateTxContextProvider({ children }: { children: React.ReactNod
   )
 
   const totalGasFee = useMemo(() => {
-    const fees = [gasFeeToken0USD, gasFeeToken1USD, increaseGasFeeUsd, gasFeeToken0PermitUSD, gasFeeToken1PermitUSD]
+    const fees = [
+      gasFeeToken0USD,
+      gasFeeToken1USD,
+      increaseGasFeeUsd,
+      gasFeeToken0PermitUSD,
+      gasFeeToken1PermitUSD,
+    ]
     return fees.reduce((total, fee) => {
       if (fee && total) {
         return total.add(fee)
       }
       return total || fee
     })
-  }, [gasFeeToken0USD, gasFeeToken1USD, increaseGasFeeUsd, gasFeeToken0PermitUSD, gasFeeToken1PermitUSD])
+  }, [
+    gasFeeToken0USD,
+    gasFeeToken1USD,
+    increaseGasFeeUsd,
+    gasFeeToken0PermitUSD,
+    gasFeeToken1PermitUSD,
+  ])
 
   const validatedValue = useMemo(() => {
     const txInfo = generateCreatePositionTxRequest({
@@ -353,7 +382,9 @@ export function CreateTxContextProvider({ children }: { children: React.ReactNod
       refetch: approvalError ? approvalRefetch : createError ? createRefetch : undefined,
       // in some cases there is an error with create but createCalldata still has a cached value
       dependentAmount:
-        createError && dependentAmountFallback ? dependentAmountFallback : createCalldata?.dependentAmount,
+        createError && dependentAmountFallback
+          ? dependentAmountFallback
+          : createCalldata?.dependentAmount,
     }
   }, [
     approvalCalldata,

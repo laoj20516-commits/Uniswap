@@ -19,7 +19,10 @@ import { Z_INDEX } from 'theme/zIndex'
 import { Button, Flex, Spacer, useIsTouchDevice, useMedia } from 'ui/src'
 import { CoinConvert } from 'ui/src/components/icons/CoinConvert'
 import { breakpoints } from 'ui/src/theme'
-import { ProtocolVersion, Token } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  ProtocolVersion,
+  Token,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { TokenWarningCard } from 'uniswap/src/features/tokens/TokenWarningCard'
@@ -57,7 +60,8 @@ const SwapModalWrapper = styled(Column)<{ open?: boolean }>`
   visibility: ${({ open }) => (open ? 'visible' : 'hidden')};
   opacity: ${({ open }) => (open ? '1' : '0')};
   max-height: ${({ open }) => (open ? '100vh' : '0')};
-  transition: ${({ theme }) => `max-height ${theme.transition.duration.medium} ${theme.transition.timing.ease}`};
+  transition: ${({ theme }) =>
+    `max-height ${theme.transition.duration.medium} ${theme.transition.timing.ease}`};
   padding-bottom: ${({ open }) => (open ? '24px' : '0')};
 
   @media (max-width: ${breakpoints.xl}px) {
@@ -71,7 +75,8 @@ const SwapModalWrapper = styled(Column)<{ open?: boolean }>`
     transform: translate(-50%, -50%);
     z-index: ${Z_INDEX.fixed};
     background: ${({ theme }) => theme.surface1};
-    transition: ${({ theme }) => `opacity ${theme.transition.duration.medium} ${theme.transition.timing.ease}`};
+    transition: ${({ theme }) =>
+      `opacity ${theme.transition.duration.medium} ${theme.transition.timing.ease}`};
   }
 `
 
@@ -92,7 +97,13 @@ interface PoolButtonProps {
   'data-testid'?: string
 }
 
-const PoolButton = ({ isOpen, icon, onPress, children, 'data-testid': dataTestId }: PoolButtonProps) => {
+const PoolButton = ({
+  isOpen,
+  icon,
+  onPress,
+  children,
+  'data-testid': dataTestId,
+}: PoolButtonProps) => {
   return (
     <Button
       onPress={onPress}
@@ -106,7 +117,12 @@ const PoolButton = ({ isOpen, icon, onPress, children, 'data-testid': dataTestId
   )
 }
 
-function findMatchingPosition(positions: PositionInfo[], token0?: Token, token1?: Token, feeTier?: number) {
+function findMatchingPosition(
+  positions: PositionInfo[],
+  token0?: Token,
+  token1?: Token,
+  feeTier?: number,
+) {
   return positions?.find(
     (position) =>
       (position?.details.token0.toLowerCase() === token0?.address ||
@@ -129,7 +145,8 @@ export function PoolDetailsStatsButtons({
   const account = useAccount()
   const { t } = useTranslation()
   const { positions: userOwnedPositions } = useMultiChainPositions(account.address ?? '')
-  const position = userOwnedPositions && findMatchingPosition(userOwnedPositions, token0, token1, feeTier)
+  const position =
+    userOwnedPositions && findMatchingPosition(userOwnedPositions, token0, token1, feeTier)
   const tokenId = position?.details.tokenId
 
   const navigate = useNavigate()
@@ -173,7 +190,12 @@ export function PoolDetailsStatsButtons({
 
   if (loading || !currency0 || !currency1) {
     return (
-      <Flex row justifyContent="space-between" data-testid="pdp-buttons-loading-skeleton" mb="$spacing12">
+      <Flex
+        row
+        justifyContent="space-between"
+        data-testid="pdp-buttons-loading-skeleton"
+        mb="$spacing12"
+      >
         <LoadingBubble containerWidth="50%" width="95%" />
         <Spacer size="$spacing6" />
         <LoadingBubble containerWidth="50%" width="95%" />
@@ -184,7 +206,12 @@ export function PoolDetailsStatsButtons({
   return (
     <Flex flexDirection="column" gap="$gap24">
       <PoolButtonsWrapper isMobile={isMobile}>
-        <Flex row justifyContent="center" gap={screenSizeLargerThanTablet ? '$spacing12' : '$spacing8'} width="100%">
+        <Flex
+          row
+          justifyContent="center"
+          gap={screenSizeLargerThanTablet ? '$spacing12' : '$spacing8'}
+          width="100%"
+        >
           <PoolButton
             icon={swapModalOpen ? <X size="$icon.20" /> : <CoinConvert size="$icon.20" />}
             onPress={toggleSwapModalOpen}
@@ -209,8 +236,14 @@ export function PoolDetailsStatsButtons({
           initialInputCurrency={currency0}
           initialOutputCurrency={currency1}
         />
-        <TokenWarningCard currencyInfo={currencyInfo0} onPress={() => onWarningCardCtaPressed(currencyInfo0)} />
-        <TokenWarningCard currencyInfo={currencyInfo1} onPress={() => onWarningCardCtaPressed(currencyInfo1)} />
+        <TokenWarningCard
+          currencyInfo={currencyInfo0}
+          onPress={() => onWarningCardCtaPressed(currencyInfo0)}
+        />
+        <TokenWarningCard
+          currencyInfo={currencyInfo1}
+          onPress={() => onWarningCardCtaPressed(currencyInfo1)}
+        />
         {warningModalCurrencyInfo && (
           // Intentionally duplicative with the TokenWarningModal in the swap component; this one only displays when user clicks "i" Info button on the TokenWarningCard
           <TokenWarningModal
@@ -243,7 +276,9 @@ function PoolButtonsWrapper({ children, isMobile }: PoolButtonsWrapperProps) {
 
   // Determine wrapper component for pool buttons based on viewport size
   const Wrapper = isMobile ? MobileBottomBar : PoolDetailsStatsButtonsRow
-  const wrapperProps = isMobile ? { hide: isTouchDevice && scrollDirection === ScrollDirection.DOWN } : {}
+  const wrapperProps = isMobile
+    ? { hide: isTouchDevice && scrollDirection === ScrollDirection.DOWN }
+    : {}
 
   return <Wrapper {...wrapperProps}>{children}</Wrapper>
 }

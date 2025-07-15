@@ -34,12 +34,18 @@ export function CountryListRow({ style, country, selectedCountry, onClick }: Cou
     <RowWrapper style={style} onPress={onClick}>
       <Flex row alignItems="center" gap="$spacing12">
         <Avatar circular size={iconSizes.icon32}>
-          <Avatar.Image accessibilityLabel="Country flag" src={countryFlagUrl} alt={country.countryCode} />
+          <Avatar.Image
+            accessibilityLabel="Country flag"
+            src={countryFlagUrl}
+            alt={country.countryCode}
+          />
           <Avatar.Fallback backgroundColor="$neutral3" />
         </Avatar>
         <Text variant="body2">{country.displayName}</Text>
       </Flex>
-      {selectedCountry?.countryCode === country.countryCode && <ApprovedCheckmarkIcon height={24} width={24} />}
+      {selectedCountry?.countryCode === country.countryCode && (
+        <ApprovedCheckmarkIcon height={24} width={24} />
+      )}
     </RowWrapper>
   )
 }

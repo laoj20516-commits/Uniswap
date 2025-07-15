@@ -30,7 +30,9 @@ export function TickTooltip({
 }) {
   const { formatCurrencyAmount, formatPercent } = useFormatter()
 
-  const amountBaseLockedUSD = useUSDCValue(tryParseCurrencyAmount(hoveredTick.amount1Locked?.toFixed(2), baseCurrency))
+  const amountBaseLockedUSD = useUSDCValue(
+    tryParseCurrencyAmount(hoveredTick.amount1Locked?.toFixed(2), baseCurrency),
+  )
   const amountQuoteLockedUSD = useUSDCValue(
     tryParseCurrencyAmount(hoveredTick.amount0Locked?.toFixed(2), quoteCurrency),
   )
@@ -74,7 +76,10 @@ export function TickTooltip({
               <Text variant="body4" color="$neutral2">
                 {formatPercent(
                   hoveredTick.tick === currentTick
-                    ? new Percent(amountQuoteLockedUSD.quotient, amountBaseLockedUSD.add(amountQuoteLockedUSD).quotient)
+                    ? new Percent(
+                        amountQuoteLockedUSD.quotient,
+                        amountBaseLockedUSD.add(amountQuoteLockedUSD).quotient,
+                      )
                     : new Percent(1, 1),
                 )}
               </Text>
@@ -99,7 +104,10 @@ export function TickTooltip({
               <Text variant="body4" color="$neutral2">
                 {formatPercent(
                   hoveredTick.tick === currentTick
-                    ? new Percent(amountBaseLockedUSD.quotient, amountQuoteLockedUSD.add(amountBaseLockedUSD).quotient)
+                    ? new Percent(
+                        amountBaseLockedUSD.quotient,
+                        amountQuoteLockedUSD.add(amountBaseLockedUSD).quotient,
+                      )
                     : new Percent(1, 1),
                 )}
               </Text>

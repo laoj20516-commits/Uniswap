@@ -1,4 +1,7 @@
-import { DynamicConfigs, ExternallyConnectableExtensionConfigKey } from 'uniswap/src/features/gating/configs'
+import {
+  DynamicConfigs,
+  ExternallyConnectableExtensionConfigKey,
+} from 'uniswap/src/features/gating/configs'
 import { useDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
 import { TRUSTED_CHROME_EXTENSION_IDS } from 'utilities/src/environment/extensionId'
 

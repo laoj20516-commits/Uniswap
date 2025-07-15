@@ -4,7 +4,7 @@ import { Clock } from 'react-feather'
 import { Trans, useTranslation } from 'react-i18next'
 import { useSporeColors } from 'ui/src/hooks/useSporeColors'
 
-function getExtraWarning(openLimitOrders: any[]) {
+function getExtraWarning(openLimitOrders: unknown[]) {
   if (openLimitOrders.length >= 100) {
     return <Trans i18nKey="common.limits.cancelProceed" />
   }

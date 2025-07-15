@@ -59,7 +59,13 @@ function ValueWrapper({ children, lineItem, labelHovered, syncing }: ValueWrappe
   )
 }
 
-export function DetailLineItem({ LineItem, syncing }: { LineItem: LineItemData; syncing?: boolean }) {
+export function DetailLineItem({
+  LineItem,
+  syncing,
+}: {
+  LineItem: LineItemData
+  syncing?: boolean
+}) {
   const [labelHovered, hoverProps] = useHoverProps()
 
   if (!LineItem || !LineItem.Label || !LineItem.Value) {

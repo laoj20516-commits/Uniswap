@@ -153,7 +153,9 @@ function handleSwapTransactionAnalytics(params: {
     SwapEventName.SWAP_SIGNED,
     formatSwapSignedAnalyticsEventProperties({
       trade,
-      allowedSlippage: trade.slippageTolerance ? slippageToleranceToPercent(trade.slippageTolerance) : ZERO_PERCENT,
+      allowedSlippage: trade.slippageTolerance
+        ? slippageToleranceToPercent(trade.slippageTolerance)
+        : ZERO_PERCENT,
       fiatValues: {
         amountIn: analytics.token_in_amount_usd,
         amountOut: analytics.token_out_amount_usd,
@@ -169,7 +171,10 @@ function handleSwapTransactionAnalytics(params: {
   )
 }
 
-function* getSwapTxRequest(step: SwapTransactionStep | SwapTransactionStepAsync, signature: string | undefined) {
+function* getSwapTxRequest(
+  step: SwapTransactionStep | SwapTransactionStepAsync,
+  signature: string | undefined,
+) {
   if (step.type === TransactionStepType.SwapTransaction) {
     return step.txRequest
   }
@@ -270,7 +275,14 @@ function* classicSwap(
         }
         case TransactionStepType.SwapTransaction:
         case TransactionStepType.SwapTransactionAsync: {
-          yield* call(handleSwapTransactionStep, { account, signature, step, setCurrentStep, trade, analytics })
+          yield* call(handleSwapTransactionStep, {
+            account,
+            signature,
+            step,
+            setCurrentStep,
+            trade,
+            analytics,
+          })
           break
         }
         case TransactionStepType.SwapTransactionBatched: {
@@ -332,7 +344,13 @@ function* uniswapXSwap(
           break
         }
         case TransactionStepType.UniswapXSignature: {
-          yield* call(handleUniswapXSignatureStep, { account, step, setCurrentStep, trade, analytics })
+          yield* call(handleUniswapXSignatureStep, {
+            account,
+            step,
+            setCurrentStep,
+            trade,
+            analytics,
+          })
           break
         }
         default: {
@@ -409,8 +427,10 @@ export function useSwapCallback(): SwapCallback {
       const { trade, gasFee } = swapTxContext
 
       const isClassicSwap = isClassic(swapTxContext)
-      const isBatched = isClassicSwap && swapTxContext.txRequests && swapTxContext.txRequests.length > 1
-      const includedPermitTransactionStep = isClassicSwap && swapTxContext.permit?.method === PermitMethod.Transaction
+      const isBatched =
+        isClassicSwap && swapTxContext.txRequests && swapTxContext.txRequests.length > 1
+      const includedPermitTransactionStep =
+        isClassicSwap && swapTxContext.permit?.method === PermitMethod.Transaction
 
       const analytics = getBaseTradeAnalyticsProperties({
         formatter,
@@ -450,7 +470,9 @@ export function useSwapCallback(): SwapCallback {
         transaction_deadline_seconds: trade.deadline,
         swap_quote_block_number: blockNumber,
         is_auto_slippage: isAutoSlippage,
-        swap_flow_duration_milliseconds: swapStartTimestamp ? Date.now() - swapStartTimestamp : undefined,
+        swap_flow_duration_milliseconds: swapStartTimestamp
+          ? Date.now() - swapStartTimestamp
+          : undefined,
         is_fiat_input_mode: isFiatInputMode,
       })
 

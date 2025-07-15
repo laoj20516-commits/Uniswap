@@ -118,7 +118,10 @@ function LpIncentiveRewardsCard({
     }
   }, [effectivelyClaimed, rewardsData?.totalUnclaimedAmountUni, token.decimals])
 
-  const isCollectButtonDisabled = useMemo(() => Boolean(!userHasRewards || error), [userHasRewards, error])
+  const isCollectButtonDisabled = useMemo(
+    () => Boolean(!userHasRewards || error),
+    [userHasRewards, error],
+  )
 
   useEffect(() => {
     // If rewards have been claimed, set token rewards to 0
@@ -151,7 +154,7 @@ function LpIncentiveRewardsCard({
             height={isSmallScreen ? 20 : 36}
             opacity={0.4}
             width={isSmallScreen ? 46 : 100}
-            marginBottom="$spacing4"
+            mb="$spacing4"
           />
         </Skeleton>
       )
@@ -166,7 +169,10 @@ function LpIncentiveRewardsCard({
     }
 
     return (
-      <Text variant={isSmallScreen ? 'subheading1' : 'heading2'} color={userHasRewards ? '$accent1' : '$neutral1'}>
+      <Text
+        variant={isSmallScreen ? 'subheading1' : 'heading2'}
+        color={userHasRewards ? '$accent1' : '$neutral1'}
+      >
         {lpIncentiveRewards} {token.symbol}
       </Text>
     )
@@ -227,7 +233,9 @@ function LpIncentiveRewardsCard({
             </Flex>
             <Flex row gap="$spacing6">
               <Text variant={isSmallScreen ? 'body4' : 'body3'} color="$neutral2">
-                {rewardsError ? t('pool.incentives.yourRewards.error') : t('pool.incentives.rewardsEarned')}
+                {rewardsError
+                  ? t('pool.incentives.yourRewards.error')
+                  : t('pool.incentives.rewardsEarned')}
               </Text>
               {!isMobileWeb && (
                 <InfoTooltip
@@ -245,8 +253,14 @@ function LpIncentiveRewardsCard({
                           : t('pool.incentives.administeredRewards')}
                       </Text>
                       {!rewardsError && (
-                        <Trace logPress eventOnTrigger={UniswapEventName.LpIncentiveLearnMoreCtaClicked}>
-                          <LearnMoreLink textVariant="buttonLabel4" url={uniswapUrls.helpArticleUrls.lpIncentiveInfo} />
+                        <Trace
+                          logPress
+                          eventOnTrigger={UniswapEventName.LpIncentiveLearnMoreCtaClicked}
+                        >
+                          <LearnMoreLink
+                            textVariant="buttonLabel4"
+                            url={uniswapUrls.helpArticleUrls.lpIncentiveInfo}
+                          />
                         </Trace>
                       )}
                     </Flex>
@@ -271,7 +285,10 @@ function LpIncentiveRewardsCard({
                 {t('pool.incentives.uni.findMore')}
               </Text>
               <Flex animation="simple" enterStyle={{ x: 0 }} x={0} $group-item-hover={{ x: 4 }}>
-                <ArrowRight color="$neutral1" size={isSmallScreen ? iconSizes.icon12 : iconSizes.icon16} />
+                <ArrowRight
+                  color="$neutral1"
+                  size={isSmallScreen ? iconSizes.icon12 : iconSizes.icon16}
+                />
               </Flex>
             </TouchableArea>
           </Trace>

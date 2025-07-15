@@ -48,17 +48,23 @@ const fadeAndTranslateDownOut = keyframes`
 const fadeOutAnimation = css<{ $transitionDuration?: string }>`
   animation: ${fadeOut}
     ${({ theme, $transitionDuration }) =>
-      `${$transitionDuration ?? theme.transition.duration.medium} ${theme.transition.timing.inOut}`};
+      `${$transitionDuration ?? theme.transition.duration.medium} ${
+        theme.transition.timing.inOut
+      }`};
 `
 const fadeAndScaleOutAnimation = css<{ $transitionDuration?: string }>`
   animation: ${fadeAndScaleOut}
     ${({ theme, $transitionDuration }) =>
-      `${$transitionDuration ?? theme.transition.duration.medium} ${theme.transition.timing.inOut}`};
+      `${$transitionDuration ?? theme.transition.duration.medium} ${
+        theme.transition.timing.inOut
+      }`};
 `
 const fadeAndTranslateDownAnimation = css<{ $transitionDuration?: string }>`
   animation: ${fadeAndTranslateDownOut}
     ${({ theme, $transitionDuration }) =>
-      `${$transitionDuration ?? theme.transition.duration.medium} ${theme.transition.timing.inOut}`};
+      `${$transitionDuration ?? theme.transition.duration.medium} ${
+        theme.transition.timing.inOut
+      }`};
 `
 
 export enum AnimationType {
@@ -119,16 +125,20 @@ const FadeWrapper = styled.div<{
   $animationDelay?: string
   $zIndex?: number
 }>`
-  transition:
-    display
+  transition: display
       ${({ theme, $transitionDuration }) =>
-        `${$transitionDuration ?? theme.transition.duration.medium} ${theme.transition.timing.inOut}`},
+        `${$transitionDuration ?? theme.transition.duration.medium} ${
+          theme.transition.timing.inOut
+        }`},
     transform
       ${({ theme, $transitionDuration }) =>
-        `${$transitionDuration ?? theme.transition.duration.medium} ${theme.transition.timing.inOut}`};
+        `${$transitionDuration ?? theme.transition.duration.medium} ${
+          theme.transition.timing.inOut
+        }`};
   ${({ animationType }) => getEntranceAnimationCss(animationType)}
 
-  ${({ $animationDelay, animationType }) => $animationDelay && getAnimationDelayCss($animationDelay, animationType)};
+  ${({ $animationDelay, animationType }) =>
+    $animationDelay && getAnimationDelayCss($animationDelay, animationType)};
 
   &.${AnimationType.EXITING} {
     ${({ animationType }) => getExitAnimationCss(animationType)}

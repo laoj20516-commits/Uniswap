@@ -43,11 +43,21 @@ function RemoveLiquidityModalInner() {
       autoSlippageTolerance={autoSlippageTolerance}
     >
       <RemoveLiquidityTxContextProvider>
-        <Modal name={ModalName.RemoveLiquidity} onClose={closeModal} isDismissible gap="$gap24" padding="$padding16">
+        <Modal
+          name={ModalName.RemoveLiquidity}
+          onClose={closeModal}
+          isDismissible
+          gap="$gap24"
+          padding="$padding16"
+        >
           <LiquidityModalHeader
             title={t('pool.removeLiquidity')}
             closeModal={closeModal}
-            goBack={step === DecreaseLiquidityStep.Review ? () => setStep(DecreaseLiquidityStep.Input) : undefined}
+            goBack={
+              step === DecreaseLiquidityStep.Review
+                ? () => setStep(DecreaseLiquidityStep.Input)
+                : undefined
+            }
           />
           <HeightAnimator animation="fast">{modalContent}</HeightAnimator>
         </Modal>

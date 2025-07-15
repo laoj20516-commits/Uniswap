@@ -28,7 +28,11 @@ export const CHART_TYPE_LABELS: Record<ChartType | PriceChartType, JSX.Element> 
  * Follows the function signature of lightweight-charts' TickMarkFormatter.
  */
 // eslint-disable-next-line consistent-return
-export function formatTickMarks(time: UTCTimestamp, tickMarkType: TickMarkType, locale: string): string {
+export function formatTickMarks(
+  time: UTCTimestamp,
+  tickMarkType: TickMarkType,
+  locale: string,
+): string {
   const date = new Date(time.valueOf() * 1000)
   switch (tickMarkType) {
     case TickMarkType.Year:

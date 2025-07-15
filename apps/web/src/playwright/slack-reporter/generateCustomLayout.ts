@@ -55,7 +55,10 @@ function generateCustomLayout(summaryResults) {
               text: summaryResults.failures
                 .map((failure) => {
                   // Format: Suite → Test
-                  const testInfo = `${failure.suite} → ${failure.test.replace(` [${failure.browser || 'chromium'}]`, '')}`
+                  const testInfo = `${failure.suite} → ${failure.test.replace(
+                    ` [${failure.browser || 'chromium'}]`,
+                    '',
+                  )}`
 
                   // Extract a simplified error message
                   let errorMessage = 'Test failed'

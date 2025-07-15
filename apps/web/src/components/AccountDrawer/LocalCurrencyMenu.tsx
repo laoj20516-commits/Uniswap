@@ -15,7 +15,13 @@ const StyledLocalCurrencyIcon = styled.div`
   overflow: hidden;
 `
 
-function LocalCurrencyMenuItem({ localCurrency, isActive }: { localCurrency: FiatCurrency; isActive: boolean }) {
+function LocalCurrencyMenuItem({
+  localCurrency,
+  isActive,
+}: {
+  localCurrency: FiatCurrency
+  isActive: boolean
+}) {
   const { to, onClick } = useLocalCurrencyLinkProps(localCurrency)
 
   const LocalCurrencyIcon = useMemo(() => {

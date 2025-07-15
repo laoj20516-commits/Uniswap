@@ -40,7 +40,9 @@ export function positionsLine(
   widthIsBitmap?: boolean,
 ): BitmapPositionLength {
   const scaledPosition = Math.round(pixelRatio * positionMedia)
-  const lineBitmapWidth = widthIsBitmap ? desiredWidthMedia : Math.round(desiredWidthMedia * pixelRatio)
+  const lineBitmapWidth = widthIsBitmap
+    ? desiredWidthMedia
+    : Math.round(desiredWidthMedia * pixelRatio)
   const offset = centreOffset(lineBitmapWidth)
   const position = scaledPosition - offset
   return { position, length: lineBitmapWidth }
@@ -71,7 +73,11 @@ class CrosshairHighlightPaneRenderer implements ISeriesPrimitivePaneRenderer {
     }
     target.useBitmapCoordinateSpace((scope) => {
       const ctx = scope.context
-      const crosshairPos = positionsLine(this._data.x, scope.horizontalPixelRatio, Math.max(1, this._data.barSpacing))
+      const crosshairPos = positionsLine(
+        this._data.x,
+        scope.horizontalPixelRatio,
+        Math.max(1, this._data.barSpacing),
+      )
       ctx.fillStyle = this._data.color
       const crosshairYPosition = this._data.crosshairYPosition * scope.verticalPixelRatio
 
@@ -108,7 +114,12 @@ class CrosshairHighlightPaneRenderer implements ISeriesPrimitivePaneRenderer {
       ctx.fillStyle = 'black'
 
       // lower opacity to left of highlight bar
-      ctx.fillRect(0, crosshairYPosition, crosshairXPosition, scope.bitmapSize.height - crosshairYPosition)
+      ctx.fillRect(
+        0,
+        crosshairYPosition,
+        crosshairXPosition,
+        scope.bitmapSize.height - crosshairYPosition,
+      )
       // lower opacity to right of highlight bar
       ctx.fillRect(
         crosshairXPosition + crosshairPos.length,

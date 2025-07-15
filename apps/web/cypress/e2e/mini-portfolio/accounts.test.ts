@@ -118,7 +118,7 @@ describe('Mini Portfolio account drawer', () => {
     // Switch chain to Polygon
     cy.window().then((win) => win.ethereum.emit('networkChanged', { chainId: '0x137' }))
 
-    // Reopen account drawer 
+    // Reopen account drawer
     cy.get(getTestSelector('web3-status-connected')).click()
 
     // Simulate wallet changing to Hayden's account

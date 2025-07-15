@@ -124,7 +124,10 @@ export function LiquidityPositionFeeStats({
             {formattedUsdValue ? (
               <PrimaryText>{formattedUsdValue}</PrimaryText>
             ) : (
-              <MouseoverTooltip text={<Trans i18nKey="position.valueUnavailable" />} placement="top">
+              <MouseoverTooltip
+                text={<Trans i18nKey="position.valueUnavailable" />}
+                placement="top"
+              >
                 <PrimaryText>-</PrimaryText>
               </MouseoverTooltip>
             )}
@@ -204,7 +207,14 @@ export function MinMaxRange({
   })
 
   return (
-    <Flex group="item" minWidth={224} alignSelf="flex-start" width={CHART_WIDTH} $md={{ width: '100%' }} height="100%">
+    <Flex
+      group="item"
+      minWidth={224}
+      alignSelf="flex-start"
+      width={CHART_WIDTH}
+      $md={{ width: '100%' }}
+      height="100%"
+    >
       {priceOrdering.priceLower && priceOrdering.priceUpper && !isFullRange ? (
         <Flex
           gap="$gap4"

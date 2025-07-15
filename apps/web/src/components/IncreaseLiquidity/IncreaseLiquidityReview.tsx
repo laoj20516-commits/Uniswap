@@ -37,12 +37,17 @@ export function IncreaseLiquidityReview({ onClose }: { onClose: () => void }) {
 
   const { formatCurrencyAmount, formatPercent } = useLocalizationContext()
 
-  const { derivedIncreaseLiquidityInfo, increaseLiquidityState, currentTransactionStep, setCurrentTransactionStep } =
-    useIncreaseLiquidityContext()
+  const {
+    derivedIncreaseLiquidityInfo,
+    increaseLiquidityState,
+    currentTransactionStep,
+    setCurrentTransactionStep,
+  } = useIncreaseLiquidityContext()
   const { txInfo, gasFeeEstimateUSD, dependentAmount } = useIncreaseLiquidityTxContext()
 
   const { exactField } = increaseLiquidityState
-  const { currencyAmounts, currencyAmountsUSDValue, deposit0Disabled, deposit1Disabled } = derivedIncreaseLiquidityInfo
+  const { currencyAmounts, currencyAmountsUSDValue, deposit0Disabled, deposit1Disabled } =
+    derivedIncreaseLiquidityInfo
 
   const { updatedCurrencyAmounts, updatedUSDAmounts } = useUpdatedAmountsFromDependentAmount({
     token0: currencyAmounts?.TOKEN0?.currency,
@@ -61,7 +66,8 @@ export function IncreaseLiquidityReview({ onClose }: { onClose: () => void }) {
     throw new Error('a position must be defined')
   }
 
-  const { version, poolId, currency0Amount, currency1Amount, feeTier, chainId } = increaseLiquidityState.position
+  const { version, poolId, currency0Amount, currency1Amount, feeTier, chainId } =
+    increaseLiquidityState.position
 
   const currentPrice = usePositionCurrentPrice(increaseLiquidityState.position)
   const poolTokenPercentage = useGetPoolTokenPercentage(increaseLiquidityState.position)
@@ -147,11 +153,17 @@ export function IncreaseLiquidityReview({ onClose }: { onClose: () => void }) {
   return (
     <Flex gap="$gap12">
       <Flex gap="$gap16" px="$padding16" pt="$padding12">
-        <TokenInfo currencyAmount={updatedCurrencyAmounts?.TOKEN0} currencyUSDAmount={updatedUSDAmounts?.TOKEN0} />
+        <TokenInfo
+          currencyAmount={updatedCurrencyAmounts?.TOKEN0}
+          currencyUSDAmount={updatedUSDAmounts?.TOKEN0}
+        />
         <Text variant="body3" color="$neutral2">
           {t('common.and')}
         </Text>
-        <TokenInfo currencyAmount={updatedCurrencyAmounts?.TOKEN1} currencyUSDAmount={updatedUSDAmounts?.TOKEN1} />
+        <TokenInfo
+          currencyAmount={updatedCurrencyAmounts?.TOKEN1}
+          currencyUSDAmount={updatedUSDAmounts?.TOKEN1}
+        />
       </Flex>
       {currentTransactionStep ? (
         <ProgressIndicator currentStep={currentTransactionStep} steps={steps} />
@@ -167,7 +179,9 @@ export function IncreaseLiquidityReview({ onClose }: { onClose: () => void }) {
                   </Text>
                 ),
                 Value: () => (
-                  <Text variant="body3">{`1 ${currentPrice?.baseCurrency.symbol} = ${currentPrice?.toFixed()} ${currentPrice?.quoteCurrency.symbol}`}</Text>
+                  <Text variant="body3">{`1 ${
+                    currentPrice?.baseCurrency.symbol
+                  } = ${currentPrice?.toFixed()} ${currentPrice?.quoteCurrency.symbol}`}</Text>
                 ),
               }}
             />
@@ -184,11 +198,17 @@ export function IncreaseLiquidityReview({ onClose }: { onClose: () => void }) {
                 Value: () => (
                   <Flex row gap="$gap4">
                     <Text variant="body3">
-                      {formatCurrencyAmount({ value: newToken0Amount, type: NumberType.TokenNonTx })}{' '}
+                      {formatCurrencyAmount({
+                        value: newToken0Amount,
+                        type: NumberType.TokenNonTx,
+                      })}{' '}
                       {getSymbolDisplayText(newToken0Amount?.currency.symbol)}
                     </Text>
                     <Text variant="body3" color="$neutral2">
-                      {`(${formatCurrencyAmount({ value: newToken0AmountUSD, type: NumberType.FiatStandard })})`}
+                      {`(${formatCurrencyAmount({
+                        value: newToken0AmountUSD,
+                        type: NumberType.FiatStandard,
+                      })})`}
                     </Text>
                   </Flex>
                 ),
@@ -207,11 +227,17 @@ export function IncreaseLiquidityReview({ onClose }: { onClose: () => void }) {
                 Value: () => (
                   <Flex row gap="$gap4">
                     <Text variant="body3">
-                      {formatCurrencyAmount({ value: newToken1Amount, type: NumberType.TokenNonTx })}{' '}
+                      {formatCurrencyAmount({
+                        value: newToken1Amount,
+                        type: NumberType.TokenNonTx,
+                      })}{' '}
                       {getSymbolDisplayText(newToken1Amount?.currency.symbol)}
                     </Text>
                     <Text variant="body3" color="$neutral2">
-                      {`(${formatCurrencyAmount({ value: newToken1AmountUSD, type: NumberType.FiatStandard })})`}
+                      {`(${formatCurrencyAmount({
+                        value: newToken1AmountUSD,
+                        type: NumberType.FiatStandard,
+                      })})`}
                     </Text>
                   </Flex>
                 ),
@@ -240,7 +266,10 @@ export function IncreaseLiquidityReview({ onClose }: { onClose: () => void }) {
                   <Flex row gap="$gap4" alignItems="center">
                     <NetworkLogo chainId={chainId} size={iconSizes.icon16} shape="square" />
                     <Text variant="body3">
-                      {formatCurrencyAmount({ value: gasFeeEstimateUSD, type: NumberType.FiatGasPrice })}
+                      {formatCurrencyAmount({
+                        value: gasFeeEstimateUSD,
+                        type: NumberType.FiatGasPrice,
+                      })}
                     </Text>
                   </Flex>
                 ),

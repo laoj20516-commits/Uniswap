@@ -1,4 +1,7 @@
-import { GenericPasskeyMenuModal, PasskeyMenuModalState } from 'components/AccountDrawer/PasskeyMenu/PasskeyMenuModal'
+import {
+  GenericPasskeyMenuModal,
+  PasskeyMenuModalState,
+} from 'components/AccountDrawer/PasskeyMenu/PasskeyMenuModal'
 import { useAccount } from 'hooks/useAccount'
 import { usePasskeyAuthWithHelpModal } from 'hooks/usePasskeyAuthWithHelpModal'
 import { Dispatch, SetStateAction } from 'react'
@@ -10,7 +13,10 @@ import { Cloud } from 'ui/src/components/icons/Cloud'
 import { Mobile } from 'ui/src/components/icons/Mobile'
 import { Passkey } from 'ui/src/components/icons/Passkey'
 import { colors } from 'ui/src/theme'
-import { AuthenticatorAttachment, registerNewAuthenticator } from 'uniswap/src/features/passkey/embeddedWallet'
+import {
+  AuthenticatorAttachment,
+  registerNewAuthenticator,
+} from 'uniswap/src/features/passkey/embeddedWallet'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ElementName, ModalName } from 'uniswap/src/features/telemetry/constants'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
@@ -31,7 +37,9 @@ export function AddPasskeyMenu({
   const { t } = useTranslation()
   const account = useAccount()
   const { unitag, loading: unitagLoading } = useUnitagByAddress(account.address)
-  const newPasskeyUsername = unitag?.username ? `${unitag.username} (${numAuthenticators + 1})` : undefined
+  const newPasskeyUsername = unitag?.username
+    ? `${unitag.username} (${numAuthenticators + 1})`
+    : undefined
 
   const { mutate: registerAuthenticator } = usePasskeyAuthWithHelpModal(
     async (authenticatorAttachment: AuthenticatorAttachment) => {
@@ -87,7 +95,12 @@ export function AddPasskeyMenu({
                 width="100%"
                 {...ClickableTamaguiStyle}
               >
-                <Flex p="$padding6" background={colors.pinkLight} borderRadius="$rounded6" height="min-content">
+                <Flex
+                  p="$padding6"
+                  background={colors.pinkLight}
+                  borderRadius="$rounded6"
+                  height="min-content"
+                >
                   <Cloud size="$icon.20" color="$accent1" />
                 </Flex>
                 <Flex>
@@ -118,7 +131,12 @@ export function AddPasskeyMenu({
                 width="100%"
                 {...ClickableTamaguiStyle}
               >
-                <Flex p="$padding6" background={colors.pinkLight} borderRadius="$rounded6" height="min-content">
+                <Flex
+                  p="$padding6"
+                  background={colors.pinkLight}
+                  borderRadius="$rounded6"
+                  height="min-content"
+                >
                   <Mobile size="$icon.20" color="$accent1" />
                 </Flex>
                 <Flex>

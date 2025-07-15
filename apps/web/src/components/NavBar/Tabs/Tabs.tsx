@@ -82,7 +82,14 @@ const Tab = ({
   }
 
   return (
-    <Popover ref={popoverRef} placement="bottom" hoverable stayInFrame allowFlip onOpenChange={setIsOpen}>
+    <Popover
+      ref={popoverRef}
+      placement="bottom"
+      hoverable
+      stayInFrame
+      allowFlip
+      onOpenChange={setIsOpen}
+    >
       <Popover.Trigger data-testid={`${label}-tab`}>{Label}</Popover.Trigger>
       <NavDropdown isOpen={isOpen} dataTestId={`${label}-menu`}>
         <NavDropdownTabWrapper>
@@ -106,7 +113,13 @@ export function Tabs() {
   return (
     <>
       {tabsContent.map(({ title, isActive, href, items }, index) => (
-        <Tab key={`${title}_${index}`} label={title} isActive={isActive} path={href} items={items} />
+        <Tab
+          key={`${title}_${index}`}
+          label={title}
+          isActive={isActive}
+          path={href}
+          items={items}
+        />
       ))}
     </>
   )

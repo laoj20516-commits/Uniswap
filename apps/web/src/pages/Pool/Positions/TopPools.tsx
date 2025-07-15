@@ -35,7 +35,10 @@ export function TopPools({ chainId }: { chainId: UniverseChainId | null }) {
   )
 
   const displayBoostedPools =
-    topBoostedPools && topBoostedPools.length > 0 && Boolean(account.address) && isLPIncentivesEnabled
+    topBoostedPools &&
+    topBoostedPools.length > 0 &&
+    Boolean(account.address) &&
+    isLPIncentivesEnabled
   const displayTopPools = topPools && topPools.length > 0
 
   if (!isBelowXlScreen) {
@@ -58,7 +61,11 @@ export function TopPools({ chainId }: { chainId: UniverseChainId | null }) {
       )}
       {displayTopPools && (
         <Flex gap="$gap20">
-          <TopPoolsSection title={t('pool.top.tvl')} pools={topPools} isLoading={exploreStatsLoading} />
+          <TopPoolsSection
+            title={t('pool.top.tvl')}
+            pools={topPools}
+            isLoading={exploreStatsLoading}
+          />
           <ExternalArrowLink href="/explore/pools" openInNewTab={false}>
             {t('explore.more.pools')}
           </ExternalArrowLink>

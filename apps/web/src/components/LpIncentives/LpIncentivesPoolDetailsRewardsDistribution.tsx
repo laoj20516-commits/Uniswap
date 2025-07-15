@@ -58,8 +58,18 @@ const BarChartSide = ({ percent, color, isLeft }: BarChartSideProps) => {
       width={`${percent * 100}%`}
       backgroundColor={color}
       {...(isLeft
-        ? { borderTopLeftRadius: 5, borderBottomLeftRadius: 5, borderRightWidth: 1, borderRightColor: '$surface2' }
-        : { borderTopRightRadius: 5, borderBottomRightRadius: 5, borderLeftWidth: 1, borderLeftColor: '$surface2' })}
+        ? {
+            borderTopLeftRadius: 5,
+            borderBottomLeftRadius: 5,
+            borderRightWidth: 1,
+            borderRightColor: '$surface2',
+          }
+        : {
+            borderTopRightRadius: 5,
+            borderBottomRightRadius: 5,
+            borderLeftWidth: 1,
+            borderLeftColor: '$surface2',
+          })}
     />
   )
 }
@@ -128,8 +138,14 @@ export const LpIncentivesPoolDetailsRewardsDistribution = ({
     ? JSBI.BigInt(rewardsCampaign.totalRewardAllocation)
     : JSBI.BigInt(0)
 
-  const distributedRewardsAmount = CurrencyAmount.fromRawAmount(LP_INCENTIVES_REWARD_TOKEN, distributedRewardsRaw)
-  const totalRewardAllocationAmount = CurrencyAmount.fromRawAmount(LP_INCENTIVES_REWARD_TOKEN, totalRewardAllocationRaw)
+  const distributedRewardsAmount = CurrencyAmount.fromRawAmount(
+    LP_INCENTIVES_REWARD_TOKEN,
+    distributedRewardsRaw,
+  )
+  const totalRewardAllocationAmount = CurrencyAmount.fromRawAmount(
+    LP_INCENTIVES_REWARD_TOKEN,
+    totalRewardAllocationRaw,
+  )
 
   const distributedRewardsFiat = uniPrice?.quote(distributedRewardsAmount)
   const totalRewardAllocationFiat = uniPrice?.quote(totalRewardAllocationAmount)
@@ -156,14 +172,18 @@ export const LpIncentivesPoolDetailsRewardsDistribution = ({
   })
 
   const daysRemaining = getDaysRemaining(rewardsCampaign.endTimestamp, t)
-  const dateRange = formatDateRange(rewardsCampaign.startTimestamp, rewardsCampaign.endTimestamp, currentLanguage)
+  const dateRange = formatDateRange(
+    rewardsCampaign.startTimestamp,
+    rewardsCampaign.endTimestamp,
+    currentLanguage,
+  )
 
   return (
     <Flex
       mb={24}
       mt={-24}
       $xl={{ my: 0 }}
-      padding="$spacing20"
+      p="$spacing20"
       borderRadius="$spacing20"
       backgroundColor="$surface2"
       width="100%"
@@ -174,7 +194,8 @@ export const LpIncentivesPoolDetailsRewardsDistribution = ({
         </Text>
         <Flex row justifyContent="space-between" alignItems="flex-end">
           <Text variant="body3" color="$neutral1">
-            {formattedDistributedToken} {LP_INCENTIVES_REWARD_TOKEN.symbol} ({formattedDistributedFiat})
+            {formattedDistributedToken} {LP_INCENTIVES_REWARD_TOKEN.symbol} (
+            {formattedDistributedFiat})
           </Text>
           <Text variant="body3" color="$neutral2">
             / {formattedTotalToken} {LP_INCENTIVES_REWARD_TOKEN.symbol} ({formattedTotalFiat})

@@ -1,5 +1,8 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { PrefetchBalancesWrapper, useTokenBalancesQuery } from 'graphql/data/apollo/AdaptiveTokenBalancesProvider'
+import {
+  PrefetchBalancesWrapper,
+  useTokenBalancesQuery,
+} from 'graphql/data/apollo/AdaptiveTokenBalancesProvider'
 import { useAccount } from 'hooks/useAccount'
 import { mocked } from 'test-utils/mocked'
 import { render, renderHook } from 'test-utils/render'
@@ -17,7 +20,9 @@ const mockBalanceQueryResponse = [
 ]
 
 jest.mock('uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.ts', () => ({
-  ...jest.requireActual('uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.ts'),
+  ...jest.requireActual(
+    'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.ts',
+  ),
   usePortfolioBalancesLazyQuery: () => mockBalanceQueryResponse,
 }))
 

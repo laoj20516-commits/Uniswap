@@ -1,14 +1,7 @@
-import { createCanvas, loadImage, registerFont } from 'canvas';
+import { createCanvas, loadImage } from 'canvas';
 import path from 'path';
+import { getFontFamily } from './fontUtils.js';
 import { getRGBColor } from './getRGBColor.js';
-
-// 注册字体
-const fontPath = path.join(process.cwd(), 'src/assets/fonts/Inter-Regular.ttf');
-try {
-  registerFont(fontPath, { family: 'Inter' });
-} catch (error) {
-  console.warn('Could not register Inter font, using fallback');
-}
 
 export async function generateTokenImage(tokenData: any): Promise<Buffer> {
   const width = 1200;
@@ -56,7 +49,7 @@ export async function generateTokenImage(tokenData: any): Promise<Buffer> {
   }
 
   // Token 符号
-  ctx.font = 'bold 96px Inter, sans-serif';
+  ctx.font = getFontFamily('96px', 'bold');
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'left';
   ctx.fillText(
@@ -66,7 +59,7 @@ export async function generateTokenImage(tokenData: any): Promise<Buffer> {
   );
 
   // Token 名称
-  ctx.font = '48px Inter, sans-serif';
+  ctx.font = getFontFamily('48px');
   ctx.fillStyle = '#9ca3af';
   ctx.fillText(
     tokenData.name || 'Token',
@@ -87,7 +80,7 @@ export async function generateTokenImage(tokenData: any): Promise<Buffer> {
   } catch (error) {
     console.warn('Failed to load watermark:', error);
     // 如果水印加载失败，绘制文字水印
-    ctx.font = '24px Inter, sans-serif';
+    ctx.font = getFontFamily('24px');
     ctx.fillStyle = '#6b7280';
     ctx.textAlign = 'right';
     ctx.fillText('Uniswap', width - 40, height - 40);

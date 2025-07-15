@@ -1,4 +1,9 @@
-import { EmptyActivityIcon, EmptyNftsIcon, EmptyPoolsIcon, EmptyTokensIcon } from 'nft/components/profile/view/icons'
+import {
+  EmptyActivityIcon,
+  EmptyNftsIcon,
+  EmptyPoolsIcon,
+  EmptyTokensIcon,
+} from 'nft/components/profile/view/icons'
 import { useCallback } from 'react'
 import { Trans } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
@@ -79,7 +84,11 @@ export const EmptyWalletModule = ({ type = 'nft', onNavigateClick }: EmptyWallet
       </Text>
       {content.actionText && (
         <Flex mt="$spacing20">
-          <Button data-testid="nft-explore-nfts-button" variant="branded" onPress={actionButtonClick}>
+          <Button
+            data-testid="nft-explore-nfts-button"
+            variant="branded"
+            onPress={actionButtonClick}
+          >
             {content.actionText}
           </Button>
         </Flex>

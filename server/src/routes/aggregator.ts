@@ -1,7 +1,64 @@
 import express from 'express';
 import axios from 'axios';
+import apolloClient from '../graphql/client.js';
+import { gql } from '@apollo/client/core/index.js';
 
 const router = express.Router();
+
+// GraphQL 查询
+const GET_UNISWAP_QUOTE_QUERY = gql`
+  query GetUniswapQuote($tokenIn: String!, $tokenOut: String!, $amount: String!) {
+    pools(
+      where: {
+        and: [
+          { token0_in: [$tokenIn, $tokenOut] },
+          { token1_in: [$tokenIn, $tokenOut] }
+        ]
+      }
+      orderBy: totalValueLockedUSD
+      orderDirection: desc
+      first: 5
+    ) {
+      id
+      token0 {
+        id
+        symbol
+        name
+        decimals
+        priceUSD
+      }
+      token1 {
+        id
+        symbol
+        name
+        decimals
+        priceUSD
+      }
+      feeTier
+      liquidity
+      token0Price
+      token1Price
+      volumeUSD
+      feesUSD
+      totalValueLockedUSD
+    }
+  }
+`;
+
+const GET_TOKEN_PRICE_QUERY = gql`
+  query GetTokenPrice($tokenId: ID!) {
+    token(id: $tokenId) {
+      id
+      symbol
+      name
+      decimals
+      priceUSD
+      derivedETH
+      totalValueLockedUSD
+      volumeUSD
+    }
+  }
+`;
 
 // EVM: 1inch
 router.get('/evm/1inch/quote', async (req, res) => {
@@ -273,6 +330,163 @@ const EVM_CHAINS = [
     }
     return res.status(404).json({ error: 'Aggregator not found', quote: { amountIn: '0', amountOut: '0', toTokenAmount: '0', gasUSD: '0', route: [], provider: aggregator, notice: null, error: 'Aggregator not found' } });
   });
+});
+
+// Uniswap GraphQL 报价
+router.get('/uniswap/graphql/quote', async (req, res) => {
+  try {
+    const { tokenIn, tokenOut, amount } = req.query;
+
+    if (!tokenIn || !tokenOut || !amount) {
+      return res.status(400).json({
+        success: false,
+        error: 'Missing required parameters: tokenIn, tokenOut, amount'
+      });
+    }
+
+    // 使用 GraphQL 客户端获取 Uniswap 池子数据
+    const result = await apolloClient.query({
+      query: GET_UNISWAP_QUOTE_QUERY,
+      variables: {
+        tokenIn: String(tokenIn).toLowerCase(),
+        tokenOut: String(tokenOut).toLowerCase(),
+        amount: String(amount)
+      }
+    });
+
+    const pools = result.data.pools;
+
+    if (pools.length === 0) {
+      return res.json({
+        success: false,
+        error: 'No pools found for the specified token pair',
+        quote: {
+          amountIn: amount,
+          amountOut: '0',
+          toTokenAmount: '0',
+          gasUSD: '0',
+          route: [],
+          provider: 'uniswap-graphql',
+          notice: 'No pools available',
+          error: 'No pools found'
+        }
+      });
+    }
+
+    // 计算最佳报价（基于流动性）
+    const bestPool = pools[0];
+    const tokenInData = bestPool.token0.id.toLowerCase() === String(tokenIn).toLowerCase()
+      ? bestPool.token0
+      : bestPool.token1;
+    const tokenOutData = bestPool.token0.id.toLowerCase() === String(tokenOut).toLowerCase()
+      ? bestPool.token0
+      : bestPool.token1;
+
+    // 简单的价格计算（实际应该使用更复杂的算法）
+    const amountInNum = parseFloat(String(amount));
+    const tokenInPrice = parseFloat(tokenInData.priceUSD);
+    const tokenOutPrice = parseFloat(tokenOutData.priceUSD);
+
+    const amountOutUSD = amountInNum * tokenInPrice;
+    const amountOut = amountOutUSD / tokenOutPrice;
+
+    const quote = {
+      amountIn: String(amount),
+      amountOut: amountOut.toFixed(6),
+      toTokenAmount: amountOut.toFixed(6),
+      gasUSD: '0.05', // 估算
+      route: [{
+        pool: bestPool.id,
+        tokenIn: tokenInData.id,
+        tokenOut: tokenOutData.id,
+        feeTier: bestPool.feeTier,
+        liquidity: bestPool.liquidity
+      }],
+      provider: 'uniswap-graphql',
+      notice: null,
+      error: null,
+      poolData: {
+        id: bestPool.id,
+        feeTier: bestPool.feeTier,
+        liquidity: bestPool.liquidity,
+        volumeUSD: bestPool.volumeUSD,
+        feesUSD: bestPool.feesUSD,
+        totalValueLockedUSD: bestPool.totalValueLockedUSD
+      }
+    };
+
+    res.json({
+      success: true,
+      data: quote
+    });
+  } catch (error: any) {
+    console.error('Error getting Uniswap quote via GraphQL:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message || 'Internal server error',
+      quote: {
+        amountIn: req.query.amount || '0',
+        amountOut: '0',
+        toTokenAmount: '0',
+        gasUSD: '0',
+        route: [],
+        provider: 'uniswap-graphql',
+        notice: null,
+        error: error.message || 'Internal server error'
+      }
+    });
+  }
+});
+
+// 获取代币价格
+router.get('/uniswap/graphql/token/:tokenAddress/price', async (req, res) => {
+  try {
+    const { tokenAddress } = req.params;
+
+    if (!tokenAddress) {
+      return res.status(400).json({
+        success: false,
+        error: 'Token address is required'
+      });
+    }
+
+    // 使用 GraphQL 客户端获取代币价格
+    const result = await apolloClient.query({
+      query: GET_TOKEN_PRICE_QUERY,
+      variables: {
+        tokenId: tokenAddress.toLowerCase()
+      }
+    });
+
+    if (!result.data.token) {
+      return res.status(404).json({
+        success: false,
+        error: 'Token not found'
+      });
+    }
+
+    const token = result.data.token;
+
+    res.json({
+      success: true,
+      data: {
+        address: token.id,
+        symbol: token.symbol,
+        name: token.name,
+        decimals: token.decimals,
+        priceUSD: token.priceUSD,
+        derivedETH: token.derivedETH,
+        totalValueLockedUSD: token.totalValueLockedUSD,
+        volumeUSD: token.volumeUSD
+      }
+    });
+  } catch (error: any) {
+    console.error('Error getting token price via GraphQL:', error);
+    res.status(500).json({
+      success: false,
+      error: error.message || 'Internal server error'
+    });
+  }
 });
 
 export default router;

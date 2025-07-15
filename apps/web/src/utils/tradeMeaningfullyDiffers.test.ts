@@ -15,7 +15,9 @@ describe('tradeMeaningfullyDiffers', () => {
   const slippage = new Percent('1', '100') // Assuming 1% slippage for simplicity
 
   it('should return true if trade types differ', () => {
-    expect(tradeMeaningfullyDiffers(TEST_TRADE_EXACT_INPUT, TEST_TRADE_EXACT_OUTPUT, slippage)).toBe(true)
+    expect(
+      tradeMeaningfullyDiffers(TEST_TRADE_EXACT_INPUT, TEST_TRADE_EXACT_OUTPUT, slippage),
+    ).toBe(true)
   })
 
   it('should return true if input currencies differ', () => {

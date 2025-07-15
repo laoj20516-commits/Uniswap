@@ -21,13 +21,19 @@ export const ClickablePill = styled(Pill)<{ $disabled: boolean; $active: boolean
     css`
       cursor: pointer;
       &:hover {
-        background-color: ${({ theme }) => ($active ? theme.surface3Hovered : theme.surface1Hovered)};
+        background-color: ${({ theme }) =>
+          $active ? theme.surface3Hovered : theme.surface1Hovered};
         border-color: ${({ theme }) => theme.surface3Hovered};
       }
     `}
 `
 
-export function PredefinedAmount({ currentAmount, amount, disabled = false, onClick }: PredefinedAmountProps) {
+export function PredefinedAmount({
+  currentAmount,
+  amount,
+  disabled = false,
+  onClick,
+}: PredefinedAmountProps) {
   const colors = useSporeColors()
   const { derivedBuyFormInfo } = useBuyFormContext()
   const { meldSupportedFiatCurrency } = derivedBuyFormInfo

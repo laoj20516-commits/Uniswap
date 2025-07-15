@@ -82,7 +82,15 @@ function ChartSkeletonAxes({
   )
 }
 
-function ChartLoadingStateMask({ type, height, id }: { type: ChartType; height: number; id: string }) {
+function ChartLoadingStateMask({
+  type,
+  height,
+  id,
+}: {
+  type: ChartType
+  height: number
+  id: string
+}) {
   const theme = useTheme()
 
   switch (type) {
@@ -96,7 +104,12 @@ function ChartLoadingStateMask({ type, height, id }: { type: ChartType; height: 
                 <animate attributeName="offset" values="-1;3" dur="1.3s" repeatCount="indefinite" />
               </stop>
               <stop offset="0.5" stopColor={lighten(0.24, theme.neutral3)}>
-                <animate attributeName="offset" values="-0.5;3.5" dur="1.3s" repeatCount="indefinite" />
+                <animate
+                  attributeName="offset"
+                  values="-0.5;3.5"
+                  dur="1.3s"
+                  repeatCount="indefinite"
+                />
               </stop>
               <stop offset="1" stopColor={theme.neutral3}>
                 <animate attributeName="offset" values="0;4" dur="1.3s" repeatCount="indefinite" />
@@ -120,13 +133,28 @@ function ChartLoadingStateMask({ type, height, id }: { type: ChartType; height: 
           <defs>
             <linearGradient id={`${id}-gradient`} x1="0%" y1="0%" x2="100%" y2="0%">
               <stop offset="0" stopColor={theme.neutral3}>
-                <animate attributeName="offset" values="-0.2;3.3" dur="1.3s" repeatCount="indefinite" />
+                <animate
+                  attributeName="offset"
+                  values="-0.2;3.3"
+                  dur="1.3s"
+                  repeatCount="indefinite"
+                />
               </stop>
               <stop offset="0.1" stopColor={lighten(0.05, theme.neutral3)}>
-                <animate attributeName="offset" values="-0.1;3.4" dur="1.3s" repeatCount="indefinite" />
+                <animate
+                  attributeName="offset"
+                  values="-0.1;3.4"
+                  dur="1.3s"
+                  repeatCount="indefinite"
+                />
               </stop>
               <stop offset="0.2" stopColor={theme.neutral3}>
-                <animate attributeName="offset" values="0;3.5" dur="1.3s" repeatCount="indefinite" />
+                <animate
+                  attributeName="offset"
+                  values="0;3.5"
+                  dur="1.3s"
+                  repeatCount="indefinite"
+                />
               </stop>
             </linearGradient>
           </defs>
@@ -175,10 +203,20 @@ export function ChartSkeleton({
   return (
     <Row style={{ position: 'relative' }}>
       <svg width="100%" height={height} xmlns="http://www.w3.org/2000/svg" fill="none">
-        <ChartSkeletonAxes height={height} fillColor={fillColor} tickColor={tickColor} hideYAxis={hideYAxis} />
+        <ChartSkeletonAxes
+          height={height}
+          fillColor={fillColor}
+          tickColor={tickColor}
+          hideYAxis={hideYAxis}
+        />
         <ChartLoadingStateMask id={maskId} type={type} height={height} />
         <g mask={`url(#${maskId})`}>
-          <rect width="94%" height={height} rx="4" fill={errorText ? fillColor : `url(#${maskId}-gradient)`} />
+          <rect
+            width="94%"
+            height={height}
+            rx="4"
+            fill={errorText ? fillColor : `url(#${maskId}-gradient)`}
+          />
         </g>
       </svg>
       {errorText && <ChartErrorView>{errorText}</ChartErrorView>}

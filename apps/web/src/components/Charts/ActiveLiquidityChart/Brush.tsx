@@ -1,4 +1,8 @@
-import { OffScreenHandle, brushHandleAccentPath, brushHandlePath } from 'components/Charts/LiquidityRangeInput/svg'
+import {
+  OffScreenHandle,
+  brushHandleAccentPath,
+  brushHandlePath,
+} from 'components/Charts/LiquidityRangeInput/svg'
 import { BrushBehavior, D3BrushEvent, ScaleLinear, brushY, select } from 'd3'
 import usePrevious from 'hooks/usePrevious'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -15,7 +19,11 @@ const BRUSH_EXTENT_MARGIN_PX = 2
  * Returns true if every element in `a` maps to the
  * same pixel coordinate as elements in `b`
  */
-const compare = (a: [number, number], b: [number, number], yScale: ScaleLinear<number, number>): boolean => {
+const compare = (
+  a: [number, number],
+  b: [number, number],
+  yScale: ScaleLinear<number, number>,
+): boolean => {
   // normalize pixels to 1 decimals
   const aNorm = a.map((y) => yScale(y).toFixed(1))
   const bNorm = b.map((y) => yScale(y).toFixed(1))
@@ -23,12 +31,18 @@ const compare = (a: [number, number], b: [number, number], yScale: ScaleLinear<n
 }
 
 // Convert [minPrice, maxPrice] to [yMax, yMin]
-const toYScale = (extent: [number, number], yScale: ScaleLinear<number, number>): [number, number] => {
+const toYScale = (
+  extent: [number, number],
+  yScale: ScaleLinear<number, number>,
+): [number, number] => {
   return [yScale(extent[1]), yScale(extent[0])]
 }
 
 // Convert [yMax, yMin] to [minPrice, maxPrice]
-const toPriceExtent = (selection: [number, number], yScale: ScaleLinear<number, number>): [number, number] => {
+const toPriceExtent = (
+  selection: [number, number],
+  yScale: ScaleLinear<number, number>,
+): [number, number] => {
   return [yScale.invert(selection[1]), yScale.invert(selection[0])]
 }
 
@@ -131,7 +145,10 @@ export const Brush = ({
 
     brushBehavior.current(select(brushRef.current))
 
-    if (previousBrushExtent && compare(normalizedExtent, normalizeExtent(previousBrushExtent), yScale)) {
+    if (
+      previousBrushExtent &&
+      compare(normalizedExtent, normalizeExtent(previousBrushExtent), yScale)
+    ) {
       select(brushRef.current)
         .transition()
         .call(brushBehavior.current.move as any, scaledExtent)
@@ -146,7 +163,17 @@ export const Brush = ({
       .attr('fill-opacity', '0.1')
       .attr('fill', `url(#${id}-gradient-selection)`)
       .attr('cursor', 'grab')
-  }, [brushExtent, id, height, interactive, previousBrushExtent, yScale, width, setBrushExtent, brushInProgress])
+  }, [
+    brushExtent,
+    id,
+    height,
+    interactive,
+    previousBrushExtent,
+    yScale,
+    width,
+    setBrushExtent,
+    brushInProgress,
+  ])
 
   // respond to yScale changes only
   useEffect(() => {
@@ -165,14 +192,20 @@ export const Brush = ({
   const flipSouthHandle = yScale(normalizedBrushExtent[0]) > height - FLIP_HANDLE_THRESHOLD_PX
 
   const showNorthArrow =
-    normalizedBrushExtent && (yScale(normalizedBrushExtent[0]) < 0 || yScale(normalizedBrushExtent[1]) < 0)
+    normalizedBrushExtent &&
+    (yScale(normalizedBrushExtent[0]) < 0 || yScale(normalizedBrushExtent[1]) < 0)
   const showSouthArrow =
-    normalizedBrushExtent && (yScale(normalizedBrushExtent[0]) > height || yScale(normalizedBrushExtent[1]) > height)
+    normalizedBrushExtent &&
+    (yScale(normalizedBrushExtent[0]) > height || yScale(normalizedBrushExtent[1]) > height)
 
   const southHandleInView =
-    normalizedBrushExtent && yScale(normalizedBrushExtent[0]) >= 0 && yScale(normalizedBrushExtent[0]) <= height
+    normalizedBrushExtent &&
+    yScale(normalizedBrushExtent[0]) >= 0 &&
+    yScale(normalizedBrushExtent[0]) <= height
   const northHandleInView =
-    normalizedBrushExtent && yScale(normalizedBrushExtent[1]) >= 0 && yScale(normalizedBrushExtent[1]) <= height
+    normalizedBrushExtent &&
+    yScale(normalizedBrushExtent[1]) >= 0 &&
+    yScale(normalizedBrushExtent[1]) <= height
 
   return useMemo(
     () => (
@@ -197,9 +230,10 @@ export const Brush = ({
           <>
             {northHandleInView ? (
               <g
-                transform={`translate(0, ${Math.max(0, yScale(normalizedBrushExtent[1]))}), scale(1, ${
-                  flipNorthHandle ? '1' : '-1'
-                })`}
+                transform={`translate(0, ${Math.max(
+                  0,
+                  yScale(normalizedBrushExtent[1]),
+                )}), scale(1, ${flipNorthHandle ? '1' : '-1'})`}
                 cursor={interactive ? 'ns-resize' : 'default'}
                 pointerEvents="none"
               >
@@ -223,7 +257,9 @@ export const Brush = ({
 
             {southHandleInView ? (
               <g
-                transform={`translate(0, ${yScale(normalizedBrushExtent[0])}), scale(1, ${flipSouthHandle ? '-1' : '1'})`}
+                transform={`translate(0, ${yScale(normalizedBrushExtent[0])}), scale(1, ${
+                  flipSouthHandle ? '-1' : '1'
+                })`}
                 cursor={interactive ? 'ns-resize' : 'default'}
                 pointerEvents="none"
               >
@@ -264,7 +300,13 @@ export const Brush = ({
               <g transform={`translate(18, ${height - 16}) `}>
                 <OffScreenHandle color={colors.accent1.val} />
                 {!showNorthArrow && (
-                  <text x={14} y={5} fill={colors.accent1.val} fontSize={10} alignmentBaseline="middle">
+                  <text
+                    x={14}
+                    y={5}
+                    fill={colors.accent1.val}
+                    fontSize={10}
+                    alignmentBaseline="middle"
+                  >
                     {t('range.outOfView')}
                   </text>
                 )}

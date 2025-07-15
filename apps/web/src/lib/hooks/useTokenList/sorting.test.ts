@@ -55,7 +55,10 @@ const tokens: TokenBalance[] = [
       currency: Currency.Usd,
       value: 0.01,
     },
-    token: { ...nonnativeToken(DAI), project: { id: '', tokens: [nonnativeToken(DAI)], isSpam: false } },
+    token: {
+      ...nonnativeToken(DAI),
+      project: { id: '', tokens: [nonnativeToken(DAI)], isSpam: false },
+    },
   },
   // 100 USDC, but marked as spam
   {
@@ -80,7 +83,10 @@ const tokens: TokenBalance[] = [
       id: '',
       value: 100,
     },
-    token: { ...nonnativeToken(USDT), project: { id: '', tokens: [nonnativeToken(USDT)], isSpam: false } },
+    token: {
+      ...nonnativeToken(USDT),
+      project: { id: '', tokens: [nonnativeToken(USDT)], isSpam: false },
+    },
   },
   // empty balance for WBTC
   {
@@ -92,14 +98,19 @@ const tokens: TokenBalance[] = [
       // @ts-ignore this is evidently possible but not represented in our types
       value: undefined,
     },
-    token: { ...nonnativeToken(WBTC), project: { id: '', tokens: [nonnativeToken(WBTC)], isSpam: false } },
+    token: {
+      ...nonnativeToken(WBTC),
+      project: { id: '', tokens: [nonnativeToken(WBTC)], isSpam: false },
+    },
   },
 ]
 
 describe('sorting', () => {
   describe('getSortedPortfolioTokens', () => {
     it('should return an empty array if portfolioTokenBalances is undefined', () => {
-      const result = getSortedPortfolioTokens(undefined, {}, UniverseChainId.Mainnet, { isTestnetModeEnabled: false })
+      const result = getSortedPortfolioTokens(undefined, {}, UniverseChainId.Mainnet, {
+        isTestnetModeEnabled: false,
+      })
       expect(result).toEqual([])
     })
     it('should return only visible tokens, sorted by balances', () => {

@@ -1,5 +1,8 @@
 import { useFiatOnRampTransactions } from 'state/fiatOnRampTransactions/hooks'
-import { FiatOnRampTransactionStatus, FiatOnRampTransactionType } from 'state/fiatOnRampTransactions/types'
+import {
+  FiatOnRampTransactionStatus,
+  FiatOnRampTransactionType,
+} from 'state/fiatOnRampTransactions/types'
 import Updater from 'state/fiatOnRampTransactions/updater'
 import { mocked } from 'test-utils/mocked'
 import { act, render } from 'test-utils/render'

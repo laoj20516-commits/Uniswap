@@ -30,7 +30,11 @@ export async function handleGetCapabilities(): Promise<GetCapabilitiesResult | n
     if (error instanceof Error && error.message.includes('getCapabilities timeout')) {
       return null
     }
-    getLogger().warn('useWalletCapabilities', 'handleGetCapabilities', `Error getting capabilities: ${error}`)
+    getLogger().warn(
+      'useWalletCapabilities',
+      'handleGetCapabilities',
+      `Error getting capabilities: ${error}`,
+    )
     return null
   } finally {
     // prevent memory leaks
@@ -74,7 +78,9 @@ export function isAtomicBatchingSupportedByChainId(
  * @param chainCapabilitiesResult The result from handleGetCapabilities
  * @returns Array of chain IDs (as numbers) that support atomic batching
  */
-export function getAtomicSupportedChainIds(chainCapabilitiesResult: GetCapabilitiesResult | null): number[] {
+export function getAtomicSupportedChainIds(
+  chainCapabilitiesResult: GetCapabilitiesResult | null,
+): number[] {
   if (!chainCapabilitiesResult) {
     return []
   }

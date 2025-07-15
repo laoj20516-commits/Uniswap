@@ -11,9 +11,12 @@ import { assume0xAddress } from 'utils/wagmi'
 test('should increase liquidity of a position', async ({ page, anvil }) => {
   await stubTradingApiEndpoint(page, uniswapUrls.tradingApiPaths.increaseLp)
   await anvil.setErc20Balance(assume0xAddress(USDT.address), ONE_MILLION_USDT)
-  await page.route(`${uniswapUrls.apiBaseUrlV2}/${getPosition.service.typeName}/${getPosition.name}`, async (route) => {
-    await route.fulfill({ path: Mocks.Positions.get_position })
-  })
+  await page.route(
+    `${uniswapUrls.apiBaseUrlV2}/${getPosition.service.typeName}/${getPosition.name}`,
+    async (route) => {
+      await route.fulfill({ path: Mocks.Positions.get_position })
+    },
+  )
   await anvil.setErc20Balance(assume0xAddress(USDT.address), ONE_MILLION_USDT)
   await page.goto('/positions/v4/ethereum/1')
   await page.getByRole('button', { name: 'Add liquidity' }).dblclick()

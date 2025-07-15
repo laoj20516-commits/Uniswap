@@ -47,14 +47,20 @@ function useOnActivityUpdate(): OnActivityUpdate {
 
   return useCallback(
     (activity: ActivityUpdate) => {
-      const popupDismissalTime = isL2ChainId(activity.chainId) ? L2_TXN_DISMISS_MS : DEFAULT_TXN_DISMISS_MS
+      const popupDismissalTime = isL2ChainId(activity.chainId)
+        ? L2_TXN_DISMISS_MS
+        : DEFAULT_TXN_DISMISS_MS
       if (activity.type === 'transaction') {
         const { chainId, original, update } = activity
 
         // TODO(WEB-7631): Make batch handling explicit
         if (activity.original.batchInfo && update.hash) {
           dispatch(
-            applyTransactionHashToBatch({ batchId: activity.original.batchInfo.batchId, chainId, hash: update.hash }),
+            applyTransactionHashToBatch({
+              batchId: activity.original.batchInfo.batchId,
+              chainId,
+              hash: update.hash,
+            }),
           )
         }
 
@@ -75,7 +81,15 @@ function useOnActivityUpdate(): OnActivityUpdate {
         const batchId = original.batchInfo?.batchId
 
         if (original.info.type === TransactionType.SWAP) {
-          logSwapFinalized(hash, batchId, chainId, chainId, analyticsContext, update.status, original.info.type)
+          logSwapFinalized(
+            hash,
+            batchId,
+            chainId,
+            chainId,
+            analyticsContext,
+            update.status,
+            original.info.type,
+          )
         } else if (original.info.type === TransactionType.BRIDGE) {
           logSwapFinalized(
             hash,
@@ -123,7 +137,11 @@ function useOnActivityUpdate(): OnActivityUpdate {
           }
         } else if (original.status !== updatedOrder.status) {
           const orderHash = original.orderHash
-          popupRegistry.addPopup({ type: PopupType.Order, orderHash }, orderHash, popupDismissalTime)
+          popupRegistry.addPopup(
+            { type: PopupType.Order, orderHash },
+            orderHash,
+            popupDismissalTime,
+          )
 
           if (
             updatedOrder.status === UniswapXOrderStatus.CANCELLED ||

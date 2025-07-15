@@ -1,16 +1,9 @@
-import { createCanvas, loadImage, registerFont } from 'canvas';
+import { createCanvas, loadImage } from 'canvas';
 import path from 'path';
+import { getFontFamily } from './fontUtils.js';
 import { getPoolFromSubgraph } from './getPoolFromSubgraph.js';
 import { getTokenInfo } from './getTokenInfo.js';
 import { fetchTokenLogo } from './fetchTokenLogo.js';
-
-// 注册字体
-const fontPath = path.join(process.cwd(), 'src/assets/fonts/Inter-Regular.ttf');
-try {
-  registerFont(fontPath, { family: 'Inter' });
-} catch (error) {
-  console.warn('Could not register Inter font, using fallback');
-}
 
 export interface PoolBannerData {
   poolAddress: string;
@@ -114,19 +107,19 @@ export async function generatePoolBanner(poolAddress: string): Promise<Buffer> {
 
     // 7. 绘制池子名称
     const poolName = `${token0Info?.symbol || poolData.token0.symbol}/${token1Info?.symbol || poolData.token1.symbol}`;
-    ctx.font = 'bold 72px Inter, sans-serif';
+    ctx.font = getFontFamily('72px', 'bold');
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.fillText(poolName, width / 2, height / 2 + 50);
 
     // 8. 绘制 fee tier 和协议版本
-    ctx.font = '36px Inter, sans-serif';
+    ctx.font = getFontFamily('36px');
     ctx.fillStyle = '#9ca3af';
     ctx.fillText(`${feeTier} • V3`, width / 2, height / 2 + 100);
 
     // 9. 绘制统计信息
     if (poolData.totalValueLockedUSD || poolData.volumeUSD) {
-      ctx.font = '24px Inter, sans-serif';
+      ctx.font = getFontFamily('24px');
       ctx.fillStyle = '#6b7280';
       ctx.textAlign = 'center';
 
@@ -156,7 +149,7 @@ export async function generatePoolBanner(poolAddress: string): Promise<Buffer> {
     } catch (error) {
       console.warn('Failed to load watermark:', error);
       // 如果水印加载失败，绘制文字水印
-      ctx.font = '24px Inter, sans-serif';
+      ctx.font = getFontFamily('24px');
       ctx.fillStyle = '#6b7280';
       ctx.textAlign = 'right';
       ctx.fillText('Uniswap', width - 40, height - 40);
@@ -169,17 +162,17 @@ export async function generatePoolBanner(poolAddress: string): Promise<Buffer> {
     console.error(`[BANNER] Error generating banner for ${poolAddress}:`, error);
 
     // 生成错误 banner
-    ctx.font = 'bold 48px Inter, sans-serif';
+    ctx.font = getFontFamily('48px', 'bold');
     ctx.fillStyle = '#ffffff';
     ctx.textAlign = 'center';
     ctx.fillText('Pool Banner Not Available', width / 2, height / 2);
 
-    ctx.font = '24px Inter, sans-serif';
+    ctx.font = getFontFamily('24px');
     ctx.fillStyle = '#9ca3af';
     ctx.fillText('Unable to generate pool preview', width / 2, height / 2 + 40);
 
     // 水印
-    ctx.font = '24px Inter, sans-serif';
+    ctx.font = getFontFamily('24px');
     ctx.fillStyle = '#6b7280';
     ctx.textAlign = 'right';
     ctx.fillText('Uniswap', width - 40, height - 40);

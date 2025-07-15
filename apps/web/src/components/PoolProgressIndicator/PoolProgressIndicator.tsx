@@ -36,15 +36,27 @@ export function PoolProgressIndicator({
               alignItems="center"
               justifyContent="center"
             >
-              <Text variant="subheading2" color={step.active ? '$surface1' : '$neutral2'} userSelect="none">
+              <Text
+                variant="subheading2"
+                color={step.active ? '$surface1' : '$neutral2'}
+                userSelect="none"
+              >
                 {index + 1}
               </Text>
             </Flex>
             <Flex gap="$spacing2">
-              <Text variant="body3" color={step.active ? '$neutral2' : '$neutral3'} userSelect="none">
+              <Text
+                variant="body3"
+                color={step.active ? '$neutral2' : '$neutral3'}
+                userSelect="none"
+              >
                 <Trans i18nKey="common.step.number" values={{ number: index + 1 }} />
               </Text>
-              <Text variant="subheading2" color={step.active ? '$neutral1' : '$neutral2'} userSelect="none">
+              <Text
+                variant="subheading2"
+                color={step.active ? '$neutral1' : '$neutral2'}
+                userSelect="none"
+              >
                 {step.label}
               </Text>
             </Flex>

@@ -14,12 +14,14 @@ describe('isDataUri', () => {
   })
 
   it('Valid Data URI with Parameters', () => {
-    const validDataURIWithParameters = "data:image/svg+xml;charset=UTF-8,<svg xmlns='http://www.w3.org/2000/svg'></svg>"
+    const validDataURIWithParameters =
+      "data:image/svg+xml;charset=UTF-8,<svg xmlns='http://www.w3.org/2000/svg'></svg>"
     expect(isDataUri(validDataURIWithParameters)).toBe(true)
   })
 
   it('Valid Data URI for GIF Image', () => {
-    const validDataURIForGIFImage = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+    const validDataURIForGIFImage =
+      'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
     expect(isDataUri(validDataURIForGIFImage)).toBe(true)
   })
 

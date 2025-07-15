@@ -20,7 +20,10 @@ import { CheckCircleFilled } from 'ui/src/components/icons/CheckCircleFilled'
 import { Plus } from 'ui/src/components/icons/Plus'
 import { Search } from 'ui/src/components/icons/Search'
 import { useDynamicFontSizing } from 'ui/src/hooks/useDynamicFontSizing'
-import { AmountInput, numericInputRegex } from 'uniswap/src/components/CurrencyInputPanel/AmountInput'
+import {
+  AmountInput,
+  numericInputRegex,
+} from 'uniswap/src/components/CurrencyInputPanel/AmountInput'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
@@ -142,7 +145,11 @@ export function FeeTierSearchModal() {
 
   const feeHundredthsOfBips = Math.round(parseFloat(createFeeValue) * 10000)
 
-  const { onLayout, fontSize, onSetFontSize } = useDynamicFontSizing(MAX_CHAR_PIXEL_WIDTH, MAX_FONT_SIZE, MIN_FONT_SIZE)
+  const { onLayout, fontSize, onSetFontSize } = useDynamicFontSizing(
+    MAX_CHAR_PIXEL_WIDTH,
+    MAX_FONT_SIZE,
+    MIN_FONT_SIZE,
+  )
   useEffect(() => {
     if (createFeeValue) {
       onSetFontSize(createFeeValue)
@@ -231,9 +238,14 @@ export function FeeTierSearchModal() {
                     placeholder="0"
                     maxDecimals={MAX_FEE_TIER_DECIMALS}
                     $fontSize={fontSize}
-                    $width={createFeeValue && hiddenObserver.width ? hiddenObserver.width + 1 : undefined}
+                    $width={
+                      createFeeValue && hiddenObserver.width ? hiddenObserver.width + 1 : undefined
+                    }
                   />
-                  <NumericalInputSymbolContainer showPlaceholder={!createFeeValue} $fontSize={fontSize}>
+                  <NumericalInputSymbolContainer
+                    showPlaceholder={!createFeeValue}
+                    $fontSize={fontSize}
+                  >
                     %
                   </NumericalInputSymbolContainer>
                   <NumericalInputMimic ref={hiddenObserver.ref} $fontSize={fontSize}>
@@ -298,7 +310,9 @@ export function FeeTierSearchModal() {
                   onClose()
                 }}
               >
-                {feeTierData[feeHundredthsOfBips] ? t('fee.tier.select.existing.button') : t('fee.tier.create.button')}
+                {feeTierData[feeHundredthsOfBips]
+                  ? t('fee.tier.select.existing.button')
+                  : t('fee.tier.create.button')}
               </Button>
             </Flex>
           </Flex>
@@ -336,7 +350,10 @@ export function FeeTierSearchModal() {
                     return
                   }
                   // Prevent two decimals
-                  if (value.indexOf('.') !== -1 && value.indexOf('.', value.indexOf('.') + 1) !== -1) {
+                  if (
+                    value.indexOf('.') !== -1 &&
+                    value.indexOf('.', value.indexOf('.') + 1) !== -1
+                  ) {
                     return
                   }
                   // Prevent addition of non-numeric characters to the end of the string
@@ -364,7 +381,11 @@ export function FeeTierSearchModal() {
               className="scrollbar-hidden"
             >
               {Object.values(feeTierData)
-                .filter((data) => data.formattedFee.includes(searchValue) || (data.id && searchValue.includes(data.id)))
+                .filter(
+                  (data) =>
+                    data.formattedFee.includes(searchValue) ||
+                    (data.id && searchValue.includes(data.id)),
+                )
                 .map((pool) => (
                   <Flex
                     row
@@ -396,9 +417,15 @@ export function FeeTierSearchModal() {
                     <Flex>
                       <Flex row alignItems="center">
                         <Text variant="subheading2">{pool.formattedFee}</Text>
-                        {isLpIncentivesEnabled && pool.boostedApr !== undefined && pool.boostedApr > 0 && (
-                          <LpIncentivesAprDisplay lpIncentiveRewardApr={pool.boostedApr} isSmall ml="$spacing8" />
-                        )}
+                        {isLpIncentivesEnabled &&
+                          pool.boostedApr !== undefined &&
+                          pool.boostedApr > 0 && (
+                            <LpIncentivesAprDisplay
+                              lpIncentiveRewardApr={pool.boostedApr}
+                              isSmall
+                              ml="$spacing8"
+                            />
+                          )}
                       </Flex>
                       <Flex row gap="$gap12" alignItems="center">
                         <Text variant="body3" color="$neutral2">
@@ -412,7 +439,9 @@ export function FeeTierSearchModal() {
                         </Text>
                         <Text variant="body3" color="$neutral2">
                           {pool.created
-                            ? t('fee.tier.percent.select', { percentage: formatPercent(pool.percentage.toFixed()) })
+                            ? t('fee.tier.percent.select', {
+                                percentage: formatPercent(pool.percentage.toFixed()),
+                              })
                             : t('common.notCreated.label')}
                         </Text>
                       </Flex>

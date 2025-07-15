@@ -1,14 +1,7 @@
-import { createCanvas, loadImage, registerFont } from 'canvas';
+import { createCanvas, loadImage } from 'canvas';
 import path from 'path';
+import { getFontFamily } from './fontUtils.js';
 import { getRGBColor } from './getRGBColor.js';
-
-// 注册字体
-const fontPath = path.join(process.cwd(), 'src/assets/fonts/Inter-Regular.ttf');
-try {
-  registerFont(fontPath, { family: 'Inter' });
-} catch (error) {
-  console.warn('Could not register Inter font, using fallback');
-}
 
 export async function generatePoolImage(poolData: any): Promise<Buffer> {
   const width = 1200;
@@ -72,24 +65,35 @@ export async function generatePoolImage(poolData: any): Promise<Buffer> {
     }
   }
 
-  // 池子名称
-  ctx.font = 'bold 72px Inter, sans-serif';
+  // Pool 名称
+  const poolName = `${poolData.poolData?.token0Symbol || 'TOKEN0'}/${poolData.poolData?.token1Symbol || 'TOKEN1'}`;
+  ctx.font = getFontFamily('72px', 'bold');
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
-  ctx.fillText(
-    `${poolData.poolData?.token0Symbol || 'TOKEN0'}/${poolData.poolData?.token1Symbol || 'TOKEN1'}`,
-    centerX,
-    centerY + 80
-  );
+  ctx.fillText(poolName, centerX, centerY + 50);
 
-  // Fee tier 和 Protocol version
-  ctx.font = '36px Inter, sans-serif';
+  // Fee tier 和协议版本
+  const feeTier = poolData.poolData?.feeTier ? `${poolData.poolData.feeTier / 10000}%` : '0.3%';
+  ctx.font = getFontFamily('36px');
   ctx.fillStyle = '#9ca3af';
-  ctx.fillText(
-    `${poolData.poolData?.feeTier || '0.3%'} • ${poolData.poolData?.protocolVersion || 'V3'}`,
-    centerX,
-    centerY + 130
-  );
+  ctx.fillText(`${feeTier} • V3`, centerX, centerY + 100);
+
+  // 统计信息
+  if (poolData.poolData?.tvl || poolData.poolData?.volume24h) {
+    ctx.font = getFontFamily('24px');
+    ctx.fillStyle = '#6b7280';
+    ctx.textAlign = 'center';
+
+    const stats = [];
+    if (poolData.poolData.tvl) {
+      stats.push(`TVL: $${formatNumber(poolData.poolData.tvl)}`);
+    }
+    if (poolData.poolData.volume24h) {
+      stats.push(`24h Vol: $${formatNumber(poolData.poolData.volume24h)}`);
+    }
+
+    ctx.fillText(stats.join(' • '), centerX, centerY + 140);
+  }
 
   // 水印
   try {
@@ -104,11 +108,24 @@ export async function generatePoolImage(poolData: any): Promise<Buffer> {
   } catch (error) {
     console.warn('Failed to load watermark:', error);
     // 如果水印加载失败，绘制文字水印
-    ctx.font = '24px Inter, sans-serif';
+    ctx.font = getFontFamily('24px');
     ctx.fillStyle = '#6b7280';
     ctx.textAlign = 'right';
     ctx.fillText('Uniswap', width - 40, height - 40);
   }
 
   return canvas.toBuffer('image/png');
+}
+
+// 格式化数字显示
+function formatNumber(num: number): string {
+  if (num >= 1e9) {
+    return (num / 1e9).toFixed(1) + 'B';
+  } else if (num >= 1e6) {
+    return (num / 1e6).toFixed(1) + 'M';
+  } else if (num >= 1e3) {
+    return (num / 1e3).toFixed(1) + 'K';
+  } else {
+    return num.toFixed(0);
+  }
 }

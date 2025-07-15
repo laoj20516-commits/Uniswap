@@ -51,7 +51,8 @@ export function IncreaseLiquidityForm() {
     throw new Error('AddLiquidityModal must have an initial state when opening')
   }
 
-  const { currency0Amount: initialCurrency0Amount, currency1Amount: initialCurrency1Amount } = position
+  const { currency0Amount: initialCurrency0Amount, currency1Amount: initialCurrency1Amount } =
+    position
 
   const canUnwrap0 = canUnwrapCurrency(initialCurrency0Amount.currency, position.version)
   const canUnwrap1 = canUnwrapCurrency(initialCurrency1Amount.currency, position.version)
@@ -123,7 +124,9 @@ export function IncreaseLiquidityForm() {
         <Switch
           id="add-as-weth"
           checked={unwrapNativeCurrency}
-          onCheckedChange={() => setUnwrapNativeCurrency((unwrapNativeCurrency) => !unwrapNativeCurrency)}
+          onCheckedChange={() =>
+            setUnwrapNativeCurrency((unwrapNativeCurrency) => !unwrapNativeCurrency)
+          }
           variant="branded"
         />
       </Flex>

@@ -1,4 +1,9 @@
-import { AllowanceTransfer, MaxAllowanceTransferAmount, PermitSingle, permit2Address } from '@uniswap/permit2-sdk'
+import {
+  AllowanceTransfer,
+  MaxAllowanceTransferAmount,
+  PermitSingle,
+  permit2Address,
+} from '@uniswap/permit2-sdk'
 import { CurrencyAmount, Token } from '@uniswap/sdk-core'
 import { useAccount } from 'hooks/useAccount'
 import { useEthersSigner } from 'hooks/useEthersSigner'
@@ -42,7 +47,10 @@ export function usePermitAllowance(token?: Token, owner?: string, spender?: stri
     }
 
     const [amount, expiration, nonce] = data
-    const allowance = token && amount !== undefined ? CurrencyAmount.fromRawAmount(token, amount.toString()) : undefined
+    const allowance =
+      token && amount !== undefined
+        ? CurrencyAmount.fromRawAmount(token, amount.toString())
+        : undefined
 
     return { permitAllowance: allowance, expiration, nonce }
   }, [data, token])
@@ -116,7 +124,9 @@ export function useUpdatePermitAllowance(
             } catch (error) {
               if (didUserReject(error)) {
                 const symbol = token?.symbol ?? 'Token'
-                throw new UserRejectedRequestError(`${symbol} permit allowance failed: User rejected signature`)
+                throw new UserRejectedRequestError(
+                  `${symbol} permit allowance failed: User rejected signature`,
+                )
               } else {
                 throw error
               }

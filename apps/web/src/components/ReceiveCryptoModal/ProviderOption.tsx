@@ -1,5 +1,8 @@
 import { useMemo } from 'react'
-import { FiatOnRampTransactionStatus, FiatOnRampTransactionType } from 'state/fiatOnRampTransactions/types'
+import {
+  FiatOnRampTransactionStatus,
+  FiatOnRampTransactionType,
+} from 'state/fiatOnRampTransactions/types'
 import { ExternalLink } from 'ui/src/components/icons/ExternalLink'
 import { UNISWAP_WEB_URL } from 'uniswap/src/constants/urls'
 import { FORQuoteItem } from 'uniswap/src/features/fiatOnRamp/FORQuoteItem'
@@ -41,7 +44,9 @@ export function ProviderOption({
     <FORQuoteItem
       key={serviceProvider.name}
       serviceProvider={serviceProvider}
-      hoverIcon={<ExternalLink position="absolute" right="$spacing12" size={20} color="$neutral2" />}
+      hoverIcon={
+        <ExternalLink position="absolute" right="$spacing12" size={20} color="$neutral2" />
+      }
       isLoading={isLoading}
       onPress={async () => {
         if (data) {

@@ -79,8 +79,8 @@ export function LegacyPositionPage() {
     protocolVersion: pathname.includes('v3')
       ? ProtocolVersion.V3
       : pathname.includes('v4')
-        ? ProtocolVersion.V4
-        : ProtocolVersion.UNSPECIFIED,
+      ? ProtocolVersion.V4
+      : ProtocolVersion.UNSPECIFIED,
     tokenId: tokenIdFromUrl,
     chainId: chainId ?? supportedAccountChainId,
   })
@@ -139,7 +139,9 @@ export function LegacyPositionPage() {
             </Text>
           </Flex>
         }
-        actionButton={<Button onPress={() => navigate('/positions')}>{t('common.backToPositions')}</Button>}
+        actionButton={
+          <Button onPress={() => navigate('/positions')}>{t('common.backToPositions')}</Button>
+        }
       />
     )
   }
@@ -157,7 +159,10 @@ export function LegacyPositionPage() {
         pool_address: positionInfo.poolId,
         label: [currency0Amount.currency.symbol, currency1Amount.currency.symbol].join('/'),
         type: positionInfo.version,
-        fee_tier: typeof positionInfo.feeTier === 'string' ? parseInt(positionInfo.feeTier) : positionInfo.feeTier,
+        fee_tier:
+          typeof positionInfo.feeTier === 'string'
+            ? parseInt(positionInfo.feeTier)
+            : positionInfo.feeTier,
         baseCurrencyId: currencyIdToAddress(currencyId(currency0Amount.currency)),
         quoteCurrencyId: currencyIdToAddress(currencyId(currency1Amount.currency)),
       }}
@@ -186,26 +191,27 @@ export function LegacyPositionPage() {
             <LiquidityPositionInfo positionInfo={positionInfo} linkToPool />
             {isOwner && (
               <Flex row gap="$gap12" alignItems="center" flexWrap="wrap">
-                {positionInfo.version === ProtocolVersion.V3 && status !== PositionStatus.CLOSED && (
-                  <MouseoverTooltip
-                    text={t('pool.migrateLiquidityDisabledTooltip')}
-                    disabled={!showV4UnsupportedTooltip}
-                  >
-                    <Flex row>
-                      <Button
-                        size="small"
-                        emphasis="secondary"
-                        isDisabled={showV4UnsupportedTooltip}
-                        opacity={showV4UnsupportedTooltip ? 0.5 : 1}
-                        onPress={() => {
-                          navigate(`/migrate/v3/${chainInfo?.urlParam}/${tokenIdFromUrl}`)
-                        }}
-                      >
-                        <Trans i18nKey="pool.migrateToV4" />
-                      </Button>
-                    </Flex>
-                  </MouseoverTooltip>
-                )}
+                {positionInfo.version === ProtocolVersion.V3 &&
+                  status !== PositionStatus.CLOSED && (
+                    <MouseoverTooltip
+                      text={t('pool.migrateLiquidityDisabledTooltip')}
+                      disabled={!showV4UnsupportedTooltip}
+                    >
+                      <Flex row>
+                        <Button
+                          size="small"
+                          emphasis="secondary"
+                          isDisabled={showV4UnsupportedTooltip}
+                          opacity={showV4UnsupportedTooltip ? 0.5 : 1}
+                          onPress={() => {
+                            navigate(`/migrate/v3/${chainInfo?.urlParam}/${tokenIdFromUrl}`)
+                          }}
+                        >
+                          <Trans i18nKey="pool.migrateToV4" />
+                        </Button>
+                      </Flex>
+                    </MouseoverTooltip>
+                  )}
                 <Flex row>
                   <Button
                     size="small"
@@ -272,7 +278,10 @@ export function LegacyPositionPage() {
                       type: NumberType.FiatTokenPrice,
                     })
                   ) : (
-                    <MouseoverTooltip text={t('pool.positions.usdValueUnavailable.tooltip')} placement="right">
+                    <MouseoverTooltip
+                      text={t('pool.positions.usdValueUnavailable.tooltip')}
+                      placement="right"
+                    >
                       <Flex alignItems="center" row gap="$gap8">
                         <Text variant="body1" color="$neutral2">
                           {t('pool.positions.usdValueUnavailable')}
@@ -323,7 +332,10 @@ export function LegacyPositionPage() {
                     type: NumberType.FiatTokenPrice,
                   })
                 ) : (
-                  <MouseoverTooltip text={t('pool.positions.usdValueUnavailable.tooltip')} placement="right">
+                  <MouseoverTooltip
+                    text={t('pool.positions.usdValueUnavailable.tooltip')}
+                    placement="right"
+                  >
                     <Flex alignItems="center" row gap="$gap8">
                       <Text variant="body1" color="$neutral2">
                         {t('pool.positions.usdValueUnavailable')}

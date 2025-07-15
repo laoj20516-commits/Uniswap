@@ -22,7 +22,10 @@ export function UserPropertyUpdater() {
     setUserProperty(CustomUserProperties.BROWSER, getBrowser())
     setUserProperty(CustomUserProperties.SCREEN_RESOLUTION_HEIGHT, window.screen.height)
     setUserProperty(CustomUserProperties.SCREEN_RESOLUTION_WIDTH, window.screen.width)
-    setUserProperty(CustomUserProperties.GIT_COMMIT_HASH, process.env.REACT_APP_GIT_COMMIT_HASH ?? 'unknown')
+    setUserProperty(
+      CustomUserProperties.GIT_COMMIT_HASH,
+      process.env.REACT_APP_GIT_COMMIT_HASH ?? 'unknown',
+    )
 
     // Service Worker analytics
     const isServiceWorkerInstalled = Boolean(window.navigator.serviceWorker?.controller)
@@ -32,7 +35,9 @@ export function UserPropertyUpdater() {
     try {
       const timing = performance
         .getEntriesByType('resource')
-        .find((timing) => timing.name.match(/\/static\/js\/main\.\w{8}\.js$/)) as PerformanceResourceTiming
+        .find((timing) =>
+          timing.name.match(/\/static\/js\/main\.\w{8}\.js$/),
+        ) as PerformanceResourceTiming
       if (timing.transferSize === 0) {
         cache = 'hit'
       } else {

@@ -7,7 +7,10 @@ import reducer, {
   removeFiatOnRampTransaction,
   updateFiatOnRampTransaction,
 } from 'state/fiatOnRampTransactions/reducer'
-import { FiatOnRampTransactionStatus, FiatOnRampTransactionType } from 'state/fiatOnRampTransactions/types'
+import {
+  FiatOnRampTransactionStatus,
+  FiatOnRampTransactionType,
+} from 'state/fiatOnRampTransactions/types'
 
 const account = '0xabc'
 
@@ -54,7 +57,10 @@ describe('fiatOnRampTransactions reducer', () => {
   describe('updateFiatOnRampTransaction', () => {
     it('updates the transaction', () => {
       store.dispatch(addFiatOnRampTransaction(transaction))
-      const updatedTransaction = { ...transaction, status: FiatOnRampTransactionStatus.PENDING } as const
+      const updatedTransaction = {
+        ...transaction,
+        status: FiatOnRampTransactionStatus.PENDING,
+      } as const
       store.dispatch(updateFiatOnRampTransaction(updatedTransaction))
 
       const txs = store.getState()
@@ -66,7 +72,9 @@ describe('fiatOnRampTransactions reducer', () => {
       })
 
       expect(() =>
-        store.dispatch(updateFiatOnRampTransaction({ ...transaction, externalSessionId: 'non existent id' })),
+        store.dispatch(
+          updateFiatOnRampTransaction({ ...transaction, externalSessionId: 'non existent id' }),
+        ),
       ).toThrow()
     })
   })

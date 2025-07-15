@@ -13,7 +13,8 @@ type ValuePropCardProps = FlexProps & {
 }
 
 export default function ValuePropCard(props: ValuePropCardProps) {
-  const { color, alignTextToBottom, href, to, button, children, titleText, smaller, ...rest } = props
+  const { color, alignTextToBottom, href, to, button, children, titleText, smaller, ...rest } =
+    props
   const navigate = useNavigate()
 
   const handleClick = () => {

@@ -10,7 +10,10 @@ import { parseRestPosition } from 'components/Liquidity/utils'
 import { LoadingRows } from 'components/Loader/styled'
 import { PoolProgressIndicator } from 'components/PoolProgressIndicator/PoolProgressIndicator'
 import useSelectChain from 'hooks/useSelectChain'
-import { MigrateV3PositionTxContextProvider, useMigrateV3TxContext } from 'pages/MigrateV3/MigrateV3LiquidityTxContext'
+import {
+  MigrateV3PositionTxContextProvider,
+  useMigrateV3TxContext,
+} from 'pages/MigrateV3/MigrateV3LiquidityTxContext'
 import useInitialPosition from 'pages/MigrateV3/hooks/useInitialPosition'
 import {
   CreatePositionContextProvider,
@@ -80,8 +83,14 @@ function MigrateV3Inner({ positionInfo }: { positionInfo: PositionInfo }) {
   const trace = useTrace()
   const { t } = useTranslation()
 
-  const { positionState, setPositionState, setStep, step, currentTransactionStep, setCurrentTransactionStep } =
-    useCreatePositionContext()
+  const {
+    positionState,
+    setPositionState,
+    setStep,
+    step,
+    currentTransactionStep,
+    setCurrentTransactionStep,
+  } = useCreatePositionContext()
   const { protocolVersion } = positionState
   const { setPriceRangeState } = usePriceRangeContext()
   const { setDepositState } = useDepositContext()
@@ -117,7 +126,8 @@ function MigrateV3Inner({ positionInfo }: { positionInfo: PositionInfo }) {
             <Trans i18nKey="pool.positions.title" /> <ChevronRight size={14} />
           </BreadcrumbNavLink>
           <BreadcrumbNavLink to={`/positions/v3/${chainName}/${tokenId}`}>
-            {currency0Amount.currency.symbol} / {currency1Amount.currency.symbol} <ChevronRight size={14} />
+            {currency0Amount.currency.symbol} / {currency1Amount.currency.symbol}{' '}
+            <ChevronRight size={14} />
           </BreadcrumbNavLink>
         </BreadcrumbNavContainer>
         <Flex row justifyContent="space-between" alignItems="center" gap="$gap20" width="100%">
@@ -139,8 +149,14 @@ function MigrateV3Inner({ positionInfo }: { positionInfo: PositionInfo }) {
                 ...DEFAULT_POSITION_STATE,
                 protocolVersion,
                 currencyInputs: {
-                  [PositionField.TOKEN0]: getCurrencyForProtocol(currency0Amount.currency, protocolVersion),
-                  [PositionField.TOKEN1]: getCurrencyForProtocol(currency1Amount.currency, protocolVersion),
+                  [PositionField.TOKEN0]: getCurrencyForProtocol(
+                    currency0Amount.currency,
+                    protocolVersion,
+                  ),
+                  [PositionField.TOKEN1]: getCurrencyForProtocol(
+                    currency1Amount.currency,
+                    protocolVersion,
+                  ),
                 },
               })
               setPriceRangeState(DEFAULT_PRICE_RANGE_STATE)
@@ -163,7 +179,10 @@ function MigrateV3Inner({ positionInfo }: { positionInfo: PositionInfo }) {
             >
               <PoolProgressIndicator
                 steps={[
-                  { label: t('migrate.selectFeeTier'), active: step === PositionFlowStep.SELECT_TOKENS_AND_FEE_TIER },
+                  {
+                    label: t('migrate.selectFeeTier'),
+                    active: step === PositionFlowStep.SELECT_TOKENS_AND_FEE_TIER,
+                  },
                   { label: t('migrate.setRange'), active: step === PositionFlowStep.PRICE_RANGE },
                 ]}
               />
@@ -247,11 +266,19 @@ function MigrateV3Inner({ positionInfo }: { positionInfo: PositionInfo }) {
       >
         <LiquidityModalHeader title={t('pool.migrateLiquidity')} closeModal={onClose} />
         <Flex gap="$gap16" px="$padding16" my="$spacing8">
-          <TokenInfo currencyAmount={currency0Amount} currencyUSDAmount={currency0FiatAmount} isMigrating />
+          <TokenInfo
+            currencyAmount={currency0Amount}
+            currencyUSDAmount={currency0FiatAmount}
+            isMigrating
+          />
           <Text variant="body3" color="$neutral2">
             {t('common.and')}
           </Text>
-          <TokenInfo currencyAmount={currency1Amount} currencyUSDAmount={currency1FiatAmount} isMigrating />
+          <TokenInfo
+            currencyAmount={currency1Amount}
+            currencyUSDAmount={currency1FiatAmount}
+            isMigrating
+          />
         </Flex>
         <ProgressIndicator steps={transactionSteps} currentStep={currentTransactionStep} />
       </Modal>
@@ -286,7 +313,12 @@ export default function MigrateV3() {
   const initialPosition = useInitialPosition(positionInfo)
 
   // TODO (WEB-4920): show error state for non-v3 position here.
-  if (positionLoading || !position || !positionInfo || positionInfo.version !== ProtocolVersion.V3) {
+  if (
+    positionLoading ||
+    !position ||
+    !positionInfo ||
+    positionInfo.version !== ProtocolVersion.V3
+  ) {
     return (
       <BodyWrapper>
         <LoadingRows>
@@ -330,8 +362,14 @@ export default function MigrateV3() {
             initialState={{
               initialPosition,
               currencyInputs: {
-                [PositionField.TOKEN0]: getCurrencyForProtocol(currency0Amount.currency, ProtocolVersion.V4),
-                [PositionField.TOKEN1]: getCurrencyForProtocol(currency1Amount.currency, ProtocolVersion.V4),
+                [PositionField.TOKEN0]: getCurrencyForProtocol(
+                  currency0Amount.currency,
+                  ProtocolVersion.V4,
+                ),
+                [PositionField.TOKEN1]: getCurrencyForProtocol(
+                  currency1Amount.currency,
+                  ProtocolVersion.V4,
+                ),
               },
             }}
           >

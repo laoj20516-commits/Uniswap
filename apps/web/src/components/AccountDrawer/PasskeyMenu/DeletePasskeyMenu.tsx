@@ -1,6 +1,9 @@
 import { AddressDisplay } from 'components/AccountDetails/AddressDisplay'
 import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
-import { GenericPasskeyMenuModal, PasskeyMenuModalState } from 'components/AccountDrawer/PasskeyMenu/PasskeyMenuModal'
+import {
+  GenericPasskeyMenuModal,
+  PasskeyMenuModalState,
+} from 'components/AccountDrawer/PasskeyMenu/PasskeyMenuModal'
 import StatusIcon from 'components/Identicon/StatusIcon'
 import { useAccount } from 'hooks/useAccount'
 import { useDisconnect } from 'hooks/useDisconnect'
@@ -10,7 +13,11 @@ import { useTranslation } from 'react-i18next'
 import { Button, Checkbox, Flex, Text } from 'ui/src'
 import { Trash } from 'ui/src/components/icons/Trash'
 import { usePortfolioTotalValue } from 'uniswap/src/features/dataApi/balances'
-import { Authenticator, deleteAuthenticator, disconnectWallet } from 'uniswap/src/features/passkey/embeddedWallet'
+import {
+  Authenticator,
+  deleteAuthenticator,
+  disconnectWallet,
+} from 'uniswap/src/features/passkey/embeddedWallet'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ElementName, ModalName } from 'uniswap/src/features/telemetry/constants'
 import { useFormatter } from 'utils/formatNumbers'
@@ -112,7 +119,11 @@ export function DeletePasskeyMenu({
           p="$padding12"
         >
           <Trace logPress element={ElementName.DeletePasskeyAcknowledge}>
-            <Checkbox size="$icon.16" checked={acknowledged} onPress={() => setAcknowledged((prev) => !prev)} />
+            <Checkbox
+              size="$icon.16"
+              checked={acknowledged}
+              onPress={() => setAcknowledged((prev) => !prev)}
+            />
           </Trace>
           <Text variant="body4" color="$neutral1">
             {t('account.passkey.delete.acknowledge')}

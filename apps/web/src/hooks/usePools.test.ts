@@ -7,28 +7,56 @@ import { USDC, USDT } from 'uniswap/src/constants/tokens'
 describe('useComputePoolState', () => {
   it('should return loading state when loading', () => {
     const { result } = renderHook(() =>
-      useComputePoolState([[undefined, undefined, undefined]], undefined, true, undefined, true, []),
+      useComputePoolState(
+        [[undefined, undefined, undefined]],
+        undefined,
+        true,
+        undefined,
+        true,
+        [],
+      ),
     )
     expect(result.current).toEqual([[PoolState.LOADING, null]])
   })
 
   it('should return invalid state when tokens are undefined', () => {
     const { result } = renderHook(() =>
-      useComputePoolState([[undefined, undefined, undefined]], undefined, false, undefined, false, []),
+      useComputePoolState(
+        [[undefined, undefined, undefined]],
+        undefined,
+        false,
+        undefined,
+        false,
+        [],
+      ),
     )
     expect(result.current).toEqual([[PoolState.INVALID, null]])
   })
 
   it('should return invalid state when slot0s are undefined', () => {
     const { result } = renderHook(() =>
-      useComputePoolState([[undefined, undefined, undefined]], undefined, false, undefined, false, []),
+      useComputePoolState(
+        [[undefined, undefined, undefined]],
+        undefined,
+        false,
+        undefined,
+        false,
+        [],
+      ),
     )
     expect(result.current).toEqual([[PoolState.INVALID, null]])
   })
 
   it('should return invalid state when liquidities are undefined', () => {
     const { result } = renderHook(() =>
-      useComputePoolState([[undefined, undefined, undefined]], undefined, false, undefined, false, []),
+      useComputePoolState(
+        [[undefined, undefined, undefined]],
+        undefined,
+        false,
+        undefined,
+        false,
+        [],
+      ),
     )
     expect(result.current).toEqual([[PoolState.INVALID, null]])
   })
@@ -79,7 +107,12 @@ describe('useComputePoolState', () => {
     const { result } = renderHook(() =>
       useComputePoolState(
         [[USDT, USDC, FeeAmount.MEDIUM]],
-        [{ status: 'success', result: [73077421104018785031263082221n, -1617, 58, 180, 180, 0, true] }],
+        [
+          {
+            status: 'success',
+            result: [73077421104018785031263082221n, -1617, 58, 180, 180, 0, true],
+          },
+        ],
         false,
         [{ status: 'success', result: 1n }],
         false,

@@ -64,7 +64,10 @@ export const DownloadWalletOption = () => {
         onHoverOut={() => setOptionHovered(false)}
         data-testid="download-uniswap-wallet"
       >
-        <BackgroundImage backgroundImage="/images/extension_promo/background_connector.png" isHovered={optionHovered} />
+        <BackgroundImage
+          backgroundImage="/images/extension_promo/background_connector.png"
+          isHovered={optionHovered}
+        />
         <OptionContainer onPress={onClickDownload} hideBackground>
           <Image
             src={UNIWALLET_ICON}

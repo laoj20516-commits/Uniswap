@@ -1,6 +1,6 @@
-import { Address, Hash } from 'viem';
+import { Address, Hash } from 'viem'
 
-export type { Address, Hash };
+export type { Address, Hash }
 
 /**
  * 常量定义
@@ -17,34 +17,34 @@ export const PERMIT2_TYPE_CONSTANTS = {
 
   // 安全校验
   SUPPORTED_CHAINS: [
-    1,      // Ethereum Mainnet
-    10,     // Optimism
-    56,     // BSC
-    137,    // Polygon
-    42161,  // Arbitrum
-    8453,   // Base
-    43114,  // Avalanche
-    42220,  // Celo
-    5,      // Goerli
+    1, // Ethereum Mainnet
+    10, // Optimism
+    56, // BSC
+    137, // Polygon
+    42161, // Arbitrum
+    8453, // Base
+    43114, // Avalanche
+    42220, // Celo
+    5, // Goerli
     11155111, // Sepolia
   ] as const,
-};
+}
 
 /**
  * EIP-2612 许可详细数据
  */
 export interface PermitDetails {
   /** ERC20 代币地址 (EIP-55 校验) */
-  token: Address;
+  token: Address
 
   /** 授权数量 (必须为非负整数) */
-  amount: bigint;
+  amount: bigint
 
   /** 授权过期时间 (uint48 时间戳，秒) */
-  expiration: bigint;
+  expiration: bigint
 
   /** 防重放攻击标识符 (必须单调递增) */
-  nonce: bigint;
+  nonce: bigint
 }
 
 /**
@@ -52,13 +52,13 @@ export interface PermitDetails {
  */
 export interface PermitSingle {
   /** 授权详情 */
-  details: PermitDetails;
+  details: PermitDetails
 
   /** 被授权地址 */
-  spender: Address;
+  spender: Address
 
   /** 签名有效期 (uint48 时间戳，秒) */
-  sigDeadline: bigint;
+  sigDeadline: bigint
 }
 
 /**
@@ -66,7 +66,7 @@ export interface PermitSingle {
  */
 export interface EnhancedPermitSingle extends PermitSingle {
   /** 链ID (必须为正整数) */
-  chainId: number;
+  chainId: number
 }
 
 /**
@@ -74,14 +74,14 @@ export interface EnhancedPermitSingle extends PermitSingle {
  */
 export interface SerializablePermitSingle {
   details: {
-    token: string;
-    amount: string;
-    expiration: string;
-    nonce: string;
-  };
-  spender: string;
-  sigDeadline: string;
-  chainId?: number;
+    token: string
+    amount: string
+    expiration: string
+    nonce: string
+  }
+  spender: string
+  sigDeadline: string
+  chainId?: number
 }
 
 /**
@@ -89,16 +89,16 @@ export interface SerializablePermitSingle {
  */
 export interface Permit2SignatureResult {
   /** 签名数据 */
-  signature: Hash;
+  signature: Hash
 
   /** 授权数据 */
-  permit: EnhancedPermitSingle;
+  permit: EnhancedPermitSingle
 
   /** 签名时间 */
-  signedAt: number;
+  signedAt: number
 
   /** 有效期 (秒) */
-  validFor: number;
+  validFor: number
 }
 
 /**
@@ -106,34 +106,34 @@ export interface Permit2SignatureResult {
  */
 export interface Permit2VerificationResult {
   /** 验证是否通过 */
-  valid: boolean;
+  valid: boolean
 
   /** 无效原因 (如果 valid 为 false) */
-  reason?: string;
+  reason?: string
 
   /** 签名者地址 */
-  signer?: Address;
+  signer?: Address
 
   /** 签名是否已过期 */
-  expired?: boolean;
+  expired?: boolean
 
   /** 剩余有效时间 (秒) */
-  timeRemaining?: number;
+  timeRemaining?: number
 }
 
 /**
  * Permit2 授权选项
  */
 export interface PermitOptions {
-  token: Address;
-  spender: Address;
-  amount: bigint;
+  token: Address
+  spender: Address
+  amount: bigint
   options?: {
-    nonce?: bigint;
-    deadlineSeconds?: number;
-    chainId?: number;
-    expirationSeconds?: number;
-  };
+    nonce?: bigint
+    deadlineSeconds?: number
+    chainId?: number
+    expirationSeconds?: number
+  }
 }
 
 /**
@@ -141,9 +141,11 @@ export interface PermitOptions {
  */
 
 export function isPermitDetails(obj: unknown): obj is PermitDetails {
-  if (!obj || typeof obj !== 'object') return false;
+  if (!obj || typeof obj !== 'object') {
+    return false
+  }
 
-  const details = obj as Partial<PermitDetails>;
+  const details = obj as Partial<PermitDetails>
   return (
     typeof details.token === 'string' &&
     typeof details.amount === 'bigint' &&
@@ -154,37 +156,43 @@ export function isPermitDetails(obj: unknown): obj is PermitDetails {
     details.expiration <= PERMIT2_TYPE_CONSTANTS.MAX_UINT48 &&
     details.nonce >= 0n &&
     details.nonce <= PERMIT2_TYPE_CONSTANTS.MAX_UINT48
-  );
+  )
 }
 
 export function isPermitSingle(obj: unknown): obj is PermitSingle {
-  if (!obj || typeof obj !== 'object') return false;
+  if (!obj || typeof obj !== 'object') {
+    return false
+  }
 
-  const permit = obj as Partial<PermitSingle>;
+  const permit = obj as Partial<PermitSingle>
   return (
     isPermitDetails(permit.details as unknown) &&
     typeof permit.spender === 'string' &&
     typeof permit.sigDeadline === 'bigint' &&
     permit.sigDeadline >= 0n &&
     permit.sigDeadline <= PERMIT2_TYPE_CONSTANTS.MAX_UINT48
-  );
+  )
 }
 
 export function isEnhancedPermitSingle(data: unknown): data is EnhancedPermitSingle {
-  if (!isPermitSingle(data)) return false;
+  if (!isPermitSingle(data)) {
+    return false
+  }
 
-  const enhanced = data as Partial<EnhancedPermitSingle>;
+  const enhanced = data as Partial<EnhancedPermitSingle>
   return (
     typeof enhanced.chainId === 'number' &&
     enhanced.chainId > 0 &&
     PERMIT2_TYPE_CONSTANTS.SUPPORTED_CHAINS.includes(enhanced.chainId as any)
-  );
+  )
 }
 
 export function isSerializablePermitSingle(obj: unknown): obj is SerializablePermitSingle {
-  if (!obj || typeof obj !== 'object') return false;
+  if (!obj || typeof obj !== 'object') {
+    return false
+  }
 
-  const serialized = obj as Partial<SerializablePermitSingle>;
+  const serialized = obj as Partial<SerializablePermitSingle>
   return (
     typeof serialized.details === 'object' &&
     typeof serialized.details?.token === 'string' &&
@@ -194,20 +202,22 @@ export function isSerializablePermitSingle(obj: unknown): obj is SerializablePer
     typeof serialized.spender === 'string' &&
     typeof serialized.sigDeadline === 'string' &&
     (serialized.chainId === undefined || typeof serialized.chainId === 'number')
-  );
+  )
 }
 
 export function isPermit2SignatureResult(obj: unknown): obj is Permit2SignatureResult {
-  if (!obj || typeof obj !== 'object') return false;
+  if (!obj || typeof obj !== 'object') {
+    return false
+  }
 
-  const result = obj as Partial<Permit2SignatureResult>;
+  const result = obj as Partial<Permit2SignatureResult>
   return (
     typeof result.signature === 'string' &&
     isEnhancedPermitSingle(result.permit) &&
     typeof result.signedAt === 'number' &&
     typeof result.validFor === 'number' &&
     result.validFor >= 0
-  );
+  )
 }
 
 /**
@@ -215,29 +225,32 @@ export function isPermit2SignatureResult(obj: unknown): obj is Permit2SignatureR
  */
 
 export type BigIntToString<T> = {
-  [K in keyof T]: T[K] extends bigint ? string :
-    T[K] extends object ? BigIntToString<T[K]> : T[K];
-};
+  [K in keyof T]: T[K] extends bigint ? string : T[K] extends object ? BigIntToString<T[K]> : T[K]
+}
 
 export type StringToBigInt<T> = {
-  [K in keyof T]: T[K] extends string ?
-    (T[K] extends `0x${string}` ? T[K] : bigint) :
-    T[K] extends object ? StringToBigInt<T[K]> : T[K];
-};
+  [K in keyof T]: T[K] extends string
+    ? T[K] extends `0x${string}`
+      ? T[K]
+      : bigint
+    : T[K] extends object
+    ? StringToBigInt<T[K]>
+    : T[K]
+}
 
 /**
  * EIP-712 类型定义
  */
 
 export interface Permit2Domain {
-  name: string;
-  chainId: number;
-  verifyingContract: Address;
+  name: string
+  chainId: number
+  verifyingContract: Address
 }
 
 export interface Permit2Types {
-  PermitSingle: Array<{ name: string; type: string }>;
-  PermitDetails: Array<{ name: string; type: string }>;
+  PermitSingle: Array<{ name: string; type: string }>
+  PermitDetails: Array<{ name: string; type: string }>
 }
 
 /**
@@ -245,51 +258,51 @@ export interface Permit2Types {
  */
 
 export interface Permit2GenerationParams {
-  token: Address;
-  spender: Address;
-  amount: bigint;
-  chainId: number;
-  options?: PermitOptions;
+  token: Address
+  spender: Address
+  amount: bigint
+  chainId: number
+  options?: PermitOptions
 }
 
 export interface PermitMetadata {
   /** 生成时间 */
-  generatedAt: Date;
+  generatedAt: Date
 
   /** 签名者地址 */
-  signer?: Address;
+  signer?: Address
 
   /** 网络名称 */
-  network: string;
+  network: string
 
   /** 代币符号 */
-  tokenSymbol?: string;
+  tokenSymbol?: string
 
   /** 代币名称 */
-  tokenName?: string;
+  tokenName?: string
 }
 
 export interface PermitSubmissionRequest {
   /** 签名数据 */
-  signature: Hash;
+  signature: Hash
 
   /** 授权数据 */
-  permitData: EnhancedPermitSingle;
+  permitData: EnhancedPermitSingle
 
   /** 发送者地址 */
-  from: Address;
+  from: Address
 
   /** 链ID */
-  chainId: number;
+  chainId: number
 }
 
 export interface PermitSubmissionResponse {
   /** 交易哈希 */
-  txHash: Hash;
+  txHash: Hash
 
   /** 交易状态 */
-  status: 'pending' | 'success' | 'failed';
+  status: 'pending' | 'success' | 'failed'
 
   /** 处理时间 */
-  processedAt: number;
+  processedAt: number
 }

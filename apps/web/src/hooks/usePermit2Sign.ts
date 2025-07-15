@@ -1,11 +1,12 @@
 // src/hooks/usePermit2Sign.ts  – 自定义 Permit2 签名 Hook（4 参数版本）
+import { PERMIT2_ABI } from 'constants/abis'
+import { PERMIT2_TYPE, getPermit2Address } from 'constants/permit2'
+import { usePermit2Builder } from 'hooks/usePermit2Builder'
+import { usePermit2Context } from 'hooks/usePermit2Context'
 import { useCallback, useState } from 'react'
-import { getAddress, isAddress, WalletClient, Hash } from 'viem'
-import { PERMIT2_TYPE, getPermit2Address } from '../constants/permit2'
-import { usePermit2Builder } from './usePermit2Builder'
-import { usePermit2Context } from './usePermit2Context'
-import { PERMIT2_ABI } from '../constants/abis'
-import type { Address } from '../types/permit2'
+import type { Address } from 'types/permit2'
+import { logger } from 'utilities/src/logger/logger'
+import { Hash, WalletClient, getAddress, isAddress } from 'viem'
 
 /**
  * Hook: usePermit2Sign
@@ -17,10 +18,7 @@ import type { Address } from '../types/permit2'
 export function usePermit2Sign() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
-  const {
-    chainId,
-    assertReady,
-  } = usePermit2Context()
+  const { chainId, assertReady } = usePermit2Context()
   const buildPermit = usePermit2Builder()
 
   const sign = useCallback(
@@ -30,15 +28,26 @@ export function usePermit2Sign() {
       amount: bigint,
       deadline?: bigint,
     ): Promise<{ signature: Hash; nonce: bigint }> => {
-      console.log('[DEBUG] <sign> called', { token, spender, amount, deadline });
+      logger.debug('usePermit2Sign', 'sign', '[DEBUG] <sign> called', {
+        token,
+        spender,
+        amount,
+        deadline,
+      })
       setIsLoading(true)
       setError(null)
 
       try {
         // ----- 参数验证 -----
-        if (!isAddress(getAddress(token))) throw new Error('INVALID_TOKEN_ADDRESS')
-        if (!isAddress(getAddress(spender))) throw new Error('INVALID_SPENDER_ADDRESS')
-        if (amount <= 0n) throw new Error('INVALID_AMOUNT')
+        if (!isAddress(getAddress(token))) {
+          throw new Error('INVALID_TOKEN_ADDRESS')
+        }
+        if (!isAddress(getAddress(spender))) {
+          throw new Error('INVALID_SPENDER_ADDRESS')
+        }
+        if (amount <= 0n) {
+          throw new Error('INVALID_AMOUNT')
+        }
 
         // ----- 钱包准备 -----
         const {
@@ -46,7 +55,9 @@ export function usePermit2Sign() {
           publicClient: provider,
           address: walletAddress,
         } = assertReady()
-        if (!provider) throw new Error('PUBLIC_CLIENT_NOT_READY')
+        if (!provider) {
+          throw new Error('PUBLIC_CLIENT_NOT_READY')
+        }
 
         // ----- 每次都链上查 nonce -----
         const result = await provider.readContract({
@@ -57,23 +68,37 @@ export function usePermit2Sign() {
         })
         let nonce: bigint | null = null
         if (typeof result === 'object' && result !== null) {
-          nonce = (result as any).nonce ?? (Array.isArray(result) ? result[2] : null)
+          const resultObj = result as unknown as { nonce?: number }
+          nonce = resultObj.nonce
+            ? BigInt(resultObj.nonce)
+            : Array.isArray(result)
+            ? result[2]
+            : null
         } else if (Array.isArray(result)) {
           nonce = result[2]
         }
-        if (nonce === null) throw new Error('FAILED_TO_FETCH_NONCE')
+        if (nonce === null) {
+          throw new Error('FAILED_TO_FETCH_NONCE')
+        }
 
         // ----- 默认 7 天后失效 -----
         const expiration = BigInt(Math.floor(Date.now() / 1000) + 7 * 24 * 3600)
-        const permit = buildPermit({ chainId, token, spender, amount, deadline: deadline ?? expiration, nonce })
-        console.log('[DEBUG] <sign> built permit', permit);
+        const permit = buildPermit({
+          chainId,
+          token,
+          spender,
+          amount,
+          deadline: deadline ?? expiration,
+          nonce,
+        })
+        logger.debug('usePermit2Sign', 'sign', '[DEBUG] <sign> built permit', permit)
 
         // ----- 直接 BigInt 签名 -----
-        console.log('[DEBUG] will call signTypedData', {
+        logger.debug('usePermit2Sign', 'sign', '[DEBUG] will call signTypedData', {
           account: walletAddress,
           domain: permit.domain,
-          message: permit.message
-        });
+          message: permit.message,
+        })
         const signature = await (client as WalletClient).signTypedData({
           account: walletAddress,
           domain: permit.domain,
@@ -88,11 +113,11 @@ export function usePermit2Sign() {
             },
           },
         })
-        console.log('[DEBUG] got signature', signature);
+        logger.debug('usePermit2Sign', 'sign', '[DEBUG] got signature', signature)
 
         return { signature, nonce }
-      } catch (err: any) {
-        console.error('[DEBUG] sign error', err)
+      } catch (err: unknown) {
+        logger.debug('usePermit2Sign', 'sign', '[DEBUG] sign error', err)
         setError(err instanceof Error ? err : new Error('UNKNOWN_ERROR'))
         throw err
       } finally {

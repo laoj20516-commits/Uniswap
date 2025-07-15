@@ -7,7 +7,10 @@ import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { Token } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
-export const validParams = { poolAddress: '0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640', chainName: 'ethereum' }
+export const validParams = {
+  poolAddress: '0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640',
+  chainName: 'ethereum',
+}
 
 const validPoolToken0 = {
   id: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',

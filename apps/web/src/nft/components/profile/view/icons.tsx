@@ -13,7 +13,14 @@ const useEmptyStateIconColors = () => {
 export const EmptyActivityIcon = (props: SVGProps) => {
   const { primary, secondary } = useEmptyStateIconColors()
   return (
-    <svg {...props} width="102" height="94" viewBox="0 0 102 94" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      {...props}
+      width="102"
+      height="94"
+      viewBox="0 0 102 94"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <path
         fillRule="evenodd"
         clipRule="evenodd"
@@ -39,7 +46,14 @@ export const EmptyActivityIcon = (props: SVGProps) => {
 export const EmptyNftsIcon = (props: SVGProps) => {
   const { primary } = useEmptyStateIconColors()
   return (
-    <svg {...props} width="116" height="116" viewBox="0 0 116 116" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      {...props}
+      width="116"
+      height="116"
+      viewBox="0 0 116 116"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <path
         fillRule="evenodd"
         clipRule="evenodd"
@@ -59,7 +73,14 @@ export const EmptyNftsIcon = (props: SVGProps) => {
 export const EmptyPoolsIcon = (props: SVGProps) => {
   const { primary, secondary } = useEmptyStateIconColors()
   return (
-    <svg {...props} width="81" height="97" viewBox="0 0 81 85" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      {...props}
+      width="81"
+      height="97"
+      viewBox="0 0 81 85"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <path
         fillRule="evenodd"
         clipRule="evenodd"
@@ -80,7 +101,14 @@ export const EmptyPoolsIcon = (props: SVGProps) => {
 export const EmptyTokensIcon = (props: SVGProps) => {
   const { primary, secondary } = useEmptyStateIconColors()
   return (
-    <svg {...props} width="91" height="80" viewBox="0 0 91 80" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <svg
+      {...props}
+      width="91"
+      height="80"
+      viewBox="0 0 91 80"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
       <path
         fillRule="evenodd"
         clipRule="evenodd"

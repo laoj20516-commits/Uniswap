@@ -68,7 +68,10 @@ interface RouteResult {
  * Transforms a Routing API quote into an array of routes that can be used to
  * create a `Trade`.
  */
-export function computeRoutes(args: GetQuoteArgs, routes: ClassicQuoteData['route']): RouteResult[] | undefined {
+export function computeRoutes(
+  args: GetQuoteArgs,
+  routes: ClassicQuoteData['route'],
+): RouteResult[] | undefined {
   if (routes.length === 0) {
     return []
   }
@@ -93,7 +96,9 @@ export function computeRoutes(args: GetQuoteArgs, routes: ClassicQuoteData['rout
         routev3: isOnlyV3 ? new V3Route(route.map(parsePool), currencyIn, currencyOut) : null,
         routev2: isOnlyV2 ? new V2Route(route.map(parsePair), currencyIn, currencyOut) : null,
         mixedRoute:
-          !isOnlyV3 && !isOnlyV2 ? new MixedRouteSDK(route.map(parsePoolOrPair), currencyIn, currencyOut) : null,
+          !isOnlyV3 && !isOnlyV2
+            ? new MixedRouteSDK(route.map(parsePoolOrPair), currencyIn, currencyOut)
+            : null,
         inputAmount: CurrencyAmount.fromRawAmount(currencyIn, rawAmountIn),
         outputAmount: CurrencyAmount.fromRawAmount(currencyOut, rawAmountOut),
       }
@@ -134,7 +139,9 @@ function toDutchOrderInfo(orderInfoJSON: DutchOrderInfoJSON): DutchOrderInfo {
   }
 }
 
-function toUnsignedV2DutchOrderInfo(orderInfoJSON: UnsignedV2DutchOrderInfoJSON): UnsignedV2DutchOrderInfo {
+function toUnsignedV2DutchOrderInfo(
+  orderInfoJSON: UnsignedV2DutchOrderInfoJSON,
+): UnsignedV2DutchOrderInfo {
   const { nonce, input, outputs } = orderInfoJSON
   return {
     ...orderInfoJSON,
@@ -152,7 +159,9 @@ function toUnsignedV2DutchOrderInfo(orderInfoJSON: UnsignedV2DutchOrderInfoJSON)
   }
 }
 
-function toUnsignedV3DutchOrderInfo(orderInfoJSON: UnsignedV3DutchOrderInfoJSON): UnsignedV3DutchOrderInfo {
+function toUnsignedV3DutchOrderInfo(
+  orderInfoJSON: UnsignedV3DutchOrderInfoJSON,
+): UnsignedV3DutchOrderInfo {
   const { nonce, input, outputs, startingBaseFee } = orderInfoJSON
   return {
     ...orderInfoJSON,
@@ -165,7 +174,9 @@ function toUnsignedV3DutchOrderInfo(orderInfoJSON: UnsignedV3DutchOrderInfoJSON)
       adjustmentPerGweiBaseFee: BigNumber.from(input.adjustmentPerGweiBaseFee),
       curve: {
         relativeBlocks: input.curve.relativeBlocks,
-        relativeAmounts: input.curve.relativeAmounts.map((amount) => BigNumber.from(amount).toBigInt()),
+        relativeAmounts: input.curve.relativeAmounts.map((amount) =>
+          BigNumber.from(amount).toBigInt(),
+        ),
       },
     },
     outputs: outputs.map((output: V3DutchOutputJSON) => ({
@@ -175,13 +186,17 @@ function toUnsignedV3DutchOrderInfo(orderInfoJSON: UnsignedV3DutchOrderInfoJSON)
       adjustmentPerGweiBaseFee: BigNumber.from(output.adjustmentPerGweiBaseFee),
       curve: {
         relativeBlocks: output.curve.relativeBlocks,
-        relativeAmounts: output.curve.relativeAmounts.map((amount) => BigNumber.from(amount).toBigInt()),
+        relativeAmounts: output.curve.relativeAmounts.map((amount) =>
+          BigNumber.from(amount).toBigInt(),
+        ),
       },
     })),
   }
 }
 
-function toUnsignedPriorityOrderInfo(orderInfoJSON: UnsignedPriorityOrderInfoJSON): UnsignedPriorityOrderInfo {
+function toUnsignedPriorityOrderInfo(
+  orderInfoJSON: UnsignedPriorityOrderInfoJSON,
+): UnsignedPriorityOrderInfo {
   const { nonce, auctionStartBlock, baselinePriorityFeeWei, input, outputs } = orderInfoJSON
 
   return {
@@ -222,8 +237,12 @@ function getTradeCurrencies(
     tokenOutSymbol,
   } = args
 
-  const tokenInIsNative = Object.values(SwapRouterNativeAssets).includes(tokenInAddress as SwapRouterNativeAssets)
-  const tokenOutIsNative = Object.values(SwapRouterNativeAssets).includes(tokenOutAddress as SwapRouterNativeAssets)
+  const tokenInIsNative = Object.values(SwapRouterNativeAssets).includes(
+    tokenInAddress as SwapRouterNativeAssets,
+  )
+  const tokenOutIsNative = Object.values(SwapRouterNativeAssets).includes(
+    tokenOutAddress as SwapRouterNativeAssets,
+  )
 
   const serializedTokenIn = routes?.[0]?.[0]?.tokenIn
   const serializedTokenOut = routes?.[0]?.[routes[0]?.length - 1]?.tokenOut
@@ -288,22 +307,31 @@ function getClassicTradeDetails(
   swapFee?: SwapFeeInfo
 } {
   const classicQuote =
-    data.routing === URAQuoteType.CLASSIC ? data.quote : data.allQuotes.find(isClassicQuoteResponse)?.quote
+    data.routing === URAQuoteType.CLASSIC
+      ? data.quote
+      : data.allQuotes.find(isClassicQuoteResponse)?.quote
 
   if (!classicQuote) {
     return {}
   }
 
   return {
-    gasUseEstimate: classicQuote.gasUseEstimate ? parseFloat(classicQuote.gasUseEstimate) : undefined,
-    gasUseEstimateUSD: classicQuote.gasUseEstimateUSD ? parseFloat(classicQuote.gasUseEstimateUSD) : undefined,
+    gasUseEstimate: classicQuote.gasUseEstimate
+      ? parseFloat(classicQuote.gasUseEstimate)
+      : undefined,
+    gasUseEstimateUSD: classicQuote.gasUseEstimateUSD
+      ? parseFloat(classicQuote.gasUseEstimateUSD)
+      : undefined,
     blockNumber: classicQuote.blockNumber,
     routes: computeRoutes(args, classicQuote.route),
     swapFee: getSwapFee(classicQuote),
   }
 }
 
-export function transformQuickRouteToTrade(args: GetQuickQuoteArgs, data: QuickRouteResponse): PreviewTrade {
+export function transformQuickRouteToTrade(
+  args: GetQuickQuoteArgs,
+  data: QuickRouteResponse,
+): PreviewTrade {
   const { amount, tradeType } = args
   const [currencyIn, currencyOut] = getTradeCurrencies(args, false)
   const [rawAmountIn, rawAmountOut] =
@@ -314,7 +342,10 @@ export function transformQuickRouteToTrade(args: GetQuickQuoteArgs, data: QuickR
   return new PreviewTrade({ inputAmount, outputAmount, tradeType })
 }
 
-export function getUSDCostPerGas(gasUseEstimateUSD?: number, gasUseEstimate?: number): number | undefined {
+export function getUSDCostPerGas(
+  gasUseEstimateUSD?: number,
+  gasUseEstimate?: number,
+): number | undefined {
   // Some sus javascript float math but it's ok because its just an estimate for display purposes
   if (!gasUseEstimateUSD || !gasUseEstimate) {
     return undefined
@@ -337,7 +368,8 @@ export async function transformQuoteToTrade(
 
   const [currencyIn, currencyOut] = getTradeCurrencies(args, showUniswapXTrade)
 
-  const { gasUseEstimateUSD, blockNumber, routes, gasUseEstimate, swapFee } = getClassicTradeDetails(args, data)
+  const { gasUseEstimateUSD, blockNumber, routes, gasUseEstimate, swapFee } =
+    getClassicTradeDetails(args, data)
 
   const usdCostPerGas = getUSDCostPerGas(gasUseEstimateUSD, gasUseEstimate)
 
@@ -346,7 +378,10 @@ export async function transformQuoteToTrade(
   const classicTrade = new ClassicTrade({
     v2Routes:
       routes
-        ?.filter((r): r is RouteResult & { routev2: NonNullable<RouteResult['routev2']> } => r.routev2 !== null)
+        ?.filter(
+          (r): r is RouteResult & { routev2: NonNullable<RouteResult['routev2']> } =>
+            r.routev2 !== null,
+        )
         .map(({ routev2, inputAmount, outputAmount }) => ({
           routev2,
           inputAmount,
@@ -354,7 +389,10 @@ export async function transformQuoteToTrade(
         })) ?? [],
     v3Routes:
       routes
-        ?.filter((r): r is RouteResult & { routev3: NonNullable<RouteResult['routev3']> } => r.routev3 !== null)
+        ?.filter(
+          (r): r is RouteResult & { routev3: NonNullable<RouteResult['routev3']> } =>
+            r.routev3 !== null,
+        )
         .map(({ routev3, inputAmount, outputAmount }) => ({
           routev3,
           inputAmount,
@@ -363,7 +401,8 @@ export async function transformQuoteToTrade(
     mixedRoutes:
       routes
         ?.filter(
-          (r): r is RouteResult & { mixedRoute: NonNullable<RouteResult['mixedRoute']> } => r.mixedRoute !== null,
+          (r): r is RouteResult & { mixedRoute: NonNullable<RouteResult['mixedRoute']> } =>
+            r.mixedRoute !== null,
         )
         .map(({ mixedRoute, inputAmount, outputAmount }) => ({
           mixedRoute,
@@ -389,7 +428,13 @@ export async function transformQuoteToTrade(
     data.routing === URAQuoteType.PRIORITY
   if (isUniswapXBetter) {
     const swapFee = getSwapFee(data.quote)
-    const wrapInfo = await getWrapInfo(needsWrapIfUniswapX, account, currencyIn.chainId, amount, usdCostPerGas)
+    const wrapInfo = await getWrapInfo(
+      needsWrapIfUniswapX,
+      account,
+      currencyIn.chainId,
+      amount,
+      usdCostPerGas,
+    )
 
     if (data.routing === URAQuoteType.DUTCH_V3) {
       const orderInfo = toUnsignedV3DutchOrderInfo(data.quote.orderInfo)
@@ -484,13 +529,36 @@ export async function transformQuoteToTrade(
   return { state: QuoteState.SUCCESS, trade: classicTrade }
 }
 
-function parseToken({ address, chainId, decimals, symbol, buyFeeBps, sellFeeBps }: TokenInRoute): Token {
+function parseToken({
+  address,
+  chainId,
+  decimals,
+  symbol,
+  buyFeeBps,
+  sellFeeBps,
+}: TokenInRoute): Token {
   const buyFeeBpsBN = buyFeeBps ? BigNumber.from(buyFeeBps) : undefined
   const sellFeeBpsBN = sellFeeBps ? BigNumber.from(sellFeeBps) : undefined
-  return new Token(chainId, address, parseInt(decimals.toString()), symbol, undefined, false, buyFeeBpsBN, sellFeeBpsBN)
+  return new Token(
+    chainId,
+    address,
+    parseInt(decimals.toString()),
+    symbol,
+    undefined,
+    false,
+    buyFeeBpsBN,
+    sellFeeBpsBN,
+  )
 }
 
-function parsePool({ fee, sqrtRatioX96, liquidity, tickCurrent, tokenIn, tokenOut }: V3PoolInRoute): Pool {
+function parsePool({
+  fee,
+  sqrtRatioX96,
+  liquidity,
+  tickCurrent,
+  tokenIn,
+  tokenOut,
+}: V3PoolInRoute): Pool {
   return new Pool(
     parseToken(tokenIn),
     parseToken(tokenOut),
@@ -554,7 +622,12 @@ export function isUniswapXTradeType(
 
 export function isUniswapXTrade(
   trade?: InterfaceTrade,
-): trade is DutchOrderTrade | V2DutchOrderTrade | V3DutchOrderTrade | LimitOrderTrade | PriorityOrderTrade {
+): trade is
+  | DutchOrderTrade
+  | V2DutchOrderTrade
+  | V3DutchOrderTrade
+  | LimitOrderTrade
+  | PriorityOrderTrade {
   return isUniswapXTradeType(trade?.fillType)
 }
 

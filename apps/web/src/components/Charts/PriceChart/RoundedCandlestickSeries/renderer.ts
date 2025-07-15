@@ -40,7 +40,10 @@ export class RoundedCandleSeriesRenderer<TData extends CandlestickData<UTCTimest
     this._options = options
   }
 
-  _drawImpl(renderingScope: BitmapCoordinatesRenderingScope, priceToCoordinate: PriceToCoordinateConverter): void {
+  _drawImpl(
+    renderingScope: BitmapCoordinatesRenderingScope,
+    priceToCoordinate: PriceToCoordinateConverter,
+  ): void {
     if (
       this._data === null ||
       this._data.bars.length === 0 ||
@@ -92,7 +95,12 @@ export class RoundedCandleSeriesRenderer<TData extends CandlestickData<UTCTimest
 
       const verticalPositions = positionsBox(bar.lowY, bar.highY, verticalPixelRatio)
       const linePositions = positionsLine(bar.x, horizontalPixelRatio, wickWidth)
-      ctx.fillRect(linePositions.position, verticalPositions.position, linePositions.length, verticalPositions.length)
+      ctx.fillRect(
+        linePositions.position,
+        verticalPositions.position,
+        linePositions.length,
+        verticalPositions.length,
+      )
     }
   }
 
@@ -147,7 +155,8 @@ function optimalCandlestickWidth(barSpacing: number, pixelRatio: number): number
   const barSpacingReducingCoeff = 0.2
   const coeff =
     1 -
-    (barSpacingReducingCoeff * Math.atan(Math.max(barSpacingSpecialCaseTo, barSpacing) - barSpacingSpecialCaseTo)) /
+    (barSpacingReducingCoeff *
+      Math.atan(Math.max(barSpacingSpecialCaseTo, barSpacing) - barSpacingSpecialCaseTo)) /
       (Math.PI * 0.5)
   const res = Math.floor(barSpacing * coeff * pixelRatio)
   const scaledBarSpacing = Math.floor(barSpacing * pixelRatio)

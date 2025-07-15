@@ -16,9 +16,10 @@ function formatMessage(level: LogLevel, { message, error, data }: LogData): stri
 
   if (data) {
     // 处理 BigInt 序列化
-    formattedMessage += ` ${JSON.stringify(data, (key, value) =>
-      typeof value === 'bigint' ? value.toString() : value,
-      2
+    formattedMessage += ` ${JSON.stringify(
+      data,
+      (_key, value) => (typeof value === 'bigint' ? value.toString() : value),
+      2,
     )}`
   }
 
@@ -32,29 +33,30 @@ function formatMessage(level: LogLevel, { message, error, data }: LogData): stri
 // 在生产环境禁用 console.debug
 if (isProduction) {
   // eslint-disable-next-line @typescript-eslint/no-empty-function
+  // eslint-disable-next-line no-console
   console.debug = () => {}
 }
 
 export const logger = {
   debug(message: string, data?: unknown) {
     if (DEBUG_ENABLED) {
-      console.debug(formatMessage('debug', { message, data }))
+      logger.debug(formatMessage('debug', { message, data }))
     }
   },
 
   info(message: string, data?: unknown) {
-    console.info(formatMessage('info', { message, data }))
+    logger.debug(formatMessage('info', { message, data }))
   },
 
   warn(message: string, data?: unknown) {
-    console.warn(formatMessage('warn', { message, data }))
+    logger.debug(formatMessage('warn', { message, data }))
   },
 
   error(message: string, error?: Error, data?: unknown) {
-    console.error(formatMessage('error', { message, error, data }))
+    logger.debug(formatMessage('error', { message, error, data }))
     // 如果项目中已有错误跟踪机制，在这里调用
     if (isProduction && error && window?.onerror) {
       window.onerror(message, undefined, undefined, undefined, error)
     }
-  }
+  },
 }

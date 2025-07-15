@@ -13,10 +13,14 @@ export function useFeatureFlagUrlOverrides() {
   useEffect(() => {
     // Override on
     const featureFlagOverrides =
-      typeof parsedQs.featureFlagOverride === 'string' ? parsedQs.featureFlagOverride.split(',') : []
+      typeof parsedQs.featureFlagOverride === 'string'
+        ? parsedQs.featureFlagOverride.split(',')
+        : []
     // Override off
     const featureFlagOverridesOff =
-      typeof parsedQs.featureFlagOverrideOff === 'string' ? parsedQs.featureFlagOverrideOff.split(',') : []
+      typeof parsedQs.featureFlagOverrideOff === 'string'
+        ? parsedQs.featureFlagOverrideOff.split(',')
+        : []
 
     // Experiment overrides
     const experimentOverrides =

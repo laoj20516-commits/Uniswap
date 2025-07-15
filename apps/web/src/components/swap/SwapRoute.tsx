@@ -18,7 +18,9 @@ function useGasPrice({ gasUseEstimateUSD, inputAmount }: ClassicTrade) {
     return undefined
   }
 
-  return gasUseEstimateUSD === 0 ? '<$0.01' : formatNumber({ input: gasUseEstimateUSD, type: NumberType.FiatGasPrice })
+  return gasUseEstimateUSD === 0
+    ? '<$0.01'
+    : formatNumber({ input: gasUseEstimateUSD, type: NumberType.FiatGasPrice })
 }
 
 function RouteLabel({ trade }: { trade: SubmittableTrade }) {
@@ -68,7 +70,11 @@ export function SwapRoute({ trade }: { trade: ClassicTrade }) {
 
   return (
     <Column gap="md">
-      <RoutingDiagram routes={routes} currencyIn={inputAmount.currency} currencyOut={outputAmount.currency} />
+      <RoutingDiagram
+        routes={routes}
+        currencyIn={inputAmount.currency}
+        currencyOut={outputAmount.currency}
+      />
       <ThemedText.Caption color="neutral2">
         {Boolean(gasPrice) && <Trans i18nKey="swap.bestRoute.cost" values={{ gasPrice }} />}
         {Boolean(gasPrice) && ' '}

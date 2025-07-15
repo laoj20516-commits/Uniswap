@@ -32,7 +32,9 @@ export default function TradePrice({ price }: TradePriceProps) {
   const [showInverted, setShowInverted] = useState<boolean>(false)
 
   const { baseCurrency, quoteCurrency } = price
-  const { data: usdPrice } = useUSDPrice(tryParseCurrencyAmount('1', showInverted ? baseCurrency : quoteCurrency))
+  const { data: usdPrice } = useUSDPrice(
+    tryParseCurrencyAmount('1', showInverted ? baseCurrency : quoteCurrency),
+  )
 
   const formattedPrice = useMemo(() => {
     try {
@@ -43,8 +45,13 @@ export default function TradePrice({ price }: TradePriceProps) {
   }, [formatPrice, price, showInverted])
 
   const label = showInverted ? `${price.quoteCurrency?.symbol}` : `${price.baseCurrency?.symbol} `
-  const labelInverted = showInverted ? `${price.baseCurrency?.symbol} ` : `${price.quoteCurrency?.symbol}`
-  const flipPrice = useCallback(() => setShowInverted(!showInverted), [setShowInverted, showInverted])
+  const labelInverted = showInverted
+    ? `${price.baseCurrency?.symbol} `
+    : `${price.quoteCurrency?.symbol}`
+  const flipPrice = useCallback(
+    () => setShowInverted(!showInverted),
+    [setShowInverted, showInverted],
+  )
 
   const text = `${'1 ' + labelInverted + ' = ' + formattedPrice ?? '-'} ${label}`
 

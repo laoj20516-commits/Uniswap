@@ -10,9 +10,13 @@ export default function useIsTickAtLimit(
   return useMemo(
     () => ({
       [Bound.LOWER]:
-        tickSpacing && tickLower ? tickLower === nearestUsableTick(TickMath.MIN_TICK, tickSpacing) : undefined,
+        tickSpacing && tickLower
+          ? tickLower === nearestUsableTick(TickMath.MIN_TICK, tickSpacing)
+          : undefined,
       [Bound.UPPER]:
-        tickSpacing && tickUpper ? tickUpper === nearestUsableTick(TickMath.MAX_TICK, tickSpacing) : undefined,
+        tickSpacing && tickUpper
+          ? tickUpper === nearestUsableTick(TickMath.MAX_TICK, tickSpacing)
+          : undefined,
     }),
     [tickSpacing, tickLower, tickUpper],
   )

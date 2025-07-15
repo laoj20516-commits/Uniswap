@@ -29,7 +29,9 @@ export function NFT({
   const [isHovered, setIsHovered] = useState(false)
 
   const enabled =
-    asset.chain && isTestnetModeEnabled ? gqlChains.includes(asset.chain as GqlChainId) : asset.chain === Chain.Ethereum
+    asset.chain && isTestnetModeEnabled
+      ? gqlChains.includes(asset.chain as GqlChainId)
+      : asset.chain === Chain.Ethereum
 
   const onPress = () => {
     if (asset.asset_contract?.address && asset.tokenId) {

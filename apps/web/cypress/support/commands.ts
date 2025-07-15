@@ -1,7 +1,11 @@
 import 'cypress-hardhat/lib/browser'
 
 import { Eip1193 } from 'cypress-hardhat/lib/browser/eip1193'
-import { FeatureFlagClient, FeatureFlags, getFeatureFlagName } from 'uniswap/src/features/gating/flags'
+import {
+  FeatureFlagClient,
+  FeatureFlags,
+  getFeatureFlagName,
+} from 'uniswap/src/features/gating/flags'
 import { ALLOW_ANALYTICS_ATOM_KEY } from 'utilities/src/telemetry/analytics/constants'
 import { UserState, initialState } from '../../src/state/user/reducer'
 import { setInitialUserState } from '../utils/user-state'
@@ -57,7 +61,11 @@ export function registerCommands() {
   // eslint-disable-next-line no-undef
   Cypress.Commands.overwrite(
     'visit',
-    (original, url: string | Partial<Cypress.VisitOptions>, options?: Partial<Cypress.VisitOptions>) => {
+    (
+      original,
+      url: string | Partial<Cypress.VisitOptions>,
+      options?: Partial<Cypress.VisitOptions>,
+    ) => {
       if (typeof url !== 'string') {
         throw new Error('Invalid arguments. The first argument to cy.visit must be the path.')
       }
@@ -95,8 +103,8 @@ export function registerCommands() {
             [...overrideParams.entries()].length === 0
               ? url
               : url.includes('?')
-                ? `${url}&${overrideParams.toString()}`
-                : `${url}?${overrideParams.toString()}`,
+              ? `${url}&${overrideParams.toString()}`
+              : `${url}?${overrideParams.toString()}`,
           onBeforeLoad(win) {
             options?.onBeforeLoad?.(win)
 

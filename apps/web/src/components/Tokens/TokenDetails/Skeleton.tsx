@@ -269,7 +269,9 @@ function LoadingStats() {
 
 /* Loading State: row component with loading bubbles */
 function TokenDetailsSkeleton() {
-  const { id: chainId, urlParam } = getChainInfo(useChainIdFromUrlParam() ?? UniverseChainId.Mainnet)
+  const { id: chainId, urlParam } = getChainInfo(
+    useChainIdFromUrlParam() ?? UniverseChainId.Mainnet,
+  )
   const { tokenAddress } = useParams<{ tokenAddress?: string }>()
   const token = useCurrency(tokenAddress === NATIVE_CHAIN_ID ? 'ETH' : tokenAddress, chainId)
 
@@ -314,7 +316,9 @@ function TokenDetailsSkeleton() {
       {tokenAddress && (
         <LoadingFooterHeaderContainer gap="xs">
           <Trans i18nKey="common.loading" />
-          <LoadingFooterHeader>{getLoadingTitle(token, tokenAddress, chainId, urlParam)}</LoadingFooterHeader>
+          <LoadingFooterHeader>
+            {getLoadingTitle(token, tokenAddress, chainId, urlParam)}
+          </LoadingFooterHeader>
         </LoadingFooterHeaderContainer>
       )}
     </LeftPanel>

@@ -20,7 +20,7 @@ const formatRoutesEventProperties = (routes?: RoutingDiagramEntry[]) => {
     return {}
   }
 
-  const routesEventProperties: Record<string, any[]> = {
+  const routesEventProperties: Record<string, unknown[]> = {
     routes_percentages: [],
     routes_protocols: [],
   }
@@ -40,7 +40,9 @@ const formatRoutesEventProperties = (routes?: RoutingDiagramEntry[]) => {
     routesEventProperties[`route_${index}_output_currency_addresses`] = route.path.map((pathStep) =>
       getTokenAddress(pathStep[1]),
     )
-    routesEventProperties[`route_${index}_fee_amounts_hundredths_of_bps`] = route.path.map((pathStep) => pathStep[2])
+    routesEventProperties[`route_${index}_fee_amounts_hundredths_of_bps`] = route.path.map(
+      (pathStep) => pathStep[2],
+    )
   })
 
   return routesEventProperties
@@ -91,16 +93,25 @@ export const formatSwapButtonClickEventProperties = ({
   const displayedInputCurrency = inputCurrency ?? trade.inputAmount.currency
 
   return {
-    estimated_network_fee_usd: isClassicTrade(trade) ? trade.gasUseEstimateUSD?.toString() : undefined,
-    transaction_hash: swapResult?.type === TradeFillType.Classic ? swapResult.response.hash : undefined,
+    estimated_network_fee_usd: isClassicTrade(trade)
+      ? trade.gasUseEstimateUSD?.toString()
+      : undefined,
+    transaction_hash:
+      swapResult?.type === TradeFillType.Classic ? swapResult.response.hash : undefined,
     order_hash: isUniswapXTradeType(swapResult?.type) ? swapResult.response.orderHash : undefined,
-    transaction_deadline_seconds: getDurationUntilTimestampSeconds(transactionDeadlineSecondsSinceEpoch),
+    transaction_deadline_seconds: getDurationUntilTimestampSeconds(
+      transactionDeadlineSecondsSinceEpoch,
+    ),
     token_in_address: trade ? getTokenAddress(displayedInputCurrency) : undefined,
     token_out_address: trade ? getTokenAddress(trade.outputAmount.currency) : undefined,
     token_in_symbol: displayedInputCurrency.symbol,
     token_out_symbol: trade.outputAmount.currency.symbol,
-    token_in_amount: trade ? formatToDecimal(trade.inputAmount, trade.inputAmount.currency.decimals) : undefined,
-    token_out_amount: trade ? formatToDecimal(trade.outputAmount, trade.outputAmount.currency.decimals) : undefined,
+    token_in_amount: trade
+      ? formatToDecimal(trade.inputAmount, trade.inputAmount.currency.decimals)
+      : undefined,
+    token_out_amount: trade
+      ? formatToDecimal(trade.outputAmount, trade.outputAmount.currency.decimals)
+      : undefined,
     token_in_amount_usd: fiatValueInput,
     token_out_amount_usd: fiatValueOutput,
     price_impact_basis_points: isClassicTrade(trade)

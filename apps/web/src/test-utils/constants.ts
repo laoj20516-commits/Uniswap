@@ -27,7 +27,13 @@ import { benignSafetyInfo } from 'uniswap/src/test/fixtures'
 import { LimitsExpiry } from 'uniswap/src/types/limits'
 import { UseAccountReturnType } from 'wagmi'
 
-export const TEST_TOKEN_1 = new Token(1, '0x0000000000000000000000000000000000000001', 18, 'ABC', 'Abc')
+export const TEST_TOKEN_1 = new Token(
+  1,
+  '0x0000000000000000000000000000000000000001',
+  18,
+  'ABC',
+  'Abc',
+)
 export const TEST_TOKEN_1_INFO: CurrencyInfo = {
   currency: TEST_TOKEN_1,
   logoUrl:
@@ -35,7 +41,13 @@ export const TEST_TOKEN_1_INFO: CurrencyInfo = {
   currencyId: 'ABC',
   safetyInfo: benignSafetyInfo,
 }
-export const TEST_TOKEN_2 = new Token(1, '0x0000000000000000000000000000000000000002', 18, 'DEF', 'Def')
+export const TEST_TOKEN_2 = new Token(
+  1,
+  '0x0000000000000000000000000000000000000002',
+  18,
+  'DEF',
+  'Def',
+)
 export const TEST_TOKEN_2_INFO: CurrencyInfo = {
   currency: TEST_TOKEN_2,
   logoUrl:
@@ -43,7 +55,13 @@ export const TEST_TOKEN_2_INFO: CurrencyInfo = {
   currencyId: 'DEF',
   safetyInfo: benignSafetyInfo,
 }
-export const TEST_TOKEN_3 = new Token(1, '0x0000000000000000000000000000000000000003', 18, 'GHI', 'Ghi')
+export const TEST_TOKEN_3 = new Token(
+  1,
+  '0x0000000000000000000000000000000000000003',
+  18,
+  'GHI',
+  'Ghi',
+)
 export const TEST_TOKEN_3_INFO: CurrencyInfo = {
   currency: TEST_TOKEN_3,
   logoUrl:

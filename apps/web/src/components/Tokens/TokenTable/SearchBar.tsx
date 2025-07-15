@@ -113,7 +113,14 @@ export default function SearchBar({ tab }: { tab?: string }) {
         />
         {isOpen && (
           <Flex row centered position="absolute" right={6} zIndex={zIndexes.mask}>
-            <IconButton size="xxsmall" emphasis="secondary" onPress={handleClose} icon={<X />} p={3} scale={0.8} />
+            <IconButton
+              size="xxsmall"
+              emphasis="secondary"
+              onPress={handleClose}
+              icon={<X />}
+              p={3}
+              scale={0.8}
+            />
           </Flex>
         )}
       </Flex>

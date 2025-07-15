@@ -53,36 +53,38 @@ export function PositionsHeader({
   const media = useMedia()
 
   const statusFilterOptions = useMemo(() => {
-    return [PositionStatus.IN_RANGE, PositionStatus.OUT_OF_RANGE, PositionStatus.CLOSED].map((status) => {
-      const config = lpStatusConfig[status]
+    return [PositionStatus.IN_RANGE, PositionStatus.OUT_OF_RANGE, PositionStatus.CLOSED].map(
+      (status) => {
+        const config = lpStatusConfig[status]
 
-      if (!config) {
-        return <></>
-      }
+        if (!config) {
+          return <></>
+        }
 
-      return (
-        <Flex
-          key={`PositionsHeader-status-${status}`}
-          row
-          gap="$spacing8"
-          width="100%"
-          justifyContent="space-between"
-          alignItems="center"
-        >
-          <StatusIndicatorCircle color={config.color} />
-          <LabeledCheckbox
-            py="$spacing4"
-            size="$icon.18"
-            hoverStyle={{ opacity: 0.8, backgroundColor: 'unset' }}
-            containerStyle={{ flex: 1 }}
-            checkboxPosition="end"
-            checked={selectedStatus?.includes(status) ?? false}
-            text={getProtocolStatusLabel(status, t)}
-            onCheckPressed={() => onStatusChange(status)}
-          />
-        </Flex>
-      )
-    })
+        return (
+          <Flex
+            key={`PositionsHeader-status-${status}`}
+            row
+            gap="$spacing8"
+            width="100%"
+            justifyContent="space-between"
+            alignItems="center"
+          >
+            <StatusIndicatorCircle color={config.color} />
+            <LabeledCheckbox
+              py="$spacing4"
+              size="$icon.18"
+              hoverStyle={{ opacity: 0.8, backgroundColor: 'unset' }}
+              containerStyle={{ flex: 1 }}
+              checkboxPosition="end"
+              checked={selectedStatus?.includes(status) ?? false}
+              text={getProtocolStatusLabel(status, t)}
+              onCheckPressed={() => onStatusChange(status)}
+            />
+          </Flex>
+        )
+      },
+    )
   }, [selectedStatus, onStatusChange, t])
 
   const versionFilterOptions = useMemo(() => {

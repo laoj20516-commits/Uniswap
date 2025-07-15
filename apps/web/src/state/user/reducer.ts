@@ -80,7 +80,9 @@ const userSlice = createSlice({
       ) {
         const chainId = serializedPair.token0.chainId
         state.pairs[chainId] = state.pairs[chainId] || {}
-        state.pairs[chainId][pairKey(serializedPair.token0.address, serializedPair.token1.address)] = serializedPair
+        state.pairs[chainId][
+          pairKey(serializedPair.token0.address, serializedPair.token1.address)
+        ] = serializedPair
       }
       state.timestamp = currentTimestamp()
     },

@@ -32,7 +32,14 @@ function LineChart<T>({
   return (
     <svg width={width} height={height}>
       <Group top={marginTop}>
-        <LinePath curve={curve} stroke={color} strokeWidth={strokeWidth} data={data} x={getX} y={getY} />
+        <LinePath
+          curve={curve}
+          stroke={color}
+          strokeWidth={strokeWidth}
+          data={data}
+          x={getX}
+          y={getY}
+        />
       </Group>
       {children}
     </svg>

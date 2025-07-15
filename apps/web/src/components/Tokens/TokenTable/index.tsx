@@ -67,7 +67,11 @@ function TokenDescription({ token }: { token: TokenStat }) {
         <QueryTokenLogo token={token} size={24} />
       </View>
       <EllipsisText data-testid="token-name">{token.name ?? token.project?.name}</EllipsisText>
-      <TableText $platform-web={{ minWidth: 'fit-content' }} $lg={{ display: 'none' }} color="$neutral2">
+      <TableText
+        $platform-web={{ minWidth: 'fit-content' }}
+        $lg={{ display: 'none' }}
+        color="$neutral2"
+      >
         {token.symbol}
       </TableText>
     </Flex>
@@ -167,7 +171,10 @@ function TokenTable({
       tokens?.map((token, i) => {
         const delta1hr = token.pricePercentChange1Hour?.value
         const delta1d = token.pricePercentChange1Day?.value
-        const currCurrencyId = buildCurrencyId(fromGraphQLChain(token.chain) ?? UniverseChainId.Mainnet, token.address)
+        const currCurrencyId = buildCurrencyId(
+          fromGraphQLChain(token.chain) ?? UniverseChainId.Mainnet,
+          token.address,
+        )
         const tokenSortIndex = tokenSortRank[currCurrencyId]
         const chainId = getChainIdFromChainUrlParam(token.chain.toLowerCase())
         const unwrappedToken = chainId ? unwrapToken(chainId, token) : token
@@ -336,7 +343,9 @@ function TokenTable({
         ),
         cell: (fdv) => (
           <Cell loading={showLoadingSkeleton} justifyContent="flex-end" testId="fdv-cell">
-            <EllipsisText>{formatNumber({ input: fdv.getValue?.(), type: NumberType.FiatTokenStats })}</EllipsisText>
+            <EllipsisText>
+              {formatNumber({ input: fdv.getValue?.(), type: NumberType.FiatTokenStats })}
+            </EllipsisText>
           </Cell>
         ),
       }),
@@ -354,7 +363,9 @@ function TokenTable({
         ),
         cell: (volume) => (
           <Cell loading={showLoadingSkeleton} grow testId="volume-cell">
-            <EllipsisText>{formatNumber({ input: volume.getValue?.(), type: NumberType.FiatTokenStats })}</EllipsisText>
+            <EllipsisText>
+              {formatNumber({ input: volume.getValue?.(), type: NumberType.FiatTokenStats })}
+            </EllipsisText>
           </Cell>
         ),
       }),
@@ -372,7 +383,9 @@ function TokenTable({
       }),
     ]
 
-    return filteredColumns.filter((column): column is NonNullable<(typeof filteredColumns)[number]> => Boolean(column))
+    return filteredColumns.filter(
+      (column): column is NonNullable<(typeof filteredColumns)[number]> => Boolean(column),
+    )
   }, [formatFiatPrice, formatNumber, orderDirection, showLoadingSkeleton, sortMethod, media])
 
   return (

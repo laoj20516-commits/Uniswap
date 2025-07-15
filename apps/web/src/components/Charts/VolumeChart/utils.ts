@@ -34,7 +34,11 @@ interface BitmapPositionLength {
  * @param pixelRatio - pixel ratio for the corresponding axis (vertical or horizontal)
  * @returns Position of of the start point and length dimension.
  */
-export function positionsBox(position1Media: number, position2Media: number, pixelRatio: number): BitmapPositionLength {
+export function positionsBox(
+  position1Media: number,
+  position2Media: number,
+  pixelRatio: number,
+): BitmapPositionLength {
   const scaledPosition1 = Math.round(pixelRatio * position1Media)
   const scaledPosition2 = Math.round(pixelRatio * position2Media)
   return {
@@ -67,7 +71,11 @@ function columnSpacing(barSpacingMedia: number, horizontalPixelRatio: number) {
  * @param spacing - Spacing gap between columns (in Bitmap coordinates). (optional, provide if you have already calculated it)
  * @returns Desired width for column bars (in Bitmap coordinates)
  */
-function desiredColumnWidth(barSpacingMedia: number, horizontalPixelRatio: number, spacing?: number) {
+function desiredColumnWidth(
+  barSpacingMedia: number,
+  horizontalPixelRatio: number,
+  spacing?: number,
+) {
   return (
     Math.round(barSpacingMedia * horizontalPixelRatio) -
     (spacing ?? columnSpacing(barSpacingMedia, horizontalPixelRatio))

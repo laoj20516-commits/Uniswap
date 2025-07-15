@@ -21,7 +21,10 @@ describe('createGroups', () => {
       expect.objectContaining({
         title: 'Today',
         transactions: expect.arrayContaining([
-          expect.objectContaining({ timestamp: expect.any(Number), status: TransactionStatus.Confirmed }),
+          expect.objectContaining({
+            timestamp: expect.any(Number),
+            status: TransactionStatus.Confirmed,
+          }),
         ]),
       }),
     )
@@ -50,7 +53,10 @@ describe('createGroups', () => {
       expect.objectContaining({
         title: 'Today',
         transactions: expect.arrayContaining([
-          expect.objectContaining({ timestamp: expect.any(Number), status: TransactionStatus.Confirmed }),
+          expect.objectContaining({
+            timestamp: expect.any(Number),
+            status: TransactionStatus.Confirmed,
+          }),
         ]),
       }),
     )

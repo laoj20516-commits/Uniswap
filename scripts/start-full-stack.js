@@ -1,0 +1,232 @@
+#!/usr/bin/env node
+
+/**
+ * 全栈启动脚本
+ * 用于启动完整的 Uniswap 接口系统
+ */
+
+const { spawn } = require('child_process');
+const path = require('path');
+
+// 配置选项
+const CONFIG = {
+  // 服务端口
+  PORTS: {
+    GRAPH_NODE: 8000,
+    BACKEND: 4000,
+    FRONTEND: 3000,
+  },
+  
+  // 启动命令
+  COMMANDS: {
+    GRAPH_NODE: 'docker-compose up -d',
+    BACKEND: 'cd server && yarn start',
+    FRONTEND: 'cd apps/web && yarn start',
+  },
+  
+  // 健康检查 URL
+  HEALTH_CHECKS: {
+    GRAPH_NODE: 'http://localhost:8000/subgraphs/name/laotl5342/uniswap-v3-local',
+    BACKEND: 'http://localhost:4000/api/stats',
+    FRONTEND: 'http://localhost:3000',
+  }
+};
+
+/**
+ * 检查端口是否可用
+ */
+function checkPort(port) {
+  return new Promise((resolve) => {
+    const net = require('net');
+    const server = net.createServer();
+    
+    server.listen(port, () => {
+      server.close();
+      resolve(true);
+    });
+    
+    server.on('error', () => {
+      resolve(false);
+    });
+  });
+}
+
+/**
+ * 等待服务启动
+ */
+function waitForService(url, serviceName, timeout = 30000) {
+  return new Promise((resolve, reject) => {
+    const startTime = Date.now();
+    const http = require('http');
+    const https = require('https');
+    
+    function check() {
+      const isHttps = url.startsWith('https');
+      const client = isHttps ? https : http;
+      
+      client.get(url, (res) => {
+        console.log(`✅ ${serviceName} 已启动 (${res.statusCode})`);
+        resolve();
+      }).on('error', (err) => {
+        if (Date.now() - startTime > timeout) {
+          reject(new Error(`${serviceName} 启动超时: ${err.message}`));
+          return;
+        }
+        
+        console.log(`⏳ 等待 ${serviceName} 启动...`);
+        setTimeout(check, 2000);
+      });
+    }
+    
+    check();
+  });
+}
+
+/**
+ * 启动 Graph Node
+ */
+async function startGraphNode() {
+  console.log('🚀 启动 Graph Node...');
+  
+  return new Promise((resolve, reject) => {
+    const child = spawn('docker-compose', ['up', '-d'], {
+      stdio: 'inherit',
+      shell: true
+    });
+    
+    child.on('close', (code) => {
+      if (code === 0) {
+        console.log('✅ Graph Node 启动命令执行完成');
+        resolve();
+      } else {
+        reject(new Error(`Graph Node 启动失败，退出码: ${code}`));
+      }
+    });
+  });
+}
+
+/**
+ * 启动后端服务
+ */
+async function startBackend() {
+  console.log('🚀 启动后端服务...');
+  
+  return new Promise((resolve, reject) => {
+    const child = spawn('yarn', ['start'], {
+      cwd: path.resolve('server'),
+      stdio: 'inherit',
+      shell: true
+    });
+    
+    child.on('error', (err) => {
+      reject(new Error(`后端启动失败: ${err.message}`));
+    });
+    
+    // 等待一段时间让服务启动
+    setTimeout(() => {
+      console.log('✅ 后端服务启动命令执行完成');
+      resolve();
+    }, 5000);
+  });
+}
+
+/**
+ * 启动前端服务
+ */
+async function startFrontend() {
+  console.log('🚀 启动前端服务...');
+  
+  return new Promise((resolve, reject) => {
+    const child = spawn('yarn', ['start'], {
+      cwd: path.resolve('apps/web'),
+      stdio: 'inherit',
+      shell: true
+    });
+    
+    child.on('error', (err) => {
+      reject(new Error(`前端启动失败: ${err.message}`));
+    });
+    
+    // 等待一段时间让服务启动
+    setTimeout(() => {
+      console.log('✅ 前端服务启动命令执行完成');
+      resolve();
+    }, 5000);
+  });
+}
+
+/**
+ * 主函数
+ */
+async function main() {
+  console.log('🎯 开始启动 Uniswap 全栈系统...\n');
+  
+  try {
+    // 1. 检查端口占用
+    console.log('🔍 检查端口占用...');
+    const portChecks = await Promise.all([
+      checkPort(CONFIG.PORTS.GRAPH_NODE),
+      checkPort(CONFIG.PORTS.BACKEND),
+      checkPort(CONFIG.PORTS.FRONTEND)
+    ]);
+    
+    if (!portChecks[0]) {
+      console.log(`⚠️  端口 ${CONFIG.PORTS.GRAPH_NODE} 已被占用，Graph Node 可能已在运行`);
+    }
+    if (!portChecks[1]) {
+      console.log(`⚠️  端口 ${CONFIG.PORTS.BACKEND} 已被占用，后端服务可能已在运行`);
+    }
+    if (!portChecks[2]) {
+      console.log(`⚠️  端口 ${CONFIG.PORTS.FRONTEND} 已被占用，前端服务可能已在运行`);
+    }
+    
+    // 2. 启动 Graph Node
+    await startGraphNode();
+    
+    // 3. 等待 Graph Node 启动
+    console.log('⏳ 等待 Graph Node 启动...');
+    await waitForService(CONFIG.HEALTH_CHECKS.GRAPH_NODE, 'Graph Node');
+    
+    // 4. 启动后端服务
+    await startBackend();
+    
+    // 5. 等待后端服务启动
+    console.log('⏳ 等待后端服务启动...');
+    await waitForService(CONFIG.HEALTH_CHECKS.BACKEND, '后端服务');
+    
+    // 6. 启动前端服务
+    await startFrontend();
+    
+    // 7. 等待前端服务启动
+    console.log('⏳ 等待前端服务启动...');
+    await waitForService(CONFIG.HEALTH_CHECKS.FRONTEND, '前端服务');
+    
+    console.log('\n🎉 全栈系统启动完成！');
+    console.log('\n📋 服务状态:');
+    console.log(`   - Graph Node: http://localhost:${CONFIG.PORTS.GRAPH_NODE}`);
+    console.log(`   - 后端 API: http://localhost:${CONFIG.PORTS.BACKEND}`);
+    console.log(`   - 前端应用: http://localhost:${CONFIG.PORTS.FRONTEND}`);
+    
+    console.log('\n🔍 测试命令:');
+    console.log(`   - 测试子图: curl ${CONFIG.HEALTH_CHECKS.GRAPH_NODE}`);
+    console.log(`   - 测试后端: curl ${CONFIG.HEALTH_CHECKS.BACKEND}`);
+    console.log(`   - 测试前端: 访问 ${CONFIG.HEALTH_CHECKS.FRONTEND}`);
+    
+  } catch (error) {
+    console.error('❌ 启动失败:', error.message);
+    process.exit(1);
+  }
+}
+
+// 运行脚本
+if (require.main === module) {
+  main();
+}
+
+module.exports = {
+  startGraphNode,
+  startBackend,
+  startFrontend,
+  waitForService,
+  checkPort,
+}; 

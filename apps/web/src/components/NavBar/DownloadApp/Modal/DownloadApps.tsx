@@ -63,7 +63,8 @@ const IllustrationContainer = styled.div`
 `
 const Illustration = styled.img`
   width: 100%;
-  transition: ${({ theme }) => `transform ${theme.transition.timing.inOut} ${theme.transition.duration.medium}`};
+  transition: ${({ theme }) =>
+    `transform ${theme.transition.timing.inOut} ${theme.transition.duration.medium}`};
 `
 const Card = styled(Column)`
   cursor: pointer;
@@ -79,9 +80,9 @@ function ModalContent({
   title,
   subtext,
   children,
-  logo,
   ...rest
-}: PropsWithChildren<{ title: string; subtext?: string; logo?: ReactNode; header?: ReactNode }> & FlexProps) {
+}: PropsWithChildren<{ title: string; subtext?: string; logo?: ReactNode; header?: ReactNode }> &
+  FlexProps) {
   return (
     <Flex p={24} alignItems="center" gap="$spacing32" {...rest}>
       <Flex alignItems="center" gap="$spacing12">
@@ -100,7 +101,11 @@ function ModalContent({
   )
 }
 
-function CardInfo({ title, details, children }: PropsWithChildren<{ title: string; details: string }>) {
+function CardInfo({
+  title,
+  details,
+  children,
+}: PropsWithChildren<{ title: string; details: string }>) {
   return (
     <Flex row p="$spacing8" justifyContent="space-between" alignItems="center" width="100%">
       <Flex alignItems="flex-start">
@@ -161,7 +166,11 @@ function DownloadApps({ setPage }: { setPage: (page: Page) => void }) {
   const account = useAccount()
 
   return (
-    <Trace logImpression modal={ModalName.DownloadApp} properties={{ connector_id: account?.connector?.id }}>
+    <Trace
+      logImpression
+      modal={ModalName.DownloadApp}
+      properties={{ connector_id: account?.connector?.id }}
+    >
       <ModalContent
         title={t('downloadApp.modal.getTheApp.title')}
         subtext={t('downloadApp.modal.uniswapProducts.subtitle')}
@@ -210,7 +219,13 @@ function DownloadApps({ setPage }: { setPage: (page: Page) => void }) {
   )
 }
 
-export function DownloadAppsModal({ goBack, onClose }: { goBack: () => void; onClose: () => void }) {
+export function DownloadAppsModal({
+  goBack,
+  onClose,
+}: {
+  goBack: () => void
+  onClose: () => void
+}) {
   const isEmbeddedWalletEnabled = useFeatureFlag(FeatureFlags.EmbeddedWallet)
 
   const [page, setPage] = useState<Page>(Page.DownloadApps)

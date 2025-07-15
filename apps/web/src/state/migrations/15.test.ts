@@ -64,7 +64,8 @@ describe('migration to v15', () => {
           name: 'Polygon',
           isToken: false,
           isNative: false,
-          logoUrl: 'https://coin-images.coingecko.com/coins/images/4713/large/polygon.png?1698233745',
+          logoUrl:
+            'https://coin-images.coingecko.com/coins/images/4713/large/polygon.png?1698233745',
         },
         {
           type: 1,
@@ -75,7 +76,8 @@ describe('migration to v15', () => {
           name: 'Matic Token',
           isToken: true,
           isNative: false,
-          logoUrl: 'https://coin-images.coingecko.com/coins/images/4713/large/polygon.png?1698233745',
+          logoUrl:
+            'https://coin-images.coingecko.com/coins/images/4713/large/polygon.png?1698233745',
         },
         {
           type: 1,

@@ -21,7 +21,10 @@ import { useEvent } from 'utilities/src/react/hooks'
  * [private] useHasMismatchCallback -- gets the mismatch account status for the current account
  * @returns a stable callback that gets the mismatch account status for the current account
  */
-export function useHasMismatchCallback(): (input: { address: string; chainId: number }) => Promise<boolean> {
+export function useHasMismatchCallback(): (input: {
+  address: string
+  chainId: number
+}) => Promise<boolean> {
   const { mutateAsync } = useWalletGetCapabilitiesMutation()
   const getIsAtomicBatchingSupportedByChainId = useIsAtomicBatchingSupportedByChainIdCallback()
   const isWalletGetCapabilitiesDisabled = useIsWalletGetCapabilitiesDisabled()

@@ -11,7 +11,11 @@ export function SwapHead({
   isLimitTrade: boolean
   confirmModalState: ConfirmModalState
 }) {
-  const swapTitle = isLimitTrade ? <Trans i18nKey="swap.reviewLimit" /> : <Trans i18nKey="swap.review" />
+  const swapTitle = isLimitTrade ? (
+    <Trans i18nKey="swap.reviewLimit" />
+  ) : (
+    <Trans i18nKey="swap.review" />
+  )
   return (
     <GetHelpHeader
       title={confirmModalState === ConfirmModalState.REVIEWING && swapTitle}

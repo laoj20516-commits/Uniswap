@@ -51,7 +51,9 @@ function getProviderIcon(provider: AuthenticatorProvider, colors: UseSporeColors
     case AuthenticatorProvider.Google:
       return <Image height={iconSizes.icon20} source={CHROME_LOGO} width={iconSizes.icon20} />
     case AuthenticatorProvider.Apple:
-      return <AppleLogo height={iconSizes.icon20} width={iconSizes.icon20} fill={colors.neutral1.val} />
+      return (
+        <AppleLogo height={iconSizes.icon20} width={iconSizes.icon20} fill={colors.neutral1.val} />
+      )
     case AuthenticatorProvider.Android:
       return <AndroidLogo height={iconSizes.icon20} width={iconSizes.icon20} />
     case AuthenticatorProvider.Microsoft:
@@ -183,35 +185,40 @@ export default function PasskeyMenu({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
   const colors = useSporeColors()
   const [authenticators, setAuthenticators] = useState<AuthenticatorDisplay[]>([])
-  const [passkeyMenuModalState, setPasskeyMenuModalState] = useState<PasskeyMenuModalState | undefined>(undefined)
-  const [selectedAuthenticator, setSelectedAuthenticator] = useState<AuthenticatorDisplay | undefined>(undefined)
+  const [passkeyMenuModalState, setPasskeyMenuModalState] = useState<
+    PasskeyMenuModalState | undefined
+  >(undefined)
+  const [selectedAuthenticator, setSelectedAuthenticator] = useState<
+    AuthenticatorDisplay | undefined
+  >(undefined)
   const [credential, setCredential] = useState<string | undefined>(undefined)
   // Used by the verify passkey modal to determine the next action add or delete
   const [actionAfterVerify, setActionAfterVerify] = useState<
     PasskeyMenuModalState.ADD_PASSKEY | PasskeyMenuModalState.DELETE_PASSKEY_SPEEDBUMP | undefined
   >(undefined)
 
-  const { mutate: refreshAuthenticators, isPending: areAuthenticatorsLoading } = usePasskeyAuthWithHelpModal(
-    async () => {
-      const authenticators = await listAuthenticators()
-      const authenticatorsDisplay = convertAuthenticatorsToDisplay(authenticators)
-      // Sort by creation time, oldest to newest
-      authenticatorsDisplay.sort((a, b) => {
-        const aDate = a.creationTime?.toDate()
-        const bDate = b.creationTime?.toDate()
-        if (!aDate || !bDate) {
-          return 0
-        }
-        return aDate.getTime() - bDate.getTime()
-      })
-      return authenticatorsDisplay
-    },
-    {
-      onSuccess: (authenticatorsDisplay) => {
-        setAuthenticators(authenticatorsDisplay)
+  const { mutate: refreshAuthenticators, isPending: areAuthenticatorsLoading } =
+    usePasskeyAuthWithHelpModal(
+      async () => {
+        const authenticators = await listAuthenticators()
+        const authenticatorsDisplay = convertAuthenticatorsToDisplay(authenticators)
+        // Sort by creation time, oldest to newest
+        authenticatorsDisplay.sort((a, b) => {
+          const aDate = a.creationTime?.toDate()
+          const bDate = b.creationTime?.toDate()
+          if (!aDate || !bDate) {
+            return 0
+          }
+          return aDate.getTime() - bDate.getTime()
+        })
+        return authenticatorsDisplay
       },
-    },
-  )
+      {
+        onSuccess: (authenticatorsDisplay) => {
+          setAuthenticators(authenticatorsDisplay)
+        },
+      },
+    )
 
   const { mutate: verifyPasskey } = usePasskeyAuthWithHelpModal(
     async () => {
@@ -333,7 +340,12 @@ export default function PasskeyMenu({ onClose }: { onClose: () => void }) {
                 ))}
                 <Flex row alignSelf="stretch">
                   <Trace logPress element={ElementName.AddPasskey}>
-                    <Button py="$padding16" variant="branded" emphasis="secondary" onPress={handleAddPasskey}>
+                    <Button
+                      py="$padding16"
+                      variant="branded"
+                      emphasis="secondary"
+                      onPress={handleAddPasskey}
+                    >
                       <Text variant="buttonLabel2" color="$accent1">
                         {t('common.passkeys.add')}
                       </Text>

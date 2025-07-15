@@ -6,7 +6,7 @@ function getStorageKey(address?: string, chainId?: number) {
   return `permit2Status:${address ?? 'unknown'}:${chainId ?? 'unknown'}`
 }
 
-let statusCache: Record<string, Permit2Status> = {}
+const statusCache: Record<string, Permit2Status> = {}
 
 export const getPermit2Status = (address?: string, chainId?: number): Permit2Status => {
   const key = getStorageKey(address, chainId)
@@ -14,12 +14,16 @@ export const getPermit2Status = (address?: string, chainId?: number): Permit2Sta
   if (raw) {
     try {
       const v = JSON.parse(raw)
-      if (v.t && Date.now() - v.t > EXP) return 'idle'
+      if (v.t && Date.now() - v.t > EXP) {
+        return 'idle'
+      }
       if (v.s === 'idle' || v.s === 'running' || v.s === 'done' || v.s === 'error') {
         statusCache[key] = v.s
         return v.s
       }
-    } catch {}
+    } catch {
+      // Ignore parsing errors
+    }
   }
   return statusCache[key] ?? 'idle'
 }

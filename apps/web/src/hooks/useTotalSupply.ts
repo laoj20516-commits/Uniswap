@@ -9,10 +9,16 @@ import { useReadContract } from 'wagmi'
 export function useTotalSupply(token?: Currency): CurrencyAmount<Token> | undefined {
   const address = token?.isToken ? assume0xAddress(token.address) : undefined
 
-  const { data } = useReadContract({ address, chainId: token?.chainId, abi: erc20Abi, functionName: 'totalSupply' })
+  const { data } = useReadContract({
+    address,
+    chainId: token?.chainId,
+    abi: erc20Abi,
+    functionName: 'totalSupply',
+  })
 
   return useMemo(
-    () => (token?.isToken && data ? CurrencyAmount.fromRawAmount(token, data?.toString()) : undefined),
+    () =>
+      token?.isToken && data ? CurrencyAmount.fromRawAmount(token, data?.toString()) : undefined,
     [token, data],
   )
 }

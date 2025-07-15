@@ -1,5 +1,5 @@
 import { ApolloError } from '@apollo/client'
-import { Token } from '@laotl5342/sdk-core'
+import { Token } from '@uniswap/sdk-core'
 import {
   Chain,
   Token as GQLToken,

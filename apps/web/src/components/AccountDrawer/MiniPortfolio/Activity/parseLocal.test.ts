@@ -88,15 +88,24 @@ function mockMultiStatus(info: TransactionInfo, id: string): [TransactionDetails
   // Mocks a transaction with multiple statuses
   return [
     [
-      { info, ...mockCommonFields(id, mockAccount2, TransactionStatus.Pending) } as unknown as TransactionDetails,
+      {
+        info,
+        ...mockCommonFields(id, mockAccount2, TransactionStatus.Pending),
+      } as unknown as TransactionDetails,
       mockChainId,
     ],
     [
-      { info, ...mockCommonFields(id, mockAccount2, TransactionStatus.Confirmed) } as unknown as TransactionDetails,
+      {
+        info,
+        ...mockCommonFields(id, mockAccount2, TransactionStatus.Confirmed),
+      } as unknown as TransactionDetails,
       mockChainId,
     ],
     [
-      { info, ...mockCommonFields(id, mockAccount2, TransactionStatus.Failed) } as unknown as TransactionDetails,
+      {
+        info,
+        ...mockCommonFields(id, mockAccount2, TransactionStatus.Failed),
+      } as unknown as TransactionDetails,
       mockChainId,
     ],
   ]
@@ -332,9 +341,15 @@ describe('parseLocalActivity', () => {
       })
     })
 
-    expect(result.current[mockHash('0xswap_exact_input', TransactionStatus.Pending)]?.title).toEqual('Swapping')
-    expect(result.current[mockHash('0xswap_exact_input', TransactionStatus.Confirmed)]?.title).toEqual('Swapped')
-    expect(result.current[mockHash('0xswap_exact_input', TransactionStatus.Failed)]?.title).toEqual('Swap failed')
+    expect(
+      result.current[mockHash('0xswap_exact_input', TransactionStatus.Pending)]?.title,
+    ).toEqual('Swapping')
+    expect(
+      result.current[mockHash('0xswap_exact_input', TransactionStatus.Confirmed)]?.title,
+    ).toEqual('Swapped')
+    expect(result.current[mockHash('0xswap_exact_input', TransactionStatus.Failed)]?.title).toEqual(
+      'Swap failed',
+    )
   })
 
   it('Adapts Swap exact input to Activity type', async () => {

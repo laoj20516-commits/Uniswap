@@ -181,7 +181,14 @@ const Explore = ({ initialTab }: { initialTab?: ExploreTab }) => {
       properties={{ chainName: chainInfo?.backendChain.chain }}
     >
       <ExploreContextProvider chainId={chainInfo?.id}>
-        <Flex width="100%" minWidth={320} pt="$spacing24" pb="$spacing48" px="$spacing40" $md={{ p: '$spacing16' }}>
+        <Flex
+          width="100%"
+          minWidth={320}
+          pt="$spacing24"
+          pb="$spacing48"
+          px="$spacing40"
+          $md={{ p: '$spacing16' }}
+        >
           <ExploreStatsSection />
           <Flex
             ref={tabNavRef}
@@ -193,11 +200,23 @@ const Explore = ({ initialTab }: { initialTab?: ExploreTab }) => {
             alignItems="center"
             justifyContent="space-between"
             width="100%"
-            $lg={{ row: false, flexDirection: 'column', mx: 'unset', alignItems: 'flex-start', gap: '$spacing16' }}
+            $lg={{
+              row: false,
+              flexDirection: 'column',
+              mx: 'unset',
+              alignItems: 'flex-start',
+              gap: '$spacing16',
+            }}
             // Pools page needs to break to multiple rows at larger breakpoint due to the extra filter options
             {...(currentKey === ExploreTab.Pools && {
               $lg: {},
-              $xl: { row: false, flexDirection: 'column', mx: 'unset', alignItems: 'flex-start', gap: '$spacing16' },
+              $xl: {
+                row: false,
+                flexDirection: 'column',
+                mx: 'unset',
+                alignItems: 'flex-start',
+                gap: '$spacing16',
+              },
             })}
           >
             <Flex
@@ -220,7 +239,11 @@ const Explore = ({ initialTab }: { initialTab?: ExploreTab }) => {
                     element={loggingElementName}
                     key={index}
                   >
-                    <HeaderTab onPress={() => navigate(url)} active={currentTab === index} key={key}>
+                    <HeaderTab
+                      onPress={() => navigate(url)}
+                      active={currentTab === index}
+                      key={key}
+                    >
                       {title}
                     </HeaderTab>
                   </Trace>
@@ -230,7 +253,11 @@ const Explore = ({ initialTab }: { initialTab?: ExploreTab }) => {
             <Flex row gap="$spacing8" justifyContent="flex-start" $md={{ width: '100%' }}>
               {currentKey === ExploreTab.Pools && (
                 <Flex row>
-                  <Button size="small" icon={<Plus />} onPress={() => navigate('/positions/create')}>
+                  <Button
+                    size="small"
+                    icon={<Plus />}
+                    onPress={() => navigate('/positions/create')}
+                  >
                     {media.sm ? t('common.add.label') : t('common.addLiquidity')}
                   </Button>
                 </Flex>

@@ -1,7 +1,7 @@
 import { Web3Provider } from '@ethersproject/providers'
 import { useAccount } from 'hooks/useAccount'
 import { useMemo } from 'react'
-import type { Client, Transport, Chain } from 'viem'
+import type { Chain, Client, Transport } from 'viem'
 import { useClient, useConnectorClient } from 'wagmi'
 
 const providers = new WeakMap<Client, Web3Provider>()
@@ -20,8 +20,8 @@ export function clientToProvider(client?: Client<Transport, Chain>, chainId?: nu
         ensAddress,
       }
     : chainId
-      ? { chainId, name: 'Unsupported' }
-      : undefined
+    ? { chainId, name: 'Unsupported' }
+    : undefined
   if (!network) {
     return undefined
   }
@@ -41,10 +41,11 @@ export function useEthersProvider({ chainId }: { chainId?: number } = {}) {
   const { data: client } = useConnectorClient({ chainId })
   const disconnectedClient = useClient({ chainId })
   return useMemo(
-    () => clientToProvider(
-      account.chainId !== chainId ? disconnectedClient : client ?? disconnectedClient,
-      chainId
-    ),
+    () =>
+      clientToProvider(
+        account.chainId !== chainId ? disconnectedClient : client ?? disconnectedClient,
+        chainId,
+      ),
     [account.chainId, chainId, client, disconnectedClient],
   )
 }

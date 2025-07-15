@@ -9,8 +9,14 @@ export function useSuppressPopups(popupTypes: PopupType[]): {
   unsuppressPopups: () => void
 } {
   const dispatch = useAppDispatch()
-  const suppressPopups = useCallback(() => dispatch(addSuppressedPopups({ popupTypes })), [dispatch, popupTypes])
-  const unsuppressPopups = useCallback(() => dispatch(removeSuppressedPopups({ popupTypes })), [dispatch, popupTypes])
+  const suppressPopups = useCallback(
+    () => dispatch(addSuppressedPopups({ popupTypes })),
+    [dispatch, popupTypes],
+  )
+  const unsuppressPopups = useCallback(
+    () => dispatch(removeSuppressedPopups({ popupTypes })),
+    [dispatch, popupTypes],
+  )
 
   return {
     suppressPopups,

@@ -1,8 +1,10 @@
+/* eslint-env node */
 /* eslint-disable no-console */
 import '@testing-library/jest-dom' // jest custom assertions
 import 'jest-styled-components' // adds style diffs to snapshot tests
 import 'polyfills' // add polyfills
 import { setupi18n } from 'uniswap/src/i18n/i18n-setup-interface'
+import { logger } from 'utilities/src/logger/logger'
 import 'utilities/src/logger/mocks'
 
 import type { createPopper } from '@popperjs/core'
@@ -160,13 +162,11 @@ jest.mock('uniswap/src/features/chains/hooks/useOrderedChainIds', () => {
 
 function muteStatsigWarnings() {
   jest.spyOn(console, 'warn').mockImplementation((message, ...args) => {
-    const isStatsigWarning = args.some(
-      (arg) => typeof arg === 'string' && arg.includes('Statsig'),
-    )
+    const isStatsigWarning = args.some((arg) => typeof arg === 'string' && arg.includes('Statsig'))
     if (isStatsigWarning) {
       return
     }
-    console.warn(message, ...args)
+    logger.debug('setupTests', 'muteStatsigWarnings', message, ...args)
   })
 }
 

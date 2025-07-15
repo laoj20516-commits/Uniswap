@@ -48,7 +48,13 @@ export function PasskeyGenerationModal({
         title={t('onboarding.passkey.secure')}
         subtext={t('onboarding.passkey.secure.description')}
         header={
-          <Flex position="relative" height={48} width={80} alignItems="center" justifyContent="center">
+          <Flex
+            position="relative"
+            height={48}
+            width={80}
+            alignItems="center"
+            justifyContent="center"
+          >
             <Flex
               position="absolute"
               backgroundColor="$surface3Solid"

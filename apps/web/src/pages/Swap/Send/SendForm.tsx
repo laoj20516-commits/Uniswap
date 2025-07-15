@@ -86,12 +86,15 @@ function SendFormInner({ disableTokenInputs = false, onCurrencyChange }: SendFor
   const { sendState, setSendState, derivedSendInfo } = useSendContext()
   const { inputError, parsedTokenAmount, recipientData, transaction, gasFee } = derivedSendInfo
 
-  const { isSmartContractAddress, loading: loadingSmartContractAddress } = useIsSmartContractAddress(
-    recipientData?.address,
-    sendState.inputCurrency?.chainId ?? defaultChainId,
-  )
+  const { isSmartContractAddress, loading: loadingSmartContractAddress } =
+    useIsSmartContractAddress(
+      recipientData?.address,
+      sendState.inputCurrency?.chainId ?? defaultChainId,
+    )
 
-  const { transfers: recentTransfers, loading: transfersLoading } = useGroupedRecentTransfers(account.address)
+  const { transfers: recentTransfers, loading: transfersLoading } = useGroupedRecentTransfers(
+    account.address,
+  )
   const isRecentAddress = useMemo(() => {
     if (!recipientData?.address) {
       return undefined
@@ -184,7 +187,8 @@ function SendFormInner({ disableTokenInputs = false, onCurrencyChange }: SendFor
       .catch(() => undefined)
   }, [handleModalState, sendCallback, setSendState])
 
-  const buttonDisabled = !!inputError || loadingSmartContractAddress || transfersLoading || sendButtonState.disabled
+  const buttonDisabled =
+    !!inputError || loadingSmartContractAddress || transfersLoading || sendButtonState.disabled
 
   return (
     <>
@@ -198,7 +202,13 @@ function SendFormInner({ disableTokenInputs = false, onCurrencyChange }: SendFor
             element={InterfaceElementName.CONNECT_WALLET_BUTTON}
           >
             <Flex row>
-              <Button variant="branded" emphasis="secondary" size="large" fill onPress={accountDrawer.open}>
+              <Button
+                variant="branded"
+                emphasis="secondary"
+                size="large"
+                fill
+                onPress={accountDrawer.open}
+              >
                 {t('common.connectWallet.button')}
               </Button>
             </Flex>

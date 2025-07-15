@@ -17,7 +17,11 @@ import { Button, Flex, FlexProps, Text, useMedia } from 'ui/src'
 import { Edit } from 'ui/src/components/icons/Edit'
 import { iconSizes } from 'ui/src/theme'
 
-const EditStep = ({ children, onClick, ...rest }: { children: JSX.Element; onClick: () => void } & FlexProps) => {
+const EditStep = ({
+  children,
+  onClick,
+  ...rest
+}: { children: JSX.Element; onClick: () => void } & FlexProps) => {
   const { t } = useTranslation()
   return (
     <Container row gap="$gap24" justifyContent="space-between" alignItems="center" {...rest}>
@@ -42,7 +46,8 @@ export const EditSelectTokensStep = (props?: FlexProps) => {
   const { reset: resetPriceRangeState } = usePriceRangeContext()
   const { reset: resetDepositState } = useDepositContext()
 
-  const { creatingPoolOrPair, currencies, protocolVersion, defaultInitialPrice } = derivedPositionInfo
+  const { creatingPoolOrPair, currencies, protocolVersion, defaultInitialPrice } =
+    derivedPositionInfo
   const { fee, hook } = positionState
   const [token0, token1] = currencies
   const versionLabel = getProtocolVersionLabel(protocolVersion)
@@ -58,7 +63,10 @@ export const EditSelectTokensStep = (props?: FlexProps) => {
     <EditStep onClick={handleEdit} {...props}>
       <Flex gap="$gap12" width="100%">
         <Flex row gap="$gap12">
-          <DoubleCurrencyLogo currencies={[token0, token1]} size={media.md ? iconSizes.icon44 : iconSizes.icon32} />
+          <DoubleCurrencyLogo
+            currencies={[token0, token1]}
+            size={media.md ? iconSizes.icon44 : iconSizes.icon32}
+          />
           <Flex row gap="$gap12" $md={{ flexDirection: 'column', gap: '$gap4' }}>
             <Flex row gap="$gap8" alignItems="center">
               <Text variant="subheading1">{token0?.symbol}</Text>

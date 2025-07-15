@@ -7,7 +7,15 @@ import { useGroupedRecentTransfers } from 'hooks/useGroupedRecentTransfers'
 import { useOnClickOutside } from 'hooks/useOnClickOutside'
 import { useUnmountingAnimation } from 'hooks/useUnmountingAnimation'
 import styled, { css, keyframes } from 'lib/styled-components'
-import { ChangeEvent, ForwardedRef, KeyboardEvent, forwardRef, useCallback, useRef, useState } from 'react'
+import {
+  ChangeEvent,
+  ForwardedRef,
+  KeyboardEvent,
+  forwardRef,
+  useCallback,
+  useRef,
+  useState,
+} from 'react'
 import { X } from 'react-feather'
 import { useTranslation } from 'react-i18next'
 import { useSendContext } from 'state/send/SendContext'
@@ -70,7 +78,8 @@ const slideIn = keyframes`
   to { opacity: 1; transform: translateY(0px) }
 `
 const slideInAnimation = css`
-  animation: ${slideIn} ${({ theme }) => `${theme.transition.duration.medium} ${theme.transition.timing.inOut}`};
+  animation: ${slideIn}
+    ${({ theme }) => `${theme.transition.duration.medium} ${theme.transition.timing.inOut}`};
 `
 
 const slideOut = keyframes`
@@ -78,25 +87,24 @@ const slideOut = keyframes`
   to { opacity: 0; transform: translateY(-40px) }
 `
 const slideOutAnimation = css`
-  animation: ${slideOut} ${({ theme }) => `${theme.transition.duration.medium} ${theme.transition.timing.inOut}`};
+  animation: ${slideOut}
+    ${({ theme }) => `${theme.transition.duration.medium} ${theme.transition.timing.inOut}`};
 `
 
 const MenuFlyout = styled(AutoColumn)`
   width: calc(100% - 8px);
   background-color: ${({ theme }) => theme.surface2};
   border: 1px solid ${({ theme }) => theme.surface3};
-  box-shadow:
-    0px 0px 1px rgba(0, 0, 0, 0.01),
-    0px 4px 8px rgba(0, 0, 0, 0.04),
-    0px 16px 24px rgba(0, 0, 0, 0.04),
-    0px 24px 32px rgba(0, 0, 0, 0.01);
+  box-shadow: 0px 0px 1px rgba(0, 0, 0, 0.01), 0px 4px 8px rgba(0, 0, 0, 0.04),
+    0px 16px 24px rgba(0, 0, 0, 0.04), 0px 24px 32px rgba(0, 0, 0, 0.01);
   border-radius: 12px;
   position: absolute;
   top: 76px;
   left: 4px;
   z-index: 100;
   padding: 16px;
-  transition: display ${({ theme }) => `${theme.transition.duration.fast} ${theme.transition.timing.inOut}`};
+  transition: display
+    ${({ theme }) => `${theme.transition.duration.fast} ${theme.transition.timing.inOut}`};
   ${slideInAnimation}
   &.${AnimationType.EXITING} {
     ${slideOutAnimation}
@@ -148,10 +156,14 @@ const AutocompleteRow = ({
           <Row gap="xs">
             {shouldShowAddress ? (
               <MouseoverTooltip text={address} placement="top-start" size={TooltipSize.Max}>
-                <ThemedText.BodyPrimary lineHeight="24px">{formattedAddress}</ThemedText.BodyPrimary>
+                <ThemedText.BodyPrimary lineHeight="24px">
+                  {formattedAddress}
+                </ThemedText.BodyPrimary>
               </MouseoverTooltip>
             ) : (
-              <ThemedText.BodyPrimary lineHeight="24px">{unitag?.username ?? cachedEnsName}</ThemedText.BodyPrimary>
+              <ThemedText.BodyPrimary lineHeight="24px">
+                {unitag?.username ?? cachedEnsName}
+              </ThemedText.BodyPrimary>
             )}
             {unitag?.username && <Unitag size={18} />}
           </Row>
@@ -179,43 +191,47 @@ interface AutocompleteFlyoutProps {
   selectRecipient: (recipient: RecipientData) => void
 }
 
-const AutocompleteFlyout = forwardRef((props: AutocompleteFlyoutProps, ref: ForwardedRef<HTMLDivElement>) => {
-  const { transfers, validatedRecipientData, selectRecipient } = props
-  const { t } = useTranslation()
+const AutocompleteFlyout = forwardRef(
+  (props: AutocompleteFlyoutProps, ref: ForwardedRef<HTMLDivElement>) => {
+    const { transfers, validatedRecipientData, selectRecipient } = props
+    const { t } = useTranslation()
 
-  if (validatedRecipientData) {
-    return (
-      <MenuFlyout ref={ref}>
-        <AutocompleteRow
-          address={validatedRecipientData.address}
-          validatedEnsName={validatedRecipientData.ensName}
-          numberOfTransfers={transfers?.[validatedRecipientData.address] ?? 0}
-          selectRecipient={selectRecipient}
-        />
-      </MenuFlyout>
-    )
-  }
-
-  if (!transfers) {
-    return null
-  }
-
-  return (
-    <MenuFlyout ref={ref}>
-      <ThemedText.SubHeaderSmall>{t('sendRecipientForm.recentAddresses.label')}</ThemedText.SubHeaderSmall>
-      {Object.keys(transfers)
-        .slice(0, 3)
-        .map((address) => (
+    if (validatedRecipientData) {
+      return (
+        <MenuFlyout ref={ref}>
           <AutocompleteRow
-            key={address}
-            address={address}
-            numberOfTransfers={transfers[address]}
+            address={validatedRecipientData.address}
+            validatedEnsName={validatedRecipientData.ensName}
+            numberOfTransfers={transfers?.[validatedRecipientData.address] ?? 0}
             selectRecipient={selectRecipient}
           />
-        ))}
-    </MenuFlyout>
-  )
-})
+        </MenuFlyout>
+      )
+    }
+
+    if (!transfers) {
+      return null
+    }
+
+    return (
+      <MenuFlyout ref={ref}>
+        <ThemedText.SubHeaderSmall>
+          {t('sendRecipientForm.recentAddresses.label')}
+        </ThemedText.SubHeaderSmall>
+        {Object.keys(transfers)
+          .slice(0, 3)
+          .map((address) => (
+            <AutocompleteRow
+              key={address}
+              address={address}
+              numberOfTransfers={transfers[address]}
+              selectRecipient={selectRecipient}
+            />
+          ))}
+      </MenuFlyout>
+    )
+  },
+)
 
 AutocompleteFlyout.displayName = 'AutocompleteFlyout'
 
@@ -345,12 +361,16 @@ export function SendRecipientForm({ disabled }: { disabled?: boolean }) {
             <Column>
               <Row gap="xs">
                 <ThemedText.BodyPrimary lineHeight="24px">
-                  {recipientData.unitag ?? recipientData.ensName ?? shortenAddress(recipientData.address)}
+                  {recipientData.unitag ??
+                    recipientData.ensName ??
+                    shortenAddress(recipientData.address)}
                 </ThemedText.BodyPrimary>
                 {recipientData.unitag && <Unitag size={18} />}
               </Row>
               {Boolean(recipientData.ensName) && (
-                <ThemedText.LabelMicro lineHeight="16px">{shortenAddress(recipientData.address)}</ThemedText.LabelMicro>
+                <ThemedText.LabelMicro lineHeight="16px">
+                  {shortenAddress(recipientData.address)}
+                </ThemedText.LabelMicro>
               )}
             </Column>
           </StyledConfirmedRecipientDisplayRow>

@@ -28,7 +28,10 @@ export function useAccountDrawer() {
 // Only show Moonpay text if the user opens the Account Drawer by clicking 'Buy'
 function useSetShowMoonpayText() {
   const updateShowMoonpayText = useUpdateAtom(showMoonpayTextAtom)
-  return useCallback((newValue: boolean) => updateShowMoonpayText(newValue), [updateShowMoonpayText])
+  return useCallback(
+    (newValue: boolean) => updateShowMoonpayText(newValue),
+    [updateShowMoonpayText],
+  )
 }
 
 export function useShowMoonpayText(): boolean {

@@ -34,7 +34,10 @@ import {
   LiquidityTransactionType,
   isValidLiquidityTxContext,
 } from 'uniswap/src/features/transactions/liquidity/types'
-import { getErrorMessageToDisplay, parseErrorMessageTitle } from 'uniswap/src/features/transactions/liquidity/utils'
+import {
+  getErrorMessageToDisplay,
+  parseErrorMessageTitle,
+} from 'uniswap/src/features/transactions/liquidity/utils'
 import { TransactionStep } from 'uniswap/src/features/transactions/steps/types'
 import { validateTransactionRequest } from 'uniswap/src/features/transactions/swap/utils/trade'
 import { currencyId } from 'uniswap/src/utils/currencyId'
@@ -70,7 +73,9 @@ function UnwrapUnderCard({
       <Switch
         id="collect-as-weth"
         checked={unwrapNativeCurrency}
-        onCheckedChange={() => setUnwrapNativeCurrency((unwrapNativeCurrency) => !unwrapNativeCurrency)}
+        onCheckedChange={() =>
+          setUnwrapNativeCurrency((unwrapNativeCurrency) => !unwrapNativeCurrency)
+        }
         variant="default"
       />
     </Flex>
@@ -144,7 +149,8 @@ export function ClaimFeeModal() {
         positionInfo.version !== ProtocolVersion.V4 ? token0Fees?.quotient.toString() : undefined,
       expectedTokenOwed1RawAmount:
         positionInfo.version !== ProtocolVersion.V4 ? token1Fees?.quotient.toString() : undefined,
-      collectAsWETH: positionInfo.version !== ProtocolVersion.V4 ? !unwrapNativeCurrency : undefined,
+      collectAsWETH:
+        positionInfo.version !== ProtocolVersion.V4 ? !unwrapNativeCurrency : undefined,
     } satisfies ClaimLPFeesRequest
   }, [
     account?.address,
@@ -168,7 +174,9 @@ export function ClaimFeeModal() {
 
   // prevent logging of the empty error object for now since those are burying signals
   if (error && Object.keys(error).length > 0) {
-    const message = parseErrorMessageTitle(error, { defaultTitle: 'unknown ClaimLPFeesCalldataQuery' })
+    const message = parseErrorMessageTitle(error, {
+      defaultTitle: 'unknown ClaimLPFeesCalldataQuery',
+    })
     logger.error(message, {
       tags: {
         file: 'ClaimFeeModal',
@@ -193,8 +201,10 @@ export function ClaimFeeModal() {
       protocolVersion: positionInfo?.version,
       action: {
         type: LiquidityTransactionType.Collect,
-        currency0Amount: token0Fees || CurrencyAmount.fromRawAmount(positionInfo.currency0Amount.currency, 0),
-        currency1Amount: token1Fees || CurrencyAmount.fromRawAmount(positionInfo.currency1Amount.currency, 0),
+        currency0Amount:
+          token0Fees || CurrencyAmount.fromRawAmount(positionInfo.currency0Amount.currency, 0),
+        currency1Amount:
+          token1Fees || CurrencyAmount.fromRawAmount(positionInfo.currency1Amount.currency, 0),
       },
       txRequest: validatedTxRequest,
     }
@@ -271,7 +281,12 @@ export function ClaimFeeModal() {
                   </Text>
                   {token0FeesUsd && (
                     <Text variant="body1" color="$neutral2">
-                      ({formatCurrencyAmount({ value: token0FeesUsd, type: NumberType.FiatTokenPrice })})
+                      (
+                      {formatCurrencyAmount({
+                        value: token0FeesUsd,
+                        type: NumberType.FiatTokenPrice,
+                      })}
+                      )
                     </Text>
                   )}
                 </Flex>
@@ -289,7 +304,12 @@ export function ClaimFeeModal() {
                   </Text>
                   {token1FeesUsd && (
                     <Text variant="body1" color="$neutral2">
-                      ({formatCurrencyAmount({ value: token1FeesUsd, type: NumberType.FiatTokenPrice })})
+                      (
+                      {formatCurrencyAmount({
+                        value: token1FeesUsd,
+                        type: NumberType.FiatTokenPrice,
+                      })}
+                      )
                     </Text>
                   )}
                 </Flex>
@@ -304,7 +324,10 @@ export function ClaimFeeModal() {
             )}
           </Flex>
         )}
-        <ErrorCallout errorMessage={getErrorMessageToDisplay({ calldataError: error })} onPress={refetch} />
+        <ErrorCallout
+          errorMessage={getErrorMessageToDisplay({ calldataError: error })}
+          onPress={refetch}
+        />
         <Flex row>
           <Button
             key="LoaderButton-animation-ClaimFeeModal-button"

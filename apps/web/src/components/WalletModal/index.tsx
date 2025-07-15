@@ -1,4 +1,3 @@
-import React, { useEffect } from 'react'
 import { useShowMoonpayText } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { MenuState, miniPortfolioMenuStateAtom } from 'components/AccountDrawer/constants'
 import { Page, downloadAppModalPageAtom } from 'components/NavBar/DownloadApp/Modal'
@@ -9,9 +8,10 @@ import PrivacyPolicyNotice from 'components/WalletModal/PrivacyPolicyNotice'
 import { UniswapWalletOptions } from 'components/WalletModal/UniswapWalletOptions'
 import { useOrderedConnections } from 'components/WalletModal/useOrderedConnections'
 import { useRecentConnectorId } from 'components/Web3Provider/constants'
+import { useConnect } from 'hooks/useConnect'
 import { useModalState } from 'hooks/useModalState'
 import { useAtom } from 'jotai'
-import { useReducer } from 'react'
+import { useEffect, useReducer } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { transitions } from 'theme/styles'
@@ -23,15 +23,18 @@ import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { logger } from 'utilities/src/logger/logger'
 import { isMobileWeb } from 'utilities/src/platform'
 import { useEvent } from 'utilities/src/react/hooks'
-import { useConnect } from 'hooks/useConnect'
 
 export default function WalletModal() {
   const { t } = useTranslation()
   const showMoonpayText = useShowMoonpayText()
   const isEmbeddedWalletEnabled = useFeatureFlag(FeatureFlags.EmbeddedWallet)
-  const [expandMoreWallets, toggleExpandMoreWallets] = useReducer((s) => !s, !isEmbeddedWalletEnabled)
+  const [expandMoreWallets, toggleExpandMoreWallets] = useReducer(
+    (s) => !s,
+    !isEmbeddedWalletEnabled,
+  )
   const [, setMenu] = useAtom(miniPortfolioMenuStateAtom)
   const connectors = useOrderedConnections({ showSecondaryConnectors: isMobileWeb })
   const recentConnectorId = useRecentConnectorId()
@@ -51,7 +54,7 @@ export default function WalletModal() {
   const connectCtx = useConnect()
 
   useEffect(() => {
-    console.log('[WalletModal] useConnect context:', connectCtx)
+    logger.debug('WalletModal', 'useEffect', '[WalletModal] useConnect context:', connectCtx)
   }, [connectCtx])
 
   return (
@@ -81,7 +84,9 @@ export default function WalletModal() {
       )}
       <Flex row justifyContent={isEmbeddedWalletEnabled ? 'center' : 'space-between'} width="100%">
         <Text variant="subheading2">
-          {isEmbeddedWalletEnabled ? t('nav.logInOrConnect.title') : t('common.connectAWallet.button')}
+          {isEmbeddedWalletEnabled
+            ? t('nav.logInOrConnect.title')
+            : t('common.connectAWallet.button')}
         </Text>
       </Flex>
       {isEmbeddedWalletEnabled ? (
@@ -125,10 +130,13 @@ export default function WalletModal() {
             transition={`${transitions.duration.fast} ${transitions.timing.inOut}`}
             data-testid="option-grid"
           >
-            {(recentConnectorId === CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID || isMobileWeb) &&
+            {(recentConnectorId === CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID ||
+              isMobileWeb) &&
               isEmbeddedWalletEnabled && (
                 <>
-                  <Option connectorId={CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID} />
+                  <Option
+                    connectorId={CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID}
+                  />
                   <Separator />
                 </>
               )}
@@ -139,7 +147,10 @@ export default function WalletModal() {
               </Flex>
             ))}
             {isEmbeddedWalletEnabled && !isMobileWeb && (
-              <Option connectorId={AlternativeOption.OTHER_WALLETS} onPress={() => setMenu(MenuState.OTHER_WALLETS)} />
+              <Option
+                connectorId={AlternativeOption.OTHER_WALLETS}
+                onPress={() => setMenu(MenuState.OTHER_WALLETS)}
+              />
             )}
           </Flex>
         </Flex>

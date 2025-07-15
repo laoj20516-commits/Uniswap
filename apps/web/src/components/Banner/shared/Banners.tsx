@@ -1,6 +1,9 @@
 import { InterfacePageName } from '@uniswap/analytics-events'
 import { MonadOutageBanner } from 'components/Banner/Outage/MonadOutageBanner'
-import { OutageBanner, getOutageBannerSessionStorageKey } from 'components/Banner/Outage/OutageBanner'
+import {
+  OutageBanner,
+  getOutageBannerSessionStorageKey,
+} from 'components/Banner/Outage/OutageBanner'
 import { LPIncentiveAnnouncementBanner } from 'components/Liquidity/LPIncentiveAnnouncementBanner'
 import { manualChainOutageAtom } from 'featureFlags/flags/outageBanner'
 import { useAtomValue } from 'jotai/utils'
@@ -53,7 +56,10 @@ export function Banners() {
   // Outage Banners should take precedence over other promotional banners
   if (pageChainId && showOutageBanner) {
     return (
-      <OutageBanner chainId={pageChainId} version={currentPageHasManualOutage ? manualOutage?.version : undefined} />
+      <OutageBanner
+        chainId={pageChainId}
+        version={currentPageHasManualOutage ? manualOutage?.version : undefined}
+      />
     )
   }
 

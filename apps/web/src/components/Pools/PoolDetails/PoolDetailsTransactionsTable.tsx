@@ -16,7 +16,10 @@ import { Trans } from 'react-i18next'
 import { ExternalLink } from 'theme/components/Links'
 import { Flex, Text, useMedia } from 'ui/src'
 import { WRAPPED_NATIVE_CURRENCY } from 'uniswap/src/constants/tokens'
-import { ProtocolVersion, Token } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  ProtocolVersion,
+  Token,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { useAppFiatCurrency } from 'uniswap/src/features/fiatCurrency/hooks'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
@@ -54,7 +57,10 @@ const PoolTransactionColumnWidth: { [key in PoolTransactionColumn]: number } = {
 function comparePoolTokens(tokenA: PoolTableTransaction['pool']['token0'], tokenB?: Token) {
   if (tokenB?.address === NATIVE_CHAIN_ID) {
     const chainId = supportedChainIdFromGQLChain(tokenB.chain)
-    return chainId && tokenA.id?.toLowerCase() === WRAPPED_NATIVE_CURRENCY[chainId]?.address.toLowerCase()
+    return (
+      chainId &&
+      tokenA.id?.toLowerCase() === WRAPPED_NATIVE_CURRENCY[chainId]?.address.toLowerCase()
+    )
   }
   return tokenA.id?.toLowerCase() === tokenB?.address?.toLowerCase()
 }
@@ -110,7 +116,11 @@ export function PoolDetailsTransactionsTable({
           <Cell loading={showLoadingSkeleton} justifyContent="flex-start">
             <TimestampCell
               timestamp={Number(row.getValue?.().timestamp)}
-              link={getExplorerLink(chainId, row.getValue?.().transaction, ExplorerDataType.TRANSACTION)}
+              link={getExplorerLink(
+                chainId,
+                row.getValue?.().transaction,
+                ExplorerDataType.TRANSACTION,
+              )}
             />
           </Cell>
         ),
@@ -150,7 +160,11 @@ export function PoolDetailsTransactionsTable({
           size: PoolTransactionColumnWidth[PoolTransactionColumn.Type],
           header: () => (
             <Cell justifyContent="flex-start">
-              <FilterHeaderRow clickable={filterModalIsOpen} onPress={() => toggleFilterModal()} ref={filterAnchorRef}>
+              <FilterHeaderRow
+                clickable={filterModalIsOpen}
+                onPress={() => toggleFilterModal()}
+                ref={filterAnchorRef}
+              >
                 <Filter
                   allFilters={Object.values(PoolTableTransactionType)}
                   activeFilter={filter}
@@ -188,42 +202,54 @@ export function PoolDetailsTransactionsTable({
           </Cell>
         ),
       }),
-      columnHelper.accessor((row) => (comparePoolTokens(row.pool.token0, token0) ? row.amount0 : row.amount1), {
-        id: 'input-amount',
-        maxSize: PoolTransactionColumnWidth[PoolTransactionColumn.InputAmount],
-        header: () => (
-          <Cell loading={showLoadingSkeleton} justifyContent="flex-end" grow>
-            <Text variant="body3" color="$neutral1">
-              {token0?.symbol}
-            </Text>
-          </Cell>
-        ),
-        cell: (inputTokenAmount) => (
-          <Cell loading={showLoadingSkeleton} justifyContent="flex-end" grow>
-            <TableText>
-              {formatNumber({ input: Math.abs(inputTokenAmount.getValue?.() ?? 0), type: NumberType.TokenTx })}
-            </TableText>
-          </Cell>
-        ),
-      }),
-      columnHelper.accessor((row) => (comparePoolTokens(row.pool.token0, token0) ? row.amount1 : row.amount0), {
-        id: 'output-amount',
-        maxSize: PoolTransactionColumnWidth[PoolTransactionColumn.OutputAmount],
-        header: () => (
-          <Cell loading={showLoadingSkeleton} justifyContent="flex-end" grow>
-            <Text variant="body3" color="$neutral1">
-              {token1?.symbol}
-            </Text>
-          </Cell>
-        ),
-        cell: (outputTokenAmount) => (
-          <Cell loading={showLoadingSkeleton} justifyContent="flex-end" grow>
-            <TableText>
-              {formatNumber({ input: Math.abs(outputTokenAmount.getValue?.() ?? 0), type: NumberType.TokenTx })}
-            </TableText>
-          </Cell>
-        ),
-      }),
+      columnHelper.accessor(
+        (row) => (comparePoolTokens(row.pool.token0, token0) ? row.amount0 : row.amount1),
+        {
+          id: 'input-amount',
+          maxSize: PoolTransactionColumnWidth[PoolTransactionColumn.InputAmount],
+          header: () => (
+            <Cell loading={showLoadingSkeleton} justifyContent="flex-end" grow>
+              <Text variant="body3" color="$neutral1">
+                {token0?.symbol}
+              </Text>
+            </Cell>
+          ),
+          cell: (inputTokenAmount) => (
+            <Cell loading={showLoadingSkeleton} justifyContent="flex-end" grow>
+              <TableText>
+                {formatNumber({
+                  input: Math.abs(inputTokenAmount.getValue?.() ?? 0),
+                  type: NumberType.TokenTx,
+                })}
+              </TableText>
+            </Cell>
+          ),
+        },
+      ),
+      columnHelper.accessor(
+        (row) => (comparePoolTokens(row.pool.token0, token0) ? row.amount1 : row.amount0),
+        {
+          id: 'output-amount',
+          maxSize: PoolTransactionColumnWidth[PoolTransactionColumn.OutputAmount],
+          header: () => (
+            <Cell loading={showLoadingSkeleton} justifyContent="flex-end" grow>
+              <Text variant="body3" color="$neutral1">
+                {token1?.symbol}
+              </Text>
+            </Cell>
+          ),
+          cell: (outputTokenAmount) => (
+            <Cell loading={showLoadingSkeleton} justifyContent="flex-end" grow>
+              <TableText>
+                {formatNumber({
+                  input: Math.abs(outputTokenAmount.getValue?.() ?? 0),
+                  type: NumberType.TokenTx,
+                })}
+              </TableText>
+            </Cell>
+          ),
+        },
+      ),
       columnHelper.accessor((row) => row.maker, {
         id: 'maker-address',
         maxSize: PoolTransactionColumnWidth[PoolTransactionColumn.MakerAddress],
@@ -236,7 +262,9 @@ export function PoolDetailsTransactionsTable({
         ),
         cell: (makerAddress) => (
           <Cell loading={showLoadingSkeleton} justifyContent="flex-end" grow>
-            <StyledExternalLink href={getExplorerLink(chainId, makerAddress.getValue?.(), ExplorerDataType.ADDRESS)}>
+            <StyledExternalLink
+              href={getExplorerLink(chainId, makerAddress.getValue?.(), ExplorerDataType.ADDRESS)}
+            >
               <TableText>{shortenAddress(makerAddress.getValue?.(), 0)}</TableText>
             </StyledExternalLink>
           </Cell>

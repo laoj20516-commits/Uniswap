@@ -1,7 +1,7 @@
 import { MouseoverTooltip, TooltipSize } from 'components/Tooltip'
 import { RowBetween } from 'components/deprecated/Row'
 import { useModalState } from 'hooks/useModalState'
-import { useContext, useState } from 'react'
+import { useContext, useMemo, useState } from 'react'
 import { Flag, Settings } from 'react-feather'
 import { useDispatch } from 'react-redux'
 import { ThemedText } from 'theme/components'
@@ -12,8 +12,9 @@ import { getOverrides } from 'uniswap/src/features/gating/utils'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { isBetaEnv, isDevEnv } from 'utilities/src/environment/env'
+import { logger } from 'utilities/src/logger/logger'
 
-const Override = (name: string, value: any) => {
+const Override = (name: string, value: unknown) => {
   return (
     <ThemedText.LabelSmall key={name}>
       {name}: {JSON.stringify(value)}
@@ -23,10 +24,26 @@ const Override = (name: string, value: any) => {
 
 export default function DevFlagsBox() {
   const { client: statsigClient } = useContext(StatsigContext)
-  const { gateOverrides, configOverrides } = getOverrides(statsigClient)
+
+  // 添加安全检查，防止 statsigClient 为 undefined
+  const overridesData = useMemo(() => {
+    if (!statsigClient) {
+      return { gateOverrides: [], configOverrides: [] }
+    }
+    try {
+      return getOverrides(statsigClient)
+    } catch (error) {
+      logger.debug('DevFlagsBox', 'useMemo', 'Failed to get overrides:', error)
+      return { gateOverrides: [], configOverrides: [] }
+    }
+  }, [statsigClient])
+
+  const { gateOverrides, configOverrides } = overridesData
   const shadowProps = useShadowPropsShort()
 
-  const overrides = [...gateOverrides, ...configOverrides].map(([name, value]) => Override(name, value))
+  const overrides = [...gateOverrides, ...configOverrides].map(([name, value]) =>
+    Override(name, value),
+  )
 
   const hasOverrides = overrides.some((g) => g !== null)
 
@@ -51,7 +68,7 @@ export default function DevFlagsBox() {
       bottom="$spacing24"
       left="$spacing24"
       zIndex={Number.MAX_SAFE_INTEGER}
-      padding={10}
+      p="$spacing10"
       borderWidth={1}
       borderColor="$surface3"
       borderRadius="$rounded8"
@@ -97,9 +114,16 @@ export default function DevFlagsBox() {
         <Flag />
       )}
 
-      {isOpen && (hasOverrides ? overrides : <ThemedText.LabelSmall>No overrides</ThemedText.LabelSmall>)}
+      {isOpen &&
+        (hasOverrides ? overrides : <ThemedText.LabelSmall>No overrides</ThemedText.LabelSmall>)}
       {isOpen && (
-        <Button variant="branded" emphasis="secondary" size="small" onPress={onPressReset} mt="$spacing8">
+        <Button
+          variant="branded"
+          emphasis="secondary"
+          size="small"
+          onPress={onPressReset}
+          mt="$spacing8"
+        >
           Reset behavior history
         </Button>
       )}

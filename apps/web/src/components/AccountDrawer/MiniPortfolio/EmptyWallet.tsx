@@ -20,7 +20,10 @@ function CEXTransferLogo({ providers }: { providers: FORServiceProvider[] }) {
   const totalLogos = displayProviders.length
 
   return (
-    <Flex height={ICON_SIZE} width={totalLogos === 1 ? ICON_SIZE : ICON_SIZE + (totalLogos - 1) * ICON_SHIFT}>
+    <Flex
+      height={ICON_SIZE}
+      width={totalLogos === 1 ? ICON_SIZE : ICON_SIZE + (totalLogos - 1) * ICON_SHIFT}
+    >
       {displayProviders.map((provider, index) => (
         <Flex
           key={provider.serviceProvider}
@@ -66,7 +69,9 @@ export const EmptyWallet = ({
   const BackgroundImageWrapperCallback = useCallback(
     ({ children }: { children: React.ReactNode }) => {
       return (
-        <BackgroundImage image={isDarkMode ? CRYPTO_PURCHASE_BACKGROUND_DARK : CRYPTO_PURCHASE_BACKGROUND_LIGHT}>
+        <BackgroundImage
+          image={isDarkMode ? CRYPTO_PURCHASE_BACKGROUND_DARK : CRYPTO_PURCHASE_BACKGROUND_LIGHT}
+        >
           {children}
         </BackgroundImage>
       )
@@ -141,7 +146,13 @@ export const EmptyWallet = ({
   )
 }
 
-const BackgroundImage = ({ children, image }: { children: React.ReactNode; image: string }): JSX.Element => {
+const BackgroundImage = ({
+  children,
+  image,
+}: {
+  children: React.ReactNode
+  image: string
+}): JSX.Element => {
   return (
     <Flex>
       <img

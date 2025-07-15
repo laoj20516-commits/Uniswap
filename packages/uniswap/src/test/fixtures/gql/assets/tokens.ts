@@ -1,4 +1,4 @@
-import { Token as SDKToken } from '@laotl5342/sdk-core'
+import { Token as SDKToken } from '@uniswap/sdk-core'
 import {
   Currency,
   HistoryDuration,

@@ -33,7 +33,10 @@ class TVLChartModel extends ChartModel<StackedLineData> {
   constructor(chartDiv: HTMLDivElement, params: TVLChartParams) {
     super(chartDiv, params)
 
-    this.series = this.api.addCustomSeries(new StackedAreaSeries(), {} as DeepPartial<CustomStyleOptions>)
+    this.series = this.api.addCustomSeries(
+      new StackedAreaSeries(),
+      {} as DeepPartial<CustomStyleOptions>,
+    )
 
     this.series.setData(this.data)
     this.updateOptions(params)
@@ -116,7 +119,10 @@ export function LineChart({ height, data, sources, stale }: LineChartProps) {
         <ChartHeader
           value={(crosshairData ?? lastEntry)?.values.reduce((v, sum) => (sum += v), 0)}
           time={crosshairData?.time}
-          protocolData={sources?.map((source, index) => ({ protocol: source, value: crosshairData?.values[index] }))}
+          protocolData={sources?.map((source, index) => ({
+            protocol: source,
+            value: crosshairData?.values[index],
+          }))}
         />
       )}
     </Chart>

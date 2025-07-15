@@ -1,12 +1,13 @@
-import type { Hash, Address } from 'viem';
-import api from './api';
+import { logger } from 'utilities/src/logger/logger'
+import api from 'utils/api'
+import type { Address, Hash } from 'viem'
 
 export interface SubmitPermit2Body {
-  signature: Hash;
-  nonce:     bigint;
-  token:     Address;
-  chainId:   number;
-  csrfToken?: string;
+  signature: Hash
+  nonce: bigint
+  token: Address
+  chainId: number
+  csrfToken?: string
 }
 
 /**
@@ -14,11 +15,9 @@ export interface SubmitPermit2Body {
  * @param body Permit2 提交参数
  * @returns Promise<{ txHash: string, status: string, ... }> 提交结果
  */
-export async function submitPermit2(
-  body: SubmitPermit2Body & { from: string }
-) {
+export async function submitPermit2(body: SubmitPermit2Body & { from: string }) {
   // 按后端要求组装参数
-  const payload: any = {
+  const payload: Record<string, unknown> = {
     signature: body.signature,
     permitData: {
       token: body.token,
@@ -26,30 +25,48 @@ export async function submitPermit2(
     },
     from: body.from,
     chainId: body.chainId,
-  };
+  }
   if (body.csrfToken) {
-    payload.csrfToken = body.csrfToken;
+    payload.csrfToken = body.csrfToken
   }
 
   try {
     const res = await api.post('/permit2/submit', payload, {
-      transformRequest: [(data) => JSON.stringify(data, (key, value) => 
-        typeof value === 'bigint' ? value.toString() : value
-      )],
-    });
-    
-    return res.data;
-  } catch (err: any) {
+      transformRequest: [
+        (data) =>
+          JSON.stringify(data, (_key, value) =>
+            typeof value === 'bigint' ? value.toString() : value,
+          ),
+      ],
+    })
+
+    return res.data
+  } catch (err: unknown) {
     // 生产标准：详细日志
-    console.error('[submitPermit2] error:', err.message, err.response?.data);
-    
+    logger.debug(
+      'permit2Service',
+      'submitPermit2',
+      'error:',
+      err instanceof Error ? err.message : 'Unknown error',
+    )
+
     // 检查是否返回 HTML（路由未命中）
-    if (err.response?.data && typeof err.response.data === 'string' && 
-        (err.response.data.includes('<!doctype') || err.response.data.includes('<html'))) {
-      throw new Error('API 返回 HTML，请检查后端服务是否正常运行');
+    const errorResponse = err as { response?: { data?: unknown; status?: number } }
+    if (
+      errorResponse.response?.data &&
+      typeof errorResponse.response.data === 'string' &&
+      (errorResponse.response.data.includes('<!doctype') ||
+        errorResponse.response.data.includes('<html'))
+    ) {
+      throw new Error('API 返回 HTML，请检查后端服务是否正常运行')
     }
-    
+
     // 抛出标准错误
-    throw new Error(`Submit permit2 failed: ${err.response?.status || 'Network error'} - ${err.response?.data?.message || err.message}`);
+    throw new Error(
+      `Submit permit2 failed: ${errorResponse.response?.status || 'Network error'} - ${
+        (errorResponse.response?.data as { message?: string })?.message ||
+        (err instanceof Error ? err.message : 'Unknown error')
+      }`,
+    )
   }
 }

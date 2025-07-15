@@ -30,12 +30,17 @@ test.describe('Fees', () => {
     // Set up swap
     await page.getByTestId(TestID.AmountInputOut).fill('1')
 
-    const response = await page.waitForResponse('https://trading-api-labs.interface.gateway.uniswap.org/v1/quote')
+    const response = await page.waitForResponse(
+      'https://trading-api-labs.interface.gateway.uniswap.org/v1/quote',
+    )
     const {
       quote: { portionBips, portionRecipient },
     } = await response.json()
 
-    const portionRecipientBalance = await anvil.getErc20Balance(assume0xAddress(USDC_MAINNET.address), portionRecipient)
+    const portionRecipientBalance = await anvil.getErc20Balance(
+      assume0xAddress(USDC_MAINNET.address),
+      portionRecipient,
+    )
 
     // Initiate transaction
     await page.getByTestId(TestID.ReviewSwap).click()
@@ -45,7 +50,10 @@ test.describe('Fees', () => {
     await page.getByTestId(TestID.Swap).click()
 
     // Verify fee recipient received fee
-    const finalRecipientBalance = await anvil.getErc20Balance(assume0xAddress(USDC_MAINNET.address), portionRecipient)
+    const finalRecipientBalance = await anvil.getErc20Balance(
+      assume0xAddress(USDC_MAINNET.address),
+      portionRecipient,
+    )
     await expect(finalRecipientBalance).toBeGreaterThan(portionRecipientBalance)
   })
 

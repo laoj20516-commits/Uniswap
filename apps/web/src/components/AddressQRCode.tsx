@@ -30,7 +30,12 @@ export function AddressQRCode({ accountAddress }: { accountAddress: Address }) {
             <AddressDisplay enableCopyAddress={!hasSecondaryIdentifier} address={accountAddress} />
           </Text>
           {hasSecondaryIdentifier && (
-            <CopyHelper color="$neutral2" iconSize={14} iconPosition="right" toCopy={accountAddress}>
+            <CopyHelper
+              color="$neutral2"
+              iconSize={14}
+              iconPosition="right"
+              toCopy={accountAddress}
+            >
               <Text variant="body3" color="neutral2">
                 {shortenAddress(accountAddress)}
               </Text>
@@ -54,8 +59,17 @@ export function AddressQRCode({ accountAddress }: { accountAddress: Address }) {
             <Identicon size={UNICON_SIZE} account={accountAddress} />
           </Flex>
         </QRCodeDisplay>
-        <Text color="$neutral2" textAlign="center" variant="body4" maxWidth={QR_CODE_SIZE} alignSelf="center">
-          <Trans i18nKey="qrScanner.wallet.title" values={{ numOfNetworks: Object.keys(orderedChainIds).length }} />
+        <Text
+          color="$neutral2"
+          textAlign="center"
+          variant="body4"
+          maxWidth={QR_CODE_SIZE}
+          alignSelf="center"
+        >
+          <Trans
+            i18nKey="qrScanner.wallet.title"
+            values={{ numOfNetworks: Object.keys(orderedChainIds).length }}
+          />
         </Text>
         <NetworkLogos chains={orderedChainIds} />
       </Flex>

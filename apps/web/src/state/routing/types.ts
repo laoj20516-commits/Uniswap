@@ -2,7 +2,15 @@ import { BigNumber } from '@ethersproject/bignumber'
 import { AddressZero } from '@ethersproject/constants'
 import { PermitTransferFromData } from '@uniswap/permit2-sdk'
 import { MixedRouteSDK, ONE, Protocol, Trade } from '@uniswap/router-sdk'
-import { Currency, CurrencyAmount, Fraction, Percent, Price, Token, TradeType } from '@uniswap/sdk-core'
+import {
+  Currency,
+  CurrencyAmount,
+  Fraction,
+  Percent,
+  Price,
+  Token,
+  TradeType,
+} from '@uniswap/sdk-core'
 import {
   DutchOrderInfo,
   DutchOrderInfoJSON,
@@ -284,10 +292,16 @@ export enum TradeFillType {
   None = 'none', // for preview trades, cant be used for submission
 }
 
-export type ApproveInfo = { needsApprove: true; approveGasEstimateUSD: number } | { needsApprove: false }
+export type ApproveInfo =
+  | { needsApprove: true; approveGasEstimateUSD: number }
+  | { needsApprove: false }
 export type WrapInfo = { needsWrap: true; wrapGasEstimateUSD: number } | { needsWrap: false }
 
-export type SwapFeeInfo = { recipient: string; percent: Percent; amount: string /* raw amount of output token */ }
+export type SwapFeeInfo = {
+  recipient: string
+  percent: Percent
+  amount: string /* raw amount of output token */
+}
 
 export class ClassicTrade extends Trade<Currency, Currency, TradeType> {
   public readonly fillType = TradeFillType.Classic
@@ -359,7 +373,10 @@ export class ClassicTrade extends Trade<Currency, Currency, TradeType> {
       return this.outputAmount
     }
 
-    const swapFeeAmount = CurrencyAmount.fromRawAmount(this.outputAmount.currency, this.swapFee?.amount ?? 0)
+    const swapFeeAmount = CurrencyAmount.fromRawAmount(
+      this.outputAmount.currency,
+      this.swapFee?.amount ?? 0,
+    )
     return this.outputAmount.subtract(swapFeeAmount)
   }
 
@@ -721,7 +738,10 @@ export class PreviewTrade {
 
   // below methods are copied from router-sdk
   // Trade https://github.com/Uniswap/router-sdk/blob/main/src/entities/trade.ts#L10
-  public minimumAmountOut(slippageTolerance: Percent, amountOut = this.outputAmount): CurrencyAmount<Currency> {
+  public minimumAmountOut(
+    slippageTolerance: Percent,
+    amountOut = this.outputAmount,
+  ): CurrencyAmount<Currency> {
     if (this.tradeType === TradeType.EXACT_OUTPUT) {
       return amountOut
     } else {
@@ -733,11 +753,16 @@ export class PreviewTrade {
     }
   }
 
-  public maximumAmountIn(slippageTolerance: Percent, amountIn = this.inputAmount): CurrencyAmount<Currency> {
+  public maximumAmountIn(
+    slippageTolerance: Percent,
+    amountIn = this.inputAmount,
+  ): CurrencyAmount<Currency> {
     if (this.tradeType === TradeType.EXACT_INPUT) {
       return amountIn
     } else {
-      const slippageAdjustedAmountIn = new Fraction(ONE).add(slippageTolerance).multiply(amountIn.quotient).quotient
+      const slippageAdjustedAmountIn = new Fraction(ONE)
+        .add(slippageTolerance)
+        .multiply(amountIn.quotient).quotient
       return CurrencyAmount.fromRawAmount(amountIn.currency, slippageAdjustedAmountIn)
     }
   }
@@ -865,7 +890,9 @@ export class LimitOrderTrade {
     const swapFee = this.swapFee && {
       token: this.amountOut.currency.isNative ? AddressZero : this.amountOut.currency.address,
       recipient: this.swapFee.recipient,
-      startAmount: BigNumber.from(this.amountOut.multiply(this.swapFee.percent).quotient.toString()),
+      startAmount: BigNumber.from(
+        this.amountOut.multiply(this.swapFee.percent).quotient.toString(),
+      ),
       endAmount: BigNumber.from(this.amountOut.multiply(this.swapFee.percent).quotient.toString()),
     }
 
@@ -930,7 +957,12 @@ export class LimitOrderTrade {
   }
 
   public get executionPrice(): Price<Currency, Currency> {
-    return new Price(this.amountIn.currency, this.amountOut.currency, this.amountIn.quotient, this.amountOut.quotient)
+    return new Price(
+      this.amountIn.currency,
+      this.amountOut.currency,
+      this.amountIn.quotient,
+      this.amountOut.quotient,
+    )
   }
 
   public worstExecutionPrice(): Price<Currency, Currency> {

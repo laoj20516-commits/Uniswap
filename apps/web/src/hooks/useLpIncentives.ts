@@ -8,10 +8,10 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 // This is used as check to avoid showing user rewards they just claimed
 // This date/amount will be saved on successful rewards claim, and checked against when rewards refetches on page refresh
-export const lpIncentivesLastClaimedAtom = atomWithStorage<{ timestamp: number; amount: string } | null>(
-  'lpIncentivesLastClaimed',
-  null,
-)
+export const lpIncentivesLastClaimedAtom = atomWithStorage<{
+  timestamp: number
+  amount: string
+} | null>('lpIncentivesLastClaimed', null)
 
 interface UseLpIncentivesResult {
   isPendingTransaction: boolean

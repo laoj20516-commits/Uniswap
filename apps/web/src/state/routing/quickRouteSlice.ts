@@ -1,6 +1,11 @@
 import { createApi, fetchBaseQuery } from '@reduxjs/toolkit/query/react'
 import ms from 'ms'
-import { GetQuickQuoteArgs, PreviewTradeResult, QuickRouteResponse, QuoteState } from 'state/routing/types'
+import {
+  GetQuickQuoteArgs,
+  PreviewTradeResult,
+  QuickRouteResponse,
+  QuoteState,
+} from 'state/routing/types'
 import { isExactInput, transformQuickRouteToTrade } from 'state/routing/utils'
 import { trace } from 'tracing/trace'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/constants'
@@ -20,7 +25,14 @@ export const quickRouteApi = createApi({
       queryFn(args, _api, _extraOptions, fetch) {
         return trace({ name: 'QuickRoute', op: 'quote.quick_route' }, async (trace) => {
           logSwapQuoteFetch({ chainId: args.tokenInChainId, isQuickRoute: true })
-          const { tokenInAddress, tokenInChainId, tokenOutAddress, tokenOutChainId, amount, tradeType } = args
+          const {
+            tokenInAddress,
+            tokenInChainId,
+            tokenOutAddress,
+            tokenOutChainId,
+            amount,
+            tradeType,
+          } = args
           const type = isExactInput(tradeType) ? 'EXACT_IN' : 'EXACT_OUT'
 
           const requestBody = {

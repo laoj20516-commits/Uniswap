@@ -77,7 +77,11 @@ export function handleRouteToPasskeyManagement({
       return
     }
 
-    if (!account.address && !passkeyConnectionAttemptedRef.current && !accountDrawerHasBeenOpenedRef.current) {
+    if (
+      !account.address &&
+      !passkeyConnectionAttemptedRef.current &&
+      !accountDrawerHasBeenOpenedRef.current
+    ) {
       handleUserNotConnected()
       return
     }
@@ -106,7 +110,9 @@ export default function PasskeyManagement() {
   const accountDrawerHasBeenOpenedRef = useRef<boolean>(accountDrawer.isOpen)
   const passkeyConnectionAttemptedRef = useRef<boolean>(false)
   const navigate = useNavigate()
-  const { closeModal: closeRecentlyConnectedModal } = useModalState(ModalName.RecentlyConnectedModal)
+  const { closeModal: closeRecentlyConnectedModal } = useModalState(
+    ModalName.RecentlyConnectedModal,
+  )
 
   const navigateToPasskeyManagement = useEvent(() => {
     setTimeout(() => {

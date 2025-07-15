@@ -2,7 +2,14 @@ import { ComponentProps } from 'react'
 
 export function MobileAppLogo(props: ComponentProps<'svg'>) {
   return (
-    <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" {...props}>
+    <svg
+      width="64"
+      height="64"
+      viewBox="0 0 64 64"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      {...props}
+    >
       <rect width="64" height="64" rx="8" fill="url(#paint0_linear_5_3293)" />
       <rect
         x="0.25"

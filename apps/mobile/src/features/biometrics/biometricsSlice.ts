@@ -6,7 +6,7 @@ import { BiometricAuthenticationStatus } from 'src/features/biometrics/biometric
 // Biometrics State
 //------------------------------------------------------------------------------------------------
 
-
+// eslint-disable-next-line import/no-unused-modules
 export interface BiometricsState {
   authenticationStatus: BiometricAuthenticationStatus
   deviceSupportsBiometrics: boolean | undefined

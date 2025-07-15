@@ -1,4 +1,9 @@
-import { ExternalProvider, JsonRpcProvider, JsonRpcSigner, Web3Provider } from '@ethersproject/providers'
+import {
+  ExternalProvider,
+  JsonRpcProvider,
+  JsonRpcSigner,
+  Web3Provider,
+} from '@ethersproject/providers'
 import { CurrencyAmount } from '@uniswap/sdk-core'
 import { act, renderHook } from 'test-utils/render'
 import { Mutable } from 'types/mutable'

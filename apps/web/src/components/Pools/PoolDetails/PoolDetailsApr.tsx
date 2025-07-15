@@ -5,17 +5,25 @@ import { useTranslation } from 'react-i18next'
 import { Flex, Text } from 'ui/src'
 import { useFormatter } from 'utils/formatNumbers'
 
-export const PoolDetailsApr = ({ poolApr, rewardsApr }: { poolApr: Percent; rewardsApr?: number }) => {
+export const PoolDetailsApr = ({
+  poolApr,
+  rewardsApr,
+}: {
+  poolApr: Percent
+  rewardsApr?: number
+}) => {
   const { t } = useTranslation()
   const { formatPercent } = useFormatter()
 
   const showAprBreakdown = rewardsApr !== undefined && rewardsApr > 0
-  const totalApr = rewardsApr ? formatPercent(calculateTotalApr(poolApr, rewardsApr), 2) : `${poolApr.toFixed(2)}%`
+  const totalApr = rewardsApr
+    ? formatPercent(calculateTotalApr(poolApr, rewardsApr), 2)
+    : `${poolApr.toFixed(2)}%`
 
   return (
     <Flex
       gap="$spacing12"
-      padding="$spacing20"
+      p="$spacing20"
       borderRadius="$spacing20"
       backgroundColor="$surface2"
       width="100%"
@@ -46,7 +54,11 @@ export const PoolDetailsApr = ({ poolApr, rewardsApr }: { poolApr: Percent; rewa
             <Text variant="body3" color="$neutral2">
               {t('pool.apr.reward')}
             </Text>
-            <LpIncentivesAprDisplay lpIncentiveRewardApr={rewardsApr} hideBackground showTokenSymbol />
+            <LpIncentivesAprDisplay
+              lpIncentiveRewardApr={rewardsApr}
+              hideBackground
+              showTokenSymbol
+            />
           </Flex>
         </Flex>
       )}

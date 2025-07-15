@@ -89,7 +89,9 @@ type StatsSectionProps = {
 export default function StatsSection(props: StatsSectionProps) {
   const { chainId, address, tokenQueryData } = props
   const isSupportedChain = useIsSupportedChainId(chainId)
-  const { label, infoLink } = isSupportedChain ? getChainInfo(chainId) : { label: undefined, infoLink: undefined }
+  const { label, infoLink } = isSupportedChain
+    ? getChainInfo(chainId)
+    : { label: undefined, infoLink: undefined }
 
   const tokenMarketInfo = tokenQueryData?.market
   const tokenProjectMarketInfo = tokenQueryData?.project?.markets?.[0] // aggregated market price from CoinGecko

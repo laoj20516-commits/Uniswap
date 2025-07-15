@@ -14,7 +14,10 @@ import { TRANSITION_DURATIONS } from 'theme/styles'
 import { useConversionTracking } from 'uniswap/src/data/rest/conversionTracking/useConversionTracking'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 
-const privacySharingOptOutAtom = atomWithStorage<boolean>(PRIVACY_SHARING_OPT_OUT_STORAGE_KEY, false)
+const privacySharingOptOutAtom = atomWithStorage<boolean>(
+  PRIVACY_SHARING_OPT_OUT_STORAGE_KEY,
+  false,
+)
 
 export default function Landing() {
   const account = useAccount()
@@ -68,7 +71,15 @@ export default function Landing() {
       }
     }, TRANSITION_DURATIONS.fast)
     return () => clearTimeout(timeoutId)
-  }, [account.address, prevAccount, accountDrawer, navigate, queryParams.intro, connector, disconnect])
+  }, [
+    account.address,
+    prevAccount,
+    accountDrawer,
+    navigate,
+    queryParams.intro,
+    connector,
+    disconnect,
+  ])
 
   return (
     <Trace logImpression page={InterfacePageName.LANDING_PAGE}>

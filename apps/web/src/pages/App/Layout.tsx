@@ -1,10 +1,11 @@
+import { useConnect } from 'hooks/useConnect'
 import styled from 'lib/styled-components'
 import { Body } from 'pages/App/Body'
 import { Header } from 'pages/App/Header'
 import { GRID_AREAS } from 'pages/App/utils/shared'
-import { breakpoints } from 'ui/src/theme'
-import { useConnect } from 'hooks/useConnect'
 import React from 'react'
+import { breakpoints } from 'ui/src/theme'
+import { logger } from 'utilities/src/logger/logger'
 
 const AppContainer = styled.div`
   min-height: 100vh;
@@ -36,11 +37,11 @@ const AppBody = styled.div`
 `
 
 export function AppLayout() {
-  const connectCtx = useConnect();
+  const connectCtx = useConnect()
 
   React.useEffect(() => {
-    console.log('[AppLayout] useConnect context:', connectCtx);
-  }, [connectCtx]);
+    logger.debug('AppLayout', 'useEffect', '[AppLayout] useConnect context:', connectCtx)
+  }, [connectCtx])
 
   return (
     <AppContainer>

@@ -41,7 +41,9 @@ export default function RouterPreferenceSettings() {
         checked={routerPreference === RouterPreference.X}
         variant="branded"
         onCheckedChange={() => {
-          setRouterPreference(routerPreference === RouterPreference.X ? RouterPreference.API : RouterPreference.X)
+          setRouterPreference(
+            routerPreference === RouterPreference.X ? RouterPreference.API : RouterPreference.X,
+          )
         }}
       />
     </RowBetween>

@@ -44,7 +44,9 @@ export function ActivitySection() {
           <Trans i18nKey="common.pools" />
         </Tab>
       </Flex>
-      {activityInView === ActivityTab.Txs && <TransactionsTable chainId={chainId} referenceToken={referenceToken} />}
+      {activityInView === ActivityTab.Txs && (
+        <TransactionsTable chainId={chainId} referenceToken={referenceToken} />
+      )}
       {activityInView === ActivityTab.Pools && (
         <TokenDetailsPoolsTable chainId={chainId} referenceToken={referenceToken} />
       )}

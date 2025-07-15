@@ -78,7 +78,11 @@ export function DialogV2({
           subtext
         )}
         {learnMoreUrl && (
-          <LearnMoreLink url={learnMoreUrl} textColor={learnMoreTextColor} textVariant={learnMoreTextVariant} />
+          <LearnMoreLink
+            url={learnMoreUrl}
+            textColor={learnMoreTextColor}
+            textVariant={learnMoreTextVariant}
+          />
         )}
         {children}
         <Flex gap="$spacing8" width="100%" mt="$spacing16" {...buttonContainerProps}>

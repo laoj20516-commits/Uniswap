@@ -5,8 +5,8 @@ import { useAtom } from 'jotai'
 import { useTheme } from 'lib/styled-components'
 import { useState } from 'react'
 import { Check } from 'react-feather'
-import { Text, Flex, useMedia } from 'ui/src'
 import { useTranslation } from 'react-i18next'
+import { Flex, Text, useMedia } from 'ui/src'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 export enum TimePeriodDisplay {
@@ -64,7 +64,9 @@ export default function VolumeTimeFrameSelector() {
       <DropdownSelector
         isOpen={isMenuOpen}
         toggleOpen={toggleMenu}
-        menuLabel={`${DISPLAYS[activeTime]} ${isLargeScreen ? t('common.volume').toLowerCase() : ''}`}
+        menuLabel={`${DISPLAYS[activeTime]} ${
+          isLargeScreen ? t('common.volume').toLowerCase() : ''
+        }`}
         dataTestId={TestID.TimeSelector}
         buttonStyle={{ height: 40 }}
         dropdownStyle={{ maxHeight: 300 }}

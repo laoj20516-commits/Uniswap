@@ -16,13 +16,24 @@ interface FeeOptionProps {
   onClick: () => void
 }
 
-export function FeeOption({ feeAmount, selected, poolState, distributions, onClick }: FeeOptionProps) {
+export function FeeOption({
+  feeAmount,
+  selected,
+  poolState,
+  distributions,
+  onClick,
+}: FeeOptionProps) {
   const { formatDelta } = useFormatter()
   const pct = distributions?.[feeAmount]?.toFixed(0)
   const tooltipText = FEE_AMOUNT_DETAIL[feeAmount].description
 
   return (
-    <MouseoverTooltip disabled={!tooltipText} text={tooltipText} size={TooltipSize.Max} placement="auto">
+    <MouseoverTooltip
+      disabled={!tooltipText}
+      text={tooltipText}
+      size={TooltipSize.Max}
+      placement="auto"
+    >
       <Flex
         alignItems="flex-start"
         py="$padding12"
@@ -56,11 +67,15 @@ export function FeeOption({ feeAmount, selected, poolState, distributions, onCli
           variant="branded"
         />
         <AutoColumn gap="sm" justify="flex-start">
-          <Text variant="buttonLabel3">{formatDelta(parseFloat(FEE_AMOUNT_DETAIL[feeAmount].label))}</Text>
+          <Text variant="buttonLabel3">
+            {formatDelta(parseFloat(FEE_AMOUNT_DETAIL[feeAmount].label))}
+          </Text>
 
           {distributions && (
             <Text variant="body4" color="$neutral2">
-              {!distributions || poolState === PoolState.NOT_EXISTS || poolState === PoolState.INVALID ? (
+              {!distributions ||
+              poolState === PoolState.NOT_EXISTS ||
+              poolState === PoolState.INVALID ? (
                 <Trans i18nKey="common.notCreated.label" />
               ) : distributions[feeAmount] !== undefined ? (
                 <Trans i18nKey="fee.selectPercent" values={{ pct }} />

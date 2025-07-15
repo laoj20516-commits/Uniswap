@@ -42,11 +42,17 @@ export function useTokenAllowance(
   useTriggerOnTransactionType(TransactionType.APPROVAL, refetchAllowance)
 
   const allowance = useMemo(
-    () => (token && rawAmount !== undefined ? CurrencyAmount.fromRawAmount(token, rawAmount.toString()) : undefined),
+    () =>
+      token && rawAmount !== undefined
+        ? CurrencyAmount.fromRawAmount(token, rawAmount.toString())
+        : undefined,
     [token, rawAmount],
   )
 
-  return useMemo(() => ({ tokenAllowance: allowance, isSyncing: isFetching }), [allowance, isFetching])
+  return useMemo(
+    () => ({ tokenAllowance: allowance, isSyncing: isFetching }),
+    [allowance, isFetching],
+  )
 }
 
 export function useUpdateTokenAllowance(
@@ -75,22 +81,27 @@ export function useUpdateTokenAllowance(
           }
 
           const allowance = amount.equalTo(0) ? '0' : MAX_ALLOWANCE
-          const response = await trace.child({ name: 'Approve', op: 'wallet.approve' }, async () => {
-            const contract = contractRef.current
-            try {
-              if (!contract) {
-                throw new Error('missing contract')
+          const response = await trace.child(
+            { name: 'Approve', op: 'wallet.approve' },
+            async () => {
+              const contract = contractRef.current
+              try {
+                if (!contract) {
+                  throw new Error('missing contract')
+                }
+                return await contract.approve(spender, allowance)
+              } catch (error) {
+                if (didUserReject(error)) {
+                  const symbol = amount?.currency.symbol ?? 'Token'
+                  throw new UserRejectedRequestError(
+                    `${symbol} token allowance failed: User rejected`,
+                  )
+                } else {
+                  throw error
+                }
               }
-              return await contract.approve(spender, allowance)
-            } catch (error) {
-              if (didUserReject(error)) {
-                const symbol = amount?.currency.symbol ?? 'Token'
-                throw new UserRejectedRequestError(`${symbol} token allowance failed: User rejected`)
-              } else {
-                throw error
-              }
-            }
-          })
+            },
+          )
           sendAnalyticsEvent(InterfaceEventName.APPROVE_TOKEN_TXN_SUBMITTED, {
             chain_id: amount.currency.chainId,
             token_symbol: amount.currency.symbol,
@@ -111,7 +122,9 @@ export function useUpdateTokenAllowance(
             throw error
           } else {
             const symbol = amount?.currency.symbol ?? 'Token'
-            throw new Error(`${symbol} token allowance failed: ${error instanceof Error ? error.message : error}`)
+            throw new Error(
+              `${symbol} token allowance failed: ${error instanceof Error ? error.message : error}`,
+            )
           }
         }
       }),
@@ -123,7 +136,10 @@ export function useRevokeTokenAllowance(
   token: Token | undefined,
   spender: string,
 ): () => Promise<{ response: ContractTransaction; info: ApproveTransactionInfo }> {
-  const amount = useMemo(() => (token ? CurrencyAmount.fromRawAmount(token, 0) : undefined), [token])
+  const amount = useMemo(
+    () => (token ? CurrencyAmount.fromRawAmount(token, 0) : undefined),
+    [token],
+  )
 
   return useUpdateTokenAllowance(amount, spender)
 }

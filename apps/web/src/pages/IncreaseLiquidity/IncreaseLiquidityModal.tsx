@@ -43,11 +43,21 @@ function IncreaseLiquidityModalInner() {
       autoSlippageTolerance={autoSlippageTolerance}
     >
       <IncreaseLiquidityTxContextProvider>
-        <Modal name={ModalName.AddLiquidity} onClose={closeModal} isDismissible gap="$gap24" padding="$padding16">
+        <Modal
+          name={ModalName.AddLiquidity}
+          onClose={closeModal}
+          isDismissible
+          gap="$gap24"
+          padding="$padding16"
+        >
           <LiquidityModalHeader
             title={t('common.addLiquidity')}
             closeModal={closeModal}
-            goBack={step === IncreaseLiquidityStep.Review ? () => setStep(IncreaseLiquidityStep.Input) : undefined}
+            goBack={
+              step === IncreaseLiquidityStep.Review
+                ? () => setStep(IncreaseLiquidityStep.Input)
+                : undefined
+            }
           />
           <HeightAnimator animation="fast">{modalContent}</HeightAnimator>
         </Modal>

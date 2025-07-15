@@ -17,7 +17,9 @@ describe('CountryListRow', () => {
   it('should render selected country', async () => {
     const clickHandler = jest.fn()
     const result = await act(async () => {
-      return render(<CountryListRow country={US} selectedCountry={US} onClick={clickHandler} style={{}} />)
+      return render(
+        <CountryListRow country={US} selectedCountry={US} onClick={clickHandler} style={{}} />,
+      )
     })
     screen.getByText('United States').click()
     expect(clickHandler).toHaveBeenCalledTimes(1)

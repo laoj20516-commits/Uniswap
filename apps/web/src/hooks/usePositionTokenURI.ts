@@ -5,7 +5,7 @@ import { useV3NFTPositionManagerContract, useV4NFTPositionManagerContract } from
 import JSBI from 'jsbi'
 import { useMemo } from 'react'
 import { Erc721 } from 'uniswap/src/abis/types/Erc721'
-import { NonfungiblePositionManager } from 'uniswap/src/abis/types/v3/NonfungiblePositionManager'
+import { NonfungiblePositionManager } from 'uniswap/src/abis/types/v3/v3-periphery/artifacts/contracts/NonfungiblePositionManager'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 

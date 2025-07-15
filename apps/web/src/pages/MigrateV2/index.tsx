@@ -50,7 +50,13 @@ const computeSushiPairAddress = ({ tokenA, tokenB }: { tokenA: Token; tokenB: To
  * @param tokenB the other token
  */
 function toSushiLiquidityToken([tokenA, tokenB]: [Token, Token]): Token {
-  return new Token(tokenA.chainId, computeSushiPairAddress({ tokenA, tokenB }), 18, 'SLP', 'SushiSwap LP Token')
+  return new Token(
+    tokenA.chainId,
+    computeSushiPairAddress({ tokenA, tokenB }),
+    18,
+    'SLP',
+    'SushiSwap LP Token',
+  )
 }
 
 export default function MigrateV2() {
@@ -101,7 +107,10 @@ export default function MigrateV2() {
     }
 
     return tokenPairsWithLiquidityTokens
-      .filter(({ v2liquidityToken }) => v2liquidityToken && pairBalances[v2liquidityToken.address]?.greaterThan(0))
+      .filter(
+        ({ v2liquidityToken }) =>
+          v2liquidityToken && pairBalances[v2liquidityToken.address]?.greaterThan(0),
+      )
       .map((tokenPairsWithLiquidityTokens) => tokenPairsWithLiquidityTokens.tokens)
   }, [fetchingPairBalances, tokenPairsWithLiquidityTokens, pairBalances])
 
@@ -112,12 +121,14 @@ export default function MigrateV2() {
     }
 
     return tokenPairsWithLiquidityTokens.filter(
-      ({ sushiLiquidityToken }) => !!sushiLiquidityToken && pairBalances[sushiLiquidityToken.address]?.greaterThan(0),
+      ({ sushiLiquidityToken }) =>
+        !!sushiLiquidityToken && pairBalances[sushiLiquidityToken.address]?.greaterThan(0),
     )
   }, [fetchingPairBalances, tokenPairsWithLiquidityTokens, pairBalances])
 
   const v2Pairs = useV2Pairs(tokenPairsWithV2Balance)
-  const v2IsLoading = fetchingPairBalances || v2Pairs.some(([pairState]) => pairState === PairState.LOADING)
+  const v2IsLoading =
+    fetchingPairBalances || v2Pairs.some(([pairState]) => pairState === PairState.LOADING)
 
   const handleNavigateBack = useCallback(() => {
     if (state?.from) {
@@ -159,13 +170,13 @@ export default function MigrateV2() {
           </Text>
 
           {!account ? (
-            <LightCard padding="40px">
+            <LightCard p="40px">
               <Text variant="body2" color="$neutral3" textAlign="center">
                 <Trans i18nKey="migrate.connectWallet" />
               </Text>
             </LightCard>
           ) : v2IsLoading ? (
-            <LightCard padding="40px">
+            <LightCard p="40px">
               <Text variant="body2" color="$neutral3" textAlign="center">
                 <Dots>
                   <Trans i18nKey="common.loading" />
@@ -177,7 +188,10 @@ export default function MigrateV2() {
               {v2Pairs
                 .filter(([, pair]) => !!pair)
                 .map(([, pair]) => (
-                  <MigrateV2PositionCard key={(pair as Pair).liquidityToken.address} pair={pair as Pair} />
+                  <MigrateV2PositionCard
+                    key={(pair as Pair).liquidityToken.address}
+                    pair={pair as Pair}
+                  />
                 ))}
 
               {tokenPairsWithSushiBalance.map(({ sushiLiquidityToken, tokens }) => {

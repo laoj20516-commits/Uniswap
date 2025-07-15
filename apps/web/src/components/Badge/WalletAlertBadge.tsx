@@ -27,7 +27,13 @@ export function WalletAlertBadge({
   const cleanImageSrc = walletIcon ? normalizeBase64Image(walletIcon) : undefined
 
   return (
-    <Flex position="relative" height={iconSize} width={iconSize} justifyContent="center" alignItems="center">
+    <Flex
+      position="relative"
+      height={iconSize}
+      width={iconSize}
+      justifyContent="center"
+      alignItems="center"
+    >
       {cleanImageSrc ? (
         <Image src={cleanImageSrc} width={iconSize} height={iconSize} borderRadius="$rounded8" />
       ) : (

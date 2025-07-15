@@ -65,30 +65,29 @@ const AddressAndChevronContainer = styled.div<{ $loading?: boolean }>`
   }
 `
 
-const ExistingUserCTAButton = forwardRef<HTMLDivElement, { onPress: () => void }>(function ExistingUserCTAButton(
-  { onPress },
-  ref,
-) {
-  const { t } = useTranslation()
+const ExistingUserCTAButton = forwardRef<HTMLDivElement, { onPress: () => void }>(
+  function ExistingUserCTAButton({ onPress }, ref) {
+    const { t } = useTranslation()
 
-  const isEmbeddedWalletEnabled = useFeatureFlag(FeatureFlags.EmbeddedWallet)
-  const isLogIn = isEmbeddedWalletEnabled
+    const isEmbeddedWalletEnabled = useFeatureFlag(FeatureFlags.EmbeddedWallet)
+    const isLogIn = isEmbeddedWalletEnabled
 
-  return (
-    <Button
-      fill={false}
-      size="small"
-      variant="branded"
-      emphasis="primary"
-      tabIndex={0}
-      data-testid="navbar-connect-wallet"
-      ref={ref}
-      onPress={onPress}
-    >
-      {isLogIn ? t('nav.logIn.button') : t('common.connect.button')}
-    </Button>
-  )
-})
+    return (
+      <Button
+        fill={false}
+        size="small"
+        variant="branded"
+        emphasis="primary"
+        tabIndex={0}
+        data-testid="navbar-connect-wallet"
+        ref={ref}
+        onPress={onPress}
+      >
+        {isLogIn ? t('nav.logIn.button') : t('common.connect.button')}
+      </Button>
+    )
+  },
+)
 
 export const Web3StatusRef = atom<RefObject<HTMLElement> | undefined>(undefined)
 
@@ -115,16 +114,11 @@ function Web3StatusInner() {
   // TODO(WEB-4173): Remove isIFrame check when we can update wagmi to version >= 2.9.4
   if ((account.isConnecting || account.isReconnecting) && hasRecent && !isIFramed()) {
     return (
-      <Web3StatusGeneric
-        loading
-        isDisabled
-        onPress={handleWalletDropdownClick}
-        ref={ref}
-      >
+      <Web3StatusGeneric loading isDisabled onPress={handleWalletDropdownClick} ref={ref}>
         <AddressAndChevronContainer $loading={true}>
-          <Text variant="body2" marginRight={hasUnitag ? '$spacing8' : undefined}>
+          <TextStyled marginRight={hasUnitag ? 32 : 0}>
             {accountIdentifier}
-          </Text>
+          </TextStyled>
           {hasUnitag ? <Unitag size={18} /> : undefined}
         </AddressAndChevronContainer>
       </Web3StatusGeneric>
@@ -133,7 +127,11 @@ function Web3StatusInner() {
 
   if (account.address) {
     return (
-      <Trace logPress eventOnTrigger={InterfaceEventName.MINI_PORTFOLIO_TOGGLED} properties={{ type: 'open' }}>
+      <Trace
+        logPress
+        eventOnTrigger={InterfaceEventName.MINI_PORTFOLIO_TOGGLED}
+        properties={{ type: 'open' }}
+      >
         <Web3StatusGeneric
           isDisabled={Boolean(switchingChain)}
           data-testid={TestID.Web3StatusConnected}
@@ -148,9 +146,9 @@ function Web3StatusInner() {
             </TextStyled>
           ) : (
             <AddressAndChevronContainer>
-              <Text variant="body2" marginRight={hasUnitag ? '$spacing8' : undefined}>
+              <TextStyled marginRight={hasUnitag ? 32 : 0}>
                 {accountIdentifier}
-              </Text>
+              </TextStyled>
               {hasUnitag && <Unitag size={18} />}
             </AddressAndChevronContainer>
           )}

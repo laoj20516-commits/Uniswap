@@ -58,7 +58,9 @@ function AssetActivityProviderInternal({ children }: PropsWithChildren) {
     <AdaptiveAssetActivityProvider
       query={query}
       fetch={fetch}
-      stale={account.address !== previousAccount || isTestnetModeEnabled !== previousIsTestnetModeEnabled}
+      stale={
+        account.address !== previousAccount || isTestnetModeEnabled !== previousIsTestnetModeEnabled
+      }
     >
       {children}
     </AdaptiveAssetActivityProvider>

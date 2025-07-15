@@ -1,4 +1,4 @@
-import { Contract } from '@ethersproject/contracts'
+import { Contract, BaseContract } from '@ethersproject/contracts'
 import { InterfaceEventName } from '@uniswap/analytics-events'
 import {
   CHAIN_TO_ADDRESSES_MAP,
@@ -16,7 +16,7 @@ import { useEffect, useMemo } from 'react'
 import ERC20_ABI from 'uniswap/src/abis/erc20.json'
 import { Erc20, Erc721, Weth } from 'uniswap/src/abis/types'
 import { NonfungiblePositionManager, UniswapInterfaceMulticall } from 'uniswap/src/abis/types/v3'
-import { V3Migrator } from 'uniswap/src/abis/types/v3/V3Migrator'
+import { V3Migrator } from 'uniswap/src/abis/types/v3/v3-periphery/artifacts/contracts/V3Migrator'
 import WETH_ABI from 'uniswap/src/abis/weth.json'
 import { WRAPPED_NATIVE_CURRENCY } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -30,7 +30,7 @@ const { abi: NFTPositionManagerABI } = NonfungiblePositionManagerJson
 const { abi: V2MigratorABI } = V3MigratorJson
 
 // returns null on errors
-export function useContract<T extends Contract = Contract>(
+export function useContract<T = Contract>(
   address: string | undefined,
   ABI: any,
   withSignerIfPossible = true,
@@ -44,7 +44,7 @@ export function useContract<T extends Contract = Contract>(
       return null
     }
     try {
-      return getContract(address, ABI, provider, withSignerIfPossible && account.address ? account.address : undefined)
+      return getContract(address, ABI, provider, withSignerIfPossible && account.address ? account.address : undefined) as T
     } catch (error) {
       const wrappedError = new Error('failed to get contract', { cause: error })
       logger.warn('useContract', 'useContract', wrappedError.message, {
@@ -54,7 +54,7 @@ export function useContract<T extends Contract = Contract>(
       })
       return null
     }
-  }, [address, ABI, provider, withSignerIfPossible, account.address]) as T
+  }, [address, ABI, provider, withSignerIfPossible, account.address])
 }
 
 export function useV2MigratorContract() {

@@ -10,7 +10,12 @@ import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 
 export const exploreProtocolVersionFilterAtom = atom(ProtocolVersion.UNSPECIFIED)
-const PROTOCOL_VERSIONS = [ProtocolVersion.UNSPECIFIED, ProtocolVersion.V4, ProtocolVersion.V3, ProtocolVersion.V2]
+const PROTOCOL_VERSIONS = [
+  ProtocolVersion.UNSPECIFIED,
+  ProtocolVersion.V4,
+  ProtocolVersion.V3,
+  ProtocolVersion.V2,
+]
 
 function ProtocolFilter() {
   const { t } = useTranslation()
@@ -29,7 +34,10 @@ function ProtocolFilter() {
 
   const versionFilterOptions = useMemo(() => {
     return PROTOCOL_VERSIONS.map((option) => (
-      <InternalMenuItem key={`ExplorePools-version-${option}`} onPress={() => onVersionChange(option)}>
+      <InternalMenuItem
+        key={`ExplorePools-version-${option}`}
+        onPress={() => onVersionChange(option)}
+      >
         {option === ProtocolVersion.UNSPECIFIED ? t('common.all') : getProtocolVersionLabel(option)}
         {selectedProtocol === option && <Check size={16} color={colors.accent1.val} />}
       </InternalMenuItem>

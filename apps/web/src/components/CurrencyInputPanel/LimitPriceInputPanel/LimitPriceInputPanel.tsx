@@ -75,7 +75,9 @@ interface LimitPriceInputPanelProps {
 }
 
 export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelProps) {
-  const [currencySelectModalField, setCurrencySelectModalField] = useState<keyof CurrencyState | undefined>(undefined)
+  const [currencySelectModalField, setCurrencySelectModalField] = useState<
+    keyof CurrencyState | undefined
+  >(undefined)
   const {
     derivedLimitInfo: { parsedLimitPrice, marketPrice: tradeMarketPrice },
     setLimitState,
@@ -126,7 +128,10 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
     const getAdjustedPrice = (priceAdjustmentPercentage: number) => {
       return new Price({
         // 100 input token
-        baseAmount: CurrencyAmount.fromRawAmount(baseCurrency, JSBI.BigInt(parseUnits('100', baseCurrency.decimals))),
+        baseAmount: CurrencyAmount.fromRawAmount(
+          baseCurrency,
+          JSBI.BigInt(parseUnits('100', baseCurrency.decimals)),
+        ),
         // (100 + adjustmentPercentage) times the market quote amount for 1 input token
         quoteAmount: CurrencyAmount.fromRawAmount(
           quoteCurrency,
@@ -168,7 +173,9 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
           locale: Locale.EnglishUnitedStates,
         }),
       )
-      sendAnalyticsEvent(InterfaceEventNameLocal.LimitPresetRateSelected, { value: adjustmentPercentage })
+      sendAnalyticsEvent(InterfaceEventNameLocal.LimitPresetRateSelected, {
+        value: adjustmentPercentage,
+      })
     },
     [baseCurrency, limitPrice, changeLimitPrice],
   )
@@ -187,14 +194,23 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
         formatCurrencyAmountWithoutUserLocale({
           amount: marketPrice
             .invert()
-            .quote(CurrencyAmount.fromRawAmount(quoteCurrency, JSBI.BigInt(parseUnits('1', quoteCurrency?.decimals)))),
+            .quote(
+              CurrencyAmount.fromRawAmount(
+                quoteCurrency,
+                JSBI.BigInt(parseUnits('1', quoteCurrency?.decimals)),
+              ),
+            ),
           type: NumberType.SwapTradeAmount,
           placeholder: '',
           locale: Locale.EnglishUnitedStates,
         }),
       )
     }
-    setLimitState((prev) => ({ ...prev, limitPriceInverted: !prev.limitPriceInverted, limitPriceEdited: true }))
+    setLimitState((prev) => ({
+      ...prev,
+      limitPriceInverted: !prev.limitPriceInverted,
+      limitPriceEdited: true,
+    }))
     sendAnalyticsEvent(InterfaceEventNameLocal.LimitPriceReversed)
   }, [baseCurrency, marketPrice, quoteCurrency, changeLimitPrice, setLimitState])
 
@@ -247,11 +263,14 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
               return currentPriceAdjustment
             })()}
             disabled={!baseCurrency || !quoteCurrency}
-            selected={Boolean(currentPriceAdjustment !== undefined && !presets.includes(currentPriceAdjustment))}
+            selected={Boolean(
+              currentPriceAdjustment !== undefined && !presets.includes(currentPriceAdjustment),
+            )}
             onSelect={() => onSelectLimitPrice(marketPrice, 0)}
           />
           {presets.map((adjustmentPercentage) => {
-            const adjustedPrice = adjustedPrices?.[adjustmentPercentage as keyof typeof adjustedPrices]
+            const adjustedPrice =
+              adjustedPrices?.[adjustmentPercentage as keyof typeof adjustedPrices]
             return (
               <LimitPresetPriceButton
                 key={`limit-price-${adjustmentPercentage}`}
@@ -272,7 +291,9 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
             return
           }
           onCurrencySelect(
-            limitPriceInverted ? invertCurrencyField(currencySelectModalField) : currencySelectModalField,
+            limitPriceInverted
+              ? invertCurrencyField(currencySelectModalField)
+              : currencySelectModalField,
             currency,
           )
         }}

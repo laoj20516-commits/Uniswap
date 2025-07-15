@@ -1,4 +1,9 @@
-import { ThemeProvider as StyledComponentsThemeProvider, createGlobalStyle, css } from 'lib/styled-components'
+/* eslint-disable @typescript-eslint/no-explicit-any */
+import {
+  ThemeProvider as StyledComponentsThemeProvider,
+  createGlobalStyle,
+  css,
+} from 'lib/styled-components'
 import { PropsWithChildren, useMemo } from 'react'
 import { ThemeColors, darkTheme, lightTheme } from 'theme/colors'
 import { useIsDarkMode } from 'theme/components/ThemeToggle'
@@ -15,16 +20,15 @@ const MEDIA_WIDTHS = {
 
 const MAX_CONTENT_WIDTH_PX = 1200
 
-const deprecated_mediaWidthTemplates: { [width in keyof typeof MEDIA_WIDTHS]: typeof css } = Object.keys(
-  MEDIA_WIDTHS,
-).reduce((acc, size) => {
-  acc[size] = (a: any, b: any, c: any) => css`
-    @media (max-width: ${(MEDIA_WIDTHS as any)[size]}px) {
-      ${css(a, b, c)}
-    }
-  `
-  return acc
-}, {} as any)
+const deprecated_mediaWidthTemplates: { [width in keyof typeof MEDIA_WIDTHS]: typeof css } =
+  Object.keys(MEDIA_WIDTHS).reduce((acc, size) => {
+    acc[size as keyof typeof MEDIA_WIDTHS] = (a: any, b: any, c: any) => css`
+      @media (max-width: ${MEDIA_WIDTHS[size as keyof typeof MEDIA_WIDTHS]}px) {
+        ${css(a, b, c)}
+      }
+    `
+    return acc
+  }, {} as { [width in keyof typeof MEDIA_WIDTHS]: typeof css })
 
 // deprecated - please use the ones in styles.ts file
 const transitions = {
@@ -95,15 +99,19 @@ function getSettings(darkMode: boolean) {
   }
 }
 
-// eslint-disable-next-line import/no-unused-modules -- used in styled.d.ts
 export function getTheme(darkMode: boolean, overriddenColors?: Partial<ThemeColors>) {
-  const [colors, deprecatedColors] = darkMode ? [darkTheme, darkDeprecatedTheme] : [lightTheme, lightDeprecatedTheme]
+  const [colors, deprecatedColors] = darkMode
+    ? [darkTheme, darkDeprecatedTheme]
+    : [lightTheme, lightDeprecatedTheme]
   const colorsWithOverrides = applyOverriddenColors(colors, overriddenColors)
 
   return { ...colorsWithOverrides, ...deprecatedColors, ...getSettings(darkMode) }
 }
 
-function applyOverriddenColors(defaultColors: ThemeColors, overriddenColors?: Partial<ThemeColors>) {
+function applyOverriddenColors(
+  defaultColors: ThemeColors,
+  overriddenColors?: Partial<ThemeColors>,
+) {
   if (!overriddenColors) {
     return defaultColors
   }
@@ -131,14 +139,21 @@ function applyOverriddenColors(defaultColors: ThemeColors, overriddenColors?: Pa
   return mergedColors
 }
 
-export function ThemeProvider({ children, ...overriddenColors }: PropsWithChildren<Partial<ThemeColors>>) {
+export function ThemeProvider({
+  children,
+  ...overriddenColors
+}: PropsWithChildren<Partial<ThemeColors>>) {
   const darkMode = useIsDarkMode()
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- only update when darkMode or overriddenColors' entries change
-  const themeObject = useMemo(() => getTheme(darkMode, overriddenColors), [darkMode, JSON.stringify(overriddenColors)])
+  const themeObject = useMemo(
+    () => getTheme(darkMode, overriddenColors),
+    [darkMode, JSON.stringify(overriddenColors)],
+  )
 
   // TODO(WEB-7508): set theme for wallet connect modal
 
-  return <StyledComponentsThemeProvider theme={themeObject}>{children}</StyledComponentsThemeProvider>
+  return (
+    <StyledComponentsThemeProvider theme={themeObject}>{children}</StyledComponentsThemeProvider>
+  )
 }
 
 export const ThemedGlobalStyle = createGlobalStyle`

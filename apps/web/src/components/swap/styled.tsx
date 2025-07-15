@@ -99,7 +99,7 @@ const SwapCallbackErrorInnerAlertTriangle = TamaguiStyled(Flex, {
   backgroundColor: '$statusCritical2',
   alignItems: 'center',
   justifyContent: 'center',
-  marginRight: 12,
+  mr: 12,
   borderRadius: '$rounded12',
   minWidth: 48,
   height: 48,

@@ -1,7 +1,15 @@
 import Popover, { PopoverProps } from 'components/Popover'
 import styled from 'lib/styled-components'
 import { transparentize } from 'polished'
-import { Fragment, PropsWithChildren, ReactNode, memo, useCallback, useEffect, useState } from 'react'
+import {
+  Fragment,
+  PropsWithChildren,
+  ReactNode,
+  memo,
+  useCallback,
+  useEffect,
+  useState,
+} from 'react'
 import { Flex } from 'ui/src'
 import noop from 'utilities/src/react/noop'
 
@@ -29,7 +37,8 @@ const TooltipContainer = styled.div<{ size: TooltipSize; padding?: number }>`
   max-width: ${({ size }) => size};
   width: ${({ size }) => (size === TooltipSize.Max ? 'auto' : `calc(100vw - 16px)`)};
   cursor: default;
-  padding: ${({ size, padding }) => (padding !== undefined ? `${padding}px` : getPaddingForSize(size))};
+  padding: ${({ size, padding }) =>
+    padding !== undefined ? `${padding}px` : getPaddingForSize(size)};
   pointer-events: auto;
 
   color: ${({ theme }) => theme.neutral1};
@@ -41,8 +50,7 @@ const TooltipContainer = styled.div<{ size: TooltipSize; padding?: number }>`
   background: ${({ theme }) => theme.surface1};
   border-radius: 12px;
   border: 1px solid ${({ theme }) => theme.surface3};
-  box-shadow:
-    0px 6px 12px -3px ${({ theme }) => transparentize(0.95, theme.shadow1)},
+  box-shadow: 0px 6px 12px -3px ${({ theme }) => transparentize(0.95, theme.shadow1)},
     0px 2px 5px -2px ${({ theme }) => transparentize(0.97, theme.shadow1)};
 `
 

@@ -82,7 +82,9 @@ export function formatPrices(
   const { ticksAtLimit, isSorted, prices, invertPrice } = derivedPriceRangeInfo
 
   const isLowerAtLimit = ticksAtLimit[isSorted ? 0 : 1]
-  const [lowerPrice, upperPrice] = isSorted ? [prices?.[0], prices?.[1]] : [prices?.[1], prices?.[0]]
+  const [lowerPrice, upperPrice] = isSorted
+    ? [prices?.[0], prices?.[1]]
+    : [prices?.[1], prices?.[0]]
 
   const lowerPriceFormatted = isLowerAtLimit
     ? '0'
@@ -99,5 +101,8 @@ export function formatPrices(
         type: NumberType.TokenTx,
       })
 
-  return { formattedPrices: [lowerPriceFormatted, upperPriceFormatted], isFullRange: isLowerAtLimit && isUpperAtLimit }
+  return {
+    formattedPrices: [lowerPriceFormatted, upperPriceFormatted],
+    isFullRange: isLowerAtLimit && isUpperAtLimit,
+  }
 }

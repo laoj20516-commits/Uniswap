@@ -1,7 +1,13 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency, CurrencyAmount, Token } from '@uniswap/sdk-core'
-import { FeeAmount, Pool as PoolV3, TICK_SPACINGS, TickMath as TickMathV3, tickToPrice } from '@uniswap/v3-sdk'
+import {
+  FeeAmount,
+  Pool as PoolV3,
+  TICK_SPACINGS,
+  TickMath as TickMathV3,
+  tickToPrice,
+} from '@uniswap/v3-sdk'
 import { Pool as PoolV4, tickToPrice as tickToPriceV4 } from '@uniswap/v4-sdk'
 import { ChartHoverData, ChartModel, ChartModelParams } from 'components/Charts/ChartModel'
 import { LiquidityBarSeries } from 'components/Charts/LiquidityChart/liquidity-bar-series'
@@ -19,7 +25,9 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { TickProcessed } from 'utils/computeSurroundingTicks'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
-interface LiquidityBarChartModelParams extends ChartModelParams<LiquidityBarData>, LiquidityBarProps {}
+interface LiquidityBarChartModelParams
+  extends ChartModelParams<LiquidityBarData>,
+    LiquidityBarProps {}
 
 export class LiquidityBarChartModel extends ChartModel<LiquidityBarData> {
   protected series: ISeriesApi<'Custom'>
@@ -97,7 +105,9 @@ export class LiquidityBarChartModel extends ChartModel<LiquidityBarData> {
 
   override onSeriesHover(hoverData?: ChartHoverData<LiquidityBarData>) {
     super.onSeriesHover(hoverData)
-    const updatedOptions: Partial<LiquidityBarSeriesOptions> = { hoveredTick: hoverData?.item.tick ?? this.activeTick }
+    const updatedOptions: Partial<LiquidityBarSeriesOptions> = {
+      hoveredTick: hoverData?.item.tick ?? this.activeTick,
+    }
     this.series.applyOptions(updatedOptions)
   }
 
@@ -110,9 +120,10 @@ export class LiquidityBarChartModel extends ChartModel<LiquidityBarData> {
     const activeTickIndex = this.data.findIndex((bar) => bar.tick === this.activeTick)
     const midPoint = activeTickIndex !== -1 ? activeTickIndex : length / 2
 
-    this.api
-      .timeScale()
-      .setVisibleLogicalRange({ from: Math.max(midPoint - 50, 0), to: Math.min(midPoint + 50, this.data.length) })
+    this.api.timeScale().setVisibleLogicalRange({
+      from: Math.max(midPoint - 50, 0),
+      to: Math.min(midPoint + 50, this.data.length),
+    })
   }
 }
 
@@ -210,7 +221,15 @@ export async function calculateTokensLockedV3(
     ]
 
     // Initialize pool containing only the current range
-    const pool = new PoolV3(token0, token1, Number(feeTier), sqrtPriceX96, tick.liquidityActive, tick.tick, mockTicks)
+    const pool = new PoolV3(
+      token0,
+      token1,
+      Number(feeTier),
+      sqrtPriceX96,
+      tick.liquidityActive,
+      tick.tick,
+      mockTicks,
+    )
 
     // Calculate token amounts that would need to be swapped to reach the next range
     const nextSqrtX96 = TickMathV3.getSqrtRatioAtTick(tick.tick - tickSpacing)
@@ -339,7 +358,9 @@ export function useLiquidityBarData({
         const t = ticksProcessed[index]
 
         // Lightweight-charts require the x-axis to be time; a fake time base on index is provided
-        const fakeTime = (isReversed ? index * 1000 : (ticksProcessed.length - index) * 1000) as UTCTimestamp
+        const fakeTime = (
+          isReversed ? index * 1000 : (ticksProcessed.length - index) * 1000
+        ) as UTCTimestamp
         const isActive = activePoolData.activeTick === t.tick
 
         let price0 = t.sdkPrice
@@ -405,7 +426,11 @@ export function useLiquidityBarData({
       }
 
       // TODO(WEB-3672): investigate why negative/inaccurate liquidity values that are appearing from computeSurroundingTicks
-      setTickData({ barData: barData.filter((t) => t.liquidity > 0), activeRangeData, activeRangePercentage })
+      setTickData({
+        barData: barData.filter((t) => t.liquidity > 0),
+        activeRangeData,
+        activeRangePercentage,
+      })
     }
 
     formatData()
@@ -424,5 +449,9 @@ export function useLiquidityBarData({
     hooks,
   ])
 
-  return { tickData, activeTick: activePoolData.activeTick, loading: activePoolData.isLoading || !tickData }
+  return {
+    tickData,
+    activeTick: activePoolData.activeTick,
+    loading: activePoolData.isLoading || !tickData,
+  }
 }

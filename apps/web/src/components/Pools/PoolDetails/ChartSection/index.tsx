@@ -11,8 +11,14 @@ import { VolumeChart } from 'components/Charts/VolumeChart'
 import { SingleHistogramData } from 'components/Charts/VolumeChart/renderer'
 import { ChartType, PriceChartType } from 'components/Charts/utils'
 import { parseProtocolVersion } from 'components/Liquidity/utils'
-import { usePDPPriceChartData, usePDPVolumeChartData } from 'components/Pools/PoolDetails/ChartSection/hooks'
-import { ChartActionsContainer, DEFAULT_PILL_TIME_SELECTOR_OPTIONS } from 'components/Tokens/TokenDetails/ChartSection'
+import {
+  usePDPPriceChartData,
+  usePDPVolumeChartData,
+} from 'components/Pools/PoolDetails/ChartSection/hooks'
+import {
+  ChartActionsContainer,
+  DEFAULT_PILL_TIME_SELECTOR_OPTIONS,
+} from 'components/Tokens/TokenDetails/ChartSection'
 import { ChartTypeDropdown } from 'components/Tokens/TokenDetails/ChartSection/ChartTypeSelector'
 import { ChartQueryResult, DataQuality } from 'components/Tokens/TokenDetails/ChartSection/util'
 import { LoadingChart } from 'components/Tokens/TokenDetails/Skeleton'
@@ -31,7 +37,10 @@ import { ThemedText } from 'theme/components'
 import { EllipsisStyle } from 'theme/components/styles'
 import { textFadeIn } from 'theme/styles'
 import { Flex, SegmentedControl, useMedia } from 'ui/src'
-import { Chain, ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  Chain,
+  ProtocolVersion,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
@@ -114,7 +123,12 @@ function usePDPChartState(
     isV2,
   }
 
-  const priceQuery = usePDPPriceChartData(variables, poolData, isReversed ? tokenB : tokenA, protocolVersion)
+  const priceQuery = usePDPPriceChartData(
+    variables,
+    poolData,
+    isReversed ? tokenB : tokenA,
+    protocolVersion,
+  )
   const volumeQuery = usePDPVolumeChartData(variables)
 
   return useMemo(() => {
@@ -165,7 +179,8 @@ export default function ChartSection(props: ChartSectionProps) {
   const refitChartContent = useAtomValue(refitChartContentAtom)
 
   // TODO(WEB-3740): Integrate BE tick query, remove special casing for liquidity chart
-  const loading = props.loading || (activeQuery.chartType !== ChartType.LIQUIDITY ? activeQuery?.loading : false)
+  const loading =
+    props.loading || (activeQuery.chartType !== ChartType.LIQUIDITY ? activeQuery?.loading : false)
 
   // eslint-disable-next-line consistent-return
   const ChartBody = (() => {
@@ -194,7 +209,13 @@ export default function ChartSection(props: ChartSectionProps) {
     }
     if (activeQuery.dataQuality === DataQuality.INVALID || !currencyA || !currencyB) {
       const errorText = loading ? undefined : <Trans i18nKey="chart.error.pools" />
-      return <ChartSkeleton type={activeQuery.chartType} height={PDP_CHART_HEIGHT_PX} errorText={errorText} />
+      return (
+        <ChartSkeleton
+          type={activeQuery.chartType}
+          height={PDP_CHART_HEIGHT_PX}
+          errorText={errorText}
+        />
+      )
     }
 
     const stale = activeQuery.dataQuality === DataQuality.STALE
@@ -210,7 +231,9 @@ export default function ChartSection(props: ChartSectionProps) {
   // BE does not support hourly price data for pools
   const filteredTimeOptions = useMemo(() => {
     if (activeQuery.chartType === ChartType.PRICE) {
-      const filtered = DEFAULT_PILL_TIME_SELECTOR_OPTIONS.filter((option) => option.value !== TimePeriodDisplay.HOUR)
+      const filtered = DEFAULT_PILL_TIME_SELECTOR_OPTIONS.filter(
+        (option) => option.value !== TimePeriodDisplay.HOUR,
+      )
       if (timePeriod === TimePeriod.HOUR) {
         setTimePeriod(TimePeriod.DAY)
       }
@@ -225,7 +248,8 @@ export default function ChartSection(props: ChartSectionProps) {
     }
   }, [activeQuery.chartType, timePeriod, setTimePeriod])
 
-  const disabledChartOption = props.poolData?.protocolVersion === ProtocolVersion.V2 ? ChartType.LIQUIDITY : undefined
+  const disabledChartOption =
+    props.poolData?.protocolVersion === ProtocolVersion.V2 ? ChartType.LIQUIDITY : undefined
 
   return (
     <Flex data-testid="pdp-chart-container">
@@ -308,13 +332,17 @@ function PriceChart({
               })} 
             ${primaryToken.symbol}`}
             </ChartPriceText>
-            <ChartPriceText color="neutral2">{price ? '(' + formatPrice({ price }) + ')' : ''}</ChartPriceText>
+            <ChartPriceText color="neutral2">
+              {price ? '(' + formatPrice({ price }) + ')' : ''}
+            </ChartPriceText>
           </PriceDisplayContainer>
         )
         return (
           <ChartHeader
             value={priceDisplay}
-            additionalFields={<PriceChartDelta startingPrice={data[0]} endingPrice={displayValue} />}
+            additionalFields={
+              <PriceChartDelta startingPrice={data[0]} endingPrice={displayValue} />
+            }
             valueFormatterType={NumberType.FiatTokenPrice}
             time={crosshairData?.time}
           />
@@ -367,10 +395,16 @@ function LiquidityTooltipDisplay({
   return (
     <>
       <ThemedText.BodySmall>
-        {t('liquidityPool.chart.tooltip.amount', { token: tokenADescriptor, amount: displayValue0 })}
+        {t('liquidityPool.chart.tooltip.amount', {
+          token: tokenADescriptor,
+          amount: displayValue0,
+        })}
       </ThemedText.BodySmall>
       <ThemedText.BodySmall>
-        {t('liquidityPool.chart.tooltip.amount', { token: tokenBDescriptor, amount: displayValue1 })}
+        {t('liquidityPool.chart.tooltip.amount', {
+          token: tokenBDescriptor,
+          amount: displayValue1,
+        })}
       </ThemedText.BodySmall>
     </>
   )

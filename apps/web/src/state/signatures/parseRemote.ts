@@ -6,7 +6,10 @@ import { addSignature } from 'state/signatures/reducer'
 import { OrderActivity, SignatureDetails, SignatureType } from 'state/signatures/types'
 import { TransactionType as LocalTransactionType } from 'state/transactions/types'
 import { UniswapXOrderStatus } from 'types/uniswapx'
-import { SwapOrderStatus, SwapOrderType } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  SwapOrderStatus,
+  SwapOrderType,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { logger } from 'utilities/src/logger/logger'
 import { currencyId } from 'utils/currencyId'
 
@@ -44,8 +47,14 @@ export function parseRemote({ chain, details, timestamp }: OrderActivity): Signa
   const status = ORDER_STATUS_MAP[details.orderStatus]
   const isFilled = status === UniswapXOrderStatus.FILLED
 
-  const inputTokenQuantity = parseUnits(details.inputTokenQuantity, details.inputToken.decimals).toString()
-  const outputTokenQuantity = parseUnits(details.outputTokenQuantity, details.outputToken.decimals).toString()
+  const inputTokenQuantity = parseUnits(
+    details.inputTokenQuantity,
+    details.inputToken.decimals,
+  ).toString()
+  const outputTokenQuantity = parseUnits(
+    details.outputTokenQuantity,
+    details.outputToken.decimals,
+  ).toString()
 
   if (inputTokenQuantity === '0' || outputTokenQuantity === '0') {
     // TODO(WEB-3765): This is a temporary mitigation for a bug where the backend sends "0.000000" for small amounts.

@@ -17,7 +17,14 @@ import { useSupportedChainId } from 'uniswap/src/features/chains/hooks/useSuppor
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { SwapTab } from 'uniswap/src/types/screens/interface'
 
-export function PopupItem({ content, onClose }: { content: PopupContent; popKey: string; onClose: () => void }) {
+export function PopupItem({
+  content,
+  onClose,
+}: {
+  content: PopupContent
+  popKey: string
+  onClose: () => void
+}) {
   const { t } = useTranslation()
 
   const { chainId } = useAccount()
@@ -48,7 +55,12 @@ export function PopupItem({ content, onClose }: { content: PopupContent; popKey:
       return (
         <ToastRegularSimple
           onDismiss={onClose}
-          icon={<BridgeToast inputChainId={content.inputChainId} outputChainId={content.outputChainId} />}
+          icon={
+            <BridgeToast
+              inputChainId={content.inputChainId}
+              outputChainId={content.outputChainId}
+            />
+          }
         />
       )
     }

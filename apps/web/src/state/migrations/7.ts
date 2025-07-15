@@ -3,7 +3,9 @@ import { PreV16UserState } from 'state/migrations/oldTypes'
 
 export type PersistAppStateV7 = {
   _persist: PersistState
-} & { user?: PreV16UserState & { hideAndroidAnnouncementBanner?: boolean; hideAppPromoBanner: boolean } }
+} & {
+  user?: PreV16UserState & { hideAndroidAnnouncementBanner?: boolean; hideAppPromoBanner: boolean }
+}
 
 /**
  * Migration to rename hideAndroidAnnouncementBanner to hideAppPromoBanner.

@@ -19,20 +19,33 @@ import { StatsigContext } from 'uniswap/src/features/gating/sdk/statsig'
 function useSafeGateValue(name: string, options?: { disableExposureLog?: boolean }): boolean {
   // Always call the hook unconditionally
   const ctx = useContext(StatsigContext)
-  const gateValue = useGateValue(name, options)
+  
+  // 如果 StatsigContext 中没有 client，直接返回 false，不调用 useGateValue
   if (!ctx?.client) {
-    logger.warn(
-      'gating/hooks.ts',
-      'useSafeGateValue',
-      `No valid StatsigClient for gate '${name}', returning false by default.`,
-    )
     return false
   }
-  return gateValue
+  
+  try {
+    const gateValue = useGateValue(name, options)
+    return gateValue
+  } catch (error) {
+    // 捕获任何 useGateValue 的错误，静默返回 false
+    return false
+  }
 }
 
 export function useFeatureFlag(flag: FeatureFlags): boolean {
   const name = getFeatureFlagName(flag)
+  
+  // 直接检查 StatsigContext，不调用 useGateValue
+  const ctx = useContext(StatsigContext)
+  
+  // 如果 StatsigContext 中没有 client，直接返回 false
+  if (!ctx?.client) {
+    return false
+  }
+  
+  // 如果有 client，使用安全的 gate value 检查
   return useSafeGateValue(name)
 }
 

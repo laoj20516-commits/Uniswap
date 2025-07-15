@@ -1,7 +1,7 @@
-import { config } from '../../../config'
-import { uniswapUrls } from '../../../constants/urls'
-import { createApiClient } from '../createApiClient'
-import { SwappableTokensParams } from './useTradingApiSwappableTokensQuery'
+import { config } from 'uniswap/src/config'
+import { uniswapUrls } from 'uniswap/src/constants/urls'
+import { createApiClient } from 'uniswap/src/data/apiClients/createApiClient'
+import { SwappableTokensParams } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiSwappableTokensQuery'
 import {
   ApprovalRequest,
   ApprovalResponse,
@@ -47,10 +47,11 @@ import {
   WalletCheckDelegationRequestBody,
   WalletCheckDelegationResponseBody,
   WalletEncode7702RequestBody,
-} from '../../tradingApi/__generated__'
-import { FeatureFlags } from '../../../features/gating/flags'
-import { getFeatureFlag } from '../../../features/gating/hooks'
+} from 'uniswap/src/data/tradingApi/__generated__'
+import { FeatureFlags } from 'uniswap/src/features/gating/flags'
+import { getFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { logger } from 'utilities/src/logger/logger'
+import { GasStrategy, GasEstimate } from 'uniswap/src/data/tradingApi/types'
 
 // TradingAPI team is looking into updating type generation to produce the following types for it's current QuoteResponse type:
 // See: https://linear.app/uniswap/issue/API-236/explore-changing-the-quote-schema-to-pull-out-a-basequoteresponse
@@ -86,14 +87,18 @@ export type BridgeQuoteResponse = QuoteResponse & {
   routing: Routing.BRIDGE
 }
 
-const TradingApiClient = createApiClient({
-  baseUrl: uniswapUrls.tradingApiUrl,
-  additionalHeaders: {
-    'x-api-key': config.tradingApiKey,
+const TradingApiClient = createApiClient(uniswapUrls.tradingApiUrl, {
+  headers: {
+    'x-api-key': config.tradingApiKey
   },
+  isBackendApi: false
 })
 
-export type WithV4Flag<T> = T & { v4Enabled: boolean }
+export type WithV4Flag<T> = T & {
+  v4Enabled: boolean;
+  gasStrategies?: GasStrategy[];
+  gasEstimates?: GasEstimate[];
+}
 function getV4SwapHeaders(v4Enabled: boolean): Record<string, string> {
   return {
     'x-universal-router-version': v4Enabled ? UniversalRouterVersion._2_0 : UniversalRouterVersion._1_2,
@@ -114,7 +119,7 @@ export async function fetchQuote({
   v4Enabled,
   ...params
 }: WithV4Flag<QuoteRequest>): Promise<DiscriminatedQuoteResponse> {
-  return await TradingApiClient.post<DiscriminatedQuoteResponse>(uniswapUrls.tradingApiPaths.quote, {
+  const response = await TradingApiClient.post<DiscriminatedQuoteResponse>(uniswapUrls.tradingApiPaths.quote, {
     body: JSON.stringify(params),
     headers: {
       ...getV4SwapHeaders(v4Enabled),
@@ -129,73 +134,80 @@ export async function fetchQuote({
       })
     },
   })
+  return response.data
 }
 
 export async function fetchIndicativeQuote(params: IndicativeQuoteRequest): Promise<IndicativeQuoteResponse> {
-  return await TradingApiClient.post<IndicativeQuoteResponse>(uniswapUrls.tradingApiPaths.indicativeQuote, {
+  const response = await TradingApiClient.post<IndicativeQuoteResponse>(uniswapUrls.tradingApiPaths.indicativeQuote, {
     body: JSON.stringify(params),
     headers: {
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 
 export async function fetchSwap({ v4Enabled, ...params }: WithV4Flag<CreateSwapRequest>): Promise<CreateSwapResponse> {
-  return await TradingApiClient.post<CreateSwapResponse>(uniswapUrls.tradingApiPaths.swap, {
+  const response = await TradingApiClient.post<CreateSwapResponse>(uniswapUrls.tradingApiPaths.swap, {
     body: JSON.stringify(params),
     headers: {
       ...getV4SwapHeaders(v4Enabled),
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 
 export async function fetchSwap5792({
   v4Enabled,
   ...params
 }: WithV4Flag<CreateSwap5792Request>): Promise<CreateSwap5792Response> {
-  return await TradingApiClient.post<CreateSwap5792Response>(uniswapUrls.tradingApiPaths.swap5792, {
+  const response = await TradingApiClient.post<CreateSwap5792Response>(uniswapUrls.tradingApiPaths.swap5792, {
     body: JSON.stringify(params),
     headers: {
       ...getV4SwapHeaders(v4Enabled),
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 
 export async function fetchSwap7702({
   v4Enabled,
   ...params
 }: WithV4Flag<CreateSwap7702Request>): Promise<CreateSwap7702Response> {
-  return await TradingApiClient.post<CreateSwap7702Response>(uniswapUrls.tradingApiPaths.swap7702, {
+  const response = await TradingApiClient.post<CreateSwap7702Response>(uniswapUrls.tradingApiPaths.swap7702, {
     body: JSON.stringify(params),
     headers: {
       ...getV4SwapHeaders(v4Enabled),
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 
 export async function fetchCheckApproval(params: ApprovalRequest): Promise<ApprovalResponse> {
-  return await TradingApiClient.post<ApprovalResponse>(uniswapUrls.tradingApiPaths.approval, {
+  const response = await TradingApiClient.post<ApprovalResponse>(uniswapUrls.tradingApiPaths.approval, {
     body: JSON.stringify(params),
     headers: {
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 
 export async function submitOrder(params: OrderRequest): Promise<OrderResponse> {
-  return await TradingApiClient.post<OrderResponse>(uniswapUrls.tradingApiPaths.order, {
+  const response = await TradingApiClient.post<OrderResponse>(uniswapUrls.tradingApiPaths.order, {
     body: JSON.stringify(params),
     headers: {
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 
 export async function fetchOrders({ orderIds }: { orderIds: string[] }): Promise<GetOrdersResponse> {
-  return await TradingApiClient.get<GetOrdersResponse>(uniswapUrls.tradingApiPaths.orders, {
+  const response = await TradingApiClient.get<GetOrdersResponse>(uniswapUrls.tradingApiPaths.orders, {
     params: {
       orderIds: orderIds.join(','),
     },
@@ -203,10 +215,11 @@ export async function fetchOrders({ orderIds }: { orderIds: string[] }): Promise
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 
 export async function fetchSwappableTokens(params: SwappableTokensParams): Promise<GetSwappableTokensResponse> {
-  return await TradingApiClient.get<GetSwappableTokensResponse>(uniswapUrls.tradingApiPaths.swappableTokens, {
+  const response = await TradingApiClient.get<GetSwappableTokensResponse>(uniswapUrls.tradingApiPaths.swappableTokens, {
     params: {
       tokenIn: params.tokenIn,
       tokenInChainId: params.tokenInChainId,
@@ -215,10 +228,11 @@ export async function fetchSwappableTokens(params: SwappableTokensParams): Promi
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 
 export async function createLpPosition(params: CreateLPPositionRequest): Promise<CreateLPPositionResponse> {
-  return await TradingApiClient.post<CreateLPPositionResponse>(uniswapUrls.tradingApiPaths.createLp, {
+  const response = await TradingApiClient.post<CreateLPPositionResponse>(uniswapUrls.tradingApiPaths.createLp, {
     body: JSON.stringify({
       ...params,
     }),
@@ -226,9 +240,10 @@ export async function createLpPosition(params: CreateLPPositionRequest): Promise
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 export async function decreaseLpPosition(params: DecreaseLPPositionRequest): Promise<DecreaseLPPositionResponse> {
-  return await TradingApiClient.post<DecreaseLPPositionResponse>(uniswapUrls.tradingApiPaths.decreaseLp, {
+  const response = await TradingApiClient.post<DecreaseLPPositionResponse>(uniswapUrls.tradingApiPaths.decreaseLp, {
     body: JSON.stringify({
       ...params,
     }),
@@ -236,9 +251,10 @@ export async function decreaseLpPosition(params: DecreaseLPPositionRequest): Pro
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 export async function increaseLpPosition(params: IncreaseLPPositionRequest): Promise<IncreaseLPPositionResponse> {
-  return await TradingApiClient.post<IncreaseLPPositionResponse>(uniswapUrls.tradingApiPaths.increaseLp, {
+  const response = await TradingApiClient.post<IncreaseLPPositionResponse>(uniswapUrls.tradingApiPaths.increaseLp, {
     body: JSON.stringify({
       ...params,
     }),
@@ -246,12 +262,13 @@ export async function increaseLpPosition(params: IncreaseLPPositionRequest): Pro
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 export async function checkLpApproval(
   params: CheckApprovalLPRequest,
   headers?: Record<string, string>,
 ): Promise<CheckApprovalLPResponse> {
-  return await TradingApiClient.post<CheckApprovalLPResponse>(uniswapUrls.tradingApiPaths.lpApproval, {
+  const response = await TradingApiClient.post<CheckApprovalLPResponse>(uniswapUrls.tradingApiPaths.lpApproval, {
     body: JSON.stringify({
       ...params,
     }),
@@ -260,10 +277,11 @@ export async function checkLpApproval(
       ...headers,
     },
   })
+  return response.data
 }
 
 export async function claimLpFees(params: ClaimLPFeesRequest): Promise<ClaimLPFeesResponse> {
-  return await TradingApiClient.post<ClaimLPFeesResponse>(uniswapUrls.tradingApiPaths.claimLpFees, {
+  const response = await TradingApiClient.post<ClaimLPFeesResponse>(uniswapUrls.tradingApiPaths.claimLpFees, {
     body: JSON.stringify({
       ...params,
     }),
@@ -271,10 +289,11 @@ export async function claimLpFees(params: ClaimLPFeesRequest): Promise<ClaimLPFe
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 
 export async function fetchSwaps(params: { txHashes: TransactionHash[]; chainId: ChainId }): Promise<GetSwapsResponse> {
-  return await TradingApiClient.get<GetSwapsResponse>(uniswapUrls.tradingApiPaths.swaps, {
+  const response = await TradingApiClient.get<GetSwapsResponse>(uniswapUrls.tradingApiPaths.swaps, {
     params: {
       txHashes: params.txHashes.join(','),
       chainId: params.chainId,
@@ -283,10 +302,11 @@ export async function fetchSwaps(params: { txHashes: TransactionHash[]; chainId:
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 
 export async function migrateLpPosition(params: MigrateLPPositionRequest): Promise<MigrateLPPositionResponse> {
-  return await TradingApiClient.post<MigrateLPPositionResponse>(uniswapUrls.tradingApiPaths.migrate, {
+  const response = await TradingApiClient.post<MigrateLPPositionResponse>(uniswapUrls.tradingApiPaths.migrate, {
     body: JSON.stringify({
       ...params,
     }),
@@ -294,10 +314,11 @@ export async function migrateLpPosition(params: MigrateLPPositionRequest): Promi
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 
 export async function fetchClaimLpIncentiveRewards(params: ClaimLPRewardsRequest): Promise<ClaimLPRewardsResponse> {
-  return await TradingApiClient.post<ClaimLPRewardsResponse>(uniswapUrls.tradingApiPaths.claimRewards, {
+  const response = await TradingApiClient.post<ClaimLPRewardsResponse>(uniswapUrls.tradingApiPaths.claimRewards, {
     body: JSON.stringify({
       ...params,
     }),
@@ -305,10 +326,11 @@ export async function fetchClaimLpIncentiveRewards(params: ClaimLPRewardsRequest
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 
 export async function fetchWalletEncoding7702(params: WalletEncode7702RequestBody): Promise<Encode7702ResponseBody> {
-  return await TradingApiClient.post<Encode7702ResponseBody>(uniswapUrls.tradingApiPaths.wallet.encode7702, {
+  const response = await TradingApiClient.post<Encode7702ResponseBody>(uniswapUrls.tradingApiPaths.wallet.encode7702, {
     body: JSON.stringify({
       ...params,
     }),
@@ -316,12 +338,13 @@ export async function fetchWalletEncoding7702(params: WalletEncode7702RequestBod
       ...getFeatureFlaggedHeaders(),
     },
   })
+  return response.data
 }
 
 export async function checkWalletDelegation(
   params: WalletCheckDelegationRequestBody,
 ): Promise<WalletCheckDelegationResponseBody> {
-  return await TradingApiClient.post<WalletCheckDelegationResponseBody>(
+  const response = await TradingApiClient.post<WalletCheckDelegationResponseBody>(
     uniswapUrls.tradingApiPaths.wallet.checkDelegation,
     {
       body: JSON.stringify({
@@ -332,4 +355,5 @@ export async function checkWalletDelegation(
       },
     },
   )
+  return response.data
 }

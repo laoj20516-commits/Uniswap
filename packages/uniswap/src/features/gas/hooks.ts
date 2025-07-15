@@ -1,4 +1,4 @@
-import { Currency, CurrencyAmount } from '@laotl5342/sdk-core'
+import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { BigNumber, providers } from 'ethers/lib/ethers'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -66,12 +66,21 @@ export function useActiveGasStrategy(chainId: number | undefined, type: GasStrat
       return DEFAULT_GAS_STRATEGY
     }
 
-    const config = getStatsigClient().getDynamicConfig(DynamicConfigs.GasStrategies)
-    const gasStrategies = isValidGasStrategies(config.value) ? config.value : undefined
-    const activeStrategy = gasStrategies?.strategies.find(
-      (s) => s.conditions.chainId === chainId && s.conditions.types === type && s.conditions.isActive,
-    )
-    return activeStrategy ? activeStrategy.strategy : DEFAULT_GAS_STRATEGY
+    try {
+      const config = getStatsigClient().getDynamicConfig(DynamicConfigs.GasStrategies)
+      if (!config || !config.value) {
+        return DEFAULT_GAS_STRATEGY
+      }
+
+      const gasStrategies = isValidGasStrategies(config.value) ? config.value : undefined
+      const activeStrategy = gasStrategies?.strategies.find(
+        (s) => s.conditions.chainId === chainId && s.conditions.types === type && s.conditions.isActive,
+      )
+      return activeStrategy ? activeStrategy.strategy : DEFAULT_GAS_STRATEGY
+    } catch (error) {
+      // 如果 Statsig 客户端有问题，返回默认策略
+      return DEFAULT_GAS_STRATEGY
+    }
   }, [isStatsigReady, chainId, type])
 }
 
@@ -84,12 +93,21 @@ export function useShadowGasStrategies(chainId: number | undefined, type: GasStr
       return []
     }
 
-    const config = getStatsigClient().getDynamicConfig(DynamicConfigs.GasStrategies)
-    const gasStrategies = isValidGasStrategies(config.value) ? config.value : undefined
-    const shadowStrategies = gasStrategies?.strategies
-      .filter((s) => s.conditions.chainId === chainId && s.conditions.types === type && !s.conditions.isActive)
-      .map((s) => s.strategy)
-    return shadowStrategies ?? []
+    try {
+      const config = getStatsigClient().getDynamicConfig(DynamicConfigs.GasStrategies)
+      if (!config || !config.value) {
+        return []
+      }
+      
+      const gasStrategies = isValidGasStrategies(config.value) ? config.value : undefined
+      const shadowStrategies = gasStrategies?.strategies
+        .filter((s) => s.conditions.chainId === chainId && s.conditions.types === type && !s.conditions.isActive)
+        .map((s) => s.strategy)
+      return shadowStrategies ?? []
+    } catch (error) {
+      // 如果 Statsig 客户端有问题，返回空数组
+      return []
+    }
   }, [chainId, isStatsigReady, type])
 }
 

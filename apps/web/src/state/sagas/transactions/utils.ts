@@ -6,7 +6,11 @@ import { wagmiConfig } from 'components/Web3Provider/wagmiConfig'
 import { clientToProvider } from 'hooks/useEthersProvider'
 import ms from 'ms'
 import { Action } from 'redux'
-import { addTransaction, finalizeTransaction, updateTransactionInfo } from 'state/transactions/reducer'
+import {
+  addTransaction,
+  finalizeTransaction,
+  updateTransactionInfo,
+} from 'state/transactions/reducer'
 import {
   ApproveTransactionInfo,
   BridgeTransactionInfo,
@@ -41,7 +45,11 @@ import {
   TransactionStepType,
 } from 'uniswap/src/features/transactions/steps/types'
 import { SetCurrentStepFn } from 'uniswap/src/features/transactions/swap/types/swapCallback'
-import { BridgeTrade, ClassicTrade, UniswapXTrade } from 'uniswap/src/features/transactions/swap/types/trade'
+import {
+  BridgeTrade,
+  ClassicTrade,
+  UniswapXTrade,
+} from 'uniswap/src/features/transactions/swap/types/trade'
 import { isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
 
 import { parseERC20ApproveCalldata } from 'uniswap/src/utils/approvals'
@@ -54,13 +62,20 @@ import { signTypedData } from 'utils/signing'
 import { Transaction } from 'viem'
 import { getConnectorClient, getTransaction } from 'wagmi/actions'
 
-export interface HandleSignatureStepParams<T extends SignatureTransactionStep = SignatureTransactionStep> {
+export interface HandleSignatureStepParams<
+  T extends SignatureTransactionStep = SignatureTransactionStep,
+> {
   account: AccountMeta
   step: T
   setCurrentStep: SetCurrentStepFn
   ignoreInterrupt?: boolean
 }
-export function* handleSignatureStep({ setCurrentStep, step, ignoreInterrupt, account }: HandleSignatureStepParams) {
+export function* handleSignatureStep({
+  setCurrentStep,
+  step,
+  ignoreInterrupt,
+  account,
+}: HandleSignatureStepParams) {
   // Add a watcher to check if the transaction flow is interrupted during this step
   const { throwIfInterrupted } = yield* watchForInterruption(ignoreInterrupt)
 
@@ -86,7 +101,9 @@ export function* handleSignatureStep({ setCurrentStep, step, ignoreInterrupt, ac
   return signature
 }
 
-export interface HandleOnChainStepParams<T extends OnChainTransactionStep = OnChainTransactionStep> {
+export interface HandleOnChainStepParams<
+  T extends OnChainTransactionStep = OnChainTransactionStep,
+> {
   account: AccountMeta
   info: TransactionInfo
   step: T
@@ -100,8 +117,18 @@ export interface HandleOnChainStepParams<T extends OnChainTransactionStep = OnCh
   /** Called when data returned from a submitted transaction differs from data originally sent to the wallet. */
   onModification?: (response: VitalTxFields) => void | Generator<unknown, void, unknown>
 }
-export function* handleOnChainStep<T extends OnChainTransactionStep>(params: HandleOnChainStepParams<T>) {
-  const { account, step, setCurrentStep, info, allowDuplicativeTx, ignoreInterrupt, onModification } = params
+export function* handleOnChainStep<T extends OnChainTransactionStep>(
+  params: HandleOnChainStepParams<T>,
+) {
+  const {
+    account,
+    step,
+    setCurrentStep,
+    info,
+    allowDuplicativeTx,
+    ignoreInterrupt,
+    onModification,
+  } = params
   const { chainId } = step.txRequest
 
   addTransactionBreadcrumb({ step, data: { ...info } })
@@ -110,10 +137,18 @@ export function* handleOnChainStep<T extends OnChainTransactionStep>(params: Han
   const duplicativeTx = yield* findDuplicativeTx(info, account, chainId, allowDuplicativeTx)
   if (duplicativeTx) {
     if (duplicativeTx.status === TransactionStatus.Confirmed) {
-      addTransactionBreadcrumb({ step, data: { duplicativeTx: true, hash: duplicativeTx.hash }, status: 'complete' })
+      addTransactionBreadcrumb({
+        step,
+        data: { duplicativeTx: true, hash: duplicativeTx.hash },
+        status: 'complete',
+      })
       return duplicativeTx.hash
     } else {
-      addTransactionBreadcrumb({ step, data: { duplicativeTx: true, hash: duplicativeTx.hash }, status: 'in progress' })
+      addTransactionBreadcrumb({
+        step,
+        data: { duplicativeTx: true, hash: duplicativeTx.hash },
+        status: 'in progress',
+      })
       setCurrentStep({ step, accepted: true })
       return yield* handleOnChainConfirmation(params, duplicativeTx.hash)
     }
@@ -145,7 +180,10 @@ export function* handleOnChainStep<T extends OnChainTransactionStep>(params: Han
 }
 
 /** Waits for a transaction to complete, or immediately throws if interrupted. */
-function* handleOnChainConfirmation(params: HandleOnChainStepParams, hash: string): SagaGenerator<string> {
+function* handleOnChainConfirmation(
+  params: HandleOnChainStepParams,
+  hash: string,
+): SagaGenerator<string> {
   const { step, shouldWaitForConfirmation = true, ignoreInterrupt } = params
   if (!shouldWaitForConfirmation) {
     return hash
@@ -188,7 +226,10 @@ function* submitTransaction(params: HandleOnChainStepParams): SagaGenerator<Vita
 }
 
 /** Polls for transaction details when only hash is known */
-function* recoverTransactionFromHash(hash: `0x${string}`, step: OnChainTransactionStep): SagaGenerator<VitalTxFields> {
+function* recoverTransactionFromHash(
+  hash: `0x${string}`,
+  step: OnChainTransactionStep,
+): SagaGenerator<VitalTxFields> {
   const transaction = yield* pollForTransaction(hash, step.txRequest.chainId)
 
   if (!transaction) {
@@ -223,7 +264,8 @@ function transformTransactionResponse(response: TransactionResponse | Transactio
   return { hash: response.hash, data: response.input, nonce: response.nonce }
 }
 
-interface HandlePermitStepParams extends Omit<HandleOnChainStepParams<Permit2TransactionStep>, 'info'> {}
+interface HandlePermitStepParams
+  extends Omit<HandleOnChainStepParams<Permit2TransactionStep>, 'info'> {}
 export function* handlePermitTransactionStep(params: HandlePermitStepParams) {
   const { step } = params
   const info = getPermitTransactionInfo(step)
@@ -231,7 +273,10 @@ export function* handlePermitTransactionStep(params: HandlePermitStepParams) {
 }
 
 interface HandleApprovalStepParams
-  extends Omit<HandleOnChainStepParams<TokenApprovalTransactionStep | TokenRevocationTransactionStep>, 'info'> {}
+  extends Omit<
+    HandleOnChainStepParams<TokenApprovalTransactionStep | TokenRevocationTransactionStep>,
+    'info'
+  > {}
 export function* handleApprovalTransactionStep(params: HandleApprovalStepParams) {
   const { step } = params
   const info = getApprovalTransactionInfo(step)
@@ -258,7 +303,10 @@ export function* handleApprovalTransactionStep(params: HandleApprovalStepParams)
 }
 
 function getApprovalTransactionInfo(
-  approvalStep: TokenApprovalTransactionStep | TokenRevocationTransactionStep | Permit2TransactionStep,
+  approvalStep:
+    | TokenApprovalTransactionStep
+    | TokenRevocationTransactionStep
+    | Permit2TransactionStep,
 ): ApproveTransactionInfo {
   return {
     type: TransactionType.APPROVAL,
@@ -277,7 +325,10 @@ function getPermitTransactionInfo(approvalStep: Permit2TransactionStep): PermitT
   }
 }
 
-function checkApprovalAmount(data: string, step: TokenApprovalTransactionStep | TokenRevocationTransactionStep) {
+function checkApprovalAmount(
+  data: string,
+  step: TokenApprovalTransactionStep | TokenRevocationTransactionStep,
+) {
   const requiredAmount = BigInt(`0x${parseInt(step.amount, 10).toString(16)}`)
   const submitted = parseERC20ApproveCalldata(data)
   const approvedAmount = submitted.amount.toString(10)
@@ -306,8 +357,11 @@ function* findDuplicativeTx(
     return undefined
   }
 
-  const transactionMap = (yield* select((state: InterfaceState) => state.localWebTransactions[chainId])) ?? {}
-  const transactionsForAccount = Object.values(transactionMap).filter((tx) => isSameAddress(tx.from, account.address))
+  const transactionMap =
+    (yield* select((state: InterfaceState) => state.localWebTransactions[chainId])) ?? {}
+  const transactionsForAccount = Object.values(transactionMap).filter((tx) =>
+    isSameAddress(tx.from, account.address),
+  )
 
   // Check all pending and recent transactions
   return transactionsForAccount.find(
@@ -344,7 +398,9 @@ export function* watchForInterruption(ignoreInterrupt = false) {
 /** Returns when a transaction is confirmed in local state. Throws an error if the transaction fails. */
 function* waitForTransaction(hash: string, step: TransactionStep) {
   while (true) {
-    const { payload } = yield* take<ReturnType<typeof finalizeTransaction>>(finalizeTransaction.type)
+    const { payload } = yield* take<ReturnType<typeof finalizeTransaction>>(
+      finalizeTransaction.type,
+    )
     if (payload.hash === hash) {
       if (payload.status === TransactionStatus.Confirmed) {
         return
@@ -371,7 +427,9 @@ export async function getSigner(account: string): Promise<JsonRpcSigner> {
 }
 
 type SwapInfo = ExactInputSwapTransactionInfo | ExactOutputSwapTransactionInfo
-export function getSwapTransactionInfo(trade: ClassicTrade | BridgeTrade): SwapInfo | BridgeTransactionInfo
+export function getSwapTransactionInfo(
+  trade: ClassicTrade | BridgeTrade,
+): SwapInfo | BridgeTransactionInfo
 export function getSwapTransactionInfo(trade: UniswapXTrade): SwapInfo & { isUniswapXOrder: true }
 export function getSwapTransactionInfo(
   trade: ClassicTrade | BridgeTrade | UniswapXTrade,

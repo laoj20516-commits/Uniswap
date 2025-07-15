@@ -48,21 +48,24 @@ test.describe('Swap', () => {
   })
 
   test('should be able to swap token with FOT warning via TDP', async ({ page, anvil }) => {
-    await page.route('https://trading-api-labs.interface.gateway.uniswap.org/v1/swap', async (route) => {
-      const request = route.request()
-      const postData = request.postDataJSON()
+    await page.route(
+      'https://trading-api-labs.interface.gateway.uniswap.org/v1/swap',
+      async (route) => {
+        const request = route.request()
+        const postData = request.postDataJSON()
 
-      // Modify the request to set simulateTransaction to false
-      // because we can't actually simulate the transaction or it will fail
-      const modifiedData = {
-        ...postData,
-        simulateTransaction: false,
-      }
+        // Modify the request to set simulateTransaction to false
+        // because we can't actually simulate the transaction or it will fail
+        const modifiedData = {
+          ...postData,
+          simulateTransaction: false,
+        }
 
-      await route.continue({
-        postData: JSON.stringify(modifiedData),
-      })
-    })
+        await route.continue({
+          postData: JSON.stringify(modifiedData),
+        })
+      },
+    )
 
     await page.goto('/explore/tokens/ethereum/0x32b053f2cba79f80ada5078cb6b305da92bde6e1')
     await page.getByTestId(TestID.AmountInputIn).click()
@@ -106,7 +109,9 @@ test.describe('Swap', () => {
     await expect(page.getByTestId(TestID.ChooseOutputToken + '-label')).toHaveText('USDT')
   })
 
-  test('should reset the dependent input when the independent input is cleared', async ({ page }) => {
+  test('should reset the dependent input when the independent input is cleared', async ({
+    page,
+  }) => {
     await page.goto(`/swap?inputCurrency=ETH&outputCurrency=${USDT.address}`)
     await page.getByTestId(TestID.AmountInputIn).fill('0.01')
     await page.getByTestId(TestID.AmountInputIn).clear()

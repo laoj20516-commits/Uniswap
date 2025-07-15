@@ -6,7 +6,14 @@ import { useMultichainContext } from 'state/multichain/useMultichainContext'
 import { ExternalLink } from 'theme/components/Links'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { useIsDarkMode } from 'theme/components/ThemeToggle'
-import { ElementAfterText, Flex, Text, TouchableArea, TouchableAreaEvent, useSporeColors } from 'ui/src'
+import {
+  ElementAfterText,
+  Flex,
+  Text,
+  TouchableArea,
+  TouchableAreaEvent,
+  useSporeColors,
+} from 'ui/src'
 import { X } from 'ui/src/components/icons/X'
 import { opacify } from 'ui/src/theme'
 import { CardImage } from 'uniswap/src/components/cards/image'
@@ -108,7 +115,10 @@ const CHAIN_THEME_LIGHT: Record<UniverseChainId, ChainTheme> = {
 
 const CHAIN_THEME_DARK: Record<UniverseChainId, ChainTheme> = {
   ...CHAIN_THEME_LIGHT,
-  [UniverseChainId.Blast]: { bgColor: 'rgba(252, 252, 3, 0.12)', textColor: 'rgba(252, 252, 3, 1) ' },
+  [UniverseChainId.Blast]: {
+    bgColor: 'rgba(252, 252, 3, 0.12)',
+    textColor: 'rgba(252, 252, 3, 1) ',
+  },
   [UniverseChainId.Celo]: { bgColor: '#FCFF5299', textColor: '#655947' },
   [UniverseChainId.Soneium]: { bgColor: '#000000', textColor: '#FFFFFF' },
   [UniverseChainId.WorldChain]: { bgColor: 'rgba(255, 255, 255, 0.12)', textColor: '#FFFFFF' },
@@ -189,7 +199,13 @@ function CardInner({
       width="100%"
     >
       {image}
-      <Flex row fill alignItems="center" p="$spacing12" pl={isAbsoluteImage ? '$spacing48' : '$spacing12'}>
+      <Flex
+        row
+        fill
+        alignItems="center"
+        p="$spacing12"
+        pl={isAbsoluteImage ? '$spacing48' : '$spacing12'}
+      >
         <Flex fill alignContent="center">
           <ElementAfterText
             text={title}

@@ -19,7 +19,9 @@ import { Button, Flex } from 'ui/src'
 export function LimitsMenu({ onClose, account }: { account: string; onClose: () => void }) {
   const { t } = useTranslation()
   const { openLimitOrders } = useOpenLimitOrders(account)
-  const [selectedOrdersByHash, setSelectedOrdersByHash] = useState<Record<string, UniswapXOrderDetails>>({})
+  const [selectedOrdersByHash, setSelectedOrdersByHash] = useState<
+    Record<string, UniswapXOrderDetails>
+  >({})
   const [cancelState, setCancelState] = useState(CancellationState.NOT_STARTED)
   const [cancelTxHash, setCancelTxHash] = useState<string | undefined>()
 
@@ -73,7 +75,9 @@ export function LimitsMenu({ onClose, account }: { account: string; onClose: () 
               emphasis="secondary"
               onPress={() => setCancelState(CancellationState.REVIEWING_CANCELLATION)}
               size="small"
-              isDisabled={cancelState !== CancellationState.NOT_STARTED || selectedOrders.length === 0}
+              isDisabled={
+                cancelState !== CancellationState.NOT_STARTED || selectedOrders.length === 0
+              }
             >
               {t('common.limit.cancel', { count: selectedOrders.length })}
             </Button>

@@ -1,5 +1,8 @@
 import LPIncentiveFeeStatTooltip from 'components/Liquidity/LPIncentiveFeeStatTooltip'
-import { LP_INCENTIVES_CHAIN_ID, LP_INCENTIVES_REWARD_TOKEN } from 'components/LpIncentives/constants'
+import {
+  LP_INCENTIVES_CHAIN_ID,
+  LP_INCENTIVES_REWARD_TOKEN,
+} from 'components/LpIncentives/constants'
 import { MouseoverTooltip, TooltipSize } from 'components/Tooltip'
 import { useTranslation } from 'react-i18next'
 import { ClickableTamaguiStyle } from 'theme/components/styles'

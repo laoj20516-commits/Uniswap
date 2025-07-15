@@ -7,7 +7,9 @@ type PersistAppStateV24 = {
 }
 
 // Helper function to validate the shape of walletCapabilities
-const isValidWalletCapabilities = (walletCapabilities: unknown): walletCapabilities is WalletCapabilitiesState => {
+const isValidWalletCapabilities = (
+  walletCapabilities: unknown,
+): walletCapabilities is WalletCapabilitiesState => {
   return (
     !!walletCapabilities &&
     typeof walletCapabilities === 'object' &&

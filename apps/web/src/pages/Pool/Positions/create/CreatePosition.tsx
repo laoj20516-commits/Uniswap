@@ -165,7 +165,13 @@ interface ResetProps {
 const ResetButton = ({ onClickReset, isDisabled }: ResetProps) => {
   const { t } = useTranslation()
   return (
-    <Button size="small" emphasis="tertiary" onPress={onClickReset} isDisabled={isDisabled} icon={<RotateLeft />}>
+    <Button
+      size="small"
+      emphasis="tertiary"
+      onPress={onClickReset}
+      isDisabled={isDisabled}
+      icon={<RotateLeft />}
+    >
       {t('common.button.reset')}
     </Button>
   )
@@ -187,7 +193,12 @@ const ToolbarContainer = styled(Flex, {
 const Toolbar = ({ defaultInitialToken }: { defaultInitialToken: Currency }) => {
   const navigate = useNavigate()
   const { t } = useTranslation()
-  const { positionState, setPositionState, setStep, reset: resetCreatePositionState } = useCreatePositionContext()
+  const {
+    positionState,
+    setPositionState,
+    setStep,
+    reset: resetCreatePositionState,
+  } = useCreatePositionContext()
   const { protocolVersion } = positionState
   const { setPriceRangeState } = usePriceRangeContext()
   const { customSlippageTolerance } = useTransactionSettingsContext()
@@ -259,8 +270,14 @@ const Toolbar = ({ defaultInitialToken }: { defaultInitialToken: Currency }) => 
         .filter((version) => version != protocolVersion)
         .map((version) => (
           <TouchableArea key={`version-${version}`} onPress={() => handleVersionChange(version)}>
-            <Flex p="$spacing8" borderRadius="$rounded8" hoverStyle={{ backgroundColor: '$surface2' }}>
-              <Text variant="body2">{t('position.new.protocol', { protocol: getProtocolVersionLabel(version) })}</Text>
+            <Flex
+              p="$spacing8"
+              borderRadius="$rounded8"
+              hoverStyle={{ backgroundColor: '$surface2' }}
+            >
+              <Text variant="body2">
+                {t('position.new.protocol', { protocol: getProtocolVersionLabel(version) })}
+              </Text>
             </Flex>
           </TouchableArea>
         )),
@@ -359,7 +376,9 @@ export default function CreatePosition() {
                       <BreadcrumbNavLink to="/positions">
                         {t('pool.positions.title')} <ChevronRight size={14} />
                       </BreadcrumbNavLink>
-                      <BreadcrumbNavLink to="/positions/create">{t('pool.newPosition.title')}</BreadcrumbNavLink>
+                      <BreadcrumbNavLink to="/positions/create">
+                        {t('pool.newPosition.title')}
+                      </BreadcrumbNavLink>
                     </BreadcrumbNavContainer>
                     <Flex
                       row

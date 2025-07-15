@@ -33,7 +33,12 @@ export default function ConfirmCreatePositionModal({
         <GetHelpHeader closeModal={onClose} />
       </Flex>
       <Flex flexDirection="column" alignItems="center" gap="$spacing16">
-        <Flex gap="$gap16" backgroundColor="$statusCritical2" borderRadius="$rounded12" p="$spacing12">
+        <Flex
+          gap="$gap16"
+          backgroundColor="$statusCritical2"
+          borderRadius="$rounded12"
+          p="$spacing12"
+        >
           <AlertTriangleFilled size={20} color="$statusCritical" />
         </Flex>
         <Flex centered rowGap="$spacing8">

@@ -42,9 +42,16 @@ export function LimitPriceInputLabel({
             tokenSymbol: (
               <CurrencySymbolContainer>
                 <PrefetchBalancesWrapper>
-                  <TokenSelectorRow gap="xs" align="center" height="100%" onClick={openCurrencySearchModal}>
+                  <TokenSelectorRow
+                    gap="xs"
+                    align="center"
+                    height="100%"
+                    onClick={openCurrencySearchModal}
+                  >
                     <CurrencyLogo currency={currency} size={16} />
-                    <ThemedText.BodyPrimary display="inline">{currency.symbol}</ThemedText.BodyPrimary>
+                    <ThemedText.BodyPrimary display="inline">
+                      {currency.symbol}
+                    </ThemedText.BodyPrimary>
                   </TokenSelectorRow>
                 </PrefetchBalancesWrapper>
               </CurrencySymbolContainer>

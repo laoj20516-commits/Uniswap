@@ -91,7 +91,10 @@ export function usePoolsFromTokenAddress(
             onComplete?.()
           }
           const mergedData = {
-            topV4Pools: [...(prev.topV4Pools ?? []).slice(), ...(fetchMoreResult.topV4Pools ?? []).slice()],
+            topV4Pools: [
+              ...(prev.topV4Pools ?? []).slice(),
+              ...(fetchMoreResult.topV4Pools ?? []).slice(),
+            ],
           }
           loadingMoreV4.current = false
           return mergedData
@@ -110,7 +113,10 @@ export function usePoolsFromTokenAddress(
             onComplete?.()
           }
           const mergedData = {
-            topV3Pools: [...(prev.topV3Pools ?? []).slice(), ...(fetchMoreResult.topV3Pools ?? []).slice()],
+            topV3Pools: [
+              ...(prev.topV3Pools ?? []).slice(),
+              ...(fetchMoreResult.topV3Pools ?? []).slice(),
+            ],
           }
           loadingMoreV3.current = false
           return mergedData
@@ -129,14 +135,24 @@ export function usePoolsFromTokenAddress(
             onComplete?.()
           }
           const mergedData = {
-            topV2Pairs: [...(prev.topV2Pairs ?? []).slice(), ...(fetchMoreResult.topV2Pairs ?? []).slice()],
+            topV2Pairs: [
+              ...(prev.topV2Pairs ?? []).slice(),
+              ...(fetchMoreResult.topV2Pairs ?? []).slice(),
+            ],
           }
           loadingMoreV2.current = false
           return mergedData
         },
       })
     },
-    [dataV2?.topV2Pairs, dataV3?.topV3Pools, dataV4?.topV4Pools, fetchMoreV2, fetchMoreV3, fetchMoreV4],
+    [
+      dataV2?.topV2Pairs,
+      dataV3?.topV3Pools,
+      dataV4?.topV4Pools,
+      fetchMoreV2,
+      fetchMoreV3,
+      fetchMoreV4,
+    ],
   )
 
   return useMemo(() => {
@@ -188,7 +204,10 @@ export function usePoolsFromTokenAddress(
         } as TablePool
       }) ?? []
 
-    const pools = sortPools([...topV4Pools, ...topV3Pools, ...topV2Pairs], sortState).slice(0, sizeRef.current)
+    const pools = sortPools([...topV4Pools, ...topV3Pools, ...topV2Pairs], sortState).slice(
+      0,
+      sizeRef.current,
+    )
     return { loading, errorV2, errorV3, errorV4, pools, loadMore }
   }, [
     dataV2?.topV2Pairs,

@@ -2,7 +2,11 @@ import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { CurrencyAmount } from '@uniswap/sdk-core'
 import { TokenInfo } from 'components/Liquidity/TokenInfo'
 import { getLPBaseAnalyticsProperties } from 'components/Liquidity/analytics'
-import { useGetPoolTokenPercentage, usePositionCurrentPrice, usePositionDerivedInfo } from 'components/Liquidity/hooks'
+import {
+  useGetPoolTokenPercentage,
+  usePositionCurrentPrice,
+  usePositionDerivedInfo,
+} from 'components/Liquidity/hooks'
 import { useRemoveLiquidityModalContext } from 'components/RemoveLiquidity/RemoveLiquidityModalContext'
 import { useRemoveLiquidityTxContext } from 'components/RemoveLiquidity/RemoveLiquidityTxContext'
 import { DetailLineItem } from 'components/swap/DetailLineItem'
@@ -31,8 +35,13 @@ import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 
 export function RemoveLiquidityReview({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation()
-  const { percent, positionInfo, unwrapNativeCurrency, currentTransactionStep, setCurrentTransactionStep } =
-    useRemoveLiquidityModalContext()
+  const {
+    percent,
+    positionInfo,
+    unwrapNativeCurrency,
+    currentTransactionStep,
+    setCurrentTransactionStep,
+  } = useRemoveLiquidityModalContext()
   const [steps, setSteps] = useState<TransactionStep[]>([])
   const removeLiquidityTxContext = useRemoveLiquidityTxContext()
   const { formatCurrencyAmount, formatPercent } = useLocalizationContext()
@@ -61,7 +70,8 @@ export function RemoveLiquidityReview({ onClose }: { onClose: () => void }) {
     throw new Error('RemoveLiquidityModal must have an initial state when opening')
   }
 
-  const { feeValue0, feeValue1, fiatFeeValue0, fiatFeeValue1 } = usePositionDerivedInfo(positionInfo)
+  const { feeValue0, feeValue1, fiatFeeValue0, fiatFeeValue1 } =
+    usePositionDerivedInfo(positionInfo)
 
   const { currency0Amount, currency1Amount, chainId, feeTier, version, poolId } = positionInfo
 
@@ -82,10 +92,16 @@ export function RemoveLiquidityReview({ onClose }: { onClose: () => void }) {
     currency0AmountToRemove,
     currency1AmountToRemove,
   } = useMemo(() => {
-    const unwrappedCurrency0AmountToRemove = CurrencyAmount.fromRawAmount(currency0, currency0Amount.quotient)
+    const unwrappedCurrency0AmountToRemove = CurrencyAmount.fromRawAmount(
+      currency0,
+      currency0Amount.quotient,
+    )
       .multiply(percent)
       .divide(100)
-    const unwrappedCurrency1AmountToRemove = CurrencyAmount.fromRawAmount(currency1, currency1Amount.quotient)
+    const unwrappedCurrency1AmountToRemove = CurrencyAmount.fromRawAmount(
+      currency1,
+      currency1Amount.quotient,
+    )
       .multiply(percent)
       .divide(100)
 
@@ -176,7 +192,8 @@ export function RemoveLiquidityReview({ onClose }: { onClose: () => void }) {
               <Flex row alignItems="center" gap="$spacing4">
                 <Text variant="body3">{formatCurrencyAmount({ value: feeValue0 })}</Text>{' '}
                 <Text variant="body3" color="$neutral2">
-                  ({formatCurrencyAmount({ value: fiatFeeValue0, type: NumberType.FiatTokenPrice })})
+                  ({formatCurrencyAmount({ value: fiatFeeValue0, type: NumberType.FiatTokenPrice })}
+                  )
                 </Text>
               </Flex>
             </Flex>
@@ -189,7 +206,8 @@ export function RemoveLiquidityReview({ onClose }: { onClose: () => void }) {
               <Flex row alignItems="center" gap="$spacing4">
                 <Text variant="body3">{formatCurrencyAmount({ value: feeValue1 })}</Text>{' '}
                 <Text variant="body3" color="$neutral2">
-                  ({formatCurrencyAmount({ value: fiatFeeValue1, type: NumberType.FiatTokenPrice })})
+                  ({formatCurrencyAmount({ value: fiatFeeValue1, type: NumberType.FiatTokenPrice })}
+                  )
                 </Text>
               </Flex>
             </Flex>
@@ -210,7 +228,9 @@ export function RemoveLiquidityReview({ onClose }: { onClose: () => void }) {
                   </Text>
                 ),
                 Value: () => (
-                  <Text variant="body3">{`1 ${currentPrice?.baseCurrency.symbol} = ${currentPrice?.toFixed()} ${currentPrice?.quoteCurrency.symbol}`}</Text>
+                  <Text variant="body3">{`1 ${
+                    currentPrice?.baseCurrency.symbol
+                  } = ${currentPrice?.toFixed()} ${currentPrice?.quoteCurrency.symbol}`}</Text>
                 ),
               }}
             />
@@ -218,17 +238,26 @@ export function RemoveLiquidityReview({ onClose }: { onClose: () => void }) {
               LineItem={{
                 Label: () => (
                   <Text variant="body3" color="$neutral2">
-                    <Trans i18nKey="pool.newSpecificPosition" values={{ symbol: currency0Amount.currency.symbol }} />
+                    <Trans
+                      i18nKey="pool.newSpecificPosition"
+                      values={{ symbol: currency0Amount.currency.symbol }}
+                    />
                   </Text>
                 ),
                 Value: () => (
                   <Flex row gap="$gap4">
                     <Text variant="body3">
-                      {formatCurrencyAmount({ value: newCurrency0Amount, type: NumberType.TokenNonTx })}{' '}
+                      {formatCurrencyAmount({
+                        value: newCurrency0Amount,
+                        type: NumberType.TokenNonTx,
+                      })}{' '}
                       {getSymbolDisplayText(newCurrency0Amount?.currency.symbol)}
                     </Text>
                     <Text variant="body3" color="$neutral2">
-                      {`(${formatCurrencyAmount({ value: newCurrency0AmountUSD, type: NumberType.FiatStandard })})`}
+                      {`(${formatCurrencyAmount({
+                        value: newCurrency0AmountUSD,
+                        type: NumberType.FiatStandard,
+                      })})`}
                     </Text>
                   </Flex>
                 ),
@@ -238,17 +267,26 @@ export function RemoveLiquidityReview({ onClose }: { onClose: () => void }) {
               LineItem={{
                 Label: () => (
                   <Text variant="body3" color="$neutral2">
-                    <Trans i18nKey="pool.newSpecificPosition" values={{ symbol: currency1Amount.currency.symbol }} />
+                    <Trans
+                      i18nKey="pool.newSpecificPosition"
+                      values={{ symbol: currency1Amount.currency.symbol }}
+                    />
                   </Text>
                 ),
                 Value: () => (
                   <Flex row gap="$gap4">
                     <Text variant="body3">
-                      {formatCurrencyAmount({ value: newCurrency1Amount, type: NumberType.TokenNonTx })}{' '}
+                      {formatCurrencyAmount({
+                        value: newCurrency1Amount,
+                        type: NumberType.TokenNonTx,
+                      })}{' '}
                       {getSymbolDisplayText(newCurrency1Amount?.currency.symbol)}
                     </Text>
                     <Text variant="body3" color="$neutral2">
-                      {`(${formatCurrencyAmount({ value: newCurrency1AmountUSD, type: NumberType.FiatStandard })})`}
+                      {`(${formatCurrencyAmount({
+                        value: newCurrency1AmountUSD,
+                        type: NumberType.FiatStandard,
+                      })})`}
                     </Text>
                   </Flex>
                 ),
@@ -262,7 +300,9 @@ export function RemoveLiquidityReview({ onClose }: { onClose: () => void }) {
                       {t('addLiquidity.shareOfPool')}
                     </Text>
                   ),
-                  Value: () => <Text variant="body3">{formatPercent(poolTokenPercentage.toFixed())}</Text>,
+                  Value: () => (
+                    <Text variant="body3">{formatPercent(poolTokenPercentage.toFixed())}</Text>
+                  ),
                 }}
               />
             ) : null}
@@ -277,7 +317,10 @@ export function RemoveLiquidityReview({ onClose }: { onClose: () => void }) {
                   <Flex row gap="$gap4" alignItems="center">
                     <NetworkLogo chainId={chainId} size={iconSizes.icon16} shape="square" />
                     <Text variant="body3">
-                      {formatCurrencyAmount({ value: gasFeeEstimateUSD, type: NumberType.FiatGasPrice })}
+                      {formatCurrencyAmount({
+                        value: gasFeeEstimateUSD,
+                        type: NumberType.FiatGasPrice,
+                      })}
                     </Text>
                   </Flex>
                 ),

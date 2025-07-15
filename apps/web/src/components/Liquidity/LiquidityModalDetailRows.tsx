@@ -28,7 +28,10 @@ export function LiquidityModalDetailRows({
         LineItem={{
           Label: () => (
             <Text variant="body3" color="$neutral2">
-              <Trans i18nKey="pool.specificPosition" values={{ symbol: currency0Amount?.currency.symbol }} />
+              <Trans
+                i18nKey="pool.specificPosition"
+                values={{ symbol: currency0Amount?.currency.symbol }}
+              />
             </Text>
           ),
           Value: () => (
@@ -46,7 +49,10 @@ export function LiquidityModalDetailRows({
         LineItem={{
           Label: () => (
             <Text variant="body3" color="$neutral2">
-              <Trans i18nKey="pool.specificPosition" values={{ symbol: currency1Amount?.currency.symbol }} />
+              <Trans
+                i18nKey="pool.specificPosition"
+                values={{ symbol: currency1Amount?.currency.symbol }}
+              />
             </Text>
           ),
           Value: () => (
@@ -70,7 +76,11 @@ export function LiquidityModalDetailRows({
             ),
             Value: () => (
               <Flex row gap="$gap4" alignItems="center">
-                <NetworkLogo chainId={currency0Amount.currency.chainId} size={iconSizes.icon16} shape="square" />
+                <NetworkLogo
+                  chainId={currency0Amount.currency.chainId}
+                  size={iconSizes.icon16}
+                  shape="square"
+                />
                 <Text variant="body3" color="$neutral1">
                   {formatCurrencyAmount({ value: networkCost, type: NumberType.FiatGasPrice })}
                 </Text>

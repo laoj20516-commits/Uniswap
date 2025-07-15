@@ -45,7 +45,10 @@ export function RemoveLiquidityV2WithTokenRedirects() {
 
   const chainId = getChainIdFromChainUrlParam(chainParam) ?? connectedChainId ?? defaultChainId
 
-  const [currencyA, currencyB] = [useCurrency(currencyAddressA, chainId), useCurrency(currencyAddressB, chainId)]
+  const [currencyA, currencyB] = [
+    useCurrency(currencyAddressA, chainId),
+    useCurrency(currencyAddressB, chainId),
+  ]
 
   const [, pair] = useV2Pair(
     getCurrencyWithWrap(currencyA, ProtocolVersion.V2),
@@ -54,7 +57,10 @@ export function RemoveLiquidityV2WithTokenRedirects() {
 
   if (pair) {
     return (
-      <Navigate to={`/positions/v2/${toGraphQLChain(chainId).toLowerCase()}/${pair.liquidityToken.address}`} replace />
+      <Navigate
+        to={`/positions/v2/${toGraphQLChain(chainId).toLowerCase()}/${pair.liquidityToken.address}`}
+        replace
+      />
     )
   }
 

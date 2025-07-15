@@ -47,7 +47,10 @@ export function useFeeTierDistribution(
     const largestUsageFeeTier = Object.keys(distributions)
       .map((d) => Number(d))
       .filter((d: FeeAmount) => distributions[d] !== 0 && distributions[d] !== undefined)
-      .reduce((a: FeeAmount, b: FeeAmount) => ((distributions[a] ?? 0) > (distributions[b] ?? 0) ? a : b), -1)
+      .reduce(
+        (a: FeeAmount, b: FeeAmount) => ((distributions[a] ?? 0) > (distributions[b] ?? 0) ? a : b),
+        -1,
+      )
 
     const percentages =
       !isLoading &&
@@ -62,18 +65,33 @@ export function useFeeTierDistribution(
       poolStateHigh !== PoolState.LOADING
         ? {
             [FeeAmount.LOWEST]:
-              poolStateVeryLow === PoolState.EXISTS ? (distributions[FeeAmount.LOWEST] ?? 0) * 100 : undefined,
+              poolStateVeryLow === PoolState.EXISTS
+                ? (distributions[FeeAmount.LOWEST] ?? 0) * 100
+                : undefined,
             [FeeAmount.LOW_200]:
-              poolStateLow200 === PoolState.EXISTS ? (distributions[FeeAmount.LOW_200] ?? 0) * 100 : undefined,
+              poolStateLow200 === PoolState.EXISTS
+                ? (distributions[FeeAmount.LOW_200] ?? 0) * 100
+                : undefined,
             [FeeAmount.LOW_300]:
-              poolStateLow300 === PoolState.EXISTS ? (distributions[FeeAmount.LOW_300] ?? 0) * 100 : undefined,
+              poolStateLow300 === PoolState.EXISTS
+                ? (distributions[FeeAmount.LOW_300] ?? 0) * 100
+                : undefined,
             [FeeAmount.LOW_400]:
-              poolStateLow400 === PoolState.EXISTS ? (distributions[FeeAmount.LOW_400] ?? 0) * 100 : undefined,
-            [FeeAmount.LOW]: poolStateLow === PoolState.EXISTS ? (distributions[FeeAmount.LOW] ?? 0) * 100 : undefined,
+              poolStateLow400 === PoolState.EXISTS
+                ? (distributions[FeeAmount.LOW_400] ?? 0) * 100
+                : undefined,
+            [FeeAmount.LOW]:
+              poolStateLow === PoolState.EXISTS
+                ? (distributions[FeeAmount.LOW] ?? 0) * 100
+                : undefined,
             [FeeAmount.MEDIUM]:
-              poolStateMedium === PoolState.EXISTS ? (distributions[FeeAmount.MEDIUM] ?? 0) * 100 : undefined,
+              poolStateMedium === PoolState.EXISTS
+                ? (distributions[FeeAmount.MEDIUM] ?? 0) * 100
+                : undefined,
             [FeeAmount.HIGH]:
-              poolStateHigh === PoolState.EXISTS ? (distributions[FeeAmount.HIGH] ?? 0) * 100 : undefined,
+              poolStateHigh === PoolState.EXISTS
+                ? (distributions[FeeAmount.HIGH] ?? 0) * 100
+                : undefined,
           }
         : undefined
 
@@ -133,7 +151,9 @@ function usePoolTVL(token0: Token | undefined, token1: Token | undefined) {
     }
 
     // sum tvl for token0 and token1 by fee tier
-    const tvlByFeeTier = v3PoolsForTokenPair.reduce<{ [feeAmount: number]: [number | undefined, number | undefined] }>(
+    const tvlByFeeTier = v3PoolsForTokenPair.reduce<{
+      [feeAmount: number]: [number | undefined, number | undefined]
+    }>(
       (acc, value) => {
         if (!value.feeTier) {
           return acc
@@ -167,8 +187,15 @@ function usePoolTVL(token0: Token | undefined, token1: Token | undefined) {
     )
 
     // returns undefined if both tvl0 and tvl1 are undefined (pool not created)
-    const mean = (tvl0: number | undefined, sumTvl0: number, tvl1: number | undefined, sumTvl1: number) =>
-      tvl0 === undefined && tvl1 === undefined ? undefined : ((tvl0 ?? 0) + (tvl1 ?? 0)) / (sumTvl0 + sumTvl1) || 0
+    const mean = (
+      tvl0: number | undefined,
+      sumTvl0: number,
+      tvl1: number | undefined,
+      sumTvl1: number,
+    ) =>
+      tvl0 === undefined && tvl1 === undefined
+        ? undefined
+        : ((tvl0 ?? 0) + (tvl1 ?? 0)) / (sumTvl0 + sumTvl1) || 0
 
     const distributions: Record<FeeAmount, number | undefined> = {
       [FeeAmount.LOWEST]: mean(
@@ -177,7 +204,12 @@ function usePoolTVL(token0: Token | undefined, token1: Token | undefined) {
         tvlByFeeTier[FeeAmount.LOWEST][1],
         sumToken1Tvl,
       ),
-      [FeeAmount.LOW]: mean(tvlByFeeTier[FeeAmount.LOW][0], sumToken0Tvl, tvlByFeeTier[FeeAmount.LOW][1], sumToken1Tvl),
+      [FeeAmount.LOW]: mean(
+        tvlByFeeTier[FeeAmount.LOW][0],
+        sumToken0Tvl,
+        tvlByFeeTier[FeeAmount.LOW][1],
+        sumToken1Tvl,
+      ),
       [FeeAmount.MEDIUM]: mean(
         tvlByFeeTier[FeeAmount.MEDIUM][0],
         sumToken0Tvl,
@@ -215,5 +247,11 @@ function usePoolTVL(token0: Token | undefined, token1: Token | undefined) {
       error,
       distributions,
     }
-  }, [isSubgraphStaleError, v3PoolsForTokenPair, isSubgraphStaleData?.isV3SubgraphStale, loading, error])
+  }, [
+    isSubgraphStaleError,
+    v3PoolsForTokenPair,
+    isSubgraphStaleData?.isV3SubgraphStale,
+    loading,
+    error,
+  ])
 }

@@ -164,7 +164,9 @@ export const onRequest: PagesFunction = async ({ params, request }) => {
                   />
                 )}
               </PoolImage>
-              <div style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%' }}>
+              <div
+                style={{ display: 'flex', flexDirection: 'column', width: '100%', height: '100%' }}
+              >
                 <div style={{ display: 'flex', flexDirection: 'row', gap: '24px' }}>
                   <div
                     style={{

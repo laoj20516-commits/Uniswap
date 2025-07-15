@@ -15,7 +15,12 @@ import styled, { DefaultTheme } from 'lib/styled-components'
 import React, { ReactNode, useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { InterfaceTrade, SubmittableTrade, TradeFillType } from 'state/routing/types'
-import { isLimitTrade, isPreviewTrade, isUniswapXTrade, isUniswapXTradeType } from 'state/routing/utils'
+import {
+  isLimitTrade,
+  isPreviewTrade,
+  isUniswapXTrade,
+  isUniswapXTradeType,
+} from 'state/routing/utils'
 import { useUserSlippageTolerance } from 'state/user/hooks'
 import { SlippageTolerance } from 'state/user/types'
 import { ThemedText } from 'theme/components'
@@ -74,7 +79,11 @@ export function FOTTooltipContent() {
 }
 
 function SwapFeeTooltipContent({ hasFee }: { hasFee: boolean }) {
-  const message = hasFee ? <Trans i18nKey="swap.fees.experience" /> : <Trans i18nKey="swap.fees.noFee" />
+  const message = hasFee ? (
+    <Trans i18nKey="swap.fees.experience" />
+  ) : (
+    <Trans i18nKey="swap.fees.noFee" />
+  )
   return (
     <BaseTooltipContent url="https://support.uniswap.org/hc/en-us/articles/20131678274957">
       {message}
@@ -96,7 +105,10 @@ function MinimumOutputTooltipContent({ amount }: { amount: CurrencyAmount<Curren
 
   return (
     <BaseTooltipContent url="https://support.uniswap.org/hc/en-us/articles/8643794102669-Price-Impact-vs-Price-Slippage">
-      <Trans i18nKey="swap.minPriceSlip.revert" values={{ amount: `${formattedAmount} ${amount.currency.symbol}` }} />
+      <Trans
+        i18nKey="swap.minPriceSlip.revert"
+        values={{ amount: `${formattedAmount} ${amount.currency.symbol}` }}
+      />
     </BaseTooltipContent>
   )
 }
@@ -109,7 +121,9 @@ function ColoredPercentRow({ percent }: { percent: Percent }) {
   const { formatPercent } = useFormatter()
   const formattedPercent = formatPercent(percent)
   const positivePercent = percent.lessThan(0) ? percent.multiply(-1) : percent
-  return <ColorWrapper textColor={getPriceImpactColor(positivePercent)}>{formattedPercent}</ColorWrapper>
+  return (
+    <ColorWrapper textColor={getPriceImpactColor(positivePercent)}>{formattedPercent}</ColorWrapper>
+  )
 }
 
 function CurrencyAmountRow({ amount }: { amount: CurrencyAmount<Currency> }) {
@@ -121,7 +135,10 @@ function CurrencyAmountRow({ amount }: { amount: CurrencyAmount<Currency> }) {
 function FeeRow({ trade: { swapFee, outputAmount } }: { trade: SubmittableTrade }) {
   const { formatNumber } = useFormatter()
 
-  const feeCurrencyAmount = CurrencyAmount.fromRawAmount(outputAmount.currency, swapFee?.amount ?? 0)
+  const feeCurrencyAmount = CurrencyAmount.fromRawAmount(
+    outputAmount.currency,
+    swapFee?.amount ?? 0,
+  )
   const { data: outputFeeFiatValue } = useUSDPrice(feeCurrencyAmount, feeCurrencyAmount?.currency)
 
   // Fallback to displaying token amount if fiat value is not available
@@ -154,7 +171,12 @@ function useLineItem(props: SwapLineItemProps): LineItemData | undefined {
   switch (type) {
     case SwapLineItemType.EXCHANGE_RATE:
       return {
-        Label: () => (isLimitTrade(trade) ? <Trans i18nKey="limits.price.label" /> : <Trans i18nKey="common.rate" />),
+        Label: () =>
+          isLimitTrade(trade) ? (
+            <Trans i18nKey="limits.price.label" />
+          ) : (
+            <Trans i18nKey="common.rate" />
+          ),
         Value: () => <TradePrice price={trade.executionPrice} />,
         TooltipBody: !isPreview ? () => <RoutingTooltip trade={trade} /> : undefined,
         tooltipSize: isUniswapX ? TooltipSize.Small : TooltipSize.Large,
@@ -175,7 +197,11 @@ function useLineItem(props: SwapLineItemProps): LineItemData | undefined {
       }
     case SwapLineItemType.PRICE_IMPACT:
       // Hides price impact row if the current trade is UniswapX or we're expecting a preview trade to result in UniswapX
-      if (isUniswapX || !priceImpact || (isPreview && isUniswapXTradeType(lastSubmittableFillType))) {
+      if (
+        isUniswapX ||
+        !priceImpact ||
+        (isPreview && isUniswapXTradeType(lastSubmittableFillType))
+      ) {
         return undefined
       }
       return {
@@ -189,7 +215,8 @@ function useLineItem(props: SwapLineItemProps): LineItemData | undefined {
         TooltipBody: () => <SlippageTooltipContent />,
         Value: () => (
           <Row gap="8px">
-            {isAutoSlippage && <AutoBadge>{t(`common.automatic`)}</AutoBadge>} {formatPercent(allowedSlippage)}
+            {isAutoSlippage && <AutoBadge>{t(`common.automatic`)}</AutoBadge>}{' '}
+            {formatPercent(allowedSlippage)}
           </Row>
         ),
       }
@@ -200,7 +227,8 @@ function useLineItem(props: SwapLineItemProps): LineItemData | undefined {
       return {
         Label: () => (
           <>
-            <Trans i18nKey="common.fee" /> {trade.swapFee && `(${formatPercent(trade.swapFee.percent)})`}
+            <Trans i18nKey="common.fee" />{' '}
+            {trade.swapFee && `(${formatPercent(trade.swapFee.percent)})`}
           </>
         ),
         TooltipBody: () => <SwapFeeTooltipContent hasFee={Boolean(trade.swapFee)} />,
@@ -214,16 +242,22 @@ function useLineItem(props: SwapLineItemProps): LineItemData | undefined {
       return {
         Label: () => <Trans i18nKey="swap.payAtMost" />,
         TooltipBody: () => <Trans i18nKey="swap.maxPriceSlip.revert" />,
-        Value: () => <CurrencyAmountRow amount={trade.maximumAmountIn(allowedSlippage ?? new Percent(0))} />,
+        Value: () => (
+          <CurrencyAmountRow amount={trade.maximumAmountIn(allowedSlippage ?? new Percent(0))} />
+        ),
         loaderWidth: 70,
       }
     case SwapLineItemType.MINIMUM_OUTPUT:
       return {
         Label: () => <Trans i18nKey="swap.receive.atLeast" />,
         TooltipBody: () => (
-          <MinimumOutputTooltipContent amount={trade.minimumAmountOut(allowedSlippage ?? new Percent(0))} />
+          <MinimumOutputTooltipContent
+            amount={trade.minimumAmountOut(allowedSlippage ?? new Percent(0))}
+          />
         ),
-        Value: () => <CurrencyAmountRow amount={trade.minimumAmountOut(allowedSlippage ?? new Percent(0))} />,
+        Value: () => (
+          <CurrencyAmountRow amount={trade.minimumAmountOut(allowedSlippage ?? new Percent(0))} />
+        ),
         loaderWidth: 70,
       }
     case SwapLineItemType.ROUTING_INFO:
@@ -255,7 +289,11 @@ function useLineItem(props: SwapLineItemProps): LineItemData | undefined {
   }
 }
 
-function getFOTLineItem({ type, trade, t }: SwapLineItemProps & { t: TFunction }): LineItemData | undefined {
+function getFOTLineItem({
+  type,
+  trade,
+  t,
+}: SwapLineItemProps & { t: TFunction }): LineItemData | undefined {
   const isInput = type === SwapLineItemType.INPUT_TOKEN_FEE_ON_TRANSFER
   const currency = isInput ? trade.inputAmount.currency : trade.outputAmount.currency
   const tax = isInput ? trade.inputTax : trade.outputTax
@@ -267,7 +305,11 @@ function getFOTLineItem({ type, trade, t }: SwapLineItemProps & { t: TFunction }
 
   return {
     Label: () => (
-      <>{tokenSymbol ? t('swap.details.feeOnTransfer', { tokenSymbol }) : t('swap.details.feeOnTransfer.default')}</>
+      <>
+        {tokenSymbol
+          ? t('swap.details.feeOnTransfer', { tokenSymbol })
+          : t('swap.details.feeOnTransfer.default')}
+      </>
     ),
     TooltipBody: FOTTooltipContent,
     Value: () => <ColoredPercentRow percent={tax} />,

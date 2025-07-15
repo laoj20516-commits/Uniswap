@@ -13,7 +13,11 @@ import {
   TokenLinkCell,
 } from 'components/Table/styled'
 import { useUpdateManualOutage } from 'featureFlags/flags/outageBanner'
-import { BETypeToTransactionType, TransactionType, useAllTransactions } from 'graphql/data/useAllTransactions'
+import {
+  BETypeToTransactionType,
+  TransactionType,
+  useAllTransactions,
+} from 'graphql/data/useAllTransactions'
 import { useFilteredTransactions } from 'pages/Explore/tables/useFilterTransaction'
 import { memo, useMemo, useReducer, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -49,12 +53,17 @@ const RecentTransactions = memo(function RecentTransactions() {
   const chainInfo = getChainInfo(useChainIdFromUrlParam() ?? UniverseChainId.Mainnet)
   const { t } = useTranslation()
 
-  const { transactions, loading, loadMore, errorV2, errorV3 } = useAllTransactions(chainInfo.backendChain.chain, filter)
+  const { transactions, loading, loadMore, errorV2, errorV3 } = useAllTransactions(
+    chainInfo.backendChain.chain,
+    filter,
+  )
   const filteredTransactions = useFilteredTransactions(transactions)
 
   const combinedError =
     errorV2 && errorV3
-      ? new ApolloError({ errorMessage: `Could not retrieve V2 and V3 Transactions for chain: ${chainInfo.id}` })
+      ? new ApolloError({
+          errorMessage: `Could not retrieve V2 and V3 Transactions for chain: ${chainInfo.id}`,
+        })
       : undefined
   const allDataStillLoading = loading && !transactions.length
   const showLoadingSkeleton = allDataStillLoading || !!combinedError
@@ -81,7 +90,11 @@ const RecentTransactions = memo(function RecentTransactions() {
               <Cell loading={showLoadingSkeleton} justifyContent="flex-start">
                 <TimestampCell
                   timestamp={Number(transaction.getValue?.().timestamp)}
-                  link={getExplorerLink(chainInfo.id, transaction.getValue?.().hash, ExplorerDataType.TRANSACTION)}
+                  link={getExplorerLink(
+                    chainInfo.id,
+                    transaction.getValue?.().hash,
+                    ExplorerDataType.TRANSACTION,
+                  )}
                 />
               </Cell>
             ),
@@ -92,7 +105,11 @@ const RecentTransactions = memo(function RecentTransactions() {
         size: media.lg ? 180 : 320,
         header: () => (
           <HeaderCell justifyContent="flex-start">
-            <FilterHeaderRow clickable={filterModalIsOpen} onPress={() => toggleFilterModal()} ref={filterAnchorRef}>
+            <FilterHeaderRow
+              clickable={filterModalIsOpen}
+              onPress={() => toggleFilterModal()}
+              ref={filterAnchorRef}
+            >
               <Filter
                 allFilters={Object.values(TransactionType)}
                 activeFilter={filter}
@@ -109,7 +126,13 @@ const RecentTransactions = memo(function RecentTransactions() {
         ),
         cell: (transaction) => (
           <Cell loading={showLoadingSkeleton} justifyContent="flex-start">
-            <Text variant="body2" display="flex" flexDirection="row" gap="$spacing8" alignItems="center">
+            <Text
+              variant="body2"
+              display="flex"
+              flexDirection="row"
+              gap="$spacing8"
+              alignItems="center"
+            >
               {media.lg && (
                 <PortfolioLogo
                   chainId={chainInfo.id}
@@ -211,7 +234,11 @@ const RecentTransactions = memo(function RecentTransactions() {
         cell: (makerAddress) => (
           <Cell loading={showLoadingSkeleton}>
             <StyledExternalLink
-              href={getExplorerLink(chainInfo.id, makerAddress.getValue?.(), ExplorerDataType.ADDRESS)}
+              href={getExplorerLink(
+                chainInfo.id,
+                makerAddress.getValue?.(),
+                ExplorerDataType.ADDRESS,
+              )}
             >
               <TableText>{shortenAddress(makerAddress.getValue?.())}</TableText>
             </StyledExternalLink>
@@ -219,7 +246,9 @@ const RecentTransactions = memo(function RecentTransactions() {
         ),
       }),
     ]
-    return filteredColumns.filter((column): column is NonNullable<(typeof filteredColumns)[number]> => Boolean(column))
+    return filteredColumns.filter(
+      (column): column is NonNullable<(typeof filteredColumns)[number]> => Boolean(column),
+    )
   }, [
     activeLocalCurrency,
     chainInfo.id,

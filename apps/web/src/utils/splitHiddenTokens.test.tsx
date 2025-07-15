@@ -134,7 +134,7 @@ const tokens: TokenBalance[] = [
     __typename: 'TokenBalance',
     denominatedValue: {
       id: '',
-      // @ts-ignore this is evidently possible but not represented in our types
+      // @ts-expect-error this is evidently possible but not represented in our types
       value: undefined,
     },
     token: {
@@ -186,7 +186,10 @@ describe('splitHiddenTokens', () => {
   })
 
   it('splits small balance tokens into hidden but keeps small balances if hideSpam = false', () => {
-    const { visibleTokens, hiddenTokens } = splitHiddenTokens(tokens, { hideSpam: false, isTestnetModeEnabled: false })
+    const { visibleTokens, hiddenTokens } = splitHiddenTokens(tokens, {
+      hideSpam: false,
+      isTestnetModeEnabled: false,
+    })
 
     expect(hiddenTokens.length).toBe(1)
     expect(hiddenTokens[0].id).toBe('low-balance-nonnative')
@@ -201,7 +204,9 @@ describe('splitHiddenTokens', () => {
   })
 
   it('splits non-native low balance into hidden by default', () => {
-    const { visibleTokens, hiddenTokens } = splitHiddenTokens(tokens, { isTestnetModeEnabled: false })
+    const { visibleTokens, hiddenTokens } = splitHiddenTokens(tokens, {
+      isTestnetModeEnabled: false,
+    })
 
     expect(hiddenTokens.length).toBe(3)
     expect(hiddenTokens[0].id).toBe('low-balance-nonnative')

@@ -82,8 +82,11 @@ const TEST_MATRIX = WEB_SUPPORTED_LANGUAGES.map((language) => ({
 }))
 
 describe('formatLocaleNumber', () => {
-  test.concurrent.each(TEST_MATRIX)('should format correctly for %p', async ({ locale, input, expected }) => {
-    const result = formatLocaleNumber({ number: input, locale })
-    expect(result).toEqual(expected)
-  })
+  test.concurrent.each(TEST_MATRIX)(
+    'should format correctly for %p',
+    async ({ locale, input, expected }) => {
+      const result = formatLocaleNumber({ number: input, locale })
+      expect(result).toEqual(expected)
+    },
+  )
 })

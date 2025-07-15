@@ -10,7 +10,11 @@ import {
   useFiatOnRampAggregatorSupportedFiatCurrenciesQuery,
   useFiatOnRampAggregatorSupportedTokensQuery,
 } from 'uniswap/src/features/fiatOnRamp/api'
-import { FORCountry, FiatCurrencyInfo, FiatOnRampCurrency } from 'uniswap/src/features/fiatOnRamp/types'
+import {
+  FORCountry,
+  FiatCurrencyInfo,
+  FiatOnRampCurrency,
+} from 'uniswap/src/features/fiatOnRamp/types'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { getFiatCurrencyComponents } from 'utilities/src/format/localeBased'
 
@@ -43,7 +47,8 @@ export function useMeldFiatCurrencyInfo(selectedCountry?: FORCountry): FiatOnRam
   const appFiatCurrencySupported =
     supportedFiatCurrencies &&
     supportedFiatCurrencies.fiatCurrencies.some(
-      (currency): boolean => activeLocalCurrency.toLowerCase() === currency.fiatCurrencyCode.toLowerCase(),
+      (currency): boolean =>
+        activeLocalCurrency.toLowerCase() === currency.fiatCurrencyCode.toLowerCase(),
     )
   const meldSupportedFiatCurrency: FiatCurrencyInfo = useMemo(() => {
     const { name, shortName } = getFiatCurrencyName(t, activeLocalCurrency)

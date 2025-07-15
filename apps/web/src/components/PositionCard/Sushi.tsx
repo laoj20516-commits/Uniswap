@@ -29,7 +29,10 @@ export default function SushiPositionCard({ tokenA, tokenB, liquidityToken }: Po
       p="$spacing16"
       borderRadius="$rounded16"
       $platform-web={{
-        background: `radial-gradient(91.85% 100% at 1.84% 0%, ${transparentize(0.8, backgroundColor)} 0%, ${colors.surface2.val} 100%) `,
+        background: `radial-gradient(91.85% 100% at 1.84% 0%, ${transparentize(
+          0.8,
+          backgroundColor,
+        )} 0%, ${colors.surface2.val} 100%) `,
       }}
     >
       <CardNoise />

@@ -25,7 +25,14 @@ import {
 } from 'test-utils/constants'
 import { mocked } from 'test-utils/mocked'
 import { COMMON_BASES } from 'uniswap/src/constants/routing'
-import { DAI, DAI_ARBITRUM_ONE, USDC_ARBITRUM, USDC_MAINNET, USDT, WBTC } from 'uniswap/src/constants/tokens'
+import {
+  DAI,
+  DAI_ARBITRUM_ONE,
+  USDC_ARBITRUM,
+  USDC_MAINNET,
+  USDT,
+  WBTC,
+} from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isSameAddress } from 'utilities/src/addresses'
 
@@ -66,7 +73,9 @@ beforeEach(() => {
       return TEST_TOKEN_3_INFO?.currency
     }
     return COMMON_BASES[chainId ?? UniverseChainId.Mainnet]?.find((base) =>
-      base.currency.isNative ? base.currency.symbol === 'ETH' : base.currency.address === currencyId,
+      base.currency.isNative
+        ? base.currency.symbol === 'ETH'
+        : base.currency.address === currencyId,
     )?.currency
   })
   mocked(useCurrency).mockImplementation((address?: string, chainId?: UniverseChainId) => {

@@ -1,6 +1,10 @@
 import { BigNumber } from '@ethersproject/bignumber'
 /* eslint-disable-next-line no-restricted-imports */
-import { Position, PositionStatus, ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
+import {
+  Position,
+  PositionStatus,
+  ProtocolVersion,
+} from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency, CurrencyAmount, Percent, Price } from '@uniswap/sdk-core'
 import { BreadcrumbNavContainer, BreadcrumbNavLink } from 'components/BreadcrumbNav'
 import { WrappedLiquidityPositionRangeChart } from 'components/Charts/LiquidityPositionRangeChart/LiquidityPositionRangeChart'
@@ -111,8 +115,8 @@ function PositionPage() {
     protocolVersion: pathname.includes('v3')
       ? ProtocolVersion.V3
       : pathname.includes('v4')
-        ? ProtocolVersion.V4
-        : ProtocolVersion.UNSPECIFIED,
+      ? ProtocolVersion.V4
+      : ProtocolVersion.UNSPECIFIED,
     tokenId: tokenIdFromUrl,
     chainId: chainId ?? supportedAccountChainId,
   })
@@ -157,11 +161,15 @@ function PositionPage() {
     priceInverted,
   )
 
-  const [selectedHistoryDuration, setSelectedHistoryDuration] = useState<HistoryDuration>(HistoryDuration.Month)
+  const [selectedHistoryDuration, setSelectedHistoryDuration] = useState<HistoryDuration>(
+    HistoryDuration.Month,
+  )
   const [timePeriodDropdownOpen, setTimePeriodDropdownOpen] = useState(false)
   const [mainViewDropdownOpen, setMainViewDropdownOpen] = useState(false)
   const timePeriodOptions = useMemo(() => {
-    const options: Array<SegmentedControlOption<HistoryDuration> & { verboseDisplay: JSX.Element }> = [
+    const options: Array<
+      SegmentedControlOption<HistoryDuration> & { verboseDisplay: JSX.Element }
+    > = [
       [
         HistoryDuration.Day,
         t('token.priceExplorer.timeRangeLabel.day'),
@@ -242,7 +250,14 @@ function PositionPage() {
     )
   }
 
-  if (!position || !positionInfo || !currency0Amount || !currency1Amount || !baseCurrency || !quoteCurrency) {
+  if (
+    !position ||
+    !positionInfo ||
+    !currency0Amount ||
+    !currency1Amount ||
+    !baseCurrency ||
+    !quoteCurrency
+  ) {
     return (
       <NotFound
         title={<Text variant="heading2">{t('position.notFound')}</Text>}
@@ -277,7 +292,10 @@ function PositionPage() {
         pool_address: positionInfo.poolId,
         label: [currency0Amount.currency.symbol, currency1Amount.currency.symbol].join('/'),
         type: positionInfo.version,
-        fee_tier: typeof positionInfo.feeTier === 'string' ? parseInt(positionInfo.feeTier) : positionInfo.feeTier,
+        fee_tier:
+          typeof positionInfo.feeTier === 'string'
+            ? parseInt(positionInfo.feeTier)
+            : positionInfo.feeTier,
         baseCurrencyId: currencyIdToAddress(currencyId(currency0Amount.currency)),
         quoteCurrencyId: currencyIdToAddress(currencyId(currency1Amount.currency)),
       }}
@@ -314,27 +332,28 @@ function PositionPage() {
             />
             {isOwner && (
               <Flex row gap="$gap12" alignItems="center" flexWrap="wrap">
-                {positionInfo.version === ProtocolVersion.V3 && status !== PositionStatus.CLOSED && (
-                  <MouseoverTooltip
-                    text={t('pool.migrateLiquidityDisabledTooltip')}
-                    disabled={!showV4UnsupportedTooltip}
-                    style={media.sm ? { width: '100%', display: 'block' } : {}}
-                  >
-                    <Button
-                      size="small"
-                      emphasis="secondary"
-                      $sm={{ width: '100%' }}
-                      fill={false}
-                      isDisabled={showV4UnsupportedTooltip}
-                      opacity={showV4UnsupportedTooltip ? 0.5 : 1}
-                      onPress={() => {
-                        navigate(`/migrate/v3/${chainInfo?.urlParam}/${tokenIdFromUrl}`)
-                      }}
+                {positionInfo.version === ProtocolVersion.V3 &&
+                  status !== PositionStatus.CLOSED && (
+                    <MouseoverTooltip
+                      text={t('pool.migrateLiquidityDisabledTooltip')}
+                      disabled={!showV4UnsupportedTooltip}
+                      style={media.sm ? { width: '100%', display: 'block' } : {}}
                     >
-                      {t('pool.migrateToV4')}
-                    </Button>
-                  </MouseoverTooltip>
-                )}
+                      <Button
+                        size="small"
+                        emphasis="secondary"
+                        $sm={{ width: '100%' }}
+                        fill={false}
+                        isDisabled={showV4UnsupportedTooltip}
+                        opacity={showV4UnsupportedTooltip ? 0.5 : 1}
+                        onPress={() => {
+                          navigate(`/migrate/v3/${chainInfo?.urlParam}/${tokenIdFromUrl}`)
+                        }}
+                      >
+                        {t('pool.migrateToV4')}
+                      </Button>
+                    </MouseoverTooltip>
+                  )}
                 <Button
                   size="small"
                   emphasis="secondary"
@@ -392,7 +411,12 @@ function PositionPage() {
             )}
           </Flex>
         </Flex>
-        <Flex row justifyContent="space-between" pt="$padding20" $lg={{ row: false, gap: '$gap24' }}>
+        <Flex
+          row
+          justifyContent="space-between"
+          pt="$padding20"
+          $lg={{ row: false, gap: '$gap24' }}
+        >
           <Flex gap="$gap12" width={chartWidth}>
             <Flex row gap="$gap8" alignItems="center">
               <BaseQuoteFiatAmount
@@ -460,12 +484,20 @@ function PositionPage() {
                   {'result' in metadata ? (
                     <PositionNFT image={metadata.result.image} height={400} />
                   ) : (
-                    <LoadingFullscreen style={{ borderRadius: 12, backgroundColor: 'transparent' }} />
+                    <LoadingFullscreen
+                      style={{ borderRadius: 12, backgroundColor: 'transparent' }}
+                    />
                   )}
                 </Flex>
               )}
             </Flex>
-            <Flex row alignItems="center" justifyContent="space-between" flexDirection="row-reverse" width="100%">
+            <Flex
+              row
+              alignItems="center"
+              justifyContent="space-between"
+              flexDirection="row-reverse"
+              width="100%"
+            >
               {isMobileWeb ? (
                 <DropdownSelector
                   containerStyle={{ width: 'auto' }}
@@ -542,8 +574,17 @@ function PositionPage() {
                         gap="$gap6"
                         {...ClickableTamaguiStyle}
                       >
-                        {timePeriodOptions.options.find((p) => p.value === timePeriodOptions.selected)?.display}
-                        <RotatableChevron direction="down" height={16} width={16} color="$neutral2" />
+                        {
+                          timePeriodOptions.options.find(
+                            (p) => p.value === timePeriodOptions.selected,
+                          )?.display
+                        }
+                        <RotatableChevron
+                          direction="down"
+                          height={16}
+                          width={16}
+                          color="$neutral2"
+                        />
                       </Flex>
                     }
                     buttonStyle={{
@@ -682,7 +723,9 @@ const PositionSection = ({
     currencyInfo1?.currency.name,
     colors.surface2.val,
   ).tokenColor
-  const totalFiatValue = fiatValue0?.add(fiatValue1 ?? CurrencyAmount.fromRawAmount(fiatValue0.currency, 0))
+  const totalFiatValue = fiatValue0?.add(
+    fiatValue1 ?? CurrencyAmount.fromRawAmount(fiatValue0.currency, 0),
+  )
   const bars = useMemo(() => {
     const percent0 =
       totalFiatValue?.greaterThan(0) && fiatValue0
@@ -694,7 +737,14 @@ const PositionSection = ({
         ? new Percent(fiatValue1.quotient, totalFiatValue.quotient)
         : undefined
 
-    if (!percent0 || !percent1 || !token0Color || !token1Color || !currencyInfo0 || !currencyInfo1) {
+    if (
+      !percent0 ||
+      !percent1 ||
+      !token0Color ||
+      !token1Color ||
+      !currencyInfo0 ||
+      !currencyInfo1
+    ) {
       return []
     }
 
@@ -702,7 +752,15 @@ const PositionSection = ({
       { value: percent0, color: token0Color, currencyInfo: currencyInfo0 },
       { value: percent1, color: token1Color, currencyInfo: currencyInfo1 },
     ]
-  }, [currencyInfo0, currencyInfo1, fiatValue0, fiatValue1, token0Color, token1Color, totalFiatValue])
+  }, [
+    currencyInfo0,
+    currencyInfo1,
+    fiatValue0,
+    fiatValue1,
+    token0Color,
+    token1Color,
+    totalFiatValue,
+  ])
 
   const rows = useMemo(() => {
     if (!currencyInfo0 || !currencyInfo1) {
@@ -745,7 +803,10 @@ const PositionSection = ({
                   type: NumberType.FiatTokenPrice,
                 })
               ) : (
-                <MouseoverTooltip text={t('pool.positions.usdValueUnavailable.tooltip')} placement="right">
+                <MouseoverTooltip
+                  text={t('pool.positions.usdValueUnavailable.tooltip')}
+                  placement="right"
+                >
                   <Flex alignItems="center" row gap="$gap8">
                     <Text variant="body1" color="$neutral2">
                       {t('pool.positions.usdValueUnavailable')}
@@ -844,12 +905,17 @@ const EarningsSection = ({
   const colors = useSporeColors()
   const isLpIncentivesEnabled = useFeatureFlag(FeatureFlags.LpIncentives)
 
-  const { uniLpRewardsCurrencyAmount, uniLpRewardsFiatValue, totalEarningsFiatValue, hasRewards, hasFees } =
-    useLpIncentivesFormattedEarnings({
-      liquidityPosition: positionInfo,
-      fiatFeeValue0,
-      fiatFeeValue1,
-    })
+  const {
+    uniLpRewardsCurrencyAmount,
+    uniLpRewardsFiatValue,
+    totalEarningsFiatValue,
+    hasRewards,
+    hasFees,
+  } = useLpIncentivesFormattedEarnings({
+    liquidityPosition: positionInfo,
+    fiatFeeValue0,
+    fiatFeeValue1,
+  })
 
   // TODO(WEB-4920): skip GraphQL call once backend provides image URLs
   const [currencyInfo0, currencyInfo1, rewardCurrencyInfo] = useCurrencyInfos([
@@ -885,7 +951,14 @@ const EarningsSection = ({
         ? new Percent(fiatFeeValue1.quotient, totalEarningsFiatValue.quotient)
         : undefined
 
-    if (!percent0 || !percent1 || !token0Color || !token1Color || !currencyInfo0 || !currencyInfo1) {
+    if (
+      !percent0 ||
+      !percent1 ||
+      !token0Color ||
+      !token1Color ||
+      !currencyInfo0 ||
+      !currencyInfo1
+    ) {
       return []
     }
 
@@ -951,11 +1024,19 @@ const EarningsSection = ({
     return [
       {
         currencyInfo: rewardCurrencyInfo,
-        currencyAmount: uniLpRewardsCurrencyAmount || CurrencyAmount.fromRawAmount(rewardCurrencyInfo.currency, 0),
+        currencyAmount:
+          uniLpRewardsCurrencyAmount ||
+          CurrencyAmount.fromRawAmount(rewardCurrencyInfo.currency, 0),
         fiatValue: uniLpRewardsFiatValue,
       },
     ]
-  }, [isLpIncentivesEnabled, rewardCurrencyInfo, uniLpRewardsCurrencyAmount, uniLpRewardsFiatValue, hasRewards])
+  }, [
+    isLpIncentivesEnabled,
+    rewardCurrencyInfo,
+    uniLpRewardsCurrencyAmount,
+    uniLpRewardsFiatValue,
+    hasRewards,
+  ])
 
   return (
     <SectionContainer>
@@ -979,7 +1060,10 @@ const EarningsSection = ({
                   type: NumberType.FiatRewards,
                 })
               ) : (
-                <MouseoverTooltip text={t('pool.positions.usdValueUnavailable.tooltip')} placement="right">
+                <MouseoverTooltip
+                  text={t('pool.positions.usdValueUnavailable.tooltip')}
+                  placement="right"
+                >
                   <Flex alignItems="center" row gap="$gap8">
                     <Text variant="body1" color="$neutral2">
                       {t('pool.positions.usdValueUnavailable')}
@@ -1007,7 +1091,12 @@ const EarningsSection = ({
                 )}
                 {hasFees && feeRows.length > 0 && (
                   <>
-                    <Text color="$neutral2" variant="body2" mb="$spacing12" mt={hasRewards ? '$spacing24' : '$none'}>
+                    <Text
+                      color="$neutral2"
+                      variant="body2"
+                      mb="$spacing12"
+                      mt={hasRewards ? '$spacing24' : '$none'}
+                    >
                       {t('common.fees')}
                     </Text>
                     <LiquidityPositionAmountRows rows={feeRows} />

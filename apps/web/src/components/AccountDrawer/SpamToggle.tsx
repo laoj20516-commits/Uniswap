@@ -13,6 +13,10 @@ export function SpamToggle() {
   }
 
   return (
-    <SettingsToggle title={<Trans i18nKey="account.drawer.spamToggle" />} isActive={hideSpamTokens} toggle={onToggle} />
+    <SettingsToggle
+      title={<Trans i18nKey="account.drawer.spamToggle" />}
+      isActive={hideSpamTokens}
+      toggle={onToggle}
+    />
   )
 }

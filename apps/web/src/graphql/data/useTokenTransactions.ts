@@ -76,7 +76,8 @@ export function useTokenTransactions(
       querySizeRef.current += TokenTransactionDefaultQuerySize
       fetchMoreV4({
         variables: {
-          cursor: dataV4?.token?.v4Transactions?.[dataV4.token?.v4Transactions.length - 1]?.timestamp,
+          cursor:
+            dataV4?.token?.v4Transactions?.[dataV4.token?.v4Transactions.length - 1]?.timestamp,
         },
         updateQuery: (prev, { fetchMoreResult }) => {
           if (!fetchMoreResult) {
@@ -91,7 +92,10 @@ export function useTokenTransactions(
               ...prev.token,
               id: prev?.token?.id ?? '',
               chain: prev?.token?.chain ?? Chain.Ethereum,
-              v4Transactions: [...(prev.token?.v4Transactions ?? []), ...(fetchMoreResult.token?.v4Transactions ?? [])],
+              v4Transactions: [
+                ...(prev.token?.v4Transactions ?? []),
+                ...(fetchMoreResult.token?.v4Transactions ?? []),
+              ],
             },
           }
           loadingMoreV4.current = false
@@ -100,7 +104,8 @@ export function useTokenTransactions(
       })
       fetchMoreV3({
         variables: {
-          cursor: dataV3?.token?.v3Transactions?.[dataV3.token?.v3Transactions.length - 1]?.timestamp,
+          cursor:
+            dataV3?.token?.v3Transactions?.[dataV3.token?.v3Transactions.length - 1]?.timestamp,
         },
         updateQuery: (prev, { fetchMoreResult }) => {
           if (!fetchMoreResult) {
@@ -115,7 +120,10 @@ export function useTokenTransactions(
               ...prev.token,
               id: prev?.token?.id ?? '',
               chain: prev?.token?.chain ?? Chain.Ethereum,
-              v3Transactions: [...(prev.token?.v3Transactions ?? []), ...(fetchMoreResult.token?.v3Transactions ?? [])],
+              v3Transactions: [
+                ...(prev.token?.v3Transactions ?? []),
+                ...(fetchMoreResult.token?.v3Transactions ?? []),
+              ],
             },
           }
           loadingMoreV3.current = false
@@ -124,7 +132,8 @@ export function useTokenTransactions(
       })
       fetchMoreV2({
         variables: {
-          cursor: dataV2?.token?.v2Transactions?.[dataV2.token?.v2Transactions.length - 1]?.timestamp,
+          cursor:
+            dataV2?.token?.v2Transactions?.[dataV2.token?.v2Transactions.length - 1]?.timestamp,
         },
         updateQuery: (prev, { fetchMoreResult }) => {
           if (!fetchMoreResult) {
@@ -139,7 +148,10 @@ export function useTokenTransactions(
               ...prev.token,
               id: prev?.token?.id ?? '',
               chain: prev?.token?.chain ?? Chain.Ethereum,
-              v2Transactions: [...(prev.token?.v2Transactions ?? []), ...(fetchMoreResult.token?.v2Transactions ?? [])],
+              v2Transactions: [
+                ...(prev.token?.v2Transactions ?? []),
+                ...(fetchMoreResult.token?.v2Transactions ?? []),
+              ],
             },
           }
           loadingMoreV2.current = false
@@ -184,7 +196,12 @@ export function useTokenTransactions(
           a?.timestamp && b?.timestamp ? b.timestamp - a.timestamp : a?.timestamp === null ? -1 : 1,
         )
         .slice(0, querySizeRef.current),
-    [dataV2?.token?.v2Transactions, dataV3?.token?.v3Transactions, dataV4?.token?.v4Transactions, filterTransaction],
+    [
+      dataV2?.token?.v2Transactions,
+      dataV3?.token?.v3Transactions,
+      dataV4?.token?.v4Transactions,
+      filterTransaction,
+    ],
   )
 
   return useMemo(

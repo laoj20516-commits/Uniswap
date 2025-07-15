@@ -1,5 +1,5 @@
-import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { CyHttpMessages } from 'cypress/types/net-stubbing'
+import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
 
 const PricingQuoteUSDC = 'uniswapx/pricingQuoteUSDC.json'
 const PricingQuoteDAI = 'uniswapx/pricingQuoteDAI.json'
@@ -14,7 +14,8 @@ export function stubNonPriceQuoteWith(fixture: string) {
       body = JSON.parse(body)
     }
     if (body.intent === 'pricing') {
-      const pricingFixture = body.tokenIn === USDC_MAINNET.address ? PricingQuoteUSDC : PricingQuoteDAI
+      const pricingFixture =
+        body.tokenIn === USDC_MAINNET.address ? PricingQuoteUSDC : PricingQuoteDAI
       req.reply({ fixture: pricingFixture })
     } else {
       req.reply({ fixture })
@@ -26,7 +27,9 @@ export function stubNonPriceQuoteWith(fixture: string) {
 export function stubSwapTxReceipt() {
   cy.hardhat().then((hardhat) => {
     cy.fixture('uniswapx/fillTransactionReceipt.json').then((mockTxReceipt) => {
-      const getTransactionReceiptStub = cy.stub(hardhat.provider, 'getTransactionReceipt').log(false)
+      const getTransactionReceiptStub = cy
+        .stub(hardhat.provider, 'getTransactionReceipt')
+        .log(false)
       getTransactionReceiptStub.withArgs(mockTxReceipt.transactionHash).resolves(mockTxReceipt)
       getTransactionReceiptStub.callThrough()
     })

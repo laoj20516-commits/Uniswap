@@ -4,11 +4,21 @@ import Circle from 'assets/images/blue-loader.svg'
 import tokenLogo from 'assets/images/token-logo.png'
 import AddressInputPanel from 'components/AddressInputPanel'
 import { AutoColumn } from 'components/deprecated/Column'
-import { Break, CardBGImage, CardBGImageSmaller, CardNoise, CardSection } from 'components/earn/styled'
+import {
+  Break,
+  CardBGImage,
+  CardBGImageSmaller,
+  CardNoise,
+  CardSection,
+} from 'components/earn/styled'
 import { useAccount } from 'hooks/useAccount'
 import { ModalState } from 'hooks/useModalState'
 import { useState } from 'react'
-import { useClaimCallback, useUserHasAvailableClaim, useUserUnclaimedAmount } from 'state/claim/hooks'
+import {
+  useClaimCallback,
+  useUserHasAvailableClaim,
+  useUserUnclaimedAmount,
+} from 'state/claim/hooks'
 import { useIsTransactionPending } from 'state/transactions/hooks'
 import { ExternalLink } from 'theme/components/Links'
 import { CustomLightSpinner } from 'theme/components/icons/spinner'
@@ -78,14 +88,21 @@ export default function AddressClaimModal({ isOpen, closeModal }: ModalState) {
   // Avoiding translating because the structure for "Claiming UNI for address" is wrong but this modal is rarely used
   // and ran into difficulties with testing it
   return (
-    <Modal name={ModalName.AddressClaim} isModalOpen={isOpen} onClose={wrappedOnDismiss} padding={0}>
+    <Modal
+      name={ModalName.AddressClaim}
+      isModalOpen={isOpen}
+      onClose={wrappedOnDismiss}
+      padding={0}
+    >
       {!attempting && (
         <Flex gap="$gap12" width="100%">
           <Flex
             width="100%"
             position="relative"
             overflow="hidden"
-            $platform-web={{ background: 'radial-gradient(76.02% 75.41% at 1.84% 0%, #ff007a 0%, #021d43 100%)' }}
+            $platform-web={{
+              background: 'radial-gradient(76.02% 75.41% at 1.84% 0%, #ff007a 0%, #021d43 100%)',
+            }}
             borderRadius="$rounded12"
             boxShadow="0px 4px 10px rgba(0, 0, 0, 0.1)"
           >
@@ -106,11 +123,13 @@ export default function AddressClaimModal({ isOpen, closeModal }: ModalState) {
           </Flex>
           <AutoColumn gap="md" style={{ padding: '1rem', paddingTop: '0' }} justify="center">
             <Text variant="subheading1" color="$white">
-              Enter an address to trigger a UNI claim. If the address has any claimable UNI it will be sent to them on
-              submission.
+              Enter an address to trigger a UNI claim. If the address has any claimable UNI it will
+              be sent to them on submission.
             </Text>
             <AddressInputPanel value={typed} onChange={handleRecipientType} />
-            {parsedAddress && !hasAvailableClaim && <Text color="$statusCritical">Address has no available claim</Text>}
+            {parsedAddress && !hasAvailableClaim && (
+              <Text color="$statusCritical">Address has no available claim</Text>
+            )}
             <Flex row>
               <Button
                 variant="branded"
@@ -184,7 +203,10 @@ export default function AddressClaimModal({ isOpen, closeModal }: ModalState) {
               </Text>
             )}
             {attempting && hash && !claimConfirmed && chainId && hash && (
-              <ExternalLink href={getExplorerLink(chainId, hash, ExplorerDataType.TRANSACTION)} style={{ zIndex: 99 }}>
+              <ExternalLink
+                href={getExplorerLink(chainId, hash, ExplorerDataType.TRANSACTION)}
+                style={{ zIndex: 99 }}
+              >
                 View transaction on Explorer
               </ExternalLink>
             )}

@@ -72,11 +72,18 @@ export const NftCard = ({
   const { formatNumberOrString } = useFormatter()
   const collectionNft = 'marketplace' in asset
   const profileNft = 'asset_contract' in asset
-  const tokenType = collectionNft ? asset.tokenType : profileNft ? asset.asset_contract.tokenType : undefined
+  const tokenType = collectionNft
+    ? asset.tokenType
+    : profileNft
+    ? asset.asset_contract.tokenType
+    : undefined
   const marketplace = collectionNft ? asset.marketplace : undefined
   const listedPrice =
     profileNft && !isDisabled && asset.floor_sell_order_price
-      ? formatNumberOrString({ input: asset.floor_sell_order_price, type: NumberType.NFTTokenFloorPrice })
+      ? formatNumberOrString({
+          input: asset.floor_sell_order_price,
+          type: NumberType.NFTTokenFloorPrice,
+        })
       : undefined
 
   return (
@@ -128,8 +135,16 @@ export const NftCard = ({
               </Card.InfoContainer>
             </Card.DetailsContainer>
           </Card.DetailsRelativeContainer>
-          <Card.ActionButton clickActionButton={clickActionButton} isDisabled={isDisabled} isSelected={isSelected}>
-            {isSelected ? display.selectedInfo : isDisabled ? display.disabledInfo : display.notSelectedInfo}
+          <Card.ActionButton
+            clickActionButton={clickActionButton}
+            isDisabled={isDisabled}
+            isSelected={isSelected}
+          >
+            {isSelected
+              ? display.selectedInfo
+              : isDisabled
+              ? display.disabledInfo
+              : display.notSelectedInfo}
           </Card.ActionButton>
         </>
       )}

@@ -76,7 +76,9 @@ describe('migration to v21', () => {
     }
 
     const result: any = await migrator(state, 21)
-    expect(result.tokens?.dismissedTokenWarnings['1']).toHaveProperty('0x1234567890123456789012345678901234567890')
+    expect(result.tokens?.dismissedTokenWarnings['1']).toHaveProperty(
+      '0x1234567890123456789012345678901234567890',
+    )
     expect(result._persist.version).toEqual(21)
   })
 
@@ -136,7 +138,9 @@ describe('migration to v21', () => {
     }
     const result: any = await migrator(state, 21)
     expect(Object.keys(result.tokens?.dismissedTokenWarnings['1'])).toHaveLength(1)
-    expect(result.tokens?.dismissedTokenWarnings['1']).toHaveProperty('0x1234567890123456789012345678901234567890')
+    expect(result.tokens?.dismissedTokenWarnings['1']).toHaveProperty(
+      '0x1234567890123456789012345678901234567890',
+    )
     expect(result.tokens?.dismissedTokenWarnings['1']).not.toHaveProperty('invalid-address')
     expect(result._persist.version).toEqual(21)
   })

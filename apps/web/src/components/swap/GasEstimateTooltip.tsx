@@ -24,7 +24,13 @@ const StyledGasIcon = styled(Gas)`
   }
 `
 
-export default function GasEstimateTooltip({ trade, loading }: { trade?: SubmittableTrade; loading: boolean }) {
+export default function GasEstimateTooltip({
+  trade,
+  loading,
+}: {
+  trade?: SubmittableTrade
+  loading: boolean
+}) {
   const { chainId } = useMultichainContext()
   const { formatNumber } = useFormatter()
 
@@ -45,7 +51,11 @@ export default function GasEstimateTooltip({ trade, loading }: { trade?: Submitt
     >
       <LoadingOpacityContainer $loading={loading}>
         <RowFixed gap="xs">
-          {isUniswapXTrade(trade) ? <UniswapXRouterIcon testId="gas-estimate-uniswapx-icon" /> : <StyledGasIcon />}
+          {isUniswapXTrade(trade) ? (
+            <UniswapXRouterIcon testId="gas-estimate-uniswapx-icon" />
+          ) : (
+            <StyledGasIcon />
+          )}
           <ThemedText.BodySmall color="neutral2">
             <Row gap="sm">
               {isUniswapXTrade(trade) ? (

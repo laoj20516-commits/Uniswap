@@ -70,7 +70,10 @@ describe('redux migrations', () => {
       JSON.stringify({ test: 'user', userRouterPreference: 'auto' }),
     )
     localStorage.setItem('redux_localstorage_simple_lists', JSON.stringify({ test: 'lists' }))
-    localStorage.setItem('redux_localstorage_simple_signatures', JSON.stringify({ test: 'signatures' }))
+    localStorage.setItem(
+      'redux_localstorage_simple_signatures',
+      JSON.stringify({ test: 'signatures' }),
+    )
 
     persistStore(store)
     // wait for the migration to complete

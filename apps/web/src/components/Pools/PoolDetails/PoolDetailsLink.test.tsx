@@ -2,7 +2,11 @@ import 'test-utils/tokens/mocks'
 
 import { PoolDetailsLink } from 'components/Pools/PoolDetails/PoolDetailsLink'
 import store from 'state'
-import { usdcWethPoolAddress, validBEPoolToken0, validBEPoolToken1 } from 'test-utils/pools/fixtures'
+import {
+  usdcWethPoolAddress,
+  validBEPoolToken0,
+  validBEPoolToken1,
+} from 'test-utils/pools/fixtures'
 import { render, screen } from 'test-utils/render'
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -47,18 +51,26 @@ describe('PoolDetailsHeader', () => {
     expect(screen.getByText('USDC / WETH')).toBeInTheDocument()
     expect(screen.getByTestId('pdp-pool-logo-USDC-WETH')).toBeInTheDocument()
     expect(screen.getByTestId(`copy-address-${usdcWethPoolAddress}`)).toBeInTheDocument()
-    expect(screen.getByTestId(`explorer-url-https://etherscan.io/address/${usdcWethPoolAddress}`)).toBeInTheDocument()
+    expect(
+      screen.getByTestId(`explorer-url-https://etherscan.io/address/${usdcWethPoolAddress}`),
+    ).toBeInTheDocument()
   })
 
   it('renders link for token address', async () => {
     const { asFragment } = render(
-      <PoolDetailsLink address={USDC_MAINNET.address} chainId={UniverseChainId.Mainnet} tokens={[validBEPoolToken0]} />,
+      <PoolDetailsLink
+        address={USDC_MAINNET.address}
+        chainId={UniverseChainId.Mainnet}
+        tokens={[validBEPoolToken0]}
+      />,
     )
     expect(asFragment()).toMatchSnapshot()
 
     expect(screen.getByText('USDC')).toBeInTheDocument()
     expect(screen.getByTestId('pdp-token-logo-USDC')).toBeInTheDocument()
     expect(screen.getByTestId(`copy-address-${USDC_MAINNET.address}`)).toBeInTheDocument()
-    expect(screen.getByTestId(`explorer-url-https://etherscan.io/token/${USDC_MAINNET.address}`)).toBeInTheDocument()
+    expect(
+      screen.getByTestId(`explorer-url-https://etherscan.io/token/${USDC_MAINNET.address}`),
+    ).toBeInTheDocument()
   })
 })

@@ -207,8 +207,10 @@
       ],
       "outputs": [
         "**/dist/**",
+        "dist/out-tsc/**",
         "./apps/next/.next/**",
-        "**/types/**"
+        "**/types/**",
+        "packages/utilities/dist/**"
       ],
       "dependsOn": [
         "^build"

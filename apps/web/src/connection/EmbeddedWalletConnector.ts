@@ -1,4 +1,8 @@
-import { EmbeddedWalletProvider, Listener, embeddedWalletProvider } from 'connection/EmbeddedWalletProvider'
+import {
+  EmbeddedWalletProvider,
+  Listener,
+  embeddedWalletProvider,
+} from 'connection/EmbeddedWalletProvider'
 import { getEmbeddedWalletState } from 'state/embeddedWallet/store'
 import {
   ProviderConnectInfo,

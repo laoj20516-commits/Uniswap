@@ -38,7 +38,11 @@ try {
     state = JSON.parse(persisted)
   }
 } catch (e) {
-  logger.info('embeddedWallet', 'store', `No existing embedded wallet state found for key ${embeddedWalletStateKey}`)
+  logger.info(
+    'embeddedWallet',
+    'store',
+    `No existing embedded wallet state found for key ${embeddedWalletStateKey}`,
+  )
 }
 
 /**

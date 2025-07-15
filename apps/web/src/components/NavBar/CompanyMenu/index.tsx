@@ -42,7 +42,14 @@ export function CompanyMenu() {
   const isTouchDevice = useIsTouchDevice()
 
   return (
-    <Popover ref={popoverRef} placement="bottom" hoverable stayInFrame allowFlip onOpenChange={setIsOpen}>
+    <Popover
+      ref={popoverRef}
+      placement="bottom"
+      hoverable
+      stayInFrame
+      allowFlip
+      onOpenChange={setIsOpen}
+    >
       <Popover.Trigger data-testid={TestID.NavCompanyMenu}>
         <Flex
           row
@@ -53,7 +60,13 @@ export function CompanyMenu() {
           group
           $platform-web={{ containerType: 'normal' }}
         >
-          <Flex row alignItems="center" gap="$gap4" onPress={handleLogoClick} data-testid={TestID.NavUniswapLogo}>
+          <Flex
+            row
+            alignItems="center"
+            gap="$gap4"
+            onPress={handleLogoClick}
+            data-testid={TestID.NavUniswapLogo}
+          >
             <NavIcon />
             {isLargeScreen && (
               <Text variant="subheading1" color="$accent1" userSelect="none">
@@ -61,7 +74,9 @@ export function CompanyMenu() {
               </Text>
             )}
           </Flex>
-          {(media.md || isTouchDevice) && <Hamburger size={22} color="$neutral2" cursor="pointer" ml="16px" />}
+          {(media.md || isTouchDevice) && (
+            <Hamburger size={22} color="$neutral2" cursor="pointer" ml="16px" />
+          )}
           {!media.md && !isTouchDevice && (
             <ArrowDownWrapper open={isOpen}>
               <ArrowChangeDown width="12px" height="12px" />
@@ -69,7 +84,11 @@ export function CompanyMenu() {
           )}
         </Flex>
       </Popover.Trigger>
-      {isMobileDrawer ? <MobileMenuDrawer isOpen={isOpen} closeMenu={closeMenu} /> : <MenuDropdown close={closeMenu} />}
+      {isMobileDrawer ? (
+        <MobileMenuDrawer isOpen={isOpen} closeMenu={closeMenu} />
+      ) : (
+        <MenuDropdown close={closeMenu} />
+      )}
     </Popover>
   )
 }

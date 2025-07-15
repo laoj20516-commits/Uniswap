@@ -1,5 +1,8 @@
 import Navbar from 'components/NavBar/index'
-import { MobileAppPromoBanner, useMobileAppPromoBannerEligible } from 'components/TopLevelBanners/MobileAppPromoBanner'
+import {
+  MobileAppPromoBanner,
+  useMobileAppPromoBannerEligible,
+} from 'components/TopLevelBanners/MobileAppPromoBanner'
 import { UkBanner, useRenderUkBanner } from 'components/TopLevelBanners/UkBanner'
 import { useScroll } from 'hooks/useScroll'
 import { GRID_AREAS } from 'pages/App/utils/shared'

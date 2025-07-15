@@ -41,7 +41,10 @@ export function useSwapActionHandlers(): {
       } else {
         setSwapState((prev) => ({
           ...prev,
-          independentField: prev.independentField === CurrencyField.INPUT ? CurrencyField.OUTPUT : CurrencyField.INPUT,
+          independentField:
+            prev.independentField === CurrencyField.INPUT
+              ? CurrencyField.OUTPUT
+              : CurrencyField.INPUT,
         }))
       }
 
@@ -140,9 +143,18 @@ export function serializeSwapStateToURLParameters(
     '?' +
     createBaseSwapURLParams({
       chainId,
-      outputChainId: outputCurrency?.chainId !== inputCurrency?.chainId ? outputCurrency?.chainId : undefined,
-      inputCurrency: inputCurrency ? (inputCurrency.isNative ? NATIVE_CHAIN_ID : inputCurrency.address) : undefined,
-      outputCurrency: outputCurrency ? (outputCurrency.isNative ? NATIVE_CHAIN_ID : outputCurrency.address) : undefined,
+      outputChainId:
+        outputCurrency?.chainId !== inputCurrency?.chainId ? outputCurrency?.chainId : undefined,
+      inputCurrency: inputCurrency
+        ? inputCurrency.isNative
+          ? NATIVE_CHAIN_ID
+          : inputCurrency.address
+        : undefined,
+      outputCurrency: outputCurrency
+        ? outputCurrency.isNative
+          ? NATIVE_CHAIN_ID
+          : outputCurrency.address
+        : undefined,
       typedValue: hasValidInput ? typedValue : undefined,
       independentField: hasValidInput ? independentField : undefined,
     }).toString()
@@ -184,10 +196,16 @@ export function serializeSwapAddressesToURLParameters({
 export function queryParametersToCurrencyState(parsedQs: ParsedQs): SerializedCurrencyState {
   const chainId = getParsedChainId(parsedQs)
   const outputChainId = getParsedChainId(parsedQs, CurrencyField.OUTPUT)
-  const inputCurrencyId = parseCurrencyFromURLParameter(parsedQs.inputCurrency ?? parsedQs.inputcurrency)
-  const parsedOutputCurrencyId = parseCurrencyFromURLParameter(parsedQs.outputCurrency ?? parsedQs.outputcurrency)
+  const inputCurrencyId = parseCurrencyFromURLParameter(
+    parsedQs.inputCurrency ?? parsedQs.inputcurrency,
+  )
+  const parsedOutputCurrencyId = parseCurrencyFromURLParameter(
+    parsedQs.outputCurrency ?? parsedQs.outputcurrency,
+  )
   const outputCurrencyId =
-    parsedOutputCurrencyId === inputCurrencyId && outputChainId === chainId ? undefined : parsedOutputCurrencyId
+    parsedOutputCurrencyId === inputCurrencyId && outputChainId === chainId
+      ? undefined
+      : parsedOutputCurrencyId
   const hasCurrencyInput = inputCurrencyId || outputCurrencyId
   const value = hasCurrencyInput ? parseFromURLParameter(parsedQs.value) : undefined
   const field = value ? parseFromURLParameter(parsedQs.field) : undefined
@@ -226,18 +244,25 @@ export function useInitialCurrencyState(): {
     return queryParametersToCurrencyState(parsedQs)
   }, [parsedQs])
 
-  const supportedChainId = useSupportedChainId(parsedCurrencyState.chainId ?? defaultChainId) ?? UniverseChainId.Mainnet
+  const supportedChainId =
+    useSupportedChainId(parsedCurrencyState.chainId ?? defaultChainId) ?? UniverseChainId.Mainnet
   const supportedChainInfo = getChainInfo(supportedChainId)
   const isSupportedChainCompatible = isTestnetModeEnabled === !!supportedChainInfo.testnet
 
   const hasCurrencyQueryParams =
-    parsedCurrencyState.inputCurrencyId || parsedCurrencyState.outputCurrencyId || parsedCurrencyState.chainId
+    parsedCurrencyState.inputCurrencyId ||
+    parsedCurrencyState.outputCurrencyId ||
+    parsedCurrencyState.chainId
 
   useEffect(() => {
     if (parsedCurrencyState.inputCurrencyId || parsedCurrencyState.outputCurrencyId) {
       setIsUserSelectedToken(true)
     }
-  }, [parsedCurrencyState.inputCurrencyId, parsedCurrencyState.outputCurrencyId, setIsUserSelectedToken])
+  }, [
+    parsedCurrencyState.inputCurrencyId,
+    parsedCurrencyState.outputCurrencyId,
+    setIsUserSelectedToken,
+  ])
 
   const { initialInputCurrencyAddress, initialChainId } = useMemo(() => {
     // Default to native if no query params or chain is not compatible with testnet or mainnet mode
@@ -276,7 +301,8 @@ export function useInitialCurrencyState(): {
   const initialOutputCurrencyAddress = useMemo(
     () =>
       // clear output if identical unless there's a supported outputChainId which means we're bridging
-      initialInputCurrencyAddress === parsedCurrencyState.outputCurrencyId && !outputChainIsSupported
+      initialInputCurrencyAddress === parsedCurrencyState.outputCurrencyId &&
+      !outputChainIsSupported
         ? undefined
         : parsedCurrencyState.outputCurrencyId,
     [initialInputCurrencyAddress, parsedCurrencyState.outputCurrencyId, outputChainIsSupported],
@@ -287,7 +313,8 @@ export function useInitialCurrencyState(): {
     initialOutputCurrencyAddress,
     parsedCurrencyState.outputChainId ?? initialChainId,
   )
-  const initialTypedValue = initialInputCurrency || initialOutputCurrency ? parsedCurrencyState.value : undefined
+  const initialTypedValue =
+    initialInputCurrency || initialOutputCurrency ? parsedCurrencyState.value : undefined
   const initialFieldUpper =
     parsedCurrencyState.field && typeof parsedCurrencyState.field === 'string'
       ? parsedCurrencyState.field.toUpperCase()

@@ -7,7 +7,9 @@ describe('Token explore filter', () => {
 
   function aliasFilteredTokens(filter: string) {
     cy.get(getTestSelector('token-name')).then((tokens) => {
-      cy.wrap(Array.from(tokens).filter((token) => token.innerText.toLowerCase().includes(filter))).as('filteredTokens')
+      cy.wrap(
+        Array.from(tokens).filter((token) => token.innerText.toLowerCase().includes(filter)),
+      ).as('filteredTokens')
     })
   }
 
@@ -33,7 +35,7 @@ describe('Token explore filter', () => {
           .map((_i, token) => token.innerText)
           .get()
 
-          const firstToken = [tokenTexts[0]]
+        const firstToken = [tokenTexts[0]]
 
         cy.wrap(firstToken).should('deep.equal', filteredTokenTexts)
       })

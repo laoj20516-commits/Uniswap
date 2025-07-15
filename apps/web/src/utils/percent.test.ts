@@ -3,7 +3,9 @@ import { largerPercentValue } from 'utils/percent'
 
 describe('largerPercentValue', () => {
   it('should return the larger percent value', () => {
-    expect(largerPercentValue(new Percent(100, 1000), new Percent(200, 1000))).toEqual(new Percent(200, 1000))
+    expect(largerPercentValue(new Percent(100, 1000), new Percent(200, 1000))).toEqual(
+      new Percent(200, 1000),
+    )
   })
 
   it('should return the first percent value if the second is undefined', () => {
@@ -19,6 +21,8 @@ describe('largerPercentValue', () => {
   })
 
   it('should return first if both percent values are equal', () => {
-    expect(largerPercentValue(new Percent(100, 1000), new Percent(100, 1000))).toEqual(new Percent(100, 1000))
+    expect(largerPercentValue(new Percent(100, 1000), new Percent(100, 1000))).toEqual(
+      new Percent(100, 1000),
+    )
   })
 })

@@ -12,7 +12,9 @@ const recentAccountIdentifierMapAtom = atomWithStorage<{
 
 // Returns an identifier for the current or recently connected account, prioritizing unitag -> ENS name -> address
 export function useAccountIdentifier() {
-  const [recentAccountIdentifierMap, updateRecentAccountIdentifierMap] = useAtom(recentAccountIdentifierMapAtom)
+  const [recentAccountIdentifierMap, updateRecentAccountIdentifierMap] = useAtom(
+    recentAccountIdentifierMapAtom,
+  )
   const account = useAccount()
 
   const { unitag: unitagResponse } = useUnitagByAddress(account.address)
@@ -39,13 +41,19 @@ export function useAccountIdentifier() {
         updatedIdentifiers.ensName = ensNameResponse
       }
 
-      return { ...prev, [account.address as string]: updatedIdentifiers, recent: updatedIdentifiers }
+      return {
+        ...prev,
+        [account.address as string]: updatedIdentifiers,
+        recent: updatedIdentifiers,
+      }
     })
   }, [account.address, unitagResponse, ensNameResponse, updateRecentAccountIdentifierMap])
 
   // If there is no account yet, optimistically use the stored `recent` account identifier
   const { unitag, ensName } =
-    (account.address ? recentAccountIdentifierMap[account.address] : recentAccountIdentifierMap['recent']) ?? {}
+    (account.address
+      ? recentAccountIdentifierMap[account.address]
+      : recentAccountIdentifierMap['recent']) ?? {}
 
   const accountIdentifier = unitag ?? ensName ?? shortenAddress(account.address)
   return {

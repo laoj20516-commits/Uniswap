@@ -1,6 +1,9 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { BreadcrumbNavContainer, BreadcrumbNavLink } from 'components/BreadcrumbNav'
-import { LiquidityPositionInfo, LiquidityPositionInfoLoader } from 'components/Liquidity/LiquidityPositionInfo'
+import {
+  LiquidityPositionInfo,
+  LiquidityPositionInfoLoader,
+} from 'components/Liquidity/LiquidityPositionInfo'
 import { useGetPoolTokenPercentage } from 'components/Liquidity/hooks'
 import { parseRestPosition } from 'components/Liquidity/utils'
 import { DoubleCurrencyLogo } from 'components/Logo/DoubleLogo'
@@ -97,7 +100,10 @@ function V2PositionPage() {
   const { t } = useTranslation()
 
   const savedSerializedPairs = useAppSelector(({ user: { pairs } }) => pairs)
-  const [, pair] = useV2Pair(positionInfo?.currency0Amount.currency, positionInfo?.currency1Amount.currency)
+  const [, pair] = useV2Pair(
+    positionInfo?.currency0Amount.currency,
+    positionInfo?.currency1Amount.currency,
+  )
   const addPair = usePairAdder()
 
   usePendingLPTransactionsChangeListener(refetch)
@@ -107,10 +113,15 @@ function V2PositionPage() {
   const token0USDValue = useUSDCValue(currency0Amount)
   const token1USDValue = useUSDCValue(currency1Amount)
   const poolTokenPercentage = useGetPoolTokenPercentage(positionInfo)
-  const liquidityTokenAddress = positionInfo?.liquidityToken?.isToken ? positionInfo.liquidityToken.address : undefined
+  const liquidityTokenAddress = positionInfo?.liquidityToken?.isToken
+    ? positionInfo.liquidityToken.address
+    : undefined
   const isOwner = usePositionOwnerV2(account?.address, liquidityTokenAddress, positionInfo?.chainId)
 
-  if (!positionLoading && (!positionInfo || !liquidityAmount || !currency0Amount || !currency1Amount)) {
+  if (
+    !positionLoading &&
+    (!positionInfo || !liquidityAmount || !currency0Amount || !currency1Amount)
+  ) {
     return (
       <NotFound
         title={<Text variant="heading2">{t('position.notFound')}</Text>}
@@ -149,7 +160,9 @@ function V2PositionPage() {
               <BreadcrumbNavLink to="/positions">
                 <Trans i18nKey="pool.positions.title" /> <ChevronRight size={14} />
               </BreadcrumbNavLink>
-              {positionInfo && <Text variant="subheading2">{shortenAddress(positionInfo.poolId)}</Text>}
+              {positionInfo && (
+                <Text variant="subheading2">{shortenAddress(positionInfo.poolId)}</Text>
+              )}
             </BreadcrumbNavContainer>
           </Flex>
 
@@ -168,7 +181,12 @@ function V2PositionPage() {
                 $sm={{ width: '100%' }}
                 isDisabled={positionLoading}
                 onPress={() => {
-                  if (pair && chainId && pairAddress && !savedSerializedPairs[chainId]?.[pairAddress]) {
+                  if (
+                    pair &&
+                    chainId &&
+                    pairAddress &&
+                    !savedSerializedPairs[chainId]?.[pairAddress]
+                  ) {
                     addPair(pair)
                   }
                   navigate('/migrate/v2', {
@@ -186,7 +204,9 @@ function V2PositionPage() {
                 $sm={{ width: '100%' }}
                 isDisabled={positionLoading}
                 onPress={() => {
-                  dispatch(setOpenModal({ name: ModalName.AddLiquidity, initialState: positionInfo }))
+                  dispatch(
+                    setOpenModal({ name: ModalName.AddLiquidity, initialState: positionInfo }),
+                  )
                 }}
               >
                 {t('common.addLiquidity')}
@@ -196,14 +216,22 @@ function V2PositionPage() {
                 $sm={{ width: '100%' }}
                 isDisabled={positionLoading}
                 onPress={() => {
-                  dispatch(setOpenModal({ name: ModalName.RemoveLiquidity, initialState: positionInfo }))
+                  dispatch(
+                    setOpenModal({ name: ModalName.RemoveLiquidity, initialState: positionInfo }),
+                  )
                 }}
               >
                 {t('pool.removeLiquidity')}
               </Button>
             </Flex>
           )}
-          <Flex borderColor="$surface3" borderWidth="$spacing1" p="$spacing24" gap="$gap12" borderRadius="$rounded20">
+          <Flex
+            borderColor="$surface3"
+            borderWidth="$spacing1"
+            p="$spacing24"
+            gap="$gap12"
+            borderRadius="$rounded20"
+          >
             {positionLoading || !currency0Amount || !currency1Amount ? (
               <Shine>
                 <Flex gap="$gap12">
@@ -235,9 +263,15 @@ function V2PositionPage() {
                   </Text>
                   <Flex row gap="$gap8">
                     <Text variant="body2">
-                      {formatCurrencyAmount({ value: liquidityAmount, type: NumberType.TokenNonTx })}
+                      {formatCurrencyAmount({
+                        value: liquidityAmount,
+                        type: NumberType.TokenNonTx,
+                      })}
                     </Text>
-                    <DoubleCurrencyLogo currencies={[currency0Amount?.currency, currency1Amount?.currency]} size={24} />
+                    <DoubleCurrencyLogo
+                      currencies={[currency0Amount?.currency, currency1Amount?.currency]}
+                      size={24}
+                    />
                   </Flex>
                 </Flex>
                 <Flex row width="100%" justifyContent="space-between">
@@ -249,7 +283,10 @@ function V2PositionPage() {
                   </Text>
                   <Flex row gap="$gap8">
                     <Text variant="body2">
-                      {formatCurrencyAmount({ value: currency0Amount, type: NumberType.TokenNonTx })}
+                      {formatCurrencyAmount({
+                        value: currency0Amount,
+                        type: NumberType.TokenNonTx,
+                      })}
                     </Text>
                     <DoubleCurrencyLogo currencies={[currency0Amount?.currency]} size={24} />
                   </Flex>
@@ -263,7 +300,10 @@ function V2PositionPage() {
                   </Text>
                   <Flex row gap="$gap8">
                     <Text variant="body2">
-                      {formatCurrencyAmount({ value: currency1Amount, type: NumberType.TokenNonTx })}
+                      {formatCurrencyAmount({
+                        value: currency1Amount,
+                        type: NumberType.TokenNonTx,
+                      })}
                     </Text>
                     <DoubleCurrencyLogo currencies={[currency1Amount?.currency]} size={24} />
                   </Flex>
@@ -272,7 +312,9 @@ function V2PositionPage() {
                   <Text variant="subheading2" color="$neutral2">
                     <Trans i18nKey="addLiquidity.shareOfPool" />
                   </Text>
-                  <Text variant="body2">{formatPercent(poolTokenPercentage?.toSignificant(6))}</Text>
+                  <Text variant="body2">
+                    {formatPercent(poolTokenPercentage?.toSignificant(6))}
+                  </Text>
                 </Flex>
               </>
             )}

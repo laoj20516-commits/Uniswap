@@ -1,7 +1,10 @@
 import { ChartModel, ChartModelParams } from 'components/Charts/ChartModel'
 import { CrosshairHighlightPrimitive } from 'components/Charts/VolumeChart/CrosshairHighlightPrimitive'
 import { CustomHistogramSeries } from 'components/Charts/VolumeChart/custom-histogram-series'
-import { CustomHistogramData, CustomHistogramSeriesOptions } from 'components/Charts/VolumeChart/renderer'
+import {
+  CustomHistogramData,
+  CustomHistogramSeriesOptions,
+} from 'components/Charts/VolumeChart/renderer'
 import { BarPrice, DeepPartial, ISeriesApi } from 'lightweight-charts'
 import { NumberType } from 'utils/formatNumbers'
 
@@ -14,12 +17,17 @@ export type CustomVolumeChartModelParams = {
 
 // Custom volume chart model, uses stacked volume chart as base model
 // Extensible to other volume charts (i.e. see VolumeChartModel for single-histogram volume chart implementation)
-export class CustomVolumeChartModel<TDataType extends CustomHistogramData> extends ChartModel<TDataType> {
+export class CustomVolumeChartModel<
+  TDataType extends CustomHistogramData,
+> extends ChartModel<TDataType> {
   protected series: ISeriesApi<'Custom'>
   private highlightBarPrimitive?: CrosshairHighlightPrimitive
   private hoveredXPos: number | undefined
 
-  constructor(chartDiv: HTMLDivElement, params: ChartModelParams<TDataType> & CustomVolumeChartModelParams) {
+  constructor(
+    chartDiv: HTMLDivElement,
+    params: ChartModelParams<TDataType> & CustomVolumeChartModelParams,
+  ) {
     super(chartDiv, params)
 
     this.series = this.api.addCustomSeries(

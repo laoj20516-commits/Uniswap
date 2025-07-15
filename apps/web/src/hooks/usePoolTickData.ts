@@ -6,7 +6,10 @@ import { ZERO_ADDRESS } from 'constants/misc'
 import { TickData, Ticks } from 'graphql/data/AllV3TicksQuery'
 import JSBI from 'jsbi'
 import ms from 'ms'
-import { getCurrencyAddressWithWrap, poolEnabledProtocolVersion } from 'pages/Pool/Positions/create/utils'
+import {
+  getCurrencyAddressWithWrap,
+  poolEnabledProtocolVersion,
+} from 'pages/Pool/Positions/create/utils'
 import { useEffect, useMemo, useState } from 'react'
 import { useMultichainContext } from 'state/multichain/useMultichainContext'
 import {
@@ -27,7 +30,10 @@ const getActiveTick = (
   tickCurrent: number | undefined,
   feeAmount: FeeAmount | undefined,
   tickSpacing: number | undefined,
-) => (tickCurrent && feeAmount && tickSpacing ? Math.floor(tickCurrent / tickSpacing) * tickSpacing : undefined)
+) =>
+  tickCurrent && feeAmount && tickSpacing
+    ? Math.floor(tickCurrent / tickSpacing) * tickSpacing
+    : undefined
 
 const MAX_TICK_FETCH_VALUE = 1000
 function usePaginatedTickQuery(
@@ -125,9 +131,14 @@ function useAllPoolTicks({
     return version === ProtocolVersion.V3 ? v3PoolAddress : v4PoolId
   }, [chainId, currencyA, currencyB, feeAmount, hooks, precalculatedPoolId, tickSpacing, version])
 
-  const { data, error, loading: isLoading } = usePaginatedTickQuery(poolId, version, skipNumber, chainId)
+  const {
+    data,
+    error,
+    loading: isLoading,
+  } = usePaginatedTickQuery(poolId, version, skipNumber, chainId)
   // TODO: fix typing on usePaginatedTickQuery function to avoid casting to any
-  const ticks: Ticks = ((data as any)?.v3Pool?.ticks as Ticks) ?? ((data as any)?.v4Pool?.ticks as Ticks)
+  const ticks: Ticks =
+    ((data as any)?.v3Pool?.ticks as Ticks) ?? ((data as any)?.v4Pool?.ticks as Ticks)
 
   useEffect(() => {
     if (ticks?.length) {
@@ -176,7 +187,9 @@ export function usePoolActiveLiquidity({
 } {
   const multichainContext = useMultichainContext()
   const defaultChainId = multichainContext.chainId ?? UniverseChainId.Mainnet
-  const poolsQueryEnabled = Boolean(poolEnabledProtocolVersion(version) && currencyA && currencyB && !skip)
+  const poolsQueryEnabled = Boolean(
+    poolEnabledProtocolVersion(version) && currencyA && currencyB && !skip,
+  )
   const { data: poolData, isLoading: poolIsLoading } = useGetPoolsByTokens(
     {
       fee: feeAmount,
@@ -213,7 +226,15 @@ export function usePoolActiveLiquidity({
   })
 
   return useMemo(() => {
-    if (!currencyA || !currencyB || activeTick === undefined || !pool || !ticks || ticks.length === 0 || isLoading) {
+    if (
+      !currencyA ||
+      !currencyB ||
+      activeTick === undefined ||
+      !pool ||
+      !ticks ||
+      ticks.length === 0 ||
+      isLoading
+    ) {
       return {
         isLoading: isLoading || poolIsLoading,
         error,
@@ -271,14 +292,32 @@ export function usePoolActiveLiquidity({
       liquidityActive: JSBI.BigInt(pool?.liquidity ?? 0),
       tick: activeTick,
       liquidityNet:
-        Number(ticks[pivot]?.tick) === activeTick ? JSBI.BigInt(ticks[pivot]?.liquidityNet ?? 0) : JSBI.BigInt(0),
+        Number(ticks[pivot]?.tick) === activeTick
+          ? JSBI.BigInt(ticks[pivot]?.liquidityNet ?? 0)
+          : JSBI.BigInt(0),
       price0: sdkPrice.toFixed(PRICE_FIXED_DIGITS),
       sdkPrice,
     }
 
-    const subsequentTicks = computeSurroundingTicks(token0, token1, activeTickProcessed, ticks, pivot, true, version)
+    const subsequentTicks = computeSurroundingTicks(
+      token0,
+      token1,
+      activeTickProcessed,
+      ticks,
+      pivot,
+      true,
+      version,
+    )
 
-    const previousTicks = computeSurroundingTicks(token0, token1, activeTickProcessed, ticks, pivot, false, version)
+    const previousTicks = computeSurroundingTicks(
+      token0,
+      token1,
+      activeTickProcessed,
+      ticks,
+      pivot,
+      false,
+      version,
+    )
 
     const ticksProcessed = previousTicks.concat(activeTickProcessed).concat(subsequentTicks)
 

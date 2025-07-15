@@ -22,7 +22,10 @@ import {
 } from 'pages/Pool/Positions/create/CreatePositionContext'
 import { PoolOutOfSyncError } from 'pages/Pool/Positions/create/PoolOutOfSyncError'
 import { formatPrices } from 'pages/Pool/Positions/create/shared'
-import { getInvertedTuple, getPoolIdOrAddressFromCreatePositionInfo } from 'pages/Pool/Positions/create/utils'
+import {
+  getInvertedTuple,
+  getPoolIdOrAddressFromCreatePositionInfo,
+} from 'pages/Pool/Positions/create/utils'
 import { useCallback, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
@@ -178,7 +181,13 @@ export function CreatePositionModal({ isOpen, onClose }: { isOpen: boolean; onCl
   })
 
   return (
-    <Modal name={ModalName.CreatePosition} padding="$none" onClose={onClose} isDismissible isModalOpen={isOpen}>
+    <Modal
+      name={ModalName.CreatePosition}
+      padding="$none"
+      onClose={onClose}
+      isDismissible
+      isModalOpen={isOpen}
+    >
       <Flex px="$spacing8" pt="$spacing12" pb="$spacing8" gap="$spacing24">
         <Flex px="$spacing12">
           <GetHelpHeader
@@ -221,13 +230,17 @@ export function CreatePositionModal({ isOpen, onClose }: { isOpen: boolean; onCl
                     <Text variant="body3" color="$neutral2">
                       <Trans i18nKey="common.min" />
                     </Text>
-                    <Text variant="body3">{`${formattedPrices[0]} ${quoteCurrency?.symbol + '/' + baseCurrency?.symbol}`}</Text>
+                    <Text variant="body3">{`${formattedPrices[0]} ${
+                      quoteCurrency?.symbol + '/' + baseCurrency?.symbol
+                    }`}</Text>
                   </Flex>
                   <Flex fill gap="$gap4">
                     <Text variant="body3" color="$neutral2">
                       <Trans i18nKey="common.max" />
                     </Text>
-                    <Text variant="body3">{`${formattedPrices[1]} ${quoteCurrency?.symbol + '/' + baseCurrency?.symbol}`}</Text>
+                    <Text variant="body3">{`${formattedPrices[1]} ${
+                      quoteCurrency?.symbol + '/' + baseCurrency?.symbol
+                    }`}</Text>
                   </Flex>
                 </Flex>
               </>
@@ -261,7 +274,10 @@ export function CreatePositionModal({ isOpen, onClose }: { isOpen: boolean; onCl
                   <Text variant="body1">{currencyAmounts?.TOKEN0?.currency.symbol}</Text>
                 </Flex>
                 <Text variant="body3" color="$neutral2">
-                  {formatCurrencyAmount({ value: updatedUSDAmounts?.TOKEN0, type: NumberType.FiatTokenPrice })}
+                  {formatCurrencyAmount({
+                    value: updatedUSDAmounts?.TOKEN0,
+                    type: NumberType.FiatTokenPrice,
+                  })}
                 </Text>
               </Flex>
               <TokenLogo
@@ -279,7 +295,10 @@ export function CreatePositionModal({ isOpen, onClose }: { isOpen: boolean; onCl
                   <Text variant="body1">{currencyAmounts?.TOKEN1?.currency.symbol}</Text>
                 </Flex>
                 <Text variant="body3" color="$neutral2">
-                  {formatCurrencyAmount({ value: updatedUSDAmounts?.TOKEN1, type: NumberType.FiatTokenPrice })}
+                  {formatCurrencyAmount({
+                    value: updatedUSDAmounts?.TOKEN1,
+                    type: NumberType.FiatTokenPrice,
+                  })}
                 </Text>
               </Flex>
               <TokenLogo
@@ -315,7 +334,10 @@ export function CreatePositionModal({ isOpen, onClose }: { isOpen: boolean; onCl
                         shape="square"
                       />
                       <Text variant="body3">
-                        {formatCurrencyAmount({ value: gasFeeEstimateUSD, type: NumberType.FiatGasPrice })}
+                        {formatCurrencyAmount({
+                          value: gasFeeEstimateUSD,
+                          type: NumberType.FiatGasPrice,
+                        })}
                       </Text>
                     </Flex>
                   ),
@@ -323,11 +345,23 @@ export function CreatePositionModal({ isOpen, onClose }: { isOpen: boolean; onCl
               />
             </Flex>
             {currentTransactionStep ? (
-              <Button size="large" variant="branded" loading={true} key="create-position-confirm" fill={false}>
+              <Button
+                size="large"
+                variant="branded"
+                loading={true}
+                key="create-position-confirm"
+                fill={false}
+              >
                 {t('common.confirmWallet')}
               </Button>
             ) : (
-              <Button size="large" variant="branded" onPress={handleCreate} isDisabled={!txInfo?.action} fill={false}>
+              <Button
+                size="large"
+                variant="branded"
+                onPress={handleCreate}
+                isDisabled={!txInfo?.action}
+                fill={false}
+              >
                 {t('common.button.create')}
               </Button>
             )}

@@ -34,20 +34,29 @@ const walletCapabilitiesSlice = createSlice({
   },
 })
 
-export const { setCapabilitiesByChain, handleResetWalletCapabilitiesState, setCapabilitiesNotSupported } =
-  walletCapabilitiesSlice.actions
+export const {
+  setCapabilitiesByChain,
+  handleResetWalletCapabilitiesState,
+  setCapabilitiesNotSupported,
+} = walletCapabilitiesSlice.actions
 
 export default walletCapabilitiesSlice.reducer
 
-export const selectNeedsToCheckCapabilities = (state: { walletCapabilities: WalletCapabilitiesState }): boolean => {
+export const selectNeedsToCheckCapabilities = (state: {
+  walletCapabilities: WalletCapabilitiesState
+}): boolean => {
   return state.walletCapabilities.getCapabilitiesStatus === GetCapabilitiesStatus.Unknown
 }
 
-const selectWalletCapabilitiesSupported = (state: { walletCapabilities: WalletCapabilitiesState }): boolean => {
+const selectWalletCapabilitiesSupported = (state: {
+  walletCapabilities: WalletCapabilitiesState
+}): boolean => {
   return state.walletCapabilities.getCapabilitiesStatus === GetCapabilitiesStatus.Supported
 }
 
-export const selectIsAtomicBatchingSupported = (state: { walletCapabilities: WalletCapabilitiesState }): boolean => {
+export const selectIsAtomicBatchingSupported = (state: {
+  walletCapabilities: WalletCapabilitiesState
+}): boolean => {
   const values = Object.values(state.walletCapabilities.byChain)
   return values.some(isAtomicBatchingSupported)
 }
@@ -63,7 +72,10 @@ export const selectIsAtomicBatchingSupportedByChainId = (state: {
     if (!areCapabilitiesSupported) {
       return false
     }
-    const atomicBatchingSupported = isAtomicBatchingSupportedByChainId(state.walletCapabilities.byChain, chainId)
+    const atomicBatchingSupported = isAtomicBatchingSupportedByChainId(
+      state.walletCapabilities.byChain,
+      chainId,
+    )
     // if undefined, the chain is not supported
     return atomicBatchingSupported ?? false
   }

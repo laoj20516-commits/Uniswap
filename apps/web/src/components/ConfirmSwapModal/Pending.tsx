@@ -51,7 +51,8 @@ const StepTitleAnimationContainer = styled(Column)<{ disableEntranceAnimation?: 
   align-items: center;
   display: flex;
   flex-direction: column;
-  transition: display ${({ theme }) => `${theme.transition.duration.medium} ${theme.transition.timing.inOut}`};
+  transition: display
+    ${({ theme }) => `${theme.transition.duration.medium} ${theme.transition.timing.inOut}`};
   ${({ disableEntranceAnimation }) =>
     !disableEntranceAnimation &&
     css`
@@ -117,11 +118,15 @@ export function Pending({
   const { t } = useTranslation()
 
   const swapStatus = useSwapTransactionStatus(swapResult)
-  const uniswapXOrder = useOrder(isUniswapXTradeType(swapResult?.type) ? swapResult.response.orderHash : '')
+  const uniswapXOrder = useOrder(
+    isUniswapXTradeType(swapResult?.type) ? swapResult.response.orderHash : '',
+  )
 
-  const limitPlaced = isLimitTrade(initialTrade) && uniswapXOrder?.status === UniswapXOrderStatus.OPEN
+  const limitPlaced =
+    isLimitTrade(initialTrade) && uniswapXOrder?.status === UniswapXOrderStatus.OPEN
   const swapConfirmed =
-    swapStatus === TransactionStatus.Confirmed || uniswapXOrder?.status === UniswapXOrderStatus.FILLED
+    swapStatus === TransactionStatus.Confirmed ||
+    uniswapXOrder?.status === UniswapXOrderStatus.FILLED
   const wrapConfirmed = useIsTransactionConfirmed(wrapTxHash)
 
   const swapPending = swapResult !== undefined && !swapConfirmed
@@ -168,8 +173,16 @@ export function Pending({
       </LogoContainer>
       <HeaderContainer gap="md" $disabled={transactionPending && !limitPlaced}>
         <AnimationWrapper>
-          <StepTitleAnimationContainer gap="md" ref={currentStepContainerRef} disableEntranceAnimation>
-            <ThemedText.SubHeader width="100%" textAlign="center" data-testid="pending-modal-content-title">
+          <StepTitleAnimationContainer
+            gap="md"
+            ref={currentStepContainerRef}
+            disableEntranceAnimation
+          >
+            <ThemedText.SubHeader
+              width="100%"
+              textAlign="center"
+              data-testid="pending-modal-content-title"
+            >
               {getTitle({ t, trade: initialTrade, swapPending, swapConfirmed })}
             </ThemedText.SubHeader>
             {initialTrade && (
@@ -182,7 +195,9 @@ export function Pending({
         {/* Display while waiting for user to make final submission by confirming in wallet */}
         {!swapPending && !swapConfirmed && (
           <Row justify="center" marginTop="32px" minHeight="24px">
-            <ThemedText.BodySmall color="neutral2">{t('common.proceedInWallet')}</ThemedText.BodySmall>
+            <ThemedText.BodySmall color="neutral2">
+              {t('common.proceedInWallet')}
+            </ThemedText.BodySmall>
           </Row>
         )}
         {/* Display while UniswapX order is still pending */}

@@ -8,13 +8,19 @@ const {
   ...defaultConfig
 } = configWithoutAnimations
 
-export const config = createTamagui({
+// 确保主题配置正确
+const config = createTamagui({
   ...defaultConfig,
   animations,
   settings: {
     // leaving out allowedStyleValues - we want looser string values for most
     // styles (so you can use "1rem", "calc(...)" and other CSS goodies):
     autocompleteSpecificTokens: 'except-special',
+    shouldAddPrefersColorThemes: true,
+    themeClassNameOnRoot: true,
+    disableSSR: true,
+    onlyAllowShorthands: true,
+    fastSchemeChange: true,
   },
 })
 

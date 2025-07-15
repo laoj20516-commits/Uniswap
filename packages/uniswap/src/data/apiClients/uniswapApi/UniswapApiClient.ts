@@ -15,12 +15,12 @@ import { createEthersProvider } from 'uniswap/src/features/providers/createEther
 import { isInterface } from 'utilities/src/platform'
 // import { BASE_UNISWAP_HEADERS } from 'uniswap/src/constants/headers'
 
-const UniswapApiClient = createApiClient({
-  baseUrl: uniswapUrls.apiBaseUrl,
-  additionalHeaders: {
+const UniswapApiClient = createApiClient(uniswapUrls.apiBaseUrl, {
+  headers: {
     'x-api-key': config.uniswapApiKey,
     // ...(!isInterface ? BASE_UNISWAP_HEADERS : {})
   },
+  isBackendApi: false
 })
 
 type FetchGasFn = ({
@@ -94,7 +94,7 @@ export function createFetchGasFee({
 
     try {
       const gasFeeResponse = await UniswapApiClient.post<GasFeeResponse>(uniswapUrls.gasServicePath, { body })
-      return processGasFeeResponse(gasFeeResponse)
+      return processGasFeeResponse(gasFeeResponse.data)
     } catch (error) {
       if (isInterface) {
         // Gas Fee API currently errors on gas estimations on disconnected state & insufficient funds
@@ -135,5 +135,5 @@ export async function fetchTrmScreen(params: ScreenRequest): Promise<ScreenRespo
   const response = await UniswapApiClient.post<ScreenResponse>(uniswapUrls.trmPath, {
     body: JSON.stringify(params),
   })
-  return response
+  return response.data
 }

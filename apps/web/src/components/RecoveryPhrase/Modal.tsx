@@ -21,7 +21,15 @@ const StyledX = styled(X, {
   ...ClickableTamaguiStyle,
 })
 
-function Seed({ seed, position, revealed }: { seed?: string; position: number; revealed?: boolean }) {
+function Seed({
+  seed,
+  position,
+  revealed,
+}: {
+  seed?: string
+  position: number
+  revealed?: boolean
+}) {
   return seed ? (
     revealed ? (
       <Flex flexDirection="row" gap="$gap8">

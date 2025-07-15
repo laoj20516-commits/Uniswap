@@ -38,7 +38,13 @@ const MenuFlyout = styled(Flex, {
   shadowRadius: 50,
 })
 
-function AutocompleteFlyout({ address, handleSelectAddress }: { address: string; handleSelectAddress: () => void }) {
+function AutocompleteFlyout({
+  address,
+  handleSelectAddress,
+}: {
+  address: string
+  handleSelectAddress: () => void
+}) {
   const { t } = useTranslation()
   const validAddress = getValidAddress(address)
 
@@ -204,7 +210,10 @@ export function AddHook() {
               icon={<X />}
             />
             {showFlyout && (
-              <AutocompleteFlyout address={hookValue} handleSelectAddress={() => setHookModalOpen(true)} />
+              <AutocompleteFlyout
+                address={hookValue}
+                handleSelectAddress={() => setHookModalOpen(true)}
+              />
             )}
           </Flex>
         )}

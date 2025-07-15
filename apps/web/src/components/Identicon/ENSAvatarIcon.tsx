@@ -25,7 +25,9 @@ export default function ENSAvatarIcon({ account, size }: { account?: string; siz
 
   return (
     <StyledAvatarIcon iconSize={iconSize}>
-      {avatar && fetchable && <StyledAvatar alt="avatar" src={avatar} onError={handleError}></StyledAvatar>}
+      {avatar && fetchable && (
+        <StyledAvatar alt="avatar" src={avatar} onError={handleError}></StyledAvatar>
+      )}
     </StyledAvatarIcon>
   )
 }

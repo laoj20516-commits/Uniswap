@@ -46,7 +46,13 @@ export function UkBanner() {
     <BannerWrapper>
       <BannerTextWrapper>{t('notice.uk.label') + ' ' + t('notice.uk')}</BannerTextWrapper>
       <Flex alignItems="center" width="100%">
-        <Text variant="body2" lineHeight="24px" color="$accent1" onPress={openDisclaimer} {...ClickableTamaguiStyle}>
+        <Text
+          variant="body2"
+          lineHeight="24px"
+          color="$accent1"
+          onPress={openDisclaimer}
+          {...ClickableTamaguiStyle}
+        >
           {t('common.readMore')}
         </Text>
       </Flex>

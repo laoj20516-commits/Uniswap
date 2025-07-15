@@ -16,7 +16,16 @@ import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 function Header() {
   return (
     <Flex width="100%" px="$spacing32" mb="$padding20">
-      <Flex centered position="absolute" top="0" left="0" right="0" bottom="0" px="$spacing32" opacity={0.5}>
+      <Flex
+        centered
+        position="absolute"
+        top="0"
+        left="0"
+        right="0"
+        bottom="0"
+        px="$spacing32"
+        opacity={0.5}
+      >
         <TokenCarousel />
       </Flex>
       <Flex
@@ -33,7 +42,11 @@ function Header() {
           backdropFilter: 'blur(10.799999237060547px)',
         }}
       >
-        <Image source={UNISWAP_MONO_LOGO_LARGE} height={iconSizes.icon48} width={iconSizes.icon48} />
+        <Image
+          source={UNISWAP_MONO_LOGO_LARGE}
+          height={iconSizes.icon48}
+          width={iconSizes.icon48}
+        />
       </Flex>
     </Flex>
   )

@@ -3,12 +3,13 @@
  * 提供了获取和设置 CSRF Token 的方法，兼容 CSR 和 SSR 环境
  */
 
-import axios from 'axios';
-import api from './api'; // 导入配置好的api实例
+import axios from 'axios'
+import { logger } from 'utilities/src/logger/logger'
+import api from 'utils/api' // 导入配置好的api实例
 
 // 存储手动设置的 CSRF Token (用于 SSR 环境)
-let manualCsrfToken: string | null = null;
-let tokenPromise: Promise<string | null> | null = null;
+let manualCsrfToken: string | null = null
+let tokenPromise: Promise<string | null> | null = null
 
 /**
  * 从服务器获取新的 CSRF Token
@@ -17,11 +18,13 @@ let tokenPromise: Promise<string | null> | null = null;
 // 拆分主流程、代理、重试和错误处理，降低复杂度
 async function fetchCsrfToken(): Promise<string | null> {
   try {
-    const token = await fetchMainCsrfToken();
-    if (token) {return token;}
-    return await fetchProxyCsrfToken();
+    const token = await fetchMainCsrfToken()
+    if (token) {
+      return token
+    }
+    return await fetchProxyCsrfToken()
   } catch (error) {
-    return await handleCsrfError(error);
+    return await handleCsrfError(error)
   }
 }
 
@@ -30,19 +33,19 @@ async function fetchMainCsrfToken(): Promise<string | null> {
     timeout: 5000,
     withCredentials: true,
     headers: {
-      'Accept': 'application/json',
+      Accept: 'application/json',
       'Content-Type': 'application/json',
       'Access-Control-Allow-Origin': '*',
       'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS',
-      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-CSRF-Token, x-api-key'
-    }
-  });
-  const token = response.data.token;
+      'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-CSRF-Token, x-api-key',
+    },
+  })
+  const token = response.data.token
   if (typeof token === 'string' && token.length > 0) {
-    setCsrfToken(token);
-    return token;
+    setCsrfToken(token)
+    return token
   }
-  return null;
+  return null
 }
 
 async function fetchProxyCsrfToken(): Promise<string | null> {
@@ -51,38 +54,38 @@ async function fetchProxyCsrfToken(): Promise<string | null> {
       timeout: 5000,
       withCredentials: true,
       headers: {
-        'Accept': 'application/json',
-        'Content-Type': 'application/json'
-      }
-    });
-    const proxyToken = proxyResponse.data.token;
+        Accept: 'application/json',
+        'Content-Type': 'application/json',
+      },
+    })
+    const proxyToken = proxyResponse.data.token
     if (proxyToken) {
-      setCsrfToken(proxyToken);
-      return proxyToken;
+      setCsrfToken(proxyToken)
+      return proxyToken
     }
   } catch {
     // 忽略代理错误
   }
-  return null;
+  return null
 }
 
 async function handleCsrfError(error: unknown): Promise<string | null> {
   if (axios.isAxiosError(error)) {
     // 处理 CORS 错误
     if (error.response?.status === 0 || error.message?.includes('CORS')) {
-      return await fetchProxyCsrfToken();
+      return await fetchProxyCsrfToken()
     }
     // 处理 401/403 错误
     if (error.response?.status === 401 || error.response?.status === 403) {
-      clearCsrfToken();
+      clearCsrfToken()
       try {
-        return await fetchMainCsrfToken();
+        return await fetchMainCsrfToken()
       } catch {
         // 忽略重试错误
       }
     }
   }
-  return null;
+  return null
 }
 
 /**
@@ -94,31 +97,31 @@ async function handleCsrfError(error: unknown): Promise<string | null> {
 export async function getCsrfToken(): Promise<string | null> {
   // 如果已经有正在进行的请求，返回该请求的 Promise
   if (tokenPromise) {
-    return tokenPromise;
+    return tokenPromise
   }
 
   // 浏览器环境：从 cookie 获取
   if (typeof window !== 'undefined' && typeof document !== 'undefined') {
-    const cookies = document.cookie.split(';');
-    const csrfCookie = cookies.find(cookie => cookie.trim().startsWith('csrf-token='));
-    const token = csrfCookie?.split('=')[1]?.trim() ?? manualCsrfToken;
+    const cookies = document.cookie.split(';')
+    const csrfCookie = cookies.find((cookie) => cookie.trim().startsWith('csrf-token='))
+    const token = csrfCookie?.split('=')[1]?.trim() ?? manualCsrfToken
 
     if (token) {
-      return token;
+      return token
     }
 
     // 如果没有 token，从服务器获取
-    tokenPromise = fetchCsrfToken();
+    tokenPromise = fetchCsrfToken()
     try {
-      const newToken = await tokenPromise;
-      return newToken;
+      const newToken = await tokenPromise
+      return newToken
     } finally {
-      tokenPromise = null;
+      tokenPromise = null
     }
   }
 
   // SSR 环境：使用手动设置的 token
-  return manualCsrfToken;
+  return manualCsrfToken
 }
 
 /**
@@ -127,11 +130,11 @@ export async function getCsrfToken(): Promise<string | null> {
  * @param token CSRF Token 值
  */
 export function setCsrfToken(token: string | null): void {
-  manualCsrfToken = token;
+  manualCsrfToken = token
 
   // 浏览器环境：设置 cookie
   if (typeof document !== 'undefined' && token) {
-    document.cookie = `csrf-token=${token}; path=/; SameSite=None; Secure`;
+    document.cookie = `csrf-token=${token}; path=/; SameSite=None; Secure`
   }
 }
 
@@ -143,15 +146,15 @@ export function setCsrfToken(token: string | null): void {
 export function clearCsrfToken(): void {
   // 浏览器环境：清除 cookie
   if (typeof document !== 'undefined') {
-    document.cookie = 'csrf-token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+    document.cookie = 'csrf-token=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;'
   }
 
   // SSR 环境：清空全局 token
-  manualCsrfToken = null;
-  tokenPromise = null;
+  manualCsrfToken = null
+  tokenPromise = null
 
   // eslint-disable-next-line no-console
-  console.debug('[CSRF] CSRF Token 已清空');
+  logger.debug('csrf', 'clearCsrfToken', 'CSRF Token 已清空')
 }
 
 /**
@@ -162,20 +165,22 @@ export function clearCsrfToken(): void {
  */
 export function parseCsrfTokenFromCookieString(cookieStr: string): string | null {
   if (!cookieStr) {
-    return null;
+    return null
   }
 
-  const cookies = cookieStr.split(';');
-  const csrfCookie = cookies.find(cookie => cookie.trim().startsWith('csrf-token='));
-  return csrfCookie?.split('=')[1]?.trim() ?? null;
+  const cookies = cookieStr.split(';')
+  const csrfCookie = cookies.find((cookie) => cookie.trim().startsWith('csrf-token='))
+  return csrfCookie?.split('=')[1]?.trim() ?? null
 }
 
 export { fetchCsrfToken }
 
 // 新增 fetchWithCsrf 导出
 export async function fetchWithCsrf(url: RequestInfo, options: RequestInit = {}) {
-  let token = await getCsrfToken();
-  if (!token) token = '';
+  let token = await getCsrfToken()
+  if (!token) {
+    token = ''
+  }
   return fetch(url, {
     ...options,
     headers: {
@@ -183,7 +188,7 @@ export async function fetchWithCsrf(url: RequestInfo, options: RequestInit = {})
       'X-CSRF-Token': token,
     },
     credentials: 'include',
-  });
+  })
 }
 
 /**
@@ -193,10 +198,10 @@ export async function fetchWithCsrf(url: RequestInfo, options: RequestInit = {})
  */
 export async function refreshToken(): Promise<string | null> {
   // 清空现有 token 和缓存
-  clearCsrfToken();
-  
+  clearCsrfToken()
+
   // 强制获取新 token
-  return await fetchCsrfToken();
+  return await fetchCsrfToken()
 }
 
 // 注意：所有函数已通过 export function 导出，不需要再次导出

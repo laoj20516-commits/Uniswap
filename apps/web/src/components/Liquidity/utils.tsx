@@ -35,7 +35,12 @@ export function hasLPFoTTransferError(
   const currency = currencyInfo?.currency
 
   // FoT is only an issue for v3 + v4
-  if (!protocolVersion || protocolVersion === ProtocolVersion.V2 || !currency || currency?.isNative) {
+  if (
+    !protocolVersion ||
+    protocolVersion === ProtocolVersion.V2 ||
+    !currency ||
+    currency?.isNative
+  ) {
     return undefined
   }
 
@@ -72,7 +77,10 @@ export function getProtocolItems(version: ProtocolVersion | undefined): Protocol
   return undefined
 }
 
-export function getProtocolStatusLabel(status: PositionStatus, t: AppTFunction): string | undefined {
+export function getProtocolStatusLabel(
+  status: PositionStatus,
+  t: AppTFunction,
+): string | undefined {
   switch (status) {
     case PositionStatus.IN_RANGE:
       return t('common.withinRange')
@@ -164,7 +172,14 @@ export function getPoolFromRest({
 
   if (pool instanceof RestPool) {
     if (protocolVersion === ProtocolVersion.V3) {
-      return new V3Pool(token0 as Token, token1 as Token, pool.fee, pool.sqrtPriceX96, pool.liquidity, pool.tick)
+      return new V3Pool(
+        token0 as Token,
+        token1 as Token,
+        pool.fee,
+        pool.sqrtPriceX96,
+        pool.liquidity,
+        pool.tick,
+      )
     }
 
     return new V4Pool(
@@ -283,7 +298,12 @@ export function parseRestPosition(position?: RestPosition): PositionInfo | undef
       return undefined
     }
 
-    const pool = getPoolFromRest({ pool: position.position.value, token0, token1, protocolVersion: ProtocolVersion.V3 })
+    const pool = getPoolFromRest({
+      pool: position.position.value,
+      token0,
+      token1,
+      protocolVersion: ProtocolVersion.V3,
+    })
     const sdkPosition = pool
       ? new V3Position({
           pool,
@@ -324,7 +344,13 @@ export function parseRestPosition(position?: RestPosition): PositionInfo | undef
     }
 
     const hook = position.position.value.hooks[0]?.address
-    const pool = getPoolFromRest({ pool: v4Position, token0, token1, hooks: hook, protocolVersion: ProtocolVersion.V4 })
+    const pool = getPoolFromRest({
+      pool: v4Position,
+      token0,
+      token1,
+      hooks: hook,
+      protocolVersion: ProtocolVersion.V4,
+    })
 
     const sdkPosition = pool
       ? new V4Position({
@@ -334,7 +360,13 @@ export function parseRestPosition(position?: RestPosition): PositionInfo | undef
           tickUpper: Number(v4Position.tickUpper),
         })
       : undefined
-    const poolId = V4Pool.getPoolId(token0, token1, Number(v4Position.feeTier), Number(v4Position.tickSpacing), hook)
+    const poolId = V4Pool.getPoolId(
+      token0,
+      token1,
+      Number(v4Position.feeTier),
+      Number(v4Position.tickSpacing),
+      hook,
+    )
     return {
       status: position.status,
       feeTier: v4Position.feeTier,
@@ -524,19 +556,18 @@ function getDefaultFeeTiersForChain(
     .filter((feeTier) => {
       // Only filter by chain support if we're on V3
       if (protocolVersion === ProtocolVersion.V3) {
-        return !feeTier.supportedChainIds || (chainId && feeTier.supportedChainIds.includes(chainId))
+        return (
+          !feeTier.supportedChainIds || (chainId && feeTier.supportedChainIds.includes(chainId))
+        )
       }
       return !feeTier.supportedChainIds
     })
     .map((feeTier) => feeTier.feeData)
 
-  return feeData.reduce(
-    (acc, fee) => {
-      acc[fee.feeAmount] = fee
-      return acc
-    },
-    {} as Record<FeeAmount, { feeAmount: FeeAmount; tickSpacing: number }>,
-  )
+  return feeData.reduce((acc, fee) => {
+    acc[fee.feeAmount] = fee
+    return acc
+  }, {} as Record<FeeAmount, { feeAmount: FeeAmount; tickSpacing: number }>)
 }
 
 export function getDefaultFeeTiersForChainWithDynamicFeeTier({
@@ -629,7 +660,8 @@ export function getDefaultFeeTiersWithData({
   ] as const
 
   return feeTiers.filter(
-    (feeTier) => feeTier.value !== undefined && Object.keys(feeTierData).includes(feeTier.tier.toString()),
+    (feeTier) =>
+      feeTier.value !== undefined && Object.keys(feeTierData).includes(feeTier.tier.toString()),
   )
 }
 

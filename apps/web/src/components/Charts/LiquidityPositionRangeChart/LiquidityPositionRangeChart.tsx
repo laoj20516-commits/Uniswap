@@ -11,7 +11,10 @@ import {
   DEFAULT_BOTTOM_PRICE_SCALE_MARGIN,
   DEFAULT_TOP_PRICE_SCALE_MARGIN,
 } from 'components/Charts/ChartModel'
-import { getCrosshairProps, priceToNumber } from 'components/Charts/LiquidityPositionRangeChart/utils'
+import {
+  getCrosshairProps,
+  priceToNumber,
+} from 'components/Charts/LiquidityPositionRangeChart/utils'
 import { useDensityChartData } from 'components/Charts/LiquidityRangeInput/hooks'
 import { PriceChartData } from 'components/Charts/PriceChart'
 import { PriceChartType, formatTickMarks } from 'components/Charts/utils'
@@ -104,7 +107,10 @@ export class LPPriceChartModel extends ChartModel<PriceChartData> {
     this.series = this.api.addAreaSeries()
     this.series.setData(this.data)
 
-    this.extendedData = LPPriceChartModel.generateExtendedData(this.data, params.disableExtendedTimeScale)
+    this.extendedData = LPPriceChartModel.generateExtendedData(
+      this.data,
+      params.disableExtendedTimeScale,
+    )
     this.rangeBandSeries = this.api.addLineSeries({ priceScaleId: 'right' })
     // The price values in the data are ignored by this Series,
     // it only uses the time values to make the BandsIndicator work.
@@ -126,7 +132,10 @@ export class LPPriceChartModel extends ChartModel<PriceChartData> {
     if (this.data !== params.data) {
       this.data = params.data
       this.series.setData(this.data)
-      this.extendedData = LPPriceChartModel.generateExtendedData(this.data, params.disableExtendedTimeScale)
+      this.extendedData = LPPriceChartModel.generateExtendedData(
+        this.data,
+        params.disableExtendedTimeScale,
+      )
       this.calculatePositionRange(params)
       this.rangeBandSeries?.setData(this.extendedData)
       this.fitContent()
@@ -359,7 +368,11 @@ export function getLiquidityRangeChartProps({
     return undefined
   }
 
-  const sortedCurrencies = getSortedCurrenciesTupleWithWrap(currencies[0], currencies[1], protocolVersion)
+  const sortedCurrencies = getSortedCurrenciesTupleWithWrap(
+    currencies[0],
+    currencies[1],
+    protocolVersion,
+  )
 
   const poolAddressOrId = getPoolIdOrAddressFromCreatePositionInfo(positionInfo)
   const priceOrdering =
@@ -371,7 +384,10 @@ export function getLiquidityRangeChartProps({
           priceUpper: priceRangeInfo.prices[1],
         }
 
-  const [baseCurrency, quoteCurrency] = getInvertedTuple([currencies[0], currencies[1]], pricesInverted)
+  const [baseCurrency, quoteCurrency] = getInvertedTuple(
+    [currencies[0], currencies[1]],
+    pricesInverted,
+  )
 
   return {
     poolAddressOrId,
@@ -522,7 +538,8 @@ function LiquidityPositionRangeChart({
   }, [formattedData])
 
   const loading = liquidityDataLoading && priceData.loading && priceData.entries.length === 0
-  const dataUnavailable = priceData.entries.length === 0 && !liquidityDataLoading && !priceData.loading
+  const dataUnavailable =
+    priceData.entries.length === 0 && !liquidityDataLoading && !priceData.loading
 
   const { ref: frameRef, width: chartWidth } = useResizeObserver<HTMLElement>()
   const hasChartWidth = !!chartWidth
@@ -536,7 +553,14 @@ function LiquidityPositionRangeChart({
     crosshairCoordinates.x
 
   return (
-    <Flex ref={frameRef} height={height} width={width} $md={{ width: '100%' }} overflow="hidden" position="relative">
+    <Flex
+      ref={frameRef}
+      height={height}
+      width={width}
+      $md={{ width: '100%' }}
+      overflow="hidden"
+      position="relative"
+    >
       {loading && chartWidth && !dataUnavailable && (
         <LiquidityPositionRangeChartLoader
           width={chartWidth - (showLiquidityBars ? Y_AXIS_WIDTH : 0)}
@@ -651,7 +675,9 @@ function LiquidityPositionRangeChart({
   )
 }
 
-export function WrappedLiquidityPositionRangeChart(props: LiquidityPositionRangeChartProps): JSX.Element {
+export function WrappedLiquidityPositionRangeChart(
+  props: LiquidityPositionRangeChartProps,
+): JSX.Element {
   return (
     <ErrorBoundary fallback={() => null}>
       <LiquidityPositionRangeChart {...props} />

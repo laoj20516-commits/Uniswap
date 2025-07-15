@@ -37,7 +37,12 @@ function getFeeOnTransferAddress(chainId?: UniverseChainId) {
 
 function useFeeOnTransferDetectorContract(chainId?: UniverseChainId): FeeOnTransferDetector | null {
   const account = useAccount()
-  const contract = useContract<FeeOnTransferDetector>(getFeeOnTransferAddress(chainId), FOT_DETECTOR_ABI, true, chainId)
+  const contract = useContract<FeeOnTransferDetector>(
+    getFeeOnTransferAddress(chainId),
+    FOT_DETECTOR_ABI,
+    true,
+    chainId,
+  )
 
   useEffect(() => {
     if (contract && account.address) {
@@ -74,7 +79,11 @@ async function getSwapTaxes(
 
   try {
     if (addresses.length) {
-      const data = await fotDetector.callStatic.batchValidate(addresses, getWethAddress(chainId), AMOUNT_TO_BORROW)
+      const data = await fotDetector.callStatic.batchValidate(
+        addresses,
+        getWethAddress(chainId),
+        AMOUNT_TO_BORROW,
+      )
 
       addresses.forEach((address, index) => {
         const { sellFeeBps, buyFeeBps } = data[index]
@@ -85,21 +94,36 @@ async function getSwapTaxes(
       })
     }
   } catch (e) {
-    logger.warn('useSwapTaxes', 'getSwapTaxes', 'Failed to get swap taxes for token(s):', addresses, e)
+    logger.warn(
+      'useSwapTaxes',
+      'getSwapTaxes',
+      'Failed to get swap taxes for token(s):',
+      addresses,
+      e,
+    )
   }
 
-  const inputTax = (inputTokenAddress ? FEE_CACHE[inputTokenAddress]?.sellTax : ZERO_PERCENT) ?? ZERO_PERCENT
-  const outputTax = (outputTokenAddress ? FEE_CACHE[outputTokenAddress]?.buyTax : ZERO_PERCENT) ?? ZERO_PERCENT
+  const inputTax =
+    (inputTokenAddress ? FEE_CACHE[inputTokenAddress]?.sellTax : ZERO_PERCENT) ?? ZERO_PERCENT
+  const outputTax =
+    (outputTokenAddress ? FEE_CACHE[outputTokenAddress]?.buyTax : ZERO_PERCENT) ?? ZERO_PERCENT
 
   return { inputTax, outputTax }
 }
 
 // Use the buyFeeBps/sellFeeBps fields from Token GQL query where possible instead of this hook
-export function useSwapTaxes(inputTokenAddress?: string, outputTokenAddress?: string, tokenChainId?: UniverseChainId) {
+export function useSwapTaxes(
+  inputTokenAddress?: string,
+  outputTokenAddress?: string,
+  tokenChainId?: UniverseChainId,
+) {
   const account = useAccount()
   const chainId = tokenChainId ?? account.chainId
   const fotDetector = useFeeOnTransferDetectorContract(chainId)
-  const [{ inputTax, outputTax }, setTaxes] = useState({ inputTax: ZERO_PERCENT, outputTax: ZERO_PERCENT })
+  const [{ inputTax, outputTax }, setTaxes] = useState({
+    inputTax: ZERO_PERCENT,
+    outputTax: ZERO_PERCENT,
+  })
 
   useEffect(() => {
     if (!fotDetector || !chainId) {

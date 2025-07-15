@@ -19,14 +19,18 @@ export const onRequest: PagesFunction = async ({ params, request }) => {
     const data = await getRequest(
       cacheUrl,
       () => getToken(networkName, tokenAddress, cacheUrl),
-      (data): data is NonNullable<Awaited<ReturnType<typeof getToken>>> => Boolean(data.tokenData?.symbol && data.name),
+      (data): data is NonNullable<Awaited<ReturnType<typeof getToken>>> =>
+        Boolean(data.tokenData?.symbol && data.name),
     )
 
     if (!data) {
       return new Response('Token not found.', { status: 404 })
     }
 
-    const [fontData, palette] = await Promise.all([getFont(origin), getRGBColor(data.ogImage, true)])
+    const [fontData, palette] = await Promise.all([
+      getFont(origin),
+      getRGBColor(data.ogImage, true),
+    ])
 
     const networkLogo = getNetworkLogoUrl(networkName.toUpperCase(), origin)
 

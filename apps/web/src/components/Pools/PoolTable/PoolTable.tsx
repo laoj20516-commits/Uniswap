@@ -20,7 +20,12 @@ import { MAX_WIDTH_MEDIA_BREAKPOINT } from 'components/Tokens/constants'
 import { exploreSearchStringAtom } from 'components/Tokens/state'
 import { MouseoverTooltip, TooltipSize } from 'components/Tooltip'
 import { PoolSortFields, TablePool } from 'graphql/data/pools/useTopPools'
-import { OrderDirection, gqlToCurrency, supportedChainIdFromGQLChain, unwrapToken } from 'graphql/data/util'
+import {
+  OrderDirection,
+  gqlToCurrency,
+  supportedChainIdFromGQLChain,
+  unwrapToken,
+} from 'graphql/data/util'
 import useSimplePagination from 'hooks/useSimplePagination'
 import { useAtom } from 'jotai'
 import { atomWithReset, useAtomValue, useResetAtom, useUpdateAtom } from 'jotai/utils'
@@ -36,7 +41,10 @@ import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { BIPS_BASE } from 'uniswap/src/constants/misc'
 import { UNI } from 'uniswap/src/constants/tokens'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
-import { Chain, ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  Chain,
+  ProtocolVersion,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
@@ -96,7 +104,10 @@ function PoolDescription({
   token1?: Token | TokenStats
   chainId: UniverseChainId
 }) {
-  const currencies = [token0 ? gqlToCurrency(token0) : undefined, token1 ? gqlToCurrency(token1) : undefined]
+  const currencies = [
+    token0 ? gqlToCurrency(token0) : undefined,
+    token1 ? gqlToCurrency(token1) : undefined,
+  ]
 
   return (
     <Flex row gap="$gap8" alignItems="center" maxWidth="100%">
@@ -296,12 +307,18 @@ export function PoolsTable({
           protocolVersion: pool.protocolVersion?.toLowerCase(),
           feeTier: pool.feeTier,
           tvl: isGqlPool ? pool.tvl : giveExploreStatDefaultValue(pool.totalLiquidity?.value),
-          volume24h: isGqlPool ? pool.volume24h : giveExploreStatDefaultValue(pool.volume1Day?.value),
-          volume30d: isGqlPool ? pool.volume30d : giveExploreStatDefaultValue(pool.volume30Day?.value),
+          volume24h: isGqlPool
+            ? pool.volume24h
+            : giveExploreStatDefaultValue(pool.volume1Day?.value),
+          volume30d: isGqlPool
+            ? pool.volume30d
+            : giveExploreStatDefaultValue(pool.volume30Day?.value),
           volOverTvl: pool.volOverTvl,
           apr: pool.apr,
           rewardApr: pool.boostedApr,
-          link: `/explore/pools/${getChainUrlParam(chainId ?? defaultChainId)}/${isGqlPool ? pool.hash : pool.id}`,
+          link: `/explore/pools/${getChainUrlParam(chainId ?? defaultChainId)}/${
+            isGqlPool ? pool.hash : pool.id
+          }`,
           token0CurrencyId: currency0Id,
           token1CurrencyId: currency1Id,
           analytics: {
@@ -391,7 +408,9 @@ export function PoolsTable({
         ),
         cell: (feeTier) => (
           <Cell loading={showLoadingSkeleton}>
-            <TableText>{feeTier.getValue?.() ? `${(feeTier.getValue()! / BIPS_BASE).toFixed(2)}%` : '-'}</TableText>
+            <TableText>
+              {feeTier.getValue?.() ? `${(feeTier.getValue()! / BIPS_BASE).toFixed(2)}%` : '-'}
+            </TableText>
           </Cell>
         ),
       }),
@@ -410,7 +429,9 @@ export function PoolsTable({
             ),
             cell: (tvl) => (
               <Cell loading={showLoadingSkeleton}>
-                <TableText>{formatNumber({ input: tvl.getValue?.(), type: NumberType.FiatTokenStats })}</TableText>
+                <TableText>
+                  {formatNumber({ input: tvl.getValue?.(), type: NumberType.FiatTokenStats })}
+                </TableText>
               </Cell>
             ),
           })
@@ -485,7 +506,10 @@ export function PoolsTable({
               return (
                 <Cell loading={showLoadingSkeleton}>
                   <TableText>
-                    {formatNumber({ input: volume24h.getValue?.(), type: NumberType.FiatTokenStats })}
+                    {formatNumber({
+                      input: volume24h.getValue?.(),
+                      type: NumberType.FiatTokenStats,
+                    })}
                   </TableText>
                 </Cell>
               )
@@ -508,7 +532,10 @@ export function PoolsTable({
             cell: (volumeWeek) => (
               <Cell loading={showLoadingSkeleton}>
                 <TableText>
-                  {formatNumber({ input: volumeWeek.getValue?.(), type: NumberType.FiatTokenStats })}
+                  {formatNumber({
+                    input: volumeWeek.getValue?.(),
+                    type: NumberType.FiatTokenStats,
+                  })}
                 </TableText>
               </Cell>
             ),
@@ -541,7 +568,9 @@ export function PoolsTable({
           })
         : null,
     ]
-    return filteredColumns.filter((column): column is NonNullable<(typeof filteredColumns)[number]> => Boolean(column))
+    return filteredColumns.filter(
+      (column): column is NonNullable<(typeof filteredColumns)[number]> => Boolean(column),
+    )
   }, [
     media.lg,
     hiddenColumns,
@@ -577,7 +606,13 @@ interface RewardAprCellProps {
   token1CurrencyId?: string
 }
 
-function RewardAprCell({ apr, isLoading, rewardApr, token0CurrencyId, token1CurrencyId }: RewardAprCellProps) {
+function RewardAprCell({
+  apr,
+  isLoading,
+  rewardApr,
+  token0CurrencyId,
+  token1CurrencyId,
+}: RewardAprCellProps) {
   const { formatPercent } = useLocalizationContext()
   const currency0Info = useCurrencyInfo(token0CurrencyId)
   const currency1Info = useCurrencyInfo(token1CurrencyId)

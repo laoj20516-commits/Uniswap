@@ -17,7 +17,11 @@ const sagas = [
 export function* rootWebSaga() {
   // wait until redux-persist has finished rehydration
   while (true) {
-    if (yield* select((state: { _persist?: PersistState }): boolean | undefined => state._persist?.rehydrated)) {
+    if (
+      yield* select(
+        (state: { _persist?: PersistState }): boolean | undefined => state._persist?.rehydrated,
+      )
+    ) {
       break
     }
     yield* delay(/* REHYDRATION_STATUS_POLLING_INTERVAL */ 50)

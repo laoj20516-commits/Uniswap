@@ -56,7 +56,9 @@ export function PrivacyPolicyModal() {
     <Modal name={ModalName.Legal} isModalOpen={isOpen} onClose={() => closeModal()} padding={0}>
       <AutoColumn gap="md" ref={node as any}>
         <RowBetween padding="1rem 1rem 0.5rem 1rem">
-          <ThemedText.DeprecatedMediumHeader>{t('common.legalAndPrivacy')}</ThemedText.DeprecatedMediumHeader>
+          <ThemedText.DeprecatedMediumHeader>
+            {t('common.legalAndPrivacy')}
+          </ThemedText.DeprecatedMediumHeader>
           <ModalCloseIcon onClose={closeModal} />
         </RowBetween>
         <PrivacyPolicy />
@@ -135,7 +137,9 @@ function PrivacyPolicy() {
             </ExternalLink>
           </StyledExternalCard>
         </AutoColumn>
-        <ThemedText.DeprecatedMain fontSize={14}>{t('privacy.thirdPartyApis')}</ThemedText.DeprecatedMain>
+        <ThemedText.DeprecatedMain fontSize={14}>
+          {t('privacy.thirdPartyApis')}
+        </ThemedText.DeprecatedMain>
         <AutoColumn gap="md">
           {EXTERNAL_APIS.map(({ name, description }, i) => (
             <DarkGrayCard key={i}>

@@ -13,14 +13,21 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { isSameAddress } from 'utilities/src/addresses'
 
-export async function getCurrency(currencyId: string, chainId: UniverseChainId): Promise<Currency | undefined> {
+export async function getCurrency(
+  currencyId: string,
+  chainId: UniverseChainId,
+): Promise<Currency | undefined> {
   const isNative =
-    currencyId === NATIVE_CHAIN_ID || currencyId?.toLowerCase() === 'native' || currencyId?.toLowerCase() === 'eth'
+    currencyId === NATIVE_CHAIN_ID ||
+    currencyId?.toLowerCase() === 'native' ||
+    currencyId?.toLowerCase() === 'eth'
   if (isNative) {
     return nativeOnChain(chainId)
   }
   const commonBase = chainId
-    ? COMMON_BASES[chainId]?.find((base) => base.currency.isToken && isSameAddress(base.currency.address, currencyId))
+    ? COMMON_BASES[chainId]?.find(
+        (base) => base.currency.isToken && isSameAddress(base.currency.address, currencyId),
+      )
     : undefined
   if (commonBase) {
     return commonBase.currency

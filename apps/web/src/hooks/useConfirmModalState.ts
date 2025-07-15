@@ -43,9 +43,15 @@ export function useConfirmModalState({
   allowedSlippage: Percent
   onSwap: () => void
   allowance: Allowance
-  onCurrencySelection: (field: CurrencyField, currency: Currency, isResettingWETHAfterWrap?: boolean) => void
+  onCurrencySelection: (
+    field: CurrencyField,
+    currency: Currency,
+    isResettingWETHAfterWrap?: boolean,
+  ) => void
 }) {
-  const [confirmModalState, setConfirmModalState] = useState<ConfirmModalState>(ConfirmModalState.REVIEWING)
+  const [confirmModalState, setConfirmModalState] = useState<ConfirmModalState>(
+    ConfirmModalState.REVIEWING,
+  )
   const [approvalError, setApprovalError] = useState<PendingModalError>()
   const [pendingModalSteps, setPendingModalSteps] = useState<PendingConfirmModalState[]>([])
   const { formatCurrencyAmount } = useFormatter()
@@ -93,7 +99,7 @@ export function useConfirmModalState({
   const wrapConfirmed = useIsTransactionConfirmed(wrapTxHash)
   const prevWrapConfirmed = usePrevious(wrapConfirmed)
   const catchUserReject = useCallback(
-    async (e: any, errorType: PendingModalError) => {
+    async (e: unknown, errorType: PendingModalError) => {
       setConfirmModalState(ConfirmModalState.REVIEWING)
       if (didUserReject(e)) {
         return
@@ -115,24 +121,34 @@ export function useConfirmModalState({
               setWrapTxHash(wrapTxHash)
               // After the wrap has succeeded, reset the input currency to be WETH
               // because the trade will be on WETH -> token
-              onCurrencySelection(CurrencyField.INPUT, trade.inputAmount.currency, /*isResettingWETHAfterWrap=*/ true)
+              onCurrencySelection(
+                CurrencyField.INPUT,
+                trade.inputAmount.currency,
+                /*isResettingWETHAfterWrap=*/ true,
+              )
             })
             .catch((e) => catchUserReject(e, PendingModalError.WRAP_ERROR))
           break
         case ConfirmModalState.RESETTING_TOKEN_ALLOWANCE:
           setConfirmModalState(ConfirmModalState.RESETTING_TOKEN_ALLOWANCE)
           invariant(allowance.state === AllowanceState.REQUIRED, 'Allowance should be required')
-          allowance.revoke().catch((e) => catchUserReject(e, PendingModalError.TOKEN_APPROVAL_ERROR))
+          allowance
+            .revoke()
+            .catch((e) => catchUserReject(e, PendingModalError.TOKEN_APPROVAL_ERROR))
           break
         case ConfirmModalState.APPROVING_TOKEN:
           setConfirmModalState(ConfirmModalState.APPROVING_TOKEN)
           invariant(allowance.state === AllowanceState.REQUIRED, 'Allowance should be required')
-          allowance.approve().catch((e) => catchUserReject(e, PendingModalError.TOKEN_APPROVAL_ERROR))
+          allowance
+            .approve()
+            .catch((e) => catchUserReject(e, PendingModalError.TOKEN_APPROVAL_ERROR))
           break
         case ConfirmModalState.PERMITTING:
           setConfirmModalState(ConfirmModalState.PERMITTING)
           invariant(allowance.state === AllowanceState.REQUIRED, 'Allowance should be required')
-          allowance.permit().catch((e) => catchUserReject(e, PendingModalError.TOKEN_APPROVAL_ERROR))
+          allowance
+            .permit()
+            .catch((e) => catchUserReject(e, PendingModalError.TOKEN_APPROVAL_ERROR))
           break
         case ConfirmModalState.PENDING_CONFIRMATION:
           setConfirmModalState(ConfirmModalState.PENDING_CONFIRMATION)
@@ -190,7 +206,11 @@ export function useConfirmModalState({
     allowance.state === AllowanceState.REQUIRED && allowance.isRevocationPending,
   )
   useEffect(() => {
-    if (allowance.state === AllowanceState.REQUIRED && previousRevocationPending && !allowance.isRevocationPending) {
+    if (
+      allowance.state === AllowanceState.REQUIRED &&
+      previousRevocationPending &&
+      !allowance.isRevocationPending
+    ) {
       performStep(ConfirmModalState.APPROVING_TOKEN)
     }
   }, [allowance, performStep, previousRevocationPending])
@@ -203,7 +223,8 @@ export function useConfirmModalState({
     )
   }
 
-  const doesTradeDiffer = originalTrade && tradeMeaningfullyDiffers(trade, originalTrade, allowedSlippage)
+  const doesTradeDiffer =
+    originalTrade && tradeMeaningfullyDiffers(trade, originalTrade, allowedSlippage)
   useEffect(() => {
     // Automatically triggers the next phase if the local modal state still thinks we're in the approval phase,
     // but the allowance has been set. This will automaticaly trigger the swap.

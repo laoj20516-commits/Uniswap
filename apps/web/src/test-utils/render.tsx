@@ -6,6 +6,7 @@ import { RenderHookOptions, WrapperComponent, renderHook } from '@testing-librar
 import Web3Provider, { Web3ProviderUpdater } from 'components/Web3Provider'
 import { AssetActivityProvider } from 'graphql/data/apollo/AssetActivityProvider'
 import { TokenBalancesProvider } from 'graphql/data/apollo/TokenBalancesProvider'
+import { ConnectionProvider } from 'hooks/useConnect'
 import { BlockNumberContext } from 'lib/hooks/useBlockNumber'
 import { PropsWithChildren, ReactElement, ReactNode } from 'react'
 import { HelmetProvider } from 'react-helmet-async/lib/index'
@@ -16,13 +17,16 @@ import { ThemeProvider } from 'theme'
 import { TamaguiProvider } from 'theme/tamaguiProvider'
 import { ReactRouterUrlProvider } from 'uniswap/src/contexts/UrlContext'
 import { MismatchContextProvider } from 'uniswap/src/features/smartWallet/mismatch/MismatchContext'
-import { ConnectionProvider } from 'hooks/useConnect'
 
 const queryClient = new QueryClient()
 
 const BLOCK_NUMBER_CONTEXT = { fastForward: () => {}, block: 1234, mainnetBlock: 1234 }
 function MockedBlockNumberProvider({ children }: Readonly<PropsWithChildren>) {
-  return <BlockNumberContext.Provider value={BLOCK_NUMBER_CONTEXT}>{children}</BlockNumberContext.Provider>
+  return (
+    <BlockNumberContext.Provider value={BLOCK_NUMBER_CONTEXT}>
+      {children}
+    </BlockNumberContext.Provider>
+  )
 }
 
 const WithProviders = ({ children }: { children?: ReactNode }) => {

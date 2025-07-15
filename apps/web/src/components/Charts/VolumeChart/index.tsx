@@ -17,7 +17,9 @@ import { BIPS_BASE } from 'uniswap/src/constants/misc'
 import { HistoryDuration } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
-interface VolumeChartModelParams extends ChartModelParams<SingleHistogramData>, CustomVolumeChartModelParams {
+interface VolumeChartModelParams
+  extends ChartModelParams<SingleHistogramData>,
+    CustomVolumeChartModelParams {
   TooltipBody?: React.FunctionComponent<{ data: SingleHistogramData }>
 }
 
@@ -155,10 +157,14 @@ export function VolumeChart({ height, data, feeTier, timePeriod, stale }: Volume
       TooltipBody={
         feeTier === undefined // i.e. if is token volume chart
           ? undefined
-          : ({ data }: { data: SingleHistogramData }) => <FeesTooltipDisplay data={data} feeTier={feeTier} />
+          : ({ data }: { data: SingleHistogramData }) => (
+              <FeesTooltipDisplay data={data} feeTier={feeTier} />
+            )
       }
     >
-      {(crosshairData) => <VolumeChartHeader crosshairData={crosshairData} volumes={data} timePeriod={timePeriod} />}
+      {(crosshairData) => (
+        <VolumeChartHeader crosshairData={crosshairData} volumes={data} timePeriod={timePeriod} />
+      )}
     </Chart>
   )
 }

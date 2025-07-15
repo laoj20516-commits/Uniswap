@@ -1,5 +1,8 @@
 import { SellOrder } from 'nft/types/sell'
-import { MediaType, NftStandard } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  MediaType,
+  NftStandard,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 
 export interface PriceInfo {
   ETHPrice: string

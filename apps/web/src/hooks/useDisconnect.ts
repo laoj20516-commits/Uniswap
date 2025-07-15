@@ -8,5 +8,8 @@ export function useDisconnect(): UseDisconnectReturnType {
       disconnect({ connector })
     })
   }, [connectors, disconnect])
-  return useMemo(() => ({ ...rest, disconnect: disconnectAll, connectors }), [disconnectAll, connectors, rest])
+  return useMemo(
+    () => ({ ...rest, disconnect: disconnectAll, connectors }),
+    [disconnectAll, connectors, rest],
+  )
 }

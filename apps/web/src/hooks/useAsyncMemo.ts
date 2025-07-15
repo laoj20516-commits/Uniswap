@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { logger } from 'utilities/src/logger/logger'
 
 interface AsyncMemoState<T> {
-  loading: boolean;
-  error: Error | null;
-  value: T | null;
+  loading: boolean
+  error: Error | null
+  value: T | null
 }
 
 /**
@@ -18,74 +19,74 @@ export function useAsyncMemo<T>(
   factory: () => Promise<T>,
   deps: React.DependencyList,
   initial: T | null = null,
-  onCancel?: () => void
+  onCancel?: () => void,
 ): AsyncMemoState<T> {
   const [state, setState] = useState<AsyncMemoState<T>>({
     loading: true,
     error: null,
-    value: initial
-  });
+    value: initial,
+  })
 
-  const onCancelRef = useRef(onCancel);
-  const lastFactory = useRef(factory);
-  const lastPromise = useRef<Promise<T> | null>(null);
+  const onCancelRef = useRef(onCancel)
+  const lastFactory = useRef(factory)
+  const lastPromise = useRef<Promise<T> | null>(null)
 
   // 更新 onCancel 引用
   useEffect(() => {
-    onCancelRef.current = onCancel;
-  }, [onCancel]);
+    onCancelRef.current = onCancel
+  }, [onCancel])
 
   const runFactory = useCallback(() => {
-    let isCancelled = false;
-    const thisPromise = factory();
-    lastPromise.current = thisPromise;
-    lastFactory.current = factory;
+    let isCancelled = false
+    const thisPromise = factory()
+    lastPromise.current = thisPromise
+    lastFactory.current = factory
 
-    setState(prev => ({ ...prev, loading: true }));
+    setState((prev) => ({ ...prev, loading: true }))
 
     // 返回清理函数
     const cleanup = () => {
-      isCancelled = true;
+      isCancelled = true
       if (onCancelRef.current) {
-        onCancelRef.current();
+        onCancelRef.current()
       }
-    };
+    }
 
     thisPromise.then(
-      result => {
+      (result) => {
         // 检查竞态条件
         if (isCancelled || thisPromise !== lastPromise.current || factory !== lastFactory.current) {
-          return;
+          return
         }
 
         setState({
           loading: false,
           error: null,
-          value: result
-        });
+          value: result,
+        })
       },
-      error => {
+      (error) => {
         // 检查竞态条件
         if (isCancelled || thisPromise !== lastPromise.current || factory !== lastFactory.current) {
-          return;
+          return
         }
 
-        console.error('Error in useAsyncMemo:', error);
+        logger.debug('useAsyncMemo', 'useAsyncMemo', 'Error in useAsyncMemo:', error)
         setState({
           loading: false,
           error: error instanceof Error ? error : new Error(String(error)),
-          value: initial
-        });
-      }
-    );
+          value: initial,
+        })
+      },
+    )
 
-    return cleanup;
-  }, [factory, initial]);
+    return cleanup
+  }, [factory, initial])
 
   useEffect(() => {
-    const cleanup = runFactory();
-    return cleanup;
-  }, deps); // eslint-disable-line react-hooks/exhaustive-deps
+    const cleanup = runFactory()
+    return cleanup
+  }, deps)
 
-  return state;
+  return state
 }

@@ -2,13 +2,17 @@
 import type { SVGProps } from 'nft/components/icons'
 import React, { Suspense, forwardRef } from 'react'
 
-const LazyIconWrapper = forwardRef<SVGSVGElement, { children: React.ReactElement<SVGProps> }>(({ children }, ref) => (
-  <Suspense fallback={null}>{React.cloneElement(children, { ref })}</Suspense>
-))
+const LazyIconWrapper = forwardRef<SVGSVGElement, { children: React.ReactElement<SVGProps> }>(
+  ({ children }, ref) => (
+    <Suspense fallback={null}>{React.cloneElement(children, { ref })}</Suspense>
+  ),
+)
 
 LazyIconWrapper.displayName = 'LazyIconWrapper'
 
-const LazyVerifiedIcon = React.lazy(() => import('./icons').then((module) => ({ default: module.VerifiedIcon })))
+const LazyVerifiedIcon = React.lazy(() =>
+  import('./icons').then((module) => ({ default: module.VerifiedIcon })),
+)
 const LazyReversedArrowsIcon = React.lazy(() =>
   import('./icons').then((module) => ({ default: module.ReversedArrowsIcon })),
 )
@@ -21,11 +25,21 @@ const LazyOpenSeaMarketplaceIcon = React.lazy(() =>
 const LazyCollectionSelectedAssetIcon = React.lazy(() =>
   import('./icons').then((module) => ({ default: module.CollectionSelectedAssetIcon })),
 )
-const LazyNft20Icon = React.lazy(() => import('./icons').then((module) => ({ default: module.Nft20Icon })))
-const LazyNftXIcon = React.lazy(() => import('./icons').then((module) => ({ default: module.NftXIcon })))
-const LazyX2y2Icon = React.lazy(() => import('./icons').then((module) => ({ default: module.X2y2Icon })))
-const LazySudoSwapIcon = React.lazy(() => import('./icons').then((module) => ({ default: module.SudoSwapIcon })))
-const LazyLooksRareIcon = React.lazy(() => import('./icons').then((module) => ({ default: module.LooksRareIcon })))
+const LazyNft20Icon = React.lazy(() =>
+  import('./icons').then((module) => ({ default: module.Nft20Icon })),
+)
+const LazyNftXIcon = React.lazy(() =>
+  import('./icons').then((module) => ({ default: module.NftXIcon })),
+)
+const LazyX2y2Icon = React.lazy(() =>
+  import('./icons').then((module) => ({ default: module.X2y2Icon })),
+)
+const LazySudoSwapIcon = React.lazy(() =>
+  import('./icons').then((module) => ({ default: module.SudoSwapIcon })),
+)
+const LazyLooksRareIcon = React.lazy(() =>
+  import('./icons').then((module) => ({ default: module.LooksRareIcon })),
+)
 const LazyLarvaLabsMarketplaceIcon = React.lazy(() =>
   import('./icons').then((module) => ({ default: module.LarvaLabsMarketplaceIcon })),
 )
@@ -37,11 +51,13 @@ export const VerifiedIcon = forwardRef<SVGSVGElement, SVGProps>((props, ref) => 
 ))
 VerifiedIcon.displayName = 'VerifiedIcon'
 
-export const ReversedArrowsIcon = forwardRef<SVGSVGElement, SVGProps & { size?: string }>((props, ref) => (
-  <LazyIconWrapper ref={ref}>
-    <LazyReversedArrowsIcon {...props} />
-  </LazyIconWrapper>
-))
+export const ReversedArrowsIcon = forwardRef<SVGSVGElement, SVGProps & { size?: string }>(
+  (props, ref) => (
+    <LazyIconWrapper ref={ref}>
+      <LazyReversedArrowsIcon {...props} />
+    </LazyIconWrapper>
+  ),
+)
 ReversedArrowsIcon.displayName = 'ReversedArrowsIcon'
 
 export const ApprovedCheckmarkIcon = forwardRef<SVGSVGElement, SVGProps>((props, ref) => (

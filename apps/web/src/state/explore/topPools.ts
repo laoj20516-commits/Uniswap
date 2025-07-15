@@ -1,4 +1,7 @@
-import { ExploreStatsResponse, PoolStats } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
+import {
+  ExploreStatsResponse,
+  PoolStats,
+} from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { exploreSearchStringAtom } from 'components/Tokens/state'
 import {
@@ -23,10 +26,18 @@ function useFilteredPools(pools?: PoolStat[]) {
     () =>
       pools?.filter((pool) => {
         const addressIncludesFilterString = pool.id.toLowerCase().includes(lowercaseFilterString)
-        const token0IncludesFilterString = pool.token0?.symbol?.toLowerCase().includes(lowercaseFilterString)
-        const token1IncludesFilterString = pool.token1?.symbol?.toLowerCase().includes(lowercaseFilterString)
-        const token0HashIncludesFilterString = pool.token0?.address?.toLowerCase().includes(lowercaseFilterString)
-        const token1HashIncludesFilterString = pool.token1?.address?.toLowerCase().includes(lowercaseFilterString)
+        const token0IncludesFilterString = pool.token0?.symbol
+          ?.toLowerCase()
+          .includes(lowercaseFilterString)
+        const token1IncludesFilterString = pool.token1?.symbol
+          ?.toLowerCase()
+          .includes(lowercaseFilterString)
+        const token0HashIncludesFilterString = pool.token0?.address
+          ?.toLowerCase()
+          .includes(lowercaseFilterString)
+        const token1HashIncludesFilterString = pool.token1?.address
+          ?.toLowerCase()
+          .includes(lowercaseFilterString)
         const poolName = `${pool.token0?.symbol}/${pool.token1?.symbol}`.toLowerCase()
         const poolNameIncludesFilterString = poolName.includes(lowercaseFilterString)
         return (
@@ -51,20 +62,24 @@ function sortPools(sortState: PoolTableSortState, pools?: PoolStat[]) {
           : (a?.volOverTvl ?? 0) - (b?.volOverTvl ?? 0)
       case PoolSortFields.Volume24h:
         return sortState.sortDirection === OrderDirection.Desc
-          ? giveExploreStatDefaultValue(b?.volume1Day?.value) - giveExploreStatDefaultValue(a?.volume1Day?.value)
-          : giveExploreStatDefaultValue(a?.volume1Day?.value) - giveExploreStatDefaultValue(b?.volume1Day?.value)
+          ? giveExploreStatDefaultValue(b?.volume1Day?.value) -
+              giveExploreStatDefaultValue(a?.volume1Day?.value)
+          : giveExploreStatDefaultValue(a?.volume1Day?.value) -
+              giveExploreStatDefaultValue(b?.volume1Day?.value)
       case PoolSortFields.Volume30D:
         return sortState.sortDirection === OrderDirection.Desc
-          ? giveExploreStatDefaultValue(b.volume30Day?.value) - giveExploreStatDefaultValue(a.volume30Day?.value)
-          : giveExploreStatDefaultValue(a.volume30Day?.value) - giveExploreStatDefaultValue(b.volume30Day?.value)
+          ? giveExploreStatDefaultValue(b.volume30Day?.value) -
+              giveExploreStatDefaultValue(a.volume30Day?.value)
+          : giveExploreStatDefaultValue(a.volume30Day?.value) -
+              giveExploreStatDefaultValue(b.volume30Day?.value)
       case PoolSortFields.Apr:
         return sortState.sortDirection === OrderDirection.Desc
           ? b.apr.greaterThan(a.apr)
             ? 1
             : -1
           : a.apr.greaterThan(b.apr)
-            ? 1
-            : -1
+          ? 1
+          : -1
       case PoolSortFields.RewardApr:
         return sortState.sortDirection === OrderDirection.Desc
           ? (b.boostedApr ?? 0) - (a.boostedApr ?? 0)
@@ -116,19 +131,28 @@ interface TopPoolData {
   isError: boolean
 }
 
-export function useExploreContextTopPools(sortState: PoolTableSortState, protocol?: ProtocolVersion) {
+export function useExploreContextTopPools(
+  sortState: PoolTableSortState,
+  protocol?: ProtocolVersion,
+) {
   const {
     exploreStats: { data, isLoading, error: isError },
   } = useContext(ExploreContext)
   return useTopPools({ data, isLoading, isError }, sortState, protocol)
 }
 
-export function useTopPools(topPoolData: TopPoolData, sortState: PoolTableSortState, protocol?: ProtocolVersion) {
+export function useTopPools(
+  topPoolData: TopPoolData,
+  sortState: PoolTableSortState,
+  protocol?: ProtocolVersion,
+) {
   const { data, isLoading, isError } = topPoolData
   const poolStatsByProtocol = getPoolDataByProtocol(data, protocol)
 
   const { sortedPoolStats, boostedPoolStats } = useMemo(() => {
-    const poolStats = poolStatsByProtocol?.map((poolStat: PoolStats) => convertPoolStatsToPoolStat(poolStat))
+    const poolStats = poolStatsByProtocol?.map((poolStat: PoolStats) =>
+      convertPoolStatsToPoolStat(poolStat),
+    )
     const sortedPools = sortPools(sortState, poolStats)
     const boostedPools = sortedPools
       ?.filter((pool) => typeof pool.boostedApr === 'number' && pool.boostedApr > 0)

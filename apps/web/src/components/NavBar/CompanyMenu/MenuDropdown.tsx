@@ -97,7 +97,9 @@ export function MenuDropdown({ close }: { close?: () => void }) {
     <NavDropdown isOpen={false} dataTestId={TestID.NavCompanyDropdown}>
       <Container>
         <Flex gap="$spacing20">
-          {!areTabsVisible && <Section title={t('common.app')} items={tabsMenuItems} closeMenu={close} />}
+          {!areTabsVisible && (
+            <Section title={t('common.app')} items={tabsMenuItems} closeMenu={close} />
+          )}
           {menuContent.map((sectionContent, index) => (
             <Section
               key={`menu_section_${index}`}

@@ -11,7 +11,9 @@ export enum PairState {
   INVALID = 3,
 }
 
-export function useV2Pairs(currencies: [Currency | undefined, Currency | undefined][]): [PairState, Pair | null][] {
+export function useV2Pairs(
+  currencies: [Currency | undefined, Currency | undefined][],
+): [PairState, Pair | null][] {
   const chainId = currencies[0]?.[0]?.chainId
   const tokens = useMemo(
     () => currencies.map(([currencyA, currencyB]) => [currencyA?.wrapped, currencyB?.wrapped]),
@@ -26,7 +28,11 @@ export function useV2Pairs(currencies: [Currency | undefined, Currency | undefin
           tokenA.chainId === tokenB.chainId &&
           !tokenA.equals(tokenB) &&
           V2_FACTORY_ADDRESSES[tokenA.chainId]
-          ? computePairAddress({ factoryAddress: V2_FACTORY_ADDRESSES[tokenA.chainId], tokenA, tokenB })
+          ? computePairAddress({
+              factoryAddress: V2_FACTORY_ADDRESSES[tokenA.chainId],
+              tokenA,
+              tokenB,
+            })
           : undefined
       }),
     [tokens],
@@ -67,7 +73,7 @@ export function useV2Pairs(currencies: [Currency | undefined, Currency | undefin
             ],
             functionName: 'getReserves',
             chainId,
-          }) as const,
+          } as const),
       )
     }, [pairAddresses, chainId]),
   })
@@ -106,6 +112,9 @@ export function useV2Pairs(currencies: [Currency | undefined, Currency | undefin
 }
 
 export function useV2Pair(tokenA?: Currency, tokenB?: Currency): [PairState, Pair | null] {
-  const inputs: [[Currency | undefined, Currency | undefined]] = useMemo(() => [[tokenA, tokenB]], [tokenA, tokenB])
+  const inputs: [[Currency | undefined, Currency | undefined]] = useMemo(
+    () => [[tokenA, tokenB]],
+    [tokenA, tokenB],
+  )
   return useV2Pairs(inputs)[0]
 }

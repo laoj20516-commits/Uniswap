@@ -16,10 +16,13 @@ export const NumericalInputWrapper = styled(Row)`
   width: max-content;
 `
 
-export const StyledNumericalInput = styled(Input)<{ $width?: number; $hasPrefix?: boolean } & InputProps>`
+export const StyledNumericalInput = styled(Input)<
+  { $width?: number; $hasPrefix?: boolean } & InputProps
+>`
   max-height: 84px;
   max-width: ${({ $hasPrefix }) => ($hasPrefix ? 'calc(100% - 43px)' : '100%')};
-  width: ${({ $width }) => `${$width ?? 43}px`}; // this value is from the size of a 0 which is the default value
+  width: ${({ $width }) =>
+    `${$width ?? 43}px`}; // this value is from the size of a 0 which is the default value
   ${NumericalInputFontStyle}
 
   ::placeholder {
@@ -35,7 +38,10 @@ export const NumericalInputMimic = styled.span`
   ${NumericalInputFontStyle}
 `
 
-export const NumericalInputSymbolContainer = styled.span<{ showPlaceholder: boolean; $fontSize?: number }>`
+export const NumericalInputSymbolContainer = styled.span<{
+  showPlaceholder: boolean
+  $fontSize?: number
+}>`
   user-select: none;
   color: ${({ theme }) => theme.neutral1};
   ${NumericalInputFontStyle}

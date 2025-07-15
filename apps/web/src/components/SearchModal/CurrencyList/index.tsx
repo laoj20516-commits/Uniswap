@@ -154,7 +154,11 @@ export function CurrencyRow({
       logPress
       logKeyPress
       eventOnTrigger={UniswapEventName.TokenSelected}
-      properties={{ is_imported_by_user: customAdded, ...eventProperties, token_balance_usd: balanceUSD }}
+      properties={{
+        is_imported_by_user: customAdded,
+        ...eventProperties,
+        token_balance_usd: balanceUSD,
+      }}
       element={InterfaceElementName.TOKEN_SELECTOR_ROW}
     >
       <Wrapper
@@ -165,14 +169,20 @@ export function CurrencyRow({
         <MenuItem
           tabIndex={0}
           className={`token-item-${key}`}
-          onKeyDown={(e) => (e.key === 'Enter' ? onSelect(warningSeverity === WarningSeverity.None) : null)}
+          onKeyDown={(e) =>
+            e.key === 'Enter' ? onSelect(warningSeverity === WarningSeverity.None) : null
+          }
           onClick={() => onSelect(warningSeverity === WarningSeverity.None)}
           selected={otherSelected || isSelected}
           dim={isBlockedToken}
           disabled={disabled}
           style={{ outline: 'none' }}
         >
-          <CurrencyLogo currency={currency} size={36} style={{ opacity: isBlockedToken ? blockedTokenOpacity : '1' }} />
+          <CurrencyLogo
+            currency={currency}
+            size={36}
+            style={{ opacity: isBlockedToken ? blockedTokenOpacity : '1' }}
+          />
           <Flex style={{ opacity: isBlockedToken ? blockedTokenOpacity : '1' }} gap="$spacing2">
             <Flex row alignItems="center" gap="$spacing4">
               <CurrencyName variant="body2">{currencyName}</CurrencyName>

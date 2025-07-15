@@ -120,7 +120,11 @@ export function NewsletterEtc() {
                 backgroundColor: 'rgba(255, 77, 0, 0.08)',
               }}
             >
-              <PillButton icon={<HelpCircle fill={helpPrimary} />} color={helpPrimary} label={t('common.helpCenter')} />
+              <PillButton
+                icon={<HelpCircle fill={helpPrimary} />}
+                color={helpPrimary}
+                label={t('common.helpCenter')}
+              />
               <H3 color={helpPrimary}>
                 <Trans i18nKey="common.getSupport.button" />
               </H3>
@@ -135,7 +139,11 @@ export function NewsletterEtc() {
                 backgroundColor: 'rgba(98, 84, 50, 0.16)',
               }}
             >
-              <PillButton icon={<BookOpen fill={blogPrimary} />} color={blogPrimary} label={t('common.blog')} />
+              <PillButton
+                icon={<BookOpen fill={blogPrimary} />}
+                color={blogPrimary}
+                label={t('common.blog')}
+              />
               <H3 color={blogPrimary}>
                 <Trans i18nKey="landing.teamInsights" />
               </H3>

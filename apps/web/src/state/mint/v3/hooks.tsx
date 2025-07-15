@@ -51,14 +51,18 @@ export function useV3MintActionHandlers(noLiquidity: boolean | undefined): {
 
   const onFieldAInput = useCallback(
     (typedValue: string) => {
-      dispatch(typeInput({ field: Field.CURRENCY_A, typedValue, noLiquidity: noLiquidity === true }))
+      dispatch(
+        typeInput({ field: Field.CURRENCY_A, typedValue, noLiquidity: noLiquidity === true }),
+      )
     },
     [dispatch, noLiquidity],
   )
 
   const onFieldBInput = useCallback(
     (typedValue: string) => {
-      dispatch(typeInput({ field: Field.CURRENCY_B, typedValue, noLiquidity: noLiquidity === true }))
+      dispatch(
+        typeInput({ field: Field.CURRENCY_B, typedValue, noLiquidity: noLiquidity === true }),
+      )
     },
     [dispatch, noLiquidity],
   )
@@ -142,8 +146,13 @@ export function useV3DerivedMintInfo(
   const { t } = useTranslation()
   const account = useAccount()
 
-  const { independentField, typedValue, leftRangeTypedValue, rightRangeTypedValue, startPriceTypedValue } =
-    useV3MintState()
+  const {
+    independentField,
+    typedValue,
+    leftRangeTypedValue,
+    rightRangeTypedValue,
+    startPriceTypedValue,
+  } = useV3MintState()
 
   const dependentField = independentField === Field.CURRENCY_A ? Field.CURRENCY_B : Field.CURRENCY_A
 
@@ -164,7 +173,11 @@ export function useV3DerivedMintInfo(
 
   const [token0, token1] = useMemo(
     () =>
-      tokenA && tokenB ? (tokenA.sortsBefore(tokenB) ? [tokenA, tokenB] : [tokenB, tokenA]) : [undefined, undefined],
+      tokenA && tokenB
+        ? tokenA.sortsBefore(tokenB)
+          ? [tokenA, tokenB]
+          : [tokenB, tokenA]
+        : [undefined, undefined],
     [tokenA, tokenB],
   )
 
@@ -179,7 +192,11 @@ export function useV3DerivedMintInfo(
   }
 
   // pool
-  const [poolState, pool] = usePool(currencies[Field.CURRENCY_A], currencies[Field.CURRENCY_B], feeAmount)
+  const [poolState, pool] = usePool(
+    currencies[Field.CURRENCY_A],
+    currencies[Field.CURRENCY_B],
+    feeAmount,
+  )
   const noLiquidity = poolState === PoolState.NOT_EXISTS
 
   // note to parse inputs in reverse
@@ -189,7 +206,10 @@ export function useV3DerivedMintInfo(
   const price: Price<Token, Token> | undefined = useMemo(() => {
     // if no liquidity use typed value
     if (noLiquidity) {
-      const parsedQuoteAmount = tryParseCurrencyAmount(startPriceTypedValue, invertPrice ? token0 : token1)
+      const parsedQuoteAmount = tryParseCurrencyAmount(
+        startPriceTypedValue,
+        invertPrice ? token0 : token1,
+      )
       if (parsedQuoteAmount && token0 && token1) {
         const baseAmount = tryParseCurrencyAmount('1', invertPrice ? token1 : token0)
         const price =
@@ -240,8 +260,12 @@ export function useV3DerivedMintInfo(
   // lower and upper limits in the tick space for `feeAmount`
   const tickSpaceLimits = useMemo(
     () => ({
-      [Bound.LOWER]: feeAmount ? nearestUsableTick(TickMath.MIN_TICK, TICK_SPACINGS[feeAmount]) : undefined,
-      [Bound.UPPER]: feeAmount ? nearestUsableTick(TickMath.MAX_TICK, TICK_SPACINGS[feeAmount]) : undefined,
+      [Bound.LOWER]: feeAmount
+        ? nearestUsableTick(TickMath.MIN_TICK, TICK_SPACINGS[feeAmount])
+        : undefined,
+      [Bound.UPPER]: feeAmount
+        ? nearestUsableTick(TickMath.MAX_TICK, TICK_SPACINGS[feeAmount])
+        : undefined,
     }),
     [feeAmount],
   )
@@ -254,20 +278,20 @@ export function useV3DerivedMintInfo(
         typeof existingPosition?.tickLower === 'number'
           ? existingPosition.tickLower
           : (invertPrice && typeof rightRangeTypedValue === 'boolean') ||
-              (!invertPrice && typeof leftRangeTypedValue === 'boolean')
-            ? tickSpaceLimits[Bound.LOWER]
-            : invertPrice
-              ? tryParseTick(token1, token0, feeAmount, rightRangeTypedValue.toString())
-              : tryParseTick(token0, token1, feeAmount, leftRangeTypedValue.toString()),
+            (!invertPrice && typeof leftRangeTypedValue === 'boolean')
+          ? tickSpaceLimits[Bound.LOWER]
+          : invertPrice
+          ? tryParseTick(token1, token0, feeAmount, rightRangeTypedValue.toString())
+          : tryParseTick(token0, token1, feeAmount, leftRangeTypedValue.toString()),
       [Bound.UPPER]:
         typeof existingPosition?.tickUpper === 'number'
           ? existingPosition.tickUpper
           : (!invertPrice && typeof rightRangeTypedValue === 'boolean') ||
-              (invertPrice && typeof leftRangeTypedValue === 'boolean')
-            ? tickSpaceLimits[Bound.UPPER]
-            : invertPrice
-              ? tryParseTick(token1, token0, feeAmount, leftRangeTypedValue.toString())
-              : tryParseTick(token0, token1, feeAmount, rightRangeTypedValue.toString()),
+            (invertPrice && typeof leftRangeTypedValue === 'boolean')
+          ? tickSpaceLimits[Bound.UPPER]
+          : invertPrice
+          ? tryParseTick(token1, token0, feeAmount, leftRangeTypedValue.toString())
+          : tryParseTick(token0, token1, feeAmount, rightRangeTypedValue.toString()),
     }
   }, [
     existingPosition,
@@ -292,7 +316,9 @@ export function useV3DerivedMintInfo(
   )
 
   // mark invalid range
-  const invalidRange = Boolean(typeof tickLower === 'number' && typeof tickUpper === 'number' && tickLower >= tickUpper)
+  const invalidRange = Boolean(
+    typeof tickLower === 'number' && typeof tickUpper === 'number' && tickLower >= tickUpper,
+  )
 
   const pricesAtLimit = useMemo(() => {
     return {
@@ -312,7 +338,11 @@ export function useV3DerivedMintInfo(
 
   // liquidity range warning
   const outOfRange = Boolean(
-    !invalidRange && price && lowerPrice && upperPrice && (price.lessThan(lowerPrice) || price.greaterThan(upperPrice)),
+    !invalidRange &&
+      price &&
+      lowerPrice &&
+      upperPrice &&
+      (price.lessThan(lowerPrice) || price.greaterThan(upperPrice)),
   )
 
   // amounts
@@ -337,7 +367,9 @@ export function useV3DerivedMintInfo(
         return undefined
       }
 
-      const position: Position | undefined = wrappedIndependentAmount.currency.equals(poolForPosition.token0)
+      const position: Position | undefined = wrappedIndependentAmount.currency.equals(
+        poolForPosition.token0,
+      )
         ? Position.fromAmount0({
             pool: poolForPosition,
             tickLower,
@@ -355,7 +387,10 @@ export function useV3DerivedMintInfo(
       const dependentTokenAmount = wrappedIndependentAmount.currency.equals(poolForPosition.token0)
         ? position.amount1
         : position.amount0
-      return dependentCurrency && CurrencyAmount.fromRawAmount(dependentCurrency, dependentTokenAmount.quotient)
+      return (
+        dependentCurrency &&
+        CurrencyAmount.fromRawAmount(dependentCurrency, dependentTokenAmount.quotient)
+      )
     }
 
     return undefined
@@ -373,8 +408,10 @@ export function useV3DerivedMintInfo(
 
   const parsedAmounts: { [field in Field]: CurrencyAmount<Currency> | undefined } = useMemo(() => {
     return {
-      [Field.CURRENCY_A]: independentField === Field.CURRENCY_A ? independentAmount : dependentAmount,
-      [Field.CURRENCY_B]: independentField === Field.CURRENCY_A ? dependentAmount : independentAmount,
+      [Field.CURRENCY_A]:
+        independentField === Field.CURRENCY_A ? independentAmount : dependentAmount,
+      [Field.CURRENCY_B]:
+        independentField === Field.CURRENCY_A ? dependentAmount : independentAmount,
     }
   }, [dependentAmount, independentAmount, independentField])
 
@@ -421,10 +458,12 @@ export function useV3DerivedMintInfo(
 
     // mark as 0 if disabled because out of range
     const amount0 = !deposit0Disabled
-      ? parsedAmounts?.[tokenA.equals(poolForPosition.token0) ? Field.CURRENCY_A : Field.CURRENCY_B]?.quotient
+      ? parsedAmounts?.[tokenA.equals(poolForPosition.token0) ? Field.CURRENCY_A : Field.CURRENCY_B]
+          ?.quotient
       : BIG_INT_ZERO
     const amount1 = !deposit1Disabled
-      ? parsedAmounts?.[tokenA.equals(poolForPosition.token0) ? Field.CURRENCY_B : Field.CURRENCY_A]?.quotient
+      ? parsedAmounts?.[tokenA.equals(poolForPosition.token0) ? Field.CURRENCY_B : Field.CURRENCY_A]
+          ?.quotient
       : BIG_INT_ZERO
 
     if (amount0 !== undefined && amount1 !== undefined) {
@@ -540,7 +579,9 @@ type V4UseRangeHopCallbacksProps = BaseUseRangeHopCallbacksProps & {
   pool?: V4Pool
 }
 
-export function useRangeHopCallbacks(props: V3UseRangeHopCallbacksProps | V4UseRangeHopCallbacksProps) {
+export function useRangeHopCallbacks(
+  props: V3UseRangeHopCallbacksProps | V4UseRangeHopCallbacksProps,
+) {
   const { baseCurrency, quoteCurrency, tickLower, tickUpper, pool } = props
   let tickSpacing: number | undefined
   let feeAmount: FeeAmount | number | undefined
@@ -627,5 +668,11 @@ export function useRangeHopCallbacks(props: V3UseRangeHopCallbacksProps | V4UseR
     dispatch(setFullRange())
   }, [dispatch])
 
-  return { getDecrementLower, getIncrementLower, getDecrementUpper, getIncrementUpper, getSetFullRange }
+  return {
+    getDecrementLower,
+    getIncrementLower,
+    getDecrementUpper,
+    getIncrementUpper,
+    getSetFullRange,
+  }
 }

@@ -1,4 +1,4 @@
-import { TradeType } from '@laotl5342/sdk-core'
+import { TradeType } from '@uniswap/sdk-core'
 import {
   BridgeTransactionInfo,
   ConfirmedSwapTransactionInfo,

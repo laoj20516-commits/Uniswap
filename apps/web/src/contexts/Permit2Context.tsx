@@ -1,20 +1,8 @@
-import React, {
-  createContext,
-  useContext,
-  useMemo,
-  useState,
-  useCallback,
-  useEffect,
-} from 'react'
-import {
-  useAccount,
-  useChainId,
-  usePublicClient,
-  useWalletClient,
-} from 'wagmi'
-import { getAddress, Hash } from 'viem'
-import { Address } from '../types/permit2'
-import { bigintReplacer, bigintReviver } from '../utils/serialization'
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { Address } from 'types/permit2'
+import { bigintReplacer, bigintReviver } from 'utils/serialization'
+import { Hash, getAddress } from 'viem'
+import { useAccount, useChainId, usePublicClient, useWalletClient } from 'wagmi'
 
 export interface Permit2ContextShape {
   address: Address | null
@@ -44,9 +32,8 @@ export function Permit2Provider({ children }: { readonly children: React.ReactNo
   const [nonces, setNonces] = useState<Map<Hash, bigint>>(new Map())
 
   const makeKey = useCallback(
-    (token: Address, spender: Address) =>
-      `${getAddress(token)}:${getAddress(spender)}` as Hash,
-    []
+    (token: Address, spender: Address) => `${getAddress(token)}:${getAddress(spender)}` as Hash,
+    [],
   )
 
   const updateNonce = useCallback(
@@ -61,7 +48,7 @@ export function Permit2Provider({ children }: { readonly children: React.ReactNo
         return prev
       })
     },
-    [makeKey]
+    [makeKey],
   )
 
   const getCachedNonce = useCallback(
@@ -69,12 +56,16 @@ export function Permit2Provider({ children }: { readonly children: React.ReactNo
       const key = makeKey(token, spender)
       return nonces.get(key) ?? null
     },
-    [nonces, makeKey]
+    [nonces, makeKey],
   )
 
   const assertReady = useCallback(() => {
-    if (!address) throw new Error('WALLET_NOT_CONNECTED')
-    if (!walletClient) throw new Error('WALLET_NOT_READY')
+    if (!address) {
+      throw new Error('WALLET_NOT_CONNECTED')
+    }
+    if (!walletClient) {
+      throw new Error('WALLET_NOT_READY')
+    }
     return { address, walletClient, publicClient }
   }, [address, walletClient, publicClient])
 
@@ -87,9 +78,7 @@ export function Permit2Provider({ children }: { readonly children: React.ReactNo
           entries: [Hash, string][]
         }
         if (Date.now() - data.ts < MAX_AGE) {
-          setNonces(
-            new Map(data.entries.map(([k, v]) => [k, BigInt(v)] as [Hash, bigint]))
-          )
+          setNonces(new Map(data.entries.map(([k, v]) => [k, BigInt(v)] as [Hash, bigint])))
         }
       } catch {
         /* ignore */
@@ -117,16 +106,26 @@ export function Permit2Provider({ children }: { readonly children: React.ReactNo
       getCachedNonce,
       assertReady,
     }),
-    [address, chainId, isConnected, walletClient, publicClient, nonces, updateNonce, getCachedNonce, assertReady]
+    [
+      address,
+      chainId,
+      isConnected,
+      walletClient,
+      publicClient,
+      nonces,
+      updateNonce,
+      getCachedNonce,
+      assertReady,
+    ],
   )
 
-  return (
-    <Permit2Context.Provider value={value}>{children}</Permit2Context.Provider>
-  )
+  return <Permit2Context.Provider value={value}>{children}</Permit2Context.Provider>
 }
 
 export function usePermit2Context(): Permit2ContextShape {
   const ctx = useContext(Permit2Context)
-  if (!ctx) throw new Error('usePermit2Context must be used inside <Permit2Provider>')
+  if (!ctx) {
+    throw new Error('usePermit2Context must be used inside <Permit2Provider>')
+  }
   return ctx
 }

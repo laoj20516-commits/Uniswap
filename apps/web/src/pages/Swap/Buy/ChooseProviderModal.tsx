@@ -37,7 +37,10 @@ function ChooseProviderModalContent({ closeModal }: ChooseProviderModal) {
     }
     const mostRecent = quotes.quotes.find((q: FORQuote) => q.isMostRecentlyUsedProvider)
     if (mostRecent) {
-      return [mostRecent, quotes.quotes.filter((q: FORQuote) => !q.isMostRecentlyUsedProvider)] as const
+      return [
+        mostRecent,
+        quotes.quotes.filter((q: FORQuote) => !q.isMostRecentlyUsedProvider),
+      ] as const
     }
     return [undefined, quotes.quotes] as const
   }, [quotes])
@@ -61,7 +64,11 @@ function ChooseProviderModalContent({ closeModal }: ChooseProviderModal) {
   const quoteCurrencyCode = quoteCurrency?.meldCurrencyCode
   const recipientAddress = account.address
   if (!selectedCountry || !quoteCurrencyCode || !meldSupportedFiatCurrency || !recipientAddress) {
-    logger.debug('ChooseProviderModal', 'ChooseProviderModalContent', 'Modal opened with invalid state. Closing modal.')
+    logger.debug(
+      'ChooseProviderModal',
+      'ChooseProviderModalContent',
+      'Modal opened with invalid state. Closing modal.',
+    )
     onClose()
     return null
   }
@@ -77,11 +84,18 @@ function ChooseProviderModalContent({ closeModal }: ChooseProviderModal) {
   }
 
   if (connectedProvider) {
-    return <ProviderConnectedView closeModal={onClose} selectedServiceProvider={connectedProvider} />
+    return (
+      <ProviderConnectedView closeModal={onClose} selectedServiceProvider={connectedProvider} />
+    )
   }
 
   return (
-    <Flex gap="$spacing24" pb="$spacing8" $sm={{ px: '$spacing8', pb: '$spacing16' }} id="ChooseProviderModal">
+    <Flex
+      gap="$spacing24"
+      pb="$spacing8"
+      $sm={{ px: '$spacing8', pb: '$spacing16' }}
+      id="ChooseProviderModal"
+    >
       <GetHelpHeader
         title={<Trans i18nKey="fiatOnRamp.checkoutWith" />}
         link={uniswapUrls.helpArticleUrls.fiatOnRampHelp}
@@ -145,7 +159,12 @@ function ChooseProviderModalContent({ closeModal }: ChooseProviderModal) {
 
 export function ChooseProviderModal(props: ChooseProviderModal) {
   return (
-    <Modal name={ModalName.FiatOnramp} isModalOpen={props.isOpen} onClose={props.closeModal} maxWidth={420}>
+    <Modal
+      name={ModalName.FiatOnramp}
+      isModalOpen={props.isOpen}
+      onClose={props.closeModal}
+      maxWidth={420}
+    >
       <ContentWrapper>
         <ChooseProviderModalContent {...props} />
       </ContentWrapper>

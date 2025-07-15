@@ -11,7 +11,10 @@ import {
   LiquidityPositionFeeStatsLoader,
   MinMaxRange,
 } from 'components/Liquidity/LiquidityPositionFeeStats'
-import { LiquidityPositionInfo, LiquidityPositionInfoLoader } from 'components/Liquidity/LiquidityPositionInfo'
+import {
+  LiquidityPositionInfo,
+  LiquidityPositionInfoLoader,
+} from 'components/Liquidity/LiquidityPositionInfo'
 import { useGetRangeDisplay, usePositionDerivedInfo } from 'components/Liquidity/hooks'
 import { PositionInfo, PriceOrdering } from 'components/Liquidity/types'
 import { MouseoverTooltip } from 'components/Tooltip'
@@ -25,7 +28,16 @@ import { useNavigate } from 'react-router-dom'
 import { setOpenModal } from 'state/application/reducer'
 import { useAppDispatch } from 'state/hooks'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
-import { Flex, FlexProps, Shine, Text, TouchableArea, styled, useIsTouchDevice, useMedia } from 'ui/src'
+import {
+  Flex,
+  FlexProps,
+  Shine,
+  Text,
+  TouchableArea,
+  styled,
+  useIsTouchDevice,
+  useMedia,
+} from 'ui/src'
 import { ArrowsLeftRight } from 'ui/src/components/icons/ArrowsLeftRight'
 import { Dollar } from 'ui/src/components/icons/Dollar'
 import { Eye } from 'ui/src/components/icons/Eye'
@@ -73,7 +85,11 @@ export function LiquidityPositionCardLoader() {
           $md={{ row: false, alignItems: 'flex-start', gap: '$gap20' }}
         >
           <LiquidityPositionInfoLoader />
-          <LiquidityPositionRangeChartLoader height={CHART_HEIGHT} width={CHART_WIDTH} position="relative" />
+          <LiquidityPositionRangeChartLoader
+            height={CHART_HEIGHT}
+            width={CHART_WIDTH}
+            position="relative"
+          />
         </Flex>
         <LiquidityPositionFeeStatsLoader />
       </Flex>
@@ -108,7 +124,9 @@ function useDropdownOptions(
     const removeLiquidityOption: MenuOptionItem | undefined = isOpenLiquidityPosition
       ? {
           onPress: () => {
-            dispatch(setOpenModal({ name: ModalName.RemoveLiquidity, initialState: liquidityPosition }))
+            dispatch(
+              setOpenModal({ name: ModalName.RemoveLiquidity, initialState: liquidityPosition }),
+            )
           },
           label: t('pool.removeLiquidity'),
           Icon: Minus,
@@ -233,7 +251,11 @@ export function LiquidityPositionCard({
   isVisible?: boolean
   disabled?: boolean
 }) {
-  const { value: isOpenContextMenu, setTrue: openContextMenu, setFalse: closeContextMenu } = useBooleanState(false)
+  const {
+    value: isOpenContextMenu,
+    setTrue: openContextMenu,
+    setFalse: closeContextMenu,
+  } = useBooleanState(false)
 
   const { formatCurrencyAmount } = useLocalizationContext()
   const isTouchDevice = useIsTouchDevice()
@@ -260,19 +282,26 @@ export function LiquidityPositionCard({
         })
       : undefined
 
-  const { totalFormattedEarnings, hasRewards, formattedFeesValue } = useLpIncentivesFormattedEarnings({
-    liquidityPosition,
-    fiatFeeValue0,
-    fiatFeeValue1,
-  })
+  const { totalFormattedEarnings, hasRewards, formattedFeesValue } =
+    useLpIncentivesFormattedEarnings({
+      liquidityPosition,
+      fiatFeeValue0,
+      fiatFeeValue1,
+    })
 
   const currency0Id =
     liquidityPosition?.version === ProtocolVersion.V4
-      ? buildCurrencyId(liquidityPosition.chainId, currencyAddress(liquidityPosition.currency0Amount.currency))
+      ? buildCurrencyId(
+          liquidityPosition.chainId,
+          currencyAddress(liquidityPosition.currency0Amount.currency),
+        )
       : undefined
   const currency1Id =
     liquidityPosition?.version === ProtocolVersion.V4
-      ? buildCurrencyId(liquidityPosition.chainId, currencyAddress(liquidityPosition.currency1Amount.currency))
+      ? buildCurrencyId(
+          liquidityPosition.chainId,
+          currencyAddress(liquidityPosition.currency1Amount.currency),
+        )
       : undefined
 
   const currency0Info = useCurrencyInfo(currency0Id)
@@ -282,7 +311,8 @@ export function LiquidityPositionCard({
 
   const priceOrderingForChart = useMemo(() => {
     if (
-      (liquidityPosition?.version !== ProtocolVersion.V3 && liquidityPosition?.version !== ProtocolVersion.V4) ||
+      (liquidityPosition?.version !== ProtocolVersion.V3 &&
+        liquidityPosition?.version !== ProtocolVersion.V4) ||
       !liquidityPosition.position ||
       !liquidityPosition.liquidity ||
       !liquidityPosition.tickLower ||
@@ -333,7 +363,11 @@ export function LiquidityPositionCard({
           borderRadius="$rounded20"
           borderColor="$surface3"
           width="100%"
-          hoverStyle={!disabled ? { borderColor: '$surface3Hovered', backgroundColor: '$surface1Hovered' } : {}}
+          hoverStyle={
+            !disabled
+              ? { borderColor: '$surface3Hovered', backgroundColor: '$surface1Hovered' }
+              : {}
+          }
         >
           <Flex
             row
@@ -396,7 +430,9 @@ export function LiquidityPositionCard({
                 : undefined
             }
           />
-          {!isTouchDevice && !disabled && <PositionDropdownMoreMenu menuOptions={dropdownOptions} />}
+          {!isTouchDevice && !disabled && (
+            <PositionDropdownMoreMenu menuOptions={dropdownOptions} />
+          )}
         </Flex>
       )}
     </ContextMenu>
@@ -444,10 +480,19 @@ function MiniPositionCard({
       borderWidth="$spacing1"
       position="relative"
       group
-      hoverStyle={!disabled ? { backgroundColor: '$surface1Hovered', borderColor: '$surface3Hovered' } : {}}
-      pressStyle={!disabled ? { backgroundColor: '$surface1Pressed', borderColor: '$surface3Pressed' } : {}}
+      hoverStyle={
+        !disabled ? { backgroundColor: '$surface1Hovered', borderColor: '$surface3Hovered' } : {}
+      }
+      pressStyle={
+        !disabled ? { backgroundColor: '$surface1Pressed', borderColor: '$surface3Pressed' } : {}
+      }
     >
-      <LiquidityPositionInfo hideStatusIndicator positionInfo={positionInfo} currencyLogoSize={32} isMiniVersion />
+      <LiquidityPositionInfo
+        hideStatusIndicator
+        positionInfo={positionInfo}
+        currencyLogoSize={32}
+        isMiniVersion
+      />
       <Flex row gap="$gap12">
         <Flex>
           {formattedUsdValue ? (

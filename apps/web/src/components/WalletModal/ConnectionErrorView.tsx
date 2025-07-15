@@ -52,7 +52,12 @@ export default function ConnectionErrorView() {
         <ThemedText.HeadlineSmall marginBottom="8px">
           <Trans i18nKey="common.errorConnecting.error" />
         </ThemedText.HeadlineSmall>
-        <ThemedText.BodyPrimary fontSize={16} marginBottom={24} lineHeight="24px" textAlign="center">
+        <ThemedText.BodyPrimary
+          fontSize={16}
+          marginBottom={24}
+          lineHeight="24px"
+          textAlign="center"
+        >
           <Trans i18nKey="wallet.connectionFailed.message" />
         </ThemedText.BodyPrimary>
         <Button emphasis="primary" variant="branded" size="large" onPress={retry}>

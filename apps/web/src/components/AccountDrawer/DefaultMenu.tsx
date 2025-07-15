@@ -32,8 +32,14 @@ function DefaultMenu() {
   const openSettings = useCallback(() => setMenu(MenuState.SETTINGS), [setMenu])
   const closeSettings = useCallback(() => setMenu(MenuState.DEFAULT), [setMenu])
   const openLanguageSettings = useCallback(() => setMenu(MenuState.LANGUAGE_SETTINGS), [setMenu])
-  const openLocalCurrencySettings = useCallback(() => setMenu(MenuState.LOCAL_CURRENCY_SETTINGS), [setMenu])
-  const openPortfolioBalanceSettings = useCallback(() => setMenu(MenuState.PORTFOLIO_BALANCE), [setMenu])
+  const openLocalCurrencySettings = useCallback(
+    () => setMenu(MenuState.LOCAL_CURRENCY_SETTINGS),
+    [setMenu],
+  )
+  const openPortfolioBalanceSettings = useCallback(
+    () => setMenu(MenuState.PORTFOLIO_BALANCE),
+    [setMenu],
+  )
   const closeLimitsMenu = useCallback(() => setMenu(MenuState.DEFAULT), [setMenu])
   const { isOpen: drawerOpen } = useAccountDrawer()
   const openPasskeySettings = useCallback(() => setMenu(MenuState.PASSKEYS), [setMenu])
@@ -110,9 +116,13 @@ function DefaultMenu() {
       case MenuState.LOCAL_CURRENCY_SETTINGS:
         return <LocalCurrencyMenu onClose={openSettings} />
       case MenuState.LIMITS:
-        return account.address ? <LimitsMenu onClose={closeLimitsMenu} account={account.address} /> : null
+        return account.address ? (
+          <LimitsMenu onClose={closeLimitsMenu} account={account.address} />
+        ) : null
       case MenuState.POOLS:
-        return account.address ? <UniExtensionPoolsMenu account={account.address} onClose={closeLimitsMenu} /> : null
+        return account.address ? (
+          <UniExtensionPoolsMenu account={account.address} onClose={closeLimitsMenu} />
+        ) : null
       case MenuState.PASSKEYS:
         return <PasskeyMenu onClose={openSettings} />
     }

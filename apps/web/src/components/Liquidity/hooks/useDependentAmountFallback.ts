@@ -4,7 +4,10 @@ import { useEffect, useMemo, useState } from 'react'
 import { PositionField } from 'types/position'
 import { useCreateLpPositionCalldataQuery } from 'uniswap/src/data/apiClients/tradingApi/useCreateLpPositionCalldataQuery'
 import { useIncreaseLpPositionCalldataQuery } from 'uniswap/src/data/apiClients/tradingApi/useIncreaseLpPositionCalldataQuery'
-import { CreateLPPositionRequest, IncreaseLPPositionRequest } from 'uniswap/src/data/tradingApi/__generated__'
+import {
+  CreateLPPositionRequest,
+  IncreaseLPPositionRequest,
+} from 'uniswap/src/data/tradingApi/__generated__'
 import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 

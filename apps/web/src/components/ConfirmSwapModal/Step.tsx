@@ -60,10 +60,25 @@ function RippleAnimation({ rippleColor }: { rippleColor?: string }) {
   )
 }
 
-function Icon({ stepStatus, icon, rippleColor }: { stepStatus: StepStatus; icon: ReactElement; rippleColor?: string }) {
+function Icon({
+  stepStatus,
+  icon,
+  rippleColor,
+}: {
+  stepStatus: StepStatus
+  icon: ReactElement
+  rippleColor?: string
+}) {
   const isActive = stepStatus === StepStatus.Active
   if (stepStatus === StepStatus.InProgress) {
-    return <LoaderV3 size={`${ICON_SIZE}px`} stroke={rippleColor} fill={rippleColor} data-testid="loader-icon" />
+    return (
+      <LoaderV3
+        size={`${ICON_SIZE}px`}
+        stroke={rippleColor}
+        fill={rippleColor}
+        data-testid="loader-icon"
+      />
+    )
   }
   return (
     <Flex>
@@ -99,7 +114,11 @@ function Title({
         </ThemedText.BodySmall>
       )
     case StepStatus.InProgress:
-      return <ThemedText.BodySmall>{isTimeRemaining ? stepDetails.inProgressTitle : null}</ThemedText.BodySmall>
+      return (
+        <ThemedText.BodySmall>
+          {isTimeRemaining ? stepDetails.inProgressTitle : null}
+        </ThemedText.BodySmall>
+      )
     case StepStatus.Complete:
       return <ThemedText.LabelSmall>{stepDetails.previewTitle}</ThemedText.LabelSmall>
     default:
@@ -125,7 +144,13 @@ const StyledExternalLink = styled(ExternalLink)`
   font-weight: 485px;
   line-height: 16px;
 `
-export function Step({ stepStatus, stepDetails }: { stepStatus: StepStatus; stepDetails: StepDetails }) {
+export function Step({
+  stepStatus,
+  stepDetails,
+}: {
+  stepStatus: StepStatus
+  stepDetails: StepDetails
+}) {
   // Timer is shown in two cases:
   // (1) User has a specified amount of time to perform a required action. Timer starts running as soon as the step becomes active.
   // (2) Step has an estimated amount of time in which it should be completed. Timer starts running when step is in progress.
@@ -154,7 +179,11 @@ export function Step({ stepStatus, stepDetails }: { stepStatus: StepStatus; step
   return (
     <Flex row pr="$spacing16" justifyContent="space-between">
       <Flex row centered gap="$gap12" height={40} px="$spacing8" py="$spacing16">
-        <Icon stepStatus={stepStatus} icon={stepDetails.icon} rippleColor={stepDetails.rippleColor} />
+        <Icon
+          stepStatus={stepStatus}
+          icon={stepDetails.icon}
+          rippleColor={stepDetails.rippleColor}
+        />
         <Flex>
           <Title
             stepStatus={stepStatus}

@@ -31,7 +31,14 @@ function fallbackToPriceChartData(priceHistoryEntry: PriceHistoryFallbackFragmen
 function toPriceChartData(ohlc: CandlestickOhlcFragment): PriceChartData {
   const { open, high, low, close } = ohlc
   const time = ohlc.timestamp as UTCTimestamp
-  return { time, value: close.value, open: open.value, high: high.value, low: low.value, close: close.value }
+  return {
+    time,
+    value: close.value,
+    open: open.value,
+    high: high.value,
+    low: low.value,
+    close: close.value,
+  }
 }
 
 const currentTimeSeconds = () => (Date.now() / 1000) as UTCTimestamp
@@ -143,7 +150,13 @@ export function useTDPPriceChartData(
     }
 
     const dataQuality = checkDataQuality(entries, ChartType.PRICE, variables.duration)
-    return { chartType: ChartType.PRICE, entries, loading, dataQuality, disableCandlestickUI: fallback }
+    return {
+      chartType: ChartType.PRICE,
+      entries,
+      loading,
+      dataQuality,
+      disableCandlestickUI: fallback,
+    }
   }, [data?.token?.market, fallback, loading, priceChartType, variables.duration])
 }
 
@@ -174,7 +187,9 @@ export function useTDPTVLChartData(
   return useMemo(() => {
     const { historicalTvl, totalValueLocked } = data?.token?.market ?? {}
     const entries =
-      historicalTvl?.filter((v): v is PriceHistoryFallbackFragment => v !== undefined).map(toStackedLineData) ?? []
+      historicalTvl
+        ?.filter((v): v is PriceHistoryFallbackFragment => v !== undefined)
+        .map(toStackedLineData) ?? []
     const currentTvl = totalValueLocked?.value
 
     // Append current tvl to end of array to ensure data freshness and that each time period ends with same tvl

@@ -119,17 +119,14 @@ const validationTestCases = [
 ]
 
 // Group test cases by validator function
-const testsByValidator = validationTestCases.reduce(
-  (acc, testCase) => {
-    const { validatorFn } = testCase
-    if (!acc[validatorFn]) {
-      acc[validatorFn] = []
-    }
-    acc[validatorFn].push(testCase)
-    return acc
-  },
-  {} as Record<string, typeof validationTestCases>,
-)
+const testsByValidator = validationTestCases.reduce((acc, testCase) => {
+  const { validatorFn } = testCase
+  if (!acc[validatorFn]) {
+    acc[validatorFn] = []
+  }
+  acc[validatorFn].push(testCase)
+  return acc
+}, {} as Record<string, typeof validationTestCases>)
 
 describe('Wallet Capabilities Validation', () => {
   describe('isValidCapabilitiesObject', () => {

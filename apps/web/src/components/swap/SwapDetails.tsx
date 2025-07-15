@@ -75,7 +75,11 @@ function DropdownController({ open, onClick }: { open: boolean; onClick: () => v
       <Separator />
       <DropdownControllerWrapper>
         <ThemedText.BodySmall color="neutral2">
-          {open ? <Trans i18nKey="common.showLess.button" /> : <Trans i18nKey="common.showMore.button" />}
+          {open ? (
+            <Trans i18nKey="common.showLess.button" />
+          ) : (
+            <Trans i18nKey="common.showMore.button" />
+          )}
         </ThemedText.BodySmall>
         {open ? <ExpandoIconOpened /> : <ExpandoIconClosed />}
       </DropdownControllerWrapper>
@@ -130,7 +134,11 @@ export function SwapDetails({
       return {
         buttonText: isLimitTrade(trade) ? t('swap.approveAndSubmit') : t('swap.approveAndSwap'),
       }
-    } else if (allowance && allowance.state === AllowanceState.REQUIRED && allowance.needsPermitSignature) {
+    } else if (
+      allowance &&
+      allowance.state === AllowanceState.REQUIRED &&
+      allowance.needsPermitSignature
+    ) {
       return {
         buttonText: t('swap.signAndSwap'),
       }
@@ -236,7 +244,12 @@ function SwapLineItems({
         syncing={syncing}
         type={SwapLineItemType.EXCHANGE_RATE}
       />
-      <ExpandableLineItems trade={trade} allowedSlippage={allowedSlippage} open={showMore} priceImpact={priceImpact} />
+      <ExpandableLineItems
+        trade={trade}
+        allowedSlippage={allowedSlippage}
+        open={showMore}
+        priceImpact={priceImpact}
+      />
       <SwapLineItem
         trade={trade}
         allowedSlippage={allowedSlippage}

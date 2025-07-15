@@ -2,7 +2,10 @@ import { DEFAULT_DEADLINE_FROM_NOW } from 'constants/misc'
 import { persistor } from 'state'
 import { initialState as initialListsState } from 'state/lists/reducer'
 import { RouterPreference } from 'state/routing/types'
-import { initialState as initialTransactionsState, LocalWebTransactionState } from 'state/transactions/reducer'
+import {
+  initialState as initialTransactionsState,
+  LocalWebTransactionState,
+} from 'state/transactions/reducer'
 import { initialState as initialUserState, UserState } from 'state/user/reducer'
 import { SlippageTolerance } from 'state/user/types'
 
@@ -70,7 +73,11 @@ function legacyUserMigrations(state: any): UserState {
   // If `selectedWallet` is a WalletConnect v1 wallet, reset to default.
   if (result.selectedWallet) {
     const selectedWallet = result.selectedWallet as string
-    if (selectedWallet === 'UNIWALLET' || selectedWallet === 'UNISWAP_WALLET' || selectedWallet === 'WALLET_CONNECT') {
+    if (
+      selectedWallet === 'UNIWALLET' ||
+      selectedWallet === 'UNISWAP_WALLET' ||
+      selectedWallet === 'WALLET_CONNECT'
+    ) {
       delete result.selectedWallet
     }
   }

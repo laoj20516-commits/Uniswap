@@ -24,7 +24,9 @@ const safeJSONStringify = (param: any): any => {
   )
 }
 
-const NoWalletFoundError = new Error('Attempted embedded wallet function with no embedded wallet connected')
+const NoWalletFoundError = new Error(
+  'Attempted embedded wallet function with no embedded wallet connected',
+)
 
 export class EmbeddedWalletProvider {
   listeners: Map<string, Set<Listener>>
@@ -146,7 +148,11 @@ export class EmbeddedWalletProvider {
       return undefined
     }
 
-    const signMessage = async ({ message }: { message: SignableMessage }): Promise<`0x${string}`> => {
+    const signMessage = async ({
+      message,
+    }: {
+      message: SignableMessage
+    }): Promise<`0x${string}`> => {
       try {
         const signedMessages = await signMessagesWithPasskey([message.toString()])
         return signedMessages?.[0] as `0x${string}`
@@ -194,7 +200,9 @@ export class EmbeddedWalletProvider {
   async estimateGas(params: any) {
     const account = this.getAccount()
     if (!account) {
-      const error = new Error('Attempted embedded wallet function with no embedded wallet connected')
+      const error = new Error(
+        'Attempted embedded wallet function with no embedded wallet connected',
+      )
       logger.error(error, {
         tags: { file: 'EmbeddedWalletProvider.ts', function: 'estimateGas' },
       })
@@ -245,7 +253,9 @@ export class EmbeddedWalletProvider {
         value: BigInt(transactions[0].value ?? 0),
         chainId: this.chainId,
         maxFeePerGas: BigInt(transactions[0].maxFeePerGas ?? currentGasData?.maxFeePerGas),
-        maxPriorityFeePerGas: BigInt(transactions[0].maxPriorityFeePerGas ?? currentGasData?.maxPriorityFeePerGas),
+        maxPriorityFeePerGas: BigInt(
+          transactions[0].maxPriorityFeePerGas ?? currentGasData?.maxPriorityFeePerGas,
+        ),
         nonce: transactions[0].nonce ?? nonce,
       }
       const signedTx = await account.signTransaction(tx)

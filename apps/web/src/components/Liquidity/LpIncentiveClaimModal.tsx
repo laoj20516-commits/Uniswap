@@ -86,7 +86,12 @@ export function LpIncentiveClaimModal({
       isOpen={isOpen}
       icon={
         iconUrl ? (
-          <Image src={iconUrl} width={iconSizes.icon48} height={iconSizes.icon48} objectFit="cover" />
+          <Image
+            src={iconUrl}
+            width={iconSizes.icon48}
+            height={iconSizes.icon48}
+            objectFit="cover"
+          />
         ) : undefined
       }
       title={t('pool.incentives.collectingRewards')}

@@ -1,5 +1,8 @@
 import { createSlice } from '@reduxjs/toolkit'
-import { FiatOnRampTransactionStatus, FiatOnRampTransactionType } from 'state/fiatOnRampTransactions/types'
+import {
+  FiatOnRampTransactionStatus,
+  FiatOnRampTransactionType,
+} from 'state/fiatOnRampTransactions/types'
 
 export type FiatOnRampTransactionDetails = {
   account: string
@@ -22,7 +25,10 @@ const fiatOnRampTransactionsSlice = createSlice({
   name: 'fiatOnRampTransactions',
   initialState,
   reducers: {
-    addFiatOnRampTransaction(fiatOnRampTransactions, { payload }: { payload: FiatOnRampTransactionDetails }) {
+    addFiatOnRampTransaction(
+      fiatOnRampTransactions,
+      { payload }: { payload: FiatOnRampTransactionDetails },
+    ) {
       if (fiatOnRampTransactions[payload.account]?.[payload.externalSessionId]) {
         return
       }
@@ -32,14 +38,20 @@ const fiatOnRampTransactionsSlice = createSlice({
 
       fiatOnRampTransactions[payload.account] = accountTransactions
     },
-    updateFiatOnRampTransaction(fiatOnRampTransactions, { payload }: { payload: FiatOnRampTransactionDetails }) {
+    updateFiatOnRampTransaction(
+      fiatOnRampTransactions,
+      { payload }: { payload: FiatOnRampTransactionDetails },
+    ) {
       if (!fiatOnRampTransactions[payload.account]?.[payload.externalSessionId]) {
         throw Error('Attempted to update non-existent FOR transaction.')
       }
 
       fiatOnRampTransactions[payload.account][payload.externalSessionId] = payload
     },
-    removeFiatOnRampTransaction(fiatOnRampTransactions, { payload }: { payload: FiatOnRampTransactionDetails }) {
+    removeFiatOnRampTransaction(
+      fiatOnRampTransactions,
+      { payload }: { payload: FiatOnRampTransactionDetails },
+    ) {
       if (fiatOnRampTransactions[payload.account][payload.externalSessionId]) {
         delete fiatOnRampTransactions[payload.account][payload.externalSessionId]
       }
@@ -47,6 +59,9 @@ const fiatOnRampTransactionsSlice = createSlice({
   },
 })
 
-export const { addFiatOnRampTransaction, updateFiatOnRampTransaction, removeFiatOnRampTransaction } =
-  fiatOnRampTransactionsSlice.actions
+export const {
+  addFiatOnRampTransaction,
+  updateFiatOnRampTransaction,
+  removeFiatOnRampTransaction,
+} = fiatOnRampTransactionsSlice.actions
 export default fiatOnRampTransactionsSlice.reducer

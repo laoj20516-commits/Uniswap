@@ -91,7 +91,13 @@ function DelegationMismatchModal({ onClose }: DelegationMismatchModalProps) {
         buttonContainerProps={{ flexDirection: 'row', gap: '$spacing12' }}
         textAlign="left"
       >
-        <Flex flexDirection="column" alignItems="flex-start" width="100%" mt="$spacing12" gap="$spacing8">
+        <Flex
+          flexDirection="column"
+          alignItems="flex-start"
+          width="100%"
+          mt="$spacing12"
+          gap="$spacing8"
+        >
           {FEATURES.map((feature, index) => (
             <Flex key={index} row alignItems="center" gap="$spacing4">
               <Blocked color="$neutral3" size={16} />

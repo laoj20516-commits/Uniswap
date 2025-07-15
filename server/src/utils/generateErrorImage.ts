@@ -1,13 +1,5 @@
-import { createCanvas, registerFont } from 'canvas';
-import path from 'path';
-
-// 注册字体
-const fontPath = path.join(process.cwd(), 'src/assets/fonts/Inter-Regular.ttf');
-try {
-  registerFont(fontPath, { family: 'Inter' });
-} catch (error) {
-  console.warn('Could not register Inter font, using fallback');
-}
+import { createCanvas } from 'canvas';
+import { getFontFamily } from './fontUtils.js';
 
 export async function generateErrorImage(): Promise<Buffer> {
   const width = 1200;
@@ -34,18 +26,18 @@ export async function generateErrorImage(): Promise<Buffer> {
   ctx.stroke();
 
   // 错误信息
-  ctx.font = 'bold 48px Inter, sans-serif';
+  ctx.font = getFontFamily('48px', 'bold');
   ctx.fillStyle = '#ffffff';
   ctx.textAlign = 'center';
   ctx.fillText('Image Not Available', centerX, centerY + 100);
 
   // 副标题
-  ctx.font = '24px Inter, sans-serif';
+  ctx.font = getFontFamily('24px');
   ctx.fillStyle = '#9ca3af';
   ctx.fillText('Unable to generate preview image', centerX, centerY + 140);
 
   // 水印
-  ctx.font = '24px Inter, sans-serif';
+  ctx.font = getFontFamily('24px');
   ctx.fillStyle = '#6b7280';
   ctx.textAlign = 'right';
   ctx.fillText('Uniswap', width - 40, height - 40);

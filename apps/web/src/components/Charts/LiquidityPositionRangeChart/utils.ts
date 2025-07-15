@@ -20,13 +20,17 @@ export function isEffectivelyInfinity(value: number): boolean {
   return Math.abs(value) >= 1e20 || Math.abs(value) <= 1e-20
 }
 
-export function priceToNumber(price: Price<Currency, Currency> | undefined, defaultValue: number): number {
+export function priceToNumber(
+  price: Price<Currency, Currency> | undefined,
+  defaultValue: number,
+): number {
   const baseCurrency = price?.baseCurrency
   if (!baseCurrency) {
     return defaultValue
   }
 
-  const sigFigs = Boolean(baseCurrency.decimals) && baseCurrency.decimals > 0 ? baseCurrency.decimals : 6
+  const sigFigs =
+    Boolean(baseCurrency.decimals) && baseCurrency.decimals > 0 ? baseCurrency.decimals : 6
 
   const numPrice = Number(
     price

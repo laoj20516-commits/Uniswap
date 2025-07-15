@@ -29,7 +29,9 @@ describe('formatNumber', () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.DutchNetherlands)
     const { formatNumber } = renderHook(() => useFormatter()).result.current
 
-    expect(formatNumber({ input: 1234567000000000, type: NumberType.TokenNonTx })).toBe('>999\xa0bln.')
+    expect(formatNumber({ input: 1234567000000000, type: NumberType.TokenNonTx })).toBe(
+      '>999\xa0bln.',
+    )
     expect(formatNumber({ input: 1002345, type: NumberType.TokenNonTx })).toBe('1,00\xa0mln.')
     expect(formatNumber({ input: 1234, type: NumberType.TokenNonTx })).toBe('1.234,00')
     expect(formatNumber({ input: 0.00909, type: NumberType.TokenNonTx })).toBe('0,009')
@@ -63,7 +65,9 @@ describe('formatNumber', () => {
     mocked(useCurrentLocale).mockReturnValue(Locale.RussianRussia)
     const { formatNumber } = renderHook(() => useFormatter()).result.current
 
-    expect(formatNumber({ input: 1234567.8901, type: NumberType.TokenTx })).toBe('1\xa0234\xa0567,89')
+    expect(formatNumber({ input: 1234567.8901, type: NumberType.TokenTx })).toBe(
+      '1\xa0234\xa0567,89',
+    )
     expect(formatNumber({ input: 765432.1, type: NumberType.TokenTx })).toBe('765\xa0432,10')
 
     expect(formatNumber({ input: 7654.321, type: NumberType.TokenTx })).toBe('7\xa0654,32')
@@ -89,10 +93,16 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 1.048942, type: NumberType.FiatTokenDetails })).toBe('$1.049')
 
     expect(formatNumber({ input: 0.001231, type: NumberType.FiatTokenDetails })).toBe('$0.00123')
-    expect(formatNumber({ input: 0.00001231, type: NumberType.FiatTokenDetails })).toBe('$0.0000123')
+    expect(formatNumber({ input: 0.00001231, type: NumberType.FiatTokenDetails })).toBe(
+      '$0.0000123',
+    )
 
-    expect(formatNumber({ input: 0.0000001234, type: NumberType.FiatTokenDetails })).toBe('$0.000000123')
-    expect(formatNumber({ input: 0.000000009876, type: NumberType.FiatTokenDetails })).toBe('<$0.00000001')
+    expect(formatNumber({ input: 0.0000001234, type: NumberType.FiatTokenDetails })).toBe(
+      '$0.000000123',
+    )
+    expect(formatNumber({ input: 0.000000009876, type: NumberType.FiatTokenDetails })).toBe(
+      '<$0.00000001',
+    )
   })
 
   it('formats fiat estimates on token details pages correctly with french locale and euro currency', () => {
@@ -100,15 +110,27 @@ describe('formatNumber', () => {
     mocked(useAppFiatCurrency).mockReturnValue(FiatCurrency.Euro)
     const { formatNumber } = renderHook(() => useFormatter()).result.current
 
-    expect(formatNumber({ input: 1234567.891, type: NumberType.FiatTokenDetails })).toBe('1,23\xa0M\xa0€')
-    expect(formatNumber({ input: 1234.5678, type: NumberType.FiatTokenDetails })).toBe('1\u202f234,57\xa0€')
+    expect(formatNumber({ input: 1234567.891, type: NumberType.FiatTokenDetails })).toBe(
+      '1,23\xa0M\xa0€',
+    )
+    expect(formatNumber({ input: 1234.5678, type: NumberType.FiatTokenDetails })).toBe(
+      '1\u202f234,57\xa0€',
+    )
     expect(formatNumber({ input: 1.048942, type: NumberType.FiatTokenDetails })).toBe('1,049\xa0€')
 
-    expect(formatNumber({ input: 0.001231, type: NumberType.FiatTokenDetails })).toBe('0,00123\xa0€')
-    expect(formatNumber({ input: 0.00001231, type: NumberType.FiatTokenDetails })).toBe('0,0000123\xa0€')
+    expect(formatNumber({ input: 0.001231, type: NumberType.FiatTokenDetails })).toBe(
+      '0,00123\xa0€',
+    )
+    expect(formatNumber({ input: 0.00001231, type: NumberType.FiatTokenDetails })).toBe(
+      '0,0000123\xa0€',
+    )
 
-    expect(formatNumber({ input: 0.0000001234, type: NumberType.FiatTokenDetails })).toBe('0,000000123\xa0€')
-    expect(formatNumber({ input: 0.000000009876, type: NumberType.FiatTokenDetails })).toBe('<0,00000001\xa0€')
+    expect(formatNumber({ input: 0.0000001234, type: NumberType.FiatTokenDetails })).toBe(
+      '0,000000123\xa0€',
+    )
+    expect(formatNumber({ input: 0.000000009876, type: NumberType.FiatTokenDetails })).toBe(
+      '<0,00000001\xa0€',
+    )
   })
 
   it('formats fiat estimates for tokens correctly', () => {
@@ -121,11 +143,15 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0.001231, type: NumberType.FiatTokenPrice })).toBe('$0.00123')
     expect(formatNumber({ input: 0.00001231, type: NumberType.FiatTokenPrice })).toBe('$0.0000123')
 
-    expect(formatNumber({ input: 0.0000001234, type: NumberType.FiatTokenPrice })).toBe('$0.000000123')
-    expect(formatNumber({ input: 0.000000009876, type: NumberType.FiatTokenPrice })).toBe('<$0.00000001')
-    expect(formatNumber({ input: 10000000000000000000000000000000, type: NumberType.FiatTokenPrice })).toBe(
-      '$1.000000E31',
+    expect(formatNumber({ input: 0.0000001234, type: NumberType.FiatTokenPrice })).toBe(
+      '$0.000000123',
     )
+    expect(formatNumber({ input: 0.000000009876, type: NumberType.FiatTokenPrice })).toBe(
+      '<$0.00000001',
+    )
+    expect(
+      formatNumber({ input: 10000000000000000000000000000000, type: NumberType.FiatTokenPrice }),
+    ).toBe('$1.000000E31')
   })
 
   it('formats fiat estimates for tokens correctly with spanish locale and yen currency', () => {
@@ -135,17 +161,25 @@ describe('formatNumber', () => {
 
     expect(formatNumber({ input: 1234567.891, type: NumberType.FiatTokenPrice })).toBe('1,23\xa0M¥')
     expect(formatNumber({ input: 1234.5678, type: NumberType.FiatTokenPrice })).toBe('1234,57\xa0¥')
-    expect(formatNumber({ input: 12345.678, type: NumberType.FiatTokenPrice })).toBe('12.345,68\xa0¥')
+    expect(formatNumber({ input: 12345.678, type: NumberType.FiatTokenPrice })).toBe(
+      '12.345,68\xa0¥',
+    )
 
     expect(formatNumber({ input: 0.010235, type: NumberType.FiatTokenPrice })).toBe('0,0102\xa0¥')
     expect(formatNumber({ input: 0.001231, type: NumberType.FiatTokenPrice })).toBe('0,00123\xa0¥')
-    expect(formatNumber({ input: 0.00001231, type: NumberType.FiatTokenPrice })).toBe('0,0000123\xa0¥')
-
-    expect(formatNumber({ input: 0.0000001234, type: NumberType.FiatTokenPrice })).toBe('0,000000123\xa0¥')
-    expect(formatNumber({ input: 0.000000009876, type: NumberType.FiatTokenPrice })).toBe('<0,00000001\xa0¥')
-    expect(formatNumber({ input: 10000000000000000000000000000000, type: NumberType.FiatTokenPrice })).toBe(
-      '1,000000E31\xa0¥',
+    expect(formatNumber({ input: 0.00001231, type: NumberType.FiatTokenPrice })).toBe(
+      '0,0000123\xa0¥',
     )
+
+    expect(formatNumber({ input: 0.0000001234, type: NumberType.FiatTokenPrice })).toBe(
+      '0,000000123\xa0¥',
+    )
+    expect(formatNumber({ input: 0.000000009876, type: NumberType.FiatTokenPrice })).toBe(
+      '<0,00000001\xa0¥',
+    )
+    expect(
+      formatNumber({ input: 10000000000000000000000000000000, type: NumberType.FiatTokenPrice }),
+    ).toBe('1,000000E31\xa0¥')
   })
 
   it('formats fiat estimates for token stats correctly', () => {
@@ -188,7 +222,9 @@ describe('formatNumber', () => {
     mocked(useAppFiatCurrency).mockReturnValue(FiatCurrency.ThaiBaht)
     const { formatNumber } = renderHook(() => useFormatter()).result.current
 
-    expect(formatNumber({ input: 1234567.891, type: NumberType.FiatGasPrice })).toBe('฿\xa01,23\xa0mi')
+    expect(formatNumber({ input: 1234567.891, type: NumberType.FiatGasPrice })).toBe(
+      '฿\xa01,23\xa0mi',
+    )
     expect(formatNumber({ input: 18.448, type: NumberType.FiatGasPrice })).toBe('฿\xa018,45')
     expect(formatNumber({ input: 0.0099, type: NumberType.FiatGasPrice })).toBe('<฿\xa00,01')
     expect(formatNumber({ input: 0, type: NumberType.FiatGasPrice })).toBe('฿\xa00')
@@ -230,7 +266,9 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0.987654321, type: NumberType.SwapTradeAmount })).toBe('0.98765')
     expect(formatNumber({ input: 0.9, type: NumberType.SwapTradeAmount })).toBe('0.90')
     expect(formatNumber({ input: 0.901000123, type: NumberType.SwapTradeAmount })).toBe('0.901')
-    expect(formatNumber({ input: 0.000000001, type: NumberType.SwapTradeAmount })).toBe('0.000000001')
+    expect(formatNumber({ input: 0.000000001, type: NumberType.SwapTradeAmount })).toBe(
+      '0.000000001',
+    )
     expect(formatNumber({ input: 0, type: NumberType.SwapTradeAmount })).toBe('0')
   })
 
@@ -252,14 +290,18 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0.987654321, type: NumberType.SwapTradeAmount })).toBe('0.98765')
     expect(formatNumber({ input: 0.9, type: NumberType.SwapTradeAmount })).toBe('0.90')
     expect(formatNumber({ input: 0.901000123, type: NumberType.SwapTradeAmount })).toBe('0.901')
-    expect(formatNumber({ input: 0.000000001, type: NumberType.SwapTradeAmount })).toBe('0.000000001')
+    expect(formatNumber({ input: 0.000000001, type: NumberType.SwapTradeAmount })).toBe(
+      '0.000000001',
+    )
     expect(formatNumber({ input: 0, type: NumberType.SwapTradeAmount })).toBe('0')
   })
 
   it('formats NFT numbers correctly', () => {
     const { formatNumber } = renderHook(() => useFormatter()).result.current
 
-    expect(formatNumber({ input: 1234567000000000, type: NumberType.NFTTokenFloorPrice })).toBe('>999T')
+    expect(formatNumber({ input: 1234567000000000, type: NumberType.NFTTokenFloorPrice })).toBe(
+      '>999T',
+    )
     expect(formatNumber({ input: 1002345, type: NumberType.NFTTokenFloorPrice })).toBe('1M')
     expect(formatNumber({ input: 1234, type: NumberType.NFTTokenFloorPrice })).toBe('1.23K')
     expect(formatNumber({ input: 12.34467, type: NumberType.NFTTokenFloorPrice })).toBe('12.34')
@@ -269,15 +311,21 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0.00099, type: NumberType.NFTTokenFloorPrice })).toBe('<0.001')
     expect(formatNumber({ input: 0, type: NumberType.NFTTokenFloorPrice })).toBe('0')
 
-    expect(formatNumber({ input: 12.1, type: NumberType.NFTTokenFloorPriceTrailingZeros })).toBe('12.10')
-    expect(formatNumber({ input: 0.09001, type: NumberType.NFTTokenFloorPriceTrailingZeros })).toBe('0.090')
+    expect(formatNumber({ input: 12.1, type: NumberType.NFTTokenFloorPriceTrailingZeros })).toBe(
+      '12.10',
+    )
+    expect(formatNumber({ input: 0.09001, type: NumberType.NFTTokenFloorPriceTrailingZeros })).toBe(
+      '0.090',
+    )
 
     expect(formatNumber({ input: 0.987654321, type: NumberType.NFTCollectionStats })).toBe('1')
     expect(formatNumber({ input: 0.9, type: NumberType.NFTCollectionStats })).toBe('1')
     expect(formatNumber({ input: 76543.21, type: NumberType.NFTCollectionStats })).toBe('76.5K')
     expect(formatNumber({ input: 7.60000054321, type: NumberType.NFTCollectionStats })).toBe('8')
     expect(formatNumber({ input: 1234567890, type: NumberType.NFTCollectionStats })).toBe('1.2B')
-    expect(formatNumber({ input: 1234567000000000, type: NumberType.NFTCollectionStats })).toBe('1234.6T')
+    expect(formatNumber({ input: 1234567000000000, type: NumberType.NFTCollectionStats })).toBe(
+      '1234.6T',
+    )
   })
 
   it('formats NFT numbers correctly with brazilian portuguese locale and brazilian real currency', () => {
@@ -285,7 +333,9 @@ describe('formatNumber', () => {
     mocked(useAppFiatCurrency).mockReturnValue(FiatCurrency.BrazilianReal)
     const { formatNumber } = renderHook(() => useFormatter()).result.current
 
-    expect(formatNumber({ input: 1234567000000000, type: NumberType.NFTTokenFloorPrice })).toBe('>999\xa0tri')
+    expect(formatNumber({ input: 1234567000000000, type: NumberType.NFTTokenFloorPrice })).toBe(
+      '>999\xa0tri',
+    )
     expect(formatNumber({ input: 1002345, type: NumberType.NFTTokenFloorPrice })).toBe('1\xa0mi')
     expect(formatNumber({ input: 1234, type: NumberType.NFTTokenFloorPrice })).toBe('1,23\xa0mil')
     expect(formatNumber({ input: 12.34467, type: NumberType.NFTTokenFloorPrice })).toBe('12,34')
@@ -295,15 +345,25 @@ describe('formatNumber', () => {
     expect(formatNumber({ input: 0.00099, type: NumberType.NFTTokenFloorPrice })).toBe('<0,001')
     expect(formatNumber({ input: 0, type: NumberType.NFTTokenFloorPrice })).toBe('0')
 
-    expect(formatNumber({ input: 12.1, type: NumberType.NFTTokenFloorPriceTrailingZeros })).toBe('12,10')
-    expect(formatNumber({ input: 0.09001, type: NumberType.NFTTokenFloorPriceTrailingZeros })).toBe('0,090')
+    expect(formatNumber({ input: 12.1, type: NumberType.NFTTokenFloorPriceTrailingZeros })).toBe(
+      '12,10',
+    )
+    expect(formatNumber({ input: 0.09001, type: NumberType.NFTTokenFloorPriceTrailingZeros })).toBe(
+      '0,090',
+    )
 
     expect(formatNumber({ input: 0.987654321, type: NumberType.NFTCollectionStats })).toBe('1')
     expect(formatNumber({ input: 0.9, type: NumberType.NFTCollectionStats })).toBe('1')
-    expect(formatNumber({ input: 76543.21, type: NumberType.NFTCollectionStats })).toBe('76,5\xa0mil')
+    expect(formatNumber({ input: 76543.21, type: NumberType.NFTCollectionStats })).toBe(
+      '76,5\xa0mil',
+    )
     expect(formatNumber({ input: 7.60000054321, type: NumberType.NFTCollectionStats })).toBe('8')
-    expect(formatNumber({ input: 1234567890, type: NumberType.NFTCollectionStats })).toBe('1,2\xa0bi')
-    expect(formatNumber({ input: 1234567000000000, type: NumberType.NFTCollectionStats })).toBe('1234,6\xa0tri')
+    expect(formatNumber({ input: 1234567890, type: NumberType.NFTCollectionStats })).toBe(
+      '1,2\xa0bi',
+    )
+    expect(formatNumber({ input: 1234567000000000, type: NumberType.NFTCollectionStats })).toBe(
+      '1234,6\xa0tri',
+    )
   })
 })
 

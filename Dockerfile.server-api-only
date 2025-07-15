@@ -1,0 +1,102 @@
+# ---------- Stage 1: 构建镜像 ----------------
+FROM node:18-alpine AS builder
+
+# 安装系统依赖
+RUN apk add --no-cache \
+    python3 \
+    make \
+    g++ \
+    cairo-dev \
+    jpeg-dev \
+    pango-dev \
+    musl-dev \
+    pixman-dev \
+    pangomm-dev \
+    libjpeg-turbo-dev \
+    freetype-dev \
+    chromium \
+    nss \
+    freetype \
+    freetype-dev \
+    harfbuzz \
+    ca-certificates \
+    ttf-freefont
+
+# 设置工作目录
+WORKDIR /app
+
+# 复制 package.json 和 yarn.lock
+COPY package.json yarn.lock .yarnrc.yml ./
+
+# 复制 yarn 配置
+COPY .yarn ./.yarn
+
+# 复制必要的配置文件
+COPY config ./config
+
+# 复制 server 相关文件
+COPY server ./server
+
+# 复制必要的 packages
+COPY packages/permit2-sdk ./packages/permit2-sdk
+COPY packages/router-sdk ./packages/router-sdk
+COPY packages/sdk-core ./packages/sdk-core
+COPY packages/token-lists ./packages/token-lists
+COPY packages/uniswapx-sdk ./packages/uniswapx-sdk
+COPY packages/v2-sdk ./packages/v2-sdk
+COPY packages/v3-sdk ./packages/v3-sdk
+COPY packages/uniswap-v3-subgraph ./packages/uniswap-v3-subgraph
+
+# 安装依赖
+RUN yarn install --immutable
+
+# 修改 server 构建脚本，跳过 web 构建复制
+RUN sed -i '/prebuild/d' server/package.json && \
+    sed -i 's/"build": "yarn sync:subgraph && yarn sync:graphql && node scripts\/copy-web-build.js && tsc -p . && node scripts\/build-assets.cjs && node ..\/scripts\/copy-csp.mjs"/"build": "yarn sync:subgraph && yarn sync:graphql && tsc -p . && node scripts\/build-assets.cjs"/' server/package.json
+
+# 构建 server
+WORKDIR /app/server
+RUN yarn build
+
+# ---------- Stage 2: 运行时镜像 ----------------
+FROM node:18-alpine AS runtime
+
+# 安装运行时依赖
+RUN apk add --no-cache \
+    cairo \
+    jpeg \
+    pango \
+    pixman \
+    pangomm \
+    libjpeg-turbo \
+    freetype \
+    harfbuzz \
+    chromium \
+    nss \
+    ca-certificates \
+    ttf-freefont
+
+# 设置工作目录
+WORKDIR /app
+
+# 复制构建产物
+COPY --from=builder /app/server/dist ./server/dist
+COPY --from=builder /app/server/public ./server/public
+COPY --from=builder /app/server/package.json ./server/package.json
+COPY --from=builder /app/server/.env ./server/.env
+
+# 复制 node_modules（仅生产依赖）
+COPY --from=builder /app/node_modules ./node_modules
+COPY --from=builder /app/server/node_modules ./server/node_modules
+
+# 设置环境变量
+ENV NODE_ENV=production
+ENV PUPPETEER_SKIP_CHROMIUM_DOWNLOAD=true
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
+
+# 暴露端口
+EXPOSE 4000
+
+# 启动命令
+WORKDIR /app/server
+CMD ["yarn", "start"] 

@@ -100,7 +100,11 @@ const COMMON_CONTRACTS: { [key: string]: Partial<Activity> | undefined } = {
   },
 }
 
-const SPAMMABLE_ACTIVITY_TYPES = [TransactionType.Receive, TransactionType.Mint, TransactionType.Unknown]
+const SPAMMABLE_ACTIVITY_TYPES = [
+  TransactionType.Receive,
+  TransactionType.Mint,
+  TransactionType.Unknown,
+]
 function isSpam(
   { NftTransfer, TokenTransfer }: TransactionChanges,
   details: TransactionDetailsPartsFragment,
@@ -109,7 +113,10 @@ function isSpam(
   if (!SPAMMABLE_ACTIVITY_TYPES.includes(details.type) || details.from === account) {
     return false
   }
-  return NftTransfer.some((nft) => nft.asset.isSpam) || TokenTransfer.some((t) => t.asset.project?.isSpam)
+  return (
+    NftTransfer.some((nft) => nft.asset.isSpam) ||
+    TokenTransfer.some((t) => t.asset.project?.isSpam)
+  )
 }
 
 function callsV3PositionManagerContract(assetActivity: TransactionActivity) {
@@ -117,7 +124,10 @@ function callsV3PositionManagerContract(assetActivity: TransactionActivity) {
   if (!supportedChain) {
     return false
   }
-  return isSameAddress(assetActivity.details.to, NONFUNGIBLE_POSITION_MANAGER_ADDRESSES[supportedChain])
+  return isSameAddress(
+    assetActivity.details.to,
+    NONFUNGIBLE_POSITION_MANAGER_ADDRESSES[supportedChain],
+  )
 }
 
 function callsV4PositionManagerContract(assetActivity: TransactionActivity) {
@@ -131,27 +141,34 @@ function callsV4PositionManagerContract(assetActivity: TransactionActivity) {
     return false
   }
 
-  return isSameAddress(assetActivity.details.to, CHAIN_TO_ADDRESSES_MAP[supportedChain].v4PositionManagerAddress)
+  return isSameAddress(
+    assetActivity.details.to,
+    CHAIN_TO_ADDRESSES_MAP[supportedChain].v4PositionManagerAddress,
+  )
 }
 function callsPositionManagerContract(assetActivity: TransactionActivity) {
-  return callsV3PositionManagerContract(assetActivity) || callsV4PositionManagerContract(assetActivity)
-}
-
-// Gets counts for number of NFTs in each collection present
-function getCollectionCounts(nftTransfers: NftTransferPartsFragment[]): { [key: string]: number | undefined } {
-  return nftTransfers.reduce(
-    (acc, NFTChange) => {
-      const key = NFTChange.asset.collection?.name ?? NFTChange.asset.name
-      if (key) {
-        acc[key] = (acc?.[key] ?? 0) + 1
-      }
-      return acc
-    },
-    {} as { [key: string]: number | undefined },
+  return (
+    callsV3PositionManagerContract(assetActivity) || callsV4PositionManagerContract(assetActivity)
   )
 }
 
-function getSwapTitle(sent: TokenTransferPartsFragment, received: TokenTransferPartsFragment): string | undefined {
+// Gets counts for number of NFTs in each collection present
+function getCollectionCounts(nftTransfers: NftTransferPartsFragment[]): {
+  [key: string]: number | undefined
+} {
+  return nftTransfers.reduce((acc, NFTChange) => {
+    const key = NFTChange.asset.collection?.name ?? NFTChange.asset.name
+    if (key) {
+      acc[key] = (acc?.[key] ?? 0) + 1
+    }
+    return acc
+  }, {} as { [key: string]: number | undefined })
+}
+
+function getSwapTitle(
+  sent: TokenTransferPartsFragment,
+  received: TokenTransferPartsFragment,
+): string | undefined {
   const supportedSentChain = supportedChainIdFromGQLChain(sent.asset.chain)
   const supportedReceivedChain = supportedChainIdFromGQLChain(received.asset.chain)
   if (!supportedSentChain || !supportedReceivedChain) {
@@ -196,7 +213,9 @@ function getSwapDescriptor({
   })
 }
 
-function getChainIdFromGqlTokenOrCurrency(token?: TokenAssetPartsFragment | Currency): number | null {
+function getChainIdFromGqlTokenOrCurrency(
+  token?: TokenAssetPartsFragment | Currency,
+): number | null {
   if (!token) {
     return null
   }
@@ -246,11 +265,14 @@ export function getBridgeDescriptor({
  * @param transactedValue Transacted value amount from TokenTransfer API response
  * @returns parsed & formatted USD value as a string if currency is of type USD
  */
-function getTransactedValue(transactedValue: TokenTransferPartsFragment['transactedValue']): number | undefined {
+function getTransactedValue(
+  transactedValue: TokenTransferPartsFragment['transactedValue'],
+): number | undefined {
   if (!transactedValue) {
     return undefined
   }
-  const price = transactedValue?.currency === GQLCurrency.Usd ? transactedValue.value ?? undefined : undefined
+  const price =
+    transactedValue?.currency === GQLCurrency.Usd ? transactedValue.value ?? undefined : undefined
   return price
 }
 
@@ -274,20 +296,24 @@ export function parseSwapAmounts(
   const sent = changes.TokenTransfer.find((t) => t.direction === 'OUT')
   // Any leftover native token is refunded on exact_out swaps where the input token is native
   const refund = changes.TokenTransfer.find(
-    (t) => t.direction === 'IN' && t.asset.id === sent?.asset.id && t.asset.standard === NATIVE_CHAIN_ID,
+    (t) =>
+      t.direction === 'IN' && t.asset.id === sent?.asset.id && t.asset.standard === NATIVE_CHAIN_ID,
   )
   const received = changes.TokenTransfer.find((t) => t.direction === 'IN' && t !== refund)
   if (!sent || !received) {
     return undefined
   }
   const inputCurrencyId = sent.asset.standard === NATIVE_CHAIN_ID ? 'ETH' : sent.asset.address
-  const outputCurrencyId = received.asset.standard === NATIVE_CHAIN_ID ? 'ETH' : received.asset.address
+  const outputCurrencyId =
+    received.asset.standard === NATIVE_CHAIN_ID ? 'ETH' : received.asset.address
   if (!inputCurrencyId || !outputCurrencyId) {
     return undefined
   }
 
   const sentQuantity = parseUnits(sent.quantity, sent.asset.decimals)
-  const refundQuantity = refund ? parseUnits(refund.quantity, refund.asset.decimals) : BigNumber.from(0)
+  const refundQuantity = refund
+    ? parseUnits(refund.quantity, refund.asset.decimals)
+    : BigNumber.from(0)
   const receivedQuantity = parseUnits(received.quantity, received.asset.decimals)
 
   const adjustedInput = sentQuantity.sub(refundQuantity)
@@ -297,7 +323,10 @@ export function parseSwapAmounts(
     input: formatUnits(adjustedInput, sent.asset.decimals),
     type: NumberType.TokenNonTx,
   })
-  const outputAmount = formatNumberOrString({ input: received.quantity, type: NumberType.TokenNonTx })
+  const outputAmount = formatNumberOrString({
+    input: received.quantity,
+    type: NumberType.TokenNonTx,
+  })
   return {
     sent,
     received,
@@ -310,11 +339,15 @@ export function parseSwapAmounts(
   }
 }
 
-function parseSwap(changes: TransactionChanges, formatNumberOrString: FormatNumberOrStringFunctionType) {
+function parseSwap(
+  changes: TransactionChanges,
+  formatNumberOrString: FormatNumberOrStringFunctionType,
+) {
   if (changes.NftTransfer.length > 0 && changes.TokenTransfer.length === 1) {
     const collectionCounts = getCollectionCounts(changes.NftTransfer)
 
-    const title = changes.NftTransfer[0].direction === 'IN' ? i18n.t('common.bought') : i18n.t('common.sold')
+    const title =
+      changes.NftTransfer[0].direction === 'IN' ? i18n.t('common.bought') : i18n.t('common.sold')
     const descriptor = Object.entries(collectionCounts)
       .map(([collectionName, count]) => `${count} ${collectionName}`)
       .join()
@@ -329,7 +362,12 @@ function parseSwap(changes: TransactionChanges, formatNumberOrString: FormatNumb
       const { sent, received, inputAmount, outputAmount } = swapAmounts
       return {
         title: getSwapTitle(sent, received),
-        descriptor: getSwapDescriptor({ tokenIn: sent.asset, inputAmount, tokenOut: received.asset, outputAmount }),
+        descriptor: getSwapDescriptor({
+          tokenIn: sent.asset,
+          inputAmount,
+          tokenOut: received.asset,
+          outputAmount,
+        }),
         currencies: [gqlToCurrency(sent.asset), gqlToCurrency(received.asset)],
       }
     }
@@ -337,23 +375,35 @@ function parseSwap(changes: TransactionChanges, formatNumberOrString: FormatNumb
   return { title: i18n.t('common.unknownSwap') }
 }
 
-function parseBridge(changes: TransactionChanges, formatNumberOrString: FormatNumberOrStringFunctionType) {
+function parseBridge(
+  changes: TransactionChanges,
+  formatNumberOrString: FormatNumberOrStringFunctionType,
+) {
   const swapAmounts = parseSwapAmounts(changes, formatNumberOrString)
 
   if (swapAmounts) {
     const { sent, received, inputAmount, outputAmount } = swapAmounts
     return {
       title: getSwapTitle(sent, received),
-      descriptor: getBridgeDescriptor({ tokenIn: sent.asset, inputAmount, tokenOut: received.asset, outputAmount }),
+      descriptor: getBridgeDescriptor({
+        tokenIn: sent.asset,
+        inputAmount,
+        tokenOut: received.asset,
+        outputAmount,
+      }),
       currencies: [gqlToCurrency(sent.asset), gqlToCurrency(received.asset)],
     }
   }
   return { title: i18n.t('common.unknownBridge') }
 }
 
-function parseV2PositionCreation(changes: TransactionChanges, formatNumberOrString: FormatNumberOrStringFunctionType) {
+function parseV2PositionCreation(
+  changes: TransactionChanges,
+  formatNumberOrString: FormatNumberOrStringFunctionType,
+) {
   const lpTokenIndex = changes.TokenTransfer.findIndex(
-    (transfer) => transfer.asset.symbol === 'UNI-V2' && transfer.direction === TransactionDirection.In,
+    (transfer) =>
+      transfer.asset.symbol === 'UNI-V2' && transfer.direction === TransactionDirection.In,
   )
   const transfers = changes.TokenTransfer.filter(
     (transfer, i) => i !== lpTokenIndex && transfer.direction === TransactionDirection.Out,
@@ -379,10 +429,17 @@ function parseV2PositionCreation(changes: TransactionChanges, formatNumberOrStri
  * Wrap/unwrap transactions are labelled as lend transactions on the backend.
  * This function parses the transaction changes to determine if the transaction is a wrap/unwrap transaction.
  */
-function parseLend(changes: TransactionChanges, formatNumberOrString: FormatNumberOrStringFunctionType) {
+function parseLend(
+  changes: TransactionChanges,
+  formatNumberOrString: FormatNumberOrStringFunctionType,
+) {
   const native = changes.TokenTransfer.find((t) => t.tokenStandard === NATIVE_CHAIN_ID)?.asset
   const erc20 = changes.TokenTransfer.find((t) => t.tokenStandard === 'ERC20')?.asset
-  if (native && erc20 && gqlToCurrency(native)?.wrapped.address === gqlToCurrency(erc20)?.wrapped.address) {
+  if (
+    native &&
+    erc20 &&
+    gqlToCurrency(native)?.wrapped.address === gqlToCurrency(erc20)?.wrapped.address
+  ) {
     return parseSwap(changes, formatNumberOrString)
   }
   // Edge case: v2 position creation
@@ -457,7 +514,9 @@ export function offchainOrderDetailsFromGraphQLTransactionActivity(
 function parseApprove(changes: TransactionChanges) {
   if (changes.TokenApproval.length === 1) {
     const title =
-      parseInt(changes.TokenApproval[0].quantity) === 0 ? i18n.t('common.revokedApproval') : i18n.t('common.approved')
+      parseInt(changes.TokenApproval[0].quantity) === 0
+        ? i18n.t('common.revokedApproval')
+        : i18n.t('common.approved')
     const descriptor = `${changes.TokenApproval[0].asset.symbol}`
     const currencies = [gqlToCurrency(changes.TokenApproval[0].asset)]
     return { title, descriptor, currencies }
@@ -465,12 +524,21 @@ function parseApprove(changes: TransactionChanges) {
   return { title: i18n.t('common.unknownApproval') }
 }
 
-function parseLPTransfers(changes: TransactionChanges, formatNumberOrString: FormatNumberOrStringFunctionType) {
+function parseLPTransfers(
+  changes: TransactionChanges,
+  formatNumberOrString: FormatNumberOrStringFunctionType,
+) {
   const poolTokenA = changes.TokenTransfer[0]
   const poolTokenB = changes.TokenTransfer[1]
 
-  const tokenAQuanitity = formatNumberOrString({ input: poolTokenA.quantity, type: NumberType.TokenNonTx })
-  const tokenBQuantity = formatNumberOrString({ input: poolTokenB.quantity, type: NumberType.TokenNonTx })
+  const tokenAQuanitity = formatNumberOrString({
+    input: poolTokenA.quantity,
+    type: NumberType.TokenNonTx,
+  })
+  const tokenBQuantity = formatNumberOrString({
+    input: poolTokenB.quantity,
+    type: NumberType.TokenNonTx,
+  })
 
   return {
     descriptor: i18n.t('activity.transaction.tokens.descriptor', {
@@ -483,7 +551,9 @@ function parseLPTransfers(changes: TransactionChanges, formatNumberOrString: For
 }
 
 type TransactionActivity = AssetActivityPartsFragment & { details: TransactionDetailsPartsFragment }
-type FiatOnRampActivity = AssetActivityPartsFragment & { details: OnRampTransactionDetailsPartsFragment }
+type FiatOnRampActivity = AssetActivityPartsFragment & {
+  details: OnRampTransactionDetailsPartsFragment
+}
 
 function parseSendReceive(
   changes: TransactionChanges,
@@ -497,9 +567,15 @@ function parseSendReceive(
     (changes.TokenTransfer.length === 1 || changes.TokenTransfer.length === 2)
   ) {
     if (assetActivity.details.type === TransactionType.Send) {
-      return { title: i18n.t('common.addedLiquidity'), ...parseLPTransfers(changes, formatNumberOrString) }
+      return {
+        title: i18n.t('common.addedLiquidity'),
+        ...parseLPTransfers(changes, formatNumberOrString),
+      }
     } else {
-      return { title: i18n.t('common.removedLiquidity'), ...parseLPTransfers(changes, formatNumberOrString) }
+      return {
+        title: i18n.t('common.removedLiquidity'),
+        ...parseLPTransfers(changes, formatNumberOrString),
+      }
     }
   }
 
@@ -519,7 +595,9 @@ function parseSendReceive(
   }
 
   if (transfer && assetName && amount) {
-    const isMoonpayPurchase = MOONPAY_SENDER_ADDRESSES.some((address) => isSameAddress(address, transfer?.sender))
+    const isMoonpayPurchase = MOONPAY_SENDER_ADDRESSES.some((address) =>
+      isSameAddress(address, transfer?.sender),
+    )
     const otherAccount = isAddress(transfer.recipient) || undefined
 
     if (transfer.direction === 'IN') {
@@ -575,14 +653,23 @@ function parseMint(
       (changes.TokenTransfer.length === 1 || changes.TokenTransfer.length === 2)
     ) {
       if (callsV3PositionManagerContract(assetActivity)) {
-        return { title: i18n.t('common.addedLiquidity'), ...parseLPTransfers(changes, formatNumberOrString) }
+        return {
+          title: i18n.t('common.addedLiquidity'),
+          ...parseLPTransfers(changes, formatNumberOrString),
+        }
       }
 
       if (callsV4PositionManagerContract(assetActivity)) {
-        return { title: i18n.t('pool.createdPosition'), ...parseLPTransfers(changes, formatNumberOrString) }
+        return {
+          title: i18n.t('pool.createdPosition'),
+          ...parseLPTransfers(changes, formatNumberOrString),
+        }
       }
     }
-    return { title: i18n.t('common.minted'), descriptor: `${collectionMap[collectionName]} ${collectionName}` }
+    return {
+      title: i18n.t('common.minted'),
+      descriptor: `${collectionMap[collectionName]} ${collectionName}`,
+    }
   }
   return { title: i18n.t('common.unknownMint') }
 }
@@ -592,7 +679,10 @@ function parseUnknown(
   _formatNumberOrString: FormatNumberOrStringFunctionType,
   assetActivity: TransactionActivity,
 ) {
-  return { title: i18n.t('common.contractInteraction'), ...COMMON_CONTRACTS[assetActivity.details.to.toLowerCase()] }
+  return {
+    title: i18n.t('common.contractInteraction'),
+    ...COMMON_CONTRACTS[assetActivity.details.to.toLowerCase()],
+  }
 }
 
 type TransactionTypeParser = (
@@ -619,8 +709,12 @@ function getLogoSrcs(changes: TransactionChanges): Array<string | undefined> {
   if (changes.NftTransfer.length > 0) {
     changes.NftTransfer.forEach((nftChange) => logoSet.add(nftChange.asset.image?.url))
   } else {
-    changes.TokenTransfer.forEach((tokenChange) => logoSet.add(tokenChange.asset.project?.logo?.url))
-    changes.TokenApproval.forEach((tokenChange) => logoSet.add(tokenChange.asset.project?.logo?.url))
+    changes.TokenTransfer.forEach((tokenChange) =>
+      logoSet.add(tokenChange.asset.project?.logo?.url),
+    )
+    changes.TokenApproval.forEach((tokenChange) =>
+      logoSet.add(tokenChange.asset.project?.logo?.url),
+    )
   }
   return Array.from(logoSet)
 }
@@ -783,7 +877,13 @@ function parseRemoteActivity(
 
         return acc
       },
-      { NftTransfer: [], TokenTransfer: [], TokenApproval: [], NftApproval: [], NftApproveForAll: [] },
+      {
+        NftTransfer: [],
+        TokenTransfer: [],
+        TokenApproval: [],
+        NftApproval: [],
+        NftApproveForAll: [],
+      },
     )
 
     const supportedChain = supportedChainIdFromGQLChain(assetActivity.chain)

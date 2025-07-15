@@ -17,7 +17,7 @@ describe('Swap with fees', () => {
       })
     })
 
-    it('displays $0 fee on swaps without fees', () => {  
+    it('displays $0 fee on swaps without fees', () => {
       // Set up a stablecoin <> stablecoin swap (no fees)
       cy.interceptGraphqlOperation('SearchTokens', 'search_token_dai.json')
       cy.get('#swap-currency-input .open-currency-select-button').click()
@@ -53,34 +53,41 @@ describe('Swap with fees', () => {
                 return
               }
 
-              cy.then(() => hardhat.getBalance(portionRecipient, USDT)).then((initialRecipientBalance) => {
-                const feeCurrencyAmount = CurrencyAmount.fromRawAmount(USDT, portionAmount)
+              cy.then(() => hardhat.getBalance(portionRecipient, USDT)).then(
+                (initialRecipientBalance) => {
+                  const feeCurrencyAmount = CurrencyAmount.fromRawAmount(USDT, portionAmount)
 
-                // Initiate transaction
-                cy.get('#swap-button').click()
-                cy.contains('Review swap')
+                  // Initiate transaction
+                  cy.get('#swap-button').click()
+                  cy.contains('Review swap')
 
-                // Verify fee percentage and amount is displayed
-                cy.contains(`Fee (${portionBips / 100}%)`)
+                  // Verify fee percentage and amount is displayed
+                  cy.contains(`Fee (${portionBips / 100}%)`)
 
-                // Confirm transaction
-                cy.contains('Confirm swap').click()
+                  // Confirm transaction
+                  cy.contains('Confirm swap').click()
 
-                // Verify transaction
-                cy.get(getTestSelector('web3-status-connected')).should('not.contain', 'Pending')
-                cy.get(getTestSelector('popups')).contains('Swapped')
+                  // Verify transaction
+                  cy.get(getTestSelector('web3-status-connected')).should('not.contain', 'Pending')
+                  cy.get(getTestSelector('popups')).contains('Swapped')
 
-                // Verify the post-fee output is the expected exact-out amount
-                const finalBalance = initialBalance + 1
-                cy.get('#swap-currency-output').contains(`Balance: ${finalBalance}`)
-                getBalance(USDT).should('eq', finalBalance)
+                  // Verify the post-fee output is the expected exact-out amount
+                  const finalBalance = initialBalance + 1
+                  cy.get('#swap-currency-output').contains(`Balance: ${finalBalance}`)
+                  getBalance(USDT).should('eq', finalBalance)
 
-                // Verify fee recipient received fee
-                cy.then(() => hardhat.getBalance(portionRecipient, USDT)).then((finalRecipientBalance) => {
-                  const expectedFinalRecipientBalance = initialRecipientBalance.add(feeCurrencyAmount)
-                  cy.then(() => finalRecipientBalance.equalTo(expectedFinalRecipientBalance)).should('be.true')
-                })
-              })
+                  // Verify fee recipient received fee
+                  cy.then(() => hardhat.getBalance(portionRecipient, USDT)).then(
+                    (finalRecipientBalance) => {
+                      const expectedFinalRecipientBalance =
+                        initialRecipientBalance.add(feeCurrencyAmount)
+                      cy.then(() =>
+                        finalRecipientBalance.equalTo(expectedFinalRecipientBalance),
+                      ).should('be.true')
+                    },
+                  )
+                },
+              )
             })
         })
       })
@@ -102,26 +109,32 @@ describe('Swap with fees', () => {
               return
             }
 
-            cy.then(() => hardhat.getBalance(portionRecipient, USDT)).then((initialRecipientBalance) => {
-              // Initiate transaction
-              cy.get('#swap-button').click()
-              cy.contains('Review swap')
+            cy.then(() => hardhat.getBalance(portionRecipient, USDT)).then(
+              (initialRecipientBalance) => {
+                // Initiate transaction
+                cy.get('#swap-button').click()
+                cy.contains('Review swap')
 
-              // Verify fee percentage and amount is displayed
-              cy.contains(`Fee (${portionBips / 100}%)`)
+                // Verify fee percentage and amount is displayed
+                cy.contains(`Fee (${portionBips / 100}%)`)
 
-              // Confirm transaction
-              cy.contains('Confirm swap').click()
+                // Confirm transaction
+                cy.contains('Confirm swap').click()
 
-              // Verify transaction
-              cy.get(getTestSelector('web3-status-connected')).should('not.contain', 'Pending')
-              cy.get(getTestSelector('popups')).contains('Swapped')
+                // Verify transaction
+                cy.get(getTestSelector('web3-status-connected')).should('not.contain', 'Pending')
+                cy.get(getTestSelector('popups')).contains('Swapped')
 
-              // Verify fee recipient received fee
-              cy.then(() => hardhat.getBalance(portionRecipient, USDT)).then((finalRecipientBalance) => {
-                cy.then(() => finalRecipientBalance.greaterThan(initialRecipientBalance)).should('be.true')
-              })
-            })
+                // Verify fee recipient received fee
+                cy.then(() => hardhat.getBalance(portionRecipient, USDT)).then(
+                  (finalRecipientBalance) => {
+                    cy.then(() =>
+                      finalRecipientBalance.greaterThan(initialRecipientBalance),
+                    ).should('be.true')
+                  },
+                )
+              },
+            )
           })
       })
     })

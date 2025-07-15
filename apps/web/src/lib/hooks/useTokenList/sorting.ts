@@ -25,7 +25,10 @@ function tokenComparator(balances: TokenBalances, a: Token, b: Token) {
   const aAddress = currencyKey(a)
   const bAddress = currencyKey(b)
   // Sorts by balances
-  const balanceComparison = balanceComparator(balances[aAddress]?.usdValue, balances[bAddress]?.usdValue)
+  const balanceComparison = balanceComparator(
+    balances[aAddress]?.usdValue,
+    balances[bAddress]?.usdValue,
+  )
   if (balanceComparison !== 0) {
     return balanceComparison
   }
@@ -47,12 +50,16 @@ export function getSortedPortfolioTokens(
 ): Token[] {
   const validVisiblePortfolioTokens = splitHiddenTokens(portfolioTokenBalances ?? [], splitOptions)
     .visibleTokens.map((tokenBalance) => {
-      const address = tokenBalance.token?.standard === 'ERC20' ? tokenBalance.token?.address?.toLowerCase() : 'ETH'
+      const address =
+        tokenBalance.token?.standard === 'ERC20'
+          ? tokenBalance.token?.address?.toLowerCase()
+          : 'ETH'
       if (!tokenBalance?.token?.chain || !tokenBalance.token?.decimals || !address) {
         return undefined
       }
 
-      const tokenChainId = supportedChainIdFromGQLChain(tokenBalance.token?.chain) ?? UniverseChainId.Mainnet
+      const tokenChainId =
+        supportedChainIdFromGQLChain(tokenBalance.token?.chain) ?? UniverseChainId.Mainnet
       if (tokenChainId !== chainId) {
         return undefined
       }

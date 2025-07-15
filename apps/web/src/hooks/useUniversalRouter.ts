@@ -15,7 +15,10 @@ import { useEthersWeb3Provider } from 'hooks/useEthersProvider'
 import { PermitSignature } from 'hooks/usePermitAllowance'
 import { useGetTransactionDeadline } from 'hooks/useTransactionDeadline'
 import useBlockNumber from 'lib/hooks/useBlockNumber'
-import { formatCommonPropertiesForTrade, formatSwapSignedAnalyticsEventProperties } from 'lib/utils/analytics'
+import {
+  formatCommonPropertiesForTrade,
+  formatSwapSignedAnalyticsEventProperties,
+} from 'lib/utils/analytics'
 import { useCallback, useRef } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useMultichainContext } from 'state/multichain/useMultichainContext'
@@ -77,7 +80,11 @@ export function useUniversalRouterSwapCallback(
   const portfolioBalanceUsd = useTotalBalancesUsdForAnalytics()
 
   return useCallback(
-    (): Promise<{ type: TradeFillType.Classic; response: TransactionResponse; deadline?: BigNumber }> =>
+    (): Promise<{
+      type: TradeFillType.Classic
+      response: TransactionResponse
+      deadline?: BigNumber
+    }> =>
       trace({ name: 'Swap (Classic)', op: 'swap.classic' }, async (trace) => {
         try {
           const account = accountRef.current
@@ -126,25 +133,33 @@ export function useUniversalRouterSwapCallback(
               isAutoSlippage,
             })
             const wrappedError = new Error('gas error', { cause: gasError })
-            logger.warn('useUniversalRouter', 'useUniversalRouterSwapCallback', 'Failed to estimate gas', wrappedError)
+            logger.warn(
+              'useUniversalRouter',
+              'useUniversalRouterSwapCallback',
+              'Failed to estimate gas',
+              wrappedError,
+            )
             throw new GasEstimationError()
           }
 
-          const response = await trace.child({ name: 'Send transaction', op: 'wallet.send_transaction' }, async () => {
-            try {
-              const provider = providerRef.current
-              if (!provider) {
-                throw new Error('missing provider')
+          const response = await trace.child(
+            { name: 'Send transaction', op: 'wallet.send_transaction' },
+            async () => {
+              try {
+                const provider = providerRef.current
+                if (!provider) {
+                  throw new Error('missing provider')
+                }
+                return await provider.getSigner().sendTransaction({ ...tx, gasLimit })
+              } catch (error) {
+                if (didUserReject(error)) {
+                  throw new UserRejectedRequestError(swapErrorToUserReadableMessage(t, error))
+                } else {
+                  throw error
+                }
               }
-              return await provider.getSigner().sendTransaction({ ...tx, gasLimit })
-            } catch (error) {
-              if (didUserReject(error)) {
-                throw new UserRejectedRequestError(swapErrorToUserReadableMessage(t, error))
-              } else {
-                throw error
-              }
-            }
-          })
+            },
+          )
           sendAnalyticsEvent(SwapEventName.SWAP_SIGNED, {
             ...formatSwapSignedAnalyticsEventProperties({
               trade,

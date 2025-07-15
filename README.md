@@ -16,6 +16,16 @@ yarn lfg
 yarn web start
 ```
 
+### 🌍 Internationalization (i18n)
+
+This project includes a comprehensive i18n automation system. See [i18n workflow guide](docs/i18n-workflow.md) for details.
+
+**Quick commands:**
+- `yarn i18n:check` - Check JSON syntax
+- `yarn i18n:fix` - Auto-fix common issues  
+- `yarn i18n:key-diff` - Check key consistency
+- `yarn i18n:download:safe` - Safe translation sync
+
 For instructions per application or package, see the README published for each application:
 
 - [Web](apps/web/README.md)

@@ -8,7 +8,13 @@ import {
   SudoSwapIcon,
   X2y2Icon,
 } from 'nft/components/iconExports'
-import { GenieAsset, Markets, UniformAspectRatio, UniformAspectRatios, WalletAsset } from 'nft/types'
+import {
+  GenieAsset,
+  Markets,
+  UniformAspectRatio,
+  UniformAspectRatios,
+  WalletAsset,
+} from 'nft/types'
 import { isAudio, isVideo } from 'nft/utils'
 import { ReactNode, useCallback } from 'react'
 
@@ -183,7 +189,10 @@ export const handleUniformAspectRatio = (
     const variance = 0.05
     if (uniformAspectRatio === UniformAspectRatios.unset) {
       setUniformAspectRatio(aspectRatio >= 1 ? UniformAspectRatios.square : aspectRatio)
-    } else if (aspectRatio > uniformAspectRatio + variance || aspectRatio < uniformAspectRatio - variance) {
+    } else if (
+      aspectRatio > uniformAspectRatio + variance ||
+      aspectRatio < uniformAspectRatio - variance
+    ) {
       setUniformAspectRatio(UniformAspectRatios.square)
       setRenderedHeight && setRenderedHeight(undefined)
     }
@@ -194,7 +203,8 @@ export function getHeightFromAspectRatio(
   uniformAspectRatio: UniformAspectRatio,
   renderedHeight?: number,
 ): number | undefined {
-  return uniformAspectRatio === UniformAspectRatios.square || uniformAspectRatio === UniformAspectRatios.unset
+  return uniformAspectRatio === UniformAspectRatios.square ||
+    uniformAspectRatio === UniformAspectRatios.unset
     ? undefined
     : renderedHeight
 }

@@ -48,14 +48,19 @@ type DutchAuctionOrderSuccess = { hash: string }
 type V2DutchAuctionOrderSuccess = {
   orderHash: string
 }
-type DutchAuctionOrderResponse = DutchAuctionOrderError | DutchAuctionOrderSuccess | V2DutchAuctionOrderSuccess
+type DutchAuctionOrderResponse =
+  | DutchAuctionOrderError
+  | DutchAuctionOrderSuccess
+  | V2DutchAuctionOrderSuccess
 
 function isV2DutchAuctionOrderSuccess(response: any): response is V2DutchAuctionOrderSuccess {
   return (response as V2DutchAuctionOrderSuccess).orderHash !== undefined
 }
 
-const isErrorResponse = (res: Response, order: DutchAuctionOrderResponse): order is DutchAuctionOrderError =>
-  res.status < 200 || res.status > 202
+const isErrorResponse = (
+  res: Response,
+  order: DutchAuctionOrderResponse,
+): order is DutchAuctionOrderError => res.status < 200 || res.status > 202
 
 const UNISWAP_GATEWAY_DNS_URL = process.env.REACT_APP_UNISWAP_GATEWAY_DNS
 if (UNISWAP_GATEWAY_DNS_URL === undefined) {
@@ -69,7 +74,9 @@ if (UNISWAP_GATEWAY_DNS_URL === undefined) {
 async function getUpdatedNonce(swapper: string, chainId: number): Promise<BigNumber | null> {
   try {
     // endpoint fetches current nonce
-    const res = await fetch(`${UNISWAP_GATEWAY_DNS_URL}/nonce?address=${swapper.toLowerCase()}&chainId=${chainId}`)
+    const res = await fetch(
+      `${UNISWAP_GATEWAY_DNS_URL}/nonce?address=${swapper.toLowerCase()}&chainId=${chainId}`,
+    )
     const { nonce } = await res.json()
     return BigNumber.from(nonce).add(1)
   } catch (e) {
@@ -88,7 +95,12 @@ export function useUniswapXSwapCallback({
   allowedSlippage,
   fiatValues,
 }: {
-  trade?: DutchOrderTrade | V2DutchOrderTrade | V3DutchOrderTrade | LimitOrderTrade | PriorityOrderTrade
+  trade?:
+    | DutchOrderTrade
+    | V2DutchOrderTrade
+    | V3DutchOrderTrade
+    | LimitOrderTrade
+    | PriorityOrderTrade
   fiatValues: { amountIn?: number; amountOut?: number; feeUsd?: number }
   allowedSlippage: Percent
 }) {
@@ -137,14 +149,21 @@ export function useUniswapXSwapCallback({
 
         try {
           // TODO(limits): WEB-3434 - add error state for missing nonce
-          const updatedNonce = await getUpdatedNonce(account.address, trade.inputAmount.currency.chainId)
+          const updatedNonce = await getUpdatedNonce(
+            account.address,
+            trade.inputAmount.currency.chainId,
+          )
 
           const now = Math.floor(Date.now() / 1000)
           let deadline: number
           let domain: TypedDataDomain
           let types: Record<string, TypedDataField[]>
           let values: PermitTransferFrom
-          let updatedOrder: DutchOrder | UnsignedV2DutchOrder | UnsignedPriorityOrder | UnsignedV3DutchOrder
+          let updatedOrder:
+            | DutchOrder
+            | UnsignedV2DutchOrder
+            | UnsignedPriorityOrder
+            | UnsignedV3DutchOrder
 
           if (trade instanceof V3DutchOrderTrade) {
             deadline = now + trade.deadlineBufferSecs
@@ -184,7 +203,10 @@ export function useUniswapXSwapCallback({
             const endTime = startTime + trade.auctionPeriodSecs
             deadline = endTime + trade.deadlineBufferSecs
 
-            const order = trade.asDutchOrderTrade({ nonce: updatedNonce, swapper: account.address }).order
+            const order = trade.asDutchOrderTrade({
+              nonce: updatedNonce,
+              swapper: account.address,
+            }).order
             updatedOrder = DutchOrderBuilder.fromOrder(order)
               .decayStartTime(startTime)
               .decayEndTime(endTime)
@@ -255,7 +277,8 @@ export function useUniswapXSwapCallback({
               forceOpenOrder: trade.forceOpenOrder,
             }
           } else {
-            endpoint = trade.offchainOrderType === OffchainOrderType.LIMIT_ORDER ? 'limit-order' : 'order'
+            endpoint =
+              trade.offchainOrderType === OffchainOrderType.LIMIT_ORDER ? 'limit-order' : 'order'
             body = {
               encodedOrder,
               orderType: trade.offchainOrderType,
@@ -313,7 +336,9 @@ export function useUniswapXSwapCallback({
                 ? (TradeFillType.UniswapXv2 as const)
                 : (TradeFillType.UniswapX as const),
             response: {
-              orderHash: isV2DutchAuctionOrderSuccess(responseBody) ? responseBody.orderHash : responseBody.hash,
+              orderHash: isV2DutchAuctionOrderSuccess(responseBody)
+                ? responseBody.orderHash
+                : responseBody.hash,
               deadline: updatedOrder.info.deadline,
               encodedOrder,
             },
@@ -321,7 +346,10 @@ export function useUniswapXSwapCallback({
         } catch (error) {
           if (error instanceof UserRejectedRequestError) {
             throw error
-          } else if (error instanceof SignatureExpiredError || error instanceof UniswapXv2HardQuoteError) {
+          } else if (
+            error instanceof SignatureExpiredError ||
+            error instanceof UniswapXv2HardQuoteError
+          ) {
             throw error
           } else {
             throw new Error(swapErrorToUserReadableMessage(t, error))

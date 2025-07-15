@@ -13,14 +13,22 @@ interface ProviderConnectionErrorProps {
   selectedServiceProvider: FORServiceProvider
 }
 
-export function ProviderConnectionError({ onBack, closeModal, selectedServiceProvider }: ProviderConnectionErrorProps) {
+export function ProviderConnectionError({
+  onBack,
+  closeModal,
+  selectedServiceProvider,
+}: ProviderConnectionErrorProps) {
   const isDarkMode = useIsDarkMode()
 
   return (
     <ConnectingViewWrapper closeModal={closeModal} onBack={onBack}>
       <Flex alignItems="center" gap="$spacing36">
         <Flex row gap="$spacing16">
-          <Flex alignItems="center" justifyContent="center" style={ServiceProviderLogoStyles.uniswapLogoWrapper}>
+          <Flex
+            alignItems="center"
+            justifyContent="center"
+            style={ServiceProviderLogoStyles.uniswapLogoWrapper}
+          >
             <Image height={iconSizes.icon64} source={UNISWAP_LOGO_LARGE} width={iconSizes.icon64} />
           </Flex>
           <img

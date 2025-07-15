@@ -53,7 +53,10 @@ export default function Pools({ account }: { account: string }) {
     includeHidden: true,
   })
 
-  const openPositions = useMemo(() => data?.positions.map(parseRestPosition).filter(isPositionInfo), [data?.positions])
+  const openPositions = useMemo(
+    () => data?.positions.map(parseRestPosition).filter(isPositionInfo),
+    [data?.positions],
+  )
   const closedPositions = useMemo(
     () => closedData?.positions.map(parseRestPosition).filter(isPositionInfo),
     [closedData?.positions],
@@ -83,8 +86,10 @@ export default function Pools({ account }: { account: string }) {
       return { visible, hidden }
     }
 
-    const { visible: visibleOpenPositions, hidden: hiddenOpenPositions } = splitByVisibility(openPositions)
-    const { visible: visibleClosedPositions, hidden: hiddenClosedPositions } = splitByVisibility(closedPositions)
+    const { visible: visibleOpenPositions, hidden: hiddenOpenPositions } =
+      splitByVisibility(openPositions)
+    const { visible: visibleClosedPositions, hidden: hiddenClosedPositions } =
+      splitByVisibility(closedPositions)
 
     return {
       visibleOpenPositions,
@@ -128,7 +133,11 @@ export default function Pools({ account }: { account: string }) {
           numItems={hiddenPositions.length}
         >
           {hiddenPositions.map((position) => (
-            <PositionListItem key={getPositionKey(position)} positionInfo={position} isVisible={false} />
+            <PositionListItem
+              key={getPositionKey(position)}
+              positionInfo={position}
+              isVisible={false}
+            />
           ))}
         </ExpandoRow>
       )}
@@ -136,7 +145,13 @@ export default function Pools({ account }: { account: string }) {
   )
 }
 
-function PositionListItem({ positionInfo, isVisible = true }: { positionInfo: PositionInfo; isVisible?: boolean }) {
+function PositionListItem({
+  positionInfo,
+  isVisible = true,
+}: {
+  positionInfo: PositionInfo
+  isVisible?: boolean
+}) {
   const { chainId, currency0Amount, currency1Amount } = positionInfo
   const token0 = currency0Amount.currency
   const token1 = currency1Amount.currency
@@ -174,8 +189,16 @@ function PositionListItem({ positionInfo, isVisible = true }: { positionInfo: Po
   )
 
   return (
-    <Trace logPress element={InterfaceElementName.MINI_PORTFOLIO_POOLS_ROW} properties={analyticsEventProperties}>
-      <Link to={positionUrl} onClick={handleClick} style={{ textDecoration: 'none', display: 'block', margin: '16px' }}>
+    <Trace
+      logPress
+      element={InterfaceElementName.MINI_PORTFOLIO_POOLS_ROW}
+      properties={analyticsEventProperties}
+    >
+      <Link
+        to={positionUrl}
+        onClick={handleClick}
+        style={{ textDecoration: 'none', display: 'block', margin: '16px' }}
+      >
         <LiquidityPositionCard
           isMiniVersion
           liquidityPosition={positionInfo}

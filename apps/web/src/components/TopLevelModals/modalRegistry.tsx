@@ -6,20 +6,30 @@ import { ModalName, ModalNameType } from 'uniswap/src/features/telemetry/constan
 const AddressClaimModal = lazy(() => import('components/claim/AddressClaimModal'))
 const ConnectedAccountBlocked = lazy(() => import('components/ConnectedAccountBlocked'))
 const UniwalletModal = lazy(() => import('components/AccountDrawer/UniwalletModal'))
-const Banners = lazy(() => import('components/Banner/shared/Banners').then((module) => ({ default: module.Banners })))
+const Banners = lazy(() =>
+  import('components/Banner/shared/Banners').then((module) => ({ default: module.Banners })),
+)
 const OffchainActivityModal = lazy(() =>
-  import('components/AccountDrawer/MiniPortfolio/Activity/OffchainActivityModal').then((module) => ({
-    default: module.OffchainActivityModal,
-  })),
+  import('components/AccountDrawer/MiniPortfolio/Activity/OffchainActivityModal').then(
+    (module) => ({
+      default: module.OffchainActivityModal,
+    }),
+  ),
 )
 const UkDisclaimerModal = lazy(() =>
-  import('components/TopLevelModals/UkDisclaimerModal').then((module) => ({ default: module.UkDisclaimerModal })),
+  import('components/TopLevelModals/UkDisclaimerModal').then((module) => ({
+    default: module.UkDisclaimerModal,
+  })),
 )
 const TestnetModeModal = lazy(() =>
-  import('uniswap/src/features/testnets/TestnetModeModal').then((module) => ({ default: module.TestnetModeModal })),
+  import('uniswap/src/features/testnets/TestnetModeModal').then((module) => ({
+    default: module.TestnetModeModal,
+  })),
 )
 const GetTheAppModal = lazy(() =>
-  import('components/NavBar/DownloadApp/Modal').then((module) => ({ default: module.GetTheAppModal })),
+  import('components/NavBar/DownloadApp/Modal').then((module) => ({
+    default: module.GetTheAppModal,
+  })),
 )
 const PrivacyPolicyModal = lazy(() =>
   import('components/PrivacyPolicy').then((module) => ({ default: module.PrivacyPolicyModal })),
@@ -37,16 +47,24 @@ const IncreaseLiquidityModal = lazy(() =>
   })),
 )
 const RemoveLiquidityModal = lazy(() =>
-  import('pages/RemoveLiquidity/RemoveLiquidityModal').then((module) => ({ default: module.RemoveLiquidityModal })),
+  import('pages/RemoveLiquidity/RemoveLiquidityModal').then((module) => ({
+    default: module.RemoveLiquidityModal,
+  })),
 )
 const ClaimFeeModal = lazy(() =>
-  import('pages/Pool/Positions/ClaimFeeModal').then((module) => ({ default: module.ClaimFeeModal })),
+  import('pages/Pool/Positions/ClaimFeeModal').then((module) => ({
+    default: module.ClaimFeeModal,
+  })),
 )
 const RecoveryPhraseModal = lazy(() =>
-  import('components/RecoveryPhrase/Modal').then((module) => ({ default: module.RecoveryPhraseModal })),
+  import('components/RecoveryPhrase/Modal').then((module) => ({
+    default: module.RecoveryPhraseModal,
+  })),
 )
 const PasskeysHelpModal = lazy(() =>
-  import('uniswap/src/features/passkey/PasskeysHelpModal').then((module) => ({ default: module.PasskeysHelpModal })),
+  import('uniswap/src/features/passkey/PasskeysHelpModal').then((module) => ({
+    default: module.PasskeysHelpModal,
+  })),
 )
 
 const DelegationMismatchModal = lazy(() =>
@@ -170,5 +188,7 @@ export const ModalRenderer = ({
     return null
   }
 
-  return <ModalWrapper Component={Component} componentProps={{ ...componentProps, ...modalState }} />
+  return (
+    <ModalWrapper Component={Component} componentProps={{ ...componentProps, ...modalState }} />
+  )
 }

@@ -32,7 +32,6 @@ module.exports = {
             prefix: 'src',
           },
         ],
-        'import/no-unused-modules': 'off',
       },
     },
   ],

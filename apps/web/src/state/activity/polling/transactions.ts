@@ -72,37 +72,44 @@ export function usePollPendingTransactions(onActivityUpdate: OnActivityUpdate) {
 
   const pendingTransactions = usePendingTransactions(account.chainId)
   const hasPending = pendingTransactions.length > 0
-  const blockTimestamp = useCurrentBlockTimestamp({ refetchInterval: !hasPending ? false : undefined })
+  const blockTimestamp = useCurrentBlockTimestamp({
+    refetchInterval: !hasPending ? false : undefined,
+  })
 
   const lastBlockNumber = useBlockNumber()
   const removeTransaction = useTransactionRemover()
   const dispatch = useAppDispatch()
 
   const getReceipt = useCallback(
-    (tx: PendingTransactionDetails): { promise: Promise<TransactionReceipt>; cancel: () => void } => {
+    (
+      tx: PendingTransactionDetails,
+    ): { promise: Promise<TransactionReceipt>; cancel: () => void } => {
       if (!publicClient || !account.chainId) {
         throw new Error('No publicClient or chainId')
       }
-      const retryOptions = getChainInfo(account.chainId)?.pendingTransactionsRetryOptions ?? DEFAULT_RETRY_OPTIONS
+      const retryOptions =
+        getChainInfo(account.chainId)?.pendingTransactionsRetryOptions ?? DEFAULT_RETRY_OPTIONS
       return retry(
         () =>
-          publicClient.getTransactionReceipt({ hash: tx.hash as `0x${string}` }).then(async (receipt) => {
-            if (receipt === null) {
-              if (account.isConnected) {
-                // Remove transactions past their deadline or - if there is no deadline - older than 6 hours.
-                if (tx.deadline) {
-                  // Deadlines are expressed as seconds since epoch, as they are used on-chain.
-                  if (blockTimestamp && tx.deadline < Number(blockTimestamp)) {
+          publicClient
+            .getTransactionReceipt({ hash: tx.hash as `0x${string}` })
+            .then(async (receipt) => {
+              if (receipt === null) {
+                if (account.isConnected) {
+                  // Remove transactions past their deadline or - if there is no deadline - older than 6 hours.
+                  if (tx.deadline) {
+                    // Deadlines are expressed as seconds since epoch, as they are used on-chain.
+                    if (blockTimestamp && tx.deadline < Number(blockTimestamp)) {
+                      removeTransaction(tx.hash)
+                    }
+                  } else if (tx.addedTime + ms(`6h`) < Date.now()) {
                     removeTransaction(tx.hash)
                   }
-                } else if (tx.addedTime + ms(`6h`) < Date.now()) {
-                  removeTransaction(tx.hash)
                 }
+                throw new RetryableError()
               }
-              throw new RetryableError()
-            }
-            return receipt
-          }),
+              return receipt
+            }),
         retryOptions,
       )
     },
@@ -128,7 +135,10 @@ export function usePollPendingTransactions(onActivityUpdate: OnActivityUpdate) {
               chainId: account.chainId,
               original: tx,
               update: {
-                status: receipt.status === 'success' ? TransactionStatus.Confirmed : TransactionStatus.Failed,
+                status:
+                  receipt.status === 'success'
+                    ? TransactionStatus.Confirmed
+                    : TransactionStatus.Failed,
                 info: tx.info,
               },
             })
@@ -137,7 +147,13 @@ export function usePollPendingTransactions(onActivityUpdate: OnActivityUpdate) {
             if (error instanceof CanceledError || !account.chainId) {
               return
             }
-            dispatch(checkedTransaction({ chainId: account.chainId, hash: tx.hash, blockNumber: lastBlockNumber }))
+            dispatch(
+              checkedTransaction({
+                chainId: account.chainId,
+                hash: tx.hash,
+                blockNumber: lastBlockNumber,
+              }),
+            )
           })
         return cancel
       })

@@ -4,7 +4,10 @@ import { useRemoveLiquidityTxAndGasInfo } from 'components/RemoveLiquidity/hooks
 import { getCurrencyWithOptionalUnwrap } from 'pages/Pool/Positions/create/utils'
 import { PropsWithChildren, createContext, useContext, useEffect, useMemo } from 'react'
 import { useAccountMeta } from 'uniswap/src/contexts/UniswapContext'
-import { CheckApprovalLPResponse, DecreaseLPPositionResponse } from 'uniswap/src/data/tradingApi/__generated__'
+import {
+  CheckApprovalLPResponse,
+  DecreaseLPPositionResponse,
+} from 'uniswap/src/data/tradingApi/__generated__'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import {
@@ -32,7 +35,8 @@ export function RemoveLiquidityTxContextProvider({ children }: PropsWithChildren
   const { positionInfo, percent, unwrapNativeCurrency } = useRemoveLiquidityModalContext()
 
   const removeLiquidityTxInfo = useRemoveLiquidityTxAndGasInfo({ account: account?.address })
-  const { approvalLoading, decreaseCalldataLoading, decreaseCalldata, error, refetch } = removeLiquidityTxInfo
+  const { approvalLoading, decreaseCalldataLoading, decreaseCalldata, error, refetch } =
+    removeLiquidityTxInfo
   const datadogEnabled = useFeatureFlag(FeatureFlags.Datadog)
 
   useEffect(() => {
@@ -48,8 +52,17 @@ export function RemoveLiquidityTxContextProvider({ children }: PropsWithChildren
     shouldUnwrap: unwrapNativeCurrency,
   })
 
-  const decreaseLiquidityTxContext = useMemo((): ValidatedDecreasePositionTxAndGasInfo | undefined => {
-    if (!positionInfo || approvalLoading || decreaseCalldataLoading || !decreaseCalldata || !currency0 || !currency1) {
+  const decreaseLiquidityTxContext = useMemo(():
+    | ValidatedDecreasePositionTxAndGasInfo
+    | undefined => {
+    if (
+      !positionInfo ||
+      approvalLoading ||
+      decreaseCalldataLoading ||
+      !decreaseCalldata ||
+      !currency0 ||
+      !currency1
+    ) {
       return undefined
     }
     const approvePositionTokenRequest = validateTransactionRequest(
@@ -110,7 +123,9 @@ export const useRemoveLiquidityTxContext = (): RemoveLiquidityTxInfo => {
   const removeContext = useContext(RemoveLiquidityTxContext)
 
   if (removeContext === undefined) {
-    throw new Error('`useRemoveLiquidityTxContext` must be used inside of `RemoveLiquidityTxContextProvider`')
+    throw new Error(
+      '`useRemoveLiquidityTxContext` must be used inside of `RemoveLiquidityTxContextProvider`',
+    )
   }
 
   return removeContext

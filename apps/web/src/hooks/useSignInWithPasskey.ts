@@ -56,9 +56,13 @@ export function useSignInWithPasskey({
       if (isIFramed(true)) {
         throw new Error('Passkeys are not supported in iframes')
       }
-      const walletAddress = createNewWallet ? await createNewEmbeddedWallet(unitag ?? '') : await signInWithPasskeyAPI()
+      const walletAddress = createNewWallet
+        ? await createNewEmbeddedWallet(unitag ?? '')
+        : await signInWithPasskeyAPI()
       if (!walletAddress) {
-        throw new Error(`Failed to ${createNewWallet ? 'create wallet for' : 'sign in with'} passkey`)
+        throw new Error(
+          `Failed to ${createNewWallet ? 'create wallet for' : 'sign in with'} passkey`,
+        )
       }
 
       if (unitag) {
@@ -108,7 +112,10 @@ export function useSignInWithPasskey({
         } else {
           logger.error(error, {
             tags: { file: 'useSignInWithPasskey', function: 'onError' },
-            extra: { wallet_name: connector.name, wallet_type: walletTypeToAmplitudeWalletType(connector.type) },
+            extra: {
+              wallet_name: connector.name,
+              wallet_type: walletTypeToAmplitudeWalletType(connector.type),
+            },
           })
         }
         onError?.(error)

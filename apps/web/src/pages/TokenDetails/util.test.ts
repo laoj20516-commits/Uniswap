@@ -11,7 +11,10 @@ describe('pages/TokenDetails/util', () => {
     })
 
     it('should return the correct title when only tokenName is defined', () => {
-      const result = getTokenPageTitle(i18n.t, new Token(1, ZERO_ADDRESS, 18, undefined, 'Baby Doge Token'))
+      const result = getTokenPageTitle(
+        i18n.t,
+        new Token(1, ZERO_ADDRESS, 18, undefined, 'Baby Doge Token'),
+      )
       expect(result).toBe('Baby Doge Token: Buy and sell on Uniswap')
     })
 
@@ -21,7 +24,10 @@ describe('pages/TokenDetails/util', () => {
     })
 
     it('should return the correct title when tokenName and tokenSymbol are defined', () => {
-      const result = getTokenPageTitle(i18n.t, new Token(1, ZERO_ADDRESS, 18, 'BDT', 'Baby Doge Token'))
+      const result = getTokenPageTitle(
+        i18n.t,
+        new Token(1, ZERO_ADDRESS, 18, 'BDT', 'Baby Doge Token'),
+      )
       expect(result).toBe('Baby Doge Token (BDT): Buy and sell on Uniswap')
     })
   })

@@ -207,14 +207,20 @@ type FormatterBaseRule = { formatterOptions: NumberFormatOptions }
 type FormatterExactRule = { upperBound?: undefined; exact: number } & FormatterBaseRule
 type FormatterUpperBoundRule = { upperBound: number; exact?: undefined } & FormatterBaseRule
 
-type FormatterRule = (FormatterExactRule | FormatterUpperBoundRule) & { hardCodedInput?: HardCodedInputFormat }
+type FormatterRule = (FormatterExactRule | FormatterUpperBoundRule) & {
+  hardCodedInput?: HardCodedInputFormat
+}
 
 // these formatter objects dictate which formatter rule to use based on the interval that
 // the number falls into. for example, based on the rule set below, if your number
 // falls between 1 and 1e6, you'd use TWO_DECIMALS as the formatter.
 const tokenNonTxFormatter: FormatterRule[] = [
   { exact: 0, formatterOptions: NO_DECIMALS },
-  { upperBound: 0.001, hardCodedInput: { input: 0.001, prefix: '<' }, formatterOptions: THREE_DECIMALS },
+  {
+    upperBound: 0.001,
+    hardCodedInput: { input: 0.001, prefix: '<' },
+    formatterOptions: THREE_DECIMALS,
+  },
   { upperBound: 1, formatterOptions: THREE_DECIMALS },
   { upperBound: 1e6, formatterOptions: TWO_DECIMALS },
   { upperBound: 1e15, formatterOptions: SHORTHAND_TWO_DECIMALS },
@@ -228,7 +234,11 @@ const tokenNonTxFormatter: FormatterRule[] = [
 const tokenQuantityStatsFormatter: FormatterRule[] = [
   // if token stat value is 0, we probably don't have the data for it, so show '-' as a placeholder
   { exact: 0, hardCodedInput: { hardcodedOutput: '-' }, formatterOptions: NO_DECIMALS },
-  { upperBound: 0.01, hardCodedInput: { input: 0.01, prefix: '<' }, formatterOptions: TWO_DECIMALS },
+  {
+    upperBound: 0.01,
+    hardCodedInput: { input: 0.01, prefix: '<' },
+    formatterOptions: TWO_DECIMALS,
+  },
   { upperBound: 1000, formatterOptions: TWO_DECIMALS },
   { upperBound: Infinity, formatterOptions: SHORTHAND_ONE_DECIMAL },
 ]
@@ -252,7 +262,9 @@ const swapTradeAmountFormatter: FormatterRule[] = [
   { upperBound: Infinity, formatterOptions: SIX_SIG_FIGS_TWO_DECIMALS_NO_COMMAS },
 ]
 
-const swapDetailsAmountFormatter: FormatterRule[] = [{ upperBound: Infinity, formatterOptions: SIX_SIG_FIGS_NO_COMMAS }]
+const swapDetailsAmountFormatter: FormatterRule[] = [
+  { upperBound: Infinity, formatterOptions: SIX_SIG_FIGS_NO_COMMAS },
+]
 
 const swapPriceFormatter: FormatterRule[] = [
   { exact: 0, formatterOptions: NO_DECIMALS },
@@ -325,14 +337,22 @@ const fiatRewardsFormatter: FormatterRule[] = [
 const fiatTokenStatsFormatter: FormatterRule[] = [
   // if token stat value is 0, we probably don't have the data for it, so show '-' as a placeholder
   { exact: 0, hardCodedInput: { hardcodedOutput: '-' }, formatterOptions: ONE_SIG_FIG_CURRENCY },
-  { upperBound: 0.01, hardCodedInput: { input: 0.01, prefix: '<' }, formatterOptions: TWO_DECIMALS_CURRENCY },
+  {
+    upperBound: 0.01,
+    hardCodedInput: { input: 0.01, prefix: '<' },
+    formatterOptions: TWO_DECIMALS_CURRENCY,
+  },
   { upperBound: 1000, formatterOptions: TWO_DECIMALS_CURRENCY },
   { upperBound: Infinity, formatterOptions: SHORTHAND_CURRENCY_ONE_DECIMAL },
 ]
 
 const fiatGasPriceFormatter: FormatterRule[] = [
   { exact: 0, formatterOptions: NO_DECIMALS_CURRENCY },
-  { upperBound: 0.01, hardCodedInput: { input: 0.01, prefix: '<' }, formatterOptions: TWO_DECIMALS_CURRENCY },
+  {
+    upperBound: 0.01,
+    hardCodedInput: { input: 0.01, prefix: '<' },
+    formatterOptions: TWO_DECIMALS_CURRENCY,
+  },
   { upperBound: 1e6, formatterOptions: TWO_DECIMALS_CURRENCY },
   { upperBound: Infinity, formatterOptions: SHORTHAND_CURRENCY_TWO_DECIMALS },
 ]
@@ -349,7 +369,11 @@ const portfolioBalanceFormatter: FormatterRule[] = [
 
 const ntfTokenFloorPriceFormatterTrailingZeros: FormatterRule[] = [
   { exact: 0, formatterOptions: NO_DECIMALS },
-  { upperBound: 0.001, hardCodedInput: { input: 0.001, prefix: '<' }, formatterOptions: THREE_DECIMALS },
+  {
+    upperBound: 0.001,
+    hardCodedInput: { input: 0.001, prefix: '<' },
+    formatterOptions: THREE_DECIMALS,
+  },
   { upperBound: 1, formatterOptions: THREE_DECIMALS },
   { upperBound: 1000, formatterOptions: TWO_DECIMALS },
   { upperBound: 1e15, formatterOptions: SHORTHAND_TWO_DECIMALS },
@@ -362,7 +386,11 @@ const ntfTokenFloorPriceFormatterTrailingZeros: FormatterRule[] = [
 
 const ntfTokenFloorPriceFormatter: FormatterRule[] = [
   { exact: 0, formatterOptions: NO_DECIMALS },
-  { upperBound: 0.001, hardCodedInput: { input: 0.001, prefix: '<' }, formatterOptions: THREE_DECIMALS },
+  {
+    upperBound: 0.001,
+    hardCodedInput: { input: 0.001, prefix: '<' },
+    formatterOptions: THREE_DECIMALS,
+  },
   { upperBound: 1, formatterOptions: THREE_DECIMALS_NO_TRAILING_ZEROS },
   { upperBound: 1000, formatterOptions: TWO_DECIMALS_NO_TRAILING_ZEROS },
   { upperBound: 1e15, formatterOptions: SHORTHAND_TWO_DECIMALS_NO_TRAILING_ZEROS },
@@ -379,7 +407,11 @@ const ntfCollectionStatsFormatter: FormatterRule[] = [
 ]
 
 const nftTokenFormatter: FormatterRule[] = [
-  { exact: 0, hardCodedInput: { hardcodedOutput: '-' }, formatterOptions: FIVE_DECIMALS_MAX_TWO_DECIMALS_MIN },
+  {
+    exact: 0,
+    hardCodedInput: { hardcodedOutput: '-' },
+    formatterOptions: FIVE_DECIMALS_MAX_TWO_DECIMALS_MIN,
+  },
   {
     upperBound: 0.0001,
     hardCodedInput: { input: 0.0001, prefix: '<' },
@@ -412,7 +444,9 @@ const fiatNftTokenFormatter: FormatterRule[] = [
   },
 ]
 
-const wholeNumberFormatter: FormatterRule[] = [{ upperBound: Infinity, formatterOptions: NO_DECIMALS }]
+const wholeNumberFormatter: FormatterRule[] = [
+  { upperBound: Infinity, formatterOptions: NO_DECIMALS },
+]
 
 export enum NumberType {
   // used for token quantities in non-transaction contexts (e.g. portfolio balances)
@@ -505,7 +539,11 @@ const TYPE_TO_FORMATTER_RULES = {
   [NumberType.WholeNumber]: wholeNumberFormatter,
 }
 
-function getFormatterRule(input: number, type: FormatterType, conversionRate?: number): FormatterRule {
+function getFormatterRule(
+  input: number,
+  type: FormatterType,
+  conversionRate?: number,
+): FormatterRule {
   const rules = Array.isArray(type) ? type : TYPE_TO_FORMATTER_RULES[type]
   for (const rule of rules) {
     const shouldConvertInput = rule.formatterOptions.currency && conversionRate
@@ -543,11 +581,16 @@ function formatNumber({
 }: FormatNumberOptions): string {
   if (input === null || input === undefined) {
     if (forceShowCurrencySymbol) {
-      const parts = new Intl.NumberFormat(locale, { style: 'currency', currency: localCurrency }).formatToParts(0)
+      const parts = new Intl.NumberFormat(locale, {
+        style: 'currency',
+        currency: localCurrency,
+      }).formatToParts(0)
       const currencySymbol = parts.find((part) => part.type === 'currency')?.value
       const isSymbolBeforeNumber = parts[0].type === 'currency'
 
-      return isSymbolBeforeNumber ? `${currencySymbol}${placeholder}` : `${placeholder}${currencySymbol}`
+      return isSymbolBeforeNumber
+        ? `${currencySymbol}${placeholder}`
+        : `${placeholder}${currencySymbol}`
     }
 
     return placeholder
@@ -573,7 +616,9 @@ function formatNumber({
   if (hardCodedInputValue === undefined) {
     return placeholder
   }
-  return (prefix ?? '') + new Intl.NumberFormat(locale, formatterOptions).format(hardCodedInputValue)
+  return (
+    (prefix ?? '') + new Intl.NumberFormat(locale, formatterOptions).format(hardCodedInputValue)
+  )
 }
 
 interface FormatCurrencyAmountOptions {
@@ -603,7 +648,11 @@ export function formatCurrencyAmount({
   })
 }
 
-function formatPercent(percent: Percent | undefined, maxDecimals = 3, locale: Locale = DEFAULT_LOCALE) {
+function formatPercent(
+  percent: Percent | undefined,
+  maxDecimals = 3,
+  locale: Locale = DEFAULT_LOCALE,
+) {
   if (!percent) {
     return '-'
   }
@@ -684,7 +733,13 @@ function formatTickPrice({
     return placeholder
   }
 
-  return formatPrice({ price, type: numberType ?? NumberType.TokenNonTx, locale, localCurrency, conversionRate })
+  return formatPrice({
+    price,
+    type: numberType ?? NumberType.TokenNonTx,
+    locale,
+    localCurrency,
+    conversionRate,
+  })
 }
 
 interface FormatNumberOrStringOptions {
@@ -722,7 +777,12 @@ function formatEther({ input, type, locale, localCurrency }: FormatEtherOptions)
   if (input === null || input === undefined) {
     return '-'
   }
-  return formatNumber({ input: parseFloat(ethersFormatEther(input.toString())), type, locale, localCurrency })
+  return formatNumber({
+    input: parseFloat(ethersFormatEther(input.toString())),
+    type,
+    locale,
+    localCurrency,
+  })
 }
 
 interface FormatFiatPriceOptions {
@@ -745,7 +805,10 @@ function formatFiatPrice({
 
 const MAX_AMOUNT_STR_LENGTH = 9
 
-function formatReviewSwapCurrencyAmount(amount: CurrencyAmount<Currency>, locale: Locale = DEFAULT_LOCALE): string {
+function formatReviewSwapCurrencyAmount(
+  amount: CurrencyAmount<Currency>,
+  locale: Locale = DEFAULT_LOCALE,
+): string {
   let formattedAmount = formatCurrencyAmount({ amount, type: NumberType.TokenTx, locale })
   if (formattedAmount.length > MAX_AMOUNT_STR_LENGTH) {
     formattedAmount = formatCurrencyAmount({ amount, type: NumberType.SwapTradeAmount, locale })
@@ -773,7 +836,8 @@ function handleFallbackCurrency(
 export function useFormatter() {
   const activeLocale = useCurrentLocale()
   const activeLocalCurrency = useAppFiatCurrency()
-  const { convertFiatAmount, conversionRate: localCurrencyConversionRate } = useLocalizationContext()
+  const { convertFiatAmount, conversionRate: localCurrencyConversionRate } =
+    useLocalizationContext()
 
   const previousSelectedCurrency = usePrevious(activeLocalCurrency)
   const previousConversionRate = usePrevious(localCurrencyConversionRate)
@@ -869,7 +933,8 @@ export function useFormatter() {
   )
 
   const formatPercentWithLocales = useCallback(
-    (percent: Percent | undefined, maxDecimals?: number) => formatPercent(percent, maxDecimals, activeLocale),
+    (percent: Percent | undefined, maxDecimals?: number) =>
+      formatPercent(percent, maxDecimals, activeLocale),
     [activeLocale],
   )
 

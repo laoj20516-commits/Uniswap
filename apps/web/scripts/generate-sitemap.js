@@ -1,4 +1,5 @@
 /* eslint-env node */
+/* eslint-disable @typescript-eslint/no-var-requires */
 
 const fs = require('fs')
 const { parseStringPromise, Builder } = require('xml2js')
@@ -64,7 +65,10 @@ fs.readFile('./public/tokens-sitemap.xml', 'utf8', async (_err, data) => {
 
     const tokensJSON = await tokensResponse.json()
     const tokenAddresses = tokensJSON.tokenRankings.TRENDING.tokens.map((token) => {
-      return { chainName: token.chain.toLowerCase(), address: token.address ? token.address.toLowerCase() : 'NATIVE' }
+      return {
+        chainName: token.chain.toLowerCase(),
+        address: token.address ? token.address.toLowerCase() : 'NATIVE',
+      }
     })
 
     tokenAddresses.forEach(({ chainName, address }) => {
@@ -123,8 +127,10 @@ fs.readFile('./public/pools-sitemap.xml', 'utf8', async (_err, data) => {
         body: JSON.stringify({ query: getTopPoolsQuery(chainName) }),
       })
       const poolsJSON = await poolsResponse.json()
-      const v3PoolAddresses = poolsJSON.data.topV3Pools?.map((pool) => pool.address.toLowerCase()) ?? []
-      const v2PoolAddresses = poolsJSON.data.topV2Pairs?.map((pool) => pool.address.toLowerCase()) ?? []
+      const v3PoolAddresses =
+        poolsJSON.data.topV3Pools?.map((pool) => pool.address.toLowerCase()) ?? []
+      const v2PoolAddresses =
+        poolsJSON.data.topV2Pairs?.map((pool) => pool.address.toLowerCase()) ?? []
       const poolAddresses = v3PoolAddresses.concat(v2PoolAddresses)
 
       poolAddresses.forEach((address) => {

@@ -1,6 +1,10 @@
 import { PersistState } from 'redux-persist'
 import { Chain } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { SearchResult, SearchResultType, TokenSearchResult } from 'uniswap/src/features/search/SearchResult'
+import {
+  SearchResult,
+  SearchResultType,
+  TokenSearchResult,
+} from 'uniswap/src/features/search/SearchResult'
 
 export type PersistAppStateV15 = {
   _persist: PersistState
@@ -53,7 +57,9 @@ export const migration15 = (state: PersistAppStateV15 | undefined) => {
   const newState: any = { ...state }
 
   const recentlySearchedAssetsAtomValue = localStorage.getItem(recentSearchAtomName)
-  const webSearchHistory = JSON.parse(recentlySearchedAssetsAtomValue ?? '[]') as TokenSearchResultWeb[]
+  const webSearchHistory = JSON.parse(
+    recentlySearchedAssetsAtomValue ?? '[]',
+  ) as TokenSearchResultWeb[]
 
   // map old search items to new search items
   const translatedResults: SearchResult[] = webSearchHistory

@@ -2,8 +2,14 @@ import useInterval from 'lib/hooks/useInterval'
 import ms from 'ms'
 import { useEffect } from 'react'
 import { useFiatOnRampTransactions } from 'state/fiatOnRampTransactions/hooks'
-import { removeFiatOnRampTransaction, updateFiatOnRampTransaction } from 'state/fiatOnRampTransactions/reducer'
-import { FiatOnRampTransactionStatus, backendStatusToFiatOnRampStatus } from 'state/fiatOnRampTransactions/types'
+import {
+  removeFiatOnRampTransaction,
+  updateFiatOnRampTransaction,
+} from 'state/fiatOnRampTransactions/reducer'
+import {
+  FiatOnRampTransactionStatus,
+  backendStatusToFiatOnRampStatus,
+} from 'state/fiatOnRampTransactions/types'
 import { useAppDispatch } from 'state/hooks'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { useActivityWebLazyQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'

@@ -43,7 +43,14 @@ export function useDerivedSendInfo(state: SendState): SendInfo {
   const account = useAccount()
   const { provider } = useWeb3React()
   const { chainId } = useMultichainContext()
-  const { exactAmountToken, exactAmountFiat, inputInFiat, inputCurrency, recipient, validatedRecipientData } = state
+  const {
+    exactAmountToken,
+    exactAmountFiat,
+    inputInFiat,
+    inputCurrency,
+    recipient,
+    validatedRecipientData,
+  } = state
 
   // If we have validatedRecipientData, skip custom lookups
   // Otherwise, use raw `recipient` input from the user.
@@ -64,14 +71,23 @@ export function useDerivedSendInfo(state: SendState): SendInfo {
   // Check Unitag by name and see if it yields an address
   const { unitag: recipientInputUnitag } = useUnitagByName(userInput)
   const recipientInputUnitagAddress = recipientInputUnitag?.address?.address
-  const recipientInputUnitagUsername = validatedRecipientData?.unitag ?? recipientInputUnitag?.username
+  const recipientInputUnitagUsername =
+    validatedRecipientData?.unitag ?? recipientInputUnitag?.username
 
   const validatedRecipientAddress = useMemo(() => {
     return (
       validatedRecipientData?.address ??
-      (isAddress(userInput) || isAddress(forwardLookupAddress) || isAddress(recipientInputUnitagAddress) || undefined)
+      (isAddress(userInput) ||
+        isAddress(forwardLookupAddress) ||
+        isAddress(recipientInputUnitagAddress) ||
+        undefined)
     )
-  }, [validatedRecipientData?.address, userInput, forwardLookupAddress, recipientInputUnitagAddress])
+  }, [
+    validatedRecipientData?.address,
+    userInput,
+    forwardLookupAddress,
+    recipientInputUnitagAddress,
+  ])
 
   // Unitag fallback: If there's no known username from input or validated data,
   // try to look up a unitag by the final address.
@@ -140,7 +156,8 @@ export function useDerivedSendInfo(state: SendState): SendInfo {
   }, [chainId, gasFee?.value])
 
   const inputError = useMemo(() => {
-    const insufficientBalance = parsedTokenAmount && inputCurrencyBalance?.lessThan(parsedTokenAmount)
+    const insufficientBalance =
+      parsedTokenAmount && inputCurrencyBalance?.lessThan(parsedTokenAmount)
     if (insufficientBalance) {
       return SendInputError.INSUFFICIENT_FUNDS
     }
@@ -159,7 +176,14 @@ export function useDerivedSendInfo(state: SendState): SendInfo {
     }
 
     return undefined
-  }, [gasFee.value, inputCurrency, inputCurrencyBalance, nativeCurrencyBalance, nativeCurrency, parsedTokenAmount])
+  }, [
+    gasFee.value,
+    inputCurrency,
+    inputCurrencyBalance,
+    nativeCurrencyBalance,
+    nativeCurrency,
+    parsedTokenAmount,
+  ])
 
   return useMemo(
     () => ({

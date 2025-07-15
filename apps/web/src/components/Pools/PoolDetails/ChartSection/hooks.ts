@@ -3,7 +3,11 @@ import { Token } from '@uniswap/sdk-core'
 import { PriceChartData } from 'components/Charts/PriceChart'
 import { SingleHistogramData } from 'components/Charts/VolumeChart/renderer'
 import { ChartType } from 'components/Charts/utils'
-import { ChartQueryResult, checkDataQuality, withUTCTimestamp } from 'components/Tokens/TokenDetails/ChartSection/util'
+import {
+  ChartQueryResult,
+  checkDataQuality,
+  withUTCTimestamp,
+} from 'components/Tokens/TokenDetails/ChartSection/util'
 import { PoolData } from 'graphql/data/pools/usePoolData'
 import { PDPChartQueryVars, usePoolPriceChartData } from 'hooks/usePoolPriceChartData'
 import { useMemo } from 'react'
@@ -32,7 +36,9 @@ export function usePDPVolumeChartData(
   return useMemo(() => {
     const { historicalVolume } = data?.v2Pair ?? data?.v3Pool ?? data?.v4Pool ?? {}
     const entries =
-      historicalVolume?.filter((amt): amt is TimestampedAmount => amt !== null).map(withUTCTimestamp) ?? []
+      historicalVolume
+        ?.filter((amt): amt is TimestampedAmount => amt !== null)
+        .map(withUTCTimestamp) ?? []
 
     const dataQuality = checkDataQuality(entries, ChartType.VOLUME, variables.duration)
 

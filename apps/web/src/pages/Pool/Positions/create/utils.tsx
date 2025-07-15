@@ -1,5 +1,11 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
-import { Currency, CurrencyAmount, Price, Token, V3_CORE_FACTORY_ADDRESSES } from '@uniswap/sdk-core'
+import {
+  Currency,
+  CurrencyAmount,
+  Price,
+  Token,
+  V3_CORE_FACTORY_ADDRESSES,
+} from '@uniswap/sdk-core'
 import { Pair } from '@uniswap/v2-sdk'
 import {
   FeeAmount,
@@ -10,7 +16,11 @@ import {
   nearestUsableTick,
   priceToClosestTick as priceToClosestV3Tick,
 } from '@uniswap/v3-sdk'
-import { Pool as V4Pool, Position as V4Position, priceToClosestTick as priceToClosestV4Tick } from '@uniswap/v4-sdk'
+import {
+  Pool as V4Pool,
+  Position as V4Position,
+  priceToClosestTick as priceToClosestV4Tick,
+} from '@uniswap/v4-sdk'
 import { DepositInfo } from 'components/Liquidity/types'
 import { getProtocolItems } from 'components/Liquidity/utils'
 import { ZERO_ADDRESS } from 'constants/misc'
@@ -46,16 +56,28 @@ import type {
 } from 'uniswap/src/data/tradingApi/__generated__'
 import { IndependentToken } from 'uniswap/src/data/tradingApi/__generated__'
 import { AccountMeta } from 'uniswap/src/features/accounts/types'
-import { CreatePositionTxAndGasInfo, LiquidityTransactionType } from 'uniswap/src/features/transactions/liquidity/types'
+import {
+  CreatePositionTxAndGasInfo,
+  LiquidityTransactionType,
+} from 'uniswap/src/features/transactions/liquidity/types'
 import { PermitMethod } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
-import { validatePermit, validateTransactionRequest } from 'uniswap/src/features/transactions/swap/utils/trade'
+import {
+  validatePermit,
+  validateTransactionRequest,
+} from 'uniswap/src/features/transactions/swap/utils/trade'
 import { areCurrenciesEqual } from 'uniswap/src/utils/currencyId'
 import { getTickToPrice, getV4TickToPrice } from 'utils/getTickToPrice'
 
 type OptionalToken = Token | undefined
 export function getSortedCurrenciesTuple(a: Token, b: Token): [Token, Token]
-export function getSortedCurrenciesTuple(a: OptionalToken, b: OptionalToken): [OptionalToken, OptionalToken]
-export function getSortedCurrenciesTuple(a: OptionalCurrency, b: OptionalCurrency): [OptionalCurrency, OptionalCurrency]
+export function getSortedCurrenciesTuple(
+  a: OptionalToken,
+  b: OptionalToken,
+): [OptionalToken, OptionalToken]
+export function getSortedCurrenciesTuple(
+  a: OptionalCurrency,
+  b: OptionalCurrency,
+): [OptionalCurrency, OptionalCurrency]
 export function getSortedCurrenciesTuple(
   a: OptionalCurrency,
   b: OptionalCurrency,
@@ -86,7 +108,10 @@ export function getSortedCurrenciesTupleWithWrap(
   b: OptionalCurrency,
   protocolVersion: ProtocolVersion,
 ): [OptionalCurrency, OptionalCurrency] {
-  return getSortedCurrenciesTuple(getCurrencyWithWrap(a, protocolVersion), getCurrencyWithWrap(b, protocolVersion))
+  return getSortedCurrenciesTuple(
+    getCurrencyWithWrap(a, protocolVersion),
+    getCurrencyWithWrap(b, protocolVersion),
+  )
 }
 
 export function getCurrencyForProtocol(
@@ -97,14 +122,21 @@ export function getCurrencyForProtocol(
   currency: OptionalCurrency,
   protocolVersion: ProtocolVersion.V2 | ProtocolVersion.V3,
 ): Token | undefined
-export function getCurrencyForProtocol(currency: Currency, protocolVersion: ProtocolVersion.V4): Currency
+export function getCurrencyForProtocol(
+  currency: Currency,
+  protocolVersion: ProtocolVersion.V4,
+): Currency
 export function getCurrencyForProtocol(
   currency: OptionalCurrency,
   protocolVersion: ProtocolVersion.V4,
 ): OptionalCurrency
 export function getCurrencyForProtocol(
   currency: OptionalCurrency,
-  protocolVersion: ProtocolVersion.UNSPECIFIED | ProtocolVersion.V2 | ProtocolVersion.V3 | ProtocolVersion.V4,
+  protocolVersion:
+    | ProtocolVersion.UNSPECIFIED
+    | ProtocolVersion.V2
+    | ProtocolVersion.V3
+    | ProtocolVersion.V4,
 ): OptionalCurrency
 /**
  * Gets the currency or token that each protocol expects. For v2 + v3 if the native currency is passed then we return the wrapped version.
@@ -134,16 +166,29 @@ export function getCurrencyForProtocol(
   return currency.wrapped
 }
 
-export function getCurrencyWithWrap(currency: Currency, protocolVersion: ProtocolVersion.V2 | ProtocolVersion.V3): Token
+export function getCurrencyWithWrap(
+  currency: Currency,
+  protocolVersion: ProtocolVersion.V2 | ProtocolVersion.V3,
+): Token
 export function getCurrencyWithWrap(
   currency: OptionalCurrency,
   protocolVersion: ProtocolVersion.V2 | ProtocolVersion.V3,
 ): Token | undefined
-export function getCurrencyWithWrap(currency: Currency, protocolVersion: ProtocolVersion.V4): Currency
-export function getCurrencyWithWrap(currency: OptionalCurrency, protocolVersion: ProtocolVersion.V4): OptionalCurrency
+export function getCurrencyWithWrap(
+  currency: Currency,
+  protocolVersion: ProtocolVersion.V4,
+): Currency
 export function getCurrencyWithWrap(
   currency: OptionalCurrency,
-  protocolVersion: ProtocolVersion.UNSPECIFIED | ProtocolVersion.V2 | ProtocolVersion.V3 | ProtocolVersion.V4,
+  protocolVersion: ProtocolVersion.V4,
+): OptionalCurrency
+export function getCurrencyWithWrap(
+  currency: OptionalCurrency,
+  protocolVersion:
+    | ProtocolVersion.UNSPECIFIED
+    | ProtocolVersion.V2
+    | ProtocolVersion.V3
+    | ProtocolVersion.V4,
 ): OptionalCurrency
 export function getCurrencyWithWrap(
   currency: OptionalCurrency,
@@ -156,7 +201,10 @@ export function getCurrencyWithWrap(
   return currency?.wrapped
 }
 
-export function getCurrencyAddressWithWrap(currency: Currency, protocolVersion: ProtocolVersion): string
+export function getCurrencyAddressWithWrap(
+  currency: Currency,
+  protocolVersion: ProtocolVersion,
+): string
 export function getCurrencyAddressWithWrap(
   currency: OptionalCurrency,
   protocolVersion: ProtocolVersion,
@@ -188,11 +236,15 @@ export function poolEnabledProtocolVersion(
   return protocolVersion === ProtocolVersion.V3 || protocolVersion === ProtocolVersion.V4
 }
 
-export function pairEnabledProtocolVersion(protocolVersion: ProtocolVersion): protocolVersion is ProtocolVersion.V2 {
+export function pairEnabledProtocolVersion(
+  protocolVersion: ProtocolVersion,
+): protocolVersion is ProtocolVersion.V2 {
   return protocolVersion === ProtocolVersion.V2
 }
 
-export function validateCurrencyInput(currencies: [OptionalToken, OptionalToken]): currencies is [Token, Token]
+export function validateCurrencyInput(
+  currencies: [OptionalToken, OptionalToken],
+): currencies is [Token, Token]
 export function validateCurrencyInput(
   currencies: [OptionalCurrency, OptionalCurrency],
 ): currencies is [Currency, Currency]
@@ -210,10 +262,14 @@ export function getPairFromPositionStateAndRangeState({
   derivedPriceRangeInfo: PriceRangeInfo
 }): Pair | undefined {
   if (derivedPositionInfo.creatingPoolOrPair) {
-    return derivedPriceRangeInfo.protocolVersion === ProtocolVersion.V2 ? derivedPriceRangeInfo.mockPair : undefined
+    return derivedPriceRangeInfo.protocolVersion === ProtocolVersion.V2
+      ? derivedPriceRangeInfo.mockPair
+      : undefined
   }
 
-  return derivedPositionInfo.protocolVersion === ProtocolVersion.V2 ? derivedPositionInfo.pair : undefined
+  return derivedPositionInfo.protocolVersion === ProtocolVersion.V2
+    ? derivedPositionInfo.pair
+    : undefined
 }
 
 /** Attempts to return a pool from the position state. If no pool is found it returns the range state's mocked pool. */
@@ -277,7 +333,10 @@ export function getPoolFromPositionStateAndRangeState({
   return undefined
 }
 
-export function getInvertedTuple<T extends OptionalCurrency>(tuple: [T, T], inverted: boolean): [T, T] {
+export function getInvertedTuple<T extends OptionalCurrency>(
+  tuple: [T, T],
+  inverted: boolean,
+): [T, T] {
   return inverted ? [tuple[1], tuple[0]] : tuple
 }
 
@@ -320,7 +379,10 @@ function getInitialPrice({
   const [currency0, currency1] = sortedCurrencies
   const invertPrice = Boolean(baseCurrency && currency0 && !baseCurrency.equals(currency0))
 
-  const parsedQuoteAmount = tryParseCurrencyAmount(initialPrice, invertPrice ? currency0 : currency1)
+  const parsedQuoteAmount = tryParseCurrencyAmount(
+    initialPrice,
+    invertPrice ? currency0 : currency1,
+  )
   if (!parsedQuoteAmount) {
     return undefined
   }
@@ -328,7 +390,12 @@ function getInitialPrice({
   const baseAmount = tryParseCurrencyAmount('1', invertPrice ? currency1 : currency0)
   const price =
     baseAmount && parsedQuoteAmount
-      ? new Price(baseAmount.currency, parsedQuoteAmount.currency, baseAmount.quotient, parsedQuoteAmount.quotient)
+      ? new Price(
+          baseAmount.currency,
+          parsedQuoteAmount.currency,
+          baseAmount.quotient,
+          parsedQuoteAmount.quotient,
+        )
       : undefined
 
   return invertPrice ? price?.invert() : price
@@ -620,7 +687,10 @@ export function getV3PriceRangeInfo({
   })
 
   const initialPriceTokens = getInvertedTuple(
-    [getCurrencyWithWrap(currencies[0], protocolVersion), getCurrencyWithWrap(currencies[1], protocolVersion)],
+    [
+      getCurrencyWithWrap(currencies[0], protocolVersion),
+      getCurrencyWithWrap(currencies[1], protocolVersion),
+    ],
     state.priceInverted,
   )
 
@@ -659,17 +729,19 @@ export function getV3PriceRangeInfo({
     baseRangeInput === ''
       ? tickSpaceLimits[0]
       : invertPrice
-        ? tryParseTick(sortedToken1, sortedToken0, fee.feeAmount, state.maxPrice)
-        : tryParseTick(sortedToken0, sortedToken1, fee.feeAmount, state.minPrice)
+      ? tryParseTick(sortedToken1, sortedToken0, fee.feeAmount, state.maxPrice)
+      : tryParseTick(sortedToken0, sortedToken1, fee.feeAmount, state.minPrice)
   const upperTick =
     quoteRangeInput === ''
       ? tickSpaceLimits[1]
       : invertPrice
-        ? tryParseTick(sortedToken1, sortedToken0, fee.feeAmount, state.minPrice)
-        : tryParseTick(sortedToken0, sortedToken1, fee.feeAmount, state.maxPrice)
+      ? tryParseTick(sortedToken1, sortedToken0, fee.feeAmount, state.minPrice)
+      : tryParseTick(sortedToken0, sortedToken1, fee.feeAmount, state.maxPrice)
 
   const ticks: [OptionalNumber, OptionalNumber] = [lowerTick, upperTick]
-  const invalidRange = Boolean(lowerTick !== undefined && upperTick !== undefined && lowerTick >= upperTick)
+  const invalidRange = Boolean(
+    lowerTick !== undefined && upperTick !== undefined && lowerTick >= upperTick,
+  )
 
   const ticksAtLimit: [boolean, boolean] = state.fullRange
     ? [true, true]
@@ -695,7 +767,11 @@ export function getV3PriceRangeInfo({
   })
 
   const outOfRange = Boolean(
-    !invalidRange && price && prices[0] && prices[1] && (price.lessThan(prices[0]) || price.greaterThan(prices[1])),
+    !invalidRange &&
+      price &&
+      prices[0] &&
+      prices[1] &&
+      (price.lessThan(prices[0]) || price.greaterThan(prices[1])),
   )
 
   // This is in terms of the sorted tokens
@@ -823,11 +899,17 @@ export function getV4PriceRangeInfo({
     initialPosition?.tickLower && initialPosition?.tickUpper
       ? [initialPosition.tickLower, initialPosition.tickUpper]
       : [
-          poolForPosition ? nearestUsableTick(TickMath.MIN_TICK, poolForPosition.tickSpacing) : undefined,
-          poolForPosition ? nearestUsableTick(TickMath.MAX_TICK, poolForPosition.tickSpacing) : undefined,
+          poolForPosition
+            ? nearestUsableTick(TickMath.MIN_TICK, poolForPosition.tickSpacing)
+            : undefined,
+          poolForPosition
+            ? nearestUsableTick(TickMath.MAX_TICK, poolForPosition.tickSpacing)
+            : undefined,
         ]
 
-  const invertPrice = Boolean(baseCurrency && sortedCurrency0 && !baseCurrency.equals(sortedCurrency0))
+  const invertPrice = Boolean(
+    baseCurrency && sortedCurrency0 && !baseCurrency.equals(sortedCurrency0),
+  )
   const [baseRangeInput, quoteRangeInput] = invertPrice
     ? [state.maxPrice, state.minPrice]
     : [state.minPrice, state.maxPrice]
@@ -835,16 +917,38 @@ export function getV4PriceRangeInfo({
     baseRangeInput === '' || initialPosition?.isOutOfRange
       ? tickSpaceLimits[0]
       : invertPrice
-        ? tryParseV4Tick(sortedCurrency1, sortedCurrency0, state.maxPrice, poolForPosition?.tickSpacing)
-        : tryParseV4Tick(sortedCurrency0, sortedCurrency1, state.minPrice, poolForPosition?.tickSpacing)
+      ? tryParseV4Tick(
+          sortedCurrency1,
+          sortedCurrency0,
+          state.maxPrice,
+          poolForPosition?.tickSpacing,
+        )
+      : tryParseV4Tick(
+          sortedCurrency0,
+          sortedCurrency1,
+          state.minPrice,
+          poolForPosition?.tickSpacing,
+        )
   const upperTick =
     quoteRangeInput === '' || initialPosition?.isOutOfRange
       ? tickSpaceLimits[1]
       : invertPrice
-        ? tryParseV4Tick(sortedCurrency1, sortedCurrency0, state.minPrice, poolForPosition?.tickSpacing)
-        : tryParseV4Tick(sortedCurrency0, sortedCurrency1, state.maxPrice, poolForPosition?.tickSpacing)
+      ? tryParseV4Tick(
+          sortedCurrency1,
+          sortedCurrency0,
+          state.minPrice,
+          poolForPosition?.tickSpacing,
+        )
+      : tryParseV4Tick(
+          sortedCurrency0,
+          sortedCurrency1,
+          state.maxPrice,
+          poolForPosition?.tickSpacing,
+        )
   const ticks: [OptionalNumber, OptionalNumber] = [lowerTick, upperTick]
-  const invalidRange = Boolean(lowerTick !== undefined && upperTick !== undefined && lowerTick >= upperTick)
+  const invalidRange = Boolean(
+    lowerTick !== undefined && upperTick !== undefined && lowerTick >= upperTick,
+  )
 
   const ticksAtLimit: [boolean, boolean] = state.fullRange
     ? [true, true]
@@ -870,7 +974,11 @@ export function getV4PriceRangeInfo({
   })
 
   const outOfRange: boolean = Boolean(
-    !invalidRange && price && prices[0] && prices[1] && (price.lessThan(prices[0]) || price.greaterThan(prices[1])),
+    !invalidRange &&
+      price &&
+      prices[0] &&
+      prices[1] &&
+      (price.lessThan(prices[0]) || price.greaterThan(prices[1])),
   )
 
   // This is in terms of the sorted tokens
@@ -884,14 +992,26 @@ export function getV4PriceRangeInfo({
   const depositADisabled =
     invalidRange ||
     Boolean(
-      (deposit0Disabled && poolForPosition && currencies[0] && poolForPosition.token0.equals(currencies[0])) ||
-        (deposit1Disabled && poolForPosition && currencies[0] && poolForPosition.token1.equals(currencies[0])),
+      (deposit0Disabled &&
+        poolForPosition &&
+        currencies[0] &&
+        poolForPosition.token0.equals(currencies[0])) ||
+        (deposit1Disabled &&
+          poolForPosition &&
+          currencies[0] &&
+          poolForPosition.token1.equals(currencies[0])),
     )
   const depositBDisabled =
     invalidRange ||
     Boolean(
-      (deposit0Disabled && poolForPosition && currencies[1] && poolForPosition.token0.equals(currencies[1])) ||
-        (deposit1Disabled && poolForPosition && currencies[1] && poolForPosition.token1.equals(currencies[1])),
+      (deposit0Disabled &&
+        poolForPosition &&
+        currencies[1] &&
+        poolForPosition.token0.equals(currencies[1])) ||
+        (deposit1Disabled &&
+          poolForPosition &&
+          currencies[1] &&
+          poolForPosition.token1.equals(currencies[1])),
     )
 
   return {
@@ -952,7 +1072,9 @@ export function generateAddLiquidityApprovalParams({
     amount0: currencyAmounts?.TOKEN0?.quotient.toString(),
     amount1: currencyAmounts?.TOKEN1?.quotient.toString(),
     generatePermitAsTransaction:
-      positionState.protocolVersion === ProtocolVersion.V4 ? generatePermitAsTransaction : undefined,
+      positionState.protocolVersion === ProtocolVersion.V4
+        ? generatePermitAsTransaction
+        : undefined,
   } satisfies CheckApprovalLPRequest
 }
 
@@ -981,8 +1103,10 @@ function getIndependentToken({
 } {
   const tokenA = getCurrencyWithWrap(unsortedCurrencies[0], protocolVersion)
   const tokenB = getCurrencyWithWrap(unsortedCurrencies[1], protocolVersion)
-  const token0Index = tokenA && sortedToken0.equals(tokenA) ? PositionField.TOKEN0 : PositionField.TOKEN1
-  const token1Index = tokenB && sortedToken1.equals(tokenB) ? PositionField.TOKEN1 : PositionField.TOKEN0
+  const token0Index =
+    tokenA && sortedToken0.equals(tokenA) ? PositionField.TOKEN0 : PositionField.TOKEN1
+  const token1Index =
+    tokenB && sortedToken1.equals(tokenB) ? PositionField.TOKEN1 : PositionField.TOKEN0
 
   const independentToken =
     independentField === PositionField.TOKEN0
@@ -990,8 +1114,8 @@ function getIndependentToken({
         ? IndependentToken.TOKEN_0
         : IndependentToken.TOKEN_1
       : token1Index === PositionField.TOKEN1
-        ? IndependentToken.TOKEN_1
-        : IndependentToken.TOKEN_0
+      ? IndependentToken.TOKEN_1
+      : IndependentToken.TOKEN_0
 
   return {
     independentToken,
@@ -1067,7 +1191,8 @@ export function generateCreateCalldataQueryParams({
       independentField,
       protocolVersion: derivedPositionInfo.protocolVersion,
     })
-    const dependentField = independentField === PositionField.TOKEN0 ? PositionField.TOKEN1 : PositionField.TOKEN0
+    const dependentField =
+      independentField === PositionField.TOKEN0 ? PositionField.TOKEN1 : PositionField.TOKEN0
     const independentAmount = currencyAmounts[independentField]
     const dependentAmount = currencyAmounts[dependentField]
 
@@ -1132,7 +1257,8 @@ export function generateCreateCalldataQueryParams({
     independentField,
     protocolVersion: derivedPositionInfo.protocolVersion,
   })
-  const dependentField = independentField === PositionField.TOKEN0 ? PositionField.TOKEN1 : PositionField.TOKEN0
+  const dependentField =
+    independentField === PositionField.TOKEN0 ? PositionField.TOKEN1 : PositionField.TOKEN0
   const independentAmount = currencyAmounts[independentField]
   const dependentAmount = currencyAmounts[dependentField]
 
@@ -1211,8 +1337,12 @@ export function generateCreatePositionTxRequest({
     return undefined
   }
 
-  const validatedToken0PermitTransaction = validateTransactionRequest(approvalCalldata?.token0PermitTransaction)
-  const validatedToken1PermitTransaction = validateTransactionRequest(approvalCalldata?.token1PermitTransaction)
+  const validatedToken0PermitTransaction = validateTransactionRequest(
+    approvalCalldata?.token0PermitTransaction,
+  )
+  const validatedToken1PermitTransaction = validateTransactionRequest(
+    approvalCalldata?.token1PermitTransaction,
+  )
 
   const txRequest = validateTransactionRequest(createCalldata.create)
   if (!txRequest && !(validatedToken0PermitTransaction || validatedToken1PermitTransaction)) {
@@ -1245,14 +1375,18 @@ export function generateCreatePositionTxRequest({
     approvePositionTokenRequest: undefined,
     revokeToken0Request: validatedRevoke0Request,
     revokeToken1Request: validatedRevoke1Request,
-    permit: validatedPermitRequest ? { method: PermitMethod.TypedData, typedData: validatedPermitRequest } : undefined,
+    permit: validatedPermitRequest
+      ? { method: PermitMethod.TypedData, typedData: validatedPermitRequest }
+      : undefined,
     token0PermitTransaction: validatedToken0PermitTransaction,
     token1PermitTransaction: validatedToken1PermitTransaction,
     positionTokenPermitTransaction: undefined,
   } satisfies CreatePositionTxAndGasInfo
 }
 
-export function getPoolIdOrAddressFromCreatePositionInfo(positionInfo: CreatePositionInfo): string | undefined {
+export function getPoolIdOrAddressFromCreatePositionInfo(
+  positionInfo: CreatePositionInfo,
+): string | undefined {
   switch (positionInfo.protocolVersion) {
     case ProtocolVersion.V2:
       return positionInfo.pair?.liquidityToken.address
@@ -1272,7 +1406,10 @@ export function getPoolIdOrAddressFromCreatePositionInfo(positionInfo: CreatePos
   }
 }
 
-export function canUnwrapCurrency(currency: OptionalCurrency, protocolVersion?: ProtocolVersion): boolean {
+export function canUnwrapCurrency(
+  currency: OptionalCurrency,
+  protocolVersion?: ProtocolVersion,
+): boolean {
   if (protocolVersion === ProtocolVersion.V4 || !currency) {
     return false
   }

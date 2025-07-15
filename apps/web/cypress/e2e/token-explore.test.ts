@@ -13,9 +13,15 @@ describe('Token explore', () => {
     cy.get(getTestSelector('token-table-row-NATIVE'))
       .find(getTestSelector('token-name'))
       .should('include.text', 'Ether')
-    cy.get(getTestSelector('token-table-row-NATIVE')).find(getTestSelector('volume-cell')).should('include.text', '$')
-    cy.get(getTestSelector('token-table-row-NATIVE')).find(getTestSelector('price-cell')).should('include.text', '$')
-    cy.get(getTestSelector('token-table-row-NATIVE')).find(getTestSelector('fdv-cell')).should('include.text', '$')
+    cy.get(getTestSelector('token-table-row-NATIVE'))
+      .find(getTestSelector('volume-cell'))
+      .should('include.text', '$')
+    cy.get(getTestSelector('token-table-row-NATIVE'))
+      .find(getTestSelector('price-cell'))
+      .should('include.text', '$')
+    cy.get(getTestSelector('token-table-row-NATIVE'))
+      .find(getTestSelector('fdv-cell'))
+      .should('include.text', '$')
 
     // TODO(WEB-3844): test the default sorting by checking the column headers
   })
@@ -46,21 +52,29 @@ describe('Token explore', () => {
 
   it('should update when global network changed', () => {
     cy.visit('/explore/tokens/ethereum')
-    cy.get(getTestSelector('tokens-network-filter-selected')).invoke('attr', 'alt').should('eq', `Ethereum logo`)
+    cy.get(getTestSelector('tokens-network-filter-selected'))
+      .invoke('attr', 'alt')
+      .should('eq', `Ethereum logo`)
     cy.get(getTestSelector('token-table-row-NATIVE')).should('exist')
 
     // note: cannot switch global chain via UI because we cannot approve the network switch
     // in metamask modal using plain cypress. this is a workaround.
     cy.visit('/explore/tokens/optimism')
-    cy.get(getTestSelector('tokens-network-filter-selected')).invoke('attr', 'alt').should('eq', `Optimism logo`)
-    cy.get(getTestSelector('token-table-row-NATIVE')).find(getTestSelector('name-cell')).should('include.text', 'Ethereum')
+    cy.get(getTestSelector('tokens-network-filter-selected'))
+      .invoke('attr', 'alt')
+      .should('eq', `Optimism logo`)
+    cy.get(getTestSelector('token-table-row-NATIVE'))
+      .find(getTestSelector('name-cell'))
+      .should('include.text', 'Ethereum')
   })
 
   it('should update when token explore table network changed', () => {
     cy.visit('/explore/tokens/ethereum')
     cy.get(getTestSelector('tokens-network-filter-selected')).click()
     cy.get(getTestSelector('tokens-network-filter-option-optimism')).first().click()
-    cy.get(getTestSelector('tokens-network-filter-selected')).invoke('attr', 'alt').should('eq', `Optimism logo`)
+    cy.get(getTestSelector('tokens-network-filter-selected'))
+      .invoke('attr', 'alt')
+      .should('eq', `Optimism logo`)
   })
 
   it('should show a L2 token even if the user is connected to a different network', () => {
@@ -68,9 +82,10 @@ describe('Token explore', () => {
     cy.visit('/explore/tokens/ethereum')
     cy.get(getTestSelector('tokens-network-filter-selected')).click()
     cy.get(getTestSelector('tokens-network-filter-option-arbitrum')).first().click()
-    cy.get(getTestSelector('tokens-network-filter-selected')).invoke('attr', 'alt').should('eq', `Arbitrum logo`)
+    cy.get(getTestSelector('tokens-network-filter-selected'))
+      .invoke('attr', 'alt')
+      .should('eq', `Arbitrum logo`)
     cy.get(getTestSelector(`token-table-row-${USDT_ARBITRUM_ONE.address}`)).click()
     cy.get(`#swap-currency-output .token-symbol-container`).should('contain.text', 'USDT')
   })
-
 })

@@ -1,6 +1,12 @@
 import { DeepPartial } from '@apollo/client/utilities'
 import { BigNumber } from '@ethersproject/bignumber'
-import { DataTag, DefaultError, QueryKey, UndefinedInitialDataOptions, queryOptions } from '@tanstack/react-query'
+import {
+  DataTag,
+  DefaultError,
+  QueryKey,
+  UndefinedInitialDataOptions,
+  queryOptions,
+} from '@tanstack/react-query'
 import { Currency, Token } from '@uniswap/sdk-core'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import ms from 'ms'
@@ -72,11 +78,16 @@ export function gqlToCurrency(token: DeepPartial<GqlToken | TokenStat>): Currenc
     return undefined
   }
   const chainId =
-    getChainIdFromChainUrlParam(token.chain.toLowerCase()) ?? getChainIdFromBackendChain(token.chain as GqlChainId)
+    getChainIdFromChainUrlParam(token.chain.toLowerCase()) ??
+    getChainIdFromBackendChain(token.chain as GqlChainId)
   if (!chainId) {
     return undefined
   }
-  if (token.standard === TokenStandard.Native || token.address === NATIVE_CHAIN_ID || !token.address) {
+  if (
+    token.standard === TokenStandard.Native ||
+    token.address === NATIVE_CHAIN_ID ||
+    !token.address
+  ) {
     return nativeOnChain(chainId)
   } else {
     return new Token(
@@ -102,7 +113,13 @@ export function fiatOnRampToCurrency(forCurrency: FORSupportedToken): Currency |
     return nativeOnChain(supportedChainId)
   } else {
     // The Meld code may not match the currency's symbol (e.g. codes like USDC_BASE), so these should not be used for display.
-    return new Token(supportedChainId, forCurrency.address, 18, forCurrency.cryptoCurrencyCode, forCurrency.displayName)
+    return new Token(
+      supportedChainId,
+      forCurrency.address,
+      18,
+      forCurrency.cryptoCurrencyCode,
+      forCurrency.displayName,
+    )
   }
 }
 
@@ -112,7 +129,13 @@ export function supportedChainIdFromGQLChain(chain: Chain): UniverseChainId | un
   return isBackendSupportedChain(chain) ? fromGraphQLChain(chain) ?? undefined : undefined
 }
 
-export function getTokenExploreURL({ tab, chainUrlParam }: { tab: ExploreTab; chainUrlParam?: string }) {
+export function getTokenExploreURL({
+  tab,
+  chainUrlParam,
+}: {
+  tab: ExploreTab
+  chainUrlParam?: string
+}) {
   return `/explore/${tab}${chainUrlParam ? `/${chainUrlParam}` : ''}`
 }
 
@@ -209,7 +232,10 @@ export function apolloQueryOptions<
   TData = TQueryFnData,
   TQueryKey extends QueryKey = QueryKey,
 >(
-  options: Pick<UndefinedInitialDataOptions<TQueryFnData, TError, TData, TQueryKey>, 'queryKey' | 'queryFn'>,
+  options: Pick<
+    UndefinedInitialDataOptions<TQueryFnData, TError, TData, TQueryKey>,
+    'queryKey' | 'queryFn'
+  >,
 ): Pick<
   UndefinedInitialDataOptions<TQueryFnData, TError, TData, TQueryKey> & {
     queryKey: DataTag<TQueryKey, TQueryFnData>

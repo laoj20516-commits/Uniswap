@@ -347,7 +347,8 @@ export const approvedERC721: InteractiveToken[] = [
     chain: Chain.Ethereum,
     standard: TokenStandard.ERC721,
     color: '#92CEA8',
-    logoUrl: 'https://i.seadn.io/gcs/files/fedec03593a44488bc31f6365781069a.png?auto=format&dpr=1&w=512',
+    logoUrl:
+      'https://i.seadn.io/gcs/files/fedec03593a44488bc31f6365781069a.png?auto=format&dpr=1&w=512',
   },
   {
     name: 'Bibos',

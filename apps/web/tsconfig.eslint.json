@@ -1,5 +1,17 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["src/**/*", "src/**/*.json", ".storybook/preview.tsx", ".storybook/main.ts","functions/**/*","cypress/**/*", "*.ts"],
+  "include": [
+    "src",
+    "src/**/*",
+    "src/**/*.json",
+    "src/**/*.d.ts",
+    "src/types/**/*.d.ts",
+    "src/types/permit2.d.ts",
+    ".storybook/preview.tsx",
+    ".storybook/main.ts",
+    "functions/**/*",
+    "cypress/**/*",
+    "*.ts"
+  ],
   "references": []
 }

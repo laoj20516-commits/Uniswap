@@ -1,0 +1,47 @@
+#############################################
+# 0. 忽略全部
+#############################################
+*
+
+#############################################
+# 1. 根依赖 & Yarn Core
+#############################################
+!package.json
+!yarn.lock
+!.yarnrc.yml
+!.yarn/**
+!config/**
+
+#############################################
+# 2. 后端源码 & Web 应用
+#############################################
+!server/**
+!server/.env        # 如果需要读取环境变量
+!apps/web/**
+!scripts/**
+
+#############################################
+# 3. 仅后端所需 workspaces（根据 server/package.json 依赖）
+#############################################
+!packages/permit2-sdk/**
+!packages/router-sdk/**
+!packages/sdk-core/**
+!packages/token-lists/**
+!packages/uniswapx-sdk/**
+!packages/v2-sdk/**
+!packages/v3-sdk/**
+!packages/uniswap-v3-subgraph/**
+!packages/token-list-bridge-utils/**
+!packages/default-token-list/**
+!packages/eslint-config/**
+
+#############################################
+# 4. 通用忽略（产物/缓存/测试/CI）
+#############################################
+**/node_modules/
+**/dist/           **/build/         **/.turbo/
+**/.cache/         **/*.log
+**/*.test.*        **/*.spec.*       **/__tests__/
+**/docs/           **/README.md
+**/.git/           **/.github/       **/.vscode/   **/.idea/
+**/Dockerfile*     **/.dockerignore  **/docker-compose*

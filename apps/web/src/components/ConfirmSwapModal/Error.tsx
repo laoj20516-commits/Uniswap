@@ -26,7 +26,13 @@ interface ErrorModalContentProps {
   onRetry: () => void
 }
 
-function getErrorContent({ errorType, trade }: { errorType: PendingModalError; trade?: InterfaceTrade }): {
+function getErrorContent({
+  errorType,
+  trade,
+}: {
+  errorType: PendingModalError
+  trade?: InterfaceTrade
+}): {
   title: JSX.Element
   message?: JSX.Element
   supportArticleURL?: string
@@ -79,7 +85,13 @@ function getErrorContent({ errorType, trade }: { errorType: PendingModalError; t
   }
 }
 
-export default function Error({ errorType, trade, showTrade, swapResult, onRetry }: ErrorModalContentProps) {
+export default function Error({
+  errorType,
+  trade,
+  showTrade,
+  swapResult,
+  onRetry,
+}: ErrorModalContentProps) {
   const { title, message, supportArticleURL } = getErrorContent({ errorType, trade })
 
   return (

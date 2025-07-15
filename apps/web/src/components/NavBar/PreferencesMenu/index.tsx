@@ -23,7 +23,10 @@ export function PreferenceMenu() {
 
   const [settingsView, setSettingsView] = useState<PreferencesView>(PreferencesView.SETTINGS)
   const [isOpen, setIsOpen] = useState(false)
-  const handleExitMenu = useCallback(() => setSettingsView(PreferencesView.SETTINGS), [setSettingsView])
+  const handleExitMenu = useCallback(
+    () => setSettingsView(PreferencesView.SETTINGS),
+    [setSettingsView],
+  )
   const onOpenChange = useCallback(
     (open: boolean) => {
       setIsOpen(open)

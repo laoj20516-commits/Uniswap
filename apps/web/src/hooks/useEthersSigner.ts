@@ -1,6 +1,6 @@
 import { Web3Provider } from '@ethersproject/providers'
 import { useMemo } from 'react'
-import type { Account, Client, Transport, Chain } from 'viem'
+import type { Account, Chain, Client, Transport } from 'viem'
 import { useConnectorClient } from 'wagmi'
 
 function clientToSigner(client?: Client<Transport, Chain, Account>) {
@@ -21,5 +21,8 @@ function clientToSigner(client?: Client<Transport, Chain, Account>) {
 /** Hook to convert a Viem Client to an ethers.js Signer. */
 export function useEthersSigner() {
   const { data: client } = useConnectorClient()
-  return useMemo(() => clientToSigner(client as any), [client])
+  return useMemo(
+    () => clientToSigner(client as unknown as Client<Transport, Chain, Account>),
+    [client],
+  )
 }

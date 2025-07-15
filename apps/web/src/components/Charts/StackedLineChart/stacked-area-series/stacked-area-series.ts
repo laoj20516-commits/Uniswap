@@ -23,7 +23,10 @@ export class StackedAreaSeries<TData extends StackedAreaData>
   }
 
   priceValueBuilder(plotRow: TData): CustomSeriesPricePlotValues {
-    return [0, plotRow.values.reduce((previousValue, currentValue) => previousValue + currentValue, 0)]
+    return [
+      0,
+      plotRow.values.reduce((previousValue, currentValue) => previousValue + currentValue, 0),
+    ]
   }
 
   isWhitespace(data: TData | WhitespaceData): data is WhitespaceData {

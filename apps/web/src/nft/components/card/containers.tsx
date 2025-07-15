@@ -23,7 +23,8 @@ const StyledDetailsContainer = styled(Column)`
   height: 84px;
   background: ${({ theme }) => theme.surface1};
   will-change: transform;
-  transition: ${({ theme }) => `${theme.transition.duration.medium} ${theme.transition.timing.ease} transform`};
+  transition: ${({ theme }) =>
+    `${theme.transition.duration.medium} ${theme.transition.timing.ease} transform`};
 
   @media screen and (max-width: ${breakpoints.md}px) {
     height: 112px;
@@ -41,7 +42,8 @@ const StyledActionButton = styled(ThemedText.BodySmall)<{
   bottom: -32px;
   left: 8px;
   right: 8px;
-  color: ${({ theme, isDisabled }) => (isDisabled ? theme.neutral1 : theme.deprecated_accentTextLightPrimary)};
+  color: ${({ theme, isDisabled }) =>
+    isDisabled ? theme.neutral1 : theme.deprecated_accentTextLightPrimary};
   background: ${({ theme, selected, isDisabled }) =>
     selected ? theme.critical : isDisabled ? theme.surface3 : theme.accent1};
   transition: ${({ theme }) =>
@@ -73,11 +75,13 @@ const StyledActionButton = styled(ThemedText.BodySmall)<{
   }
 
   &:hover:before {
-    background-color: ${({ theme, isDisabled }) => !isDisabled && theme.deprecated_stateOverlayHover};
+    background-color: ${({ theme, isDisabled }) =>
+      !isDisabled && theme.deprecated_stateOverlayHover};
   }
 
   &:active:before {
-    background-color: ${({ theme, isDisabled }) => !isDisabled && theme.deprecated_stateOverlayPressed};
+    background-color: ${({ theme, isDisabled }) =>
+      !isDisabled && theme.deprecated_stateOverlayPressed};
   }
 `
 
@@ -123,7 +127,8 @@ const StyledCardContainer = styled.div<{ selected: boolean; isDisabled: boolean 
     border-radius: ${BORDER_RADIUS}px;
     border-color: ${({ theme, selected }) => (selected ? theme.accent1 : theme.surface3)};
     pointer-events: none;
-    transition: ${({ theme }) => `${theme.transition.duration.medium} ${theme.transition.timing.ease} border`};
+    transition: ${({ theme }) =>
+      `${theme.transition.duration.medium} ${theme.transition.timing.ease} border`};
     will-change: border;
 
     @media screen and (max-width: ${breakpoints.md}px) {
@@ -198,7 +203,12 @@ const Container = ({
   onClick?: (e: React.MouseEvent) => void
 }) => {
   return (
-    <CardContainer isSelected={isSelected} isDisabled={isDisabled} testId={testId} onClick={onClick}>
+    <CardContainer
+      isSelected={isSelected}
+      isDisabled={isDisabled}
+      testId={testId}
+      onClick={onClick}
+    >
       {detailsHref ? <StyledLink to={detailsHref}>{children}</StyledLink> : children}
     </CardContainer>
   )
@@ -229,7 +239,9 @@ const StyledPrimaryRow = styled(Row)`
   justify-content: space-between;
 `
 
-const PrimaryRow = ({ children }: { children: ReactNode }) => <StyledPrimaryRow>{children}</StyledPrimaryRow>
+const PrimaryRow = ({ children }: { children: ReactNode }) => (
+  <StyledPrimaryRow>{children}</StyledPrimaryRow>
+)
 
 const StyledPrimaryDetails = styled(Row)`
   justify-items: center;
@@ -258,7 +270,9 @@ const StyledSecondaryRow = styled(Row)`
   justify-content: space-between;
 `
 
-const SecondaryRow = ({ children }: { children: ReactNode }) => <StyledSecondaryRow>{children}</StyledSecondaryRow>
+const SecondaryRow = ({ children }: { children: ReactNode }) => (
+  <StyledSecondaryRow>{children}</StyledSecondaryRow>
+)
 
 const StyledSecondaryDetails = styled(Row)`
   overflow: hidden;

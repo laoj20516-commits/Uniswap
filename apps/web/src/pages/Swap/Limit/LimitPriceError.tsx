@@ -36,26 +36,41 @@ interface LimitPriceErrorProps {
   priceAdjustmentPercentage?: number
 }
 
-function getTitle({ inputCurrency, outputCurrency, priceInverted, priceError }: LimitPriceErrorProps): ReactNode {
+function getTitle({
+  inputCurrency,
+  outputCurrency,
+  priceInverted,
+  priceError,
+}: LimitPriceErrorProps): ReactNode {
   if (priceError === LimitPriceErrorType.CALCULATION_ERROR) {
     return <Trans i18nKey="limitPrice.marketPriceNotAvailable.error.title" />
   } else if (priceInverted) {
     return (
-      <Trans i18nKey="limitPrice.buyingAboveMarketPrice.error.title" values={{ tokenSymbol: outputCurrency.symbol }} />
+      <Trans
+        i18nKey="limitPrice.buyingAboveMarketPrice.error.title"
+        values={{ tokenSymbol: outputCurrency.symbol }}
+      />
     )
   } else {
     return (
-      <Trans i18nKey="limitPrice.sellingBelowMarketPrice.error.title" values={{ tokenSymbol: inputCurrency.symbol }} />
+      <Trans
+        i18nKey="limitPrice.sellingBelowMarketPrice.error.title"
+        values={{ tokenSymbol: inputCurrency.symbol }}
+      />
     )
   }
 }
 
-function getDescription({ priceInverted, priceAdjustmentPercentage, priceError }: LimitPriceErrorProps): ReactNode {
+function getDescription({
+  priceInverted,
+  priceAdjustmentPercentage,
+  priceError,
+}: LimitPriceErrorProps): ReactNode {
   if (priceError === LimitPriceErrorType.CALCULATION_ERROR) {
     return (
       <Trans i18nKey="limitPrice.marketPriceNotAvailable.error.description">
-        We are unable to calculate the current market price. To avoid submitting an order below market price, please
-        check your network connection and try again.
+        We are unable to calculate the current market price. To avoid submitting an order below
+        market price, please check your network connection and try again.
       </Trans>
     )
   } else if (priceInverted && !!priceAdjustmentPercentage) {

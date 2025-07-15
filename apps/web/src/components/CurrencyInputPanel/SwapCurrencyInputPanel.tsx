@@ -86,7 +86,8 @@ const CurrencySelect = styled.button<CurrencySelectProps>`
 
   &:hover,
   &:active {
-    background-color: ${({ theme, selected }) => (selected ? theme.surface1Hovered : theme.accent1Hovered)};
+    background-color: ${({ theme, selected }) =>
+      selected ? theme.surface1Hovered : theme.accent1Hovered};
   }
 
   &:before {
@@ -272,7 +273,10 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
     useEffect(() => setTooltipVisible(false), [currency])
 
     const showCurrencyLoadingSpinner =
-      initialCurrencyLoading && !otherCurrency && !isUserSelectedToken && currencyField === CurrencyField.INPUT
+      initialCurrencyLoading &&
+      !otherCurrency &&
+      !isUserSelectedToken &&
+      currencyField === CurrencyField.INPUT
 
     const isInputDisabled = Boolean(!chainAllowed || disabled || numericalInputSettings?.disabled)
 
@@ -343,7 +347,10 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
                         >
                           {pair ? (
                             <span style={{ marginRight: '6px' }}>
-                              <DoubleCurrencyLogo currencies={[pair.token0, pair.token1]} size={24} />
+                              <DoubleCurrencyLogo
+                                currencies={[pair.token0, pair.token1]}
+                                size={24}
+                              />
                             </span>
                           ) : currency ? (
                             <CurrencyLogo
@@ -383,7 +390,11 @@ const SwapCurrencyInputPanel = forwardRef<HTMLInputElement, SwapCurrencyInputPan
               <RowBetween>
                 <LoadingOpacityContainer $loading={loading}>
                   {fiatValue && (
-                    <FiatValue fiatValue={fiatValue} priceImpact={priceImpact} testId={`fiat-value-${id}`} />
+                    <FiatValue
+                      fiatValue={fiatValue}
+                      priceImpact={priceImpact}
+                      testId={`fiat-value-${id}`}
+                    />
                   )}
                 </LoadingOpacityContainer>
                 {account && !initialCurrencyLoading ? (

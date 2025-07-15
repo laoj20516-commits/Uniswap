@@ -3,8 +3,8 @@ import { createApiClient } from 'uniswap/src/data/apiClients/createApiClient'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { logger } from 'utilities/src/logger/logger'
 
-const dataApiClient = createApiClient({
-  baseUrl: uniswapUrls.dataApiServiceUrl,
+const dataApiClient = createApiClient(uniswapUrls.dataApiServiceUrl, {
+  isBackendApi: false
 })
 
 /**
@@ -55,7 +55,7 @@ export async function submitTokenReport({ chainId, address, event }: SubmitToken
       body: JSON.stringify(requestBody),
     })
 
-    if (!response.success) {
+    if (!response.data.success) {
       throw new Error('API Error: Report submission indicated failure')
     }
 

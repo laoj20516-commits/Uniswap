@@ -1,4 +1,4 @@
-import { Currency } from '@laotl5342/sdk-core'
+import { Currency } from '@uniswap/sdk-core'
 import { ColorTokens, GeneratedIcon } from 'ui/src'
 
 export enum WarningSeverity {

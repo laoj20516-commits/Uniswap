@@ -1,10 +1,18 @@
 import { Currency, CurrencyAmount, Percent, Price, Token } from '@uniswap/sdk-core'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
-import { InterfaceTrade, OffchainOrderType, QuoteMethod, SubmittableTrade } from 'state/routing/types'
+import {
+  InterfaceTrade,
+  OffchainOrderType,
+  QuoteMethod,
+  SubmittableTrade,
+} from 'state/routing/types'
 import { isClassicTrade, isSubmittableTrade, isUniswapXTrade } from 'state/routing/utils'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__'
 import { SwapTradeBaseProperties } from 'uniswap/src/features/telemetry/types'
-import { getRouteAnalyticsData, tradeRoutingToFillType } from 'uniswap/src/features/transactions/swap/analytics'
+import {
+  getRouteAnalyticsData,
+  tradeRoutingToFillType,
+} from 'uniswap/src/features/transactions/swap/analytics'
 import {
   BridgeTrade,
   ClassicTrade,
@@ -18,7 +26,9 @@ import { TransactionOriginType } from 'uniswap/src/features/transactions/types/t
 import { ITraceContext } from 'utilities/src/telemetry/trace/TraceContext'
 import { computeRealizedPriceImpact } from 'utils/prices'
 
-export const getDurationUntilTimestampSeconds = (futureTimestampInSecondsSinceEpoch?: number): number | undefined => {
+export const getDurationUntilTimestampSeconds = (
+  futureTimestampInSecondsSinceEpoch?: number,
+): number | undefined => {
   if (!futureTimestampInSecondsSinceEpoch) {
     return undefined
   }
@@ -30,9 +40,11 @@ export const formatToDecimal = (
   decimalPlace: number,
 ): number => parseFloat(intialNumberObject.toFixed(decimalPlace))
 
-export const getTokenAddress = (currency: Currency) => (currency.isNative ? NATIVE_CHAIN_ID : currency.address)
+export const getTokenAddress = (currency: Currency) =>
+  currency.isNative ? NATIVE_CHAIN_ID : currency.address
 
-export const formatPercentInBasisPointsNumber = (percent: Percent): number => parseFloat(percent.toFixed(2)) * 100
+export const formatPercentInBasisPointsNumber = (percent: Percent): number =>
+  parseFloat(percent.toFixed(2)) * 100
 
 export const formatPercentNumber = (percent: Percent): number => parseFloat(percent.toFixed(2))
 
@@ -85,19 +97,23 @@ export function formatCommonPropertiesForTrade(
   return {
     routing: isUniversalSwapFlow ? tradeRoutingToFillType(trade) : trade.fillType,
     type: trade.tradeType,
-    ura_quote_id: isUniversalSwapFlow ? trade.quote?.quote.quoteId : isUniswapXTrade(trade) ? trade.quoteId : undefined,
+    ura_quote_id: isUniversalSwapFlow
+      ? trade.quote?.quote.quoteId
+      : isUniswapXTrade(trade)
+      ? trade.quoteId
+      : undefined,
     ura_request_id: isUniversalSwapFlow
       ? trade.quote?.requestId
       : isSubmittableTrade(trade)
-        ? trade.requestId
-        : undefined,
+      ? trade.requestId
+      : undefined,
     ura_quote_block_number: isUniversalSwapFlow
       ? isClassic(trade)
         ? trade.quote?.quote.blockNumber
         : undefined
       : isClassicTrade(trade)
-        ? trade.blockNumber ?? undefined
-        : undefined,
+      ? trade.blockNumber ?? undefined
+      : undefined,
     token_in_address: getTokenAddress(trade.inputAmount.currency),
     token_out_address: getTokenAddress(trade.outputAmount.currency),
     token_in_symbol: trade.inputAmount.currency.symbol,
@@ -128,8 +144,8 @@ export function formatCommonPropertiesForTrade(
     offchain_order_type: isUniversalSwapFlow
       ? tradeRoutingToOffchainOrderType(trade.routing)
       : isUniswapXTrade(trade)
-        ? trade.offchainOrderType
-        : undefined,
+      ? trade.offchainOrderType
+      : undefined,
     transactionOriginType: TransactionOriginType.Internal,
     is_batch: isBatched,
     batch_id: batchId,

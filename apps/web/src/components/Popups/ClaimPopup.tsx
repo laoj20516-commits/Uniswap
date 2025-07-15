@@ -26,10 +26,14 @@ export default function ClaimPopup() {
   const account = useAccount()
 
   // dont store these in persisted state yet
-  const { isOpen: claimPopupIsOpen, toggleModal: toggleClaimPopup } = useModalState(ModalName.ClaimPopup)
+  const { isOpen: claimPopupIsOpen, toggleModal: toggleClaimPopup } = useModalState(
+    ModalName.ClaimPopup,
+  )
 
   // toggle for showing this modal
-  const { isOpen: showClaimModal, toggleModal: toggleClaimModal } = useModalState(ModalName.AddressClaim)
+  const { isOpen: showClaimModal, toggleModal: toggleClaimModal } = useModalState(
+    ModalName.AddressClaim,
+  )
 
   // const userHasAvailableclaim = useUserHasAvailableClaim()
   const userHasAvailableclaim: boolean = useUserHasAvailableClaim(account.address)
@@ -57,12 +61,18 @@ export default function ClaimPopup() {
       }}
     >
       <style>{rotateKeyframe}</style>
-      <Flex $platform-web={{ position: 'fixed' }} maxWidth={348} width="100%" zIndex="$fixed" animation="fast">
+      <Flex
+        $platform-web={{ position: 'fixed' }}
+        maxWidth={348}
+        width="100%"
+        zIndex="$fixed"
+        animation="fast"
+      >
         {claimPopupIsOpen && !showClaimModal && (
           <Flex
             gap="$spacing8"
             borderRadius="$rounded20"
-            padding="$spacing24"
+            p="$spacing24"
             overflow="hidden"
             position="relative"
             maxWidth={360}
@@ -85,7 +95,7 @@ export default function ClaimPopup() {
                 }}
               />{' '}
               <Text variant="heading2" color="white" mt="$spacing16">
-                {unclaimedAmount?.toFixed(0, { groupSeparator: ',' } ?? '-')} UNI
+                {unclaimedAmount?.toFixed(0, { groupSeparator: ',' }) ?? '-'} UNI
               </Text>
               <Text variant="subheading2" color="white" mt="$spacing20">
                 <span role="img" aria-label="party">

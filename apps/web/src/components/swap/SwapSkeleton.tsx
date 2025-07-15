@@ -9,7 +9,7 @@ const StyledArrowWrapper = TamaguiStyled(ArrowWrapper, {
   position: 'absolute',
   left: '50%',
   transform: 'translate(-50%, -50%)',
-  margin: 0,
+  m: 0,
 })
 
 const LoadingWrapper = styled.div`

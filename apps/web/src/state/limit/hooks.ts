@@ -7,7 +7,13 @@ import { useEffect, useMemo, useState } from 'react'
 import { expiryToDeadlineSeconds } from 'state/limit/expiryToDeadlineSeconds'
 import { LimitState } from 'state/limit/types'
 import { getWrapInfo } from 'state/routing/gas'
-import { LimitOrderTrade, RouterPreference, SubmittableTrade, SwapFeeInfo, WrapInfo } from 'state/routing/types'
+import {
+  LimitOrderTrade,
+  RouterPreference,
+  SubmittableTrade,
+  SwapFeeInfo,
+  WrapInfo,
+} from 'state/routing/types'
 import { useRoutingAPITrade } from 'state/routing/useRoutingAPITrade'
 import { getUSDCostPerGas, isClassicTrade } from 'state/routing/utils'
 import { useSwapAndLimitContext } from 'state/swap/useSwapContext'
@@ -38,8 +44,14 @@ function isStablecoin(currency?: Currency): boolean {
 // By default, inputCurrency is base currency and outputCurrency is quote currency
 // If only one of these tokens is a stablecoin, prefer the denomination (quote currency) to be the stablecoin
 // TODO(limits): Also add preference for ETH, BTC to be default
-export function getDefaultPriceInverted(inputCurrency?: Currency, outputCurrency?: Currency): boolean {
-  const [isInputStablecoin, isOutputStablecoin] = [isStablecoin(inputCurrency), isStablecoin(outputCurrency)]
+export function getDefaultPriceInverted(
+  inputCurrency?: Currency,
+  outputCurrency?: Currency,
+): boolean {
+  const [isInputStablecoin, isOutputStablecoin] = [
+    isStablecoin(inputCurrency),
+    isStablecoin(outputCurrency),
+  ]
   return isInputStablecoin && !isOutputStablecoin
 }
 
@@ -52,7 +64,10 @@ export function useDerivedLimitInfo(state: LimitState): LimitInfo {
 
   const relevantTokenBalances = useCurrencyBalances(
     account.address,
-    useMemo(() => [inputCurrency ?? undefined, outputCurrency ?? undefined], [inputCurrency, outputCurrency]),
+    useMemo(
+      () => [inputCurrency ?? undefined, outputCurrency ?? undefined],
+      [inputCurrency, outputCurrency],
+    ),
   )
 
   const currencyBalances = useMemo(
@@ -171,14 +186,22 @@ function useLimitOrderTrade({
         return
       }
 
-      const [currencyIn, needsWrap] = inputCurrency.isNative ? [inputCurrency.wrapped, true] : [inputCurrency, false]
+      const [currencyIn, needsWrap] = inputCurrency.isNative
+        ? [inputCurrency.wrapped, true]
+        : [inputCurrency, false]
       const [gasUseEstimate, gasUseEstimateUSD] = isClassicTrade(trade)
         ? [trade.gasUseEstimate, trade.gasUseEstimateUSD]
         : [undefined, undefined]
       const usdCostPerGas = getUSDCostPerGas(gasUseEstimateUSD, gasUseEstimate)
 
       if (needsWrap) {
-        const wrapInfo = await getWrapInfo(needsWrap, account.address, currencyIn.chainId, '1', usdCostPerGas)
+        const wrapInfo = await getWrapInfo(
+          needsWrap,
+          account.address,
+          currencyIn.chainId,
+          '1',
+          usdCostPerGas,
+        )
         setWrapInfo(wrapInfo)
       } else {
         setWrapInfo({ needsWrap: false })
@@ -188,10 +211,19 @@ function useLimitOrderTrade({
   }, [account.address, inputCurrency, trade])
 
   const limitOrderTrade = useMemo(() => {
-    if (!inputCurrency || !parsedAmounts?.[CurrencyField.INPUT] || !account.address || !outputAmount || !wrapInfo) {
+    if (
+      !inputCurrency ||
+      !parsedAmounts?.[CurrencyField.INPUT] ||
+      !account.address ||
+      !outputAmount ||
+      !wrapInfo
+    ) {
       return undefined
     }
-    const amountIn = CurrencyAmount.fromRawAmount(inputCurrency.wrapped, parsedAmounts?.[CurrencyField.INPUT].quotient)
+    const amountIn = CurrencyAmount.fromRawAmount(
+      inputCurrency.wrapped,
+      parsedAmounts?.[CurrencyField.INPUT].quotient,
+    )
     return new LimitOrderTrade({
       amountIn,
       amountOut: outputAmount,
@@ -248,7 +280,12 @@ function useMarketPriceAndFee(
 
       const referencePrice = tradeB.routes[0]?.midPrice
       // reconstruct Price object using correct currency between ETH or WETH
-      return new Price(inputCurrency, outputCurrency, referencePrice.denominator, referencePrice.numerator)
+      return new Price(
+        inputCurrency,
+        outputCurrency,
+        referencePrice.denominator,
+        referencePrice.numerator,
+      )
     }
 
     // same thing but for output currency being ETH or WETH
@@ -258,11 +295,19 @@ function useMarketPriceAndFee(
       }
 
       const referencePrice = tradeA.routes[0]?.midPrice
-      return new Price(inputCurrency, outputCurrency, referencePrice.denominator, referencePrice.numerator)
+      return new Price(
+        inputCurrency,
+        outputCurrency,
+        referencePrice.denominator,
+        referencePrice.numerator,
+      )
     }
 
     // trade objects are still loading
-    if (!tradeA?.inputAmount.currency.equals(inputCurrency) || !tradeB?.outputAmount.currency.equals(outputCurrency)) {
+    if (
+      !tradeA?.inputAmount.currency.equals(inputCurrency) ||
+      !tradeB?.outputAmount.currency.equals(outputCurrency)
+    ) {
       return undefined
     }
 
@@ -307,7 +352,8 @@ function useMarketPriceAndFee(
     }
 
     // This currency pair is only eligible for fees iff both tradeA and tradeB are eligible for fees
-    const canTakeFees = tradeA.swapFee?.percent.greaterThan(0) && tradeB.swapFee?.percent.greaterThan(0)
+    const canTakeFees =
+      tradeA.swapFee?.percent.greaterThan(0) && tradeB.swapFee?.percent.greaterThan(0)
     return canTakeFees ? tradeB.swapFee : undefined
   }, [inputCurrency, outputCurrency, marketPrice, tradeA, tradeB, feesEnabled])
 

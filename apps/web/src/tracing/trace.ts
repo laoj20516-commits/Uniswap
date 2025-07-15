@@ -2,7 +2,7 @@ import 'zone.js'
 
 import { TraceContext } from 'tracing/types'
 
-// @ts-ignore Avoid logging unhandled errors - they're already logged by the browser and Sentry.
+// @ts-expect-error Avoid logging unhandled errors - they're already logged by the browser and Sentry.
 Zone[Zone.__symbol__('ignoreConsoleErrorUncaughtError')] = true
 
 declare global {

@@ -3,7 +3,11 @@ import { getAccount } from '@wagmi/core'
 import { popupRegistry } from 'components/Popups/registry'
 import { PopupType } from 'components/Popups/types'
 import { wagmiConfig } from 'components/Web3Provider/wagmiConfig'
-import { HandleOnChainStepParams, getSigner, watchForInterruption } from 'state/sagas/transactions/utils'
+import {
+  HandleOnChainStepParams,
+  getSigner,
+  watchForInterruption,
+} from 'state/sagas/transactions/utils'
 import { addTransaction } from 'state/transactions/reducer'
 import { handleGetCapabilities } from 'state/walletCapabilities/lib/handleGetCapabilities'
 import { setCapabilitiesByChain } from 'state/walletCapabilities/reducer'

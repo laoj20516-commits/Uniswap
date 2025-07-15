@@ -1,9 +1,15 @@
 import { PositionStatus } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { MenuState, miniPortfolioMenuStateAtom } from 'components/AccountDrawer/constants'
-import { useOpenLimitOrders, usePendingActivity } from 'components/AccountDrawer/MiniPortfolio/Activity/hooks'
+import {
+  useOpenLimitOrders,
+  usePendingActivity,
+} from 'components/AccountDrawer/MiniPortfolio/Activity/hooks'
 import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { Pool } from 'components/Icons/Pool'
-import { ExtensionRequestMethods, useUniswapExtensionConnector } from 'components/WalletModal/useOrderedConnections'
+import {
+  ExtensionRequestMethods,
+  useUniswapExtensionConnector,
+} from 'components/WalletModal/useOrderedConnections'
 import { useUpdateAtom } from 'jotai/utils'
 import { useTheme } from 'lib/styled-components'
 import { useEffect, useState } from 'react'
@@ -22,13 +28,28 @@ const UnreadIndicator = () => {
   return (
     <Flex position="absolute" left="28px" top="14px">
       <svg width="8" height="8" viewBox="0 0 8 8" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <circle cx="4" cy="4" r="4" fill={theme.accent1} stroke={theme.surface1} strokeWidth="2px" />
+        <circle
+          cx="4"
+          cy="4"
+          r="4"
+          fill={theme.accent1}
+          stroke={theme.surface1}
+          strokeWidth="2px"
+        />
       </svg>
     </Flex>
   )
 }
 
-const DeepLinkButton = ({ Icon, Label, onPress }: { Icon: JSX.Element; Label: string; onPress: () => void }) => {
+const DeepLinkButton = ({
+  Icon,
+  Label,
+  onPress,
+}: {
+  Icon: JSX.Element
+  Label: string
+  onPress: () => void
+}) => {
   return (
     <Button justifyContent="flex-start" fill={false} emphasis="tertiary" onPress={onPress}>
       <Flex row alignItems="flex-start" gap="$spacing12">
@@ -88,7 +109,10 @@ export function ExtensionDeeplinks({ account }: { account: string }) {
         }
         Label={t('common.activity')}
         onPress={() => {
-          uniswapExtensionConnector.extensionRequest(ExtensionRequestMethods.OPEN_SIDEBAR, 'Activity')
+          uniswapExtensionConnector.extensionRequest(
+            ExtensionRequestMethods.OPEN_SIDEBAR,
+            'Activity',
+          )
           accountDrawer.close()
           setActivityUnread(false)
         }}

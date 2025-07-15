@@ -1,5 +1,5 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
-import { Currency, CurrencyAmount, Token } from '@laotl5342/sdk-core'
+import { Currency, CurrencyAmount, Token } from '@uniswap/sdk-core'
 import {
   CreateLPPositionRequest,
   IncreaseLPPositionRequest,

@@ -55,7 +55,11 @@ const tabs = [
   },
 ]
 // locator('div').first()
-const socialMediaLinks = ['https://github.com/Uniswap', 'https://x.com/Uniswap', 'https://discord.com/invite/uniswap']
+const socialMediaLinks = [
+  'https://github.com/Uniswap',
+  'https://x.com/Uniswap',
+  'https://discord.com/invite/uniswap',
+]
 
 test.describe('Navigation', () => {
   test('clicking nav icon redirects to home page', async ({ page }) => {
@@ -73,7 +77,9 @@ test.describe('Navigation', () => {
       await expect(page.getByTestId(TestID.NavCompanyDropdown).first()).toBeVisible()
 
       for (const section of companyMenu) {
-        await expect(page.getByTestId(TestID.NavCompanyDropdown).getByText(section.label)).toBeVisible()
+        await expect(
+          page.getByTestId(TestID.NavCompanyDropdown).getByText(section.label),
+        ).toBeVisible()
         for (const item of section.items) {
           await expect(
             page.getByTestId(TestID.NavCompanyDropdown).locator(`a:has-text("${item.label}")`),
@@ -93,7 +99,9 @@ test.describe('Navigation', () => {
     test('includes social media links', async ({ page }) => {
       await page.getByTestId(TestID.NavCompanyMenu).hover()
       for (const link of socialMediaLinks) {
-        await expect(page.getByTestId(TestID.NavCompanyDropdown).locator(`a[href='${link}']`)).toBeVisible()
+        await expect(
+          page.getByTestId(TestID.NavCompanyDropdown).locator(`a[href='${link}']`),
+        ).toBeVisible()
       }
     })
   })
@@ -160,7 +168,10 @@ test.describe('Mobile navigation', () => {
       // Expand the section
       await drawer.getByText(section.label).click()
       for (const item of section.items) {
-        await expect(drawer.locator(`a:has-text("${item.label}")`)).toHaveAttribute('href', item.href)
+        await expect(drawer.locator(`a:has-text("${item.label}")`)).toHaveAttribute(
+          'href',
+          item.href,
+        )
       }
     }
   })
@@ -171,7 +182,9 @@ test.describe('Mobile navigation', () => {
 
   test('includes social media links', async ({ page }) => {
     for (const link of socialMediaLinks) {
-      await expect(page.getByTestId(TestID.CompanyMenuMobileDrawer).locator(`a[href='${link}']`)).toBeVisible()
+      await expect(
+        page.getByTestId(TestID.CompanyMenuMobileDrawer).locator(`a[href='${link}']`),
+      ).toBeVisible()
     }
   })
 })

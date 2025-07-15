@@ -4,7 +4,13 @@ import { QuoteMethod, SubmittableTrade } from 'state/routing/types'
 import { isUniswapXTrade } from 'state/routing/utils'
 import { ThemedText } from 'theme/components'
 
-export default function RouterLabel({ trade, color }: { trade: SubmittableTrade; color?: keyof DefaultTheme }) {
+export default function RouterLabel({
+  trade,
+  color,
+}: {
+  trade: SubmittableTrade
+  color?: keyof DefaultTheme
+}) {
   if (isUniswapXTrade(trade)) {
     return (
       <UniswapXRouterLabel>

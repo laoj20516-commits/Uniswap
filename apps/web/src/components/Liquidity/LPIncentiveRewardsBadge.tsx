@@ -10,9 +10,9 @@ export const LPIncentiveRewardsBadge = ({ formattedRewardApr }: { formattedRewar
       badgeVariant={BadgeVariant.SOFT}
       borderRadius="$rounded6"
       py="$spacing2"
-      paddingLeft="$spacing4"
-      paddingRight="$spacing4"
-      marginBottom="$spacing1"
+      pl="$spacing4"
+      pr="$spacing4"
+      mb="$spacing1"
     >
       <Flex row gap="$spacing4" alignItems="center">
         <Text variant="buttonLabel4" color="$accent1">

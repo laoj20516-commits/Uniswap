@@ -5,7 +5,12 @@ import noop from 'utilities/src/react/noop'
 describe('Expand', () => {
   it('does not render children when closed', () => {
     render(
-      <Expand header={<span>Header</span>} isOpen={false} onToggle={noop} button={<span>Button</span>}>
+      <Expand
+        header={<span>Header</span>}
+        isOpen={false}
+        onToggle={noop}
+        button={<span>Button</span>}
+      >
         Body
       </Expand>,
     )
@@ -14,7 +19,12 @@ describe('Expand', () => {
 
   it('renders children when open', () => {
     render(
-      <Expand header={<span>Header</span>} isOpen={true} onToggle={noop} button={<span>Button</span>}>
+      <Expand
+        header={<span>Header</span>}
+        isOpen={true}
+        onToggle={noop}
+        button={<span>Button</span>}
+      >
         Body
       </Expand>,
     )
@@ -24,7 +34,12 @@ describe('Expand', () => {
   it('calls `onToggle` when button is pressed', () => {
     const onToggle = jest.fn()
     render(
-      <Expand header={<span>Header</span>} isOpen={false} onToggle={onToggle} button={<span>Button</span>}>
+      <Expand
+        header={<span>Header</span>}
+        isOpen={false}
+        onToggle={onToggle}
+        button={<span>Button</span>}
+      >
         Body
       </Expand>,
     )

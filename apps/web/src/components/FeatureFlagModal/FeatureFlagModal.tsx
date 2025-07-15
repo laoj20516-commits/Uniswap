@@ -1,7 +1,7 @@
-import { ChangeEvent, PropsWithChildren, useCallback } from 'react'
 import { useModalState } from 'hooks/useModalState'
 import styledDep from 'lib/styled-components'
 import { useExternallyConnectableExtensionId } from 'pages/ExtensionPasskeyAuthPopUp/useExternallyConnectableExtensionId'
+import { ChangeEvent, PropsWithChildren, useCallback } from 'react'
 import { Button, Flex, ModalCloseIcon, Text, styled } from 'ui/src'
 import { LayerRow } from 'uniswap/src/components/gating/Rows'
 import { Modal } from 'uniswap/src/components/modals/Modal'
@@ -217,17 +217,32 @@ export default function FeatureFlagModal() {
           </FeatureFlagGroup>
           <FeatureFlagGroup name="Swap Features">
             <FeatureFlagOption flag={FeatureFlags.BatchedSwaps} label="Enable Batched Swaps" />
-            <FeatureFlagOption flag={FeatureFlags.IndicativeSwapQuotes} label="Enable Quick Routes" />
+            <FeatureFlagOption
+              flag={FeatureFlags.IndicativeSwapQuotes}
+              label="Enable Quick Routes"
+            />
             <FeatureFlagOption flag={FeatureFlags.UniquoteEnabled} label="Enable Uniquote" />
-            <FeatureFlagOption flag={FeatureFlags.ViemProviderEnabled} label="Enable Viem Provider" />
-            <FeatureFlagOption flag={FeatureFlags.InstantTokenBalanceUpdate} label="Instant token balance update" />
+            <FeatureFlagOption
+              flag={FeatureFlags.ViemProviderEnabled}
+              label="Enable Viem Provider"
+            />
+            <FeatureFlagOption
+              flag={FeatureFlags.InstantTokenBalanceUpdate}
+              label="Instant token balance update"
+            />
             <FeatureFlagOption flag={FeatureFlags.LimitsFees} label="Enable Limits fees" />
-            <FeatureFlagOption flag={FeatureFlags.EnablePermitMismatchUX} label="Enable Permit2 mismatch detection" />
+            <FeatureFlagOption
+              flag={FeatureFlags.EnablePermitMismatchUX}
+              label="Enable Permit2 mismatch detection"
+            />
             <FeatureFlagOption
               flag={FeatureFlags.ForcePermitTransactions}
               label="Force Permit2 transaction instead of signatures, always"
             />
-            <FeatureFlagOption flag={FeatureFlags.SwapSettingsV4HooksToggle} label="Swap Settings V4 Hooks Toggle" />
+            <FeatureFlagOption
+              flag={FeatureFlags.SwapSettingsV4HooksToggle}
+              label="Swap Settings V4 Hooks Toggle"
+            />
             <FeatureFlagOption
               flag={FeatureFlags.ForceDisableWalletGetCapabilities}
               label="Force disable wallet get capabilities result"
@@ -243,14 +258,20 @@ export default function FeatureFlagModal() {
               flag={FeatureFlags.UniswapXPriorityOrdersUnichain}
               label="UniswapX Priority Orders (on Unichain)"
             />
-            <FeatureFlagOption flag={FeatureFlags.ArbitrumDutchV3} label="Enable Dutch V3 on Arbitrum" />
+            <FeatureFlagOption
+              flag={FeatureFlags.ArbitrumDutchV3}
+              label="Enable Dutch V3 on Arbitrum"
+            />
           </FeatureFlagGroup>
           <FeatureFlagGroup name="LP">
             <FeatureFlagOption flag={FeatureFlags.LpIncentives} label="Enable LP Incentives" />
             <FeatureFlagOption flag={FeatureFlags.PositionPageV2} label="Enable Position Page V2" />
           </FeatureFlagGroup>
           <FeatureFlagGroup name="Embedded Wallet">
-            <FeatureFlagOption flag={FeatureFlags.EmbeddedWallet} label="Add internal embedded wallet functionality" />
+            <FeatureFlagOption
+              flag={FeatureFlags.EmbeddedWallet}
+              label="Add internal embedded wallet functionality"
+            />
             <DynamicConfigDropdown
               selected={[useExternallyConnectableExtensionId()]}
               options={TRUSTED_CHROME_EXTENSION_IDS}
@@ -271,7 +292,10 @@ export default function FeatureFlagModal() {
           <FeatureFlagGroup name="New Chains">
             <FeatureFlagOption flag={FeatureFlags.MonadTestnet} label="Enable Monad Testnet" />
             <FeatureFlagOption flag={FeatureFlags.Soneium} label="Enable Soneium" />
-            <FeatureFlagOption flag={FeatureFlags.MonadTestnetDown} label="Enable Monad Testnet Down Banner" />
+            <FeatureFlagOption
+              flag={FeatureFlags.MonadTestnetDown}
+              label="Enable Monad Testnet Down Banner"
+            />
           </FeatureFlagGroup>
           <FeatureFlagGroup name="Network Requests">
             <DynamicConfigDropdown
@@ -286,7 +310,9 @@ export default function FeatureFlagModal() {
           <FeatureFlagGroup name="Debug">
             <FeatureFlagOption flag={FeatureFlags.TraceJsonRpc} label="Enables JSON-RPC tracing" />
             <FeatureFlagOption flag={FeatureFlags.AATestWeb} label="A/A Test for Web" />
-            {isPlaywrightEnv() && <FeatureFlagOption flag={FeatureFlags.DummyFlagTest} label="Dummy Flag Test" />}
+            {isPlaywrightEnv() && (
+              <FeatureFlagOption flag={FeatureFlags.DummyFlagTest} label="Dummy Flag Test" />
+            )}
           </FeatureFlagGroup>
           <FeatureFlagGroup name="Misc"></FeatureFlagGroup>
           <FeatureFlagGroup name="Experiments">
@@ -298,11 +324,16 @@ export default function FeatureFlagModal() {
             </Flex>
           </FeatureFlagGroup>
         </Flex>
-        <Button onPress={window.location.reload} variant="default" emphasis="secondary" size="small" fill={false}>
+        <Button
+          onPress={window.location.reload}
+          variant="default"
+          emphasis="secondary"
+          size="small"
+          fill={false}
+        >
           Reload
         </Button>
       </Flex>
     </Modal>
   )
 }
-

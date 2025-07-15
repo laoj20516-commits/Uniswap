@@ -1,11 +1,12 @@
 /* eslint-env node */
+/* eslint-disable @typescript-eslint/no-var-requires */
 
 const fs = require('fs')
 const path = require('path')
 const Ajv = require('ajv')
 const standaloneCode = require('ajv/dist/standalone').default
 const addFormats = require('ajv-formats')
-const schema = require('@laotl5342/token-lists/dist/tokenlist.schema.json')
+const schema = require('@uniswap/token-lists/dist/tokenlist.schema.json')
 
 const tokenListAjv = new Ajv({ code: { source: true, esm: true } })
 addFormats(tokenListAjv)

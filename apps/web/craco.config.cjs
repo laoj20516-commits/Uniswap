@@ -1,4 +1,5 @@
 /* eslint-env node */
+/* eslint-disable security/detect-child-process */
 const CaseSensitivePathsPlugin = require('case-sensitive-paths-webpack-plugin')
 const { execSync } = require('child_process')
 const { readFileSync } = require('fs')
@@ -99,6 +100,7 @@ module.exports = {
         // - react-markdown requires process.cwd
         process: 'process/browser.js',
         Buffer: ['buffer', 'Buffer'],
+        React: 'react',
       }),
       new RetryChunkLoadPlugin({
         cacheBust: `function() {
@@ -173,6 +175,13 @@ module.exports = {
 
           return true
         })
+
+      // Configure webpack externals to handle react-native-web
+      webpackConfig.externals = webpackConfig.externals || {}
+      if (typeof webpackConfig.externals === 'object') {
+        // Don't externalize react-native-web as it needs React to be available
+        // webpackConfig.externals['react-native-web'] = 'react-native-web'
+      }
 
       // Configure webpack resolution:
       webpackConfig.resolve = Object.assign(webpackConfig.resolve, {

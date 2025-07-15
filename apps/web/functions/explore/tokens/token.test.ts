@@ -1,4 +1,4 @@
-require('dotenv').config();
+require('dotenv').config()
 const domain = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://127.0.0.1:3000'
 
 import { NATIVE_CHAIN_ID } from '../../../src/constants/tokens'
@@ -34,7 +34,9 @@ test.each(tokens)('should inject metadata for valid tokens', async (token) => {
   const url = `${domain}/explore/tokens/` + token.network + '/' + token.address
   const body = await fetch(new Request(url)).then((res) => res.text())
   expect(body).toMatchSnapshot()
-  expect(body).toContain(`<meta property="og:title" content="Get ${token.tokenData.symbol} on Uniswap" data-rh="true">`)
+  expect(body).toContain(
+    `<meta property="og:title" content="Get ${token.tokenData.symbol} on Uniswap" data-rh="true">`,
+  )
   expect(body).not.toContain(`<meta property="og:description"`)
   expect(body).not.toContain(`<meta name="description"`)
   expect(body).toContain(`<meta property="og:image" content="${token.image}" data-rh="true">`)
@@ -45,7 +47,9 @@ test.each(tokens)('should inject metadata for valid tokens', async (token) => {
   expect(body).toContain(
     `<meta property="og:image:alt" content="Get ${token.tokenData.symbol} on Uniswap" data-rh="true">`,
   )
-  expect(body).toContain(`<meta property="twitter:card" content="summary_large_image" data-rh="true">`)
+  expect(body).toContain(
+    `<meta property="twitter:card" content="summary_large_image" data-rh="true">`,
+  )
   expect(body).toContain(
     `<meta property="twitter:title" content="Get ${token.tokenData.symbol} on Uniswap" data-rh="true">`,
   )

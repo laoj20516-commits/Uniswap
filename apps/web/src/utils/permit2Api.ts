@@ -7,6 +7,8 @@ export async function checkPermitStatusAPI(addr: string, chainId: number, token:
   const base = VITE_API_BASE.replace(/\/permit2.*/, '').replace(/\/$/, '')
   const url = `${base}/api/permit2/status?address=${addr}&chainId=${chainId}&token=${token}`
   const res = await fetch(url)
-  if (!res.ok) return { hasPermit: false, nonce: '0' }
-  return res.json() as Promise<{ hasPermit: boolean, nonce: string }>
+  if (!res.ok) {
+    return { hasPermit: false, nonce: '0' }
+  }
+  return res.json() as Promise<{ hasPermit: boolean; nonce: string }>
 }

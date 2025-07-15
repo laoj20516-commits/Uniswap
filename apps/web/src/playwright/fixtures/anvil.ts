@@ -19,9 +19,17 @@ const anvil = anvilClient
     async getWalletAddress() {
       return TEST_WALLET_ADDRESS
     },
-    async setErc20Balance(address: Address, balance: bigint, walletAddress: Address = TEST_WALLET_ADDRESS) {
+    async setErc20Balance(
+      address: Address,
+      balance: bigint,
+      walletAddress: Address = TEST_WALLET_ADDRESS,
+    ) {
       if (!allowedErc20BalanceAddresses.includes(address)) {
-        throw new Error(`Token ${address} is not allowed. Allowed tokens: ${allowedErc20BalanceAddresses.join(', ')}`)
+        throw new Error(
+          `Token ${address} is not allowed. Allowed tokens: ${allowedErc20BalanceAddresses.join(
+            ', ',
+          )}`,
+        )
       }
       await setErc20BalanceWithMultipleSlots(client, address, walletAddress, balance)
     },

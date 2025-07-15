@@ -6,3 +6,4 @@
 **/*.spec.{js,jsx,ts,tsx}
 **/config-overrides.js
 **/.eslintrc.js
+**/tsup.config.ts

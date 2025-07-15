@@ -1,7 +1,10 @@
 import { useEffect } from 'react'
 import { useAppDispatch, useAppSelector } from 'state/hooks'
 import { useWalletGetCapabilitiesMutation } from 'state/walletCapabilities/hooks/useWalletGetCapabilitiesMutation'
-import { handleResetWalletCapabilitiesState, selectNeedsToCheckCapabilities } from 'state/walletCapabilities/reducer'
+import {
+  handleResetWalletCapabilitiesState,
+  selectNeedsToCheckCapabilities,
+} from 'state/walletCapabilities/reducer'
 import { useEvent } from 'utilities/src/react/hooks'
 import { useAccount, useAccountEffect } from 'wagmi'
 
@@ -12,7 +15,8 @@ import { useAccount, useAccountEffect } from 'wagmi'
 
 export function useWalletCapabilitiesStateEffect(): void {
   const dispatch = useAppDispatch()
-  const { mutate: getCapabilities, isPending: isCheckingCapabilities } = useWalletGetCapabilitiesMutation()
+  const { mutate: getCapabilities, isPending: isCheckingCapabilities } =
+    useWalletGetCapabilitiesMutation()
   const needsToCheckCapabilities = useAppSelector(selectNeedsToCheckCapabilities)
 
   const account = useAccount()

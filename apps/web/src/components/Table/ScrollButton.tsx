@@ -25,7 +25,11 @@ export const ScrollButton = ({ onPress, opacity, direction }: ScrollButtonProps)
       opacity={opacity}
       transition="opacity 0.2s ease-in-out"
     >
-      <ArrowRight color="$neutral1" size="$icon.12" transform={direction === 'left' ? 'rotate(180deg)' : undefined} />
+      <ArrowRight
+        color="$neutral1"
+        size="$icon.12"
+        transform={direction === 'left' ? 'rotate(180deg)' : undefined}
+      />
     </Flex>
   </TouchableArea>
 )

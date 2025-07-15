@@ -58,7 +58,9 @@ function useLineItem(details: OffchainOrderLineItemProps): LineItemData | undefi
     case OffchainOrderLineItemType.EXPIRY:
       return {
         Label: () => <Trans i18nKey="common.expiry" />,
-        Value: () => <span>{details.order.expiry && formatTimestamp(details.order.expiry * 1000)}</span>,
+        Value: () => (
+          <span>{details.order.expiry && formatTimestamp(details.order.expiry * 1000)}</span>
+        ),
       }
     case OffchainOrderLineItemType.NETWORK_COST:
       return {
@@ -69,7 +71,9 @@ function useLineItem(details: OffchainOrderLineItemProps): LineItemData | undefi
       return {
         Label: () => <Trans i18nKey="common.transactionId" />,
         Value: () => (
-          <ExternalLink href={details.explorerLink}>{ellipseMiddle(details.order.txHash ?? '')}</ExternalLink>
+          <ExternalLink href={details.explorerLink}>
+            {ellipseMiddle(details.order.txHash ?? '')}
+          </ExternalLink>
         ),
       }
     default:

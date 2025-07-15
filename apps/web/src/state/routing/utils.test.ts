@@ -1,5 +1,11 @@
 import { Currency, Token, TradeType } from '@uniswap/sdk-core'
-import { GetQuoteArgs, PoolType, RouterPreference, TokenInRoute, URAQuoteType } from 'state/routing/types'
+import {
+  GetQuoteArgs,
+  PoolType,
+  RouterPreference,
+  TokenInRoute,
+  URAQuoteType,
+} from 'state/routing/types'
 import { computeRoutes } from 'state/routing/utils'
 import { nativeOnChain } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -26,7 +32,11 @@ const BASE_ARGS = {
   sendPortionEnabled: true,
 }
 
-function constructArgs(currencyIn: Currency, currencyOut: Currency, routingType: URAQuoteType): GetQuoteArgs {
+function constructArgs(
+  currencyIn: Currency,
+  currencyOut: Currency,
+  routingType: URAQuoteType,
+): GetQuoteArgs {
   return {
     ...BASE_ARGS,
     tokenInAddress: currencyIn.isNative ? 'ETH' : currencyIn.address,

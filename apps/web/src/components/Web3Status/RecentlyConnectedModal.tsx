@@ -39,7 +39,8 @@ export function useWalletDisplay(walletAddress: string | undefined) {
   return {
     displayName: displayName?.name ?? shortenAddress(walletAddress),
     showUnitagIcon: displayName?.type === DisplayNameType.Unitag,
-    showShortAddress: displayName?.type === DisplayNameType.Unitag || displayName?.type === DisplayNameType.ENS,
+    showShortAddress:
+      displayName?.type === DisplayNameType.Unitag || displayName?.type === DisplayNameType.ENS,
     shortAddress: shortenAddress(walletAddress),
   }
 }
@@ -61,7 +62,11 @@ function RecentlyConnectedModalUI({
   const isMobile = useIsMobile()
 
   return (
-    <AdaptiveWebPopoverContent isOpen={isOpen} id="recently-connected-modal" backgroundColor="transparent">
+    <AdaptiveWebPopoverContent
+      isOpen={isOpen}
+      id="recently-connected-modal"
+      backgroundColor="transparent"
+    >
       <Flex
         ref={modalRef}
         backgroundColor="$surface1"
@@ -183,7 +188,9 @@ export function RecentlyConnectedModal() {
   const walletDisplay = useWalletDisplay(walletAddress)
 
   useEffect(() => {
-    if (shouldShowModal(walletAddress, account, isEmbeddedWalletEnabled, isOpenRef, recentConnectorId)) {
+    if (
+      shouldShowModal(walletAddress, account, isEmbeddedWalletEnabled, isOpenRef, recentConnectorId)
+    ) {
       openModal()
       isOpenRef.current = true
     }

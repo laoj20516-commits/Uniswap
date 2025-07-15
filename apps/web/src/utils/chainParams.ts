@@ -11,7 +11,9 @@ export function searchParamToBackendName(interfaceName: string | null): string |
     return undefined
   }
 
-  const chain = Object.values(UNIVERSE_CHAIN_INFO).find((item) => item.interfaceName === interfaceName)
+  const chain = Object.values(UNIVERSE_CHAIN_INFO).find(
+    (item) => item.interfaceName === interfaceName,
+  )
   return chain ? chain.urlParam : undefined
 }
 
@@ -26,7 +28,9 @@ export function getChainIdFromChainUrlParam(chainUrlParam?: string): UniverseCha
 }
 
 export function getChainIdFromBackendChain(backendChain: GqlChainId): UniverseChainId | undefined {
-  return Object.values(UNIVERSE_CHAIN_INFO).find((chain) => backendChain === chain.backendChain.chain)?.id
+  return Object.values(UNIVERSE_CHAIN_INFO).find(
+    (chain) => backendChain === chain.backendChain.chain,
+  )?.id
 }
 
 export function getChainUrlParam(chainId: UniverseChainId) {

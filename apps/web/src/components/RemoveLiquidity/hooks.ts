@@ -19,12 +19,19 @@ import { useTransactionGasFee, useUSDCurrencyAmountOfGasFee } from 'uniswap/src/
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useTransactionSettingsContext } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
-import { getErrorMessageToDisplay, parseErrorMessageTitle } from 'uniswap/src/features/transactions/liquidity/utils'
+import {
+  getErrorMessageToDisplay,
+  parseErrorMessageTitle,
+} from 'uniswap/src/features/transactions/liquidity/utils'
 import { TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
 import { logger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 
-export function useRemoveLiquidityTxAndGasInfo({ account }: { account?: string }): RemoveLiquidityTxInfo {
+export function useRemoveLiquidityTxAndGasInfo({
+  account,
+}: {
+  account?: string
+}): RemoveLiquidityTxInfo {
   const { positionInfo, percent, percentInvalid, unwrapNativeCurrency, currentTransactionStep } =
     useRemoveLiquidityModalContext()
   const { customDeadline, customSlippageTolerance } = useTransactionSettingsContext()
@@ -41,7 +48,12 @@ export function useRemoveLiquidityTxAndGasInfo({ account }: { account?: string }
   })
 
   const v2LpTokenApprovalQueryParams: CheckApprovalLPRequest | undefined = useMemo(() => {
-    if (!positionInfo || !positionInfo.liquidityToken || percentInvalid || !positionInfo.liquidityAmount) {
+    if (
+      !positionInfo ||
+      !positionInfo.liquidityToken ||
+      percentInvalid ||
+      !positionInfo.liquidityAmount
+    ) {
       return undefined
     }
     return {
@@ -90,7 +102,14 @@ export function useRemoveLiquidityTxAndGasInfo({ account }: { account?: string }
 
   const decreaseCalldataQueryParams = useMemo((): DecreaseLPPositionRequest | undefined => {
     const apiProtocolItems = getProtocolItems(positionInfo?.version)
-    if (!positionInfo || !apiProtocolItems || !account || percentInvalid || !currency0 || !currency1) {
+    if (
+      !positionInfo ||
+      !apiProtocolItems ||
+      !account ||
+      percentInvalid ||
+      !currency0 ||
+      !currency1
+    ) {
       return undefined
     }
 
@@ -102,9 +121,13 @@ export function useRemoveLiquidityTxAndGasInfo({ account }: { account?: string }
       walletAddress: account,
       liquidityPercentageToDecrease: Number(percent),
       liquidity0:
-        positionInfo.version === ProtocolVersion.V2 ? positionInfo.currency0Amount.quotient.toString() : undefined,
+        positionInfo.version === ProtocolVersion.V2
+          ? positionInfo.currency0Amount.quotient.toString()
+          : undefined,
       liquidity1:
-        positionInfo.version === ProtocolVersion.V2 ? positionInfo.currency1Amount.quotient.toString() : undefined,
+        positionInfo.version === ProtocolVersion.V2
+          ? positionInfo.currency1Amount.quotient.toString()
+          : undefined,
       positionLiquidity:
         positionInfo.version === ProtocolVersion.V2
           ? positionInfo.liquidityAmount?.quotient.toString()
@@ -164,7 +187,9 @@ export function useRemoveLiquidityTxAndGasInfo({ account }: { account?: string }
   }, [calldataError, decreaseCalldataQueryParams])
 
   if (calldataError) {
-    const message = parseErrorMessageTitle(calldataError, { defaultTitle: 'DecreaseLpPositionCalldataQuery' })
+    const message = parseErrorMessageTitle(calldataError, {
+      defaultTitle: 'DecreaseLpPositionCalldataQuery',
+    })
     logger.error(message, {
       tags: {
         file: 'RemoveLiquidityTxAndGasInfo',
@@ -176,14 +201,19 @@ export function useRemoveLiquidityTxAndGasInfo({ account }: { account?: string }
     })
   }
 
-  const { value: estimatedGasFee } = useTransactionGasFee(decreaseCalldata?.decrease, !!decreaseCalldata?.gasFee)
+  const { value: estimatedGasFee } = useTransactionGasFee(
+    decreaseCalldata?.decrease,
+    !!decreaseCalldata?.gasFee,
+  )
   const decreaseGasFeeUsd =
     useUSDCurrencyAmountOfGasFee(
       toSupportedChainId(decreaseCalldata?.decrease?.chainId) ?? undefined,
       decreaseCalldata?.gasFee || estimatedGasFee,
     ) ?? undefined
 
-  const totalGasFeeEstimate = v2ApprovalGasFeeUSD ? decreaseGasFeeUsd?.add(v2ApprovalGasFeeUSD) : decreaseGasFeeUsd
+  const totalGasFeeEstimate = v2ApprovalGasFeeUSD
+    ? decreaseGasFeeUsd?.add(v2ApprovalGasFeeUSD)
+    : decreaseGasFeeUsd
 
   return {
     gasFeeEstimateUSD: totalGasFeeEstimate,

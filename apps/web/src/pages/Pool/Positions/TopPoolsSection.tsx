@@ -4,7 +4,15 @@ import { TopPoolsCard } from 'pages/Pool/Positions/TopPoolsCard'
 import { PoolStat } from 'state/explore/types'
 import { Flex, Text } from 'ui/src'
 
-export function TopPoolsSection({ pools, title, isLoading }: { pools: PoolStat[]; title: string; isLoading: boolean }) {
+export function TopPoolsSection({
+  pools,
+  title,
+  isLoading,
+}: {
+  pools: PoolStat[]
+  title: string
+  isLoading: boolean
+}) {
   if (isLoading) {
     return (
       <LoadingRows>

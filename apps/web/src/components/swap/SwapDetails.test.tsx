@@ -37,16 +37,25 @@ describe('SwapDetails.tsx', () => {
     )
     expect(asFragment()).toMatchSnapshot()
 
-    const tradeMinAmount = TEST_TRADE_EXACT_INPUT.minimumAmountOut(TEST_ALLOWED_SLIPPAGE ?? new Percent(0))
-    const formattedAmount = formatCurrencyAmount({ amount: tradeMinAmount, type: NumberType.SwapDetailsAmount })
+    const tradeMinAmount = TEST_TRADE_EXACT_INPUT.minimumAmountOut(
+      TEST_ALLOWED_SLIPPAGE ?? new Percent(0),
+    )
+    const formattedAmount = formatCurrencyAmount({
+      amount: tradeMinAmount,
+      type: NumberType.SwapDetailsAmount,
+    })
 
     expect(
       screen.getByText(
         `If the price moves so that you will receive less than ${formattedAmount} ${tradeMinAmount.currency.symbol}, your transaction will revert.`,
       ),
     ).toBeInTheDocument()
-    expect(screen.getByText('The impact your trade has on the market price of this pool.')).toBeInTheDocument()
-    expect(screen.getByText('The maximum price movement before your transaction will revert.')).toBeInTheDocument()
+    expect(
+      screen.getByText('The impact your trade has on the market price of this pool.'),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByText('The maximum price movement before your transaction will revert.'),
+    ).toBeInTheDocument()
   })
 
   it('shows accept changes section when available', () => {
@@ -140,6 +149,8 @@ describe('SwapDetails.tsx', () => {
   it('renders slippage tooltip', () => {
     const { asFragment } = render(<SlippageTooltipContent />)
     expect(asFragment()).toMatchSnapshot()
-    expect(screen.getByText('The maximum price movement before your transaction will revert.')).toBeInTheDocument()
+    expect(
+      screen.getByText('The maximum price movement before your transaction will revert.'),
+    ).toBeInTheDocument()
   })
 })

@@ -6,7 +6,9 @@ import i18n from 'uniswap/src/i18n'
 // use even number because rows are in groups of 2
 export const DEFAULT_NFT_QUERY_AMOUNT = 26
 
-const TransactionTitleTable: { [key in TransactionType]: { [state in TransactionStatus]: string } } = {
+const TransactionTitleTable: {
+  [key in TransactionType]: { [state in TransactionStatus]: string }
+} = {
   [TransactionType.SWAP]: {
     [TransactionStatus.Pending]: i18n.t('common.swapping'),
     [TransactionStatus.Confirmed]: i18n.t('common.swapped'),
@@ -216,7 +218,9 @@ export const CancelledTransactionTitleTable: { [key in TransactionType]: string 
   [TransactionType.PERMIT]: i18n.t('common.permit.cancelled'),
 }
 
-const AlternateTransactionTitleTable: { [key in TransactionType]?: { [state in TransactionStatus]: string } } = {
+const AlternateTransactionTitleTable: {
+  [key in TransactionType]?: { [state in TransactionStatus]: string }
+} = {
   [TransactionType.WRAP]: {
     [TransactionStatus.Pending]: i18n.t('common.unwrapping'),
     [TransactionStatus.Confirmed]: i18n.t('common.unwrapped'),
@@ -229,7 +233,11 @@ const AlternateTransactionTitleTable: { [key in TransactionType]?: { [state in T
   },
 }
 
-export function getActivityTitle(type: TransactionType, status: TransactionStatus, alternate?: boolean) {
+export function getActivityTitle(
+  type: TransactionType,
+  status: TransactionStatus,
+  alternate?: boolean,
+) {
   if (alternate) {
     const alternateTitle = AlternateTransactionTitleTable[type]
     if (alternateTitle !== undefined) {
@@ -241,7 +249,11 @@ export function getActivityTitle(type: TransactionType, status: TransactionStatu
 
 const SwapTitleTable = TransactionTitleTable[TransactionType.SWAP]
 export const OrderTextTable: {
-  [status in UniswapXOrderStatus]: { title: string; status: TransactionStatus; statusMessage?: string }
+  [status in UniswapXOrderStatus]: {
+    title: string
+    status: TransactionStatus
+    statusMessage?: string
+  }
 } = {
   [UniswapXOrderStatus.OPEN]: {
     title: SwapTitleTable.PENDING,
@@ -277,7 +289,11 @@ export const OrderTextTable: {
 
 const LimitTitleTable = TransactionTitleTable[TransactionType.LIMIT]
 export const LimitOrderTextTable: {
-  [status in UniswapXOrderStatus]: { title: string; status: TransactionStatus; statusMessage?: string }
+  [status in UniswapXOrderStatus]: {
+    title: string
+    status: TransactionStatus
+    statusMessage?: string
+  }
 } = {
   [UniswapXOrderStatus.OPEN]: {
     title: LimitTitleTable.PENDING,

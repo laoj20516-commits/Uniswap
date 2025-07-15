@@ -1,7 +1,10 @@
 import { ApolloError } from '@apollo/client'
 import { PoolDetailsTransactionsTable } from 'components/Pools/PoolDetails/PoolDetailsTransactionsTable'
 import { useAbbreviatedTimeString } from 'components/Table/utils'
-import { PoolTableTransactionType, usePoolTransactions } from 'graphql/data/pools/usePoolTransactions'
+import {
+  PoolTableTransactionType,
+  usePoolTransactions,
+} from 'graphql/data/pools/usePoolTransactions'
 import Router from 'react-router-dom'
 import { mocked } from 'test-utils/mocked'
 import { usdcWethPoolAddress, validParams } from 'test-utils/pools/fixtures'
@@ -27,7 +30,9 @@ describe('PoolDetailsTransactionsTable', () => {
       loadMore: jest.fn(),
     })
 
-    const { asFragment } = render(<PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />)
+    const { asFragment } = render(
+      <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
+    )
     expect(screen.getAllByTestId('cell-loading-bubble')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
@@ -40,7 +45,9 @@ describe('PoolDetailsTransactionsTable', () => {
       loadMore: jest.fn(),
     })
 
-    const { asFragment } = render(<PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />)
+    const { asFragment } = render(
+      <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
+    )
     expect(screen.getByTestId('table-error-modal')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
@@ -75,7 +82,9 @@ describe('PoolDetailsTransactionsTable', () => {
     })
     mocked(useAbbreviatedTimeString).mockReturnValue('1mo ago')
 
-    const { asFragment } = render(<PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />)
+    const { asFragment } = render(
+      <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
+    )
     expect(screen.getByTestId('pool-details-transactions-table')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })

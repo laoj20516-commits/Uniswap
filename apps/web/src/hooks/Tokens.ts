@@ -12,7 +12,11 @@ import { isAddress } from 'utilities/src/addresses'
 
 type Maybe<T> = T | undefined
 
-export function useCurrency(address?: string, chainId?: UniverseChainId, skip?: boolean): Maybe<Currency> {
+export function useCurrency(
+  address?: string,
+  chainId?: UniverseChainId,
+  skip?: boolean,
+): Maybe<Currency> {
   const currencyInfo = useCurrencyInfo(address, chainId, skip)
   return currencyInfo?.currency
 }
@@ -21,8 +25,16 @@ export function useCurrency(address?: string, chainId?: UniverseChainId, skip?: 
  * @deprecated useCurrencyInfo from packages/uniswap instead
  * Returns a CurrencyInfo from the tokenAddress+chainId pair.
  */
-export function useCurrencyInfo(currency?: Currency, chainId?: UniverseChainId, skip?: boolean): Maybe<CurrencyInfo>
-export function useCurrencyInfo(address?: string, chainId?: UniverseChainId, skip?: boolean): Maybe<CurrencyInfo>
+export function useCurrencyInfo(
+  currency?: Currency,
+  chainId?: UniverseChainId,
+  skip?: boolean,
+): Maybe<CurrencyInfo>
+export function useCurrencyInfo(
+  address?: string,
+  chainId?: UniverseChainId,
+  skip?: boolean,
+): Maybe<CurrencyInfo>
 export function useCurrencyInfo(
   addressOrCurrency?: string | Currency,
   chainId?: UniverseChainId,
@@ -30,9 +42,11 @@ export function useCurrencyInfo(
 ): Maybe<CurrencyInfo> {
   const { chainId: connectedChainId } = useAccount()
   const chainIdWithFallback =
-    (typeof addressOrCurrency === 'string' ? chainId : addressOrCurrency?.chainId) ?? connectedChainId
+    (typeof addressOrCurrency === 'string' ? chainId : addressOrCurrency?.chainId) ??
+    connectedChainId
   const supportedChainId = useSupportedChainId(chainIdWithFallback)
-  const nativeAddressWithFallback = getChainInfo(supportedChainId ?? UniverseChainId.Mainnet).nativeCurrency.address
+  const nativeAddressWithFallback = getChainInfo(supportedChainId ?? UniverseChainId.Mainnet)
+    .nativeCurrency.address
 
   const isNative = useMemo(() => checkIsNative(addressOrCurrency), [addressOrCurrency])
   const address = useMemo(
@@ -42,7 +56,10 @@ export function useCurrencyInfo(
 
   const addressWithFallback = isNative || !address ? nativeAddressWithFallback : address
 
-  const currencyId = buildCurrencyId(supportedChainId ?? UniverseChainId.Mainnet, addressWithFallback)
+  const currencyId = buildCurrencyId(
+    supportedChainId ?? UniverseChainId.Mainnet,
+    addressWithFallback,
+  )
   const currencyInfo = useUniswapCurrencyInfo(currencyId, { skip })
 
   return useMemo(() => {
@@ -87,7 +104,10 @@ const getAddress = (
 export function useToken(tokenAddress?: string, chainId?: UniverseChainId): Maybe<Token> {
   const formattedAddress = isAddress(tokenAddress)
   const { chainId: connectedChainId } = useAccount()
-  const currency = useCurrency(formattedAddress ? formattedAddress : undefined, chainId ?? connectedChainId)
+  const currency = useCurrency(
+    formattedAddress ? formattedAddress : undefined,
+    chainId ?? connectedChainId,
+  )
 
   return useMemo(() => {
     if (currency && currency.isToken) {

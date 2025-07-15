@@ -4,7 +4,11 @@ import {
   InterfaceRemoteSearchHistoryItem,
   useRecentlySearchedAssets,
 } from 'components/NavBar/SearchBar/RecentlySearchedAssets'
-import { SkeletonRow, SuggestionRow, suggestionIsToken } from 'components/NavBar/SearchBar/SuggestionRow'
+import {
+  SkeletonRow,
+  SuggestionRow,
+  suggestionIsToken,
+} from 'components/NavBar/SearchBar/SuggestionRow'
 import QuestionHelper from 'components/QuestionHelper'
 import { SuspendConditionally } from 'components/Suspense/SuspendConditionally'
 import { SuspenseWithPreviousRenderAsFallback } from 'components/Suspense/SuspenseWithPreviousRenderAsFallback'
@@ -65,7 +69,11 @@ function SearchBarDropdownSection({
             <SkeletonRow key={index} />
           ) : (
             <SuggestionRow
-              key={suggestionIsToken(suggestion) ? `${suggestion.chain}-${suggestion.address ?? NATIVE_CHAIN_ID}` : ''}
+              key={
+                suggestionIsToken(suggestion)
+                  ? `${suggestion.chain}-${suggestion.address ?? NATIVE_CHAIN_ID}`
+                  : ''
+              }
               suggestion={suggestion}
               isHovered={hoveredIndex === index + startingIndex}
               setHoveredIndex={setHoveredIndex}
@@ -107,7 +115,8 @@ interface SearchBarDropdownProps {
 export function SearchBarDropdown(props: SearchBarDropdownProps) {
   const { isLoading } = props
   const account = useAccount()
-  const showChainComingSoonBadge = account.chainId && !isBackendSupportedChainId(account.chainId) && !isLoading
+  const showChainComingSoonBadge =
+    account.chainId && !isBackendSupportedChainId(account.chainId) && !isLoading
   const scrollBarStyles = useScrollbarStyles()
 
   return (
@@ -138,7 +147,12 @@ export function SearchBarDropdown(props: SearchBarDropdownProps) {
   )
 }
 
-function SearchBarDropdownContents({ toggleOpen, tokens, queryText, hasInput }: SearchBarDropdownProps): JSX.Element {
+function SearchBarDropdownContents({
+  toggleOpen,
+  tokens,
+  queryText,
+  hasInput,
+}: SearchBarDropdownProps): JSX.Element {
   const [hoveredIndex, setHoveredIndex] = useState<number | undefined>(0)
   const { data: searchHistory } = useRecentlySearchedAssets()
   const shortenedHistory = useMemo(
@@ -153,7 +167,9 @@ function SearchBarDropdownContents({ toggleOpen, tokens, queryText, hasInput }: 
     [popularTokenData],
   )
 
-  const totalSuggestions = hasInput ? tokens.length : Math.min(shortenedHistory.length, 2) + popularTokens?.length ?? 0
+  const totalSuggestions = hasInput
+    ? tokens.length
+    : Math.min(shortenedHistory.length, 2) + popularTokens?.length ?? 0
 
   // Navigate search results via arrow keys
   useEffect(() => {
@@ -252,5 +268,7 @@ function SearchBarDropdownContents({ toggleOpen, tokens, queryText, hasInput }: 
 
 function ComingSoonText({ chainId }: { chainId: UniverseChainId }) {
   const chainName = getChainInfo(chainId).name
-  return !isBackendSupportedChainId(chainId) ? <Trans i18nKey="search.chainComing" values={{ chainName }} /> : null
+  return !isBackendSupportedChainId(chainId) ? (
+    <Trans i18nKey="search.chainComing" values={{ chainName }} />
+  ) : null
 }

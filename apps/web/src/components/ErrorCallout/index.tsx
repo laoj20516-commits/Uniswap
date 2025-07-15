@@ -35,7 +35,10 @@ export function ErrorCallout({
         borderRadius="$rounded12"
         alignSelf="flex-start"
       >
-        <AlertTriangleFilled color={isWarning ? '$statusWarning' : '$statusCritical'} size="$icon.20" />
+        <AlertTriangleFilled
+          color={isWarning ? '$statusWarning' : '$statusCritical'}
+          size="$icon.20"
+        />
       </Flex>
       <Flex alignItems="flex-start" flexWrap="wrap" flexShrink={1} gap="$gap4">
         <Text color={isWarning ? '$statusWarning' : '$statusCritical'} variant="body3">

@@ -47,7 +47,9 @@ function findClosestElementBinarySearch(data: ChartEntry[], target?: number) {
 
   // Return the element with the closest `price0`
   const closestElement =
-    Math.abs(closest.price0 - target) <= Math.abs(nextClosest.price0 - target) ? closest : nextClosest
+    Math.abs(closest.price0 - target) <= Math.abs(nextClosest.price0 - target)
+      ? closest
+      : nextClosest
 
   if (closestElement) {
     priceDataCache.set(target.toString(), closestElement)
@@ -107,7 +109,8 @@ export function ActiveLiquidityChart({
   const [hoverY, setHoverY] = useState<number>()
 
   const { xScale, yScale } = useMemo(() => {
-    const activeEntries = min && max ? series.filter((d) => d.price0 >= min && d.price0 <= max) : series
+    const activeEntries =
+      min && max ? series.filter((d) => d.price0 >= min && d.price0 <= max) : series
 
     const scales = {
       yScale: scaleLinear()
@@ -142,8 +145,10 @@ export function ActiveLiquidityChart({
     }
   }, [brushDomain, onBrushDomainChange, yScale])
 
-  const southHandleInView = brushDomain && yScale(brushDomain[0]) >= 0 && yScale(brushDomain[0]) <= height
-  const northHandleInView = brushDomain && yScale(brushDomain[1]) >= 0 && yScale(brushDomain[1]) <= height
+  const southHandleInView =
+    brushDomain && yScale(brushDomain[0]) >= 0 && yScale(brushDomain[0]) <= height
+  const northHandleInView =
+    brushDomain && yScale(brushDomain[1]) >= 0 && yScale(brushDomain[1]) <= height
 
   return (
     <>
@@ -174,7 +179,9 @@ export function ActiveLiquidityChart({
               top={yScale(brushDomain[0]) - 16}
             >
               <Text variant="body4">
-                {formatPercent(new Percent(scaleToInteger(brushDomain[0] - current), scaleToInteger(current)))}
+                {formatPercent(
+                  new Percent(scaleToInteger(brushDomain[0] - current), scaleToInteger(current)),
+                )}
               </Text>
             </Flex>
           )}
@@ -190,7 +197,9 @@ export function ActiveLiquidityChart({
               top={yScale(brushDomain[1]) - 16}
             >
               <Text variant="body4">
-                {formatPercent(new Percent(scaleToInteger(brushDomain[1] - current), scaleToInteger(current)))}
+                {formatPercent(
+                  new Percent(scaleToInteger(brushDomain[1] - current), scaleToInteger(current)),
+                )}
               </Text>
             </Flex>
           )}
@@ -266,15 +275,17 @@ export function ActiveLiquidityChart({
               />
             )}
 
-            {hoverY && hoveredTick && Number(hoveredTick.amount0Locked) + Number(hoveredTick.amount1Locked) > 0 && (
-              <HorizontalLine
-                value={yScale.invert(hoverY)}
-                yScale={yScale}
-                width={contentWidth + 12}
-                containerWidth={width - axisLabelPaneWidth}
-                lineStyle="solid"
-              />
-            )}
+            {hoverY &&
+              hoveredTick &&
+              Number(hoveredTick.amount0Locked) + Number(hoveredTick.amount1Locked) > 0 && (
+                <HorizontalLine
+                  value={yScale.invert(hoverY)}
+                  yScale={yScale}
+                  width={contentWidth + 12}
+                  containerWidth={width - axisLabelPaneWidth}
+                  lineStyle="solid"
+                />
+              )}
           </g>
 
           {isMobile || disableRightAxis ? null : (

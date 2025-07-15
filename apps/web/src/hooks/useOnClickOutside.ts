@@ -33,7 +33,10 @@ export function useOnClickOutside<T extends HTMLElement>(
       if (
         !node.current ||
         nodeContainsClick(node, e) ||
-        ignoredNodes.reduce((reducer, val) => reducer || !!val.current?.contains(e.target as Node), false)
+        ignoredNodes.reduce(
+          (reducer, val) => reducer || !!val.current?.contains(e.target as Node),
+          false,
+        )
       ) {
         return
       }

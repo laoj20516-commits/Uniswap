@@ -33,7 +33,12 @@ export function DownloadWalletRow({
         {...rest}
         $md={{ borderRadius: '$rounded20', mt: 0, p: '$spacing16', ...rest.$md }}
       >
-        <Text variant={titleTextVariant} color="$accent1" mr="auto" $md={{ variant: 'buttonLabel3' }}>
+        <Text
+          variant={titleTextVariant}
+          color="$accent1"
+          mr="auto"
+          $md={{ variant: 'buttonLabel3' }}
+        >
           {isMobileWeb ? t('common.getUniswapWallet.mobile') : t('common.getUniswapWallet')}
         </Text>
         <Trace logPress element={InterfaceElementName.EXTENSION_DOWNLOAD_BUTTON}>

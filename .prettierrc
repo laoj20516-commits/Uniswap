@@ -1,8 +1,9 @@
 {
   "bracketSameLine": false,
   "singleQuote": true,
-  "printWidth": 120,
+  "printWidth": 100,
   "semi": false,
+  "trailingComma": "all",
   "plugins": [
     "prettier-plugin-organize-imports"
   ]

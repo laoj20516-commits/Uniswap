@@ -37,7 +37,14 @@ export const PortfolioLogo = memo(function PortfolioLogo(props: PortfolioLogoPro
 })
 
 function getLogo(
-  { accountAddress, currencies, images, chainId, customIcon, size = LOGO_DEFAULT_SIZE }: PortfolioLogoProps,
+  {
+    accountAddress,
+    currencies,
+    images,
+    chainId,
+    customIcon,
+    size = LOGO_DEFAULT_SIZE,
+  }: PortfolioLogoProps,
   colors: UseSporeColorsReturn,
 ) {
   if (accountAddress) {

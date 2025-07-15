@@ -75,7 +75,10 @@ export function useMultichainTransactions(): [TransactionDetails, UniverseChainI
     () =>
       ALL_CHAIN_IDS.flatMap((chainId) =>
         state[chainId]
-          ? Object.values(state[chainId]).map((tx): [TransactionDetails, UniverseChainId] => [tx, chainId])
+          ? Object.values(state[chainId]).map((tx): [TransactionDetails, UniverseChainId] => [
+              tx,
+              chainId,
+            ])
           : [],
       ),
     [state],
@@ -142,7 +145,11 @@ function usePendingApprovalAmount(token?: Token, spender?: string): BigNumber | 
       if (!tx || isConfirmedTx(tx) || tx.info.type !== TransactionType.APPROVAL) {
         continue
       }
-      if (tx.info.spender === spender && tx.info.tokenAddress === token.address && isTransactionRecent(tx)) {
+      if (
+        tx.info.spender === spender &&
+        tx.info.tokenAddress === token.address &&
+        isTransactionRecent(tx)
+      ) {
         return BigNumber.from(tx.info.amount)
       }
     }
