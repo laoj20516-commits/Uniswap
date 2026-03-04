@@ -1,0 +1,36 @@
+diff --git a/dist/extractor/createExtractor.js b/dist/extractor/createExtractor.js
+index 3e9d74f82751c4cd088cd6d2439782b01ba82f42..80cdc8e1de859eb2e32625f4409cf116d4c8513a 100644
+--- a/dist/extractor/createExtractor.js
++++ b/dist/extractor/createExtractor.js
+@@ -626,8 +626,11 @@ function createExtractor({ logger = console, platform = "web" } = { logger: cons
+             }
+           }, isStaticObject = function(obj) {
+             return t.isObjectExpression(obj) && obj.properties.every((prop) => {
+-              if (!t.isObjectProperty(prop))
+-                return logger.info(["not object prop", prop].join(" ")), !1;
++              if (!t.isObjectProperty(prop)) {
++                const loc = prop.loc;
++                const at = sourcePath && loc ? sourcePath + ":" + loc.start.line + ":" + loc.start.column : "unknown";
++                return logger.info("not object prop at " + at + " (node type: " + prop.type + ")"), !1;
++              }
+               const propName = prop.key.name;
+               return !isValidStyleKey(propName, staticConfig) && propName !== "tag" ? (shouldPrintDebug && logger.info(["  not a valid style prop!", propName].join(" ")), !1) : !0;
+             });
+diff --git a/src/extractor/createExtractor.ts b/src/extractor/createExtractor.ts
+index 27d94ba73bc217399fbe9a51b6693d7d7eb932a2..3916710f4a37971b3bef59c8cc3896c5c50abc8b 100644
+--- a/src/extractor/createExtractor.ts
++++ b/src/extractor/createExtractor.ts
+@@ -1443,7 +1443,12 @@ export function createExtractor(
+               t.isObjectExpression(obj) &&
+               obj.properties.every((prop) => {
+                 if (!t.isObjectProperty(prop)) {
+-                  logger.info(['not object prop', prop].join(' '))
++                  const loc = prop.loc
++                  const at =
++                    sourcePath && loc
++                      ? `${sourcePath}:${loc.start.line}:${loc.start.column}`
++                      : 'unknown'
++                  logger.info(`not object prop at ${at} (node type: ${prop.type})`)
+                   return false
+                 }
+                 const propName = prop.key['name']
