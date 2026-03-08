@@ -3,11 +3,9 @@ import JSBI from 'jsbi'
 
 export const ZERO_ADDRESS = '0x0000000000000000000000000000000000000000'
 
-// TODO(WEB-1984): Convert the deadline to minutes and remove unecessary conversions from
-// seconds to minutes in the codebase.
-// 10 minutes, denominated in seconds
-export const DEFAULT_DEADLINE_FROM_NOW = 60 * 10
-export const L2_DEADLINE_FROM_NOW = 60 * 5
+// Transaction deadline: stored in minutes (WEB-1984). Convert to seconds only at chain/API boundary.
+export const DEFAULT_DEADLINE_FROM_NOW = 10 // minutes
+export const L2_DEADLINE_FROM_NOW = 5 // minutes
 
 // transaction popup dismissal amounts
 export const DEFAULT_TXN_DISMISS_MS = 10000

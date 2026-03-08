@@ -6,7 +6,8 @@ import { LoadingBubble } from 'components/Tokens/loading'
 import { MouseoverTooltip, TooltipSize } from 'components/Tooltip'
 import Row from 'components/deprecated/Row'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
-import { getTokenDetailsURL, gqlToCurrency } from 'graphql/data/util'
+import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
+import { getTokenDetailsURL } from 'graphql/data/util'
 import useCopyClipboard from 'hooks/useCopyClipboard'
 import styled, { useTheme } from 'lib/styled-components'
 import { useCallback, useState } from 'react'
@@ -95,7 +96,8 @@ interface PoolDetailsLinkProps {
 export function PoolDetailsLink({ address, chainId, tokens, loading }: PoolDetailsLinkProps) {
   const theme = useTheme()
   const { t } = useTranslation()
-  const currency = tokens[0] && gqlToCurrency(tokens[0])
+  const currencyInfo0 = tokens[0] ? gqlTokenToCurrencyInfo(tokens[0]) : undefined
+  const currency = currencyInfo0?.currency
   const [isCopied, setCopied] = useCopyClipboard()
   const copy = useCallback(() => {
     const checksummedAddress = isAddress(address)
@@ -105,7 +107,8 @@ export function PoolDetailsLink({ address, chainId, tokens, loading }: PoolDetai
   const isNative =
     address === NATIVE_CHAIN_ID ||
     (tokens[0] && !isPool && tokens[0].standard === TokenStandard.Native)
-  const currencies = isPool && tokens[1] ? [currency, gqlToCurrency(tokens[1])] : [currency]
+  const currencyInfo1 = tokens[1] ? gqlTokenToCurrencyInfo(tokens[1]) : undefined
+  const currencies = isPool && tokens[1] ? [currency, currencyInfo1?.currency] : [currency]
   const explorerUrl =
     chainId &&
     getExplorerLink(

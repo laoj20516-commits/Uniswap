@@ -13,6 +13,7 @@ export declare enum ReactQueryCacheKey {
     UnitagsApi = "UnitagsApi",
     WalletGetCapabilities = "WalletGetCapabilities",
     MismatchAccount = "MismatchAccount",
-    IsSmartContractAddress = "IsSmartContractAddress"
+    IsSmartContractAddress = "IsSmartContractAddress",
+    TokenList = "TokenList"
 }
 //# sourceMappingURL=cache.d.ts.map

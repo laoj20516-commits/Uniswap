@@ -1,26 +1,35 @@
 {
   "extends": "../../config/tsconfig/app.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "paths": {
+      "uniswap": ["../uniswap"],
+      "uniswap/src/*": ["../uniswap/src/*"],
+      "uniswap/*": ["../uniswap/*"]
+    },
+    "types": [
+      "chrome",
+      "jest"
+    ]
+  },
   "include": [
     "src/**/*.ts",
     "src/**/*.d.ts",
     "src/**/*.tsx",
-    "src/**/*.json"
+    "src/**/*.json",
+    "src/**/*.mts",
+    "../uniswap/src/**/*.ts",
+    "../uniswap/src/**/*.tsx",
+    "../uniswap/src/**/*.json",
+    "../uniswap/src/**/*.mts",
+    "../../index.d.ts"
   ],
   "references": [
     {
       "path": "../ui"
     },
     {
-      "path": "../uniswap"
-    },
-    {
       "path": "../utilities"
     }
-  ],
-  "compilerOptions": {
-    "types": [
-      "chrome",
-      "jest"
-    ]
-  }
+  ]
 }

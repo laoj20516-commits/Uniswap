@@ -10,7 +10,7 @@ import { AnimateTransition, Flex } from 'ui/src'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 export enum Page {

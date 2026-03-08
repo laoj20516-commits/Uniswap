@@ -1,3 +1,5 @@
 export * from './colors'
+export * from './deprecatedAccentColors'
+export * from './oneOffColors'
 export * from './types'
 export * from './utils'

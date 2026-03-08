@@ -17,34 +17,42 @@ import { logger } from 'utilities/src/logger/logger'
 import { StatsigContext } from 'uniswap/src/features/gating/sdk/statsig'
 
 function useSafeGateValue(name: string, options?: { disableExposureLog?: boolean }): boolean {
-  // Always call the hook unconditionally
-  const ctx = useContext(StatsigContext)
-  
-  // 如果 StatsigContext 中没有 client，直接返回 false，不调用 useGateValue
-  if (!ctx?.client) {
+  // 先检查 StatsigContext 中是否有有效的 client
+  // 使用 useStatsigClient 来获取 client，这样可以避免在 client 未初始化时产生警告
+  const client = useStatsigClient()
+
+  // 如果 StatsigContext 中没有 client 或 client 是 NoopClient，直接返回 false
+  // 注意：我们不能条件性地调用 hooks，所以需要调用 useGateValue，但先检查 client
+  // useGateValue 内部会检查 client，如果无效会返回默认值（false）并发出警告
+  // 我们通过先检查 client 来避免不必要的警告
+  if (!client) {
     return false
   }
-  
+
+  // 使用 useGateValue - 它直接返回布尔值，比 useFeatureGate 更简洁
+  // useGateValue 会在 client 无效时返回 false 并发出警告
+  // 由于我们已经检查了 client，这里应该不会产生警告
   try {
     const gateValue = useGateValue(name, options)
-    return gateValue
+    return gateValue ?? false
   } catch (error) {
-    // 捕获任何 useGateValue 的错误，静默返回 false
+    // 捕获任何错误，静默返回 false
+    logger.debug('gating/hooks.ts', 'useSafeGateValue', `Error checking gate '${name}':`, error)
     return false
   }
 }
 
 export function useFeatureFlag(flag: FeatureFlags): boolean {
   const name = getFeatureFlagName(flag)
-  
+
   // 直接检查 StatsigContext，不调用 useGateValue
   const ctx = useContext(StatsigContext)
-  
+
   // 如果 StatsigContext 中没有 client，直接返回 false
   if (!ctx?.client) {
     return false
   }
-  
+
   // 如果有 client，使用安全的 gate value 检查
   return useSafeGateValue(name)
 }

@@ -61,7 +61,7 @@ export function createDefaultStore() {
         immutableCheck: isTestEnv()
           ? false
           : {
-              ignoredPaths: [routingApi.reducerPath, 'logs', 'lists'],
+              ignoredPaths: [routingApi.reducerPath, 'logs'],
             },
         serializableCheck: isTestEnv()
           ? false

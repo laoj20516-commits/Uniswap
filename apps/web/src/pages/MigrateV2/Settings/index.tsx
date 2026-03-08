@@ -17,7 +17,7 @@ import { Z_INDEX } from 'theme/zIndex'
 import { Flex, HeightAnimator, TouchableArea, styled } from 'ui/src'
 import { useIsSupportedChainId } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
 import { isL2ChainId } from 'uniswap/src/features/chains/utils'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 const MenuFlyout = styled(Flex, {
   minWidth: '20.125rem',

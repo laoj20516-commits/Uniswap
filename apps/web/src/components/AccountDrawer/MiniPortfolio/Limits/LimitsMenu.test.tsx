@@ -11,6 +11,7 @@ import { UniswapXOrderStatus } from 'types/uniswapx'
 import { DAI } from 'uniswap/src/constants/tokens'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 
 jest.mock('components/AccountDrawer/MiniPortfolio/Activity/hooks', () => ({
   ...jest.requireActual('components/AccountDrawer/MiniPortfolio/Activity/hooks'),
@@ -28,7 +29,7 @@ const mockOrderDetails: UniswapXOrderDetails = {
   status: UniswapXOrderStatus.OPEN,
   swapInfo: {
     isUniswapXOrder: true,
-    type: 1,
+    type: TransactionType.Swap,
     tradeType: 0,
     inputCurrencyId: DAI.address,
     outputCurrencyId: WETH9[UniverseChainId.Mainnet].address,

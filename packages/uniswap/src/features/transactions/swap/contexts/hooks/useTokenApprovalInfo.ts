@@ -22,6 +22,7 @@ import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
 import { logger } from 'utilities/src/logger/logger'
 import { ONE_MINUTE_MS, ONE_SECOND_MS } from 'utilities/src/time/time'
 
+type Maybe<T> = T | null | undefined
 export interface TokenApprovalInfoParams {
   chainId: UniverseChainId
   wrapType: WrapType

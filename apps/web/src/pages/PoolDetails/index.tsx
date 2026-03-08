@@ -1,4 +1,4 @@
-import { InterfacePageName } from '@uniswap/analytics-events'
+import { InterfacePageName } from 'uniswap/src/features/telemetry/events'
 import { LpIncentivesPoolDetailsRewardsDistribution } from 'components/LpIncentives/LpIncentivesPoolDetailsRewardsDistribution'
 import ChartSection from 'components/Pools/PoolDetails/ChartSection'
 import { PoolDetailsApr } from 'components/Pools/PoolDetails/PoolDetailsApr'
@@ -14,7 +14,8 @@ import Column from 'components/deprecated/Column'
 import Row from 'components/deprecated/Row'
 import { PoolData, usePoolData } from 'graphql/data/pools/usePoolData'
 import { calculateApr } from 'graphql/data/pools/useTopPools'
-import { gqlToCurrency, unwrapToken } from 'graphql/data/util'
+import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
+import { unwrapToken } from 'graphql/data/util'
 import { useColor } from 'hooks/useColor'
 import styled, { useTheme } from 'lib/styled-components'
 import { ExploreTab } from 'pages/Explore/constants'
@@ -33,7 +34,7 @@ import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ModalName } from 'uniswap/src/features/telemetry/constants/trace'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useChainIdFromUrlParam } from 'utils/chainParams'
 
 const PageWrapper = styled(Row)`
@@ -123,11 +124,13 @@ export default function PoolDetailsPage() {
   const navigate = useNavigate()
 
   const { darkMode, surface2, accent1 } = useTheme()
-  const color0 = useColor(token0 && gqlToCurrency(token0), {
+  const currencyInfo0 = token0 ? gqlTokenToCurrencyInfo(token0) : undefined
+  const currencyInfo1 = token1 ? gqlTokenToCurrencyInfo(token1) : undefined
+  const color0 = useColor(currencyInfo0?.currency, {
     backgroundColor: surface2,
     darkMode,
   })
-  const color1 = useColor(token1 && gqlToCurrency(token1), {
+  const color1 = useColor(currencyInfo1?.currency, {
     backgroundColor: surface2,
     darkMode,
   })

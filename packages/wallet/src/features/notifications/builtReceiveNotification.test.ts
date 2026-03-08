@@ -43,8 +43,8 @@ describe(buildReceiveNotification, () => {
         assetType: AssetType.ERC1155,
         tokenId: receiveNftTypeInfo.tokenId,
         chainId: testTransaction.chainId,
-        sender: receiveNftTypeInfo.sender,
-        address: account.address,
+        sender: receiveNftTypeInfo.sender as Address,
+        address: account.address as Address,
         tokenAddress: receiveNftTypeInfo.tokenAddress,
         txId: testTransaction.id,
         txStatus: testTransaction.status,
@@ -58,10 +58,10 @@ describe(buildReceiveNotification, () => {
 
     expect(buildReceiveNotification(testTransaction, account.address)).toEqual(
       receiveCurrencyTxNotification({
-        address: account.address,
+        address: account.address as Address,
         chainId: testTransaction.chainId,
         currencyAmountRaw: receiveCurrencyTypeInfo.currencyAmountRaw,
-        sender: receiveCurrencyTypeInfo.sender,
+        sender: receiveCurrencyTypeInfo.sender as Address,
         tokenAddress: receiveCurrencyTypeInfo.tokenAddress,
         txId: testTransaction.id,
         txStatus: testTransaction.status,

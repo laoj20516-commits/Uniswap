@@ -2,8 +2,10 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { MixedRouteSDK } from '@uniswap/router-sdk'
 import { Currency, CurrencyAmount, Token, TradeType } from '@uniswap/sdk-core'
+import { Address } from 'viem'
 import { Pair, Route as V2Route } from '@uniswap/v2-sdk'
-import { FeeAmount, Pool as V3Pool, Route as V3Route } from '@uniswap/v3-sdk'
+import { FeeAmount, Pool as V3Pool, Route as V3Route, TickMath } from '@uniswap/v3-sdk'
+import JSBI from 'jsbi'
 import { Pool as V4Pool, Route as V4Route } from '@uniswap/v4-sdk'
 import { useMemo } from 'react'
 import { DiscriminatedQuoteResponse } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
@@ -53,6 +55,9 @@ import { currencyId } from 'uniswap/src/utils/currencyId'
 import { logger } from 'utilities/src/logger/logger'
 import { isInterface } from 'utilities/src/platform'
 
+// Type aliases for global types
+type Maybe<T> = T | null | undefined
+
 export const NATIVE_ADDRESS_FOR_TRADING_API = '0x0000000000000000000000000000000000000000'
 export const SWAP_GAS_URGENCY_OVERRIDE = isInterface ? Urgency.NORMAL : undefined // on Interface, use a normal urgency, else use TradingAPI default
 
@@ -91,9 +96,11 @@ export function transformTradingApiResponseToTrade(params: TradingApiResponseToT
       const { quote } = data
       // UniswapX backend response does not include decimals; local currencies must be passed to UniswapXTrade rather than tokens parsed from the api response.
       // We validate the token addresses match to ensure the trade is valid.
+      const currencyOutAddress = getTokenAddressForApi(currencyOut)
       if (
-        !areAddressesEqual(currencyIn.wrapped.address, quote.orderInfo.input.token) || // UniswapX quotes should use wrapped native as input, rather than the native token
-        !areAddressesEqual(getTokenAddressForApi(currencyOut), quote.orderInfo.outputs[0]?.token)
+        !areAddressesEqual(currencyIn.wrapped.address as Address, quote.orderInfo.input.token as Address) || // UniswapX quotes should use wrapped native as input, rather than the native token
+        !currencyOutAddress ||
+        !areAddressesEqual(currencyOutAddress as Address, quote.orderInfo.outputs[0]?.token as Address)
       ) {
         return null
       }
@@ -134,12 +141,12 @@ export function computeRoutes(
       outputAmount: CurrencyAmount<Currency>
     }[]
   | undefined {
-  // TODO : remove quote type check for Uniswap X integration
-  if (!quoteResponse || !quoteResponse.quote || !isClassicQuote(quoteResponse.quote)) {
+  // Only Classic quotes have route data; Uniswap X uses other paths. Use API discriminant.
+  if (!quoteResponse?.quote || quoteResponse.routing !== Routing.CLASSIC) {
     return undefined
   }
 
-  const { quote } = quoteResponse
+  const quote = quoteResponse.quote as ClassicQuote
 
   if (!quote.route || quote.route?.length === 0) {
     return undefined
@@ -286,13 +293,23 @@ function parseV3PoolApi({
     throw new Error('Expected pool values to be present')
   }
 
+  // Convert sqrtRatioX96 to JSBI for validation
+  const sqrtRatioX96JSBI = JSBI.BigInt(typeof sqrtRatioX96 === 'string' ? sqrtRatioX96 : String(sqrtRatioX96))
+
+  // Calculate the correct tick from sqrtRatioX96 to ensure they match
+  // This prevents PRICE_BOUNDS errors when sqrtRatioX96 and tickCurrent don't align
+  const calculatedTick = TickMath.getTickAtSqrtRatio(sqrtRatioX96JSBI)
+
+  // Use the calculated tick instead of the provided one to ensure consistency
+  const validatedTick = calculatedTick
+
   return new V3Pool(
     parseTokenApi(tokenIn),
     parseTokenApi(tokenOut),
     parseInt(fee, 10) as FeeAmount,
     sqrtRatioX96,
     liquidity,
-    parseInt(tickCurrent, 10),
+    validatedTick,
   )
 }
 
@@ -376,9 +393,10 @@ export function toTradingApiSupportedChainId(chainId: Maybe<number>): TradingApi
   return chainId
 }
 
-// Classic quote is a non-uniswap x quote. Forces the type on api responses.
-// `route` field doesnt exist on uniswap x quote response, so can be used as the custom type gaurd.
-// TODO:tradingapi MOB-2438 https://linear.app/uniswap/issue/MOB-2438/uniswap-x-clean-forced-types-for-classic-quotes
+/**
+ * Type guard for Classic quote when only the quote object is available (no QuoteResponse).
+ * Prefer getClassicQuoteFromResponse when you have QuoteResponse; it uses the API discriminant Routing.CLASSIC.
+ */
 export function isClassicQuote(quote?: Quote): quote is ClassicQuote {
   if (!quote) {
     return false
@@ -386,9 +404,9 @@ export function isClassicQuote(quote?: Quote): quote is ClassicQuote {
   return 'route' in quote
 }
 
-// TODO:tradingapi MOB-2438 https://linear.app/uniswap/issue/MOB-2438/uniswap-x-clean-forced-types-for-classic-quotes
-export function getClassicQuoteFromResponse(quote?: QuoteResponse): ClassicQuote | undefined {
-  return isClassicQuote(quote?.quote) ? quote.quote : undefined
+/** Uses API discriminant Routing.CLASSIC to return Classic quote from response; Uniswap X uses other routing values. */
+export function getClassicQuoteFromResponse(response?: QuoteResponse): ClassicQuote | undefined {
+  return response?.routing === Routing.CLASSIC ? (response.quote as ClassicQuote) : undefined
 }
 
 export function getBridgeQuoteFromResponse(quote?: QuoteResponse): BridgeQuote | undefined {
@@ -417,24 +435,33 @@ export function validateTrade({
     return null
   }
 
-  const inputsMatch = areAddressesEqual(currencyIn.wrapped.address, trade?.inputAmount.currency.wrapped.address)
-  const outputsMatch = areAddressesEqual(currencyOut.wrapped.address, trade.outputAmount.currency.wrapped.address)
+  const inputsMatch = areAddressesEqual(currencyIn.wrapped.address as Address, trade?.inputAmount.currency.wrapped.address as Address)
+  const outputsMatch = areAddressesEqual(currencyOut.wrapped.address as Address, trade.outputAmount.currency.wrapped.address as Address)
 
   const tokenAddressesMatch = inputsMatch && outputsMatch
-  // TODO(WEB-5132): Add validation checking that exact amount from response matches exact amount from user input
-  if (!tokenAddressesMatch) {
-    logger.error(new Error(`Mismatched address in swap trade`), {
-      tags: { file: 'tradingApi/utils', function: 'validateTrade' },
-      extra: {
-        formState: {
-          currencyIdIn: currencyId(currencyIn),
-          currencyIdOut: currencyId(currencyOut),
-          exactAmount: exactAmount.toExact(),
-          exactCurrencyField,
+  const exactAmountMatches =
+    exactCurrencyField === CurrencyField.INPUT
+      ? exactAmount.equalTo(trade.inputAmount)
+      : exactAmount.equalTo(trade.outputAmount)
+
+  if (!tokenAddressesMatch || !exactAmountMatches) {
+    logger.error(
+      new Error(
+        !tokenAddressesMatch ? `Mismatched address in swap trade` : `Mismatched exact amount in swap trade`,
+      ),
+      {
+        tags: { file: 'tradingApi/utils', function: 'validateTrade' },
+        extra: {
+          formState: {
+            currencyIdIn: currencyId(currencyIn),
+            currencyIdOut: currencyId(currencyOut),
+            exactAmount: exactAmount.toExact(),
+            exactCurrencyField,
+          },
+          tradeProperties: trade,
         },
-        tradeProperties: trade,
       },
-    })
+    )
 
     return null
   }
@@ -457,6 +484,8 @@ export function useQuoteRoutingParams({
   isUSDQuote,
   isV4HookPoolsEnabled = true,
 }: UseQuoteRoutingParamsArgs): Pick<QuoteRequest, 'routingPreference' | 'protocols' | 'hooksOptions'> {
+  // User-selected protocols (V2, V3, V4, UniswapX) from TradeRoutingPreferenceScreen, filtered by chain
+  // via useProtocolsForChain; these are sent as request params to Trading API to request those quote types.
   const protocols = useProtocolsForChain(selectedProtocols ?? DEFAULT_PROTOCOL_OPTIONS, tokenInChainId)
   const v4HooksToggleFFEnabled = useFeatureFlag(FeatureFlags.SwapSettingsV4HooksToggle)
 

@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { Flex, FlexProps, Text, TouchableArea, TouchableAreaProps, useSporeColors } from 'ui/src'
 import { ExternalLink } from 'ui/src/components/icons'
-import { TextVariantTokens, iconSizes } from 'ui/src/theme'
+import { ThemeTextVariantKeys, iconSizes } from 'ui/src/theme'
 import { openUri } from 'uniswap/src/utils/linking'
 
 interface LinkButtonProps extends Omit<TouchableAreaProps, 'onPress' | 'children' | 'variant'> {
@@ -13,7 +13,7 @@ interface LinkButtonProps extends Omit<TouchableAreaProps, 'onPress' | 'children
   iconColor?: string
   showIcon?: boolean
   size?: number
-  textVariant?: TextVariantTokens
+  textVariant?: ThemeTextVariantKeys
 }
 
 export function LinkButton({
@@ -43,7 +43,7 @@ export function LinkButton({
         <Text {...colorStyles} flexShrink={1} variant={textVariant}>
           {label}
         </Text>
-        {showIcon && <ExternalLink color={iconColor ?? color ?? colors.accent1.get()} size={size} strokeWidth={1.5} />}
+        {showIcon && <ExternalLink color={iconColor ?? color ?? colors.accent1?.get() ?? ''} size={size} strokeWidth={1.5} />}
       </Flex>
     </TouchableArea>
   )

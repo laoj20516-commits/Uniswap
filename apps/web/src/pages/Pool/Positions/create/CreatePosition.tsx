@@ -40,7 +40,7 @@ import { RotateLeft } from 'ui/src/components/icons/RotateLeft'
 import { INTERFACE_NAV_HEIGHT } from 'ui/src/theme'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { InterfacePageNameLocal, SectionName } from 'uniswap/src/features/telemetry/constants'
+import { InterfacePageNameLocal, SectionName } from 'uniswap/src/features/telemetry/events'
 import {
   TransactionSettingsContextProvider,
   useTransactionSettingsContext,

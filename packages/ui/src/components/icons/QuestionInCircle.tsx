@@ -21,7 +21,13 @@ export const [QuestionInCircle, AnimatedQuestionInCircle] = createIcon({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Path d="M12 17H12.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <Path
+        d="M12 17H12.01"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </Svg>
   ),
 })

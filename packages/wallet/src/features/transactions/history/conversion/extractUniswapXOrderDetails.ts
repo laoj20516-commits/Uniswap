@@ -38,7 +38,7 @@ export function extractUniswapXOrderDetails(transaction: TransactionListQueryRes
     chainId: fromGraphQLChain(transaction.chain) ?? UniverseChainId.Mainnet,
     addedTime: transaction.timestamp * 1000, // convert to ms,
     status: remoteOrderStatusToLocalTxStatus(transaction.details.orderStatus),
-    from: transaction.details.offerer, // This transaction is not on-chain, so use the offerer address as the from address
+    from: transaction.details.offerer as Address, // This transaction is not on-chain, so use the offerer address as the from address
     orderHash: transaction.details.hash,
     typeInfo,
     transactionOriginType: TransactionOriginType.Internal,

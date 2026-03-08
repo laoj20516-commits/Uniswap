@@ -1,9 +1,10 @@
 import { DelegatedResult } from 'uniswap/src/features/smartWallet/delegation/delegation'
 import { createHasMismatchUtil } from 'uniswap/src/features/smartWallet/mismatch/mismatch'
+import { Address } from 'viem'
 
 describe('createHasMismatchUtil', () => {
-  const mockAddress = '0xMockAddress' as string
-  const mockDelegatedAddress = '0xDelegatedAddress' as string
+  const mockAddress = '0xMockAddress' as Address
+  const mockDelegatedAddress = '0xDelegatedAddress' as Address
 
   test.each([
     {

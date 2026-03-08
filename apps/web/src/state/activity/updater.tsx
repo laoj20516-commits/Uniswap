@@ -16,7 +16,7 @@ import {
   confirmBridgeDeposit,
   finalizeTransaction,
 } from 'state/transactions/reducer'
-import { TransactionType } from 'state/transactions/types'
+import { getWebTransactionType, WebTransactionType } from 'state/transactions/types'
 import { logSwapFinalized, logUniswapXSwapFinalized } from 'tracing/swapFlowLoggers'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
@@ -57,6 +57,7 @@ function useOnActivityUpdate(): OnActivityUpdate {
         if (activity.original.batchInfo && update.hash) {
           dispatch(
             applyTransactionHashToBatch({
+              account: activity.original.from,
               batchId: activity.original.batchInfo.batchId,
               chainId,
               hash: update.hash,
@@ -68,19 +69,20 @@ function useOnActivityUpdate(): OnActivityUpdate {
 
         // If a bridging deposit transaction is successful, we update `depositConfirmed`but keep activity pending until the cross-chain bridge transaction confirm in bridge.ts
         if (
-          original.info.type === TransactionType.BRIDGE &&
-          !original.info.depositConfirmed &&
+          getWebTransactionType(original.info) === WebTransactionType.BRIDGE &&
+          !('depositConfirmed' in original.info && original.info.depositConfirmed) &&
           update.status === TransactionStatus.Confirmed
         ) {
-          dispatch(confirmBridgeDeposit({ chainId, hash, ...update }))
+          dispatch(confirmBridgeDeposit({ account: original.from, chainId, hash, ...update }))
           return
         }
 
-        dispatch(finalizeTransaction({ chainId, hash, ...update }))
+        dispatch(finalizeTransaction({ account: original.from, chainId, hash, ...update }))
 
         const batchId = original.batchInfo?.batchId
 
-        if (original.info.type === TransactionType.SWAP) {
+        const displayType = getWebTransactionType(original.info)
+        if (displayType === WebTransactionType.SWAP) {
           logSwapFinalized(
             hash,
             batchId,
@@ -88,21 +90,36 @@ function useOnActivityUpdate(): OnActivityUpdate {
             chainId,
             analyticsContext,
             update.status,
-            original.info.type,
+            WebTransactionType.SWAP,
           )
-        } else if (original.info.type === TransactionType.BRIDGE) {
+        } else if (displayType === WebTransactionType.BRIDGE && 'inputChainId' in original.info) {
+          const bridgeInfo = original.info as { inputChainId?: number; outputChainId?: number }
           logSwapFinalized(
             hash,
             batchId,
-            original.info.inputChainId,
-            original.info.outputChainId,
+            bridgeInfo.inputChainId ?? chainId,
+            bridgeInfo.outputChainId ?? chainId,
             analyticsContext,
             update.status,
-            original.info.type,
+            WebTransactionType.BRIDGE,
           )
         }
 
-        popupRegistry.addPopup({ type: PopupType.Transaction, hash }, hash, popupDismissalTime)
+        // Bridge tx: show bridge-specific popup (origin → target chain); otherwise generic transaction popup
+        if (displayType === WebTransactionType.BRIDGE && 'inputChainId' in original.info) {
+          const bridgeInfo = original.info as { inputChainId?: number; outputChainId?: number }
+          popupRegistry.addPopup(
+            {
+              type: PopupType.Bridge,
+              inputChainId: bridgeInfo.inputChainId ?? chainId,
+              outputChainId: bridgeInfo.outputChainId ?? chainId,
+            },
+            hash,
+            popupDismissalTime,
+          )
+        } else {
+          popupRegistry.addPopup({ type: PopupType.Transaction, hash }, hash, popupDismissalTime)
+        }
       } else if (activity.type === 'signature') {
         const { chainId, original, update } = activity
 

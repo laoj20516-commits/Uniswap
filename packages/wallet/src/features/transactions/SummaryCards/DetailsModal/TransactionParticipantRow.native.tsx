@@ -5,6 +5,7 @@ import { useDispatch } from 'react-redux'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType, CopyNotificationType } from 'uniswap/src/features/notifications/types'
 import { setClipboard } from 'uniswap/src/utils/clipboard'
+import type { Address } from 'viem'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { InfoRow } from 'wallet/src/features/transactions/SummaryCards/DetailsModal/InfoRow'
 import { TransactionParticipantDisplay } from 'wallet/src/features/transactions/SummaryCards/DetailsModal/TransactionParticipantDisplay'
@@ -35,7 +36,7 @@ export function TransactionParticipantRow({
   }
 
   const onViewProfile = (): void => {
-    navigateToExternalProfile({ address })
+    navigateToExternalProfile({ address: address as Address })
     onClose()
   }
 

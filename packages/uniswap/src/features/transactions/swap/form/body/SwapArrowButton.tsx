@@ -32,7 +32,7 @@ export function SwapArrowButton({
       testID={testID}
       onPress={onPress}
     >
-      <Arrow color={colors.neutral1.val} direction="s" size={iconSize} />
+      <Arrow color={colors.neutral1?.val} direction="s" size={iconSize} />
     </TouchableArea>
   )
 }

@@ -3,6 +3,8 @@ import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/type
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { TokenProtectionWarning } from 'uniswap/src/features/tokens/safetyUtils'
 
+type Maybe<T> = T | null | undefined
+
 export type FoTFeeType = 'buy' | 'sell'
 
 export type FeeOnTransferFeeGroupProps = {

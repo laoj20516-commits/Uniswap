@@ -6,7 +6,7 @@ import { WarningInfo } from 'uniswap/src/components/modals/WarningModal/WarningI
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { LearnMoreLink } from 'uniswap/src/components/text/LearnMoreLink'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 export function V4HooksInfo(): JSX.Element {
   const { t } = useTranslation()

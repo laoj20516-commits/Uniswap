@@ -1,4 +1,4 @@
-import { CustomUserProperties, SharedEventName, getBrowser } from '@uniswap/analytics-events'
+import { CustomUserProperties, SharedEventName, getBrowser } from 'uniswap/src/features/telemetry/events'
 import { useEffect } from 'react'
 import { useAppSelector } from 'state/hooks'
 import { useRouterPreference } from 'state/user/hooks'

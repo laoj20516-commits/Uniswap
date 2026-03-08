@@ -1,5 +1,5 @@
 import { SCREEN_WIDTH } from '@gorhom/bottom-sheet'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { LayoutChangeEvent, TextStyle, ViewStyle } from 'react-native'
 import Animated, {
   useAnimatedStyle,
@@ -26,19 +26,18 @@ import { ONE_SECOND_MS } from 'utilities/src/time/time'
 export const BALANCE_CHANGE_INDICATION_DURATION = isWeb ? ONE_SECOND_MS / 2 : ONE_SECOND_MS * 2
 
 export const NUMBER_ARRAY = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9']
-export const NUMBER_WIDTH_ARRAY = [29, 20, 29, 29, 29, 29, 29, 29, 29, 29] // width of digits in a font
 const SPACE_SIZE = isWeb ? 0 : 2
 export const DIGIT_HEIGHT = 40 // matches heading2 lineHeight
 export const DIGIT_MAX_WIDTH = 29
 export const ADDITIONAL_WIDTH_FOR_ANIMATIONS = 8
 
-// TODO: remove need to manually define width of each character
-const NUMBER_WIDTH_ARRAY_SCALED = NUMBER_WIDTH_ARRAY.map(
-  (width) => width * (fonts.heading2.fontSize / fonts.heading1.fontSize),
-)
+const scaleFactor = fonts.heading2.fontSize / fonts.heading1.fontSize
+/** Fallback when runtime measurement not ready; single width for all digits. */
+const FALLBACK_DIGIT_WIDTHS: number[] = NUMBER_ARRAY.map(() => DIGIT_MAX_WIDTH * scaleFactor)
 
 const RollNumber = ({
   digit,
+  digitWidths,
   nextColor,
   index,
   chars,
@@ -49,6 +48,7 @@ const RollNumber = ({
 }: {
   chars: string[]
   digit?: string
+  digitWidths: number[]
   nextColor?: string
   index: number
   commonPrefixLength: number
@@ -59,10 +59,10 @@ const RollNumber = ({
   const colors = useSporeColors()
   const lastChars = useRef([''])
   const decimalSeparatorIndex = chars.indexOf(currency.decimalSeparator) - 1
-  const fontColor = useSharedValue(
-    nextColor || (shouldFadeDecimals && index > decimalSeparatorIndex ? colors.neutral3.val : colors.neutral1.val),
-  )
-  const currentColor = shouldFadeDecimals && index > decimalSeparatorIndex ? colors.neutral3.val : colors.neutral1.val
+  const initialColor =
+    nextColor ?? (shouldFadeDecimals && index > decimalSeparatorIndex ? colors.neutral3?.val : colors.neutral1?.val) ?? ''
+  const fontColor = useSharedValue<string | number>(initialColor)
+  const currentColor = shouldFadeDecimals && index > decimalSeparatorIndex ? colors.neutral3?.val : colors.neutral1?.val
   const yOffset = useSharedValue(digit && Number(digit) >= 0 ? DIGIT_HEIGHT * -digit : 0)
 
   const margin = {
@@ -72,7 +72,8 @@ const RollNumber = ({
   }
 
   useEffect(() => {
-    const finishColor = shouldFadeDecimals && index > decimalSeparatorIndex ? colors.neutral3.val : colors.neutral1.val
+    const finishColor =
+      (shouldFadeDecimals && index > decimalSeparatorIndex ? colors.neutral3?.val : colors.neutral1?.val) ?? ''
     if (nextColor && index > commonPrefixLength - 1 && chars !== lastChars.current) {
       fontColor.value = withSequence(
         withTiming(nextColor, { duration: 250 }),
@@ -98,7 +99,7 @@ const RollNumber = ({
 
   const animatedFontStyle = useAnimatedStyle(() => {
     return {
-      color: fontColor.value,
+      color: fontColor.value as unknown as string,
     }
   }, [fontColor])
 
@@ -148,7 +149,7 @@ const RollNumber = ({
         style={[
           animatedWrapperStyle,
           {
-            width: (NUMBER_WIDTH_ARRAY_SCALED[Number(digit)] || 0) + ADDITIONAL_WIDTH_FOR_ANIMATIONS,
+            width: (digitWidths[Number(digit)] ?? 0) + ADDITIONAL_WIDTH_FOR_ANIMATIONS,
             ...margin,
           },
         ]}
@@ -185,6 +186,7 @@ const Char = ({
   chars,
   currency,
   charsSizes,
+  digitWidths,
   nextColor,
   commonPrefixLength,
   shouldFadeDecimals,
@@ -194,6 +196,7 @@ const Char = ({
   chars: string[]
   currency: FiatCurrencyInfo
   charsSizes: number[]
+  digitWidths: number[]
   nextColor?: string
   commonPrefixLength: number
   shouldFadeDecimals: boolean
@@ -205,16 +208,16 @@ const Char = ({
     }),
     [charsSizes, index],
   )
+  const digitWidth = digitWidths[Number(chars[index])] ?? 0
+  const isAnimatableDigit = digitWidth > 0
   return (
     <Animated.View style={{ height: DIGIT_HEIGHT }}>
       <Animated.View
         style={[
           {
             height: DIGIT_HEIGHT,
-            // Check if character can animate and if so make it DIGIT_MAX_WIDTH
-            // to make sure it won't be cropped during animation
-            width: NUMBER_WIDTH_ARRAY_SCALED[Number(chars[index])] && DIGIT_MAX_WIDTH,
-            position: NUMBER_WIDTH_ARRAY_SCALED[Number(chars[index])] ? 'absolute' : 'relative',
+            width: isAnimatableDigit ? DIGIT_MAX_WIDTH : undefined,
+            position: isAnimatableDigit ? 'absolute' : 'relative',
           },
           AnimatedCharStyles.wrapperStyle,
           animatedLeft,
@@ -225,6 +228,7 @@ const Char = ({
           commonPrefixLength={commonPrefixLength}
           currency={currency}
           digit={chars[index]}
+          digitWidths={digitWidths}
           index={index}
           nextColor={nextColor}
           shouldFadeDecimals={shouldFadeDecimals}
@@ -277,7 +281,7 @@ const AnimatedNumber = (props: AnimatedNumberProps): JSX.Element => {
           style={[
             AnimatedFontStyles.fontStyle,
             {
-              color: colors.neutral1.val,
+              color: colors.neutral1?.val,
             },
           ]}
           testID={TestID.PortfolioBalance}
@@ -285,7 +289,7 @@ const AnimatedNumber = (props: AnimatedNumberProps): JSX.Element => {
           {amountOfCurrency[0]}
           <Text
             style={{
-              color: colors.neutral3.val,
+              color: colors.neutral3?.val,
             }}
           >
             {currency.decimalSeparator}
@@ -341,9 +345,9 @@ const ReanimatedNumber = ({
   useEffect(() => {
     if (balance && value && value !== prevValue) {
       if (prevBalance && balance > prevBalance) {
-        setNextColor(colors.statusSuccess.val)
+        setNextColor(colors.statusSuccess?.val)
       } else if (prevBalance && balance < prevBalance) {
-        setNextColor(colors.neutral2.val)
+        setNextColor(colors.neutral2?.val)
       } else {
         setNextColor(undefined)
       }
@@ -352,13 +356,25 @@ const ReanimatedNumber = ({
         setNextColor(undefined)
       }, colorIndicationDuration)
     }
-  }, [colorIndicationDuration, colors.neutral2, colors.statusSuccess.val, prevBalance, balance, prevValue, value])
+  }, [colorIndicationDuration, colors.neutral2, colors.statusSuccess?.val, prevBalance, balance, prevValue, value])
 
   const chars = useMemo(() => (value ? value.split('') : []), [value])
+
+  const [measuredDigitWidths, setMeasuredDigitWidths] = useState<number[] | null>(null)
+  const digitWidths = measuredDigitWidths ?? FALLBACK_DIGIT_WIDTHS
+
+  const onDigitLayout = useCallback((digitIndex: number, width: number) => {
+    setMeasuredDigitWidths((prev) => {
+      const next = [...(prev ?? FALLBACK_DIGIT_WIDTHS)]
+      next[digitIndex] = width
+      return next
+    })
+  }, [])
+
   /**
    * Since this component stitches together multiple characters in order to animate each
-   * character separately, we need to calculate the size and each character including the
-   * including the spacing between them.
+   * character separately, we need to calculate the size of each character including the
+   * spacing between them.
    */
   const charsSizes = useMemo(() => {
     let lastSize = 0
@@ -367,7 +383,7 @@ const ReanimatedNumber = ({
       const isDigit = char >= '0' && char <= '9'
       const isAWhiteSpace = /\s/.test(char)
       if (isDigit) {
-        const digitWidth = NUMBER_WIDTH_ARRAY_SCALED[Number(char)] || 0
+        const digitWidth = digitWidths[Number(char)] ?? 0
         currentSize = lastSize + digitWidth + SPACE_SIZE
       } else if (isAWhiteSpace) {
         currentSize = lastSize + SPACE_SIZE
@@ -375,7 +391,7 @@ const ReanimatedNumber = ({
       lastSize = currentSize
       return currentSize
     })
-  }, [chars])
+  }, [chars, digitWidths])
 
   if (loading) {
     return (
@@ -395,20 +411,40 @@ const ReanimatedNumber = ({
 
   return (
     <Animated.View style={scaleWrapper} testID={TestID.PortfolioBalance}>
+      {/* Measure digit widths at runtime (same font as RollNumber) so we don't rely on a manual width array */}
+      <Flex
+        position="absolute"
+        left={-9999}
+        opacity={0}
+        pointerEvents="none"
+        row
+      >
+        {NUMBER_ARRAY.map((digit, i) => (
+          <Text
+            key={digit}
+            allowFontScaling={false}
+            style={[AnimatedFontStyles.fontStyle, { height: DIGIT_HEIGHT, fontFamily: fonts.buttonLabel1.family }]}
+            onLayout={(e) => onDigitLayout(i, e.nativeEvent.layout.width)}
+          >
+            {digit}
+          </Text>
+        ))}
+      </Flex>
       <Flex row alignItems="flex-start" backgroundColor="$surface1" borderRadius="$rounded4" width={MAX_DEVICE_WIDTH}>
         <TopAndBottomGradient />
         <Shine disabled={!warmLoading}>
           <Flex row animation="fast" width={MAX_DEVICE_WIDTH}>
             {chars.map((_, index) => (
               <Char
-                key={index === 0 ? `$_sign_${colors.neutral1.val}` : `$_number_${chars.length - index}`}
+                key={index === 0 ? `$_sign_${colors.neutral1?.val}` : `$_number_${chars.length - index}`}
                 chars={chars}
                 charsSizes={charsSizes}
-                commonPrefixLength={commonPrefixLength}
                 currency={currency}
+                digitWidths={digitWidths}
                 index={index}
                 isRightToLeft={isRightToLeft}
                 nextColor={nextColor}
+                commonPrefixLength={commonPrefixLength}
                 shouldFadeDecimals={shouldFadeDecimals}
               />
             ))}

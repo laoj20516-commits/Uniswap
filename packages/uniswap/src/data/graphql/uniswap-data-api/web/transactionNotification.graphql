@@ -1,0 +1,25 @@
+# Transaction notification for a given tx hash (e.g. bridge-related when isBridging: true).
+# Used by web and desktop (Electron) to poll notification status.
+query TransactionNotification(
+  $chain: Chain!
+  $address: String!
+  $transactionHash: String!
+  $isBridging: Boolean
+) {
+  transactionNotification(
+    chain: $chain
+    address: $address
+    transactionHash: $transactionHash
+    isBridging: $isBridging
+  ) {
+    id
+    hash
+    push {
+      id
+      contents
+      notifyAddress
+      viewerHeader
+      signerHeader
+    }
+  }
+}

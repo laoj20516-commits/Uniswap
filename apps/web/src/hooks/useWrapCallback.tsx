@@ -1,4 +1,4 @@
-import { InterfaceEventName } from '@uniswap/analytics-events'
+import { InterfaceEventName } from 'uniswap/src/features/telemetry/events'
 import { Currency } from '@uniswap/sdk-core'
 import { useAccount } from 'hooks/useAccount'
 import { useWETHContract } from 'hooks/useContract'
@@ -8,10 +8,10 @@ import { useMemo, useRef, useState } from 'react'
 import { useCurrencyBalance } from 'state/connection/hooks'
 import { useMultichainContext } from 'state/multichain/useMultichainContext'
 import { useTransactionAdder } from 'state/transactions/hooks'
-import { TransactionType } from 'state/transactions/types'
 import { trace } from 'tracing/trace'
 import { WRAPPED_NATIVE_CURRENCY } from 'uniswap/src/constants/tokens'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
+import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
 import { logger } from 'utilities/src/logger/logger'
 
@@ -117,10 +117,9 @@ Please file a bug detailing how this happened - https://github.com/Uniswap/inter
                     () => wethContract.deposit({ value: `0x${inputAmount.quotient.toString(16)}` }),
                   )
                   addTransaction(txReceipt, {
-                    type: TransactionType.WRAP,
+                    type: TransactionType.Wrap,
                     unwrapped: false,
                     currencyAmountRaw: inputAmount?.quotient.toString(),
-                    chainId,
                   })
                   sendAnalyticsEvent(InterfaceEventName.WRAP_TOKEN_TXN_SUBMITTED, {
                     ...eventProperties,
@@ -153,10 +152,9 @@ Please file a bug detailing how this happened - https://github.com/Uniswap/inter
                       () => wethContract.withdraw(`0x${inputAmount.quotient.toString(16)}`),
                     )
                     addTransaction(txReceipt, {
-                      type: TransactionType.WRAP,
+                      type: TransactionType.Wrap,
                       unwrapped: true,
                       currencyAmountRaw: inputAmount?.quotient.toString(),
-                      chainId,
                     })
                     sendAnalyticsEvent(InterfaceEventName.WRAP_TOKEN_TXN_SUBMITTED, {
                       ...eventProperties,

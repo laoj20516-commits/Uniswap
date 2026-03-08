@@ -40,7 +40,7 @@ export function UnknownSummaryItem({
           size={iconSizes.icon40}
         />
       ) : (
-        <ContractInteraction color="$neutral2" fill={colors.surface1.get()} size="$icon.40" />
+        <ContractInteraction color="$neutral2" fill={colors.surface1?.get() ?? ''} size="$icon.40" />
       ),
     [colors.surface1, transaction.chainId, transaction.typeInfo.dappInfo?.icon, transaction.typeInfo.dappInfo?.name],
   )

@@ -41,9 +41,22 @@ function isStablecoin(currency?: Currency): boolean {
   )
 }
 
+function isEthOrBtc(currency?: Currency): boolean {
+  if (!currency) {
+    return false
+  }
+  // Native or wrapped native (ETH, MATIC, CELO, etc.) — guard against unsupported chains
+  if (isUniverseChainId(currency.chainId)) {
+    if (currency.isNative || nativeOnChain(currency.chainId).wrapped.equals(currency)) {
+      return true
+    }
+  }
+  // WBTC, BTCB (wrapped BTC)
+  return currency.isToken && !!currency.symbol && ['WBTC', 'BTCB'].includes(currency.symbol)
+}
+
 // By default, inputCurrency is base currency and outputCurrency is quote currency
-// If only one of these tokens is a stablecoin, prefer the denomination (quote currency) to be the stablecoin
-// TODO(limits): Also add preference for ETH, BTC to be default
+// Prefer: (1) stablecoin as quote, (2) ETH/BTC as base when neither is stablecoin
 export function getDefaultPriceInverted(
   inputCurrency?: Currency,
   outputCurrency?: Currency,
@@ -52,7 +65,28 @@ export function getDefaultPriceInverted(
     isStablecoin(inputCurrency),
     isStablecoin(outputCurrency),
   ]
-  return isInputStablecoin && !isOutputStablecoin
+  const [isInputEthOrBtc, isOutputEthOrBtc] = [
+    isEthOrBtc(inputCurrency),
+    isEthOrBtc(outputCurrency),
+  ]
+
+  // If only one is stablecoin: prefer stablecoin as quote (denomination)
+  if (isInputStablecoin && !isOutputStablecoin) {
+    return true
+  }
+  if (!isInputStablecoin && isOutputStablecoin) {
+    return false
+  }
+
+  // Neither is stablecoin: prefer ETH/BTC as base
+  if (isOutputEthOrBtc && !isInputEthOrBtc) {
+    return true
+  }
+  if (isInputEthOrBtc && !isOutputEthOrBtc) {
+    return false
+  }
+
+  return false
 }
 
 export function useDerivedLimitInfo(state: LimitState): LimitInfo {
@@ -247,10 +281,18 @@ function useMarketPriceAndFee(
   inputCurrency: Currency | undefined,
   outputCurrency: Currency | undefined,
 ): { marketPrice?: Price<Currency, Currency>; fee?: SwapFeeInfo } {
-  const skip = !(inputCurrency && outputCurrency)
-  // TODO(limits): update amount for MATIC and CELO once Limits are supported on those chains
-  const baseCurrencyAmount =
-    inputCurrency && CurrencyAmount.fromRawAmount(nativeOnChain(inputCurrency.chainId), 10 ** 18)
+  const baseCurrencyAmount = useMemo(() => {
+    if (!inputCurrency || !isUniverseChainId(inputCurrency.chainId))
+    {
+      return undefined
+    }
+    const nativeDecimals = getChainInfo(inputCurrency.chainId).nativeCurrency.decimals
+    return CurrencyAmount.fromRawAmount(
+      nativeOnChain(inputCurrency.chainId),
+      JSBI.BigInt(10 ** nativeDecimals),
+    )
+  }, [inputCurrency])
+  const skip = !(inputCurrency && outputCurrency && baseCurrencyAmount)
   const { trade: tradeA } = useRoutingAPITrade(
     skip,
     TradeType.EXACT_OUTPUT,

@@ -1,5 +1,6 @@
 import { forwardRef, useCallback, useEffect, useMemo, useState } from 'react'
 import { getNumberFormatSettings } from 'react-native-localize'
+import type { ComponentRef } from 'react'
 import { Input, Text } from 'ui/src'
 import { TextInput, TextInputProps } from 'uniswap/src/components/input/TextInput'
 import { useAppFiatCurrencyInfo } from 'uniswap/src/features/fiatCurrency/hooks'
@@ -102,7 +103,7 @@ function numericInputEnforcer(value?: string): boolean {
   return !value || numericInputRegex.test(value)
 }
 
-export const AmountInput = forwardRef<Input, Props>(function _AmountInput(
+export const AmountInput = forwardRef<ComponentRef<typeof Input>, Props>(function _AmountInput(
   {
     onChangeText,
     value,
@@ -218,7 +219,7 @@ export const AmountInput = forwardRef<Input, Props>(function _AmountInput(
   return textInputElement
 })
 
-const TextInputWithNativeKeyboard = forwardRef<Input, TextInputProps>(function _TextInputWithNativeKeyboard(
+const TextInputWithNativeKeyboard = forwardRef<ComponentRef<typeof Input>, TextInputProps>(function _TextInputWithNativeKeyboard(
   props: TextInputProps,
   ref,
 ) {

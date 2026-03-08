@@ -3,7 +3,8 @@ import { ImageResponse } from '@vercel/og'
 
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import getPool from 'utils/getPool'
-import { WATERMARK_URL } from '../../../constants'
+import { getWatermarkUrl } from '../../../constants'
+import { ensurePngImageUrl } from '../../../utils/ensurePngImageUrl'
 import getFont from '../../../utils/getFont'
 import getNetworkLogoUrl from '../../../utils/getNetworkLogoURL'
 import { getRequest } from '../../../utils/getRequest'
@@ -44,10 +45,9 @@ function PoolImage({
   tokenSymbol1?: string
   children?: React.ReactNode
 }) {
-  // ImageResponse cannot handle webp images: https://github.com/vercel/satori/issues/273#issuecomment-1296323042
-  // TODO: remove this check logic once @vercel/og supports webp, which appears to be in-progress https://github.com/vercel/satori/pull/622
-  const token0Image = token0ImageUrl?.includes('.webp') ? undefined : token0ImageUrl
-  const token1Image = token1ImageUrl?.includes('.webp') ? undefined : token1ImageUrl
+  // Convert WebP to PNG via proxy for Satori compatibility (ensurePngImageUrl)
+  const token0Image = ensurePngImageUrl(token0ImageUrl)
+  const token1Image = ensurePngImageUrl(token1ImageUrl)
 
   return (
     <div
@@ -94,9 +94,10 @@ function PoolImage({
   )
 }
 
-export const onRequest: PagesFunction = async ({ params, request }) => {
+export const onRequest: PagesFunction = async ({ params, request, env }) => {
   try {
     const origin = new URL(request.url).origin
+    const watermarkUrl = getWatermarkUrl(origin)
     const { index } = params
     const networkName = String(index[0])
     const poolAddress = String(index[1])
@@ -104,7 +105,7 @@ export const onRequest: PagesFunction = async ({ params, request }) => {
     const cacheUrl = origin + '/pools/' + networkName + '/' + poolAddress
     const data = await getRequest(
       cacheUrl,
-      () => getPool(networkName, poolAddress, cacheUrl),
+      () => getPool(networkName, poolAddress, cacheUrl, env),
       (data): data is NonNullable<Awaited<ReturnType<typeof getPool>>> => Boolean(data.title),
     )
 
@@ -217,7 +218,7 @@ export const onRequest: PagesFunction = async ({ params, request }) => {
                   >
                     {data.poolData?.feeTier}
                   </div>
-                  <img src={WATERMARK_URL} alt="Uniswap" height="72px" width="324px" />
+                  <img src={watermarkUrl} alt="Uniswap" height="72px" width="324px" />
                 </div>
               </div>
             </div>

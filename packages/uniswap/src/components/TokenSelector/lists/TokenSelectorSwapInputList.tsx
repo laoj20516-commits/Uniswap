@@ -1,4 +1,4 @@
-import { memo, useCallback, useMemo } from 'react'
+import { memo, useCallback, useMemo, useRef } from 'react'
 import { TokenSelectorList } from 'uniswap/src/components/TokenSelector/TokenSelectorList'
 import { useCommonTokensOptionsWithFallback } from 'uniswap/src/components/TokenSelector/hooks/useCommonTokensOptionsWithFallback'
 import { useFavoriteTokensOptions } from 'uniswap/src/components/TokenSelector/hooks/useFavoriteTokensOptions'
@@ -74,19 +74,7 @@ function useTokenSectionsForSwapInput({
     (!commonTokenOptions && commonTokenOptionsLoading) ||
     (!bridgingTokenOptions && bridgingTokenOptionsLoading)
 
-  const refetchAll = useCallback(() => {
-    refetchPortfolioTokenOptions?.()
-    refetchTrendingTokenOptions?.()
-    refetchFavoriteTokenOptions?.()
-    refetchCommonTokenOptions?.()
-    refetchBridgingTokenOptions?.()
-  }, [
-    refetchTrendingTokenOptions,
-    refetchPortfolioTokenOptions,
-    refetchFavoriteTokenOptions,
-    refetchCommonTokenOptions,
-    refetchBridgingTokenOptions,
-  ])
+  const refetchAllRef = useRef<() => Promise<any>>(async () => ({ data: undefined }))
 
   const suggestedSectionOptions = useMemo(() => [commonTokenOptions ?? []], [commonTokenOptions])
   const suggestedSection = useOnchainItemListSection({
@@ -149,14 +137,29 @@ function useTokenSectionsForSwapInput({
     bridgingSection,
   ])
 
+  refetchAllRef.current = async (): Promise<any> => {
+    await Promise.all([
+      refetchPortfolioTokenOptions?.(),
+      refetchTrendingTokenOptions?.(),
+      refetchFavoriteTokenOptions?.(),
+      refetchCommonTokenOptions?.(),
+      refetchBridgingTokenOptions?.(),
+    ])
+    return { data: sections }
+  }
+
+  const refetch = useCallback(async () => {
+    return refetchAllRef.current()
+  }, [])
+
   return useMemo(
     () => ({
       data: sections,
       loading,
       error: error || undefined,
-      refetch: refetchAll,
+      refetch,
     }),
-    [error, loading, refetchAll, sections],
+    [error, loading, refetch, sections],
   )
 }
 
@@ -164,7 +167,6 @@ function _TokenSelectorSwapInputList({
   onSelectCurrency,
   activeAccountAddress,
   chainFilter,
-  isKeyboardOpen,
   oppositeSelectedToken,
 }: TokenSectionsHookProps & {
   onSelectCurrency: OnSelectCurrency
@@ -185,7 +187,6 @@ function _TokenSelectorSwapInputList({
       showTokenAddress
       chainFilter={chainFilter}
       hasError={Boolean(error)}
-      isKeyboardOpen={isKeyboardOpen}
       loading={loading}
       refetch={refetch}
       sections={sections}

@@ -6,14 +6,29 @@ import {
   TokenStandard,
 } from 'pages/Landing/assets/approvedTokens'
 import { Ticker } from 'pages/Landing/components/TokenCloud/Ticker'
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { IconCloud, ItemPoint } from 'uniswap/src/components/IconCloud/IconCloud'
 import { mixArrays } from 'uniswap/src/components/IconCloud/utils'
+import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
+import { getProxiedImageUrl } from 'uniswap/src/utils/getProxiedImageUrl'
 
-const tokenList = mixArrays(approvedERC20, approvedERC721, 0.33) as InteractiveToken[]
+const rawTokenList = mixArrays(approvedERC20, approvedERC721, 0.33) as InteractiveToken[]
 
 export function TokenCloud() {
+  const tokenList = useMemo(
+    () =>
+      rawTokenList.map((token) => ({
+        ...token,
+        logoUrl:
+          getProxiedImageUrl(token.logoUrl, {
+            chainId: fromGraphQLChain(token.chain) ?? undefined,
+            address: token.address,
+          }) || token.logoUrl,
+      })),
+    [],
+  )
+
   const renderOuterElement = useCallback((item: ItemPoint<InteractiveToken>) => {
     return <Ticker itemPoint={item} />
   }, [])

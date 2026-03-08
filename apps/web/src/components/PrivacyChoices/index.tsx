@@ -1,4 +1,4 @@
-import { InterfaceElementName } from '@uniswap/analytics-events'
+import { InterfaceElementName } from 'uniswap/src/features/telemetry/events'
 import { PRIVACY_SHARING_OPT_OUT_STORAGE_KEY } from 'components/PrivacyChoices/constants'
 import { useModalState } from 'hooks/useModalState'
 import { useAtom } from 'jotai'
@@ -10,7 +10,7 @@ import { Lock } from 'ui/src/components/icons/Lock'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 export function PrivacyChoicesModal() {
   const { isOpen, closeModal } = useModalState(ModalName.PrivacyChoices)

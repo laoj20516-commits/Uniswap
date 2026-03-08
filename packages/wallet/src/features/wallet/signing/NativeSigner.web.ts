@@ -4,6 +4,7 @@ import { Signer, UnsignedTransaction, providers, utils } from 'ethers'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { SignsTypedData } from 'uniswap/src/features/transactions/signing'
+import type { Address } from 'viem'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 
@@ -57,7 +58,7 @@ export class NativeSigner extends Signer implements SignsTypedData {
     }
 
     if (tx.from != null) {
-      if (!areAddressesEqual(tx.from, this.address)) {
+      if (!areAddressesEqual(tx.from as Address, this.address as Address)) {
         throw new Error(`Signing address does not match the tx 'from' address`)
       }
       delete tx.from

@@ -5,7 +5,7 @@ import { SendFormScreen } from 'src/app/features/send/SendFormScreen/SendFormScr
 import { useExtensionNavigation } from 'src/app/navigation/utils'
 import { Flex } from 'ui/src'
 import { X } from 'ui/src/components/icons'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { TransactionModal } from 'uniswap/src/features/transactions/components/TransactionModal/TransactionModal'
 import { SendContextProvider } from 'wallet/src/features/transactions/contexts/SendContext'
 

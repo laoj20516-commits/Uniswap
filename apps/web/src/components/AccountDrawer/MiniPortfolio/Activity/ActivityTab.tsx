@@ -7,7 +7,7 @@ import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { MenuState, miniPortfolioMenuStateAtom } from 'components/AccountDrawer/constants'
 import { LoadingBubble } from 'components/Tokens/loading'
 import Column from 'components/deprecated/Column'
-import { useUpdateAtom } from 'jotai/utils'
+import { useSetAtom } from 'jotai'
 import styled from 'lib/styled-components'
 import { EmptyWalletModule } from 'nft/components/profile/view/EmptyWalletContent'
 import { useMemo } from 'react'
@@ -27,7 +27,7 @@ const OpenLimitOrdersActivityButton = styled(OpenLimitOrdersButton)`
 
 export function ActivityTab({ account }: { account: string }) {
   const accountDrawer = useAccountDrawer()
-  const setMenu = useUpdateAtom(miniPortfolioMenuStateAtom)
+  const setMenu = useSetAtom(miniPortfolioMenuStateAtom)
 
   const { activities, loading } = useAllActivities(account)
 

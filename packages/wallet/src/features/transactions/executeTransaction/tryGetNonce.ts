@@ -76,11 +76,15 @@ export function* getPendingPrivateTxCount(address: Address, chainId: number): Sa
   }
 
   return pendingTransactions.filter(
-    (tx) =>
-      tx.chainId === chainId &&
-      tx.status === TransactionStatus.Pending &&
-      isClassic(tx) &&
-      Boolean(tx.options.submitViaPrivateRpc) &&
-      tx.hash,
+    (tx) => {
+      const classicTx = tx as { options?: { submitViaPrivateRpc?: boolean }; hash?: string }
+      return (
+        tx.chainId === chainId &&
+        tx.status === TransactionStatus.Pending &&
+        isClassic(tx) &&
+        Boolean(classicTx.options?.submitViaPrivateRpc) &&
+        classicTx.hash
+      )
+    },
   ).length
 }

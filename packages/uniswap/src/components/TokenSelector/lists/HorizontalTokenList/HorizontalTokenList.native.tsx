@@ -10,6 +10,7 @@ export const HorizontalTokenList = memo(function _HorizontalTokenList({
   onSelectCurrency,
   index,
   section,
+  showChainLabel,
 }: HorizontalTokenListProps): JSX.Element {
   const itemSeparatorComponent = useCallback(() => <Flex width="$spacing8" />, [])
 
@@ -30,6 +31,7 @@ export const HorizontalTokenList = memo(function _HorizontalTokenList({
           section={section}
           token={token}
           onSelectCurrency={onSelectCurrency}
+          showChainLabel={showChainLabel}
         />
       )}
       showsHorizontalScrollIndicator={false}

@@ -1,4 +1,4 @@
-import { opacifyRaw } from 'ui/src/theme/color/utils'
+import { oneOffColorsDark, oneOffColorsLight } from 'ui/src/theme/color/oneOffColors'
 
 const accentColors = {
   pinkLight: '#FEF4FF',
@@ -66,6 +66,14 @@ const accentColors = {
   purpleBase: '#9E62FF',
   purpleVibrant: '#4300B0',
   purpleDark: '#1A0040',
+
+  // Logoless-only variants (MOB-2417) — used when no token logo; keep in sync with logolessColorSchemes
+  orangeLogolessFg: '#FF7715',
+  orangeLogolessDarkBg: '#2E0805',
+  yellowLogolessLightBg: '#FFFCF2',
+  greenLogolessFg: '#2FBA61',
+  cyanLogolessFg: '#2ABDFF',
+  blueLogolessFg: '#3271FF',
 }
 
 export const colors = {
@@ -81,25 +89,7 @@ export const colors = {
   fiatOnRampBanner: '#FB36D0',
 }
 
-export const DEP_accentColors = {
-  blue200: '#ADBCFF',
-  blue300: '#869EFF',
-  blue400: '#4C82FB',
-  gold200: '#EEB317',
-  goldVibrant: '#FEB239',
-  green300: '#40B66B',
-  green400: '#209853',
-  magenta100: '#FAD8F8',
-  magenta50: '#FFF1FE',
-  magentaVibrant: '#FC72FF',
-  red200: '#FEA79B',
-  red300: '#FD766B',
-  red400: '#FA2B39',
-  violet200: '#BDB8FA',
-  violet400: '#7A7BEB',
-  yellow100: '#F0E49A',
-  yellow200: '#DBBC19',
-}
+export { DEP_accentColors } from './deprecatedAccentColors'
 
 export const networkColors = {
   ethereum: {
@@ -154,6 +144,10 @@ export const networkColors = {
     light: '#fc0fa4',
     dark: '#fc0fa4',
   },
+  solana: {
+    light: '#00FFA3',
+    dark: '#00FFA3',
+  },
   zora: {
     light: '#222222',
     dark: '#FFFFFF',
@@ -194,8 +188,8 @@ const sporeLight = {
   accent3: '#222222',
   accent3Hovered: colors.black,
 
-  DEP_accentSoft: '#FC72FF33', //33 = 20%
-  DEP_blue400: '#4C82FB',
+  DEP_accentSoft: oneOffColorsLight.accentSoft,
+  DEP_blue400: oneOffColorsLight.blue400,
 
   statusSuccess: '#0C8911',
   statusSuccessHovered: '#06742C',
@@ -244,8 +238,8 @@ const sporeDark = {
   accent3: colors.white,
   accent3Hovered: '#F5F5F5',
 
-  DEP_accentSoft: '#FC72FF33', //33 = 20%
-  DEP_blue400: '#4C82FB',
+  DEP_accentSoft: oneOffColorsDark.accentSoft,
+  DEP_blue400: oneOffColorsDark.blue400,
 
   statusSuccess: '#21C95E',
   statusSuccessHovered: '#15863C',
@@ -310,16 +304,16 @@ export const colorsLight = {
   statusWarning2: sporeLight.statusWarning2,
   statusWarning2Hovered: sporeLight.statusWarning2Hovered,
 
-  DEP_backgroundBranded: '#FCF7FF',
-  DEP_backgroundOverlay: opacifyRaw(60, colors.white),
+  DEP_backgroundBranded: oneOffColorsLight.backgroundBranded,
+  DEP_backgroundOverlay: oneOffColorsLight.backgroundOverlay,
 
-  DEP_accentBranded: DEP_accentColors.magentaVibrant,
-  DEP_shadowBranded: DEP_accentColors.magentaVibrant,
+  DEP_accentBranded: oneOffColorsLight.accentBranded,
+  DEP_shadowBranded: oneOffColorsLight.shadowBranded,
 
-  DEP_brandedAccentSoft: DEP_accentColors.magenta100,
-  DEP_magentaDark: opacifyRaw(12, DEP_accentColors.magentaVibrant),
+  DEP_brandedAccentSoft: oneOffColorsLight.brandedAccentSoft,
+  DEP_magentaDark: oneOffColorsLight.magentaDark,
 
-  DEP_fiatBanner: colors.fiatOnRampBanner,
+  DEP_fiatBanner: oneOffColorsLight.fiatBanner,
 
   chain_1: sporeLight.neutral1,
   chain_130: networkColors.unichain.light,
@@ -340,6 +334,7 @@ export const colorsLight = {
   // Testnets
   chain_11155111: networkColors.ethereum.light,
   chain_1301: networkColors.unichain.light,
+  chain_101: networkColors.solana.light,
   chain_10143: networkColors.monad.light,
 
   pinkThemed: colors.pinkLight,
@@ -397,17 +392,16 @@ export const colorsDark = {
   statusWarning2: sporeDark.statusWarning2,
   statusWarning2Hovered: sporeDark.statusWarning2Hovered,
 
-  DEP_backgroundBranded: '#100D1C',
-  DEP_backgroundOverlay: opacifyRaw(10, colors.white),
+  DEP_backgroundBranded: oneOffColorsDark.backgroundBranded,
+  DEP_backgroundOverlay: oneOffColorsDark.backgroundOverlay,
 
-  DEP_accentBranded: DEP_accentColors.magentaVibrant,
-  // TODO(MOB-160): accommodate one-off color in cleaner way
-  DEP_shadowBranded: '#B60ACF',
+  DEP_accentBranded: oneOffColorsDark.accentBranded,
+  DEP_shadowBranded: oneOffColorsDark.shadowBranded,
 
-  DEP_brandedAccentSoft: '#46244F', // git blame Chelsy
-  DEP_magentaDark: opacifyRaw(12, DEP_accentColors.magentaVibrant),
+  DEP_brandedAccentSoft: oneOffColorsDark.brandedAccentSoft,
+  DEP_magentaDark: oneOffColorsDark.magentaDark,
 
-  DEP_fiatBanner: colors.fiatOnRampBanner,
+  DEP_fiatBanner: oneOffColorsDark.fiatBanner,
 
   chain_1: sporeDark.neutral1,
   chain_130: networkColors.unichain.dark,
@@ -428,7 +422,44 @@ export const colorsDark = {
   // Testnets
   chain_11155111: networkColors.ethereum.dark,
   chain_1301: networkColors.unichain.dark,
+  chain_101: networkColors.solana.dark,
   chain_10143: networkColors.monad.dark,
 
   pinkThemed: colors.pinkDark,
 }
+
+/** Logoless token color schemes (MOB-2417). Single source of truth for token-without-logo foreground/background. */
+export const logolessColorSchemes = {
+  PINK: {
+    light: { foreground: accentColors.pinkBase, background: accentColors.pinkLight },
+    dark: { foreground: accentColors.pinkBase, background: accentColors.pinkDark },
+  },
+  ORANGE: {
+    light: { foreground: accentColors.orangeLogolessFg, background: accentColors.redLight },
+    dark: { foreground: accentColors.orangeLogolessFg, background: accentColors.orangeLogolessDarkBg },
+  },
+  YELLOW: {
+    light: { foreground: accentColors.yellowBase, background: accentColors.yellowLogolessLightBg },
+    dark: { foreground: accentColors.yellowVibrant, background: accentColors.yellowDark },
+  },
+  GREEN: {
+    light: { foreground: accentColors.greenLogolessFg, background: accentColors.greenLight },
+    dark: { foreground: accentColors.greenLogolessFg, background: accentColors.greenDark },
+  },
+  TURQUOISE: {
+    light: { foreground: accentColors.turquoiseBase, background: accentColors.turquoiseLight },
+    dark: { foreground: accentColors.turquoiseVibrant, background: accentColors.turquoiseDark },
+  },
+  CYAN: {
+    light: { foreground: accentColors.cyanLogolessFg, background: accentColors.cyanLight },
+    dark: { foreground: accentColors.cyanLogolessFg, background: accentColors.cyanDark },
+  },
+  BLUE: {
+    light: { foreground: accentColors.blueLogolessFg, background: accentColors.blueLight },
+    dark: { foreground: accentColors.blueLogolessFg, background: accentColors.blueDark },
+  },
+  PURPLE: {
+    light: { foreground: accentColors.purpleBase, background: accentColors.purpleLight },
+    dark: { foreground: accentColors.purpleBase, background: accentColors.purpleDark },
+  },
+} as const

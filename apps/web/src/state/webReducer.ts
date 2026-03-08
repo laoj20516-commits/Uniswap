@@ -1,7 +1,6 @@
 import { combineReducers } from '@reduxjs/toolkit'
 import application from 'state/application/reducer'
 import fiatOnRampTransactions from 'state/fiatOnRampTransactions/reducer'
-import lists from 'state/lists/reducer'
 import logs from 'state/logs/slice'
 import mint from 'state/mint/reducer'
 import mintV3 from 'state/mint/v3/reducer'
@@ -19,7 +18,6 @@ const interfaceReducers = {
   user,
   localWebTransactions,
   signatures,
-  lists,
   fiatOnRampTransactions,
   application,
   wallets,
@@ -38,9 +36,10 @@ export const interfacePersistedStateList: Array<keyof typeof interfaceReducers> 
   'user',
   'localWebTransactions',
   'signatures',
-  'lists',
   'fiatOnRampTransactions',
   'walletCapabilities',
+  'application',
+  'wallets',
 ]
 
 export type InterfaceState = ReturnType<typeof interfaceReducer>

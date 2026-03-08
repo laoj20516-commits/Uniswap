@@ -9,7 +9,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
 
 const source = resolve(__dirname, '../apps/web/public/csp.json');
-const dest = resolve(__dirname, '../server/public/csp.json');
+const dest = resolve(__dirname, '../backend/public/csp.json');
 
 console.log(`[INFO] 拷贝 CSP 配置文件...`);
 

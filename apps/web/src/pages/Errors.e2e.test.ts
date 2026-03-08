@@ -55,12 +55,13 @@ test.describe('Errors', () => {
         throw new Error('Timeout: Transaction hash not found within 5 seconds')
       }
 
-      const poolContent = await anvil.getTxpoolContent()
-      const currentTransaction = Object.entries(
-        poolContent.pending[TEST_WALLET_ADDRESS.toLowerCase() as `0x${string}`] ?? {},
-      )?.[0]
+      const poolContent = (await anvil.getTxpoolContent()) as {
+        pending: Record<string, Record<string, { hash?: string }>>
+      }
+      const pendingForWallet = poolContent.pending[TEST_WALLET_ADDRESS.toLowerCase()] ?? {}
+      const currentTransaction = Object.entries(pendingForWallet)?.[0]
 
-      hash = currentTransaction?.[1]?.hash
+      hash = currentTransaction?.[1]?.hash as `0x${string}` | undefined
     }
 
     await anvil.dropTransaction({

@@ -1,7 +1,8 @@
-import { InterfaceEventName } from '@uniswap/analytics-events'
+import { InterfaceEventName } from 'uniswap/src/features/telemetry/events'
 import { Percent } from '@uniswap/sdk-core'
 import { WETH_ADDRESS as getWethAddress } from '@uniswap/universal-router-sdk'
 import { BIPS_BASE, ZERO_PERCENT } from 'constants/misc'
+import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { useAccount } from 'hooks/useAccount'
 import { useContract } from 'hooks/useContract'
 import { useEffect, useState } from 'react'
@@ -9,6 +10,7 @@ import FOT_DETECTOR_ABI from 'uniswap/src/abis/fee-on-transfer-detector.json'
 import { FeeOnTransferDetector } from 'uniswap/src/abis/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
+import { isAddress } from 'utilities/src/addresses'
 import { logger } from 'utilities/src/logger/logger'
 
 // TODO(WEB-4058): Move all of these contract addresses into the top-level wagmi config
@@ -69,11 +71,22 @@ async function getSwapTaxes(
   chainId: UniverseChainId,
 ) {
   const addresses = []
-  if (inputTokenAddress && FEE_CACHE[inputTokenAddress] === undefined) {
+  // Filter out NATIVE_CHAIN_ID and invalid addresses - only process valid Ethereum addresses
+  if (
+    inputTokenAddress &&
+    inputTokenAddress !== NATIVE_CHAIN_ID &&
+    isAddress(inputTokenAddress) &&
+    FEE_CACHE[inputTokenAddress] === undefined
+  ) {
     addresses.push(inputTokenAddress)
   }
 
-  if (outputTokenAddress && FEE_CACHE[outputTokenAddress] === undefined) {
+  if (
+    outputTokenAddress &&
+    outputTokenAddress !== NATIVE_CHAIN_ID &&
+    isAddress(outputTokenAddress) &&
+    FEE_CACHE[outputTokenAddress] === undefined
+  ) {
     addresses.push(outputTokenAddress)
   }
 
@@ -103,10 +116,14 @@ async function getSwapTaxes(
     )
   }
 
-  const inputTax =
-    (inputTokenAddress ? FEE_CACHE[inputTokenAddress]?.sellTax : ZERO_PERCENT) ?? ZERO_PERCENT
-  const outputTax =
-    (outputTokenAddress ? FEE_CACHE[outputTokenAddress]?.buyTax : ZERO_PERCENT) ?? ZERO_PERCENT
+  const inputTax: Percent =
+    inputTokenAddress && inputTokenAddress !== NATIVE_CHAIN_ID && FEE_CACHE[inputTokenAddress]?.sellTax
+      ? FEE_CACHE[inputTokenAddress]?.sellTax ?? ZERO_PERCENT
+      : ZERO_PERCENT
+  const outputTax: Percent =
+    outputTokenAddress && outputTokenAddress !== NATIVE_CHAIN_ID && FEE_CACHE[outputTokenAddress]?.buyTax
+      ? FEE_CACHE[outputTokenAddress]?.buyTax ?? ZERO_PERCENT
+      : ZERO_PERCENT
 
   return { inputTax, outputTax }
 }
@@ -129,8 +146,17 @@ export function useSwapTaxes(
     if (!fotDetector || !chainId) {
       return
     }
-    getSwapTaxes(fotDetector, inputTokenAddress, outputTokenAddress, chainId).then(setTaxes)
+
+    getSwapTaxes(fotDetector, inputTokenAddress, outputTokenAddress, chainId)
+      .then(({ inputTax, outputTax }) => {
+        // inputTax and outputTax are always Percent type from getSwapTaxes
+        setTaxes({ inputTax, outputTax })
+      })
+      .catch((e) => {
+        // Log error but don't update state to avoid invalid values
+        logger.warn('useSwapTaxes', 'getSwapTaxes', 'Failed to get taxes', e)
+      })
   }, [fotDetector, inputTokenAddress, outputTokenAddress, chainId])
 
-  return { inputTax, outputTax }
+  return { inputTax, outputTax };
 }

@@ -1,6 +1,6 @@
 import { ReactNode } from 'react'
 import { Flex, FlexProps, Text } from 'ui/src'
-import { TextVariantTokens } from 'ui/src/theme'
+import { ThemeTextVariantKeys } from 'ui/src/theme'
 
 type PillProps = {
   customBackgroundColor?: string
@@ -8,7 +8,7 @@ type PillProps = {
   foregroundColor?: string
   icon?: ReactNode
   label?: ReactNode
-  textVariant?: TextVariantTokens
+  textVariant?: ThemeTextVariantKeys
 } & FlexProps
 
 export function Pill({

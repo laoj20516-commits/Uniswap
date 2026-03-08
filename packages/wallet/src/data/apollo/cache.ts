@@ -1,4 +1,4 @@
-import { InMemoryCache } from '@apollo/client'
+import { ApolloCache, InMemoryCache, NormalizedCacheObject } from '@apollo/client'
 import { persistCache } from 'apollo3-cache-persist'
 import { PersistentStorage } from 'apollo3-cache-persist/lib/types'
 import { setupSharedApolloCache } from 'uniswap/src/data/cache'
@@ -13,8 +13,8 @@ export async function initAndPersistCache({
 }: {
   storage: PersistentStorage<string>
   maxCacheSizeInBytes: number
-}): Promise<InMemoryCache> {
-  const cache = setupSharedApolloCache()
+}): Promise<ApolloCache<NormalizedCacheObject>> {
+  const cache = setupSharedApolloCache() as unknown as InMemoryCache
 
   try {
     await persistCache({

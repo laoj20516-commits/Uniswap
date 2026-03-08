@@ -22,7 +22,7 @@ function _TokenSelectorEmptySearchList({
     error,
     refetch,
   } = useTokenSectionsForEmptySearch({
-    activeAccountAddress,
+    activeAccountAddress: activeAccountAddress as Address | undefined,
     chainFilter,
   })
 

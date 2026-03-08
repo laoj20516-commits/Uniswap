@@ -1,5 +1,6 @@
 import { combineReducers } from 'redux'
 import { dappRequestReducer } from 'src/app/features/dappRequests/slice'
+import { extensionSettingsReducer } from 'src/app/features/settings/extensionSettingsSlice'
 import { alertsReducer } from 'src/app/features/onboarding/alerts/slice'
 import { popupsReducer } from 'src/app/features/popups/slice'
 import { monitoredSagaReducers } from 'src/app/saga'
@@ -11,6 +12,7 @@ const extensionReducers = {
   dappRequests: dappRequestReducer,
   popups: popupsReducer,
   alerts: alertsReducer,
+  extensionSettings: extensionSettingsReducer,
 } as const
 
 export const extensionReducer = combineReducers(extensionReducers)
@@ -22,6 +24,7 @@ export const extensionPersistedStateList: Array<keyof typeof extensionReducers> 
   ...walletPersistedStateList,
   'dappRequests',
   'alerts',
+  'extensionSettings',
 ]
 
 export type ExtensionState = ReturnType<typeof extensionReducer>

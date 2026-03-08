@@ -1,5 +1,5 @@
-import { Contract, BaseContract } from '@ethersproject/contracts'
-import { InterfaceEventName } from '@uniswap/analytics-events'
+import { Contract, ContractInterface } from '@ethersproject/contracts'
+import { InterfaceEventName } from 'uniswap/src/features/telemetry/events'
 import {
   CHAIN_TO_ADDRESSES_MAP,
   MULTICALL_ADDRESSES,
@@ -24,6 +24,9 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { getContract } from 'utilities/src/contracts/getContract'
 import { logger } from 'utilities/src/logger/logger'
 
+export type Maybe<T> = T | null | undefined
+export type Nullable<T> = T | null
+
 const { abi: IUniswapV2PairABI } = IUniswapV2PairJson
 const { abi: MulticallABI } = UniswapInterfaceMulticallJson
 const { abi: NFTPositionManagerABI } = NonfungiblePositionManagerJson
@@ -31,11 +34,11 @@ const { abi: V2MigratorABI } = V3MigratorJson
 
 // returns null on errors
 export function useContract<T = Contract>(
-  address: string | undefined,
-  ABI: any,
+  address: Maybe<string>,
+  ABI: Maybe<ContractInterface>,
   withSignerIfPossible = true,
   chainId?: UniverseChainId,
-): T | null {
+): Nullable<T> {
   const account = useAccount()
   const provider = useEthersProvider({ chainId: chainId ?? account.chainId })
 
@@ -57,12 +60,13 @@ export function useContract<T = Contract>(
   }, [address, ABI, provider, withSignerIfPossible, account.address])
 }
 
-export function useV2MigratorContract() {
+export function useV2MigratorContract(): Nullable<V3Migrator> {
   const account = useAccount()
   return useContract<V3Migrator>(
     account.chainId ? V3_MIGRATOR_ADDRESSES[account.chainId] : undefined,
     V2MigratorABI,
     true,
+    account.chainId,
   )
 }
 
@@ -133,11 +137,12 @@ export function useV4NFTPositionManagerContract(
   const account = useAccount()
   const chainIdToUse = chainId ?? account.chainId
 
+  const v4Address =
+    chainIdToUse && chainIdToUse in CHAIN_TO_ADDRESSES_MAP
+      ? CHAIN_TO_ADDRESSES_MAP[chainIdToUse as unknown as keyof typeof CHAIN_TO_ADDRESSES_MAP]?.v4PositionManagerAddress
+      : undefined
   const contract = useContract<Erc721>(
-    // monad testnet does not have v4 support
-    chainIdToUse && chainIdToUse !== UniverseChainId.MonadTestnet
-      ? CHAIN_TO_ADDRESSES_MAP[chainIdToUse].v4PositionManagerAddress
-      : undefined,
+    v4Address,
     NFTPositionManagerABI,
     withSignerIfPossible,
     chainIdToUse,

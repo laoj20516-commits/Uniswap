@@ -6,6 +6,8 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { areAddressesEqual, getValidAddress } from 'uniswap/src/utils/addresses'
+import { Address } from 'viem'
+
 
 export function currencyId(tradeableAsset: TradeableAsset): CurrencyId
 export function currencyId(currency: Currency): CurrencyId
@@ -78,12 +80,12 @@ export function getCurrencyAddressForAnalytics(currency: Currency): string {
   return currency.address
 }
 
-export const isNativeCurrencyAddress = (chainId: UniverseChainId, address: Maybe<Address>): boolean => {
+export const isNativeCurrencyAddress = (chainId: UniverseChainId, address: string | null | undefined): boolean => {
   if (!address) {
     return true
   }
 
-  return areAddressesEqual(address, getNativeAddress(chainId))
+  return areAddressesEqual(address as Address, getNativeAddress(chainId) as Address)
 }
 
 // Currency ids are formatted as `chainId-tokenaddress`
@@ -92,7 +94,7 @@ export function currencyIdToAddress(_currencyId: string): Address {
   if (!currencyIdParts[1]) {
     throw new Error(`Invalid currencyId format: ${_currencyId}`)
   }
-  return currencyIdParts[1]
+  return currencyIdParts[1] as Address
 }
 
 function isPolygonChain(chainId: number): chainId is UniverseChainId.Polygon {
@@ -104,7 +106,7 @@ function isCeloChain(chainId: number): chainId is UniverseChainId.Celo {
 }
 
 // Similar to `currencyIdToAddress`, except native addresses are `null`.
-export function currencyIdToGraphQLAddress(_currencyId?: string): Address | null {
+export function currencyIdToGraphQLAddress(_currencyId?: string): string | null {
   if (!_currencyId) {
     return null
   }
@@ -129,5 +131,5 @@ export function currencyIdToChain(_currencyId: string): UniverseChainId | null {
 }
 
 export function isDefaultNativeAddress(address: string): boolean {
-  return areAddressesEqual(address, DEFAULT_NATIVE_ADDRESS)
+  return areAddressesEqual(address as Address, DEFAULT_NATIVE_ADDRESS as Address)
 }

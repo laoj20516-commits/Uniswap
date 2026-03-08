@@ -178,7 +178,9 @@ function MobileTokenActions({
   return (
     <Flex>
       <TouchableArea height={32} onPress={() => toggleMobileSheet(true)} {...ActionButtonStyle}>
-        <MoreHorizontal size={20} fill={colors.neutral2.val} />
+        <Flex alignItems="center" justifyContent="center">
+          <MoreHorizontal size={20} fill={colors.neutral2.val} />
+        </Flex>
       </TouchableArea>
       <WebBottomSheet isOpen={mobileSheetOpen} onClose={() => toggleMobileSheet(false)}>
         <Flex gap="$spacing8" mb="$spacing16">
@@ -201,7 +203,9 @@ function MobileTokenActions({
                     action.onPress()
                   }}
                 >
-                  {action.icon}
+                  <Flex alignItems="center" justifyContent="center">
+                    {action.icon}
+                  </Flex>
                   <Text variant="body2">{action.title}</Text>
                 </Flex>
               ),
@@ -230,7 +234,9 @@ function DesktopTokenActions({ HeaderActions, twitterShareName }: DesktopTokenAc
               size={TooltipSize.Max}
             >
               <Text onPress={action.onPress} {...ActionButtonStyle}>
-                {action.icon}
+                <Flex alignItems="center" justifyContent="center" display="inline-flex">
+                  {action.icon}
+                </Flex>
               </Text>
             </MouseoverTooltip>
           ),

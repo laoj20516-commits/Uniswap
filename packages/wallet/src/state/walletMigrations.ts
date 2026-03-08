@@ -2,11 +2,16 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { RankingType } from 'uniswap/src/data/types'
+import {
+  initialTransactionSettingsState,
+  TransactionSettingKey,
+} from 'uniswap/src/features/transactions/components/settings/slice'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { FiatCurrency } from 'uniswap/src/features/fiatCurrency/constants'
 import { Language } from 'uniswap/src/features/language/constants'
 import { BasicTokenInfo, SerializedTokenMap } from 'uniswap/src/features/tokens/slice/types'
 import { CurrencyId } from 'uniswap/src/types/currency'
+import type { Address } from 'viem'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 import { currencyIdToAddress, currencyIdToChain } from 'uniswap/src/utils/currencyId'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
@@ -172,7 +177,8 @@ export function deleteDefaultFavoritesFromFavoritesState(state: any): any {
 
   const filteredWatchedAddresses = newState.favorites?.watchedAddresses?.filter(
     (address: string) =>
-      !areAddressesEqual(address, VITALIK_ETH_ADDRESS) && !areAddressesEqual(address, HAYDEN_ETH_ADDRESS),
+      !areAddressesEqual(address as Address, VITALIK_ETH_ADDRESS as Address) &&
+      !areAddressesEqual(address as Address, HAYDEN_ETH_ADDRESS as Address),
   )
 
   return {
@@ -377,6 +383,32 @@ export function addBatchedTransactions(state: any): any {
   const newState = {
     ...state,
     batchedTransactions: {},
+  }
+  return newState
+}
+
+/**
+ * Merge oneClickSwapEnabled / oneClickSwapOverrideDisabled defaults into transactionSettings
+ * so old persisted state (without these fields) gets "default on, no override" after migration.
+ */
+export function mergeOneClickSwapTransactionSettingsDefaults(state: any): any {
+  const newState = { ...state }
+  const ts = newState.transactionSettings
+  if (!ts || typeof ts !== 'object') return newState
+
+  const keys: TransactionSettingKey[] = [TransactionSettingKey.Swap, TransactionSettingKey.LP]
+  newState.transactionSettings = { ...ts }
+  for (const key of keys) {
+    const current = ts[key]
+    if (!current || typeof current !== 'object') continue
+    newState.transactionSettings[key] = {
+      ...current,
+      oneClickSwapEnabled:
+        current.oneClickSwapEnabled ?? initialTransactionSettingsState.oneClickSwapEnabled,
+      oneClickSwapOverrideDisabled:
+        current.oneClickSwapOverrideDisabled ??
+        initialTransactionSettingsState.oneClickSwapOverrideDisabled,
+    }
   }
   return newState
 }

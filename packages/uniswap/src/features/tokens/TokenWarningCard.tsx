@@ -4,7 +4,7 @@ import { InlineWarningCard } from 'uniswap/src/components/InlineWarningCard/Inli
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName } from 'uniswap/src/features/telemetry/events'
 import { useBlockaidFeeComparisonAnalytics } from 'uniswap/src/features/tokens/hooks/useBlockaidFeeComparisonAnalytics'
 import {
   TokenProtectionWarning,
@@ -17,6 +17,8 @@ import {
   useTokenWarningCardText,
 } from 'uniswap/src/features/tokens/safetyUtils'
 import { currencyIdToAddress } from 'uniswap/src/utils/currencyId'
+
+type Maybe<T> = T | null | undefined
 
 type TokenWarningCardProps = {
   currencyInfo: Maybe<CurrencyInfo>

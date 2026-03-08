@@ -4,6 +4,9 @@ import { SpamCode } from 'uniswap/src/data/types'
 import { FoTPercent } from 'uniswap/src/features/tokens/TokenWarningModal'
 import { CurrencyId } from 'uniswap/src/types/currency'
 
+// Type alias for global types
+type Maybe<T> = T | null | undefined
+
 export enum TokenList {
   Default = 'default',
   NonDefault = 'non_default',

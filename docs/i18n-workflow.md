@@ -9,12 +9,14 @@
 ### 日常开发流程
 
 1. **开发新功能时**
+
    ```bash
    # 添加新的翻译 key（在代码中使用）
    t('new.feature.title')
    ```
 
 2. **提交代码前**
+
    ```bash
    # 自动检查（pre-commit hook 会自动运行）
    yarn i18n:check
@@ -22,6 +24,7 @@
    ```
 
 3. **发现翻译问题时**
+
    ```bash
    # 一键修复常见问题
    yarn i18n:fix
@@ -30,12 +33,14 @@
 ### 翻译管理流程
 
 1. **从 Crowdin 同步翻译**
+
    ```bash
    # 安全同步（包含自动检查）
    yarn i18n:download:safe
    ```
 
 2. **手动检查翻译质量**
+
    ```bash
    # 检查 JSON 语法
    yarn i18n:check
@@ -47,7 +52,6 @@
 ## 🛠️ 可用命令
 
 | 命令 | 功能 | 使用场景 |
-|------|------|----------|
 | `yarn i18n:check` | 检查 JSON 语法 | 提交前检查、CI 验证 |
 | `yarn i18n:fix` | 自动修复常见问题 | 发现格式错误时 |
 | `yarn i18n:key-diff` | 检查 key 一致性 | 翻译同步后验证 |
@@ -84,7 +88,6 @@
 
 ## 📁 文件结构
 
-```
 packages/uniswap/src/i18n/locales/translations/
 ├── en.json          # 英文（基准语言）
 ├── zh-CN.json       # 简体中文
@@ -92,6 +95,7 @@ packages/uniswap/src/i18n/locales/translations/
 ├── ja-JP.json       # 日语
 ├── ko-KR.json       # 韩语
 └── ...              # 其他语言
+
 ```
 
 ## 🚨 常见问题
@@ -99,13 +103,13 @@ packages/uniswap/src/i18n/locales/translations/
 ### Q: 提交时提示 JSON 语法错误怎么办？
 
 **A:** 运行自动修复命令：
+
 ```bash
 yarn i18n:fix
 ```
 
 ### Q: 翻译文件中有乱码字符怎么办？
 
-**A:** 修复脚本会自动清理控制字符，如果仍有问题：
 ```bash
 # 手动检查具体位置
 yarn i18n:check
@@ -115,6 +119,7 @@ yarn i18n:check
 ### Q: 某个语言缺少翻译 key 怎么办？
 
 **A:** 检查 key 一致性：
+
 ```bash
 yarn i18n:key-diff
 # 根据报告添加缺失的 key
@@ -123,6 +128,7 @@ yarn i18n:key-diff
 ### Q: Crowdin 同步后出现问题怎么办？
 
 **A:** 使用安全同步命令：
+
 ```bash
 yarn i18n:download:safe
 # 这会自动检查并修复问题
@@ -164,4 +170,4 @@ yarn i18n:check
 
 ---
 
-**记住：这套体系已经高度自动化，大多数问题都能自动解决！** 🎉 
+**记住：这套体系已经高度自动化，大多数问题都能自动解决！** 🎉

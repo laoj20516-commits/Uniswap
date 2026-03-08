@@ -1,4 +1,5 @@
 import { nanoid } from '@reduxjs/toolkit'
+import { Address } from 'viem'
 import { popupRegistry } from 'components/Popups/registry'
 import { PopupType } from 'components/Popups/types'
 import { useRef } from 'react'
@@ -12,7 +13,7 @@ import { setHasShownMismatchToast } from 'uniswap/src/features/behaviorHistory/s
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { createHasMismatchUtil } from 'uniswap/src/features/smartWallet/mismatch/mismatch'
-import { UniswapEventName } from 'uniswap/src/features/telemetry/constants'
+import { UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send.web'
 import { getLogger } from 'utilities/src/logger/logger'
 import { useEvent } from 'utilities/src/react/hooks'
@@ -22,7 +23,7 @@ import { useEvent } from 'utilities/src/react/hooks'
  * @returns a stable callback that gets the mismatch account status for the current account
  */
 export function useHasMismatchCallback(): (input: {
-  address: string
+  address: Address
   chainId: number
 }) => Promise<boolean> {
   const { mutateAsync } = useWalletGetCapabilitiesMutation()

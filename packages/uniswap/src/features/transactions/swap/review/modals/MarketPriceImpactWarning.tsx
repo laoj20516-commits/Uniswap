@@ -8,7 +8,7 @@ import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/type
 import { WarningInfo } from 'uniswap/src/components/modals/WarningModal/WarningInfo'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
 import { openUri } from 'uniswap/src/utils/linking'
 
@@ -55,7 +55,7 @@ export function MarketPriceImpactWarning({
       modalProps={{
         hideIcon: isWeb,
         icon: <ChartBar color="$neutral1" size="$icon.18" />,
-        backgroundIconColor: colors.surface2.get(),
+        backgroundIconColor: colors.surface2?.get(),
         captionComponent: (
           <Text color="$neutral2" textAlign={isWeb ? 'left' : 'center'} variant={isWeb ? 'body4' : 'body2'}>
             {caption}

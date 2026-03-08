@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { getCountry } from 'react-native-localize'
 import { useDispatch } from 'react-redux'
+import { Address } from 'viem'
 import { useCurrencies } from 'uniswap/src/components/TokenSelector/hooks/useCurrencies'
 import { useAccountMeta } from 'uniswap/src/contexts/UniswapContext'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
@@ -46,6 +47,8 @@ import { buildCurrencyId, buildNativeCurrencyId } from 'uniswap/src/utils/curren
 import { NumberType } from 'utilities/src/format/types'
 import { useDebounce } from 'utilities/src/time/timing'
 
+type Maybe<T> = T | null | undefined
+
 const SHORT_DELAY = 500
 
 export function useFormatExactCurrencyAmount(currencyAmount: string, currency: Maybe<Currency>): string | undefined {
@@ -83,7 +86,7 @@ export function useFiatOnRampTransactionCreator(
         routing: Routing.CLASSIC,
         chainId,
         id: externalTransactionId.current,
-        from: ownerAddress,
+        from: ownerAddress as Address,
         typeInfo: {
           type: isOffRamp ? TransactionType.LocalOffRamp : TransactionType.LocalOnRamp,
         },

@@ -12,6 +12,8 @@ import {
 import { generateAnalyticsLoggers } from 'utilities/src/telemetry/analytics/logging'
 import { getProcessedEvent } from 'utilities/src/telemetry/analytics/utils'
 
+type Maybe<T> = T | null | undefined
+
 const loggers = generateAnalyticsLoggers('telemetry/analytics.native')
 
 let allowAnalytics: Maybe<boolean>

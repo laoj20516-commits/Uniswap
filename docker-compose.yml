@@ -1,12 +1,10 @@
-version: "3.9"
-
 services:
   # 1. 后端 API
-  server:
-    container_name: server
+  backend:
+    container_name: backend
     build:
       context: .
-      dockerfile: Dockerfile.server
+      dockerfile: Dockerfile.backend
     expose:
       - "4000"
     ports:
@@ -14,6 +12,8 @@ services:
     environment:
       - PORT=4000
       - NODE_ENV=production
+    env_file:
+      - .env.defaults
     depends_on:
       - postgres
       - redis
@@ -31,10 +31,10 @@ services:
     environment:
       postgres_host: postgres
       postgres_user: postgres
-      postgres_pass: Wa&168168168
+      postgres_pass: "Wa&168168168"
       postgres_db:   graph_node
       ipfs:          http://ipfs:5001
-      ethereum:      mainnet:https://eth-mainnet.g.alchemy.com/v2/ZSphdzw_9IHoROMJqyPOiCnOve6GqbcK
+      ethereum:      mainnet:https://eth-mainnet.g.alchemy.com/v2/SVLDToYkI6Miweyrv2DGTMpskqU_g9ZB
       GRAPH_LOG:     info
       # CORS 配置 - 允许 Datadog 自定义请求头
       GRAPH_NODE_CORS_ORIGINS: "*"
@@ -52,7 +52,7 @@ services:
     environment:
       POSTGRES_DB:         graph_node
       POSTGRES_USER:       postgres
-      POSTGRES_PASSWORD:   Wa&168168168
+      POSTGRES_PASSWORD:   "Wa&168168168"
       POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C"
     volumes:
       - postgres_data:/var/lib/postgresql/data
@@ -70,7 +70,7 @@ services:
                    --maxmemory 256mb
                    --maxmemory-policy allkeys-lru
     env_file:
-      - .env.production
+      - .env.defaults
     restart: unless-stopped
 
   # 5. Nginx 反向代理
@@ -84,9 +84,10 @@ services:
       - ./nginx/conf.d:/etc/nginx/conf.d:ro
       - nginx_logs:/var/log/nginx
     depends_on:
+      - backend
       - graph-node
     env_file:
-      - .env.production
+      - .env.defaults
     restart: unless-stopped
 
   # 6. IPFS
@@ -112,9 +113,8 @@ services:
       - subgraph_node_modules:/app/subgraph/node_modules
     environment:
       GRAPH_NODE_URL: http://graph-node:8000
-      IPFS_URL:       http://ipfs:5001
-
-      SUBGRAPH_NAME:     uniswap/uniswap-v3
+      IPFS_URL: http://ipfs:5001
+      SUBGRAPH_NAME: uniswap/uniswap-v3
     depends_on:
       - graph-node
       - ipfs

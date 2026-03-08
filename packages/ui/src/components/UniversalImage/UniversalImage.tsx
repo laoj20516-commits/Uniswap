@@ -79,14 +79,36 @@ export function UniversalImage({
   }
 
   // Get the sanitized url
-  const imageHttpUrl = uriToHttpUrls(uri, { allowLocalUri })[0]
+  // For relative paths (starting with /), use them directly if allowLocalUri is true
+  let imageHttpUrl: string | undefined
+  if (uri && uri.startsWith('/') && allowLocalUri) {
+    // Relative paths should be used directly
+    imageHttpUrl = uri
+  } else {
+    // For absolute URLs, use uriToHttpUrls
+    const httpUrls = uriToHttpUrls(uri, { allowLocalUri })
+    imageHttpUrl = httpUrls[0]
+  }
+
+  // Debug logging for relative paths
+  if (process.env.NODE_ENV === 'development' && uri && uri.startsWith('/')) {
+    logger.debug('UniversalImage', 'UniversalImage', 'Processing relative path', {
+      uri,
+      allowLocalUri,
+      imageHttpUrl,
+    })
+  }
 
   // Log an error and show a fallback (or null) when the URI is bad or an error loading occurs
   if (!imageHttpUrl || errored) {
     const errMsg = errored
       ? 'could not compute sizing information for uri'
       : 'Could not retrieve and format remote image for uri'
-    logger.warn('UniversalImage', 'UniversalImage', errMsg, { data: uri })
+    logger.warn('UniversalImage', 'UniversalImage', errMsg, {
+      data: uri,
+      allowLocalUri,
+      imageHttpUrl,
+    })
 
     // Return fallback or null
     return fallback ?? null

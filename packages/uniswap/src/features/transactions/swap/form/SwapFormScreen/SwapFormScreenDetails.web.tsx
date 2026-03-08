@@ -1,14 +1,18 @@
 import { Accordion, Flex } from 'ui/src'
+import { FeatureFlags } from 'uniswap/src/features/gating/flags'
+import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { ExpandableRows } from 'uniswap/src/features/transactions/swap/form/SwapFormScreen/ExpandableRows'
 import { SwapFormScreenFooter } from 'uniswap/src/features/transactions/swap/form/SwapFormScreen/SwapFormScreenFooter'
 import { SwapFormWarningModals } from 'uniswap/src/features/transactions/swap/form/SwapFormScreen/SwapFormWarningModals'
 import { SwapFormButton } from 'uniswap/src/features/transactions/swap/form/body/SwapFormButton/SwapFormButton'
 import { useSwapFormScreenState } from 'uniswap/src/features/transactions/swap/form/context/SwapFormScreenContext'
 import { SwapFormWarningStateProvider } from 'uniswap/src/features/transactions/swap/form/context/SwapFormWarningStateContextProvider'
-import { usePriceUXEnabled } from 'uniswap/src/features/transactions/swap/hooks/usePriceUXEnabled'
 
 export function SwapFormScreenDetails(): JSX.Element {
-  const isPriceUXEnabled = usePriceUXEnabled()
+  // Temporary: remove useFeatureFlag(FeatureFlags.AATestWeb) after Web A/A experiment is complete.
+  // Enables A/A test (two identical variants) to verify the experiment system does not introduce bias.
+  useFeatureFlag(FeatureFlags.AATestWeb)
+
   const { tokenColor, isBridge, showFooter } = useSwapFormScreenState()
 
   return (
@@ -29,7 +33,7 @@ export function SwapFormScreenDetails(): JSX.Element {
           </Flex>
           <SwapFormScreenFooter />
         </Flex>
-        {showFooter && !isPriceUXEnabled ? <ExpandableRows isBridge={isBridge} /> : null}
+        {showFooter ? <ExpandableRows isBridge={isBridge} /> : null}
       </Accordion.Item>
     </Accordion>
   )

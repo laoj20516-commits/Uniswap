@@ -3,9 +3,12 @@ import { RouteDefinition, routes, useRouterConfig } from 'pages/RouteDefinitions
 import { Suspense, lazy, memo } from 'react'
 import { Route, Routes } from 'react-router-dom'
 
-// The Chrome is always loaded, but is lazy-loaded because it is not needed without user interaction.
-// Annotating it with webpackPreload allows it to be ready when requested.
-const _AppChrome = lazy(() => import(/* webpackPreload: true */ './Chrome'))
+// AppChrome contains UI shell components (modals, popups, warnings) that are always rendered
+// but can be code-split to reduce initial bundle size. Using webpackPreload ensures the chunk
+// is loaded in parallel with the parent chunk, making it available quickly when needed.
+const AppChrome = lazy(() =>
+  import(/* webpackPreload: true */ './Chrome').then((mod) => ({ default: mod.AppChrome })),
+)
 
 export const Body = memo(function Body() {
   const routerConfig = useRouterConfig()
@@ -13,6 +16,7 @@ export const Body = memo(function Body() {
   return (
     <>
       <Suspense fallback={<Loader />}>
+        <AppChrome />
         <Routes>
           {routes.map((route: RouteDefinition) =>
             route.enabled(routerConfig) ? (

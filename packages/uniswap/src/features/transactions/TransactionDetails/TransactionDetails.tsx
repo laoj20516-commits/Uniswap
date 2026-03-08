@@ -1,4 +1,4 @@
-import { SwapEventName } from '@uniswap/analytics-events'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { PropsWithChildren, ReactNode, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -27,6 +27,8 @@ import { UserReceiveAmount } from 'uniswap/src/features/transactions/swap/review
 import { UniswapXGasBreakdown } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
 import { SwapFee as SwapFeeType } from 'uniswap/src/features/transactions/swap/types/trade'
 import { isInterface } from 'utilities/src/platform'
+
+type Maybe<T> = T | null | undefined
 
 interface TransactionDetailsProps {
   banner?: ReactNode

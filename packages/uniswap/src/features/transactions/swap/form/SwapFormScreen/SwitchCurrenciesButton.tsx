@@ -1,9 +1,9 @@
-import { SwapEventName } from '@uniswap/analytics-events'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { memo } from 'react'
 import { Flex, useIsShortMobileDevice } from 'ui/src'
 import { iconSizes, spacing } from 'ui/src/theme'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName } from 'uniswap/src/features/telemetry/events'
 import { SwapArrowButton } from 'uniswap/src/features/transactions/swap/form/body/SwapArrowButton'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 

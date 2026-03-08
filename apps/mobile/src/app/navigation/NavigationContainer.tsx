@@ -4,7 +4,7 @@ import {
   NavigationContainer as NativeNavigationContainer,
   NavigationContainerRefWithCurrent,
 } from '@react-navigation/native'
-import { SharedEventName } from '@uniswap/analytics-events'
+import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import React, { FC, PropsWithChildren, useCallback, useState } from 'react'
 import { Linking } from 'react-native'
 import { useDispatch } from 'react-redux'

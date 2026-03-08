@@ -1,7 +1,7 @@
 import { useFocusEffect } from '@react-navigation/core'
 import { useState } from 'react'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { SectionName } from 'uniswap/src/features/telemetry/constants'
+import { SectionName } from 'uniswap/src/features/telemetry/events'
 import { TransactionModalFooterContainer } from 'uniswap/src/features/transactions/components/TransactionModal/TransactionModal'
 import {
   TransactionScreen,

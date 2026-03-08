@@ -6,9 +6,9 @@
  * Be sure to keep it in sync! They should export the exact same set of constants
  * to avoid type mis-matches.
  *
- * Also - we need to check globals exist (document, navigator), because this
- * runs in a service worker for extension.
- *
+ * This file also runs in the extension's service worker, where document/navigator
+ * may be unavailable. We must check typeof document / typeof navigator (and
+ * typeof window where used) before accessing them.
  */
 export declare const isAndroid: boolean;
 export declare const isIOS: boolean;

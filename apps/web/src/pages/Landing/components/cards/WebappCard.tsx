@@ -9,7 +9,7 @@ import ValuePropCard from 'pages/Landing/components/cards/ValuePropCard'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { Flex, Text, useMedia } from 'ui/src'
-import { LDO, UNI, USDC_BASE } from 'uniswap/src/constants/tokens'
+import { UNI, USDC_BASE } from 'uniswap/src/constants/tokens'
 import { useTokenPromoQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
@@ -20,7 +20,7 @@ const primary = '#2ABDFF'
 const tokens: { chainId: UniverseChainId; address: string }[] = [
   {
     chainId: UniverseChainId.Mainnet,
-    address: 'ETH',
+    address: NATIVE_CHAIN_ID,
   },
   {
     chainId: UniverseChainId.Base,
@@ -31,8 +31,8 @@ const tokens: { chainId: UniverseChainId; address: string }[] = [
     address: UNI[UniverseChainId.Mainnet].address,
   },
   {
-    chainId: UniverseChainId.Mainnet,
-    address: LDO.address,
+    chainId: UniverseChainId.Solana,
+    address: NATIVE_CHAIN_ID,
   },
 ]
 
@@ -42,12 +42,30 @@ function Token({ chainId, address }: { chainId: UniverseChainId; address: string
 
   const navigate = useNavigate()
   const { formatFiatPrice, formatDelta } = useFormatter()
+
+  // useCurrency handles NATIVE_CHAIN_ID correctly for all chains
+  // It will return the native currency (ETH, SOL, etc.) when address is NATIVE_CHAIN_ID
   const currency = useCurrency(address, chainId)
+
+  // For GraphQL query:
+  // - Native tokens (NATIVE_CHAIN_ID): pass undefined to get native currency info
+  // - Regular tokens: use the token address directly
+  // - Skip query if address is invalid or empty (but allow NATIVE_CHAIN_ID)
+  const isNativeToken = address === NATIVE_CHAIN_ID
+  const isValidAddress =
+    isNativeToken ||
+    (address && typeof address === 'string' && (
+      address.startsWith('0x') || // EVM address
+      /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(address) // Solana base58 address
+    ))
+
   const tokenPromoQuery = useTokenPromoQuery({
     variables: {
-      address: currency?.wrapped.address,
+      // For native tokens, pass undefined. For valid addresses, pass the address.
+      address: isNativeToken ? undefined : (isValidAddress ? address : undefined),
       chain: toGraphQLChain(chainId),
     },
+    skip: !isValidAddress, // Skip if address is invalid
   })
   const price = tokenPromoQuery.data?.token?.market?.price?.value ?? 0
   const pricePercentChange = tokenPromoQuery.data?.token?.market?.pricePercentChange?.value ?? 0
@@ -68,7 +86,7 @@ function Token({ chainId, address }: { chainId: UniverseChainId; address: string
         e.stopPropagation()
         navigate(
           getTokenDetailsURL({
-            address: address === 'ETH' ? NATIVE_CHAIN_ID : address,
+            address: address === NATIVE_CHAIN_ID ? NATIVE_CHAIN_ID : address,
             chain: toGraphQLChain(chainId),
           }),
         )
@@ -78,7 +96,7 @@ function Token({ chainId, address }: { chainId: UniverseChainId; address: string
       }}
       hoverStyle={{
         backgroundColor: '$surface2',
-        scale: 1.03,
+        transform: [{ scale: 1.03 }],
       }}
       $xl={{
         height: 64,
@@ -94,9 +112,13 @@ function Token({ chainId, address }: { chainId: UniverseChainId; address: string
         borderRadius: 16,
       }}
     >
-      <PortfolioLogo currencies={[currency]} chainId={chainId} size={isSmallScreen ? 24 : 32} />
-      <Flex row flex={1} justifyContent="space-between" gap="$gap16">
-        <Flex row width="auto" gap="$gap8" alignItems="center" overflow="hidden">
+      <PortfolioLogo
+        currencies={currency ? [currency] : undefined}
+        chainId={chainId}
+        size={isSmallScreen ? 24 : 32}
+      />
+      <Flex row flex={1} justifyContent="space-between" alignItems="center" gap="$gap16" minWidth={0}>
+        <Flex row flex={1} gap="$gap8" alignItems="center" overflow="hidden" minWidth={0}>
           <Text
             fontWeight="$medium"
             fontSize={24}
@@ -135,12 +157,13 @@ function Token({ chainId, address }: { chainId: UniverseChainId; address: string
             {currency?.symbol}
           </Text>
         </Flex>
-        <Flex row width="auto" gap="$gap8" alignItems="center">
+        <Flex row flexShrink={0} gap="$gap8" alignItems="center" style={{ minWidth: 140 }}>
           <Text
             fontWeight="$medium"
             fontSize={24}
             lineHeight={32}
             color="$neutral1"
+            style={{ textAlign: 'right', minWidth: 90 }}
             $xl={{
               fontSize: 18,
               lineHeight: 24,
@@ -177,15 +200,14 @@ function Token({ chainId, address }: { chainId: UniverseChainId; address: string
               fontWeight="$medium"
               lineHeight={32}
               color={pricePercentChange < 0 ? '$statusCritical' : '$statusSuccess'}
+              style={{ minWidth: 65 }}
               $xl={{
                 fontSize: 18,
                 lineHeight: 24,
-                width: 50,
               }}
               $xs={{
                 fontSize: 16,
                 lineHeight: 20,
-                width: 50,
               }}
             >
               {formatDelta(pricePercentChange)}
@@ -236,9 +258,9 @@ export function WebappCard() {
           pb: 24,
         }}
       >
-        {tokens.map((token) => (
+        {tokens.map((token, index) => (
           <Token
-            key={`tokenRow-${token.address}`}
+            key={`tokenRow-${token.chainId}-${token.address}-${index}`}
             chainId={token.chainId}
             address={token.address}
           />

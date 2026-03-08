@@ -28,7 +28,7 @@ export function Permit2SignatureStepRow({ status }: StepRowProps<Permit2Signatur
         url: uniswapUrls.helpArticleUrls.approvalsExplainer,
         text: t('common.whySign'),
       }}
-      rippleColor={colors.accent1.val}
+      rippleColor={colors.accent1?.val}
       status={status}
     />
   )

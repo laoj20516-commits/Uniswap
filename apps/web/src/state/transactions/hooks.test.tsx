@@ -10,7 +10,8 @@ import {
   useTransactionRemover,
 } from 'state/transactions/hooks'
 import { clearAllTransactions, finalizeTransaction } from 'state/transactions/reducer'
-import { ApproveTransactionInfo, TransactionInfo, TransactionType } from 'state/transactions/types'
+import { TransactionInfo, WebTransactionType } from 'state/transactions/types'
+import { TransactionType as UniswapTransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { mocked } from 'test-utils/mocked'
 import { act, renderHook } from 'test-utils/render'
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
@@ -34,8 +35,9 @@ const pendingTransactionResponse = {
   blockHash: undefined,
 }
 
-const mockApprovalTransactionInfo: ApproveTransactionInfo = {
-  type: TransactionType.APPROVAL,
+const mockApprovalTransactionInfo: TransactionInfo = {
+  type: UniswapTransactionType.WebOnly,
+  webType: WebTransactionType.APPROVAL,
   tokenAddress: USDC_MAINNET.address,
   spender: PERMIT2_ADDRESS_MAINNET,
   amount: '10000',
@@ -57,7 +59,9 @@ describe('Transactions hooks', () => {
     } as unknown as ReturnType<typeof useAccount>)
 
     jest.useFakeTimers()
-    store.dispatch(clearAllTransactions({ chainId: UniverseChainId.Mainnet }))
+    store.dispatch(
+      clearAllTransactions({ account: '0x123', chainId: UniverseChainId.Mainnet }),
+    )
   })
 
   function addPendingTransaction(txInfo: TransactionInfo) {
@@ -73,6 +77,7 @@ describe('Transactions hooks', () => {
     act(() => {
       store.dispatch(
         finalizeTransaction({
+          account: pendingTransactionResponse.from,
           chainId: UniverseChainId.Mainnet,
           hash: pendingTransactionResponse.hash,
           status: TransactionStatus.Confirmed,
@@ -84,7 +89,7 @@ describe('Transactions hooks', () => {
   it('useTransactionAdder adds a transaction', () => {
     addPendingTransaction(mockApprovalTransactionInfo)
     expect(
-      store.getState().localWebTransactions[UniverseChainId.Mainnet][
+      store.getState().localWebTransactions['0x123']?.[UniverseChainId.Mainnet]?.[
         pendingTransactionResponse.hash
       ],
     ).toEqual({
@@ -106,7 +111,7 @@ describe('Transactions hooks', () => {
       remover.current(pendingTransactionResponse.hash)
     })
     expect(
-      store.getState().localWebTransactions[UniverseChainId.Mainnet][
+      store.getState().localWebTransactions['0x123']?.[UniverseChainId.Mainnet]?.[
         pendingTransactionResponse.hash
       ],
     ).toBeUndefined()
@@ -123,7 +128,8 @@ describe('Transactions hooks', () => {
 
     it('returns false when there is a pending transaction but it is not an approval', () => {
       addPendingTransaction({
-        type: TransactionType.SUBMIT_PROPOSAL,
+        type: UniswapTransactionType.WebOnly,
+        webType: WebTransactionType.SUBMIT_PROPOSAL,
       })
       const { result } = renderHook(() =>
         useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
@@ -177,7 +183,8 @@ describe('Transactions hooks', () => {
 
     it('returns false when there is a pending transaction but it is not a revocation', () => {
       addPendingTransaction({
-        type: TransactionType.SUBMIT_PROPOSAL,
+        type: UniswapTransactionType.WebOnly,
+        webType: WebTransactionType.SUBMIT_PROPOSAL,
       })
       const { result } = renderHook(() =>
         useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
@@ -226,7 +233,7 @@ describe('Transactions hooks', () => {
       const { result: canceller } = renderHook(() => useTransactionCanceller())
 
       const originalTransactionDetails =
-        store.getState().localWebTransactions[UniverseChainId.Mainnet][
+        store.getState().localWebTransactions['0x123']?.[UniverseChainId.Mainnet]?.[
           pendingTransactionResponse.hash
         ]
 
@@ -235,12 +242,14 @@ describe('Transactions hooks', () => {
       )
 
       expect(
-        store.getState().localWebTransactions[UniverseChainId.Mainnet][
+        store.getState().localWebTransactions['0x123']?.[UniverseChainId.Mainnet]?.[
           pendingTransactionResponse.hash
         ],
       ).toBeUndefined()
 
-      expect(store.getState().localWebTransactions[UniverseChainId.Mainnet]['0x456']).toEqual({
+      expect(
+        store.getState().localWebTransactions['0x123']?.[UniverseChainId.Mainnet]?.['0x456'],
+      ).toEqual({
         ...originalTransactionDetails,
         hash: '0x456',
         cancelled: true,

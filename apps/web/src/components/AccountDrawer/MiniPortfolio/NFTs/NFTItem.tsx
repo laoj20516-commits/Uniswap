@@ -1,4 +1,4 @@
-import { InterfaceElementName, SharedEventName } from '@uniswap/analytics-events'
+import { InterfaceElementName, SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { MouseFollowTooltip, TooltipSize } from 'components/Tooltip'
 import { NftCard } from 'nft/components/card'
 import { VerifiedIcon } from 'nft/components/iconExports'
@@ -35,8 +35,11 @@ export function NFT({
 
   const onPress = () => {
     if (asset.asset_contract?.address && asset.tokenId) {
+      // OpenSea URL format: https://opensea.io/assets/{chain}/{contractAddress}/{tokenId}
+      // If chain is not available, default to ethereum (legacy format)
+      const chainName = asset.chain?.toLowerCase() ?? 'ethereum'
       window.open(
-        `https://opensea.io/assets/${asset.asset_contract.address}/${asset.tokenId}`,
+        `https://opensea.io/assets/${chainName}/${asset.asset_contract.address}/${asset.tokenId}`,
         '_blank',
         'noopener,noreferrer',
       )

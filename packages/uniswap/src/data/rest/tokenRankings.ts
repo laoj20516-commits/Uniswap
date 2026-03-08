@@ -17,16 +17,20 @@ import { buildCurrency, buildCurrencyInfo, getCurrencySafetyInfo } from 'uniswap
 import { currencyId } from 'uniswap/src/utils/currencyId'
 
 /**
- * Wrapper around Tanstack useQuery for the Uniswap REST BE service TokenRankings
- * This includes the top tokens pre-sorted by various filters
- * @param input { chainId: string } - string representation of the chain to query or `ALL_NETWORKS` for aggregated data
- * @returns UseQueryResult<TokenRankingsResponse, ConnectError>
+ * ConnectRPC TokenRankings: top tokens pre-sorted by various filters.
+ * Backend: /v2/uniswap.explore.v1.ExploreStatsService/TokenRankings
+ * @param input - TokenRankingsRequest; chainId optional (omit or use ALL_NETWORKS for aggregated data)
+ * @param enabled - whether the query is enabled (default true)
  */
 export function useTokenRankingsQuery(
   input?: PartialMessage<TokenRankingsRequest>,
   enabled = true,
 ): UseQueryResult<TokenRankingsResponse, ConnectError> {
-  return useQuery(tokenRankings, input, { transport: uniswapGetTransport, enabled })
+  return useQuery(tokenRankings, input, {
+    transport: uniswapGetTransport,
+    enabled,
+    staleTime: 60_000, // 60 秒内不重复请求，避免 Strict Mode 重复挂载导致多次请求
+  })
 }
 
 export function tokenRankingsStatToCurrencyInfo(tokenRankingsStat: TokenRankingsStat): CurrencyInfo | null {

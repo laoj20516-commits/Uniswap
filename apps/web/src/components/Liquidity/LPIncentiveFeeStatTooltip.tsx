@@ -8,6 +8,8 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 
+type Maybe<T> = T | null | undefined
+
 type LPIncentiveFeeStatTooltipProps = {
   currency0Info: Maybe<CurrencyInfo>
   currency1Info: Maybe<CurrencyInfo>

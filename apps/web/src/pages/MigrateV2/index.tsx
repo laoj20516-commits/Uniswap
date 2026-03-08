@@ -24,7 +24,7 @@ import { Flex, Text, TouchableArea } from 'ui/src'
 import { Arrow } from 'ui/src/components/arrow/Arrow'
 import { iconSizes } from 'ui/src/theme'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { InterfacePageNameLocal } from 'uniswap/src/features/telemetry/constants'
+import { InterfacePageNameLocal } from 'uniswap/src/features/telemetry/events'
 
 function EmptyState({ message }: { message: ReactNode }) {
   return (

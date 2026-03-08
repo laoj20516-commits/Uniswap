@@ -1,4 +1,4 @@
-import { InterfaceElementName, SwapEventName } from '@uniswap/analytics-events'
+import { InterfaceElementName, SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { Percent } from '@uniswap/sdk-core'
 import { LoadingOpacityContainer } from 'components/Loader/styled'
 import Column from 'components/deprecated/Column'

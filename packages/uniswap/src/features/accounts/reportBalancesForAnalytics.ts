@@ -1,4 +1,4 @@
-import { UniswapEventName } from 'uniswap/src/features/telemetry/constants'
+import { UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 
 interface ReportBalancesParams {

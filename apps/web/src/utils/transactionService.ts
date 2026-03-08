@@ -1,5 +1,5 @@
 import { TransactionResponse } from '@ethersproject/providers'
-import { TransactionType } from 'state/transactions/types'
+import { WebTransactionType } from 'state/transactions/types'
 import { logger } from 'utilities/src/logger/logger'
 
 export interface TransactionSubmissionRequest {
@@ -235,7 +235,7 @@ export async function updateTransaction(
 export function createTransactionSubmissionRequest(
   response: TransactionResponse,
   chainId: number,
-  type: TransactionType,
+  type: WebTransactionType,
   metadata?: any,
 ): TransactionSubmissionRequest {
   return {
@@ -257,7 +257,7 @@ export function createTransactionSubmissionRequest(
 export async function autoSubmitTransaction(
   response: TransactionResponse,
   chainId: number,
-  type: TransactionType,
+  type: WebTransactionType,
   metadata?: any,
 ): Promise<void> {
   try {

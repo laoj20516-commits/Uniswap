@@ -15,6 +15,8 @@ import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 
+type Maybe<T> = T | null | undefined
+
 interface LiquidityPositionFeeStatsProps extends LiquidityPositionMinMaxRangeProps {
   version: ProtocolVersion
   cardHovered: boolean

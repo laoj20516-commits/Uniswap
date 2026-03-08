@@ -8,7 +8,8 @@ import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/type
 import { useIsSmartContractAddress } from 'uniswap/src/features/address/useIsSmartContractAddress'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
+import type { Address } from 'viem'
 import { isSameAddress } from 'utilities/src/addresses'
 import { NewAddressWarningModal } from 'wallet/src/components/RecipientSearch/modals/NewAddressWarningModal'
 import { ConditionalModalRenderer, SpeedBumps } from 'wallet/src/components/modals/SpeedBumps'
@@ -41,7 +42,7 @@ export function RecipientSelectSpeedBumps({
   const activeAddress = useActiveAccountAddressWithThrow()
   const viewOnlyAccounts = useViewOnlyAccounts()
   const currentSignerAccounts = useSignerAccounts()
-  const previousTransactions = useAllTransactionsBetweenAddresses(activeAddress, recipientAddress)
+  const previousTransactions = useAllTransactionsBetweenAddresses(activeAddress, recipientAddress as Address | undefined)
   const { isSmartContractAddress, loading: smartContractLoading } = useIsSmartContractAddress(
     recipientAddress,
     chainId ?? defaultChainId,
@@ -55,7 +56,7 @@ export function RecipientSelectSpeedBumps({
     (props) => (
       <WarningModal
         isOpen
-        backgroundIconColor={colors.surface3.val}
+        backgroundIconColor={colors.surface3?.val ?? ''}
         caption={t('send.recipient.warning.viewOnly.message')}
         rejectText={t('common.button.goBack')}
         acknowledgeText={t('common.button.understand')}
@@ -66,7 +67,7 @@ export function RecipientSelectSpeedBumps({
         {...props}
       />
     ),
-    [t, colors.surface3.val],
+    [t, colors.surface3?.val],
   )
 
   const renderNewAddressWarning = useCallback<PaginatedModalRenderer>(

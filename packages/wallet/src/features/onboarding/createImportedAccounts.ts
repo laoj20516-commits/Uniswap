@@ -15,7 +15,7 @@ export const createImportedAccounts = async (
   )
   const importedAccounts: SignerMnemonicAccount[] = addresses.map((address, index) => ({
     type: AccountType.SignerMnemonic,
-    address,
+    address: address as Address,
     timeImportedMs: dayjs().valueOf(),
     derivationIndex: index,
     mnemonicId,

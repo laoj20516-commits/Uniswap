@@ -1,6 +1,6 @@
 import { useSporeColors } from 'ui/src'
 import { Modal } from 'uniswap/src/components/modals/Modal'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { TransactionSettingsModalContent } from 'uniswap/src/features/transactions/components/settings/TransactionSettingsModal/TransactionSettingsModalContent/TransactionSettingsModalContent'
 import { TransactionSettingsModalProps } from 'uniswap/src/features/transactions/components/settings/TransactionSettingsModal/types'
 import {
@@ -22,7 +22,7 @@ export function TransactionSettingsModalWallet({
   return (
     <Modal
       alignment={isExtension ? 'top' : undefined}
-      backgroundColor={colors.surface1.val}
+      backgroundColor={colors.surface1?.val}
       isModalOpen={isOpen}
       name={ModalName.SwapSettings}
       onClose={onClose}

@@ -4,16 +4,23 @@ import { useQuery } from '@connectrpc/connect-query'
 import { UseQueryResult } from '@tanstack/react-query'
 import { getPair } from '@uniswap/client-pools/dist/pools/v1/api-PoolsService_connectquery'
 import { GetPairRequest, GetPairResponse } from '@uniswap/client-pools/dist/pools/v1/api_pb'
-import { uniswapGetTransport } from 'uniswap/src/data/rest/base'
+import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
 
+/* eslint-disable import/no-unused-modules -- GetPair kept for when backend data is fresh; use with retry: false */
 /**
- * eslint-disable import/no-unused-modules -- this endpoint is returning stale data sometimes meaning
- * that the data we get (i.e. the dependent amount) is incorrect and the transaction does not complete on chain.
- * Use this endpoint again once the data is more up to date or the trading API handles the data discrepancy.
+ * ConnectRPC GetPair: get pair reserves (V2 Pair) by chainId and pairAddress.
+ * Backend: /v2/pools.v1.PoolsService/GetPair
+ * Note: Endpoint may return stale data (e.g. dependent amount); use with caution until backend is updated.
+ * @param input - GetPairRequest (chainId, pairAddress)
+ * @param enabled - whether the query is enabled (default true)
  */
 export function useGetPair(
   input?: PartialMessage<GetPairRequest>,
   enabled = true,
 ): UseQueryResult<GetPairResponse, ConnectError> {
-  return useQuery(getPair, input, { transport: uniswapGetTransport, enabled, retry: false })
+  return useQuery(getPair, input, {
+    transport: uniswapGetTransport,
+    enabled: restQueryEnabled(input, enabled),
+    retry: false,
+  })
 }

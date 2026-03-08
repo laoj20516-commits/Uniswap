@@ -4,16 +4,18 @@ import { useQuery } from '@connectrpc/connect-query'
 import { UseQueryResult } from '@tanstack/react-query'
 import { exploreStats } from '@uniswap/client-explore/dist/uniswap/explore/v1/service-ExploreStatsService_connectquery'
 import { ExploreStatsRequest, ExploreStatsResponse } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
-import { uniswapGetTransport } from 'uniswap/src/data/rest/base'
+import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
 
 /**
- * Wrapper around Tanstack useQuery for the Uniswap REST BE service ExploreStats
- * This included top tokens and top pools data
- * @param input { chainId: string } - string representation of the chain to query or `ALL_NETWORKS` for aggregated data
+ * ConnectRPC ExploreStats: top tokens and top pools.
+ * Backend: ExploreStatsService (e.g. /explore.v1.ExploreStatsService/ExploreStats).
+ * @param input - ExploreStatsRequest; chainId as string or ALL_NETWORKS (see base.ALL_NETWORKS_ARG) for aggregated data
+ * @param enabled - whether the query is enabled (default true). Query runs only when restQueryEnabled(input, enabled)
  * @returns UseQueryResult<ExploreStatsResponse, ConnectError>
  */
 export function useExploreStatsQuery(
   input?: PartialMessage<ExploreStatsRequest>,
+  enabled = true,
 ): UseQueryResult<ExploreStatsResponse, ConnectError> {
-  return useQuery(exploreStats, input, { transport: uniswapGetTransport })
+  return useQuery(exploreStats, input, { transport: uniswapGetTransport, enabled: restQueryEnabled(input, enabled) })
 }

@@ -12,6 +12,7 @@ import {
 import {
   ApproveTransactionInfo,
   BridgeTransactionInfo,
+  LiquidityTransactionInfo,
   NFTApproveTransactionInfo,
   NFTMintTransactionInfo,
   NFTTradeTransactionInfo,
@@ -23,8 +24,10 @@ import {
   SendCallsTransactionInfo,
   SendTokenTransactionInfo,
   TransactionDetails,
+  TransactionTypeInfo,
   UnknownTransactionInfo,
   WCConfirmInfo,
+  WebOnlyTransactionInfo,
   WrapTransactionInfo,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
@@ -256,21 +259,30 @@ function WrapHeaderLogo({ transactionDetails, typeInfo }: SpecificHeaderLogoProp
 function UnknownHeaderLogo({
   transactionDetails,
   typeInfo,
-}: SpecificHeaderLogoProps<
-  UnknownTransactionInfo | SendCallsTransactionInfo | Permit2ApproveTransactionInfo
->): JSX.Element {
+}: SpecificHeaderLogoProps<TransactionTypeInfo>): JSX.Element {
   const colors = useSporeColors()
-  // Check if dappInfo exists since it may not exist on all transaction types
-  return typeInfo.dappInfo?.icon ? (
+  const dappInfo =
+    typeInfo && typeof typeInfo === 'object' && typeInfo !== null && 'dappInfo' in typeInfo
+      ? (typeInfo.dappInfo as Record<string, unknown> | undefined)
+      : undefined
+  const icon =
+    dappInfo && typeof dappInfo === 'object' && dappInfo !== null && 'icon' in dappInfo
+      ? (dappInfo.icon as string | undefined)
+      : undefined
+  const name =
+    dappInfo && typeof dappInfo === 'object' && dappInfo !== null && 'name' in dappInfo
+      ? (dappInfo.name as string | undefined)
+      : undefined
+  return icon ? (
     <DappLogoWithWCBadge
       circular
       hideWCBadge
       chainId={transactionDetails.chainId}
-      dappImageUrl={typeInfo.dappInfo.icon}
-      dappName={typeInfo.dappInfo.name ?? ''}
+      dappImageUrl={icon}
+      dappName={name ?? ''}
       size={iconSizes.icon40}
     />
   ) : (
-    <ContractInteraction color="$neutral2" fill={colors.surface1.get()} size="$icon.40" />
+    <ContractInteraction color="$neutral2" fill={colors.surface1?.get() ?? ''} size="$icon.40" />
   )
 }

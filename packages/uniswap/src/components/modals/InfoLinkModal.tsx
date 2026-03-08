@@ -4,7 +4,7 @@ import { X } from 'ui/src/components/icons/X'
 import { zIndexes } from 'ui/src/theme'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { ModalProps } from 'uniswap/src/components/modals/ModalProps'
-import { ModalNameType } from 'uniswap/src/features/telemetry/constants'
+import { ModalNameType } from 'uniswap/src/features/telemetry/events'
 import { openURL } from 'uniswap/src/utils/link'
 import { logger } from 'utilities/src/logger/logger'
 
@@ -55,7 +55,7 @@ export function InfoLinkModal({
   }
 
   return (
-    <Modal backgroundColor={colors.surface1.val} isModalOpen={isOpen} name={name} height={height} onClose={onDismiss}>
+    <Modal backgroundColor={colors.surface1?.val} isModalOpen={isOpen} name={name} height={height} onClose={onDismiss}>
       {showCloseButton && (
         <TouchableArea
           p="$spacing16"

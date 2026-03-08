@@ -1,5 +1,6 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { Ether } from '@uniswap/sdk-core'
+import { Address } from 'viem'
 import { WBTC } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyId } from 'uniswap/src/types/currency'
@@ -57,7 +58,7 @@ export const slice = createSlice({
       }
     },
     removeWatchedAddress: (state, { payload: { address } }: PayloadAction<{ address: Address }>) => {
-      const newWatched = state.watchedAddresses.filter((a) => a !== address)
+      const newWatched = state.watchedAddresses.filter((a: Address) => a !== address)
       if (newWatched.length === state.watchedAddresses.length) {
         logger.warn(
           'slice',

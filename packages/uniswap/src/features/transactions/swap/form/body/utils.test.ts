@@ -10,13 +10,13 @@ const DEFAULT_OUTPUT_ADDRESS = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
 
 const baseSwapCtx: SwapContextParam = {
   exactCurrencyField: CurrencyField.INPUT,
-  input: { address: DEFAULT_INPUT_ADDRESS, chainId: 1, type: AssetType.Currency },
-  output: { address: DEFAULT_OUTPUT_ADDRESS, chainId: 1, type: AssetType.Currency },
+  input: { address: DEFAULT_INPUT_ADDRESS as Address, chainId: 1, type: AssetType.Currency },
+  output: { address: DEFAULT_OUTPUT_ADDRESS as Address, chainId: 1, type: AssetType.Currency },
 }
 
 const createNewState = (inputAddress?: string, outputAddress?: string): Partial<SwapFormState> => ({
-  input: inputAddress ? { address: inputAddress, chainId: 1, type: AssetType.Currency } : undefined,
-  output: outputAddress ? { address: outputAddress, chainId: 1, type: AssetType.Currency } : undefined,
+  input: inputAddress ? { address: inputAddress as Address, chainId: 1, type: AssetType.Currency } : undefined,
+  output: outputAddress ? { address: outputAddress as Address, chainId: 1, type: AssetType.Currency } : undefined,
 })
 
 describe('getShouldResetExactAmountToken', () => {

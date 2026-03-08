@@ -10,7 +10,7 @@ import { AccountType } from 'uniswap/src/features/accounts/types'
 import { AuthTrigger } from 'uniswap/src/features/auth/types'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType, CopyNotificationType } from 'uniswap/src/features/notifications/types'
-import { ElementName, ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
 import { cancelTransaction, finalizeTransaction } from 'uniswap/src/features/transactions/slice'
 import { isBridge, isClassic } from 'uniswap/src/features/transactions/swap/utils/routing'
 import {

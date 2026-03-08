@@ -28,6 +28,9 @@ import { CurrencyField } from 'uniswap/src/types/currency'
 import { NumberType } from 'utilities/src/format/types'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 
+// Type aliases for global types
+type Maybe<T> = T | null | undefined
+
 // The default "Urgent" strategy that was previously hardcoded in the gas service
 export const DEFAULT_GAS_STRATEGY: GasStrategy = {
   limitInflationFactor: 1.15,
@@ -98,7 +101,7 @@ export function useShadowGasStrategies(chainId: number | undefined, type: GasStr
       if (!config || !config.value) {
         return []
       }
-      
+
       const gasStrategies = isValidGasStrategies(config.value) ? config.value : undefined
       const shadowStrategies = gasStrategies?.strategies
         .filter((s) => s.conditions.chainId === chainId && s.conditions.types === type && !s.conditions.isActive)

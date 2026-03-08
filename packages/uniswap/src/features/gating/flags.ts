@@ -120,6 +120,7 @@ export const WEB_FEATURE_FLAG_NAMES = new Map<FeatureFlags, string>([
 // These names must match the gate name on statsig
 export const WALLET_FEATURE_FLAG_NAMES = new Map<FeatureFlags, string>([
   ...SHARED_FEATURE_FLAG_NAMES,
+  [FeatureFlags.BatchedSwaps, 'batched_swaps'],
   [FeatureFlags.BlurredLockScreen, 'blurred_lock_screen'],
   [FeatureFlags.DisableFiatOnRampKorea, 'disable-fiat-onramp-korea'],
   [FeatureFlags.Eip5792Methods, 'eip_5792_methods'],

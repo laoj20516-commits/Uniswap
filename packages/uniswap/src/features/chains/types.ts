@@ -1,8 +1,8 @@
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { CurrencyAmount, Token, ChainId as UniswapSDKChainId } from '@uniswap/sdk-core'
+import { CurrencyAmount, Token, ChainId as UniswapSDKChainId } from '@laotl5342/sdk-core'
 import type { ImageSourcePropType } from 'react-native'
 import { Chain as BackendChainId } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { ElementNameType } from 'uniswap/src/features/telemetry/constants'
+import { ElementNameType } from 'uniswap/src/features/telemetry/events'
 import { Chain as WagmiChain } from 'wagmi/chains'
 
 export function isUniverseChainId(chainId?: number | UniverseChainId | null): chainId is UniverseChainId {
@@ -22,6 +22,7 @@ export enum UniverseChainId {
   Polygon = UniswapSDKChainId.POLYGON,
   Sepolia = UniswapSDKChainId.SEPOLIA,
   Soneium = UniswapSDKChainId.SONEIUM,
+  Solana =  UniswapSDKChainId.SOLANA,
   Unichain = UniswapSDKChainId.UNICHAIN,
   UnichainSepolia = UniswapSDKChainId.UNICHAIN_SEPOLIA,
   WorldChain = UniswapSDKChainId.WORLDCHAIN,
@@ -44,12 +45,14 @@ export const SUPPORTED_CHAIN_IDS: UniverseChainId[] = [
   UniverseChainId.Soneium,
   UniverseChainId.Zora,
   UniverseChainId.Zksync,
+  UniverseChainId.Solana,
 ]
 
 export const SUPPORTED_TESTNET_CHAIN_IDS: UniverseChainId[] = [
   UniverseChainId.Sepolia,
   UniverseChainId.UnichainSepolia,
   UniverseChainId.MonadTestnet,
+  UniverseChainId.Solana,
 ]
 
 // This order is used as a fallback for chain ordering but will otherwise defer to useOrderedChainIds

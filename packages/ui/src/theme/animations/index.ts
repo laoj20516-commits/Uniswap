@@ -73,9 +73,7 @@ export const animations = createAnimations({
     mass: 0.9,
     stiffness: 390,
   },
-  // TODO(TAM-49): the animation config prop inline isn't passing delay, need to
-  // fix on tamagui side then we can remove this and just use quicker + add
-  // delay inline
+  // Same as quicker but with delay: 70. Use this until AnimationProp types support array form: ['quicker', { delay: N }]
   quickishDelayed: {
     type: 'spring',
     damping: 18,

@@ -19,6 +19,7 @@ declare module 'react-native-dotenv' {
   export const QUICKNODE_ENDPOINT_NAME: string
   export const QUICKNODE_ENDPOINT_TOKEN: string
   export const TRADING_API_KEY: string
+  export const UNISWAP_DELEGATION_ADDRESS: string
   export const FIREBASE_APP_CHECK_DEBUG_TOKEN: string
   export const AMPLITUDE_PROXY_URL_OVERRIDE: string
   export const API_BASE_URL_OVERRIDE: string

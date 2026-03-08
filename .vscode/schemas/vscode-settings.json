@@ -1,0 +1,13 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "VS Code Workspace Settings",
+  "type": "object",
+  "properties": {
+    "i18n-ally.localesPaths": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "i18n-ally: Locales directory paths (requires i18n-ally extension)"
+    }
+  },
+  "additionalProperties": true
+}

@@ -296,8 +296,8 @@ export class WebKeyring implements IKeyring {
     const iv = generateNewIV()
     const secretPayload: SecretPayload = {
       ...PBKDF2_PARAMS,
-      iv: encodeForStorage(iv),
-      salt: encodeForStorage(salt),
+      iv: encodeForStorage(iv.buffer as ArrayBuffer),
+      salt: encodeForStorage(salt.buffer as ArrayBuffer),
     }
     const encryptionKey = await getEncryptionKeyFromPassword(password, secretPayload)
     const ciphertext = await encrypt({
@@ -503,8 +503,8 @@ export class WebKeyring implements IKeyring {
       const iv = generateNewIV()
       const secretPayload: SecretPayload = {
         ...PBKDF2_PARAMS,
-        iv: encodeForStorage(iv),
-        salt: encodeForStorage(salt),
+        iv: encodeForStorage(iv.buffer as ArrayBuffer),
+        salt: encodeForStorage(salt.buffer as ArrayBuffer),
       }
       const ciphertext = await encrypt({
         plaintext: privateKey,

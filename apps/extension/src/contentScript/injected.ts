@@ -43,7 +43,7 @@ import { walletContextValue } from 'wallet/src/features/wallet/context'
 
 import { isArcBrowser } from 'src/app/utils/chrome'
 import { getIsDefaultProviderFromStorage } from 'src/app/utils/provider'
-import { ExtensionEventName } from 'uniswap/src/features/telemetry/constants'
+import { ExtensionEventName } from 'uniswap/src/features/telemetry/events'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { ZodError } from 'zod'

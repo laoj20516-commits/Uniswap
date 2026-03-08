@@ -11,7 +11,9 @@ import {
 import { addTransaction } from 'state/transactions/reducer'
 import { handleGetCapabilities } from 'state/walletCapabilities/lib/handleGetCapabilities'
 import { setCapabilitiesByChain } from 'state/walletCapabilities/reducer'
+import { getDefaultStore } from 'jotai'
 import { call, put } from 'typed-redux-saga'
+import { oneClickSwapOverrideDisabledAtom } from 'uniswap/src/features/transactions/components/settings/oneClickSwapOverrideAtom'
 import { OnChainTransactionStepBatched } from 'uniswap/src/features/transactions/steps/types'
 import { ValidatedTransactionRequest } from 'uniswap/src/features/transactions/swap/utils/trade'
 import { didUserReject } from 'utils/swapErrorToUserReadableMessage'
@@ -38,10 +40,9 @@ async function sendCalls(params: {
 export function* handleAtomicSendCalls(
   params: Omit<HandleOnChainStepParams, 'step'> & {
     step: OnChainTransactionStepBatched
-    disableOneClickSwap: () => void
   },
 ) {
-  const { step, info, account, ignoreInterrupt, disableOneClickSwap } = params
+  const { step, info, account, ignoreInterrupt } = params
   const from = account.address
   const { batchedTxRequests } = step
   const chainId = batchedTxRequests[0].chainId
@@ -67,20 +68,24 @@ export function* handleAtomicSendCalls(
     return batchId
   } catch (error) {
     // Specific handling for when the user rejects
-    if (error.code === 5750 || isMetaMaskNonTypicalRejection(error)) {
+    if ((error as { code?: number })?.code === 5750 || isMetaMaskNonTypicalRejection(error)) {
       const updatedCapabilities = yield* call(handleGetCapabilities)
       if (updatedCapabilities) {
         // A wallet may update its capabilities after a transaction is sent, so we refresh state here so that subsequent transactions use the updated capabilities
         yield* put(setCapabilitiesByChain(updatedCapabilities))
       }
-      // If the user tries again,
-      disableOneClickSwap()
+      // Disable one-click swap for next time when user rejects batch (WEB-7763). Jotai v2: saga writes atom directly.
+      getDefaultStore().set(oneClickSwapOverrideDisabledAtom, true)
     }
     throw error
   }
 }
 
-// TODO(WEB-7784): Remove once MetaMask fixes their error -32603 response code
-function isMetaMaskNonTypicalRejection(error: any): boolean {
-  return didUserReject(error) && error.code === -32603
+/**
+ * MetaMask incorrectly returns -32603 (Internal Error) instead of 5750 when user rejects wallet_sendCalls.
+ * This detects that case: user rejection semantics (via message/reason) + -32603 code.
+ * TODO(WEB-7784): Remove once MetaMask fixes their error -32603 response code.
+ */
+function isMetaMaskNonTypicalRejection(error: unknown): boolean {
+  return didUserReject(error) && (error as { code?: number }).code === -32603
 }

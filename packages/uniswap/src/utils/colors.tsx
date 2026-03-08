@@ -15,7 +15,10 @@ export function useNetworkColors(chainId: UniverseChainId): {
   background: string
 } {
   const colors = useSporeColors()
-  const color = colors[getNetworkColorKey(chainId)].val
+  const colorKey = getNetworkColorKey(chainId)
+  // Type assertion needed because not all chain IDs may be present in UseSporeColorsReturn
+  const chainColor = (colors as unknown as Record<string, { val: string; get: () => string; variable: string }>)[colorKey]
+  const color = chainColor?.val
 
   const foreground = color
   assert(foreground, 'Network color is not defined in Theme')

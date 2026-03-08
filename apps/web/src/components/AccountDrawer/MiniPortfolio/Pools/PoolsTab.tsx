@@ -1,4 +1,4 @@
-import { InterfaceElementName } from '@uniswap/analytics-events'
+import { InterfaceElementName } from 'uniswap/src/features/telemetry/events'
 import { PositionStatus, ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { ExpandoRow } from 'components/AccountDrawer/MiniPortfolio/ExpandoRow'
 import { PortfolioSkeleton } from 'components/AccountDrawer/MiniPortfolio/PortfolioRow'
@@ -9,11 +9,12 @@ import { getPositionUrl, parseRestPosition } from 'components/Liquidity/utils'
 import { ZERO_ADDRESS } from 'constants/misc'
 import { useAccount } from 'hooks/useAccount'
 import { useSwitchChain } from 'hooks/useSwitchChain'
+import { EmptyPoolsIcon } from 'nft/components/profile/view/icons'
 import { EmptyWalletModule } from 'nft/components/profile/view/EmptyWalletContent'
 import { useCallback, useMemo, useReducer, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Link, useNavigate } from 'react-router-dom'
-import { AnimatePresence } from 'ui/src'
+import { AnimatePresence, Button, Flex, Text } from 'ui/src'
 import { useGetPositionsQuery } from 'uniswap/src/data/rest/getPositions'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import Trace from 'uniswap/src/features/telemetry/Trace'
@@ -32,26 +33,34 @@ function getPositionKey(position: PositionInfo) {
   return `${position.tokenId}-${chainId}`
 }
 
-export default function Pools({ account }: { account: string }) {
+export default function Pools({ account }: { account?: string }) {
   const { t } = useTranslation()
   const { chains } = useEnabledChains()
   const isPositionVisible = usePositionVisibilityCheck()
 
-  const { data, isLoading } = useGetPositionsQuery({
-    address: account,
-    chainIds: chains,
-    positionStatuses: [PositionStatus.IN_RANGE, PositionStatus.OUT_OF_RANGE],
-    protocolVersions: [ProtocolVersion.V2, ProtocolVersion.V3, ProtocolVersion.V4],
-    includeHidden: true,
-  })
+  const positionsInput = account
+    ? {
+        address: account,
+        chainIds: chains,
+        positionStatuses: [PositionStatus.IN_RANGE, PositionStatus.OUT_OF_RANGE],
+        protocolVersions: [ProtocolVersion.V2, ProtocolVersion.V3, ProtocolVersion.V4],
+        includeHidden: true,
+      }
+    : undefined
 
-  const { data: closedData } = useGetPositionsQuery({
-    address: account,
-    chainIds: chains,
-    positionStatuses: [PositionStatus.CLOSED],
-    protocolVersions: [ProtocolVersion.V2, ProtocolVersion.V3, ProtocolVersion.V4],
-    includeHidden: true,
-  })
+  const { data, isLoading } = useGetPositionsQuery(positionsInput, false)
+
+  const closedInput = account
+    ? {
+        address: account,
+        chainIds: chains,
+        positionStatuses: [PositionStatus.CLOSED],
+        protocolVersions: [ProtocolVersion.V2, ProtocolVersion.V3, ProtocolVersion.V4],
+        includeHidden: true,
+      }
+    : undefined
+
+  const { data: closedData } = useGetPositionsQuery(closedInput, false)
 
   const openPositions = useMemo(
     () => data?.positions.map(parseRestPosition).filter(isPositionInfo),
@@ -99,6 +108,32 @@ export default function Pools({ account }: { account: string }) {
   }, [openPositions, closedPositions, isPositionVisible])
 
   const accountDrawer = useAccountDrawer()
+
+  if (!account) {
+    return (
+      <Flex
+        alignItems="center"
+        justifyContent="center"
+        height="100%"
+        width="100%"
+        px="$spacing12"
+        $sm={{ pt: '$spacing8' }}
+      >
+        <EmptyPoolsIcon />
+        <Text variant="subheading2" textAlign="center" mt="$spacing12">
+          {t('positions.welcome')}
+        </Text>
+        <Text variant="body3" textAlign="center" mt="$spacing8" color="$neutral2">
+          {t('positions.welcome.connect')}
+        </Text>
+        <Flex mt="$spacing20">
+          <Button variant="branded" onPress={accountDrawer.open}>
+            {t('common.connectWallet.button')}
+          </Button>
+        </Flex>
+      </Flex>
+    )
+  }
 
   if (!openPositions && isLoading) {
     return <PortfolioSkeleton />

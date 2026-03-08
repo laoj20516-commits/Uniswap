@@ -5,7 +5,7 @@ import { PADDING_STRENGTH_INDICATOR, PasswordInput } from 'src/app/components/Pa
 import { Button, Flex, Text } from 'ui/src'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
-import { ExtensionEventName } from 'uniswap/src/features/telemetry/constants'
+import { ExtensionEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { usePasswordForm } from 'wallet/src/utils/password'

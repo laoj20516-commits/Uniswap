@@ -16,7 +16,7 @@ query CollectionSearch($query: String!) {
           symbol
           totalSupply
         }
-        markets(currencies: ETH) {
+        markets(currencies: [ETH]) {
           floorPrice {
             currency
             value

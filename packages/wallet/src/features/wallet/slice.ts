@@ -76,7 +76,7 @@ const slice = createSlice({
         state.activeAccountAddress &&
         addressesToRemove.some((addressToRemove) => areAddressesEqual(addressToRemove, state.activeAccountAddress))
       ) {
-        const firstAccountId = Object.keys(state.accounts)[0]
+        const firstAccountId = Object.keys(state.accounts)[0] as Address | undefined
         state.activeAccountAddress = firstAccountId ?? null
       }
     },

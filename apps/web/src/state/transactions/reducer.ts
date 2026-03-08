@@ -1,18 +1,21 @@
 import { createSlice } from '@reduxjs/toolkit'
 import {
+  getWebTransactionType,
+  isBridgeTransactionInfo,
   PendingTransactionDetails,
   TransactionDetails,
   TransactionInfo,
-  TransactionType,
 } from 'state/transactions/types'
+import type { BridgeTransactionInfo as UniswapBridgeTransactionInfo } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
-// TODO(WEB-2053): update this to be a map of account -> chainId -> txHash -> TransactionDetails
-// to simplify usage, once we're able to invalidate localstorage
+/** account -> chainId -> txHash -> TransactionDetails */
 export interface LocalWebTransactionState {
-  [chainId: number]: {
-    [txHash: string]: TransactionDetails
+  [account: string]: {
+    [chainId: number]: {
+      [txHash: string]: TransactionDetails
+    }
   }
 }
 
@@ -25,50 +28,59 @@ const localTransactionSlice = createSlice({
     addTransaction(
       transactions,
       {
-        payload: { chainId, hash, ...details },
+        payload: { chainId, hash, from, ...details },
       }: {
-        payload: { chainId: UniverseChainId } & Omit<
+        payload: { chainId: UniverseChainId; from: string } & Omit<
           PendingTransactionDetails,
           'status' | 'addedTime'
         >
       },
     ) {
-      if (transactions[chainId]?.[hash]) {
+      const byAccount = transactions[from] ?? {}
+      const byChain = byAccount[chainId] ?? {}
+      if (byChain[hash]) {
         throw Error('Attempted to add existing transaction.')
       }
-      const txs = transactions[chainId] ?? {}
-      txs[hash] = {
+      byChain[hash] = {
         status: TransactionStatus.Pending,
         hash,
+        from,
         addedTime: Date.now(),
         ...details,
       }
-      transactions[chainId] = txs
+      byAccount[chainId] = byChain
+      transactions[from] = byAccount
     },
     clearAllTransactions(
       transactions,
-      { payload: { chainId } }: { payload: { chainId: UniverseChainId } },
+      { payload: { account, chainId } }: { payload: { account: string; chainId: UniverseChainId } },
     ) {
-      if (!transactions[chainId]) {
+      const byAccount = transactions[account]
+      if (!byAccount?.[chainId]) {
         return
       }
-      transactions[chainId] = {}
+      byAccount[chainId] = {}
     },
     removeTransaction(
       transactions,
-      { payload: { chainId, hash } }: { payload: { chainId: UniverseChainId; hash: string } },
+      {
+        payload: { account, chainId, hash },
+      }: { payload: { account: string; chainId: UniverseChainId; hash: string } },
     ) {
-      if (transactions[chainId][hash]) {
-        delete transactions[chainId][hash]
+      const tx = transactions[account]?.[chainId]?.[hash]
+      if (tx) {
+        delete transactions[account][chainId][hash]
       }
     },
     checkedTransaction(
       transactions,
       {
-        payload: { chainId, hash, blockNumber },
-      }: { payload: { chainId: UniverseChainId; hash: string; blockNumber: number } },
+        payload: { account, chainId, hash, blockNumber },
+      }: {
+        payload: { account: string; chainId: UniverseChainId; hash: string; blockNumber: number }
+      },
     ) {
-      const tx = transactions[chainId]?.[hash]
+      const tx = transactions[account]?.[chainId]?.[hash]
       if (!tx || tx.status !== TransactionStatus.Pending) {
         return
       }
@@ -81,9 +93,10 @@ const localTransactionSlice = createSlice({
     finalizeTransaction(
       transactions,
       {
-        payload: { chainId, hash, status, info },
+        payload: { account, chainId, hash, status, info },
       }: {
         payload: {
+          account: string
           chainId: UniverseChainId
           hash: string
           status: TransactionStatus
@@ -91,89 +104,82 @@ const localTransactionSlice = createSlice({
         }
       },
     ) {
-      const tx = transactions[chainId]?.[hash]
+      const tx = transactions[account]?.[chainId]?.[hash]
       if (!tx) {
         return
       }
-      transactions[chainId][hash] = {
+      transactions[account][chainId][hash] = {
         ...tx,
         status,
         confirmedTime: Date.now(),
         info: info ?? tx.info,
       }
     },
-    /* Marks a bridge tx as deposited, without setting it as confirmed in the UI. */
     confirmBridgeDeposit(
       transactions,
       {
-        payload: { chainId, hash },
+        payload: { account, chainId, hash },
       }: {
-        payload: {
-          chainId: UniverseChainId
-          hash: string
-        }
+        payload: { account: string; chainId: UniverseChainId; hash: string }
       },
     ) {
-      const tx = transactions[chainId]?.[hash]
-      if (tx?.info.type !== TransactionType.BRIDGE) {
+      const tx = transactions[account]?.[chainId]?.[hash]
+      if (!tx || !isBridgeTransactionInfo(tx.info as TransactionInfo)) {
         return
       }
-      tx.info.depositConfirmed = true
+      ;(tx.info as UniswapBridgeTransactionInfo).depositConfirmed = true
     },
     updateTransactionInfo(
       transactions,
       {
-        payload: { chainId, hash, info },
+        payload: { account, chainId, hash, info },
       }: {
-        payload: {
-          chainId: UniverseChainId
-          hash: string
-          info: TransactionInfo
-        }
+        payload: { account: string; chainId: UniverseChainId; hash: string; info: TransactionInfo }
       },
     ) {
-      const tx = transactions[chainId]?.[hash]
-      if (!tx || tx.info.type !== info.type) {
+      const tx = transactions[account]?.[chainId]?.[hash]
+      if (!tx) {
         return
       }
-
-      tx.info = info
+      const txDisplayType = getWebTransactionType(tx.info as TransactionInfo)
+      const infoDisplayType = getWebTransactionType(info)
+      if (txDisplayType === infoDisplayType) {
+        tx.info = info
+      }
     },
     applyTransactionHashToBatch(
       transactions,
       {
-        payload: { batchId, hash, chainId },
+        payload: { account, batchId, hash, chainId },
       }: {
-        payload: {
-          batchId: string
-          chainId: UniverseChainId
-          hash: string
-        }
+        payload: { account: string; batchId: string; chainId: UniverseChainId; hash: string }
       },
     ) {
-      const hashlessTx = transactions[chainId]?.[batchId]
+      const hashlessTx = transactions[account]?.[chainId]?.[batchId]
       if (!hashlessTx) {
         return
       }
       const txWithHash = { ...hashlessTx, hash }
-
-      // rm tx that was referenced by batchId
-      delete transactions[chainId]?.[batchId]
-
-      // replaces with tx references by hash
-      transactions[chainId][hash] = txWithHash
+      delete transactions[account][chainId][batchId]
+      transactions[account][chainId][hash] = txWithHash
     },
     cancelTransaction(
       transactions,
       {
-        payload: { chainId, hash, cancelHash },
-      }: { payload: { chainId: UniverseChainId; hash: string; cancelHash: string } },
+        payload: { account, chainId, hash, cancelHash },
+      }: {
+        payload: {
+          account: string
+          chainId: UniverseChainId
+          hash: string
+          cancelHash: string
+        }
+      },
     ) {
-      const tx = transactions[chainId]?.[hash]
-
+      const tx = transactions[account]?.[chainId]?.[hash]
       if (tx) {
-        delete transactions[chainId]?.[hash]
-        transactions[chainId][cancelHash] = {
+        delete transactions[account][chainId][hash]
+        transactions[account][chainId][cancelHash] = {
           ...tx,
           hash: cancelHash,
           cancelled: true,

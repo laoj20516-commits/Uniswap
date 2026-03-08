@@ -39,7 +39,7 @@ query NftBalance(
               symbol
               totalSupply
             }
-            markets(currencies: ETH) {
+            markets(currencies: [ETH]) {
               id
               floorPrice {
                 id

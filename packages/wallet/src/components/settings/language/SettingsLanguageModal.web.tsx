@@ -3,7 +3,7 @@ import { Button, Flex, Text } from 'ui/src'
 import { Language } from 'ui/src/components/icons'
 import { DEP_accentColors, opacify } from 'ui/src/theme'
 import { Modal } from 'uniswap/src/components/modals/Modal'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 import { SettingsLanguageModalProps } from 'wallet/src/components/settings/language/SettingsLanguageModalProps'
 

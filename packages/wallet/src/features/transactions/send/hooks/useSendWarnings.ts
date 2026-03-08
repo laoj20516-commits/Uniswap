@@ -8,8 +8,11 @@ import { getNetworkWarning } from 'uniswap/src/features/transactions/hooks/usePa
 import { DerivedSendInfo } from 'uniswap/src/features/transactions/send/types'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { currencyAddress } from 'uniswap/src/utils/currencyId'
+import type { Address } from 'viem'
 import { useIsOffline } from 'utilities/src/connection/useIsOffline'
 import { useMemoCompare } from 'utilities/src/react/hooks'
+
+type Maybe<T> = T | null | undefined
 
 export function getSendWarnings(t: TFunction, derivedSendInfo: DerivedSendInfo, offline: boolean): Warning[] {
   const warnings: Warning[] = []
@@ -26,7 +29,7 @@ export function getSendWarnings(t: TFunction, derivedSendInfo: DerivedSendInfo, 
     currencyInInfo,
     nftIn,
     chainId as UniverseChainId,
-    recipient,
+    recipient as Address | undefined,
     !!currencyAmountIn,
     !!currencyBalanceIn,
   )

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { AdaptiveWebModal, WebModalWithBottomAttachment } from 'ui/src/components/modal/AdaptiveWebModal'
+import { AdaptiveWebModal } from 'ui/src/components/modal/AdaptiveWebModal'
 import { INTERFACE_NAV_HEIGHT } from 'ui/src/theme'
 import { ModalProps } from 'uniswap/src/components/modals/ModalProps'
 import Trace from 'uniswap/src/features/telemetry/Trace'
@@ -52,12 +52,10 @@ export function Modal({
     return undefined
   }, [isModalOpen])
 
-  const ModalComponent = bottomAttachment ? WebModalWithBottomAttachment : AdaptiveWebModal
-
   return (
     <Trace logImpression={skipLogImpression ? false : isModalOpen} modal={name} properties={analyticsProperties}>
       {(isModalOpen || !fullyClosed) && (
-        <ModalComponent
+        <AdaptiveWebModal
           position={position}
           bottomAttachment={bottomAttachment}
           shadowOpacity={isExtension ? 0 : undefined}
@@ -92,7 +90,7 @@ export function Modal({
             It is critical for the modal to work this way or else it breaks existing assumptions throughout our codebase about when components are mounted / unmounted.
           */}
           {fullyClosed ? null : children}
-        </ModalComponent>
+        </AdaptiveWebModal>
       )}
     </Trace>
   )

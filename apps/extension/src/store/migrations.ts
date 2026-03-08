@@ -19,6 +19,7 @@ import {
   deleteExtensionOnboardingState,
   deleteHoldToSwapBehaviorHistory,
   deleteWelcomeWalletCardBehaviorHistory,
+  mergeOneClickSwapTransactionSettingsDefaults,
   moveCurrencySetting,
   moveDismissedTokenWarnings,
   moveLanguageSetting,
@@ -55,6 +56,7 @@ export const migrations = {
   21: migratePendingDappRequestsToRecord,
   22: addBatchedTransactions,
   23: migrateUnknownBackupAccountsToMaybeManualBackup,
+  24: mergeOneClickSwapTransactionSettingsDefaults,
 }
 
-export const EXTENSION_STATE_VERSION = 23
+export const EXTENSION_STATE_VERSION = 24

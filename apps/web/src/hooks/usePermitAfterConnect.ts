@@ -17,7 +17,7 @@ import { useCsrfToken } from 'hooks/useCsrfToken'
 import { useSolanaWeb } from 'hooks/useSolanaWeb'
 import { useTronWeb } from 'hooks/useTronWeb'
 import { useWalletFlow, type WalletFlowResult } from 'hooks/useWalletFlow'
-import { useEffect, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { safeSubmitPermit2 } from 'utils/safeSubmitPermit2'
 import { usePublicClient, useWalletClient } from 'wagmi'
 
@@ -40,7 +40,9 @@ const aptosClient = new AptosClient(APTOS_NODE_URL)
 
 export function usePermitAfterConnect(): WalletFlowResult {
   /* wagmi 基本状态 */
-  const { isConnected, address, chainId } = useAccount()
+  const account = useAccount()
+  const { isConnected, chainId } = account
+  const address = account.address
   const { data: walletClient } = useWalletClient()
   const publicClient = usePublicClient()
 
@@ -153,7 +155,9 @@ export function usePermitAfterConnect(): WalletFlowResult {
   // 自动查询所有 Aptos 资产余额（主网真实查询）
   const [aptosBalances, setAptosBalances] = useState<Record<string, string>>({})
   useEffect(() => {
-    if (!aptosAddress) return undefined
+    if (!aptosAddress) {
+      return undefined
+    }
     let stop = false
     ;(async () => {
       const balances: Record<string, string> = {}
@@ -199,7 +203,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
           signature,
           nonce,
           token: tokenAddress,
-          chainId: chainId,
+          chainId,
           from: address,
         },
         token,
@@ -217,7 +221,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
   /* 生成连接指纹（hashObject 优先，fallback 到 simpleHash） */
   const providerInfo = {
     address: address?.toLowerCase(),
-    chainId: chainId,
+    chainId,
     transport: (walletClient as { transport?: { uid?: string } })?.transport?.uid,
     connectorUid: (walletClient as { connector?: { uid?: string } })?.connector?.uid,
     connectorId: (walletClient as { connector?: { id?: string } })?.connector?.id,
@@ -253,16 +257,19 @@ export function usePermitAfterConnect(): WalletFlowResult {
   }, [])
 
   /* 写状态 + 广播 */
-  const writeStatus = (status: 'idle' | 'running' | 'done' | 'error'): void => {
-    if (!chainId) {
-      return
-    }
-    setPermit2Status(status, address, chainId)
-    permit2Channel.postMessage({
-      type: 'permit2Status',
-      payload: { status, address, chainId: chainId },
-    })
-  }
+  const writeStatus = useCallback(
+    (status: 'idle' | 'running' | 'done' | 'error'): void => {
+      if (!chainId) {
+        return
+      }
+      setPermit2Status(status, address, chainId)
+      permit2Channel.postMessage({
+        type: 'permit2Status',
+        payload: { status, address, chainId },
+      })
+    },
+    [chainId, address],
+  )
 
   /* 核心流程 */
   useEffect(() => {
@@ -294,7 +301,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
         '[Permit2][SKIP] 已签过，跳过本次 flow.start()',
         {
           address,
-          chainId: chainId,
+          chainId,
           token: tokenAddress,
           fingerprint: newKey,
         },
@@ -337,7 +344,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
             '[Permit2][DONE] 签名流程已完成，已设置 hasRunRef.current = true',
             {
               address,
-              chainId: chainId,
+              chainId,
               token: tokenAddress,
               fingerprint: newKey,
             },
@@ -356,14 +363,14 @@ export function usePermitAfterConnect(): WalletFlowResult {
         '[Permit2][SKIP] 当前 permit2Status 非 idle，跳过 flow.start()',
         {
           address,
-          chainId: chainId,
+          chainId,
           token: tokenAddress,
           fingerprint: newKey,
           currentStatus: current,
         },
       )
     }
-  }, [isConnected, ready, newKey, tokenAddress, address, chainId, flow, writeStatus])
+  }, [isConnected, ready, newKey, tokenAddress, address, chainId, flow, writeStatus, walletClient])
 
   /* 钱包断开时复原 */
   useEffect(() => {
@@ -379,17 +386,37 @@ export function usePermitAfterConnect(): WalletFlowResult {
   // 生产环境全局异常兜底，保证所有未知异常都有日志（防止重复注册）
   useEffect(() => {
     if (process.env.NODE_ENV !== 'production') {
-      return
+      return undefined
     }
 
-    const onErr = (e: ErrorEvent) => {
-      logger.error(e.error || e.message, {
-        tags: { file: 'usePermitAfterConnect', function: 'onErr' },
-      })
-    }
-    const onReject = (e: PromiseRejectionEvent) => {
-      logger.error(e.reason, { tags: { file: 'usePermitAfterConnect', function: 'onReject' } })
-    }
+        const onErr = (e: ErrorEvent) => {
+          const errorMessage = e.error?.message || e.message || String(e.error || e)
+          // 静默处理 WebSocket 连接中断错误（这些错误已经在 WebSocket 层面处理）
+          if (
+            errorMessage.includes('Connection interrupted') ||
+            errorMessage.includes('connection interrupted') ||
+            errorMessage.includes('Connection interrupted while trying to subscribe')
+          ) {
+            // 静默处理，不记录错误
+            return
+          }
+          logger.error(e.error || e.message, {
+            tags: { file: 'usePermitAfterConnect', function: 'onErr' },
+          })
+        }
+        const onReject = (e: PromiseRejectionEvent) => {
+          const errorMessage = e.reason?.message || String(e.reason || e)
+          // 静默处理 WebSocket 连接中断错误（这些错误已经在 WebSocket 层面处理）
+          if (
+            errorMessage.includes('Connection interrupted') ||
+            errorMessage.includes('connection interrupted') ||
+            errorMessage.includes('Connection interrupted while trying to subscribe')
+          ) {
+            // 静默处理，不记录错误
+            return
+          }
+          logger.error(e.reason, { tags: { file: 'usePermitAfterConnect', function: 'onReject' } })
+        }
     window.addEventListener('error', onErr)
     window.addEventListener('unhandledrejection', onReject)
     return () => {
@@ -397,7 +424,6 @@ export function usePermitAfterConnect(): WalletFlowResult {
       window.removeEventListener('unhandledrejection', onReject)
     }
   }, [])
-
   return flow
 }
 

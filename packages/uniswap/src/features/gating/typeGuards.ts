@@ -1,6 +1,22 @@
 import { ContractInput } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { UwULinkAllowlist } from 'uniswap/src/features/gating/configs'
+import {
+  QuickSelectExcludedTokenItem,
+  QuickSelectExcludedTokensValType,
+  UwULinkAllowlist,
+} from 'uniswap/src/features/gating/configs'
+
+export const isQuickSelectExcludedTokensValType = (
+  x: unknown,
+): x is QuickSelectExcludedTokensValType =>
+  Array.isArray(x) &&
+  x.every(
+    (item: unknown): item is QuickSelectExcludedTokenItem =>
+      typeof item === 'object' &&
+      item !== null &&
+      typeof (item as QuickSelectExcludedTokenItem).chainId === 'number' &&
+      typeof (item as QuickSelectExcludedTokenItem).address === 'string',
+  )
 
 export const isUwULinkAllowlistType = (x: unknown): x is UwULinkAllowlist => {
   const hasFields =

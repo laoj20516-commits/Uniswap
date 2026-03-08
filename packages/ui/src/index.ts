@@ -6,7 +6,6 @@ export {
   Avatar,
   Circle,
   Image,
-  Input,
   ListItem,
   Main,
   Nav,
@@ -46,7 +45,6 @@ export type {
   GetRef,
   GetThemeValueForKey,
   ImageProps,
-  InputProps,
   PopperProps,
   SpaceTokens,
   TabLayout,
@@ -78,6 +76,10 @@ export * from './components/buttons/PlusMinusButton'
 export * from './components/checkbox'
 export * from './components/dropdownMenuSheet/DropdownMenuSheetItem'
 export type { GeneratedIcon, IconProps } from './components/factories/createIcon'
+export { Input, inputStyles } from './components/input/Input'
+export type { InputProps } from './components/input/Input'
+export { TextInput } from './components/input/TextInput'
+export type { TextInputProps } from './components/input/TextInput'
 export * from './components/input/utils'
 export { Flex, Inset, Separator, flexStyles, type FlexProps } from './components/layout'
 export { ModalCloseIcon, WebBottomSheet } from './components/modal/AdaptiveWebModal'

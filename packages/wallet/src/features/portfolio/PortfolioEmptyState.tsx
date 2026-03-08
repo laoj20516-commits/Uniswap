@@ -8,7 +8,7 @@ import { borderRadii } from 'ui/src/theme'
 import { ActionCard, ActionCardItem } from 'uniswap/src/components/misc/ActionCard'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { useCexTransferProviders } from 'uniswap/src/features/fiatOnRamp/useCexTransferProviders'
-import { ElementName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName } from 'uniswap/src/features/telemetry/events'
 import { ImageUri } from 'wallet/src/features/images/ImageUri'
 import { useActiveAccount } from 'wallet/src/features/wallet/hooks'
 

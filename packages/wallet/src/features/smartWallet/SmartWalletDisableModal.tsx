@@ -6,8 +6,9 @@ import { iconSizes } from 'ui/src/theme'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { AccountIcon } from 'uniswap/src/features/accounts/AccountIcon'
 import { useAvatar } from 'uniswap/src/features/address/avatar'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
+import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 import { isMobileApp } from 'utilities/src/platform'
 import { useTranslateSmartWalletStatus } from 'wallet/src/features/smartWallet/hooks/useTranslateSmartWalletStatus'
@@ -28,7 +29,7 @@ export function SmartWalletDisableModal({
   const getTranslatedStatus = useTranslateSmartWalletStatus()
 
   const { avatar } = useAvatar(selectedWallet?.address)
-  const { unitag } = useUnitagByAddress(selectedWallet?.address)
+  const { unitag } = useUnitagByAddress(selectedWallet?.address as Address | undefined)
 
   if (!selectedWallet) {
     return null

@@ -126,7 +126,7 @@ export function extractOnRampTransactionDetails(transaction: TransactionListQuer
     chainId: fromGraphQLChain(transaction.chain) ?? UniverseChainId.Mainnet,
     addedTime: transaction.timestamp * 1000, // convert to ms,
     status: remoteTxStatusToLocalTxStatus(RemoteTransactionType.OnRamp, transaction.details.status),
-    from: transaction.details.receiverAddress, // This transaction is not on-chain, so use the receiver address as the from address
+    from: transaction.details.receiverAddress as Address, // This transaction is not on-chain, so use the receiver address as the from address
     typeInfo,
     options: { request: {} },
     transactionOriginType: TransactionOriginType.Internal,

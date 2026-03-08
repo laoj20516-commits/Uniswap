@@ -129,10 +129,11 @@ export class OrderWatcher {
     if (queueStatus !== QueuedOrderStatus.Submitted) {
       while (true) {
         const { payload } = yield* take<ReturnType<typeof updateTransaction>>(updateTransaction.type)
+        const p = payload as { orderHash?: string; queueStatus?: QueuedOrderStatus }
         if (
           isUniswapX(payload) &&
-          payload.orderHash === orderHash &&
-          payload.queueStatus === QueuedOrderStatus.Submitted
+          p.orderHash === orderHash &&
+          p.queueStatus === QueuedOrderStatus.Submitted
         ) {
           break
         }

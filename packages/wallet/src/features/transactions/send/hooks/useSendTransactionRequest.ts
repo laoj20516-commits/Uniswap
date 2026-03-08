@@ -1,6 +1,6 @@
 import { providers } from 'ethers'
 import { useCallback } from 'react'
-import ERC1155_ABI from 'uniswap/src/abis/erc1155.json'
+import ERC1155_ABI from 'uniswap/src/abis/Erc1155.json'
 import ERC20_ABI from 'uniswap/src/abis/erc20.json'
 import ERC721_ABI from 'uniswap/src/abis/erc721.json'
 import { Erc1155, Erc20, Erc721 } from 'uniswap/src/abis/types'
@@ -82,8 +82,8 @@ function getSendParams(account: Account, derivedSendInfo: DerivedSendInfo): Send
       return {
         account,
         chainId: chainId as UniverseChainId,
-        toAddress: recipient,
-        tokenAddress,
+        toAddress: recipient as Address,
+        tokenAddress: tokenAddress as Address,
         type: assetType,
         tokenId: nftIn.tokenId,
       }
@@ -97,8 +97,8 @@ function getSendParams(account: Account, derivedSendInfo: DerivedSendInfo): Send
       return {
         account,
         chainId: chainId as UniverseChainId,
-        toAddress: recipient,
-        tokenAddress,
+        toAddress: recipient as Address,
+        tokenAddress: tokenAddress as Address,
         type: AssetType.Currency,
         amountInWei: amount,
       }

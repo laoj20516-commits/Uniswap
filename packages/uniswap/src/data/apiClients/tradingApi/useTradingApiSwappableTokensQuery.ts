@@ -20,6 +20,9 @@ import {
 import { logger } from 'utilities/src/logger/logger'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 import { MAX_REACT_QUERY_CACHE_TIME_MS } from 'utilities/src/time/time'
+import { Address } from 'viem'
+
+type Maybe<T> = T | undefined
 
 export type SwappableTokensParams = {
   tokenIn: Address
@@ -62,7 +65,7 @@ export function usePrefetchSwappableTokens(input: Maybe<TradeableAsset>): void {
 
   useEffect(() => {
     const prefetchSwappableTokens = async (): Promise<void> => {
-      const tokenIn = input?.address ? getTokenAddressFromChainForTradingApi(input.address, input.chainId) : undefined
+      const tokenIn = input?.address ? getTokenAddressFromChainForTradingApi(input.address, input.chainId) as Address : undefined
       const tokenInChainId = toTradingApiSupportedChainId(input?.chainId)
       if (!tokenIn || !tokenInChainId) {
         return

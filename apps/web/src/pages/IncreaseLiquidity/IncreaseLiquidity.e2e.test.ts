@@ -1,5 +1,7 @@
+import type { Page, Route } from '@playwright/test'
 import { getPosition } from '@uniswap/client-pools/dist/pools/v1/api-PoolsService_connectquery'
 import { ONE_MILLION_USDT } from 'playwright/anvil/utils'
+import type { ExtendedAnvilClient } from 'playwright/fixtures/anvil'
 import { expect, test } from 'playwright/fixtures'
 import { stubTradingApiEndpoint } from 'playwright/fixtures/tradingApi'
 import { Mocks } from 'playwright/mocks/mocks'
@@ -8,12 +10,13 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { assume0xAddress } from 'utils/wagmi'
 
-test('should increase liquidity of a position', async ({ page, anvil }) => {
+test('should increase liquidity of a position', async (args) => {
+  const { page, anvil } = args as { page: Page; anvil: ExtendedAnvilClient }
   await stubTradingApiEndpoint(page, uniswapUrls.tradingApiPaths.increaseLp)
   await anvil.setErc20Balance(assume0xAddress(USDT.address), ONE_MILLION_USDT)
   await page.route(
     `${uniswapUrls.apiBaseUrlV2}/${getPosition.service.typeName}/${getPosition.name}`,
-    async (route) => {
+    async (route: Route) => {
       await route.fulfill({ path: Mocks.Positions.get_position })
     },
   )

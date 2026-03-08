@@ -62,15 +62,28 @@ export class ApplicationTransport extends BaseTransport implements Transport {
       method: 'POST',
     }
 
-    const response = await fetch(this.serverUrl, request)
-    const responseJSON: Record<string, unknown> = await response.json()
+    try {
+      const response = await fetch(this.serverUrl, request)
 
-    // Report origin country back
-    if (response.headers.has('Origin-Country') && this.shouldReportOriginCountry) {
-      this.reportOriginCountry?.(response.headers.get('Origin-Country') as string)
-      this.shouldReportOriginCountry = false
+      // Handle non-OK responses gracefully
+      if (!response.ok) {
+        // Silently fail for analytics errors (CORS, 502, etc.)
+        return null
+      }
+
+      const responseJSON: Record<string, unknown> = await response.json()
+
+      // Report origin country back
+      if (response.headers.has('Origin-Country') && this.shouldReportOriginCountry) {
+        this.reportOriginCountry?.(response.headers.get('Origin-Country') as string)
+        this.shouldReportOriginCountry = false
+      }
+
+      return this.buildResponse(responseJSON)
+    } catch (error) {
+      // Silently fail for network errors (CORS, fetch failures, etc.)
+      // Analytics errors should not break the application
+      return null
     }
-
-    return this.buildResponse(responseJSON)
   }
 }

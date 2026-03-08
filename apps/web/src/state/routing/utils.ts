@@ -315,6 +315,9 @@ function getClassicTradeDetails(
     return {}
   }
 
+  // 计算路由，如果失败则返回 undefined
+  const routes = computeRoutes(args, classicQuote.route)
+
   return {
     gasUseEstimate: classicQuote.gasUseEstimate
       ? parseFloat(classicQuote.gasUseEstimate)
@@ -323,7 +326,7 @@ function getClassicTradeDetails(
       ? parseFloat(classicQuote.gasUseEstimateUSD)
       : undefined,
     blockNumber: classicQuote.blockNumber,
-    routes: computeRoutes(args, classicQuote.route),
+    routes, // routes 可能是 undefined（如果 computeRoutes 失败）
     swapFee: getSwapFee(classicQuote),
   }
 }
@@ -371,9 +374,29 @@ export async function transformQuoteToTrade(
   const { gasUseEstimateUSD, blockNumber, routes, gasUseEstimate, swapFee } =
     getClassicTradeDetails(args, data)
 
+  // 如果没有路由，返回 NOT_FOUND
+  // 这通常发生在后端返回空路由数组时（占位符响应）
+  if (!routes || routes.length === 0) {
+    return {
+      state: QuoteState.NOT_FOUND,
+    }
+  }
+
   const usdCostPerGas = getUSDCostPerGas(gasUseEstimateUSD, gasUseEstimate)
 
   const approveInfo = await getApproveInfo(account, currencyIn, amount, usdCostPerGas)
+
+  // 检查是否有任何有效的路由（v2、v3 或 mixed）
+  const hasValidRoutes =
+    routes.some((r) => r.routev2 !== null) ||
+    routes.some((r) => r.routev3 !== null) ||
+    routes.some((r) => r.mixedRoute !== null)
+
+  if (!hasValidRoutes) {
+    return {
+      state: QuoteState.NOT_FOUND,
+    }
+  }
 
   const classicTrade = new ClassicTrade({
     v2Routes:

@@ -1,43 +1,55 @@
 import { FlexProps } from 'ui/src/components/layout'
 import { useIsDarkMode } from 'ui/src/hooks/useIsDarkMode'
-import { colors, colorsDark, opacify } from 'ui/src/theme/color'
+import type { SporeShadowToken } from 'ui/src/theme/sporeShadowTokens'
+import { sporeShadowThemes } from 'ui/src/theme/sporeShadowTokens'
 import { isInterface } from 'utilities/src/platform'
 
-type ShadowProps = Pick<FlexProps, 'shadowColor' | 'shadowOffset' | 'shadowRadius' | '$platform-web'>
+export {
+  sporeShadowDark,
+  sporeShadowLight,
+  sporeShadowThemes,
+} from 'ui/src/theme/sporeShadowTokens'
+export type { SporeShadowNative, SporeShadowTheme, SporeShadowToken } from 'ui/src/theme/sporeShadowTokens'
 
-// TODO WALL-3699 replace with spore shadow support
-export function useShadowPropsShort(): ShadowProps {
-  const isDarkMode = useIsDarkMode()
+export type ShadowProps = Pick<FlexProps, 'shadowColor' | 'shadowOffset' | 'shadowRadius' | '$platform-web'>
 
-  return isInterface
+function tokenToShadowProps(token: SporeShadowToken): ShadowProps {
+  return (isInterface
     ? {
         '$platform-web': {
-          boxShadow: isDarkMode
-            ? `0px 1px 3px 0px ${opacify(12, colors.black)}, 0px 1px 2px 0px ${opacify(24, colors.black)}`
-            : `0px 1px 6px 2px ${opacify(3, colors.black)}, 0px 1px 2px 0px ${opacify(2, colors.black)}`,
+          boxShadow: token.web,
         },
       }
     : {
-        shadowColor: isDarkMode ? 'rgba(0, 0, 0, 0.24)' : 'rgba(0, 0, 0, 0.02)',
-        shadowOffset: { width: 0, height: 1 },
-        shadowRadius: 6,
-      }
+        shadowColor: token.native.shadowColor,
+        shadowOffset: token.native.shadowOffset,
+        shadowRadius: token.native.shadowRadius,
+      }) as ShadowProps
+}
+
+export type SporeShadows = {
+  short: ShadowProps
+  medium: ShadowProps
+}
+
+/**
+ * Spore design system shadow API.
+ * Returns theme-aware shadow props (short, medium) for use on Flex/View.
+ * Use this or the convenience hooks useShadowPropsShort/useShadowPropsMedium.
+ */
+export function useSporeShadows(): SporeShadows {
+  const isDarkMode = useIsDarkMode()
+  const theme = isDarkMode ? sporeShadowThemes.dark : sporeShadowThemes.light
+  return {
+    short: tokenToShadowProps(theme.short),
+    medium: tokenToShadowProps(theme.medium),
+  }
+}
+
+export function useShadowPropsShort(): ShadowProps {
+  return useSporeShadows().short
 }
 
 export function useShadowPropsMedium(): ShadowProps {
-  const isDarkMode = useIsDarkMode()
-
-  return isInterface
-    ? {
-        '$platform-web': {
-          boxShadow: isDarkMode
-            ? `0px 10px 15px -3px ${opacify(54, colorsDark.surface1)}, 0px 4px 6px -2px ${opacify(40, colorsDark.surface1)}`
-            : `0px 6px 12px -3px ${opacify(4, colorsDark.surface1)}, 0px 2px 5px -2px ${opacify(3, colorsDark.surface1)}`,
-        },
-      }
-    : {
-        shadowColor: opacify(4, colorsDark.surface1),
-        shadowOffset: { width: 0, height: 6 },
-        shadowRadius: 12,
-      }
+  return useSporeShadows().medium
 }

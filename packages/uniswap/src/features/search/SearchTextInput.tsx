@@ -6,6 +6,7 @@ import type {
   TextInput as NativeTextInput,
   TextInputFocusEventData,
 } from 'react-native'
+import type { ComponentRef } from 'react'
 import { AnimatePresence, Flex, Input, InputProps, SpaceTokens, Text, TouchableArea, useComposedRefs } from 'ui/src'
 import { RotatableChevron } from 'ui/src/components/icons/RotatableChevron'
 import { Search } from 'ui/src/components/icons/Search'
@@ -13,7 +14,7 @@ import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { fonts, iconSizes, spacing } from 'ui/src/theme'
 import { SHADOW_OFFSET_SMALL } from 'uniswap/src/components/BaseCard/BaseCard'
 import { ViewGestureHandler } from 'uniswap/src/components/ViewGestureHandler/ViewGestureHandler'
-import { WalletEventName } from 'uniswap/src/features/telemetry/constants'
+import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
@@ -76,8 +77,8 @@ export const SearchTextInput = forwardRef<NativeTextInput, SearchTextInputProps>
       cancelBehaviorType = CancelBehaviorType.CancelButton,
     } = props
 
-    const inputRef = useRef<Input>(null)
-    const combinedRef = useComposedRefs<Input>(inputRef, ref)
+    const inputRef = useRef<ComponentRef<typeof Input>>(null)
+    const combinedRef = useComposedRefs<ComponentRef<typeof Input>>(inputRef, ref)
     const showCloseButton = !!onClose
     const [isFocus, setIsFocus] = useState(false)
 

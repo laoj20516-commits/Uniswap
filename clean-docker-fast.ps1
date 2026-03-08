@@ -1,6 +1,13 @@
 # Fast Docker cleanup script (no user interaction)
 Write-Host "Starting fast Docker cleanup..." -ForegroundColor Yellow
 
+# Check if Docker daemon is running
+$null = docker info 2>&1
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Docker is not running. Start Docker Desktop and run this script again." -ForegroundColor Red
+    exit 1
+}
+
 # Stop all services
 Write-Host "Stopping all Docker services..." -ForegroundColor Cyan
 docker compose down

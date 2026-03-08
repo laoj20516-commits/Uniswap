@@ -34,7 +34,7 @@ const slice = createSlice({
         return
       }
 
-      const accountOverrides = state.tokenBalanceOverrides[accountId] ?? {}
+      const accountOverrides = state.tokenBalanceOverrides[accountId as Address] ?? {}
 
       const now = new Date().getTime()
       currencyIds.forEach((currencyId) => {
@@ -43,7 +43,7 @@ const slice = createSlice({
         }
       })
 
-      state.tokenBalanceOverrides[accountId] = accountOverrides
+      state.tokenBalanceOverrides[accountId as Address] = accountOverrides
     },
     removeTokenFromBalanceOverride: (
       state,
@@ -63,16 +63,16 @@ const slice = createSlice({
 
       const currencyId = buildCurrencyId(chainId, tokenAddress).toLowerCase()
 
-      delete state.tokenBalanceOverrides[accountId]?.[currencyId]
+      delete state.tokenBalanceOverrides[accountId as Address]?.[currencyId]
 
-      if (Object.keys(state.tokenBalanceOverrides[accountId] ?? {}).length === 0) {
-        delete state.tokenBalanceOverrides[accountId]
+      if (Object.keys(state.tokenBalanceOverrides[accountId as Address] ?? {}).length === 0) {
+        delete state.tokenBalanceOverrides[accountId as Address]
       }
     },
     removeExpiredBalanceOverrides: (state) => {
       Object.keys(state.tokenBalanceOverrides).forEach((accountId) => {
         // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        const accountOverrides = state.tokenBalanceOverrides[accountId]!
+        const accountOverrides = state.tokenBalanceOverrides[accountId as Address]!
 
         const now = Date.now()
 
@@ -91,7 +91,7 @@ const slice = createSlice({
 
         // If the account has no overrides left, remove the account entry.
         if (Object.keys(accountOverrides).length === 0) {
-          delete state.tokenBalanceOverrides[accountId]
+          delete state.tokenBalanceOverrides[accountId as Address]
         }
       })
     },

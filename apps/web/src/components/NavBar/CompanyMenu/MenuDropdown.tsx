@@ -11,7 +11,7 @@ import { Link } from 'react-router-dom'
 import { ThemedText } from 'theme/components'
 import { ExternalLink } from 'theme/components/Links'
 import { Flex, Separator, Text, styled } from 'ui/src'
-import { TextVariantTokens } from 'ui/src/theme'
+import { ThemeTextVariantKeys } from 'ui/src/theme'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
@@ -44,7 +44,7 @@ export function MenuLink({
   internal,
   closeMenu,
   textVariant = 'subheading1',
-}: MenuItem & { textVariant?: TextVariantTokens }) {
+}: MenuItem & { textVariant?: ThemeTextVariantKeys }) {
   return internal ? (
     <Link to={href} onClick={closeMenu} style={LinkStyle}>
       <Text variant={textVariant} {...LinkTextStyle}>

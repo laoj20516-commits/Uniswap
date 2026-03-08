@@ -133,7 +133,7 @@ function BottomSheetModalContents({
 
   const animatedPosition = providedAnimatedPosition ?? internalAnimatedPosition
 
-  const backgroundColorValue = blurredBackground ? colors.transparent.val : backgroundColor ?? colors.surface1.val
+  const backgroundColorValue = blurredBackground ? colors.transparent?.val : backgroundColor ?? colors.surface1?.val
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -331,7 +331,7 @@ export function BottomSheetDetachedModal({
   const backgroundStyle = hideHandlebar
     ? bottomSheetStyle.modalTransparent
     : {
-        backgroundColor: backgroundColor ?? colors.surface1.get(),
+        backgroundColor: backgroundColor ?? colors.surface1?.get(),
       }
   const handleBarHeight = hideHandlebar ? 0 : spacing.spacing4
   const fullContentHeight = dimensions.fullHeight - insets.top - handleBarHeight

@@ -12,6 +12,8 @@ import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { useAppFiatCurrencyInfo } from 'uniswap/src/features/fiatCurrency/hooks'
 import { useTokenAndFiatDisplayAmounts } from 'uniswap/src/features/transactions/hooks/useTokenAndFiatDisplayAmounts'
 
+type Maybe<T> = T | null | undefined
+
 type SendAmountInputProps = {
   currencyInfo: Maybe<CurrencyInfo>
   currencyAmount: Maybe<CurrencyAmount<Currency>>

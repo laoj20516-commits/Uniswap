@@ -1,7 +1,7 @@
 import getToken from '../../utils/getToken'
 import { transformResponse } from '../../utils/transformResponse'
 
-export const onRequest: PagesFunction = async ({ params, request, next }) => {
+export const onRequest: PagesFunction = async ({ params, request, next, env }) => {
   const response = next()
   try {
     const { index } = params
@@ -11,7 +11,7 @@ export const onRequest: PagesFunction = async ({ params, request, next }) => {
       return response
     }
     return transformResponse(request, await response, () =>
-      getToken(networkName, tokenAddress, request.url),
+      getToken(networkName, tokenAddress, request.url, env),
     )
   } catch (e) {
     return response

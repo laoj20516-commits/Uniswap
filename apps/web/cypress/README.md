@@ -12,11 +12,13 @@ Cypress opens its own instance of Chrome, with a list of "E2E specs" for you to 
 
 ## Glossary
 
-#### spec
+### spec
+
 Cypress considers each file a separate spec, or collection of tests.
 Specs are always run as a whole through `yarn cypress:open` or on the same machine through CI.
 
-#### Thenable
+### Thenable
+
 Cypress queues commands to run in the browser using [Thenables](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Promise#thenables), not Promises.
 For this reason, you should not use `async/await` syntax in Cypress unless it is wholly-contained in a `cy.then` function argument.
 
@@ -40,7 +42,7 @@ Because Cypress tests are translated into user actions, it may be hard to follow
 
 Cypress uses `Thenable`s to achieve "command chaining". A test is described as a series of commands, which are only executed once the previous command in the chain has executed.
 
-```
+```javascript
 cy.visit('/swap')
 cy.contains('Select token').click()
 cy.contains('DAI').click()
@@ -50,7 +52,7 @@ In this example, `cy.contains('Select token').click()` is queued up right away (
 
 This becomes more relevant as you work with data on the blockchain, as you'll need to load it at the correct time, _after_ it's been modified by the application:
 
-```
+```javascript
 cy.hardhat().then(async (hardhat) => {
   cy.visit(`/swap?inputCurrency=ETH&outputCurrency=${USDC_MAINNET.address}`)
   cy.get('#swap-currency-output .token-amount-input').type('1').should('have.value', '1')
@@ -67,7 +69,7 @@ cy.hardhat().then(async (hardhat) => {
 })
 ```
 
-```
+```javascript
   cy.visit(`/swap?inputCurrency=ETH&outputCurrency=${USDC_MAINNET.address}`)
   cy.get('#swap-currency-output .token-amount-input').type('1').should('have.value', '1')
   cy.get('#swap-button').click()
@@ -96,14 +98,14 @@ The hardhat integration has built-in utilities to let you modify and assert on b
 
 Wallet methods to hardhat are all aliased. If you'd like to assert that a method was sent to the wallet, you can do so using the method name, prefixed with `@`:
 
-```
+```javascript
 // Asserts that `eth_sendRawTransaction` was sent to the wallet.
 cy.wait('@eth_sendRawTransaction')
 ```
 
 Sometimes, you may want a method to _fail_. In this case, you can stub it, but you should disable logging to avoid spamming the test:
 
-```
+```javascript
 // Stub calls to eth_signTypedData_v4 and fail them
 cy.hardhat().then((hardhat) => {
   // Note the closure to keep signTypedDataStub in scope. Using closures instead of variables (eg let) helps prevent misuse of chaining.

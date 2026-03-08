@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Flex, useSporeColors } from 'ui/src'
 import { Camera, PhotoStacked, Share, Trash } from 'ui/src/components/icons'
 import { Modal } from 'uniswap/src/components/modals/Modal'
-import { ElementName, ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
 import { isExtension } from 'utilities/src/platform'
 import { selectPhotoFromLibrary } from 'wallet/src/features/unitags/AvatarSelection'
 import { ChooseNftModal, ChooseNftModalProps } from 'wallet/src/features/unitags/ChooseNftModal'
@@ -81,7 +81,7 @@ export const ChoosePhotoOptionsModal = ({
     <>
       <Modal
         isDismissible
-        backgroundColor={colors.surface1.val}
+        backgroundColor={colors.surface1?.val}
         hideHandlebar={false}
         name={ModalName.ChooseProfilePhoto}
         onClose={onClose}

@@ -66,16 +66,16 @@ yarn codegen
 yarn build
 
 # 创建子图
-graph create --node http://localhost:8000 --ipfs http://localhost:5001 laotl5342/uniswap-v3-local
+graph create --node http://localhost:8000 --ipfs http://localhost:5001 uniswap/uniswap-v3
 
 # 部署子图
-graph deploy --node http://localhost:8000 --ipfs http://localhost:5001 --network mainnet laotl5342/uniswap-v3-local
+graph deploy --node http://localhost:8000 --ipfs http://localhost:5001 --network mainnet uniswap/uniswap-v3
 ```
 
 ### 6. 启动服务器
 
 ```bash
-cd server
+cd backend
 yarn dev
 ```
 
@@ -83,4 +83,4 @@ yarn dev
 
 - 手动启动需要更多配置和依赖
 - 建议使用 Docker 方案以获得更好的隔离性和一致性
-- 确保所有服务端口未被占用 
+- 确保所有服务端口未被占用

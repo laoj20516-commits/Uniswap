@@ -12,21 +12,20 @@ import {
   updateTransactionInfo,
 } from 'state/transactions/reducer'
 import {
-  ApproveTransactionInfo,
-  BridgeTransactionInfo,
-  ExactInputSwapTransactionInfo,
-  ExactOutputSwapTransactionInfo,
-  PermitTransactionInfo,
   TransactionDetails,
   TransactionInfo,
-  TransactionType,
   VitalTxFields,
+  WebTransactionType,
 } from 'state/transactions/types'
 import { isPendingTx } from 'state/transactions/utils'
 import { InterfaceState } from 'state/webReducer'
 import { SagaGenerator, call, cancel, delay, fork, put, race, select, take } from 'typed-redux-saga'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__'
+import {
+  TransactionType as UniswapTransactionType,
+  WebOnlyTransactionInfo,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { AccountMeta } from 'uniswap/src/features/accounts/types'
 import { isL2ChainId } from 'uniswap/src/features/chains/utils'
 import {
@@ -54,10 +53,9 @@ import { isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing
 
 import { parseERC20ApproveCalldata } from 'uniswap/src/utils/approvals'
 import { interruptTransactionFlow } from 'uniswap/src/utils/saga'
-import { isSameAddress } from 'utilities/src/addresses'
 import { percentFromFloat } from 'utilities/src/format/percent'
 import noop from 'utilities/src/react/noop'
-import { currencyId } from 'utils/currencyId'
+import { currencyId } from 'uniswap/src/utils/currencyId'
 import { signTypedData } from 'utils/signing'
 import { Transaction } from 'viem'
 import { getConnectorClient, getTransaction } from 'wagmi/actions'
@@ -289,6 +287,7 @@ export function* handleApprovalTransactionStep(params: HandleApprovalStepParams)
       // Update state to reflect hte actual approval amount submitted on-chain
       yield* put(
         updateTransactionInfo({
+          account: params.account.address,
           chainId: step.txRequest.chainId,
           hash,
           info: { ...info, amount: approvedAmount },
@@ -307,18 +306,20 @@ function getApprovalTransactionInfo(
     | TokenApprovalTransactionStep
     | TokenRevocationTransactionStep
     | Permit2TransactionStep,
-): ApproveTransactionInfo {
+): WebOnlyTransactionInfo {
   return {
-    type: TransactionType.APPROVAL,
+    type: UniswapTransactionType.WebOnly,
+    webType: WebTransactionType.APPROVAL,
     tokenAddress: approvalStep.token.address,
     spender: approvalStep.spender,
     amount: approvalStep.amount,
   }
 }
 
-function getPermitTransactionInfo(approvalStep: Permit2TransactionStep): PermitTransactionInfo {
+function getPermitTransactionInfo(approvalStep: Permit2TransactionStep): WebOnlyTransactionInfo {
   return {
-    type: TransactionType.PERMIT,
+    type: UniswapTransactionType.WebOnly,
+    webType: WebTransactionType.PERMIT,
     tokenAddress: approvalStep.token.address,
     spender: approvalStep.spender,
     amount: approvalStep.amount,
@@ -358,10 +359,11 @@ function* findDuplicativeTx(
   }
 
   const transactionMap =
-    (yield* select((state: InterfaceState) => state.localWebTransactions[chainId])) ?? {}
-  const transactionsForAccount = Object.values(transactionMap).filter((tx) =>
-    isSameAddress(tx.from, account.address),
-  )
+    (yield* select(
+      (state: InterfaceState) =>
+        state.localWebTransactions[account.address]?.[chainId],
+    )) ?? {}
+  const transactionsForAccount = Object.values(transactionMap)
 
   // Check all pending and recent transactions
   return transactionsForAccount.find(
@@ -426,49 +428,52 @@ export async function getSigner(account: string): Promise<JsonRpcSigner> {
   return (await getProvider()).getSigner(account)
 }
 
-type SwapInfo = ExactInputSwapTransactionInfo | ExactOutputSwapTransactionInfo
+type SwapInfo =
+  | import('uniswap/src/features/transactions/types/transactionDetails').ExactInputSwapTransactionInfo
+  | import('uniswap/src/features/transactions/types/transactionDetails').ExactOutputSwapTransactionInfo
 export function getSwapTransactionInfo(
   trade: ClassicTrade | BridgeTrade,
-): SwapInfo | BridgeTransactionInfo
+): SwapInfo | import('uniswap/src/features/transactions/types/transactionDetails').BridgeTransactionInfo
 export function getSwapTransactionInfo(trade: UniswapXTrade): SwapInfo & { isUniswapXOrder: true }
 export function getSwapTransactionInfo(
   trade: ClassicTrade | BridgeTrade | UniswapXTrade,
-): SwapInfo | BridgeTransactionInfo {
+): SwapInfo | import('uniswap/src/features/transactions/types/transactionDetails').BridgeTransactionInfo {
   if (trade.routing === Routing.BRIDGE) {
     return {
-      type: TransactionType.BRIDGE,
+      type: UniswapTransactionType.Bridge,
       inputCurrencyId: currencyId(trade.inputAmount.currency),
-      inputChainId: trade.inputAmount.currency.chainId,
       outputCurrencyId: currencyId(trade.outputAmount.currency),
-      outputChainId: trade.outputAmount.currency.chainId,
       inputCurrencyAmountRaw: trade.inputAmount.quotient.toString(),
       outputCurrencyAmountRaw: trade.outputAmount.quotient.toString(),
       quoteId: trade.quote.requestId,
       depositConfirmed: false,
+      inputChainId: trade.inputAmount.currency.chainId,
+      outputChainId: trade.outputAmount.currency.chainId,
     }
   }
 
   const slippage = percentFromFloat(trade.slippageTolerance)
-
-  return {
-    type: TransactionType.SWAP,
+  const base = {
+    type: UniswapTransactionType.Swap as const,
     inputCurrencyId: currencyId(trade.inputAmount.currency),
     outputCurrencyId: currencyId(trade.outputAmount.currency),
-    isUniswapXOrder: isUniswapX(trade),
     ...(trade.tradeType === TradeType.EXACT_INPUT
       ? {
-          tradeType: TradeType.EXACT_INPUT,
+          tradeType: TradeType.EXACT_INPUT as const,
           inputCurrencyAmountRaw: trade.inputAmount.quotient.toString(),
           expectedOutputCurrencyAmountRaw: trade.outputAmount.quotient.toString(),
           minimumOutputCurrencyAmountRaw: trade.minimumAmountOut(slippage).quotient.toString(),
         }
       : {
-          tradeType: TradeType.EXACT_OUTPUT,
+          tradeType: TradeType.EXACT_OUTPUT as const,
           maximumInputCurrencyAmountRaw: trade.maximumAmountIn(slippage).quotient.toString(),
           outputCurrencyAmountRaw: trade.outputAmount.quotient.toString(),
           expectedInputCurrencyAmountRaw: trade.inputAmount.quotient.toString(),
         }),
   }
+  return (isUniswapX(trade) ? { ...base, isUniswapXOrder: true as const } : base) as
+    | (typeof base & { isUniswapXOrder?: true })
+    | (typeof base & { isUniswapXOrder: true })
 }
 
 export function addTransactionBreadcrumb({
@@ -477,9 +482,7 @@ export function addTransactionBreadcrumb({
   status = 'initiated',
 }: {
   step: TransactionStep
-  data?: {
-    [key: string]: string | number | boolean | undefined
-  }
+  data?: Record<string, unknown>
   status?: 'initiated' | 'complete' | 'in progress' | 'interrupted'
 }) {
   datadogRum.addAction('Transaction Action', {

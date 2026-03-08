@@ -30,7 +30,7 @@ export function AutoMockedApolloProvider({
   const schema = addMocksToSchema({ schema: baseSchema, mocks: defaultMocks, resolvers })
 
   const client = new ApolloClient({
-    link: ApolloLink.from([getErrorLink(1, 1), getRestLink(), new SchemaLink({ schema })]),
+    link: ApolloLink.from([getErrorLink(1, 1), getRestLink(), new SchemaLink({ schema: schema as import('graphql').GraphQLSchema })]),
     cache: cache ?? setupSharedApolloCache(),
   })
 
@@ -44,6 +44,6 @@ const schema = addMocksToSchema({
 })
 
 export const mockApolloClient = new ApolloClient({
-  link: ApolloLink.from([getErrorLink(1, 1), getRestLink(), new SchemaLink({ schema })]),
+  link: ApolloLink.from([getErrorLink(1, 1), getRestLink(), new SchemaLink({ schema: schema as import('graphql').GraphQLSchema })]),
   cache: setupSharedApolloCache(),
 })

@@ -3,15 +3,16 @@ import { useSporeColors } from 'ui/src/hooks/useSporeColors'
 
 export function useScrollbarStyles(): CSSProperties {
   const colors = useSporeColors()
+  const surface3 = colors?.surface3?.val ?? 'transparent'
   return {
     '&::WebkitScrollbar': {
       backgroundColor: 'transparent',
     },
     '&::WebkitScrollbarThumb': {
-      backgroundColor: colors.surface3.val,
+      backgroundColor: surface3,
       borderRadius: '8px',
     },
     scrollbarWidth: 'thin',
-    scrollbarColor: `${colors.surface3.val} transparent`,
+    scrollbarColor: `${surface3} transparent`,
   } as CSSProperties
 }

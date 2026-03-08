@@ -1,4 +1,4 @@
-import { InterfaceEventName, WalletConnectionResult } from '@uniswap/analytics-events'
+import { InterfaceEventName, WalletConnectionResult } from 'uniswap/src/features/telemetry/events'
 import { useConnectorWithId } from 'components/WalletModal/useOrderedConnections'
 import { walletTypeToAmplitudeWalletType } from 'components/Web3Provider/walletConnect'
 import { useConnect } from 'hooks/useConnect'
@@ -10,7 +10,7 @@ import {
   signInWithPasskey as signInWithPasskeyAPI,
   signMessagesWithPasskey,
 } from 'uniswap/src/features/passkey/embeddedWallet'
-import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/constants'
+import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useClaimUnitag } from 'uniswap/src/features/unitags/hooks/useClaimUnitag'
 import { logger } from 'utilities/src/logger/logger'

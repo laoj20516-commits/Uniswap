@@ -6,10 +6,11 @@
  * Be sure to keep it in sync! They should export the exact same set of constants
  * to avoid type mis-matches.
  *
- * Also - we need to check globals exist (document, navigator), because this
- * runs in a service worker for extension.
- *
+ * This file also runs in the extension's service worker, where document/navigator
+ * may be unavailable. We must check typeof document / typeof navigator (and
+ * typeof window where used) before accessing them.
  */
+
 
 // Platform
 export const isAndroid: boolean = false
@@ -34,12 +35,12 @@ export const isWebIOS: boolean =
 export const isWebAndroid: boolean =
   typeof navigator !== 'undefined' && navigator.userAgent.toLowerCase().includes('android')
 
-// Capability
-export const isTouchable =
+// Capability (guard window/navigator for extension service worker)
+export const isTouchable: boolean =
   typeof window !== 'undefined' &&
   typeof navigator !== 'undefined' &&
   ('ontouchstart' in window || navigator.maxTouchPoints > 0)
-export const isHoverable = isWeb && !isMobileWeb
+export const isHoverable: boolean = isWeb && !isMobileWeb
 
 // Browser
 export const isChrome: boolean = typeof navigator !== 'undefined' && /Chrome/.test(navigator.userAgent || '')

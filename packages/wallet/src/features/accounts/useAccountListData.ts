@@ -26,20 +26,19 @@ export function useAccountListData({
   const { gqlChains } = useEnabledChains()
 
   const valueModifiers = usePortfolioValueModifiers(addresses)
-  const { data, loading, networkStatus, refetch, startPolling, stopPolling } = useAccountListQuery({
+  // Type cast to handle Apollo Client type incompatibility between packages (uniswap vs wallet)
+  const queryResult = useAccountListQuery({
     variables: { addresses, valueModifiers, chains: gqlChains },
     notifyOnNetworkStatusChange,
     fetchPolicy,
-  })
-
-  return {
-    data,
-    loading,
-    networkStatus,
-    refetch,
-    startPolling,
-    stopPolling,
+  }) as unknown as GqlResult<AccountListQuery> & {
+    startPolling: (pollInterval: number) => void
+    stopPolling: () => void
+    networkStatus: NetworkStatus
+    refetch: () => void
   }
+
+  return queryResult
 }
 
 export function useAccountBalances({
@@ -52,22 +51,23 @@ export function useAccountBalances({
   balances: number[]
   totalBalance: number
 } {
-  const { data } = useAccountListData({
+  const accountListData = useAccountListData({
     addresses,
     fetchPolicy,
   })
 
   const balances = useMemo(() => {
-    const valuesUnfiltered = data?.portfolios
-      ?.map((p) => p?.tokensTotalDenominatedValue?.value)
-      .filter((v) => v !== undefined)
-
-    if (valuesUnfiltered === undefined) {
+    // Type assertion to handle type incompatibility
+    const data = (accountListData as { data?: AccountListQuery }).data
+    if (!data?.portfolios) {
       return []
     }
+    const valuesUnfiltered = data.portfolios
+      .map((p) => p?.tokensTotalDenominatedValue?.value)
+      .filter((v): v is number => typeof v === 'number')
 
-    return valuesUnfiltered as number[]
-  }, [data?.portfolios])
+    return valuesUnfiltered
+  }, [accountListData])
 
   return {
     balances,

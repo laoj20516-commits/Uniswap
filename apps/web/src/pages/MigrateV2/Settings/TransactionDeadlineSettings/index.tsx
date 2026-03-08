@@ -13,14 +13,14 @@ enum DeadlineError {
   InvalidInput = 'InvalidInput',
 }
 
-const THREE_DAYS_IN_SECONDS = ms(`3d`) / 1000
+const THREE_DAYS_IN_MINUTES = (ms(`3d`) / 1000) / 60
 const NUMBERS_ONLY = /^[0-9\b]+$/
 
 export default function TransactionDeadlineSettings() {
   const [deadline, setDeadline] = useUserTransactionTTL()
 
   const defaultInputValue =
-    deadline && deadline !== DEFAULT_DEADLINE_FROM_NOW ? (deadline / 60).toString() : ''
+    deadline && deadline !== DEFAULT_DEADLINE_FROM_NOW ? deadline.toString() : ''
 
   // If user has previously entered a custom deadline, we want to show that value in the input field
   // instead of a placeholder by defualt
@@ -45,10 +45,10 @@ export default function TransactionDeadlineSettings() {
       return
     }
 
-    // Parse user input and set the deadline if valid, error otherwise
+    // Parse user input (minutes) and set the deadline if valid
     try {
-      const parsed: number = Number.parseInt(value) * 60
-      if (parsed === 0 || parsed > THREE_DAYS_IN_SECONDS) {
+      const parsed: number = Number.parseInt(value, 10)
+      if (parsed === 0 || parsed > THREE_DAYS_IN_MINUTES) {
         setDeadlineError(DeadlineError.InvalidInput)
       } else {
         setDeadline(parsed)
@@ -72,13 +72,13 @@ export default function TransactionDeadlineSettings() {
           <QuestionHelper text={<Trans i18nKey="swap.transaction.revertAfter" />} />
         </Row>
       }
-      button={<Trans i18nKey="common.time.minute.amt" values={{ time: deadline / 60 }} />}
+      button={<Trans i18nKey="common.time.minute.amt" values={{ time: deadline }} />}
     >
       <Row>
         <InputContainer gap="md" error={!!deadlineError}>
           <Input
             data-testid="deadline-input"
-            placeholder={(DEFAULT_DEADLINE_FROM_NOW / 60).toString()}
+            placeholder={DEFAULT_DEADLINE_FROM_NOW.toString()}
             value={deadlineInput}
             onChange={(e) => parseCustomDeadline(e.target.value)}
             onBlur={() => {

@@ -1,14 +1,14 @@
 # Production Environment Startup Script (Windows PowerShell)
 
 Write-Host "Starting production environment..." -ForegroundColor Green
-Write-Host "Using .env.production configuration file" -ForegroundColor Yellow
+Write-Host "Using .env.defaults configuration file" -ForegroundColor Yellow
 Write-Host "Enabling production optimization and performance mode" -ForegroundColor Yellow
 
 # Stop existing services
 docker compose down
 
 # Start production environment
-docker compose --env-file .env.production up -d --build
+docker compose --env-file .env.defaults up -d --build
 
 Write-Host "Production environment startup completed!" -ForegroundColor Green
 Write-Host "Application entry: http://localhost" -ForegroundColor Cyan

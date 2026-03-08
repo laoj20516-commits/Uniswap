@@ -76,7 +76,7 @@ export function useActiveSignerAccount(): SignerMnemonicAccount | null {
 }
 
 export function useActiveAccountAddress(): Address | null {
-  return useSelector(selectActiveAccountAddress)
+  return useSelector(selectActiveAccountAddress) as Address | null
 }
 
 export function useNativeAccountExists(): boolean {
@@ -101,7 +101,7 @@ export function useActiveAccountAddressWithThrow(): Address {
     throw new Error('No active account address')
   }
 
-  return addressRef.current
+  return addressRef.current as Address
 }
 
 export function useActiveAccountWithThrow(): Account {
@@ -117,7 +117,7 @@ export function useAccountAddressFromUrlWithThrow(): Address {
   // Using href instead of search to account for hash paths
   const urlAddress = new URLSearchParams(window.location.href.split('?')[1]).get('address')
 
-  return urlAddress ? urlAddress : storedAddress
+  return (urlAddress ?? storedAddress) as Address
 }
 
 export function useSwapProtectionSetting(): SwapProtectionSetting {

@@ -9,6 +9,7 @@ import { render } from 'test-utils/render'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import { DAI } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 
 jest.mock('components/AccountDrawer/MiniPortfolio/formatTimestamp', () => ({
   formatTimestamp: jest.fn(),
@@ -34,7 +35,7 @@ describe('OrderContent', () => {
           addedTime: 1701715079,
           swapInfo: {
             isUniswapXOrder: true,
-            type: 1,
+            type: TransactionType.Swap,
             tradeType: 0,
             inputCurrencyId: DAI.address,
             outputCurrencyId: WETH9[UniverseChainId.Mainnet].address,
@@ -63,7 +64,7 @@ describe('OrderContent', () => {
           id: 'tx123',
           swapInfo: {
             isUniswapXOrder: true,
-            type: 1,
+            type: TransactionType.Swap,
             tradeType: 0,
             inputCurrencyId: '0x6b175474e89094c44da98b954eedeac495271d0f',
             outputCurrencyId: WETH9[UniverseChainId.Mainnet].address,
@@ -94,7 +95,7 @@ describe('OrderContent', () => {
           id: 'tx123',
           swapInfo: {
             isUniswapXOrder: true,
-            type: 1,
+            type: TransactionType.Swap,
             tradeType: 0,
             inputCurrencyId: '0x6b175474e89094c44da98b954eedeac495271d0f',
             outputCurrencyId: WETH9[UniverseChainId.Mainnet].address,

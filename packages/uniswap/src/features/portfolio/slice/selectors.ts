@@ -13,5 +13,5 @@ export const makeSelectTokenBalanceOverridesForWalletAddress = (): Selector<
   createSelector(
     selectTokenBalanceOverrides,
     (_: UniswapState, walletAddress: Address) => walletAddress,
-    (tokenBalanceOverrides, walletAddress) => tokenBalanceOverrides[walletAddress.toLowerCase()],
+    (tokenBalanceOverrides, walletAddress) => tokenBalanceOverrides[walletAddress.toLowerCase() as Address],
   )

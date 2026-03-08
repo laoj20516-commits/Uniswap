@@ -21,10 +21,11 @@ import {
   ContentScriptUtilityMessageType,
   DappRequestMessage,
 } from 'src/background/messagePassing/types/requests'
+import { backgroundStore } from 'src/background/backgroundStore'
 import { openSidePanel } from 'src/background/utils/chromeSidePanelUtils'
 import { hexadecimalStringToInt, toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { DappRequestType, DappResponseType, EthMethod } from 'uniswap/src/features/dappRequests/types'
-import { ExtensionEventName } from 'uniswap/src/features/telemetry/constants/extension'
+import { ExtensionEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { WindowEthereumRequestProperties } from 'uniswap/src/features/telemetry/types'
 import { extractBaseUrl } from 'utilities/src/format/urls'
@@ -33,18 +34,24 @@ import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { walletContextValue } from 'wallet/src/features/wallet/context'
 
 const INACTIVITY_ALARM_NAME = 'inactivity'
-// TODO(EXT-546): add a setting to turn off the auto-lock setting
-const INACTIVITY_TIMEOUT_MINUTES = 60 * 24 // 1 day
+
+/** TTL for pending dapp requests: after this time, the entry is removed to avoid memory leaks */
+const PENDING_REQUEST_TTL_MS = 5 * 60 * 1000 // 5 minutes
 
 const windowIdToSidebarPortMap = new Map<string, DappBackgroundPortChannel>()
-// TODO EXT-1020 add timeout support to avoid memory leaks
-const windowIdToPendingRequestsMap = new Map<string, DappRequestMessage[]>()
+const windowIdToPendingRequestsMap = new Map<
+  string,
+  { requests: DappRequestMessage[]; timeoutId: ReturnType<typeof setTimeout> }
+>()
 
 chrome.alarms.onAlarm.addListener(async (alarm) => {
   if (alarm.name !== INACTIVITY_ALARM_NAME) {
     return
   }
-
+  await backgroundStore.init()
+  if (!backgroundStore.state.autoLockEnabled) {
+    return
+  }
   await lockWallet()
 })
 
@@ -61,10 +68,11 @@ chrome.runtime.onConnect.addListener(async (port) => {
   const portChannel = createBackgroundToSidePanelMessagePort(port)
   windowIdToSidebarPortMap.set(windowId, portChannel)
 
-  const pendingRequests = windowIdToPendingRequestsMap.get(windowId)
+  const pendingEntry = windowIdToPendingRequestsMap.get(windowId)
 
-  if (pendingRequests) {
-    for (const pendingRequest of pendingRequests) {
+  if (pendingEntry) {
+    clearTimeout(pendingEntry.timeoutId)
+    for (const pendingRequest of pendingEntry.requests) {
       await portChannel.sendMessage(pendingRequest)
     }
     windowIdToPendingRequestsMap.delete(windowId)
@@ -75,9 +83,13 @@ chrome.runtime.onConnect.addListener(async (port) => {
     windowIdToSidebarPortMap.delete(windowId)
 
     if (windowIdToSidebarPortMap.size <= 0) {
-      await chrome.alarms.create(INACTIVITY_ALARM_NAME, {
-        delayInMinutes: INACTIVITY_TIMEOUT_MINUTES,
-      })
+      await backgroundStore.init()
+      if (backgroundStore.state.autoLockEnabled) {
+        const delayMinutes = Math.max(1, backgroundStore.state.inactivityTimeoutMinutes)
+        await chrome.alarms.create(INACTIVITY_ALARM_NAME, {
+          delayInMinutes: delayMinutes,
+        })
+      }
     }
   })
 })
@@ -256,8 +268,22 @@ async function handleSidebarRequest(
   } catch (error) {
     await openSidePanel(senderTabInfo.id, windowId)
 
-    windowIdToPendingRequestsMap.set(windowIdString, windowIdToPendingRequestsMap.get(windowIdString) ?? [])
-    windowIdToPendingRequestsMap.get(windowIdString)?.push(message)
+    let entry = windowIdToPendingRequestsMap.get(windowIdString)
+    if (!entry) {
+      entry = {
+        requests: [],
+        timeoutId: setTimeout(() => {
+          windowIdToPendingRequestsMap.delete(windowIdString)
+        }, PENDING_REQUEST_TTL_MS),
+      }
+      windowIdToPendingRequestsMap.set(windowIdString, entry)
+    } else {
+      clearTimeout(entry.timeoutId)
+      entry.timeoutId = setTimeout(() => {
+        windowIdToPendingRequestsMap.delete(windowIdString)
+      }, PENDING_REQUEST_TTL_MS)
+    }
+    entry.requests.push(message)
 
     if (!(error instanceof ExpectedNoPortError)) {
       logger.error(error, {

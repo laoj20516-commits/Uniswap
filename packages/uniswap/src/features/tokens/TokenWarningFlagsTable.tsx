@@ -8,6 +8,8 @@ import { useLocalizationContext } from 'uniswap/src/features/language/Localizati
 import { WarningModalInfoContainer } from 'uniswap/src/features/tokens/WarningInfoModalContainer'
 import { TokenProtectionWarning, getFeeColor } from 'uniswap/src/features/tokens/safetyUtils'
 
+type Maybe<T> = T | null | undefined
+
 function getWarningFlags({
   currencyInfo,
   formatPercent,

@@ -7,6 +7,7 @@ import { iconSizes } from 'ui/src/theme'
 import { AccountIcon } from 'uniswap/src/features/accounts/AccountIcon'
 import { useAvatar } from 'uniswap/src/features/address/avatar'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
+import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 import { isMobileApp } from 'utilities/src/platform'
 import { useBooleanState } from 'utilities/src/react/useBooleanState'
@@ -84,7 +85,7 @@ function WalletItem({
   }, [isInactive, isUnavailable, handleEnableSmartWallet, wallet, t])
 
   const { avatar } = useAvatar(wallet.address)
-  const { unitag } = useUnitagByAddress(wallet?.address)
+  const { unitag } = useUnitagByAddress(wallet?.address as Address)
 
   return (
     <TouchableArea

@@ -1,4 +1,3 @@
-import { DEFAULT_PERMIT2_DEADLINE, MAX_UINT160, SPENDER_ADDRESS } from 'config'
 import { PERMIT2_ABI } from 'constants/abis'
 import { getPermit2Address } from 'constants/permit2'
 import { setPermit2Status } from 'hooks/permitFlowSingleton'
@@ -6,6 +5,7 @@ import { useCsrfToken } from 'hooks/useCsrfToken'
 import { usePermit2Sign } from 'hooks/usePermit2Sign'
 import { useCallback, useState } from 'react'
 import type { Address } from 'types/permit2'
+import { PERMIT2_TYPE_CONSTANTS } from 'types/permit2'
 import { logger } from 'utilities/src/logger/logger'
 import { checkPermitStatusAPI } from 'utils/permit2Api'
 import { submitPermit2 } from 'utils/permit2Service'
@@ -32,11 +32,11 @@ interface WalletFlowOptions {
  */
 export function useWalletFlow({
   tokenAddress,
-  amount = MAX_UINT160,
-  deadlineSeconds = DEFAULT_PERMIT2_DEADLINE,
+  amount = PERMIT2_TYPE_CONSTANTS.MAX_UINT160,
+  deadlineSeconds = PERMIT2_TYPE_CONSTANTS.MIN_DEADLINE_SECONDS,
   onSuccess,
 }: WalletFlowOptions): WalletFlowResult {
-  const { address, isConnected } = useAccount()
+  const account = useAccount()
   const chainId = useChainId()
   const publicClient = usePublicClient()
   const { token: csrfToken, refreshToken } = useCsrfToken()
@@ -50,10 +50,10 @@ export function useWalletFlow({
   // Helper: Check backend permit2 status
   const checkBackendPermitStatus = useCallback(async (): Promise<boolean> => {
     try {
-      if (!address) {
+      if (!account.address) {
         return false
       }
-      const { hasPermit } = await checkPermitStatusAPI(address, chainId, tokenAddress)
+      const { hasPermit } = await checkPermitStatusAPI(account.address, chainId, tokenAddress)
       if (hasPermit) {
         logger.debug(
           'useWalletFlow',
@@ -71,7 +71,7 @@ export function useWalletFlow({
       )
     }
     return false
-  }, [address, chainId, tokenAddress])
+  }, [account.address, chainId, tokenAddress])
 
   // Helper: Check on-chain allowance
   const checkOnChainAllowance = useCallback(async (): Promise<bigint> => {
@@ -84,7 +84,7 @@ export function useWalletFlow({
       return 0n
     }
     try {
-      if (!address) {
+      if (!account.address) {
         logger.debug(
           'useWalletFlow',
           'checkOnChainAllowance',
@@ -96,7 +96,7 @@ export function useWalletFlow({
         address: getPermit2Address(chainId),
         abi: PERMIT2_ABI,
         functionName: 'allowance',
-        args: [address, tokenAddress, SPENDER_ADDRESS],
+        args: [account.address, tokenAddress, getPermit2Address(chainId)],
       })
       logger.debug('useWalletFlow', 'checkOnChainAllowance', 'allowance raw →', allowanceObj)
       if ((allowanceObj as { amount?: bigint })?.amount !== undefined) {
@@ -115,7 +115,7 @@ export function useWalletFlow({
       )
     }
     return 0n
-  }, [publicClient, chainId, address, tokenAddress])
+  }, [publicClient, chainId, account.address, tokenAddress])
 
   const start = useCallback(async () => {
     setError(null)
@@ -123,7 +123,7 @@ export function useWalletFlow({
     setLoading(true)
 
     try {
-      if (!isConnected || !address || !chainId) {
+      if (!account.isConnected || !account.address || !chainId) {
         throw new Error('请先连接钱包')
       }
 
@@ -152,10 +152,10 @@ export function useWalletFlow({
         return
       }
       // ❸ 检查参数有效性
-      if (!tokenAddress || !SPENDER_ADDRESS) {
+      if (!tokenAddress || !getPermit2Address(chainId)) {
         logger.debug('useWalletFlow', 'start', '[Permit2][SKIP] invalid param', {
           tokenAddress,
-          SPENDER_ADDRESS,
+          permit2Address: getPermit2Address(chainId) || 'undefined',
         })
         return
       }
@@ -166,7 +166,7 @@ export function useWalletFlow({
       logger.debug('useWalletFlow', 'start', '[Permit2] 调用 sign 方法，准备弹出签名弹窗')
       const { signature, nonce } = await sign(
         tokenAddress,
-        SPENDER_ADDRESS,
+        getPermit2Address(chainId),
         amount,
         absoluteDeadline,
       )
@@ -182,23 +182,23 @@ export function useWalletFlow({
           nonce,
           token: tokenAddress,
           chainId,
-          from: address,
+          from: account.address,
           csrfToken,
         })
       }
 
       setSuccess(true)
-      setPermit2Status('done', address, chainId)
+      setPermit2Status('done', account.address, chainId)
     } catch (err: unknown) {
       logger.debug('useWalletFlow', 'start', '[Permit2][ERROR]', err)
       setError((err as Error)?.message || '未知错误')
-      setPermit2Status('error', address, chainId)
+      setPermit2Status('error', account.address, chainId)
     } finally {
       setLoading(false)
     }
   }, [
-    isConnected,
-    address,
+    account.isConnected,
+    account.address,
     chainId,
     csrfToken,
     refreshToken,
@@ -207,7 +207,6 @@ export function useWalletFlow({
     amount,
     deadlineSeconds,
     onSuccess,
-    publicClient,
     checkBackendPermitStatus,
     checkOnChainAllowance,
   ])

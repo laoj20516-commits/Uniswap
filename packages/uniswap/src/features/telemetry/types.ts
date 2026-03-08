@@ -18,7 +18,7 @@ import {
   SwapPriceImpactUserResponse,
   SwapPriceUpdateUserResponse,
   WalletConnectionResult,
-} from '@uniswap/analytics-events'
+} from 'uniswap/src/features/telemetry/events'
 import { Protocol } from '@uniswap/router-sdk'
 import { Currency, TradeType } from '@uniswap/sdk-core'
 import { PresetPercentage } from 'uniswap/src/components/CurrencyInputPanel/PresetAmountButton'
@@ -43,7 +43,7 @@ import {
   UniswapEventName,
   UnitagEventName,
   WalletEventName,
-} from 'uniswap/src/features/telemetry/constants'
+} from 'uniswap/src/features/telemetry/events'
 import { TokenProtectionWarning } from 'uniswap/src/features/tokens/safetyUtils'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
 import { UnitagClaimContext } from 'uniswap/src/features/unitags/types'
@@ -57,6 +57,9 @@ import { ShareableEntity } from 'uniswap/src/types/sharing'
 import { UwULinkMethod, WCEventType, WCRequestOutcome } from 'uniswap/src/types/walletConnect'
 import { WidgetEvent, WidgetType } from 'uniswap/src/types/widgets'
 import { ITraceContext } from 'utilities/src/telemetry/trace/TraceContext'
+import { Address } from 'viem'
+
+type Maybe<T> = T | null | undefined
 
 export type GasEstimateAccuracyProperties = {
   tx_hash?: string
@@ -473,7 +476,6 @@ export type UniverseEventProperties = {
     token_address: string
     token_symbol?: string
   }
-  [InterfaceEventName.FIAT_ONRAMP_WIDGET_OPENED]: undefined
   [InterfaceEventName.UNIWALLET_CONNECT_MODAL_OPENED]: undefined
   [InterfaceEventName.EXTERNAL_LINK_CLICK]: {
     label: string

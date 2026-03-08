@@ -1,4 +1,4 @@
-import { InterfaceEventName, WalletConnectionResult } from '@uniswap/analytics-events'
+import { InterfaceEventName, WalletConnectionResult } from 'uniswap/src/features/telemetry/events'
 import { useAccount } from 'hooks/useAccount'
 import { mocked } from 'test-utils/mocked'
 import { render } from 'test-utils/render'

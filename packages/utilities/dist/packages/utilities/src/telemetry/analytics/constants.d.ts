@@ -11,5 +11,6 @@ export declare const AMPLITUDE_NATIVE_TRACKING_OPTIONS: {
     adid: boolean;
     carrier: boolean;
 };
+/** Event names that are logged even when analytics is disabled (e.g. Swap Transaction Completed) */
 export declare const ANONYMOUS_EVENT_NAMES: string[];
 //# sourceMappingURL=constants.d.ts.map

@@ -15,7 +15,7 @@ query RecentlySearchedAssets(
         nftContracts {
           address
         }
-        markets(currencies: ETH) {
+        markets(currencies: [ETH]) {
           floorPrice {
             currency
             value

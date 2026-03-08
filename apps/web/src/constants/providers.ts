@@ -2,12 +2,15 @@ import AppJsonRpcProvider from 'rpc/AppJsonRpcProvider'
 import ConfiguredJsonRpcProvider from 'rpc/ConfiguredJsonRpcProvider'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { SUPPORTED_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
+import { getPollingIntervalForChain } from 'uniswap/src/features/transactions/hooks/usePollingIntervalByChain'
 
 function getAppProvider(chainId: UniverseChainId) {
   const info = getChainInfo(chainId)
+  const pollingInterval = getPollingIntervalForChain(chainId)
   return new AppJsonRpcProvider(
     info.rpcUrls.interface.http.map(
-      (url) => new ConfiguredJsonRpcProvider(url, { chainId, name: info.interfaceName }),
+      (url) =>
+        new ConfiguredJsonRpcProvider(url, { chainId, name: info.interfaceName }, pollingInterval),
     ),
   )
 }

@@ -1,3 +1,5 @@
+import { Address } from 'viem'
+
 // Internal types
 
 export type UnitagClaim = {
@@ -45,7 +47,7 @@ export type UnitagAddressesRequest = {
 
 export type UnitagAddressesResponse = {
   usernames: {
-    [address: Address]: UnitagAddressResponse
+    [address: string]: UnitagAddressResponse
   }
 }
 

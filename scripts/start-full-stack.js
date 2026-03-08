@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 
 /**
- * 全栈启动脚本
- * 用于启动完整的 Uniswap 接口系统
+ * 全栈启动脚本（支持热更新）
+ * - 后端：yarn dev → nodemon 监听 backend/src 下 .ts 变更并自动重启
+ * - 前端：yarn start → craco 自带 Fast Refresh，改代码后页面不刷新即可生效
+ * 使用：yarn start:fullstack 或 yarn dev
  */
 
 const { spawn } = require('child_process');
@@ -17,10 +19,10 @@ const CONFIG = {
     FRONTEND: 3000,
   },
   
-  // 启动命令
+  // 启动命令（后端用 dev 以启用 nodemon 热更新，前端 start 自带 Fast Refresh）
   COMMANDS: {
     GRAPH_NODE: 'docker-compose up -d',
-    BACKEND: 'cd server && yarn start',
+    BACKEND: 'cd backend && yarn dev',
     FRONTEND: 'cd apps/web && yarn start',
   },
   
@@ -83,17 +85,56 @@ function waitForService(url, serviceName, timeout = 30000) {
 }
 
 /**
- * 启动 Graph Node
+ * 执行 docker compose pull（拉取镜像），失败时重试一次
+ */
+function runDockerComposePull() {
+  return new Promise((resolve, reject) => {
+    const child = spawn('docker-compose', ['pull'], {
+      stdio: 'inherit',
+      shell: true
+    });
+    child.on('close', (code) => {
+      if (code === 0) resolve();
+      else reject(new Error(`docker compose pull 退出码: ${code}`));
+    });
+  });
+}
+
+/**
+ * 启动 Graph Node（可选 pull 再 up；pull 失败时重试并提示镜像加速或跳过拉取）
  */
 async function startGraphNode() {
-  console.log('🚀 启动 Graph Node...');
-  
+  const skipPull = process.env.SKIP_DOCKER_PULL === '1' || process.env.SKIP_DOCKER_PULL === 'true' || process.env.DOCKER_SKIP_PULL === '1';
+  if (!skipPull) {
+    console.log('🚀 启动 Graph Node（先拉取镜像，请耐心等待）...');
+    const maxPullRetries = 2;
+    for (let attempt = 1; attempt <= maxPullRetries; attempt++) {
+      try {
+        await runDockerComposePull();
+        break;
+      } catch (e) {
+        if (attempt < maxPullRetries) {
+          console.log(`⏳ 拉取失败，10 秒后重试 (${attempt}/${maxPullRetries})...`);
+          await new Promise((r) => setTimeout(r, 10000));
+        } else {
+          console.error('\n❌ Docker 拉取镜像超时或失败（多为网络或当前镜像源不可达）。');
+          console.error('可选方案：');
+          console.error('  1) 换一个镜像源：Docker Engine JSON 中改为 "registry-mirrors": ["https://docker.1ms.run"] 或 ["https://docker.mirrors.ustc.edu.cn"]');
+          console.error('  2) 若本地已有全部所需镜像，可跳过拉取直接启动：');
+          console.error('     set SKIP_DOCKER_PULL=1 && yarn dev');
+          console.error('  更多说明见 scripts/DOCKER-REGISTRY-MIRROR.md\n');
+          throw e;
+        }
+      }
+    }
+  } else {
+    console.log('🚀 启动 Graph Node（已设置 SKIP_DOCKER_PULL，跳过拉取，仅使用本地镜像）...');
+  }
   return new Promise((resolve, reject) => {
     const child = spawn('docker-compose', ['up', '-d'], {
       stdio: 'inherit',
       shell: true
     });
-    
     child.on('close', (code) => {
       if (code === 0) {
         console.log('✅ Graph Node 启动命令执行完成');
@@ -106,14 +147,14 @@ async function startGraphNode() {
 }
 
 /**
- * 启动后端服务
+ * 启动后端服务（yarn dev = nodemon 监听 src 变更自动重启，热更新）
  */
 async function startBackend() {
-  console.log('🚀 启动后端服务...');
+  console.log('🚀 启动后端服务（dev 模式，文件变更自动重启）...');
   
   return new Promise((resolve, reject) => {
-    const child = spawn('yarn', ['start'], {
-      cwd: path.resolve('server'),
+    const child = spawn('yarn', ['dev'], {
+      cwd: path.resolve('backend'),
       stdio: 'inherit',
       shell: true
     });

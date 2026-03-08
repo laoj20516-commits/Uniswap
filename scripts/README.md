@@ -9,6 +9,7 @@
 自动同步所有 `@laotl5342` 包的版本到统一配置。
 
 **使用方法：**
+
 ```bash
 # 使用 yarn 脚本
 yarn sync:deps
@@ -18,6 +19,7 @@ node scripts/sync-dependencies.js
 ```
 
 **功能：**
+
 - 读取 `dependency-config.json` 中的版本配置
 - 自动更新所有 `package.json` 文件中的版本
 - 支持 `dependencies` 和 `devDependencies` 部分
@@ -28,6 +30,7 @@ node scripts/sync-dependencies.js
 检查所有 `@laotl5342` 包的版本是否一致。
 
 **使用方法：**
+
 ```bash
 # 使用 yarn 脚本
 yarn check:deps
@@ -37,6 +40,7 @@ node scripts/check-dependency-consistency.js
 ```
 
 **功能：**
+
 - 验证所有 `package.json` 文件中的版本
 - 显示不一致的版本信息
 - 在 CI/CD 中可用于确保版本一致性
@@ -47,6 +51,7 @@ node scripts/check-dependency-consistency.js
 集中管理所有 `@laotl5342` 包的版本信息。
 
 **配置结构：**
+
 ```json
 {
   "versions": {
@@ -67,22 +72,26 @@ node scripts/check-dependency-consistency.js
 ### 开发环境
 
 1. **修改版本配置：**
+
    ```bash
    # 编辑 scripts/dependency-config.json
    # 更新需要修改的包版本
    ```
 
 2. **同步版本：**
+
    ```bash
    yarn sync:deps
    ```
 
 3. **验证一致性：**
+
    ```bash
    yarn check:deps
    ```
 
 4. **安装依赖：**
+
    ```bash
    yarn install
    ```
@@ -90,18 +99,21 @@ node scripts/check-dependency-consistency.js
 ### 生产环境
 
 1. **发布新版本到 npm：**
+
    ```bash
    cd packages/your-package
    npm publish --access public
    ```
 
 2. **更新版本配置：**
+
    ```bash
    # 编辑 scripts/dependency-config.json
    # 更新到新发布的版本
    ```
 
 3. **同步所有项目：**
+
    ```bash
    yarn sync:deps
    yarn install
@@ -149,6 +161,7 @@ node scripts/check-dependency-consistency.js
 ### 常见问题
 
 1. **版本不一致：**
+
    ```bash
    yarn sync:deps
    yarn install
@@ -167,6 +180,7 @@ node scripts/check-dependency-consistency.js
 ### 调试模式
 
 启用详细日志：
+
 ```bash
 DEBUG=* node scripts/sync-dependencies.js
 ```
@@ -175,4 +189,4 @@ DEBUG=* node scripts/sync-dependencies.js
 
 - 定期运行 `yarn check:deps` 检查版本一致性
 - 在发布新版本前更新配置文件
-- 保持版本配置文件的准确性 
+- 保持版本配置文件的准确性

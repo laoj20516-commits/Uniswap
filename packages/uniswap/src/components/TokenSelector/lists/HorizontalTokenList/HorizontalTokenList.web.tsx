@@ -12,6 +12,7 @@ export const HorizontalTokenList = memo(function _HorizontalTokenList({
   section,
   expanded,
   onExpand,
+  showChainLabel,
 }: HorizontalTokenListProps): JSX.Element {
   const containerRef = useRef<HTMLDivElement>(null)
   const [containerHeight, setContainerHeight] = useState<number | undefined>(undefined)
@@ -43,19 +44,26 @@ export const HorizontalTokenList = memo(function _HorizontalTokenList({
       animation={expanded ? '300ms' : undefined}
       height={containerHeight}
     >
-      {visibleTokens.map((token) => (
-        <Flex key={token.currencyInfo.currencyId} style={styles.fiveTokenRowCard}>
+      {visibleTokens.map((token, tokenIndex) => (
+        <Flex
+          key={`${token.currencyInfo.currencyId}-${index}-${section.sectionKey}-${tokenIndex}`}
+          style={styles.fiveTokenRowCard}
+        >
           <TokenCard
-            key={token.currencyInfo.currencyId}
             index={index}
             section={section}
             token={token}
             onSelectCurrency={onSelectCurrency}
+            showChainLabel={showChainLabel}
           />
         </Flex>
       ))}
       {!expanded && remainingCount > 0 && (
-        <TouchableArea style={styles.fiveTokenRowCard} onPress={() => onExpand?.()}>
+        <TouchableArea
+          key={`expand-button-${index}-${section.sectionKey}`}
+          style={styles.fiveTokenRowCard}
+          onPress={() => onExpand?.()}
+        >
           <Flex fill centered borderRadius="$rounded16" backgroundColor="$surface2">
             <Text variant="buttonLabel3" color="$neutral2">
               {remainingCount}+

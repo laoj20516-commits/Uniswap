@@ -3,22 +3,18 @@ import useMultiChainPositions from 'components/AccountDrawer/MiniPortfolio/Pools
 import { Scrim } from 'components/AccountDrawer/Scrim'
 import { MobileBottomBar } from 'components/NavBar/MobileBottomBar'
 import { LoadingBubble } from 'components/Tokens/loading'
-import Column from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
-import { gqlToCurrency } from 'graphql/data/util'
+import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
 import { useAccount } from 'hooks/useAccount'
 import { ScrollDirection, useScroll } from 'hooks/useScroll'
-import styled from 'lib/styled-components'
 import { Swap } from 'pages/Swap'
 import { ReactNode, useCallback, useReducer, useState } from 'react'
 import { Plus, X } from 'react-feather'
 import { useTranslation } from 'react-i18next'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Z_INDEX } from 'theme/zIndex'
-import { Button, Flex, Spacer, useIsTouchDevice, useMedia } from 'ui/src'
+import { breakpoints, zIndexes } from 'ui/src/theme'
+import { Button, Flex, Spacer, styled, useIsTouchDevice, useMedia } from 'ui/src'
 import { CoinConvert } from 'ui/src/components/icons/CoinConvert'
-import { breakpoints } from 'ui/src/theme'
 import {
   ProtocolVersion,
   Token,
@@ -27,58 +23,71 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { TokenWarningCard } from 'uniswap/src/features/tokens/TokenWarningCard'
 import TokenWarningModal from 'uniswap/src/features/tokens/TokenWarningModal'
-import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
-import { currencyId } from 'uniswap/src/utils/currencyId'
 import { getChainUrlParam } from 'utils/chainParams'
 
-const PoolDetailsStatsButtonsRow = styled(Row)`
-  gap: 12px;
-  z-index: 1;
+type Maybe<T> = T | null | undefined
 
-  @media (max-width: ${breakpoints.xl}px) {
-    gap: 8px;
-    position: fixed;
-    bottom: 0px;
-    left: 0;
-    margin: 8px;
-    width: calc(100% - 16px);
-    background: ${({ theme }) => theme.surface1};
-    padding: 12px 32px;
-    border: 1px solid ${({ theme }) => theme.surface3};
-    border-radius: 20px;
-    backdrop-filter: blur(10px);
-    & > :first-child {
-      margin-right: auto;
-    }
-    z-index: ${Z_INDEX.sticky};
-  }
-`
+const PoolDetailsStatsButtonsRow = styled(Flex, {
+  flexDirection: 'row',
+  gap: 12,
+  zIndex: 1,
+  $xl: {
+    gap: 8,
+    position: 'fixed' as any,
+    bottom: 0,
+    left: 0,
+    m: 8,
+    width: 'calc(100% - 16px)',
+    backgroundColor: '$surface1',
+    py: 12,
+    px: 32,
+    borderWidth: 1,
+    borderColor: '$surface3',
+    borderRadius: 20,
+    zIndex: zIndexes.sticky,
+    justifyContent: 'space-between',
+  },
+})
 
-const SwapModalWrapper = styled(Column)<{ open?: boolean }>`
-  z-index: 0;
-  gap: 24px;
-  visibility: ${({ open }) => (open ? 'visible' : 'hidden')};
-  opacity: ${({ open }) => (open ? '1' : '0')};
-  max-height: ${({ open }) => (open ? '100vh' : '0')};
-  transition: ${({ theme }) =>
-    `max-height ${theme.transition.duration.medium} ${theme.transition.timing.ease}`};
-  padding-bottom: ${({ open }) => (open ? '24px' : '0')};
+const TRANSITION_MEDIUM_EASE = '250ms ease'
 
-  @media (max-width: ${breakpoints.xl}px) {
-    position: fixed;
-    width: calc(100% - 16px);
-    padding: 0px 12px 12px;
-    border-radius: 24px;
-    max-width: 480px;
-    left: 50%;
-    top: 50%;
-    transform: translate(-50%, -50%);
-    z-index: ${Z_INDEX.fixed};
-    background: ${({ theme }) => theme.surface1};
-    transition: ${({ theme }) =>
-      `opacity ${theme.transition.duration.medium} ${theme.transition.timing.ease}`};
-  }
-`
+const SwapModalWrapper = styled(Flex, {
+  flexDirection: 'column',
+  zIndex: 0,
+  gap: 24,
+  transition: `max-height ${TRANSITION_MEDIUM_EASE}`,
+  variants: {
+    open: {
+      true: {
+        visibility: 'visible',
+        opacity: 1,
+        maxHeight: '100vh',
+        pb: 24,
+      },
+      false: {
+        visibility: 'hidden',
+        opacity: 0,
+        maxHeight: 0,
+        pb: 0,
+      },
+    },
+  },
+  $xl: {
+    position: 'fixed' as any,
+    width: 'calc(100% - 16px)',
+    py: 0,
+    px: 12,
+    pb: 12,
+    borderRadius: 24,
+    maxWidth: 480,
+    left: '50%',
+    top: '50%',
+    transform: 'translate(-50%, -50%)',
+    zIndex: zIndexes.fixed,
+    backgroundColor: '$surface1',
+    transition: `opacity ${TRANSITION_MEDIUM_EASE}`,
+  },
+})
 
 interface PoolDetailsStatsButtonsProps {
   chainId?: UniverseChainId
@@ -151,10 +160,10 @@ export function PoolDetailsStatsButtons({
 
   const navigate = useNavigate()
   const location = useLocation()
-  const currency0 = token0 && gqlToCurrency(token0)
-  const currency1 = token1 && gqlToCurrency(token1)
-  const currencyInfo0 = useCurrencyInfo(currency0 && currencyId(currency0))
-  const currencyInfo1 = useCurrencyInfo(currency1 && currencyId(currency1))
+  const currencyInfo0 = token0 ? gqlTokenToCurrencyInfo(token0) : undefined
+  const currencyInfo1 = token1 ? gqlTokenToCurrencyInfo(token1) : undefined
+  const currency0 = currencyInfo0?.currency
+  const currency1 = currencyInfo1?.currency
 
   const handleAddLiquidity = async () => {
     if (currency0 && currency1) {
@@ -258,7 +267,7 @@ export function PoolDetailsStatsButtons({
       <Scrim
         $open={swapModalOpen && !screenSizeLargerThanTablet}
         $maxWidth={breakpoints.xl}
-        $zIndex={Z_INDEX.sticky}
+        $zIndex={zIndexes.sticky}
         onClick={toggleSwapModalOpen}
       />
     </Flex>

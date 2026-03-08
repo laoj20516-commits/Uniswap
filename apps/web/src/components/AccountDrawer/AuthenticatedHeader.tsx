@@ -3,7 +3,7 @@
 // -----------------------------------------------------------------
 
 import { NetworkStatus } from '@apollo/client'
-import { InterfaceElementName } from '@uniswap/analytics-events'
+import { InterfaceElementName } from 'uniswap/src/features/telemetry/events'
 import { CurrencyAmount, Token } from '@uniswap/sdk-core'
 import { AddressDisplay } from 'components/AccountDetails/AddressDisplay'
 import { ActionTile } from 'components/AccountDrawer/ActionTile'
@@ -31,6 +31,7 @@ import { useDispatch } from 'react-redux'
 import { useNavigate } from 'react-router-dom'
 import { useUserHasAvailableClaim, useUserUnclaimedAmount } from 'state/claim/hooks'
 import { CopyHelper } from 'theme/components/CopyHelper'
+import type { Address } from 'viem'
 import { Button, Flex, Text } from 'ui/src'
 import { ArrowDownCircleFilled } from 'ui/src/components/icons/ArrowDownCircleFilled'
 import { Bank } from 'ui/src/components/icons/Bank'
@@ -52,7 +53,7 @@ import { useLocalizationContext } from 'uniswap/src/features/language/Localizati
 import { setIsTestnetModeEnabled } from 'uniswap/src/features/settings/slice'
 import { useHasAccountMismatchOnAnyChain } from 'uniswap/src/features/smartWallet/mismatch/hooks'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import i18next from 'uniswap/src/i18n'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
@@ -65,7 +66,7 @@ import { isPathBlocked } from 'utils/blockedPaths'
 // Props (readonly)  S6759 fix
 // -----------------------------------------------------------------
 interface AuthenticatedHeaderProps {
-  readonly account: string
+  readonly account: Address
   readonly openSettings: () => void
 }
 

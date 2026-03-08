@@ -15,6 +15,7 @@ import {
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { getFormattedCurrencyAmount, getSymbolDisplayText } from 'uniswap/src/utils/currency'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
+import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 import { LogoWithTxStatus } from 'wallet/src/components/CurrencyLogo/LogoWithTxStatus'
 import { TransactionSummaryLayout } from 'wallet/src/features/transactions/SummaryCards/SummaryItems/TransactionSummaryLayout'
@@ -83,7 +84,7 @@ export function TransferTokenSummaryItem({
 
   // Search for matching ENS
   const { name: ensName } = useENS({ nameOrAddress: otherAddress, autocompleteDomain: true })
-  const { unitag } = useUnitagByAddress(otherAddress)
+  const { unitag } = useUnitagByAddress(otherAddress as Address)
   const personDisplayName = unitag?.username ?? ensName ?? shortenAddress(otherAddress)
 
   const tokenAmountWithSymbol = isCurrency

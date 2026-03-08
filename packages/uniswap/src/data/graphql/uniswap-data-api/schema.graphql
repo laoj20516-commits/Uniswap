@@ -203,6 +203,7 @@ enum Chain {
   MONAD_TESTNET
   ARBITRUM_SEPOLIA
   BASE_SEPOLIA
+  SOLANA
   UNKNOWN_CHAIN
 }
 
@@ -345,7 +346,7 @@ interface IPool {
   cumulativeVolume(duration: HistoryDuration!): Amount
   historicalVolume(duration: HistoryDuration!): [TimestampedAmount]
   priceHistory(duration: HistoryDuration!): [TimestampedPoolPrice]
-  transactions(first: Int!, timestampCursor: Int): [PoolTransaction]
+  transactions(first: Int!, timestampCursor: Int, orderBy: PoolTransactionSortableField, asc: Boolean, after: String): [PoolTransaction]
 }
 
 enum MediaType {
@@ -1083,13 +1084,13 @@ type Query {
   v4Pool(chain: Chain!, poolId: String!): V4Pool
   v3PoolsForTokenPair(chain: Chain!, token0: String!, token1: String!): [V3Pool!]
   v4PoolsForTokenPair(chain: Chain!, token0: String!, token1: String!): [V4Pool!]
-  v3Transactions(chain: Chain!, first: Int!, timestampCursor: Int): [PoolTransaction!]
-  v4Transactions(chain: Chain!, first: Int!, timestampCursor: Int): [PoolTransaction!]
+  v3Transactions(chain: Chain!, first: Int!, timestampCursor: Int, orderBy: PoolTransactionSortableField, asc: Boolean, after: String): [PoolTransaction!]
+  v4Transactions(chain: Chain!, first: Int!, timestampCursor: Int, orderBy: PoolTransactionSortableField, asc: Boolean, after: String): [PoolTransaction!]
 
   """  returns top v2 pairs sorted by total value locked in desc order"""
   topV2Pairs(chain: Chain!, first: Int!, tvlCursor: Float, tokenFilter: String): [V2Pair!]
   v2Pair(chain: Chain!, address: String!): V2Pair
-  v2Transactions(chain: Chain!, first: Int!, timestampCursor: Int): [PoolTransaction]
+  v2Transactions(chain: Chain!, first: Int!, timestampCursor: Int, orderBy: PoolTransactionSortableField, asc: Boolean, after: String): [PoolTransaction]
   convert(fromAmount: CurrencyAmountInput!, toCurrency: Currency!): Amount
   tokens(contracts: [ContractInput!]!): [Token]
 
@@ -1221,9 +1222,9 @@ type Token implements IContract {
   market(currency: Currency): TokenMarket
   feeData: FeeData
   protectionInfo: ProtectionInfo
-  v4Transactions(first: Int!, timestampCursor: Int): [PoolTransaction]
-  v3Transactions(first: Int!, timestampCursor: Int): [PoolTransaction]
-  v2Transactions(first: Int!, timestampCursor: Int): [PoolTransaction]
+  v4Transactions(first: Int!, timestampCursor: Int, orderBy: PoolTransactionSortableField, asc: Boolean, after: String): [PoolTransaction]
+  v3Transactions(first: Int!, timestampCursor: Int, orderBy: PoolTransactionSortableField, asc: Boolean, after: String): [PoolTransaction]
+  v2Transactions(first: Int!, timestampCursor: Int, orderBy: PoolTransactionSortableField, asc: Boolean, after: String): [PoolTransaction]
 }
 
 type TokenAmount {
@@ -1330,6 +1331,17 @@ type TokenProjectMarket {
   priceHistory(duration: HistoryDuration!, maxLength: Int): [TimestampedAmount]
   pricePercentChange(duration: HistoryDuration!): Amount
   priceHighLow(duration: HistoryDuration!, highLow: HighLow!): Amount
+}
+
+enum PoolTransactionSortableField {
+  """Sort by timestamp (default, descending = most recent first)"""
+  TIMESTAMP
+  """Sort by USD value"""
+  USD_VALUE
+  """Sort by token0 quantity"""
+  TOKEN0_QUANTITY
+  """Sort by token1 quantity"""
+  TOKEN1_QUANTITY
 }
 
 enum TokenSortableField {
@@ -1490,7 +1502,7 @@ type V2Pair implements IPool {
   cumulativeVolume(duration: HistoryDuration!): Amount
   historicalVolume(duration: HistoryDuration!): [TimestampedAmount]
   priceHistory(duration: HistoryDuration!): [TimestampedPoolPrice]
-  transactions(first: Int!, timestampCursor: Int): [PoolTransaction]
+  transactions(first: Int!, timestampCursor: Int, orderBy: PoolTransactionSortableField, asc: Boolean, after: String): [PoolTransaction]
 }
 
 type V3Pool implements IPool {
@@ -1510,7 +1522,7 @@ type V3Pool implements IPool {
   cumulativeVolume(duration: HistoryDuration!): Amount
   historicalVolume(duration: HistoryDuration!): [TimestampedAmount]
   priceHistory(duration: HistoryDuration!): [TimestampedPoolPrice]
-  transactions(first: Int!, timestampCursor: Int): [PoolTransaction]
+  transactions(first: Int!, timestampCursor: Int, orderBy: PoolTransactionSortableField, asc: Boolean, after: String): [PoolTransaction]
   ticks(skip: Int, first: Int): [V3PoolTick]
 }
 
@@ -1541,7 +1553,7 @@ type V4Pool {
   cumulativeVolume(duration: HistoryDuration!): Amount
   historicalVolume(duration: HistoryDuration!): [TimestampedAmount]
   priceHistory(duration: HistoryDuration!): [TimestampedPoolPrice]
-  transactions(first: Int!, timestampCursor: Int): [PoolTransaction]
+  transactions(first: Int!, timestampCursor: Int, orderBy: PoolTransactionSortableField, asc: Boolean, after: String): [PoolTransaction]
   ticks(skip: Int, first: Int): [V4PoolTick]
   rewardsCampaign: RewardsCampaign
 }

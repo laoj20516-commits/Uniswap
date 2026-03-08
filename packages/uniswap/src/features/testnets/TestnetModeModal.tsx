@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Flex } from 'ui/src'
 import { Wrench } from 'ui/src/components/icons/Wrench'
 import { InfoLinkModal } from 'uniswap/src/components/modals/InfoLinkModal'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 type TestnetModeModalProps = {
   isOpen: boolean

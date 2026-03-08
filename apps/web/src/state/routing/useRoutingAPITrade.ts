@@ -4,8 +4,9 @@ import { Currency, CurrencyAmount, Percent, TradeType } from '@uniswap/sdk-core'
 import useIsWindowVisible from 'hooks/useIsWindowVisible'
 import { useRoutingAPIArguments } from 'lib/hooks/routing/useRoutingAPIArguments'
 import ms from 'ms'
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useGetQuoteQuery, useGetQuoteQueryState } from 'state/routing/slice'
+import { getCachedQuote, getQuoteCacheKey, setCachedQuote } from 'state/routing/quoteCache'
 import {
   ClassicTrade,
   INTERNAL_ROUTER_PREFERENCE_PRICE,
@@ -113,10 +114,24 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
     refetchOnMountOrArgChange: 2 * 60,
   })
 
+  // 短 TTL 持久化：有结果时写入 localStorage，刷新后几秒内可作占位
+  useEffect(() => {
+    if (queryArgs === skipToken || !tradeResult) {
+      return
+    }
+    setCachedQuote(getQuoteCacheKey(queryArgs), { state: tradeResult.state, timestamp: Date.now() })
+  }, [queryArgs, tradeResult])
+
   const isFetching = currentData !== tradeResult || !currentData
 
   return useMemo(() => {
     if (!tradeResult && !currentData) {
+      if (queryArgs !== skipToken) {
+        const cached = getCachedQuote(getQuoteCacheKey(queryArgs))
+        if (cached) {
+          return { ...TRADE_LOADING }
+        }
+      }
       logger.debug(
         'useRoutingAPITrade',
         'useMemo',
@@ -161,10 +176,10 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
     isError,
     isFetching,
     queryArgs,
-    tradeResult?.latencyMs,
-    tradeResult?.state,
-    tradeResult?.trade,
-    currentData?.trade,
+    tradeResult,
+    currentData,
     otherCurrency,
+    // Note: tradeResult and currentData are objects, so we include them directly
+    // rather than their nested properties to avoid unnecessary re-renders
   ])
 }

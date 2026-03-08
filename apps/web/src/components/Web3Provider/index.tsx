@@ -3,7 +3,7 @@ import {
   CustomUserProperties,
   InterfaceEventName,
   WalletConnectionResult,
-} from '@uniswap/analytics-events'
+} from 'uniswap/src/features/telemetry/events'
 import {
   UNISWAP_EXTENSION_CONNECTOR_NAME,
   recentConnectorIdAtom,
@@ -14,7 +14,7 @@ import { RPC_PROVIDERS } from 'constants/providers'
 import { useAccount } from 'hooks/useAccount'
 import { useEthersWeb3Provider } from 'hooks/useEthersProvider'
 import usePrevious from 'hooks/usePrevious'
-import { useUpdateAtom } from 'jotai/utils'
+import { useSetAtom } from 'jotai'
 import { ReactNode, useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 
@@ -59,7 +59,7 @@ export function Web3ProviderUpdater() {
     isSupportedChain && account.chainId ? RPC_PROVIDERS[account.chainId] : undefined
   const { trackConversions } = useConversionTracking()
 
-  const updateRecentConnectorId = useUpdateAtom(recentConnectorIdAtom)
+  const updateRecentConnectorId = useSetAtom(recentConnectorIdAtom)
   useEffect(() => {
     if (connector) {
       updateRecentConnectorId(connector.id)

@@ -8,11 +8,7 @@ import { Buffer } from 'buffer'
 flat.shim()
 flatMap.shim()
 
-declare global {
-  interface Window {
-    Buffer: typeof Buffer
-  }
-}
+// Window.Buffer type is now defined in types/global.d.ts
 
 if (!window.__DEV__) {
   window.__DEV__ = process.env.NODE_ENV === 'development'

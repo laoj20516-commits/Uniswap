@@ -12,7 +12,7 @@ import { InfoTooltipProps } from 'uniswap/src/components/tooltip/InfoTooltipProp
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FormattedUniswapXGasFeeInfo } from 'uniswap/src/features/gas/types'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import {
   NetworkCostTooltipClassic,
   NetworkCostTooltipUniswapX,
@@ -50,7 +50,7 @@ export function NetworkFeeWarning({
         )
       }
       modalProps={{
-        backgroundIconColor: showHighGasFeeUI ? colors.statusCritical2.get() : colors.surface2.get(),
+        backgroundIconColor: showHighGasFeeUI ? colors.statusCritical2?.get() : colors.surface2?.get(),
         captionComponent: (
           <NetworkFeeText
             showHighGasFeeUI={showHighGasFeeUI}

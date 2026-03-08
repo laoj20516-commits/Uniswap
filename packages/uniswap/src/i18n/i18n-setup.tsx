@@ -19,6 +19,7 @@ import viVN from 'uniswap/src/i18n/locales/translations/vi-VN.json'
 import zhCN from 'uniswap/src/i18n/locales/translations/zh-CN.json'
 import zhTW from 'uniswap/src/i18n/locales/translations/zh-TW.json'
 import { MissingI18nInterpolationError } from 'uniswap/src/i18n/shared'
+import { I18N_SHARED_CONFIG } from 'uniswap/src/i18n/sharedConfig'
 import { logger } from 'utilities/src/logger/logger'
 
 const resources = {
@@ -64,19 +65,14 @@ const resources = {
   'vi-VN': { translation: viVN, statsigKey: 'vi-VN' },
 }
 
-const defaultNS = 'translation'
-
 i18n
   .use(initReactI18next)
   .init({
-    defaultNS,
+    ...I18N_SHARED_CONFIG,
     lng: 'en-US',
-    fallbackLng: 'en-US',
     resources,
-    interpolation: {
-      escapeValue: false, // react already safes from xss
-    },
     react: {
+      ...I18N_SHARED_CONFIG.react,
       transSupportBasicHtmlNodes: false, // disabling since this breaks for mobile
     },
     missingInterpolationHandler: (text) => {

@@ -1,6 +1,6 @@
 import { TransactionResponse } from '@ethersproject/abstract-provider'
 import { BigNumber } from '@ethersproject/bignumber'
-import { SwapEventName } from '@uniswap/analytics-events'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { Percent } from '@uniswap/sdk-core'
 import {
   FlatFeeOptions,
@@ -27,6 +27,7 @@ import { useUserSlippageTolerance } from 'state/user/hooks'
 import { trace } from 'tracing/trace'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import i18n from 'uniswap/src/i18n'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { logger } from 'utilities/src/logger/logger'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 import { calculateGasMargin } from 'utils/calculateGasMargin'
@@ -101,6 +102,11 @@ export function useUniversalRouterSwapCallback(
           const connectedChainId = await provider.getSigner().getChainId()
           if (account.chainId !== connectedChainId || account.chainId !== chainId) {
             throw new WrongChainError()
+          }
+
+          // Universal Router is not deployed on Solana (non-EVM chain)
+          if (chainId === UniverseChainId.Solana) {
+            throw new Error('Universal Router is not supported on Solana. Please use Jupiter for Solana swaps.')
           }
 
           const deadline = await getDeadline()

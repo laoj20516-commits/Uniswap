@@ -21,7 +21,7 @@ import { useLocalizationContext } from 'uniswap/src/features/language/Localizati
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName, ModalName, SectionName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName, ModalName, SectionName } from 'uniswap/src/features/telemetry/events'
 import { TransactionDetails } from 'uniswap/src/features/transactions/TransactionDetails/TransactionDetails'
 import { TransactionModalFooterContainer } from 'uniswap/src/features/transactions/components/TransactionModal/TransactionModal'
 import {
@@ -31,6 +31,7 @@ import {
 import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { currencyAddress } from 'uniswap/src/utils/currencyId'
+import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 import { NumberType } from 'utilities/src/format/types'
 import { logger } from 'utilities/src/logger/logger'
@@ -104,8 +105,8 @@ export function SendReviewDetails({
   const transferERC20Callback = useSendERC20Callback(
     txId,
     chainId as UniverseChainId,
-    recipient,
-    currencyInInfo ? currencyAddress(currencyInInfo.currency) : undefined,
+    recipient as unknown as Address | undefined,
+    (currencyInInfo ? currencyAddress(currencyInInfo.currency) : undefined) as Address | undefined,
     currencyAmounts[CurrencyField.INPUT]?.quotient.toString(),
     txRequest,
     onNext,
@@ -116,8 +117,8 @@ export function SendReviewDetails({
   const transferNFTCallback = useSendNFTCallback(
     txId,
     chainId as UniverseChainId,
-    recipient,
-    nftIn?.nftContract?.address,
+    recipient as unknown as Address | undefined,
+    nftIn?.nftContract?.address as Address | undefined,
     nftIn?.tokenId,
     txRequest,
     onNext,
@@ -274,7 +275,7 @@ export function SendReviewDetails({
           )
         )}
         <Flex alignItems="flex-start">
-          <Arrow color={colors.neutral3.val} direction="s" />
+          <Arrow color={colors.neutral3?.val ?? ''} direction="s" />
         </Flex>
         {recipient && (
           <Flex centered row justifyContent="space-between">

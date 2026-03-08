@@ -25,11 +25,11 @@ describe(getFormattedCurrencyAmount, () => {
 
 describe(getCurrencyDisplayText, () => {
   it('Returns symbol for token', () => {
-    expect(getCurrencyDisplayText(DAI, DAI.address)).toEqual('DAI')
+    expect(getCurrencyDisplayText(DAI, DAI.address as Address)).toEqual('DAI')
   })
 
   it('handles undefined currency with address', () => {
-    expect(getCurrencyDisplayText(undefined, DAI.address)).toEqual('0x6B17...1d0F')
+    expect(getCurrencyDisplayText(undefined, DAI.address as Address)).toEqual('0x6B17...1d0F')
   })
 
   it('handles undefined address with currency', () => {

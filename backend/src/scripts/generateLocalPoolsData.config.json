@@ -1,0 +1,33 @@
+{
+  "batchSize": 3,
+  "delayBetweenBatches": 3000,
+  "poolsPerChain": 50,
+  "incrementalUpdate": true,
+  "progressBar": true,
+  "mergeIntoUnifiedDataSource": true,
+  "protocolVersions": { "V2": true, "V3": true, "V4": true },
+  "chains": {
+    "ETHEREUM": { "enabled": true, "priority": 1 },
+    "UNICHAIN": { "enabled": true, "priority": 2 },
+    "POLYGON": { "enabled": true, "priority": 3 },
+    "ARBITRUM": { "enabled": true, "priority": 4 },
+    "OPTIMISM": { "enabled": true, "priority": 5 },
+    "BASE": { "enabled": true, "priority": 6 },
+    "BNB": { "enabled": true, "priority": 7 },
+    "BLAST": { "enabled": true, "priority": 8 },
+    "AVALANCHE": { "enabled": true, "priority": 9 },
+    "CELO": { "enabled": true, "priority": 10 },
+    "WORLDCHAIN": { "enabled": false, "priority": 112 },
+    "SONEIUM": { "enabled": false, "priority": 113 },
+    "ZORA": { "enabled": false, "priority": 110 },
+    "ZKSYNC": { "enabled": false, "priority": 111 },
+    "SOLANA": { "enabled": false, "priority": 200 },
+    "ETHEREUM_SEPOLIA": { "enabled": false, "priority": 100 },
+    "ASTROCHAIN_SEPOLIA": { "enabled": false, "priority": 104 },
+    "MONAD_TESTNET": { "enabled": false, "priority": 105 },
+    "ETHEREUM_GOERLI": { "enabled": false, "priority": 103 },
+    "UNKNOWN_CHAIN": { "enabled": false, "priority": 999 },
+    "ARBITRUM_SEPOLIA": { "enabled": false, "priority": 101 },
+    "BASE_SEPOLIA": { "enabled": false, "priority": 102 }
+  }
+}

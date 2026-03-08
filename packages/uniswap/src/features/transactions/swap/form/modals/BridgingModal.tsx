@@ -9,7 +9,7 @@ import { WarningModal } from 'uniswap/src/components/modals/WarningModal/Warning
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { setHasDismissedBridgingWarning } from 'uniswap/src/features/behaviorHistory/slice'
 import { getChainLabel, toSupportedChainId } from 'uniswap/src/features/chains/utils'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
 
 export function BridgingModal({

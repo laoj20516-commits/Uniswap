@@ -2,6 +2,7 @@ import { iconSizes } from 'ui/src/theme'
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 
+type Maybe<T> = T | null | undefined
 interface CurrencyLogoProps {
   currencyInfo: Maybe<CurrencyInfo>
   size?: number

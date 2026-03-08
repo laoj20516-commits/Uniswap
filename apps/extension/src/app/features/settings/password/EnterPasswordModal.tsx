@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PasswordInput } from 'src/app/components/PasswordInput'
-import { Button, Flex, Square, Text, inputStyles, useSporeColors } from 'ui/src'
+import { Button, Flex, Square, Text, inputStyles } from 'ui/src'
 import { Lock } from 'ui/src/components/icons'
 import { Modal } from 'uniswap/src/components/modals/Modal'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 
 export function EnterPasswordModal({
@@ -17,7 +17,6 @@ export function EnterPasswordModal({
   onClose: () => void
 }): JSX.Element {
   const { t } = useTranslation()
-  const colors = useSporeColors()
 
   const [password, setPassword] = useState('')
   const [showPasswordError, setShowPasswordError] = useState(false)
@@ -40,7 +39,7 @@ export function EnterPasswordModal({
   return (
     <Modal
       alignment="center"
-      backgroundColor={colors.surface1.val}
+      backgroundColor="$surface1"
       hideHandlebar={true}
       isDismissible={true}
       isModalOpen={isOpen}

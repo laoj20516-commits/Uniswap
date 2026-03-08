@@ -23,15 +23,17 @@ import { MAX_AUTO_SLIPPAGE_TOLERANCE } from 'uniswap/src/constants/transactions'
 import { getSwapFee } from 'uniswap/src/features/transactions/swap/types/getSwapFee'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
+type Maybe<T> = T | null | undefined
+
 type QuoteResponseWithAggregatedOutputs = ClassicQuoteResponse | DutchQuoteResponse | DutchV3QuoteResponse | PriorityQuoteResponse
 
 /**
  * Calculates the total output amount from a quote by summing all aggregated outputs.
- * 
+ *
  * @param quote - The quote response containing aggregated outputs, or undefined
  * @param outputCurrency - The currency type for the output amount
  * @returns CurrencyAmount representing the total output amount, or zero if no quote/outputs
- * 
+ *
  * @example
  * const quote = { quote: { aggregatedOutputs: [{ amount: '100' }, { amount: '200' }] } }
  * const amount = getQuoteOutputAmount(quote, USDC) // Returns 300 USDC
@@ -47,17 +49,17 @@ function getQuoteOutputAmount<T extends QuoteResponseWithAggregatedOutputs>(quot
 /**
  * Calculates the output amount that the recipient will receive from a quote.
  * Used to calculate the amount the recipient will receive after the swap fee is applied.
- * 
+ *
  * @param quote - The quote response containing aggregated outputs, or undefined
  * @param outputCurrency - The currency type for the output amount
  * @param recipient - The address of the recipient to find the output for
  * @returns CurrencyAmount representing the minimum amount the recipient will receive, or zero if not found
- * 
+ *
  * @example
  * // With a quote containing a recipient's output
  * const quote = { quote: { aggregatedOutputs: [{ recipient: '0x123', minAmount: '100' }, { recipient: '0x456', minAmount: '200' }] } }
  * const amount = getQuoteOutputAmountUserWillReceive(quote, USDC, '0x123') // Returns 100 USDC
- * 
+ *
  */
 function getQuoteOutputAmountUserWillReceive<T extends QuoteResponseWithAggregatedOutputs>(quote: T | undefined, outputCurrency: Currency, recipient: string | undefined): CurrencyAmount<Currency> {
   if (!quote || !recipient) {

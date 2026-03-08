@@ -7,7 +7,7 @@ const envFiles = [
   '.env.defaults',
   'apps/web/.env',
   'apps/extension/.env',
-  'server/.env',
+  'backend/.env',
   // 可根据需要添加更多路径
 ];
 

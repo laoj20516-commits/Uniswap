@@ -21,7 +21,7 @@ import ms from 'ms'
 import { useEffect, useState } from 'react'
 import { parseRemote as parseRemoteSignature } from 'state/signatures/parseRemote'
 import { OrderActivity, SignatureType, UniswapXOrderDetails } from 'state/signatures/types'
-import { TransactionType as LocalTransactionType } from 'state/transactions/types'
+import { TransactionType as UniswapTransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import { Flex, Text, styled } from 'ui/src'
 import { Arrow } from 'ui/src/components/arrow/Arrow'
@@ -141,10 +141,10 @@ function callsV4PositionManagerContract(assetActivity: TransactionActivity) {
     return false
   }
 
-  return isSameAddress(
-    assetActivity.details.to,
-    CHAIN_TO_ADDRESSES_MAP[supportedChain].v4PositionManagerAddress,
-  )
+  const addresses = CHAIN_TO_ADDRESSES_MAP[supportedChain as unknown as keyof typeof CHAIN_TO_ADDRESSES_MAP]
+  return addresses?.v4PositionManagerAddress
+    ? isSameAddress(assetActivity.details.to, addresses.v4PositionManagerAddress)
+    : false
 }
 function callsPositionManagerContract(assetActivity: TransactionActivity) {
   return (
@@ -499,7 +499,7 @@ export function offchainOrderDetailsFromGraphQLTransactionActivity(
     addedTime: activity.timestamp,
     swapInfo: {
       isUniswapXOrder: true,
-      type: LocalTransactionType.SWAP,
+      type: UniswapTransactionType.Swap,
       tradeType: TradeType.EXACT_INPUT,
       inputCurrencyId,
       outputCurrencyId,

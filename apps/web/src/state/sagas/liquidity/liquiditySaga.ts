@@ -1,4 +1,4 @@
-import { LiquidityEventName } from '@uniswap/analytics-events'
+import { LiquidityEventName } from 'uniswap/src/features/telemetry/events'
 import { getLiquidityEventName } from 'components/Liquidity/analytics'
 import { popupRegistry } from 'components/Popups/registry'
 import { PopupType } from 'components/Popups/types'
@@ -10,13 +10,10 @@ import {
   handleSignatureStep,
 } from 'state/sagas/transactions/utils'
 import {
-  CollectFeesTransactionInfo,
-  CreatePositionTransactionInfo,
-  DecreaseLiquidityTransactionInfo,
-  IncreaseLiquidityTransactionInfo,
-  MigrateV3LiquidityToV4TransactionInfo,
+  LiquidityTransactionInfo,
   TransactionType,
-} from 'state/transactions/types'
+} from 'uniswap/src/features/transactions/types/transactionDetails'
+import { buildCurrencyId, buildNativeCurrencyId } from 'uniswap/src/utils/currencyId'
 import invariant from 'tiny-invariant'
 import { call } from 'typed-redux-saga'
 import { SignerMnemonicAccountMeta } from 'uniswap/src/features/accounts/types'
@@ -255,38 +252,30 @@ function* liquidity(params: LiquidityParams) {
 
 export const liquiditySaga = createSaga(liquidity, 'liquiditySaga')
 
-function getLiquidityTransactionInfo(
-  action: LiquidityAction,
-):
-  | IncreaseLiquidityTransactionInfo
-  | DecreaseLiquidityTransactionInfo
-  | MigrateV3LiquidityToV4TransactionInfo
-  | CreatePositionTransactionInfo
-  | CollectFeesTransactionInfo {
-  let type: TransactionType
-  switch (action.type) {
-    case LiquidityTransactionType.Create:
-      type = TransactionType.CREATE_POSITION
-      break
-    case LiquidityTransactionType.Increase:
-      type = TransactionType.INCREASE_LIQUIDITY
-      break
-    case LiquidityTransactionType.Decrease:
-      type = TransactionType.DECREASE_LIQUIDITY
-      break
-    case LiquidityTransactionType.Migrate:
-      type = TransactionType.MIGRATE_LIQUIDITY_V3_TO_V4
-      break
-    case LiquidityTransactionType.Collect:
-      type = TransactionType.COLLECT_FEES
-  }
+const WEB_TYPE_MAP = {
+  [LiquidityTransactionType.Create]: 30, // CREATE_POSITION
+  [LiquidityTransactionType.Increase]: 27, // INCREASE_LIQUIDITY
+  [LiquidityTransactionType.Decrease]: 28, // DECREASE_LIQUIDITY
+  [LiquidityTransactionType.Migrate]: 31, // MIGRATE_LIQUIDITY_V3_TO_V4
+  [LiquidityTransactionType.Collect]: 12, // COLLECT_FEES
+} as const
 
+function getLiquidityTransactionInfo(action: LiquidityAction): LiquidityTransactionInfo {
   const {
     currency0Amount: { currency: currency0, quotient: quotient0 },
     currency1Amount: { currency: currency1, quotient: quotient1 },
   } = action
+  const inputCurrencyId = currency0.isNative
+    ? buildNativeCurrencyId(currency0.chainId)
+    : buildCurrencyId(currency0.chainId, currency0.address)
+  const outputCurrencyId = currency1.isNative
+    ? buildNativeCurrencyId(currency1.chainId)
+    : buildCurrencyId(currency1.chainId, currency1.address)
   return {
-    type,
+    type: TransactionType.Liquidity,
+    webType: WEB_TYPE_MAP[action.type],
+    inputCurrencyId,
+    outputCurrencyId,
     token0CurrencyId: currencyId(currency0),
     token1CurrencyId: currencyId(currency1),
     token0CurrencyAmountRaw: quotient0.toString(),

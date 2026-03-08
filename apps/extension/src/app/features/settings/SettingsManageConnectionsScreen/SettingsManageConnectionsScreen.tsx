@@ -12,7 +12,7 @@ import { borderRadii, breakpoints, fonts, gap, iconSizes } from 'ui/src/theme'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ExtensionEventName } from 'uniswap/src/features/telemetry/constants'
+import { ExtensionEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { ExtensionScreens } from 'uniswap/src/types/screens/extension'
 import { extractNameFromUrl } from 'utilities/src/format/extractNameFromUrl'
@@ -79,7 +79,7 @@ export function SettingsManageConnectionsScreen(): JSX.Element {
             top="$padding8"
             onPress={getHandleRemoveConnection(dappUrl)}
           >
-            <MinusCircle size="$icon.20" fill={colors.neutral3.get()} />
+            <MinusCircle size="$icon.20" fill={colors.neutral3?.get() ?? 'currentColor'} />
           </TouchableArea>
         )
 

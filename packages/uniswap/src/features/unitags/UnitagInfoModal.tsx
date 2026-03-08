@@ -5,7 +5,7 @@ import { LinkHorizontalAlt } from 'ui/src/components/icons/LinkHorizontalAlt'
 import { WarningModal } from 'uniswap/src/components/modals/WarningModal/WarningModal'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { Pill } from 'uniswap/src/components/pill/Pill'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { UNITAG_SUFFIX, UNITAG_SUFFIX_NO_LEADING_DOT } from 'uniswap/src/features/unitags/constants'
 import { getYourNameString } from 'uniswap/src/features/unitags/utils'
 import { shortenAddress } from 'utilities/src/addresses'
@@ -27,7 +27,7 @@ export const UnitagInfoModal = ({
 
   return (
     <WarningModal
-      backgroundIconColor={colors.surface1.get()}
+      backgroundIconColor={colors.surface1?.get()}
       caption={t('unitags.onboarding.info.description', {
         unitagDomain: UNITAG_SUFFIX_NO_LEADING_DOT,
       })}
@@ -36,8 +36,8 @@ export const UnitagInfoModal = ({
       icon={
         <Flex centered row gap="$spacing4">
           <Pill
-            customBackgroundColor={colors.surface1.val}
-            foregroundColor={colors.neutral2.val}
+            customBackgroundColor={colors.surface1?.val}
+            foregroundColor={colors.neutral2?.val}
             label={shortenAddress(unitagAddress ?? ADDRESS_ZERO)}
             px="$spacing12"
             shadowColor="$neutral3"
@@ -50,8 +50,8 @@ export const UnitagInfoModal = ({
             <LinkHorizontalAlt color="$neutral3" size="$icon.24" />
           </Flex>
           <Pill
-            customBackgroundColor={colors.surface1.val}
-            foregroundColor={colors.accent1.val}
+            customBackgroundColor={colors.surface1?.val}
+            foregroundColor={colors.accent1?.val}
             px="$spacing12"
             shadowColor="$neutral3"
             shadowOpacity={0.4}

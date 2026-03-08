@@ -126,10 +126,10 @@ export function LogoWithTxStatus(props: LogoWithTxStatusProps): JSX.Element {
         break
     }
     if (Icon) {
-      icon = <Icon color={color.val} fill={fill.val} size={statusSize} testID="status-icon" />
+      icon = <Icon color={color?.val ?? ''} fill={fill?.val ?? ''} size={statusSize} testID="status-icon" />
       // If logo is missing, we render the icon instead
       if (!logo) {
-        icon = <Icon color={color.val} fill={fill.val} size={size} testID="status-icon" />
+        icon = <Icon color={color?.val ?? ''} fill={fill?.val ?? ''} size={size} testID="status-icon" />
       }
     }
   }
@@ -160,9 +160,9 @@ export function DappLogoWithTxStatus({
   chainId,
 }: DappLogoWithTxStatusProps): JSX.Element | null {
   const colors = useSporeColors()
-  const green = colors.statusSuccess.val
-  const yellow = colors.statusWarning.val
-  const fill = colors.surface1.val
+  const green = colors.statusSuccess?.val ?? ''
+  const yellow = colors.statusWarning?.val ?? ''
+  const fill = colors.surface1?.val ?? ''
 
   const dappImageSize = size
   const statusSize = dappImageSize * (1 / 2)

@@ -86,6 +86,20 @@ jest.mock('@popperjs/core', () => {
 
 jest.mock('uniswap/src/features/language/LocalizationContext', () => mockLocalizationContext({}))
 
+// 保证 getQuicknodeEndpointUrl 在测试中返回有效 URL（Jest 下 env 常为空，否则会得到 https://.quiknode.pro/...）
+jest.mock('uniswap/src/config', () => {
+  const actual = jest.requireActual('uniswap/src/config')
+  return {
+    ...actual,
+    config: {
+      ...actual.config,
+      apiBaseUrlOverride: '',
+      quicknodeEndpointName: 'test-endpoint',
+      quicknodeEndpointToken: 'test-token',
+    },
+  }
+})
+
 jest.mock('@web3-react/core', () => {
   const web3React = jest.requireActual('@web3-react/core')
   const { Empty } = jest.requireActual('@web3-react/empty')

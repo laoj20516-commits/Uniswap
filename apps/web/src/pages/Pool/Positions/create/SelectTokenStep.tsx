@@ -1,4 +1,4 @@
-import { FeePoolSelectAction, LiquidityEventName } from '@uniswap/analytics-events'
+import { FeePoolSelectAction, LiquidityEventName } from 'uniswap/src/features/telemetry/events'
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency, Percent } from '@uniswap/sdk-core'
 import CreatingPoolInfo from 'components/CreatingPoolInfo/CreatingPoolInfo'
@@ -58,6 +58,7 @@ import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 import { useFormatter } from 'utils/formatNumbers'
 import { isV4UnsupportedChain } from 'utils/networkSupportsV4'
 
+type Maybe<T> = T | null | undefined
 interface WrappedNativeWarning {
   wrappedToken: Currency
   nativeToken: Currency
@@ -406,7 +407,7 @@ export function SelectTokensStep({
       {hook && (
         <HookModal
           isOpen={hookModalOpen}
-          address={hook}
+          address={hook as `0x${string}`}
           onClose={() => setHookModalOpen(false)}
           onClearHook={() => setPositionState((state) => ({ ...state, hook: undefined }))}
           onContinue={() => {

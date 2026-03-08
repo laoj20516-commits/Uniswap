@@ -14,7 +14,7 @@ query TrendingCollections($size: Int, $timePeriod: HistoryDuration) {
           url
         }
         isVerified
-        markets(currencies: ETH) {
+        markets(currencies: [ETH]) {
           floorPrice {
             value
           }

@@ -2,12 +2,10 @@ import { popupRegistry } from 'components/Popups/registry'
 import { PopupType } from 'components/Popups/types'
 import { LpIncentivesClaimParams } from 'state/sagas/lp_incentives/types'
 import { handleOnChainStep } from 'state/sagas/transactions/utils'
-import {
-  LpIncentivesClaimTransactionInfo,
-  LpIncentivesClaimTransactionStep,
-  TransactionType,
-} from 'state/transactions/types'
+import type { TransactionTypeInfo } from 'state/transactions/types'
+import { LpIncentivesClaimTransactionStep } from 'state/transactions/types'
 import { call } from 'typed-redux-saga'
+import { TransactionType as UniswapTransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
 import { createSaga } from 'uniswap/src/utils/saga'
 
@@ -37,8 +35,9 @@ function* lpIncentivesClaim(params: LpIncentivesClaimParams) {
       }
     }
 
-    const info: LpIncentivesClaimTransactionInfo = {
-      type: TransactionType.LP_INCENTIVES_CLAIM_REWARDS,
+    const info: TransactionTypeInfo = {
+      type: UniswapTransactionType.WebOnly,
+      webType: 32, // LP_INCENTIVES_CLAIM_REWARDS
       tokenAddress,
     }
 
@@ -47,13 +46,13 @@ function* lpIncentivesClaim(params: LpIncentivesClaimParams) {
       txRequest: claimData.claim,
     }
 
-    const hash = yield* call(handleOnChainStep, {
+    const hash = (yield* call(handleOnChainStep, {
       account,
       step,
       info,
       setCurrentStep,
       shouldWaitForConfirmation: false,
-    })
+    })) as string
 
     popupRegistry.addPopup({ type: PopupType.Transaction, hash }, hash)
 

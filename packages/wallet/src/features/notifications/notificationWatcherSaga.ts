@@ -19,7 +19,7 @@ export function* notificationWatcher() {
 export function* pushTransactionNotification(action: ReturnType<typeof finalizeTransaction>) {
   const activeAddress = yield* select(selectActiveAccountAddress)
   const existingNotifications = yield* select((state: UniswapState) =>
-    makeSelectAddressNotifications()(state, activeAddress),
+    makeSelectAddressNotifications()(state, activeAddress as Address | null),
   )
   if (shouldSuppressNotification({ tx: action.payload, existingNotifications })) {
     return
@@ -91,7 +91,7 @@ export function* pushTransactionNotification(action: ReturnType<typeof finalizeT
           assetType: typeInfo.assetType,
           tokenAddress: typeInfo.tokenAddress,
           currencyAmountRaw: typeInfo.currencyAmountRaw,
-          recipient: typeInfo.recipient,
+          recipient: typeInfo.recipient as Address,
         }),
       )
     } else if (
@@ -106,7 +106,7 @@ export function* pushTransactionNotification(action: ReturnType<typeof finalizeT
           assetType: typeInfo.assetType,
           tokenAddress: typeInfo.tokenAddress,
           tokenId: typeInfo.tokenId,
-          recipient: typeInfo.recipient,
+          recipient: typeInfo.recipient as Address,
         }),
       )
     }

@@ -5,7 +5,7 @@ import { get200MsAnimationDelayFromIndex } from 'ui/src/theme/animations/delay20
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
 import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName } from 'uniswap/src/features/telemetry/events'
 import { useSendSelectCurrencyEvent } from 'uniswap/src/features/transactions/swap/form/body/DefaultTokenOptions/TokenOptions/useSendSelectCurrencyEvent'
 import {
   WEB_HOVER_SCALE,

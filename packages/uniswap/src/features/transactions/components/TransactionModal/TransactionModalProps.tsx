@@ -1,7 +1,7 @@
 import { PropsWithChildren } from 'react'
 import type { StyleProp } from 'react-native/Libraries/StyleSheet/StyleSheet'
 import type { ViewStyle } from 'react-native/Libraries/StyleSheet/StyleSheetTypes'
-import { ModalNameType } from 'uniswap/src/features/telemetry/constants'
+import { ModalNameType } from 'uniswap/src/features/telemetry/events'
 import { TransactionModalContextState } from 'uniswap/src/features/transactions/components/TransactionModal/TransactionModalContext'
 
 export type TransactionModalProps = PropsWithChildren<{

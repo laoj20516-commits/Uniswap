@@ -1,4 +1,5 @@
 import { ApolloCache, ApolloLink, NormalizedCacheObject } from '@apollo/client'
+import { Address } from 'viem'
 import { Reference, asyncMap } from '@apollo/client/utilities'
 import { ToolkitStore } from '@reduxjs/toolkit/dist/configureStore'
 import { Buffer } from 'buffer'
@@ -35,7 +36,7 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
 
     return asyncMap(forward(operation), async (response) => {
       try {
-        const walletAddress = operation.variables.ownerAddress as string
+        const walletAddress = (operation.variables.ownerAddress ?? '') as Address
 
         reduxStore.dispatch(removeExpiredBalanceOverrides())
         const selectTokenBalanceOverridesForWalletAddress = makeSelectTokenBalanceOverridesForWalletAddress()
@@ -148,7 +149,7 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
               removeTokenFromBalanceOverride({
                 ownerAddress: walletAddress,
                 chainId,
-                tokenAddress,
+                tokenAddress: tokenAddress as Address,
               }),
             )
 

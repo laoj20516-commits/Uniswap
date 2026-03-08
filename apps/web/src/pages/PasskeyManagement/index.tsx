@@ -10,7 +10,7 @@ import { useEffect, useMemo, useRef } from 'react'
 import { useDispatch } from 'react-redux'
 import { useNavigate, useParams } from 'react-router-dom'
 import { setIsTestnetModeEnabled } from 'uniswap/src/features/settings/slice'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useEvent } from 'utilities/src/react/hooks'
 
 type PasskeyManagementEffectDependencies = {

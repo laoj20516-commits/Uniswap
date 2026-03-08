@@ -1,11 +1,27 @@
 import { TransactionResponse } from '@ethersproject/abstract-provider'
-import { TradeType } from '@uniswap/sdk-core'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import {
+  BridgeTransactionInfo as UniswapBridgeTransactionInfo,
+  ExactInputSwapTransactionInfo as UniswapExactInputSwapTransactionInfo,
+  ExactOutputSwapTransactionInfo as UniswapExactOutputSwapTransactionInfo,
+  LiquidityTransactionInfo,
+  TransactionType as UniswapTransactionType,
+  TransactionTypeInfo,
+  WebOnlyTransactionInfo,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
+
+export type ExactInputSwapTransactionInfo = UniswapExactInputSwapTransactionInfo
+export type ExactOutputSwapTransactionInfo = UniswapExactOutputSwapTransactionInfo
 import { TransactionStep, TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
 import { ValidatedTransactionRequest } from 'uniswap/src/features/transactions/swap/utils/trade'
 
-export enum TransactionType {
+/**
+ * Numeric transaction types for display/UI (constants, activity titles, etc.).
+ * Stored transactions use TransactionTypeInfo from uniswap (string enum).
+ * Use getWebTransactionType(info) to get this for display.
+ */
+export enum WebTransactionType {
   APPROVAL = 0,
   SWAP = 1,
   DEPOSIT_LIQUIDITY_STAKING = 2,
@@ -41,196 +57,48 @@ export enum TransactionType {
   LP_INCENTIVES_CLAIM_REWARDS = 32,
   PERMIT = 33,
 }
-interface BaseTransactionInfo {
-  type: TransactionType
+
+/** @deprecated Use WebTransactionType */
+export const TransactionType = WebTransactionType
+
+/**
+ * Map uniswap TransactionTypeInfo to WebTransactionType for display.
+ */
+export function getWebTransactionType(info: TransactionTypeInfo): WebTransactionType {
+  const infoType = (info as { type: UniswapTransactionType | number }).type
+  // Legacy: info.type was numeric (0, 1, ...)
+  if (typeof infoType === 'number') {
+    return infoType as WebTransactionType
+  }
+  if (infoType === UniswapTransactionType.WebOnly) {
+    return (info as WebOnlyTransactionInfo).webType as WebTransactionType
+  }
+  if (infoType === UniswapTransactionType.Liquidity) {
+    return (info as LiquidityTransactionInfo).webType as WebTransactionType
+  }
+  const map: Partial<Record<UniswapTransactionType, WebTransactionType>> = {
+    [UniswapTransactionType.Swap]: WebTransactionType.SWAP,
+    [UniswapTransactionType.Bridge]: WebTransactionType.BRIDGE,
+    [UniswapTransactionType.Send]: WebTransactionType.SEND,
+    [UniswapTransactionType.Wrap]: WebTransactionType.WRAP,
+  }
+  return (map[infoType as UniswapTransactionType] ?? WebTransactionType.SWAP) as WebTransactionType
 }
 
-export interface ApproveTransactionInfo extends BaseTransactionInfo {
-  type: TransactionType.APPROVAL
-  tokenAddress: string
-  spender: string
-  amount: string
-}
+/** Unified transaction info - same type as uniswap's TransactionTypeInfo */
+export type TransactionInfo = TransactionTypeInfo
+export type { TransactionTypeInfo }
 
-export interface PermitTransactionInfo extends BaseTransactionInfo {
-  type: TransactionType.PERMIT
-  tokenAddress: string
-  spender: string
-  amount: string
+/** Type guards and aliases for common patterns */
+export function isBridgeTransactionInfo(
+  info: TransactionTypeInfo,
+): info is UniswapBridgeTransactionInfo {
+  const type = (info as { type: UniswapTransactionType | number }).type
+  return (
+    type === UniswapTransactionType.Bridge ||
+    (typeof type === 'number' && type === WebTransactionType.BRIDGE)
+  )
 }
-
-interface BaseSwapTransactionInfo extends BaseTransactionInfo {
-  type: TransactionType.SWAP
-  tradeType: TradeType
-  inputCurrencyId: string
-  outputCurrencyId: string
-  isUniswapXOrder: boolean
-}
-
-export interface BridgeTransactionInfo extends BaseTransactionInfo {
-  type: TransactionType.BRIDGE
-  inputCurrencyId: string
-  inputChainId: UniverseChainId
-  inputCurrencyAmountRaw: string
-  outputCurrencyId: string
-  outputChainId: UniverseChainId
-  outputCurrencyAmountRaw: string
-  quoteId?: string
-  depositConfirmed: boolean
-}
-
-export interface ExactInputSwapTransactionInfo extends BaseSwapTransactionInfo {
-  tradeType: TradeType.EXACT_INPUT
-  inputCurrencyAmountRaw: string
-  expectedOutputCurrencyAmountRaw: string
-  minimumOutputCurrencyAmountRaw: string
-  settledOutputCurrencyAmountRaw?: string
-}
-export interface ExactOutputSwapTransactionInfo extends BaseSwapTransactionInfo {
-  tradeType: TradeType.EXACT_OUTPUT
-  outputCurrencyAmountRaw: string
-  expectedInputCurrencyAmountRaw: string
-  maximumInputCurrencyAmountRaw: string
-}
-
-interface DepositLiquidityStakingTransactionInfo {
-  type: TransactionType.DEPOSIT_LIQUIDITY_STAKING
-  token0Address: string
-  token1Address: string
-}
-
-interface WithdrawLiquidityStakingTransactionInfo {
-  type: TransactionType.WITHDRAW_LIQUIDITY_STAKING
-  token0Address: string
-  token1Address: string
-}
-
-export interface WrapTransactionInfo {
-  type: TransactionType.WRAP
-  unwrapped: boolean
-  currencyAmountRaw: string
-  chainId?: number
-}
-
-interface ClaimTransactionInfo {
-  type: TransactionType.CLAIM
-  recipient: string
-  uniAmountRaw?: string
-}
-
-export interface CreateV3PoolTransactionInfo {
-  type: TransactionType.CREATE_V3_POOL
-  baseCurrencyId: string
-  quoteCurrencyId: string
-}
-
-export interface IncreaseLiquidityTransactionInfo {
-  type: TransactionType.INCREASE_LIQUIDITY
-  token0CurrencyId: string
-  token1CurrencyId: string
-  token0CurrencyAmountRaw: string
-  token1CurrencyAmountRaw: string
-}
-
-export interface DecreaseLiquidityTransactionInfo {
-  type: TransactionType.DECREASE_LIQUIDITY
-  token0CurrencyId: string
-  token1CurrencyId: string
-  token0CurrencyAmountRaw: string
-  token1CurrencyAmountRaw: string
-}
-
-export interface CreatePositionTransactionInfo {
-  type: TransactionType.CREATE_POSITION
-  token0CurrencyId: string
-  token1CurrencyId: string
-  token0CurrencyAmountRaw: string
-  token1CurrencyAmountRaw: string
-}
-
-export interface CollectFeesTransactionInfo {
-  type: TransactionType.COLLECT_FEES
-  token0CurrencyId: string
-  token1CurrencyId: string
-  token0CurrencyAmountRaw: string
-  token1CurrencyAmountRaw: string
-}
-
-export interface MigrateV3LiquidityToV4TransactionInfo {
-  type: TransactionType.MIGRATE_LIQUIDITY_V3_TO_V4
-  token0CurrencyId: string
-  token1CurrencyId: string
-  token0CurrencyAmountRaw: string
-  token1CurrencyAmountRaw: string
-}
-
-export interface AddLiquidityV3PoolTransactionInfo {
-  type: TransactionType.ADD_LIQUIDITY_V3_POOL
-  createPool: boolean
-  baseCurrencyId: string
-  quoteCurrencyId: string
-  feeAmount: number
-  expectedAmountBaseRaw: string
-  expectedAmountQuoteRaw: string
-}
-
-export interface AddLiquidityV2PoolTransactionInfo {
-  type: TransactionType.ADD_LIQUIDITY_V2_POOL
-  baseCurrencyId: string
-  quoteCurrencyId: string
-  expectedAmountBaseRaw: string
-  expectedAmountQuoteRaw: string
-}
-
-export interface MigrateV2LiquidityToV3TransactionInfo {
-  type: TransactionType.MIGRATE_LIQUIDITY_V2_TO_V3
-  baseCurrencyId: string
-  quoteCurrencyId: string
-  isFork: boolean
-}
-
-export interface RemoveLiquidityV3TransactionInfo {
-  type: TransactionType.REMOVE_LIQUIDITY_V3
-  baseCurrencyId: string
-  quoteCurrencyId: string
-  expectedAmountBaseRaw: string
-  expectedAmountQuoteRaw: string
-}
-
-interface SubmitProposalTransactionInfo {
-  type: TransactionType.SUBMIT_PROPOSAL
-}
-
-export interface SendTransactionInfo {
-  type: TransactionType.SEND
-  currencyId: string
-  amount: string
-  recipient: string
-}
-
-export type TransactionInfo =
-  | ApproveTransactionInfo
-  | PermitTransactionInfo
-  | ExactOutputSwapTransactionInfo
-  | ExactInputSwapTransactionInfo
-  | ClaimTransactionInfo
-  | DepositLiquidityStakingTransactionInfo
-  | WithdrawLiquidityStakingTransactionInfo
-  | WrapTransactionInfo
-  | CreateV3PoolTransactionInfo
-  | AddLiquidityV3PoolTransactionInfo
-  | AddLiquidityV2PoolTransactionInfo
-  | MigrateV2LiquidityToV3TransactionInfo
-  | CollectFeesTransactionInfo
-  | RemoveLiquidityV3TransactionInfo
-  | SubmitProposalTransactionInfo
-  | SendTransactionInfo
-  | IncreaseLiquidityTransactionInfo
-  | DecreaseLiquidityTransactionInfo
-  | BridgeTransactionInfo
-  | CreatePositionTransactionInfo
-  | MigrateV3LiquidityToV4TransactionInfo
-  | LpIncentivesClaimTransactionInfo
 
 interface BaseTransactionDetails {
   status: TransactionStatus
@@ -257,11 +125,6 @@ export interface ConfirmedTransactionDetails extends BaseTransactionDetails {
 export type TransactionDetails = PendingTransactionDetails | ConfirmedTransactionDetails
 
 export type VitalTxFields = Pick<TransactionResponse, 'hash' | 'nonce' | 'data'>
-
-export interface LpIncentivesClaimTransactionInfo {
-  type: TransactionType.LP_INCENTIVES_CLAIM_REWARDS
-  tokenAddress: string
-}
 
 export type LpIncentivesClaimTransactionStep = TransactionStep & {
   type: TransactionStepType.CollectLpIncentiveRewardsTransactionStep

@@ -86,7 +86,7 @@ export function getSwapPrefilledState({
   const nativeTokenAddress = getNativeAddress(currencyChainId)
 
   const nativeToken: CurrencyAsset = {
-    address: nativeTokenAddress,
+    address: nativeTokenAddress as Address,
     chainId: currencyChainId,
     type: AssetType.Currency,
   }
@@ -97,7 +97,7 @@ export function getSwapPrefilledState({
     type: AssetType.Currency,
   }
 
-  const opposedToken = areAddressesEqual(nativeTokenAddress, currencyAddress) ? null : nativeToken
+  const opposedToken = areAddressesEqual(nativeTokenAddress as Address, currencyAddress) ? null : nativeToken
 
   const swapFormState: TransactionState = {
     exactCurrencyField: currencyField,

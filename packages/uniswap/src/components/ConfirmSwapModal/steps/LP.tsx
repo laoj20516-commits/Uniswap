@@ -47,7 +47,7 @@ export function LPTransactionStepRow({ status }: StepRowProps<LPSteps>): JSX.Ele
         url: uniswapUrls.helpArticleUrls.howToSwapTokens,
         text: t('common.learnMoreSwap'),
       }}
-      rippleColor={colors.DEP_blue400.val}
+      rippleColor={colors.DEP_blue400?.val}
       status={status}
     />
   )

@@ -17,11 +17,22 @@ import {
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { currencyIdToChain, currencyIdToGraphQLAddress } from 'uniswap/src/utils/currencyId'
 
-function currencyIdToGraphQLTokenVariables(currencyId: string): {
-  // The GraphQL `address` is `null` for native ETH
+/**
+ * Canonical type for token(chain, address) query variables.
+ * Must match GraphQL schema: token(chain: Chain!, address: String): Token
+ * Backend MUST use these exact parameter names and types.
+ */
+export type TokenQueryVariables = {
+  /** The GraphQL `address` is `null` for native ETH */
   address: string | null
   chain: string
-} {
+}
+
+/**
+ * 将 currencyId 转换为 token(chain, address) 的 GraphQL 变量。
+ * 后端若收到 currencyId，须使用此函数以与 fragments 完全一致。
+ */
+export function currencyIdToGraphQLTokenVariables(currencyId: string): TokenQueryVariables {
   const chainId = currencyIdToChain(currencyId)
   const address = currencyIdToGraphQLAddress(currencyId)
 

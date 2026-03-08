@@ -1,4 +1,5 @@
 import { Platform } from 'react-native'
+import { Address } from 'viem'
 import { getUnitagAvatarUploadUrl, updateUnitagMetadata } from 'uniswap/src/data/apiClients/unitagsApi/UnitagsApiClient'
 import { SignMessageFunc } from 'uniswap/src/data/utils'
 import { UnitagAvatarUploadCredentials, UnitagGetAvatarUploadUrlResponse } from 'uniswap/src/features/unitags/types'
@@ -89,14 +90,14 @@ export async function uploadAndUpdateAvatarAfterClaim({
 }: {
   username: string
   imageUri: string
-  address: string
+  address: Address
   signMessage: SignMessageFunc
 }): Promise<{ success: boolean }> {
   try {
     // First get pre-signedUrl and s3UploadFields from the backend
     const avatarUploadUrlResponse = await getUnitagAvatarUploadUrl({
       data: { username },
-      address,
+      address: address as Address,
       signMessage,
     })
 
@@ -120,7 +121,7 @@ export async function uploadAndUpdateAvatarAfterClaim({
         },
         clearAvatar: false,
       },
-      address,
+      address: address as Address,
       signMessage,
     })
     return { success: true }

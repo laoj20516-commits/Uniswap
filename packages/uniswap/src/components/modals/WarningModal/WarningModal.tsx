@@ -7,7 +7,7 @@ import { Modal } from 'uniswap/src/components/modals/Modal'
 import { getAlertColor } from 'uniswap/src/components/modals/WarningModal/getAlertColor'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName, ModalNameType } from 'uniswap/src/features/telemetry/constants'
+import { ElementName, ModalNameType } from 'uniswap/src/features/telemetry/events'
 import { SwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { isWeb } from 'utilities/src/platform'
@@ -83,7 +83,7 @@ export function WarningModalContent({
               ? undefined
               : {
                   backgroundColor:
-                    backgroundIconColor ?? opacify(12, colors[alertHeaderTextColor as keyof typeof colors].val),
+                    backgroundIconColor ?? opacify(12, colors[alertHeaderTextColor as keyof typeof colors]?.val ?? ''),
                 }
           }
         >
@@ -133,7 +133,7 @@ export function WarningModal(props: PropsWithChildren<WarningModalProps>): JSX.E
 
   return (
     <Modal
-      backgroundColor={colors.surface1.val}
+      backgroundColor={colors.surface1?.val}
       hideHandlebar={hideHandlebar}
       isDismissible={isDismissible}
       isModalOpen={isOpen}

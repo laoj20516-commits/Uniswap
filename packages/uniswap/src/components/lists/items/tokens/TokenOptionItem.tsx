@@ -3,6 +3,7 @@ import { Flex, Text, TouchableArea } from 'ui/src'
 import { Check } from 'ui/src/components/icons/Check'
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
 import { FocusedRowControl, OptionItem, OptionItemProps } from 'uniswap/src/components/lists/items/OptionItem'
+import useIsKeyboardOpen from 'uniswap/src/hooks/useIsKeyboardOpen'
 import {
   TokenContextMenuAction,
   TokenOptionItemContextMenu,
@@ -48,10 +49,7 @@ interface LegacyTokenOptionItemProps {
   showTokenAddress?: boolean
   tokenWarningDismissed: boolean
   quantity: number | null
-  // TODO(WEB-4731): Remove isKeyboardOpen dependency
-  isKeyboardOpen?: boolean
-  // TODO(WEB-3643): Share localization context with WEB
-  // (balance, quantityFormatted)
+  /** Prefer quantityFormatted when available (localized/formatted display); balance as fallback */
   balance: string
   quantityFormatted?: string
   isSelected?: boolean
@@ -125,11 +123,11 @@ const LegacyBaseTokenOptionItem = memo(function LegacyBaseTokenOptionItem({
       )}
 
       {!isSelected && quantity && quantity !== 0 ? (
-        <Flex alignItems="flex-end">
-          <Text variant="body1">{balance}</Text>
-          {quantityFormatted && (
+        <Flex alignItems="flex-end" gap="$spacing4">
+          <Text variant="body1">{quantityFormatted ?? balance}</Text>
+          {quantityFormatted && quantityFormatted !== balance && (
             <Text color="$neutral2" variant="body3">
-              {quantityFormatted}
+              {balance}
             </Text>
           )}
         </Flex>
@@ -139,7 +137,8 @@ const LegacyBaseTokenOptionItem = memo(function LegacyBaseTokenOptionItem({
 })
 
 function _LegacyTokenOptionItem(props: LegacyTokenOptionItemProps): JSX.Element {
-  const { option, showWarnings, onPress, tokenWarningDismissed, isKeyboardOpen } = props
+  const { option, showWarnings, onPress, tokenWarningDismissed } = props
+  const isKeyboardOpen = useIsKeyboardOpen()
   const { currencyInfo, isUnsupported } = option
   const { currency } = currencyInfo
   const [showWarningModal, setShowWarningModal] = useState(false)

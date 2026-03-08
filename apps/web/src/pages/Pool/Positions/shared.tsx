@@ -1,10 +1,10 @@
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { Anchor, Flex, Main, Text, styled } from 'ui/src'
 import { Arrow } from 'ui/src/components/arrow/Arrow'
-import { TextVariantTokens, fonts, iconSizes } from 'ui/src/theme'
+import { ThemeTextVariantKeys, fonts, iconSizes } from 'ui/src/theme'
 
 const LOADER_PADDING = 2
-export function TextLoader({ variant, width }: { variant: TextVariantTokens; width: number }) {
+export function TextLoader({ variant, width }: { variant: ThemeTextVariantKeys; width: number }) {
   const height = fonts[variant].lineHeight
 
   return (

@@ -1,25 +1,28 @@
 /* eslint-env node */
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-const fs = require('fs')
-const path = require('path')
-const Ajv = require('ajv')
-const standaloneCode = require('ajv/dist/standalone').default
-const addFormats = require('ajv-formats')
-const schema = require('@uniswap/token-lists/dist/tokenlist.schema.json')
+import { mkdirSync, writeFileSync } from 'fs'
+import { join, dirname } from 'path'
+import { fileURLToPath } from 'url'
+import Ajv from 'ajv'
+
+const __dirname = dirname(fileURLToPath(import.meta.url))
+import standaloneCode from 'ajv/dist/standalone/index.js'
+import addFormats from 'ajv-formats'
+import schema from '@uniswap/token-lists/dist/tokenlist.schema.json' with { type: 'json' }
 
 const tokenListAjv = new Ajv({ code: { source: true, esm: true } })
 addFormats(tokenListAjv)
 const validateTokenList = tokenListAjv.compile(schema)
 let tokenListModuleCode = standaloneCode(tokenListAjv, validateTokenList)
-const tokenListOutputPath = path.join(__dirname, '../src/utils/__generated__/validateTokenList.js')
-fs.mkdirSync(path.dirname(tokenListOutputPath), { recursive: true })
-fs.writeFileSync(tokenListOutputPath, tokenListModuleCode)
+const tokenListOutputPath = join(__dirname, '../src/utils/__generated__/validateTokenList.js')
+mkdirSync(dirname(tokenListOutputPath), { recursive: true })
+writeFileSync(tokenListOutputPath, tokenListModuleCode)
 
 const tokensAjv = new Ajv({ code: { source: true, esm: true } })
 addFormats(tokensAjv)
 const validateTokens = tokensAjv.compile({ ...schema, required: ['tokens'] })
 let tokensModuleCode = standaloneCode(tokensAjv, validateTokens)
-const tokensOutputPath = path.join(__dirname, '../src/utils/__generated__/validateTokens.js')
-fs.mkdirSync(path.dirname(tokensOutputPath), { recursive: true })
-fs.writeFileSync(tokensOutputPath, tokensModuleCode)
+const tokensOutputPath = join(__dirname, '../src/utils/__generated__/validateTokens.js')
+mkdirSync(dirname(tokensOutputPath), { recursive: true })
+writeFileSync(tokensOutputPath, tokensModuleCode)

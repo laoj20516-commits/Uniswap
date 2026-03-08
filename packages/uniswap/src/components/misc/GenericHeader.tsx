@@ -1,5 +1,5 @@
 import { Flex, FlexProps, GeneratedIcon, SpaceTokens, Text, getTokenValue, useMedia } from 'ui/src'
-import { IconSizeTokens, TextVariantTokens, fonts } from 'ui/src/theme'
+import { IconSizeTokens, ThemeTextVariantKeys, fonts } from 'ui/src/theme'
 
 type GenericHeaderProps = {
   Icon?: GeneratedIcon
@@ -8,9 +8,9 @@ type GenericHeaderProps = {
   /* The icon padding is relative to the icon size. If a value is provided, it will override the default padding. */
   iconPaddingOverride?: SpaceTokens
   title?: string
-  titleVariant?: TextVariantTokens
+  titleVariant?: ThemeTextVariantKeys
   subtitle?: string
-  subtitleVariant?: TextVariantTokens
+  subtitleVariant?: ThemeTextVariantKeys
   flexProps?: FlexProps
 }
 

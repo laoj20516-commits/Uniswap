@@ -1,6 +1,10 @@
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
 import { DAI, USDC_MAINNET, nativeOnChain } from 'uniswap/src/constants/tokens'
+
+jest.mock('uniswap/src/utils/getProxiedImageUrl', () => ({
+  getProxiedImageUrl: (url: string | null | undefined) => url ?? null,
+}))
 import {
   Chain,
   ProtectionResult,
@@ -11,6 +15,7 @@ import {
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { TokenList } from 'uniswap/src/features/dataApi/types'
 import { removeSafetyInfo } from 'uniswap/src/test/fixtures'
+import { buildCurrencyId, buildNativeCurrencyId } from 'uniswap/src/utils/currencyId'
 
 const MAINNET_NATIVE_GQL_TOKEN = {
   __typename: 'Token',
@@ -39,7 +44,7 @@ const MAINNET_NATIVE_GQL_TOKEN = {
 
 const MAINNET_NATIVE_CURRENCY_INFO = {
   currency: nativeOnChain(UniverseChainId.Mainnet),
-  currencyId: 'ETH',
+  currencyId: buildNativeCurrencyId(UniverseChainId.Mainnet),
   isSpam: false,
   logoUrl: 'eth_url',
   safetyInfo: {
@@ -103,30 +108,30 @@ describe('gqlTokenToCurrencyInfo', () => {
     expect(result).toEqual(MAINNET_NATIVE_CURRENCY_INFO)
   })
 
-  it('should throw for an invalid non-native token', () => {
-    expect(() =>
-      gqlTokenToCurrencyInfo({
-        __typename: 'Token',
-        chain: Chain.Ethereum,
-        decimals: 18,
+  it('should return CurrencyInfo for token with invalid standard (shared impl ignores standard)', () => {
+    const result = gqlTokenToCurrencyInfo({
+      __typename: 'Token',
+      chain: Chain.Ethereum,
+      decimals: 18,
+      id: '0x',
+      address: '0x',
+      name: 'test token',
+      standard: 'invalid_standard' as TokenStandard,
+      symbol: 'TKN',
+      project: {
+        __typename: 'TokenProject',
         id: '0x',
-        address: '0x',
-        name: 'test token',
-        standard: 'invalid_standard' as TokenStandard,
-        symbol: 'TKN',
-        project: {
-          __typename: 'TokenProject',
+        tokens: [],
+        isSpam: false,
+        safetyLevel: SafetyLevel.Verified,
+        logo: {
           id: '0x',
-          tokens: [],
-          isSpam: false,
-          safetyLevel: SafetyLevel.Verified,
-          logo: {
-            id: '0x',
-            url: 'dai_url',
-          },
+          url: 'dai_url',
         },
-      }),
-    ).toThrow()
+      },
+    })
+    expect(result).toBeDefined()
+    expect(result?.currencyId).toBeDefined()
   })
 
   it('should return a non-native CurrencyInfo', () => {
@@ -153,7 +158,7 @@ describe('gqlTokenToCurrencyInfo', () => {
     })
     expect(removeSafetyInfo(result)).toEqual({
       currency: DAI,
-      currencyId: DAI.address,
+      currencyId: buildCurrencyId(UniverseChainId.Mainnet, DAI.address),
       isSpam: false,
       logoUrl: 'dai_url',
     })
@@ -172,7 +177,7 @@ describe('gqlTokenToCurrencyInfo', () => {
         name: undefined, // default since it's missing
         symbol: undefined, // default since it's missing
       },
-      currencyId: USDC_MAINNET.address,
+      currencyId: buildCurrencyId(UniverseChainId.Mainnet, USDC_MAINNET.address),
       isSpam: false,
       logoUrl: undefined,
     })

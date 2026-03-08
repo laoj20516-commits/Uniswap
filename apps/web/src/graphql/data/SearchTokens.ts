@@ -1,3 +1,4 @@
+import { ApolloError } from '@apollo/client'
 import { useMemo } from 'react'
 import {
   SearchTokensWebQuery,
@@ -8,13 +9,16 @@ import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledCh
 import { isBackendSupportedChain } from 'uniswap/src/features/chains/utils'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
-
 // Filters out results that are undefined, or where the token's chain is not supported in explore.
 function isExploreSupportedToken(token: GqlSearchToken | undefined): token is Token {
   return token !== undefined && isBackendSupportedChain(token.chain)
 }
 
-export function useSearchTokensGql(searchQuery: string = '') {
+export function useSearchTokensGql(searchQuery: string = ''): {
+  data?: Token[]
+  loading: boolean
+  error?: ApolloError
+} {
   const { gqlChains: chains } = useEnabledChains()
   const searchRevampEnabled = useFeatureFlag(FeatureFlags.SearchRevamp)
 
@@ -23,9 +27,13 @@ export function useSearchTokensGql(searchQuery: string = '') {
     skip: searchQuery === '' || searchRevampEnabled, // if search revamp is enabled, we call useSearchTokens in `SearchModalResultsList` instead
   })
 
-  return useMemo(() => {
+  return useMemo<{
+    data?: Token[]
+    loading: boolean
+    error?: ApolloError
+  }>(() => {
     const sortedTokens = data?.searchTokens?.filter(isExploreSupportedToken) ?? []
-    return { data: sortedTokens, loading, error }
+    return { data: sortedTokens, loading, error: error as  ApolloError | undefined }
   }, [data?.searchTokens, loading, error])
 }
 

@@ -43,6 +43,9 @@ export const uniswapPersistedStateList: Array<keyof typeof uniswapReducers> = [
   'uniswapBehaviorHistory',
   'userSettings',
   'visibility',
+  'swapSettings',
+  'transactionSettings',
+  'delegation',
 ]
 
 export type UniswapState = ReturnType<typeof uniswapReducer>

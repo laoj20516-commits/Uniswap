@@ -15,7 +15,7 @@ export function useFavoriteWalletOptions({ skip }: { skip?: boolean }): WalletOp
     // Inside WalletByAddressOptionItem, we check if the associated wallet actually has an ENS/Unitag name, and display accordingly
     return Array.from(favoriteWalletsSet).map((address) => ({
       type: OnchainItemListOptionType.WalletByAddress,
-      address,
+      address: address as Address,
     }))
   }, [favoriteWalletsSet, skip])
 }

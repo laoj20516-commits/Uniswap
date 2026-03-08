@@ -1,3 +1,4 @@
+import type { ComponentRef } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LayoutChangeEvent } from 'react-native'
@@ -10,7 +11,7 @@ const INPUT_MIN_WIDTH = 44
 
 export function SlippageControl({ saveOnBlur }: SlippageControlProps): JSX.Element {
   const { t } = useTranslation()
-  const inputRef = useRef<Input>(null)
+  const inputRef = useRef<ComponentRef<typeof Input>>(null)
   const [inputWidth, setInputWidth] = useState(0)
   const [isLayoutReady, setIsLayoutReady] = useState(false)
 

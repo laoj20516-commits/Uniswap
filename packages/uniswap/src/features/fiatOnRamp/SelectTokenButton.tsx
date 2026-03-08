@@ -8,6 +8,8 @@ import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { TestIDType } from 'uniswap/src/test/fixtures/testIDs'
 import { getSymbolDisplayText } from 'uniswap/src/utils/currency'
 
+type Maybe<T> = T | null | undefined
+
 interface SelectTokenButtonProps {
   onPress: () => void
   selectedCurrencyInfo: Maybe<CurrencyInfo>

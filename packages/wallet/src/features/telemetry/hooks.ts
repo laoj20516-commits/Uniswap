@@ -9,7 +9,7 @@ import { AccountType } from 'uniswap/src/features/accounts/types'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { usePortfolioValueModifiers } from 'uniswap/src/features/dataApi/balances'
-import { MobileAppsFlyerEvents } from 'uniswap/src/features/telemetry/constants'
+import { MobileAppsFlyerEvents } from 'uniswap/src/features/telemetry/events'
 import { sendAppsFlyerEvent } from 'uniswap/src/features/telemetry/send'
 import { logger } from 'utilities/src/logger/logger'
 import { areSameDays } from 'utilities/src/time/date'

@@ -37,7 +37,7 @@ describe(portfolioReducer, () => {
       const state = portfolioReducer(
         initialPortfolioState,
         addTokensToBalanceOverride({
-          ownerAddress: 'invalid-address',
+          ownerAddress: 'invalid-address' as Address,
           currencyIds: [currencyId],
         }),
       )
@@ -114,7 +114,7 @@ describe(portfolioReducer, () => {
       const state = portfolioReducer(
         initialState,
         removeTokenFromBalanceOverride({
-          ownerAddress: 'invalid-address',
+          ownerAddress: 'invalid-address' as Address,
           chainId: TEST_CHAIN_ID,
           tokenAddress: TEST_TOKEN_ADDRESS,
         }),

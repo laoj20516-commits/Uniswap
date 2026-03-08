@@ -49,18 +49,17 @@ export function Shine({ children, disabled }: ShineProps): JSX.Element {
   )
 
   const gradientColors: [string, string, string] = useMemo(() => {
+    const blackVal = colors.black?.val
     const hexColorForOpacifying = ((): string => {
-      const maybeColor = colors.black.val
-
-      if (maybeColor.startsWith('#') && colors.black.val.length === 7) {
+      const maybeColor = blackVal ?? BLACK_HEX_COLOR
+      if (typeof maybeColor === 'string' && maybeColor.startsWith('#') && maybeColor.length === 7) {
         return maybeColor
       }
-
       return BLACK_HEX_COLOR
     })()
 
     return [opacify(0, hexColorForOpacifying), opacify(44, hexColorForOpacifying), opacify(0, hexColorForOpacifying)]
-  }, [colors.black.val])
+  }, [colors.black])
 
   const maskedViewStyle = useMemo(() => ({ width: layout?.width, height: layout?.height }), [layout])
 

@@ -20,7 +20,7 @@ type UseNftBalanceParams = {
   before?: string
   skip?: boolean
   chains?: Chain[]
-}
+};
 
 export function useNftBalance({
   ownerAddress,
@@ -32,7 +32,12 @@ export function useNftBalance({
   before,
   skip = false,
   chains,
-}: UseNftBalanceParams) {
+}: UseNftBalanceParams): {
+  walletAssets?: WalletAsset[]
+  hasNext: boolean
+  loadMore: () => void
+  loading: boolean
+} {
   const { data, loading, fetchMore } = useNftBalanceQuery({
     variables: {
       ownerAddress,
@@ -117,8 +122,13 @@ export function useNftBalance({
       chain: asset.chain,
     }
   })
-  return useMemo(
-    () => ({ walletAssets, hasNext, loadMore, loading }),
+  return useMemo<{
+    walletAssets?: WalletAsset[]
+    hasNext: boolean
+    loadMore: () => void
+    loading: boolean
+  }>(
+    () => ({ walletAssets, hasNext: hasNext ?? false, loadMore, loading }),
     [hasNext, loadMore, loading, walletAssets],
   )
 }

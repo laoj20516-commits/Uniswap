@@ -1,5 +1,5 @@
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
-import { TransactionDetails } from 'uniswap/src/features/transactions/types/transactionDetails'
+import { TransactionDetails, TransactionOriginType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import {
   ARBITRUM_DAI_CURRENCY_INFO,
   BASE_CURRENCY,
@@ -22,6 +22,7 @@ const mockTransaction = {
   chainId: 81457,
   routing: 'CLASSIC',
   from: '0xee814caea14f6cccfeae34fea11d9a2ca6aabb11',
+  transactionOriginType: TransactionOriginType.Internal,
   typeInfo: {
     type: 'approve',
     tokenAddress: '0x2e8b8dafe7faa3aa2bbcd27cda50ebcdfbd8710c',

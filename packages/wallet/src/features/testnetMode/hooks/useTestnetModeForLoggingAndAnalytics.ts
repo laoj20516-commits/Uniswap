@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
-import { WALLET_TESTNET_CONFIG } from 'uniswap/src/features/telemetry/constants'
+import { WALLET_TESTNET_CONFIG } from 'uniswap/src/features/telemetry/events'
 import { setAttributesToDatadog } from 'utilities/src/logger/datadog/Datadog'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { analytics } from 'utilities/src/telemetry/analytics/analytics'

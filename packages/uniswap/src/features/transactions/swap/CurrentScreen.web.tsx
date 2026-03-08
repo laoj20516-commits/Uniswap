@@ -1,6 +1,6 @@
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ModalName, SectionName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName, SectionName } from 'uniswap/src/features/telemetry/events'
 import {
   TransactionScreen,
   useTransactionModalContext,

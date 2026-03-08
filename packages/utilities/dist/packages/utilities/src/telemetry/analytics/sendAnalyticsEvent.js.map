@@ -1,0 +1,1 @@
+{"version":3,"file":"sendAnalyticsEvent.js","sourceRoot":"","sources":["../../../../../../src/telemetry/analytics/sendAnalyticsEvent.ts"],"names":[],"mappings":"AAAA;;;;;;;;;;;;;;;;;;GAkBG;AAEH,oEAAoE;AACpE,OAAO,EAAE,SAAS,EAAE,MAAM,6CAA6C,CAAA;AAEvE;;GAEG;AACH,MAAM,UAAU,kBAAkB,CAChC,SAAiB,EACjB,eAAyC;IAEzC,SAAS,CAAC,SAAS,CAAC,SAAS,EAAE,eAAe,IAAI,EAAE,CAAC,CAAA;AACvD,CAAC"}

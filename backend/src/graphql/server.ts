@@ -1,0 +1,763 @@
+/**
+ * Apollo Server setup for /v1/graphql endpoint
+ *
+ * This server provides a GraphQL API that matches the frontend's expected schema,
+ * transforming subgraph data to match frontend requirements.
+ *
+ * 与 ConnectRPC / Trading API 一致：可覆盖配置从请求获取。
+ * - variables.logLevel 或 header x-graphql-log-level → context.logLevel
+ * - variables.subgraphQueryTimeout（毫秒）→ context.subgraphQueryTimeout（供 resolvers 传给 graphql/client）
+ * - 未传则使用 env（GRAPHQL_LOG_LEVEL、SUBGRAPH_QUERY_TIMEOUT 等）。
+ */
+
+import { ApolloServer, HeaderMap, BaseContext } from '@apollo/server'
+import type { GraphQLRequestContext, GraphQLRequestContextDidEncounterErrors } from '@apollo/server'
+import type { Request, Response, NextFunction } from 'express'
+import { makeExecutableSchema } from '@graphql-tools/schema'
+import type { GraphQLSchema } from 'graphql'
+import { typeDefs } from './schema.js'
+import { resolvers } from './resolvers/index.js'
+
+import { graphQLConfig } from '../config/graphql.js'
+import logger from '../utils/logger.js'
+import type { Chain } from '../types/chain.js'
+import { Chain as ChainEnum } from '../types/chain.js'
+import type { UnifiedDataSourceStructure, LocalTokenDataSource } from '../types/dataSource.types.js'
+import { getUnifiedDataSource } from './services/localDataService.js'
+import { getUnifiedDataSourceManager } from './services/unifiedDataSourceManager.js'
+import { AddressValidator } from './utils/validation.js'
+import { getCached, setCached, clearCacheKey, hasCached, CACHE_TTL} from './utils/graphQLcache.js'
+import { CacheKeys } from './utils/CacheKeyBuilder.js'
+import { getTTLByKeySync, TTL_PRESETS } from './utils/CacheTTL.js'
+import { generateRequestId, generateShortHash } from '../services/hash-helpers.js'
+import type { ErrorContext } from './utils/validation.js'
+import { createDnsUtils } from '../utils/dnsUtils.js'
+import { getCurrentTimestamp, formatTimestamp, formatInterval } from '../services/time-helpers/index.js'
+
+/** Executable schema for both Apollo Server and WebSocket subscriptions (graphql-ws) */
+export function getGraphQLSchema(): GraphQLSchema {
+  return makeExecutableSchema({ typeDefs, resolvers })
+}
+
+/** 统一数据源为空时的默认结构（多处 fallback 复用） */
+const DEFAULT_EMPTY_UNIFIED_DATA_SOURCE: UnifiedDataSourceStructure = {
+  metadata: {
+    version: { major: 1, minor: 0, patch: 0 },
+    generatedAt: formatTimestamp(getCurrentTimestamp()),
+    description: 'The.list.of.tokens.compatible.with.the.Uniswap.Interface,generated.by.the.Uniswap.Protocol',
+  },
+  tokens: [],
+  pools: [],
+  portfolios: [],
+}
+
+/** 根据 chain 构建 cacheDataSource，供每次请求的 context 复用 */
+export function buildCacheDataSource(chain: Chain): GraphQLContext['cacheDataSource'] {
+  return {
+    chain,
+    dns: createDnsUtils(),
+    getTTLByKey: (cacheKey: string) => getTTLByKeySync(cacheKey),
+    getCached,
+    setCached,
+    clearCacheKey,
+    hasCached,
+    CacheKeys,
+    CACHE_TTL,
+    TTL_PRESETS,
+  }
+}
+
+/** 获取统一数据源：优先 manager，失败则 getUnifiedDataSource，再失败则返回默认空结构 */
+async function getUnifiedDataSourceForRequest(): Promise<UnifiedDataSourceStructure> {
+  try {
+    const manager = getUnifiedDataSourceManager()
+    if (manager.isInitialized()) {
+      const dataSource = manager.getDataSource()
+      if (dataSource) return dataSource
+      logger.debug('UnifiedDataSourceManager data is null, using fallback')
+    } else {
+      logger.debug('UnifiedDataSourceManager not initialized, using direct service call')
+    }
+    return (await getUnifiedDataSource()) ?? DEFAULT_EMPTY_UNIFIED_DATA_SOURCE
+  } catch (dataSourceError) {
+    logger.error('Error getting unified data source, using empty fallback', {
+      error: dataSourceError instanceof Error ? dataSourceError.message : String(dataSourceError),
+      stack: dataSourceError instanceof Error ? dataSourceError.stack : undefined,
+    })
+    return DEFAULT_EMPTY_UNIFIED_DATA_SOURCE
+  }
+}
+
+/** 从统一数据源构建 token 索引 Map<"chain:address", LocalTokenDataSource> */
+export function buildTokenIndex(unifiedDataSourceStructure: UnifiedDataSourceStructure): Map<string, LocalTokenDataSource> {
+  const tokenIndex = new Map<string, LocalTokenDataSource>()
+  if (!unifiedDataSourceStructure?.tokens) return tokenIndex
+  for (const token of unifiedDataSourceStructure.tokens) {
+    if (!token.chain || !token.address) continue
+    try {
+      const address = AddressValidator.isSolana(token.chain) ? token.address : token.address.toLowerCase()
+      const key = `${token.chain}:${address}`
+      tokenIndex.set(key, token)
+      if (token.id && token.id !== key) tokenIndex.set(token.id.toLowerCase(), token)
+    } catch (tokenError) {
+      logger.debug('Skipping invalid token in index build', {
+        error: tokenError instanceof Error ? tokenError.message : String(tokenError),
+        chain: token.chain,
+        address: token.address,
+      })
+    }
+  }
+  return tokenIndex
+}
+
+/** 合法日志级别 */
+const VALID_LOG_LEVELS = ['off', 'concise', 'debug'] as const
+export type GraphQLLogLevel = (typeof VALID_LOG_LEVELS)[number]
+
+/** 从 process.env 读取 GraphQL 日志级别，便于测试和复用 */
+export function getGraphQLLogLevel(): GraphQLLogLevel {
+  const envLevel = process.env.GRAPHQL_LOG_LEVEL as GraphQLLogLevel | undefined
+  if (envLevel && VALID_LOG_LEVELS.includes(envLevel)) return envLevel
+  if (process.env.VERBOSE_LOGS === 'true') return 'debug'
+  if (process.env.NODE_ENV === 'development') return 'concise'
+  return 'off'
+}
+
+/** 从请求（variables 或 header）解析日志级别，与 ConnectRPC/Trading API「配置从请求获取」一致；未传或非法则用 getGraphQLLogLevel() */
+export function getGraphQLLogLevelFromRequest(
+  variables: Record<string, unknown> | undefined,
+  headerValue: string | string[] | undefined
+): GraphQLLogLevel {
+  const fromVar = variables?.logLevel
+  if (typeof fromVar === 'string' && VALID_LOG_LEVELS.includes(fromVar as GraphQLLogLevel)) return fromVar as GraphQLLogLevel
+  const raw = Array.isArray(headerValue) ? headerValue[0] : headerValue
+  if (typeof raw === 'string' && VALID_LOG_LEVELS.includes(raw.trim().toLowerCase() as GraphQLLogLevel)) return raw.trim().toLowerCase() as GraphQLLogLevel
+  return getGraphQLLogLevel()
+}
+
+/** 从请求 variables 解析子图查询超时（毫秒），合法正整数才覆盖；未传或非法则返回 undefined（调用方用 config 默认值） */
+export function getSubgraphQueryTimeoutFromRequest(variables: Record<string, unknown> | undefined): number | undefined {
+  const v = variables?.subgraphQueryTimeout
+  if (v == null) return undefined
+  const n = typeof v === 'number' ? v : parseInt(String(v), 10)
+  return Number.isInteger(n) && n > 0 ? n : undefined
+}
+
+/** 从 x-feature-flags header 解析：支持 "a,b,c" => string[] 或 "a=true,b=false" => Record<string, boolean> */
+export function parseFeatureFlags(headerValue: string | string[] | undefined): Record<string, boolean> | string[] | undefined {
+  if (headerValue == null || headerValue === '') return undefined
+  const raw = Array.isArray(headerValue) ? headerValue.join(',') : String(headerValue)
+  if (!raw.trim()) return undefined
+  if (raw.includes('=')) {
+    return raw.split(',').reduce<Record<string, boolean>>((acc, pair) => {
+      const [key, value] = pair.split('=').map((s) => s.trim())
+      if (!key) return acc
+      acc[key] = value === 'true' || value === '1'
+      return acc
+    }, {})
+  }
+  return raw.split(',').map((s) => s.trim()).filter(Boolean)
+}
+
+/** 构建请求元数据（供 graphQLContextData 及日志复用） */
+export function buildContextData(params: {
+  req: Request
+  chain: Chain
+  requestId: string
+  ipAddress?: string
+  userId?: string
+  featureFlags?: Record<string, boolean> | string[]
+  body?: Record<string, unknown>
+}): Record<string, unknown> {
+  const { req, chain, requestId, ipAddress, userId, featureFlags, body } = params
+  return {
+    requestId,
+    chain,
+    method: req.method,
+    url: req.url,
+    path: req.path,
+    originalUrl: req.originalUrl,
+    ipAddress,
+    userAgent: req.headers['user-agent'],
+    referer: req.headers['referer'] || req.headers['referrer'],
+    userId,
+    featureFlags,
+    bodyPreview: body ? JSON.stringify(body).substring(0, 500) : 'no body',
+  }
+}
+
+/**
+ * Apollo Server Context
+ *
+ * Context object passed to GraphQL resolvers.
+ * Contains request-specific information that can be used throughout the resolver chain.
+ *
+ * ⚠️ 注意：parent, args, info 不是 context 的一部分
+ * 这些参数由 Apollo Server 在调用 resolver 时自动传递：
+ * - parent: 父对象（由 GraphQL 执行引擎传递）
+ * - args: 查询参数（由 GraphQL 执行引擎传递）
+ * - info: GraphQLResolveInfo（由 GraphQL 执行引擎传递）
+ *
+ * Note: parent, args, info are NOT part of context
+ * These parameters are automatically passed by Apollo Server when calling resolvers:
+ * - parent: Parent object (passed by GraphQL execution engine)
+ * - args: Query arguments (passed by GraphQL execution engine)
+ * - info: GraphQLResolveInfo (passed by GraphQL execution engine)
+ */
+export interface GraphQLContext extends BaseContext {
+  /** Optional request ID for tracking and logging purposes */
+  requestId: string
+  /** Optional user identifier (from auth headers or request body, if available) */
+  userId?: string
+  /** Client IP address (from X-Forwarded-For or req.ip) */
+  ipAddress?: string
+  /** Feature flags for this request (parsed from headers or body) */
+  featureFlags?: Record<string, boolean> | string[]
+  /** Unified data source structure (for debugging purposes, not used in production, used for local data service) */
+  unifiedDataSourceStructure: UnifiedDataSourceStructure
+  /** Token index for O(1) lookup: Map<"chain:address", LocalTokenDataSource> */
+  tokenIndex: Map<string, LocalTokenDataSource>
+  /**
+   * 统一缓存数据源：chain/dns 与 CacheKeyBuilder 一致，所有键与 schema.ts 类型及查询参数一致。
+   * 用法：context.cacheDataSource.getCached(context.cacheDataSource.CacheKeys.xxx(params))。
+   */
+  cacheDataSource: {
+    /** 当前请求链（与 CacheKeyBuilder 键参数一致，默认 'ETHEREUM'） */
+    chain: Chain
+    /** DNS 解析（hostname 解析等，与缓存键无直接关系但同属基础设施） */
+    dns: {
+      resolveHostname: (hostname: string, retries?: number) => Promise<string>
+      checkSystemDnsHealth: () => Promise<boolean>
+      checkDnsServerHealth: (dnsServer: string, timeout?: number) => Promise<boolean>
+    }
+    getTTLByKey: (cacheKey: string) => number
+    getCached: <T>(key: string) => T | null
+    setCached: <T>(key: string, value: T, ttl?: number) => void
+    clearCacheKey: (key: string) => void
+    hasCached: (key: string) => boolean
+    /** 与 schema 一致的缓存键构建（见 CacheKeyBuilder.ts） */
+    CacheKeys: typeof CacheKeys
+    CACHE_TTL: typeof CACHE_TTL
+    TTL_PRESETS: typeof TTL_PRESETS
+  }
+  /** Optional request body (for debugging purposes, not used in production) */
+  body?: Record<string, unknown>
+  /**
+   * Request origin (e.g. https://app.example.com) for building absolute URLs (e.g. image proxy).
+   * From req: protocol + host; behind proxy use PUBLIC_ORIGIN or X-Forwarded-* headers.
+   */
+  requestOrigin?: string
+  /** Context data for debugging purposes, not used in production */
+  graphQLContextData?: Record<string, unknown>
+  /**
+   * Request-scoped cache for TokenProject.tokens: projectId → tokens[].
+   * 同一请求内多个 Token 共用一个 project 时只解析一次，避免重复 getLocalTokens + batch。
+   */
+  _tokenProjectTokensByProjectId?: Map<string, unknown>
+  /** Whether to log debug messages (controlled by VERBOSE_LOGS env var or NODE_ENV). @deprecated Prefer logLevel */
+  shouldLogDebug?: boolean
+  /**
+   * Resolver 日志级别，可在 context 中统一设置，便于实现简洁日志。
+   * - off: 不输出 debug
+   * - concise: 仅输出一行关键信息（如 cache HIT/MISS、条件加载结果）
+   * - debug: 输出完整上下文（与 shouldLogDebug 一致）
+   * 优先从请求 variables.logLevel 或 header x-graphql-log-level 读取，未传则用 GRAPHQL_LOG_LEVEL / VERBOSE_LOGS / NODE_ENV。
+   */
+  logLevel?: 'off' | 'concise' | 'debug'
+  /** 子图查询超时（毫秒），可选；优先从请求 variables.subgraphQueryTimeout 读取，供 resolvers 传给 graphql/client 使用。 */
+  subgraphQueryTimeout?: number
+  /**
+   * Error context for logging and tracking (used by createTokenResolverErrorContext).
+   */
+  errorGraphQLContext?: ErrorContext & { graphQLContextData: Record<string, unknown> }
+}
+
+let apolloServer: ApolloServer<GraphQLContext> | null = null
+
+/**
+ * Create and configure Apollo Server
+ */
+export async function createApolloServer(): Promise<ApolloServer<GraphQLContext>> {
+  if (apolloServer) {
+    logger.debug('Apollo Server: Using cached instance')
+    return apolloServer
+  }
+
+  logger.debug('Apollo Server: Creating new instance', {
+    hasTypeDefs: !!typeDefs,
+    hasResolvers: !!resolvers,
+    resolverKeys: Object.keys(resolvers),
+  })
+
+  const server = new ApolloServer<GraphQLContext>({
+    typeDefs,
+    resolvers,
+    introspection: process.env.NODE_ENV !== 'production', // Enable introspection in dev
+    formatError: (error) => {
+      logger.error('GraphQL Error', {
+        message: error.message,
+        locations: error.locations,
+        path: error.path,
+        extensions: error.extensions,
+      })
+
+      // Don't expose internal errors in production
+      if (process.env.NODE_ENV === 'production' && !error.message.includes('subgraph')) {
+        return {
+          message: 'Internal server error',
+          extensions: {
+            code: error.extensions?.code || 'INTERNAL_SERVER_ERROR',
+          },
+        }
+      }
+
+      return error
+    },
+    plugins: [
+      {
+        async requestDidStart(initialRequestContext: GraphQLRequestContext<GraphQLContext>) {
+          // Log request start with initial context information
+          const requestStartTime = getCurrentTimestamp()
+          logger.debug('GraphQL Request Started', {
+            operationName: initialRequestContext.request.operationName,
+            query: initialRequestContext.request.query?.substring(0, 100),
+          })
+
+          return {
+            async didResolveOperation(requestContext: GraphQLRequestContext<GraphQLContext>) {
+              const duration = getCurrentTimestamp() - requestStartTime
+              logger.debug('GraphQL Query Resolved', {
+                operationName: requestContext.request.operationName,
+                query: requestContext.request.query?.substring(0, 200),
+                duration: formatInterval(duration),
+              })
+            },
+            async didEncounterErrors(requestContext: GraphQLRequestContextDidEncounterErrors<GraphQLContext>) {
+              const duration = getCurrentTimestamp() - requestStartTime
+              logger.error('GraphQL Errors', {
+                errors: requestContext.errors,
+                operationName: requestContext.request.operationName,
+                duration: formatInterval(duration),
+              })
+            },
+          }
+        },
+      },
+    ],
+  })
+
+  apolloServer = server
+  await server.start()
+  logger.info('Apollo Server started successfully')
+  logger.info(`Subgraph URL: ${graphQLConfig.UNISWAP_V3_SUBGRAPH_URL}`)
+
+  // Initialize UnifiedDataSourceManager
+  const manager = getUnifiedDataSourceManager()
+  const initSuccess = await manager.initialize()
+  if (initSuccess) {
+    const stats = manager.getStats()
+    logger.info('UnifiedDataSourceManager: Initialized successfully', stats)
+  } else {
+    logger.warn('UnifiedDataSourceManager: Initialized with fallback empty data source')
+  }
+
+  // Log resolver info for debugging
+  logger.debug('Apollo Server resolvers loaded', {
+    resolverKeys: Object.keys(resolvers),
+    hasQuery: 'Query' in resolvers,
+    hasAmount: 'Amount' in resolvers,
+    hasToken: 'Token' in resolvers,
+    hasTokenProject: 'TokenProject' in resolvers,
+    queryFields: resolvers.Query ? Object.keys(resolvers.Query) : [],
+  })
+
+  return server
+}
+
+/**
+ * Get Apollo Server middleware for Express
+ *
+ * Apollo Server v5 integration with Express.
+ * We use executeHTTPGraphQLRequest for manual integration.
+ */
+export async function getApolloMiddleware() {
+  const server = await createApolloServer()
+
+  // GraphQL 路径（与前端配置保持一致）
+  const GRAPHQL_PATH = '/v1/graphql'
+
+  /**
+   * 检查请求路径是否匹配 GraphQL 路径
+   * 前端使用 /v1/graphql（见 apps/web/src/graphql/data/apollo/client.ts）
+   */
+  const isGraphQLPath = (path: string, originalUrl: string): boolean => {
+    return path.startsWith(GRAPHQL_PATH) || originalUrl.startsWith(GRAPHQL_PATH)
+  }
+
+  return async (req: Request, res: Response, next: NextFunction) => {
+    // Only handle POST requests to GraphQL endpoints
+    if (req.method !== 'POST') {
+      logger.debug('GraphQL middleware: Skipping non-POST request', {
+        method: req.method,
+        url: req.url,
+        path: req.path,
+      })
+      return next()
+    }
+
+    // Check if the request path matches any supported GraphQL path
+    if (!isGraphQLPath(req.path, req.originalUrl)) {
+      logger.debug('GraphQL middleware: Path mismatch, calling next()', {
+        path: req.path,
+        originalUrl: req.originalUrl,
+        url: req.url,
+        expectedPath: GRAPHQL_PATH,
+      })
+      return next()
+    }
+
+    try {
+      // Log request details for debugging (especially for 400 errors)
+      logger.info('GraphQL request received', {
+        method: req.method,
+        url: req.url,
+        path: req.path,
+        originalUrl: req.originalUrl,
+        contentType: req.headers['content-type'],
+        bodyType: typeof req.body,
+        bodyKeys: req.body ? Object.keys(req.body) : [],
+        hasQuery: !!req.body?.query,
+        hasVariables: !!req.body?.variables,
+        bodyString: req.body ? JSON.stringify(req.body).substring(0, 200) : 'no body',
+      })
+
+      // Extract chain from request variables
+      const body = req.body || {}
+
+      // Validate request body
+      if (!body || typeof body !== 'object') {
+        logger.warn('GraphQL request: Invalid body format', { body })
+        return res.status(400).json({
+          errors: [{
+            message: 'Invalid request body. Expected JSON object with query field.',
+            extensions: { code: 'BAD_REQUEST' }
+          }]
+        })
+      }
+
+      // Check if query is present
+      if (!body.query && !body.operationName) {
+        logger.warn('GraphQL request: Missing query and operationName', { body })
+        return res.status(400).json({
+          errors: [{
+            message: 'Missing required field: query or operationName',
+            extensions: { code: 'BAD_REQUEST' }
+          }]
+        })
+      }
+
+      const chain = (body.variables?.chain || ChainEnum.Ethereum) as Chain
+      const requestId = (body.variables as Record<string, unknown>)?.requestId as string || generateShortHash(generateRequestId(), 16)
+      const ipAddress =
+        (req.headers['x-forwarded-for'] as string | undefined)?.split(',')[0]?.trim() ||
+        (req.socket && 'remoteAddress' in req.socket ? req.socket.remoteAddress || undefined : undefined) ||
+        (req as unknown as { ip?: string }).ip
+      const userIdHeader =
+        (req.headers['x-user-id'] as string | undefined) ||
+        (req.headers['x-user-address'] as string | undefined) ||
+        (body.variables as Record<string, unknown>)?.userId as string | undefined
+      const featureFlags = parseFeatureFlags(req.headers['x-feature-flags'])
+
+      const unifiedDataSourceStructure = await getUnifiedDataSourceForRequest()
+      const tokenIndex = buildTokenIndex(unifiedDataSourceStructure)
+
+      // 与 ConnectRPC/Trading API 一致：可覆盖配置从请求（variables / header）读取，未传则用 env 默认值
+      const vars = (body.variables as Record<string, unknown>) || {}
+      const logLevel = getGraphQLLogLevelFromRequest(vars, req.headers['x-graphql-log-level'])
+      const subgraphQueryTimeout = getSubgraphQueryTimeoutFromRequest(vars)
+      const shouldLogDebug = logLevel === 'debug'
+      const contextData = buildContextData({
+        req,
+        chain,
+        requestId,
+        ipAddress,
+        userId: userIdHeader,
+        featureFlags,
+        body,
+      })
+      const requestOrigin =
+        (process.env.PUBLIC_ORIGIN as string) ||
+        (req.headers['x-forwarded-proto'] && req.get('host')
+          ? `${(req.headers['x-forwarded-proto'] as string).split(',')[0].trim()}://${req.get('host')}`
+          : undefined) ||
+        (req.protocol && req.get('host') ? `${req.protocol}://${req.get('host')}` : undefined)
+
+      const graphQLContext: GraphQLContext = {
+        graphQLContextData: contextData,
+        requestId,
+        userId: userIdHeader,
+        ipAddress,
+        featureFlags,
+        body: req.body,
+        requestOrigin: requestOrigin || undefined,
+        unifiedDataSourceStructure,
+        tokenIndex,
+        cacheDataSource: buildCacheDataSource(chain),
+        shouldLogDebug,
+        logLevel,
+        subgraphQueryTimeout,
+      }
+
+      // Convert Express headers to HeaderMap format
+      const headers = new HeaderMap()
+      Object.entries(req.headers).forEach(([key, value]) => {
+        if (typeof value === 'string') {
+          headers.set(key.toLowerCase(), value)
+        } else if (Array.isArray(value)) {
+          headers.set(key.toLowerCase(), value.join(', '))
+        }
+      })
+
+      // Execute GraphQL query
+      // req.method is always 'POST' here since we checked it above
+      let httpGraphQLResponse
+      try {
+        httpGraphQLResponse = await server.executeHTTPGraphQLRequest({
+          httpGraphQLRequest: {
+            body,
+            headers,
+            method: 'POST',
+            search: req.url.split('?')[1] || '',
+          },
+          context: async () => ((graphQLContext) as unknown as Promise<GraphQLContext>),
+        })
+      } catch (executeError) {
+        logger.error('Error executing GraphQL request', {
+          error: executeError instanceof Error ? executeError.message : String(executeError),
+          errorName: executeError instanceof Error ? executeError.name : typeof executeError,
+          stack: executeError instanceof Error ? executeError.stack : undefined,
+          operationName: body.operationName,
+          queryPreview: body.query ? body.query.substring(0, 200) : undefined,
+          hasQuery: !!body.query,
+        })
+        throw executeError // Re-throw to be caught by outer catch block
+      }
+
+      // Set response headers
+      if (httpGraphQLResponse.headers) {
+        httpGraphQLResponse.headers.forEach((value, key) => {
+          res.setHeader(key, value)
+        })
+      }
+
+      // Send response
+      const statusCode = httpGraphQLResponse.status || 200
+      res.statusCode = statusCode
+
+      // Log response for debugging (especially for 400 errors)
+      if (statusCode >= 400) {
+        logger.warn('GraphQL response with error status', {
+          statusCode,
+          operationName: body.operationName,
+          query: body.query?.substring(0, 200),
+          contextData: graphQLContext.graphQLContextData,
+        })
+      }
+
+      if (httpGraphQLResponse.body.kind === 'complete') {
+        // Complete response - send all at once
+        // string is a property that is a string
+        res.send(httpGraphQLResponse.body.string)
+      } else {
+        // Streaming response - send chunks as they arrive
+        // This is used for GraphQL subscriptions or large responses
+        // asyncIterator is a property that is an AsyncIterableIterator of string
+        logger.debug('GraphQL streaming response started', {
+          operationName: body.operationName,
+          contextData: graphQLContext.graphQLContextData,
+        })
+
+        // Ensure Transfer-Encoding header is set for chunked transfer
+        if (!res.headersSent) {
+          res.setHeader('Transfer-Encoding', 'chunked')
+        }
+
+        try {
+          // Handle client disconnect
+          let clientDisconnected = false
+          const disconnectHandler = () => {
+            clientDisconnected = true
+            logger.debug('GraphQL streaming: Client disconnected', {
+              operationName: body.operationName,
+            })
+          }
+          req.on('close', disconnectHandler)
+          req.on('aborted', disconnectHandler)
+
+          // Stream chunks from async iterator
+          try {
+            for await (const chunk of httpGraphQLResponse.body.asyncIterator) {
+              // Check if client disconnected before writing
+              if (clientDisconnected) {
+                logger.debug('GraphQL streaming: Stopping due to client disconnect')
+                break
+              }
+
+              // Check if response is still writable
+              if (res.writableEnded || res.destroyed) {
+                logger.debug('GraphQL streaming: Response ended or destroyed')
+                break
+              }
+
+              try {
+                // Write chunk to response stream
+                const canContinue = res.write(chunk)
+                // If buffer is full, wait for drain event
+                if (!canContinue) {
+                  await new Promise<void>((resolve) => {
+                    res.once('drain', resolve)
+                    // Also check if client disconnected while waiting
+                    if (clientDisconnected) {
+                      resolve()
+                    }
+                  })
+                }
+              } catch (writeError) {
+                // Handle write errors (e.g., client disconnected during write)
+                if (writeError instanceof Error) {
+                  const errorCode = (writeError as NodeJS.ErrnoException).code
+                  if (
+                    errorCode === 'ECONNRESET' ||
+                    errorCode === 'EPIPE' ||
+                    writeError.message.includes('ECONNRESET') ||
+                    writeError.message.includes('EPIPE')
+                  ) {
+                    logger.debug('GraphQL streaming: Connection reset by client', {
+                      operationName: body.operationName,
+                      errorCode,
+                      contextData: graphQLContext.graphQLContextData,
+                    })
+                    break
+                  }
+                }
+                throw writeError
+              }
+            }
+          } finally {
+            // Clean up event listeners
+            req.removeListener('close', disconnectHandler)
+            req.removeListener('aborted', disconnectHandler)
+          }
+
+          // End the response if not already ended
+          if (!res.writableEnded && !res.destroyed) {
+            res.end()
+            logger.debug('GraphQL streaming response completed', {
+              operationName: body.operationName,
+              contextData: graphQLContext.graphQLContextData,
+            })
+          }
+        } catch (streamError) {
+          // Handle streaming errors
+          logger.error('GraphQL streaming error', {
+            error: streamError instanceof Error ? streamError.message : String(streamError),
+            operationName: body.operationName,
+            stack: streamError instanceof Error ? streamError.stack : undefined,
+            contextData: graphQLContext.graphQLContextData,
+          })
+
+          // Try to send error response if headers not sent
+          if (!res.headersSent) {
+            res.status(500).json({
+              errors: [{
+                message: 'Error during streaming response',
+                extensions: { code: 'INTERNAL_SERVER_ERROR' }
+              }]
+            })
+          } else if (!res.writableEnded && !res.destroyed) {
+            // If headers already sent, try to end the response gracefully
+            res.end()
+          }
+        }
+      }
+    } catch (error) {
+      // 记录详细的错误信息以便诊断
+      const errorDetails = {
+        error: error instanceof Error ? error.message : String(error),
+        errorName: error instanceof Error ? error.name : typeof error,
+        stack: error instanceof Error ? error.stack : undefined,
+        method: req.method,
+        url: req.url,
+        path: req.path,
+        originalUrl: req.originalUrl,
+        contentType: req.headers['content-type'],
+        bodyType: typeof req.body,
+        body: req.body ? JSON.stringify(req.body).substring(0, 500) : 'no body',
+        // 添加更多诊断信息
+        hasServer: !!server,
+        serverStarted: server ? 'unknown' : 'no server',
+        bodyKeys: req.body && typeof req.body === 'object' ? Object.keys(req.body) : [],
+        hasQuery: !!req.body?.query,
+        queryPreview: req.body?.query ? req.body.query.substring(0, 200) : undefined,
+      }
+
+      logger.error('Apollo Server middleware error:', errorDetails)
+
+      // 同时输出到 console 以确保错误信息可见（特别是在开发环境中）
+      if (process.env.NODE_ENV !== 'production') {
+        // eslint-disable-next-line no-console
+        console.error('❌ Apollo Server middleware error:', {
+          message: errorDetails.error,
+          name: errorDetails.errorName,
+          stack: errorDetails.stack?.split('\n').slice(0, 10).join('\n'), // 前10行堆栈
+          url: errorDetails.url,
+          method: errorDetails.method,
+          hasQuery: errorDetails.hasQuery,
+          queryPreview: errorDetails.queryPreview,
+        })
+      }
+
+      // Always send a response, even if headers were already sent (try to end gracefully)
+      if (!res.headersSent) {
+        // Check if it's a validation error (400) or server error (500)
+        const statusCode = error instanceof Error &&
+                          (error.message.includes('Invalid') ||
+                           error.message.includes('Missing') ||
+                           error.message.includes('BAD_REQUEST'))
+                          ? 400 : 500
+
+        // 在开发环境中返回更详细的错误信息
+        const errorMessage = process.env.NODE_ENV === 'production'
+          ? 'Internal server error'
+          : (error instanceof Error ? error.message : 'Internal server error')
+
+        res.status(statusCode).json({
+          errors: [{
+            message: errorMessage,
+            extensions: {
+              code: statusCode === 400 ? 'BAD_REQUEST' : 'INTERNAL_SERVER_ERROR',
+              ...(process.env.NODE_ENV !== 'production' && error instanceof Error ? {
+                errorName: error.name,
+                stack: error.stack?.split('\n').slice(0, 5).join('\n'), // 只返回前5行堆栈
+              } : {})
+            }
+          }]
+        })
+      } else {
+        next(error)
+      }
+    }
+  }
+}
+
+/**
+ * Stop Apollo Server (for graceful shutdown)
+ */
+export async function stopApolloServer(): Promise<void> {
+  if (apolloServer) {
+    await apolloServer.stop()
+    apolloServer = null
+    logger.info('Apollo Server stopped')
+  }
+}
+

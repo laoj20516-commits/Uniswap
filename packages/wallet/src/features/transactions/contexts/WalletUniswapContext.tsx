@@ -1,10 +1,17 @@
 import { ethers } from 'ethers'
+import { useAtomValue } from 'jotai'
 import React, { PropsWithChildren, useCallback, useEffect, useState } from 'react'
+import { useDispatch, useSelector } from 'react-redux'
 import { UniswapProvider } from 'uniswap/src/contexts/UniswapContext'
 import { useEnabledChainsWithConnector } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { oneClickSwapOverrideDisabledAtom } from 'uniswap/src/features/transactions/components/settings/oneClickSwapOverrideAtom'
+import { TransactionSettingKey } from 'uniswap/src/features/transactions/components/settings/slice'
+import { selectTransactionSettings } from 'uniswap/src/features/transactions/components/settings/selectors'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
+import { pushNotification } from 'uniswap/src/features/notifications/slice'
+import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import { useUpdateDelegatedState } from 'uniswap/src/features/smartWallet/delegation/hooks/useUpdateDelegateState'
 import { MismatchContextProvider } from 'uniswap/src/features/smartWallet/mismatch/MismatchContext'
 import { useHasAccountMismatchCallback } from 'uniswap/src/features/smartWallet/mismatch/hooks'
@@ -13,6 +20,7 @@ import { useGetGeneratePermitAsTransaction } from 'uniswap/src/features/transact
 import { prepareSwapFormState } from 'uniswap/src/features/transactions/types/transactionState'
 import { getLogger, logger } from 'utilities/src/logger/logger'
 import { useEvent } from 'utilities/src/react/hooks'
+import { Address } from 'viem'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { getDelegationService } from 'wallet/src/features/smartWallet/delegation'
 import { useShowSwapNetworkNotification } from 'wallet/src/features/transactions/swap/hooks/useShowSwapNetworkNotification'
@@ -81,6 +89,7 @@ function WalletUniswapProviderInner({ children }: PropsWithChildren): JSX.Elemen
     [navigateToSwapFlow],
   )
 
+  const appDispatch = useDispatch()
   const getHasMismatch = useHasAccountMismatchCallback()
   const isPermitMismatchUxEnabled = useFeatureFlag(FeatureFlags.EnablePermitMismatchUX)
   const getIsUniswapXSupported = useEvent((innerChainId?: UniverseChainId) => {
@@ -90,6 +99,39 @@ function WalletUniswapProviderInner({ children }: PropsWithChildren): JSX.Elemen
     return true
   })
   const getGeneratePermitAsTransaction = useGetGeneratePermitAsTransaction()
+
+  // UniswapX 不支持时（如账户 mismatch）：显示错误 toast，提示用户切换钱包或网络
+  const handleOnPressUniswapXUnsupported = useEvent(() => {
+    appDispatch(
+      pushNotification({
+        type: AppNotificationType.Error,
+        errorMessage: 'UniswapX is not supported for this wallet. Connect a compatible wallet or switch network.',
+      }),
+    )
+  })
+
+  const isBatchedSwapsFlagEnabled = useFeatureFlag(FeatureFlags.BatchedSwaps)
+  // 移动端批量交易：feature 开启 + 用户开启 1-click + 链支持（override 来自 jotai atom，与 web 统一）
+  const swapSettings = useSelector(selectTransactionSettings(TransactionSettingKey.Swap))
+  const oneClickSwapOverrideDisabled = useAtomValue(oneClickSwapOverrideDisabledAtom)
+  const isOneClickSwapEnabled =
+    (swapSettings.oneClickSwapEnabled ?? true) && !oneClickSwapOverrideDisabled
+
+  const ATOMIC_BATCHING_CHAIN_IDS: UniverseChainId[] = [
+    UniverseChainId.Mainnet,
+    UniverseChainId.ArbitrumOne,
+    UniverseChainId.Base,
+    UniverseChainId.Optimism,
+    UniverseChainId.Polygon,
+  ]
+  const getCanBatchTransactions = useEvent((chainId?: UniverseChainId) => {
+    return Boolean(
+      isBatchedSwapsFlagEnabled &&
+        isOneClickSwapEnabled &&
+        chainId &&
+        ATOMIC_BATCHING_CHAIN_IDS.includes(chainId),
+    )
+  })
 
   return (
     <UniswapProvider
@@ -107,6 +149,8 @@ function WalletUniswapProviderInner({ children }: PropsWithChildren): JSX.Elemen
       useProviderHook={useWalletProvider}
       getIsUniswapXSupported={getIsUniswapXSupported}
       getGeneratePermitAsTransaction={getGeneratePermitAsTransaction}
+      handleOnPressUniswapXUnsupported={handleOnPressUniswapXUnsupported}
+      getCanBatchTransactions={getCanBatchTransactions}
       onSwapChainsChanged={showSwapNetworkNotification}
     >
       {children}
@@ -160,6 +204,6 @@ function useMismatchCallback(): (input: { chainId: UniverseChainId; address: str
           // hardcoded to false for now
           return false
         },
-      })(input),
+      })({ chainId: input.chainId as number, address: input.address as Address }),
   )
 }

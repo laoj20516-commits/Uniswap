@@ -169,7 +169,7 @@ export function QRCode({
   }, [value, size, ecl])
 
   const eyeSize = size * (EYE_SIZE_UNITS / matrix.length)
-  const backgroundColor = inputBackgroundColor ?? colors.surface1.val
+  const backgroundColor = inputBackgroundColor ?? (colors?.surface1?.val ?? '#ffffff')
   const cornerPosition = (size - eyeSize) / EYE_OFFSET_MULTIPLIER
 
   return (

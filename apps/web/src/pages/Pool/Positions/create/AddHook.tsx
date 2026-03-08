@@ -13,8 +13,9 @@ import { X } from 'ui/src/components/icons/X'
 import { Flex } from 'ui/src/components/layout/Flex'
 import { fonts } from 'ui/src/theme'
 import { TextInput } from 'uniswap/src/components/input/TextInput'
-import { ElementName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName } from 'uniswap/src/features/telemetry/events'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
+import { assume0xAddress } from 'utils/wagmi'
 import { shortenAddress } from 'utilities/src/addresses'
 import { useOnClickOutside, usePrevious } from 'utilities/src/react/hooks'
 
@@ -134,7 +135,7 @@ export function AddHook() {
           // intentionally only render this when the value is true to ensure that the address is valid.
           <HookModal
             isOpen={hookModalOpen}
-            address={hookValue}
+            address={assume0xAddress(hookValue)}
             onClose={() => setHookModalOpen(false)}
             onClearHook={() => {
               setHookInputEnabled(false)

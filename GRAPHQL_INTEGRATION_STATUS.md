@@ -7,6 +7,7 @@ GraphQL 客户端已成功集成到后端系统中，用于从 Uniswap 子图获
 ## ✅ 已集成的路由
 
 ### 1. **统计路由** (`/api/stats`)
+
 - **文件**: `server/src/routes/stats.ts`
 - **状态**: ✅ 完全集成
 - **功能**:
@@ -17,6 +18,7 @@ GraphQL 客户端已成功集成到后端系统中，用于从 Uniswap 子图获
 - **GraphQL 查询**: 4 个主要查询
 
 ### 2. **图表路由** (`/api/chart`)
+
 - **文件**: `server/src/routes/chart.ts`
 - **状态**: ✅ 完全集成
 - **功能**:
@@ -26,6 +28,7 @@ GraphQL 客户端已成功集成到后端系统中，用于从 Uniswap 子图获
 - **GraphQL 查询**: 4 个时间框架查询
 
 ### 3. **Uniswap 路由** (`/api/uniswap`)
+
 - **文件**: `server/src/routes/uniswap.ts`
 - **状态**: ✅ 最新集成
 - **功能**:
@@ -38,25 +41,28 @@ GraphQL 客户端已成功集成到后端系统中，用于从 Uniswap 子图获
 ## 🔧 技术实现
 
 ### GraphQL 客户端配置
+
 - **文件**: `server/src/graphql/client.ts`
 - **客户端**: Apollo Client
 - **缓存**: InMemoryCache
 - **端点**: 官方 Uniswap V3 子图
 
 ### 中间件集成
+
 - **文件**: `server/src/index.ts`
 - **注入**: `req.apolloClient` 在所有路由中可用
 - **类型定义**: `server/src/types/express.d.ts`
 
 ## 📈 数据流
 
-```
+```text
 前端请求 → 后端路由 → GraphQL 客户端 → Uniswap 子图 → 返回数据
 ```
 
 ### 示例查询
 
 #### 获取代币列表
+
 ```graphql
 query GetTokens($first: Int!, $skip: Int!) {
   tokens(first: $first, skip: $skip, orderBy: totalValueLockedUSD, orderDirection: desc) {
@@ -72,6 +78,7 @@ query GetTokens($first: Int!, $skip: Int!) {
 ```
 
 #### 搜索代币
+
 ```graphql
 query SearchTokens($query: String!, $first: Int!) {
   tokens(
@@ -99,10 +106,12 @@ query SearchTokens($query: String!, $first: Int!) {
 ## ❌ 未集成的路由
 
 ### 1. **交易路由** (`/api/transaction`)
+
 - **原因**: 使用数据库 + RPC 提供者
 - **数据源**: TypeORM + Ethers.js
 
 ### 2. **其他路由**
+
 - `permit2.ts` - 使用外部 API
 - `image.ts` - 图片处理
 - `admin.ts` - 管理功能
@@ -111,10 +120,12 @@ query SearchTokens($query: String!, $first: Int!) {
 ## 🧪 测试
 
 ### 测试脚本
+
 - `test-graphql-connection.js` - 测试 GraphQL 连接
 - `test-uniswap-graphql.js` - 测试 Uniswap GraphQL 路由
 
 ### 运行测试
+
 ```bash
 # 测试 GraphQL 连接
 node test-graphql-connection.js
@@ -126,15 +137,18 @@ node test-uniswap-graphql.js
 ## 📋 API 端点
 
 ### 统计端点
+
 - `GET /api/stats/protocol` - 协议统计
 - `GET /api/stats/volume` - 交易量统计
 - `GET /api/stats/price/:tokenAddress` - 价格统计
 
 ### 图表端点
+
 - `GET /api/chart/price/:tokenAddress` - 价格图表
 - `GET /api/chart/volume/:tokenAddress` - 交易量图表
 
 ### Uniswap 端点
+
 - `GET /api/uniswap/tokens` - 代币列表
 - `GET /api/uniswap/tokens/search` - 搜索代币
 - `GET /api/uniswap/tokens/:address/price` - 代币价格
@@ -170,10 +184,11 @@ npm run dev:server
 ## 🎯 总结
 
 GraphQL 客户端已成功集成到核心路由中，提供了：
+
 - ✅ 实时链上数据访问
 - ✅ 高效的查询性能
 - ✅ 类型安全的查询
 - ✅ 完善的错误处理
 - ✅ 缓存优化
 
-主要路由 (`stats`, `chart`, `uniswap`) 现在都使用 GraphQL 客户端从 Uniswap 子图获取真实数据，而不是模拟数据。 
+主要路由 (`stats`, `chart`, `uniswap`) 现在都使用 GraphQL 客户端从 Uniswap 子图获取真实数据，而不是模拟数据。

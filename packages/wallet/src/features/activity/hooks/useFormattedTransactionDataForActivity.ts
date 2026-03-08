@@ -46,22 +46,25 @@ export function useFormattedTransactionDataForActivity({
   const { t } = useTranslation()
   const { gqlChains } = useEnabledChains()
 
+  // Type cast to handle Apollo Client type incompatibility between packages (uniswap vs wallet)
+  const queryResult = (useTransactionListQuery as unknown as typeof useTransactionListQuery)({
+    ...queryOptions,
+    variables: { address, chains: gqlChains, pageSize },
+    notifyOnNetworkStatusChange: true,
+    // rely on TransactionHistoryUpdater for polling
+    pollInterval: undefined,
+  } as unknown as Parameters<typeof useTransactionListQuery>[0])
+
   const {
     refetch,
     networkStatus,
     loading: requestLoading,
     data,
     error: requestError,
-  } = useTransactionListQuery({
-    ...queryOptions,
-    variables: { address, chains: gqlChains, pageSize },
-    notifyOnNetworkStatusChange: true,
-    // rely on TransactionHistoryUpdater for polling
-    pollInterval: undefined,
-  })
+  } = queryResult
 
   const addresses = Object.keys(useAccounts())
-  const tokenVisibilityOverrides = useCurrencyIdToVisibility(addresses)
+  const tokenVisibilityOverrides = useCurrencyIdToVisibility(addresses as Address[])
   const nftVisibility = useSelector(selectNftsVisibility)
 
   const keyExtractor = useCallback(

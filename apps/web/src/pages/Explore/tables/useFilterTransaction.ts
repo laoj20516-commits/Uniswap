@@ -1,5 +1,5 @@
 import { exploreSearchStringAtom } from 'components/Tokens/state'
-import { useAtomValue } from 'jotai/utils'
+import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
 import { PoolTxFragment } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 

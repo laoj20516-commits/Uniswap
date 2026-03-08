@@ -32,12 +32,13 @@ export function useGetTransactionDeadline(): () => Promise<BigNumber | undefined
   }, [chainId, multicall, ttl])
 }
 
+/** ttl and L2_DEADLINE_FROM_NOW are in minutes; block timestamp is in seconds. */
 function timestampToDeadline(chainId?: number, blockTimestamp?: BigNumber, ttl?: number) {
   if (blockTimestamp && isL2ChainId(chainId)) {
-    return blockTimestamp.add(L2_DEADLINE_FROM_NOW)
+    return blockTimestamp.add(L2_DEADLINE_FROM_NOW * 60)
   }
   if (blockTimestamp && ttl) {
-    return blockTimestamp.add(ttl)
+    return blockTimestamp.add(ttl * 60)
   }
   return undefined
 }

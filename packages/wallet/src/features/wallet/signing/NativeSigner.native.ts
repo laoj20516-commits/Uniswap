@@ -4,6 +4,7 @@ import { Bytes, Signer, UnsignedTransaction, providers, utils } from 'ethers'
 import { hexlify } from 'ethers/lib/utils'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
+import type { Address } from 'viem'
 import { areAddressesEqual, ensureLeading0x } from 'uniswap/src/utils/addresses'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring.native'
 
@@ -57,7 +58,7 @@ export class NativeSigner extends Signer {
       throw new Error('Expected chainId to be defined')
     }
     if (tx.from != null) {
-      if (!areAddressesEqual(tx.from, this.address)) {
+      if (!areAddressesEqual(tx.from as Address, this.address as Address)) {
         throw new Error('transaction from address mismatch')
       }
       delete tx.from

@@ -3,10 +3,11 @@ import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
-import { UniswapEventName } from 'uniswap/src/features/telemetry/constants/uniswap'
+import { UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send.web'
 import { getTokenProtectionFeeOnTransfer } from 'uniswap/src/features/tokens/safetyUtils'
 
+type Maybe<T> = T | null | undefined
 /**
  * Logs an analytics event when there are discrepancies between our backend's and Blockaid's fee-on-transfer (FOT) detection.
  * This data helps the protocols team identify and improve FOT detection accuracy.

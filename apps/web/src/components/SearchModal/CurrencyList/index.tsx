@@ -1,4 +1,4 @@
-import { InterfaceElementName } from '@uniswap/analytics-events'
+import { InterfaceElementName } from 'uniswap/src/features/telemetry/events'
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import Loader from 'components/Icons/LoadingSpinner'
 import CurrencyLogo from 'components/Logo/CurrencyLogo'
@@ -8,13 +8,14 @@ import { useAccount } from 'hooks/useAccount'
 import { useTokenBalances } from 'hooks/useTokenBalances'
 import { CSSProperties } from 'react'
 import { TokenFromList } from 'state/lists/tokenFromList'
+import { useTokenList } from 'state/lists/TokenListProvider'
 import { ThemedText } from 'theme/components'
 import { Flex, Text, TextStyle, styled } from 'ui/src'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import WarningIcon from 'uniswap/src/components/warnings/WarningIcon'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { UniswapEventName } from 'uniswap/src/features/telemetry/constants'
+import { UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { getTokenWarningSeverity } from 'uniswap/src/features/tokens/safetyUtils'
 import { useDismissedTokenWarnings } from 'uniswap/src/features/tokens/slice/hooks'
 import { shortenAddress } from 'utilities/src/addresses'
@@ -66,25 +67,35 @@ function Balance({ balance }: { balance: CurrencyAmount<Currency> }) {
 }
 
 function TokenTags({ currency }: { currency: Currency }) {
+  const { list } = useTokenList()
+  const isInDefaultList =
+    list?.tokens?.some(
+      (t) => t.address.toLowerCase() === currency.wrapped.address.toLowerCase() && t.chainId === currency.chainId,
+    ) ?? false
+
   if (!(currency instanceof TokenFromList)) {
     return null
   }
 
   const tags = currency.tags
-  if (!tags || tags.length === 0) {
+  const displayTags = [
+    ...(isInDefaultList ? [{ id: 'default', name: 'Default', description: 'From default token list' }] : []),
+    ...(tags ?? []),
+  ]
+  if (displayTags.length === 0) {
     return <span />
   }
 
-  const tag = tags[0]
+  const tag = displayTags[0]
 
   return (
     <Flex justifyContent="flex-end">
       <MouseoverTooltip text={tag.description}>
         <Tag key={tag.id}>{tag.name}</Tag>
       </MouseoverTooltip>
-      {tags.length > 1 ? (
+      {displayTags.length > 1 ? (
         <MouseoverTooltip
-          text={tags
+          text={displayTags
             .slice(1)
             .map(({ name, description }) => `${name}: ${description}`)
             .join('; \n')}

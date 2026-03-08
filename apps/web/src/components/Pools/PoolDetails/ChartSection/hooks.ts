@@ -3,13 +3,14 @@ import { Token } from '@uniswap/sdk-core'
 import { PriceChartData } from 'components/Charts/PriceChart'
 import { SingleHistogramData } from 'components/Charts/VolumeChart/renderer'
 import { ChartType } from 'components/Charts/utils'
+import type { PDPChartQueryVars } from 'components/Pools/PoolDetails/ChartData'
 import {
   ChartQueryResult,
   checkDataQuality,
   withUTCTimestamp,
 } from 'components/Tokens/TokenDetails/ChartSection/util'
 import { PoolData } from 'graphql/data/pools/usePoolData'
-import { PDPChartQueryVars, usePoolPriceChartData } from 'hooks/usePoolPriceChartData'
+import { usePoolPriceChartData } from 'hooks/usePoolPriceChartData'
 import { useMemo } from 'react'
 import {
   TimestampedAmount,

@@ -34,17 +34,22 @@ const PLATFORM_WEB_PROPS: Partial<TextProps['$platform-web']> = {
   textUnderlinePosition: 'from-font',
 }
 
-const TouchableTextLinkFrame = styled(TouchableAreaFrame, {
+const touchableTextLinkFrameConfig = {
   name: 'TouchableTextLink',
   group: 'item',
-  // This is given to the frame to prevent it from being focusable, as we want the text to be focusable
   tabIndex: -1,
   outlineStyle: 'none',
   variant: 'unstyled',
   hoverStyle: undefined,
   focusVisibleStyle: undefined,
   borderRadius: '$none',
-})
+} as const
+
+// styled() options type is generic; cast via unknown to accept our config (variant, etc.) without using any
+const TouchableTextLinkFrame = styled(
+  TouchableAreaFrame,
+  touchableTextLinkFrameConfig as unknown as Parameters<typeof styled>[1],
+)
 
 const TouchableTextLink_ = forwardRef<TamaguiElement, TouchableTextLinkProps>(function TouchableTextLink(
   {
@@ -125,7 +130,7 @@ const TouchableTextLink_ = forwardRef<TamaguiElement, TouchableTextLinkProps>(fu
         hoverStyle={hoverStyle}
         $platform-web={PLATFORM_WEB_PROPS}
         variant={variant}
-        color={colorConsideringDisabled}
+        color={colorConsideringDisabled as TextProps['color']}
         forceStyle={forceStyle}
         outlineStyle="none"
         href={disabled ? undefined : link}
@@ -158,7 +163,7 @@ const TouchableTextLink_ = forwardRef<TamaguiElement, TouchableTextLinkProps>(fu
         $group-item-hover={hoverStyle}
         $platform-web={PLATFORM_WEB_PROPS}
         variant={variant}
-        color={colorConsideringDisabled}
+        color={colorConsideringDisabled as TextProps['color']}
         forceStyle={forceStyle}
         outlineStyle="none"
         href={disabled ? undefined : link}

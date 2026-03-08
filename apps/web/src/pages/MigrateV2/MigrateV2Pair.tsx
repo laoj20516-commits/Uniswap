@@ -1,5 +1,5 @@
 import type { TransactionResponse } from '@ethersproject/providers'
-import { LiquidityEventName, LiquiditySource } from '@uniswap/analytics-events'
+import { LiquidityEventName, LiquiditySource } from 'uniswap/src/features/telemetry/events'
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import {
   CurrencyAmount,
@@ -48,7 +48,6 @@ import {
   useV3MintActionHandlers,
 } from 'state/mint/v3/hooks'
 import { useIsTransactionPending, useTransactionAdder } from 'state/transactions/hooks'
-import { TransactionType } from 'state/transactions/types'
 import { useUserSlippageToleranceWithDefault } from 'state/user/hooks'
 import { ExternalLink } from 'theme/components/Links'
 import { Button, Flex, Text, TouchableArea, useSporeColors } from 'ui/src'
@@ -58,7 +57,7 @@ import Badge from 'uniswap/src/components/badge/Badge'
 import { WRAPPED_NATIVE_CURRENCY } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { InterfacePageNameLocal } from 'uniswap/src/features/telemetry/constants'
+import { InterfacePageNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
@@ -66,6 +65,7 @@ import { isAddress } from 'utilities/src/addresses'
 import { logger } from 'utilities/src/logger/logger'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 import { calculateGasMargin } from 'utils/calculateGasMargin'
+import { buildCurrencyId, buildNativeCurrencyId } from 'uniswap/src/utils/currencyId'
 import { currencyId } from 'utils/currencyId'
 import { formatCurrencyAmount } from 'utils/formatCurrencyAmount'
 import { unwrappedToken } from 'utils/unwrappedToken'
@@ -498,11 +498,18 @@ function V2PairMigration({
             })
 
             addTransaction(response, {
-              type: TransactionType.MIGRATE_LIQUIDITY_V2_TO_V3,
+              type: 'liquidity' as const,
+              webType: 11, // MIGRATE_LIQUIDITY_V2_TO_V3
+              inputCurrencyId: currency0.isNative
+                ? buildNativeCurrencyId(currency0.chainId)
+                : buildCurrencyId(currency0.chainId, currency0.address),
+              outputCurrencyId: currency1.isNative
+                ? buildNativeCurrencyId(currency1.chainId)
+                : buildCurrencyId(currency1.chainId, currency1.address),
               baseCurrencyId: currencyId(currency0),
               quoteCurrencyId: currencyId(currency1),
               isFork: isNotUniswap,
-            })
+            } as import('state/transactions/types').TransactionInfo)
             setPendingMigrationHash(response.hash)
           })
       })
@@ -513,7 +520,6 @@ function V2PairMigration({
     migrator,
     account.address,
     account.chainId,
-    account.connector?.id,
     tickLower,
     tickUpper,
     v3Amount0Min,

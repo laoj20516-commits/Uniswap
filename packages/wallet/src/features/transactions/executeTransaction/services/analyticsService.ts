@@ -1,4 +1,4 @@
-import type { WalletEventName } from 'uniswap/src/features/telemetry/constants'
+import type { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import type { SwapTradeBaseProperties, UniverseEventProperties } from 'uniswap/src/features/telemetry/types'
 import type { OnChainTransactionDetails } from 'uniswap/src/features/transactions/types/transactionDetails'
 

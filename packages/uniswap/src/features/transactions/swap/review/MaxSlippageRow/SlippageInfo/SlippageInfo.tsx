@@ -6,7 +6,7 @@ import { WarningInfo } from 'uniswap/src/components/modals/WarningModal/WarningI
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { LearnMoreLink } from 'uniswap/src/components/text/LearnMoreLink'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { MaxSlippageTooltip } from 'uniswap/src/features/transactions/swap/form/SwapFormScreen/SwapFormTooltips'
 import { usePriceUXEnabled } from 'uniswap/src/features/transactions/swap/hooks/usePriceUXEnabled'
 import { SlippageInfoCaption } from 'uniswap/src/features/transactions/swap/review/MaxSlippageRow/SlippageInfo/SlippageInfoCaption'
@@ -52,7 +52,7 @@ export function SlippageInfo({
     <WarningInfo
       infoButton={isMobileApp ? <LearnMoreLink url={uniswapUrls.helpArticleUrls.swapSlippage} /> : null}
       modalProps={{
-        backgroundIconColor: colors.surface2.get(),
+        backgroundIconColor: colors.surface2?.get(),
         captionComponent: captionContent,
         rejectText: t('common.button.close'),
         icon: <Settings color="$neutral2" size="$icon.28" />,

@@ -5,13 +5,13 @@ import { ValueAndFormatted } from 'src/components/PriceExplorer/usePrice'
 import { AnimatedText } from 'src/components/text/AnimatedText'
 import { Flex, useSporeColors } from 'ui/src'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
-import { TextVariantTokens, fonts } from 'ui/src/theme'
+import { ThemeTextVariantKeys, fonts } from 'ui/src/theme'
 import { TestIDType } from 'uniswap/src/test/fixtures/testIDs'
 
 type AnimatedDecimalNumberProps = {
   number: ValueAndFormatted
   separator: string
-  variant: TextVariantTokens
+  variant: ThemeTextVariantKeys
   wholePartColor?: string
   decimalPartColor?: string
   decimalThreshold?: number // below this value (not including) decimal part would have wholePartColor too

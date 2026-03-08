@@ -1,7 +1,6 @@
-import type { GetProps } from 'tamagui'
-import { TouchableAreaFrame } from 'ui/src/components/touchable/TouchableArea/TouchableAreaFrame'
-
-type TouchableAreaFrameProps = GetProps<typeof TouchableAreaFrame>
+import type {
+  TouchableAreaFrameProps,
+} from 'ui/src/components/touchable/TouchableArea/TouchableAreaFrame'
 
 type Variant = TouchableAreaFrameProps['variant']
 

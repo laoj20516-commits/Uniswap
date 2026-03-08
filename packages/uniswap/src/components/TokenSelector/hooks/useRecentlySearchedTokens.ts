@@ -10,6 +10,8 @@ import { selectSearchHistory } from 'uniswap/src/features/search/selectSearchHis
 import { useCurrencyInfos } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { buildCurrencyId, buildNativeCurrencyId } from 'uniswap/src/utils/currencyId'
 
+type Maybe<T> = T | null | undefined
+
 export function useRecentlySearchedTokens(
   chainFilter: UniverseChainId | null,
   numberOfResults = MAX_RECENT_SEARCH_RESULTS,
@@ -28,7 +30,7 @@ export function useRecentlySearchedTokens(
   }, [searchHistoryCurrencyInfos])
 }
 
-// TODO(WEB-5131): Clean up searchHistory slice so that we only save chainId & address to redux
+/** WEB-5131: Converts minimal search history (chainId + address) to CurrencyInfo via GraphQL refetch */
 function useSearchHistoryToCurrencyInfos(searchHistory: TokenSearchResult[]): Maybe<CurrencyInfo>[] {
   const currencyIds = searchHistory.map((searchResult) => {
     return searchResult.address

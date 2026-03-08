@@ -1,0 +1,777 @@
+/**
+ * Quote Service Types
+ *
+ * Type definitions for Unified Routing API quote service
+ * Separated from quoteService.ts for better code organization
+ */
+
+// ============================================================================
+// 基础类型定义
+// ============================================================================
+
+/**
+ * 配置类型定义 - 完全匹配前端配置
+ * Config types should match URA config schemas https://github.com/Uniswap/backend/blob/main/packages/services/unified-routing-api/lib/util/validator.ts
+ */
+
+/**
+ * Classic API 配置
+ */
+export interface ClassicAPIConfig {
+  routingType: 'CLASSIC'
+  protocols?: string[]
+  gasPriceWei?: string
+  simulateFromAddress?: string
+  recipient?: string
+  permitSignature?: string
+  permitNonce?: string
+  permitExpiration?: number
+  permitAmount?: string
+  permitSigDeadline?: number
+  enableUniversalRouter?: boolean
+  deadline?: number
+  minSplits?: number
+  forceCrossProtocol?: boolean
+  forceMixedRoutes?: boolean
+  slippageTolerance?: number
+  algorithm?: string
+  quoteSpeed?: string
+  enableFeeOnTransferFeeFetching?: boolean
+}
+
+/**
+ * UniswapX Config (DUTCH_LIMIT / DUTCH_V1)
+ */
+export interface UniswapXConfig {
+  routingType: 'DUTCH_LIMIT'
+  swapper?: string
+  exclusivityOverrideBps?: number
+  startTimeBufferSecs?: number
+  auctionPeriodSecs?: number
+  deadlineBufferSecs?: number
+  slippageTolerance?: number
+  useSyntheticQuotes?: boolean
+  priceImprovementBps?: number
+  forceOpenOrders?: boolean
+}
+
+/**
+ * UniswapX V2 Config
+ */
+export interface UniswapXv2Config {
+  routingType: 'DUTCH_V2'
+  swapper?: string
+  deadlineBufferSecs?: number
+  useSyntheticQuotes?: boolean
+  slippageTolerance?: string
+}
+
+/**
+ * UniswapX V3 Config
+ */
+export interface UniswapXv3Config {
+  routingType: 'DUTCH_V3'
+  swapper?: string
+  deadlineBufferSecs?: number
+  useSyntheticQuotes?: boolean
+  slippageTolerance?: string
+}
+
+/**
+ * UniswapX Priority Orders Config
+ */
+export interface UniswapXPriorityOrdersConfig {
+  routingType: 'PRIORITY'
+  swapper?: string
+  mpsPerPriorityFeeWei?: number
+  baselinePriorityFeeWei?: number
+  startTimeBufferSecs?: number
+  deadlineBufferSecs?: number
+}
+
+/**
+ * Bridge Config
+ */
+export interface BridgeConfig {
+  routingType: 'BRIDGE'
+  swapper?: string
+  recipient?: string
+  [key: string]: unknown // 允许其他桥接相关配置
+}
+
+/**
+ * Limit Order Config
+ */
+export interface LimitOrderConfig {
+  routingType: 'LIMIT_ORDER'
+  swapper?: string
+  recipient?: string
+  [key: string]: unknown // 允许其他限价单相关配置
+}
+
+/**
+ * Wrap Config
+ */
+export interface WrapConfig {
+  routingType: 'WRAP'
+  swapper?: string
+  recipient?: string
+  [key: string]: unknown // 允许其他包装相关配置
+}
+
+/**
+ * Unwrap Config
+ */
+export interface UnwrapConfig {
+  routingType: 'UNWRAP'
+  swapper?: string
+  recipient?: string
+  [key: string]: unknown // 允许其他解包相关配置
+}
+
+/**
+ * 路由类型字面量联合类型
+ */
+export type RoutingType =
+  | 'CLASSIC'
+  | 'DUTCH_LIMIT'
+  | 'DUTCH_V2'
+  | 'DUTCH_V3'
+  | 'PRIORITY'
+  | 'BRIDGE'
+  | 'LIMIT_ORDER'
+  | 'WRAP'
+  | 'UNWRAP'
+
+/**
+ * 路由配置联合类型 - 完全匹配前端的 RoutingConfig
+ */
+export type RoutingConfig =
+  | ClassicAPIConfig
+  | UniswapXConfig
+  | UniswapXv2Config
+  | UniswapXv3Config
+  | UniswapXPriorityOrdersConfig
+  | BridgeConfig
+  | LimitOrderConfig
+  | WrapConfig
+  | UnwrapConfig
+
+/**
+ * 类型守卫函数 - 检查配置是否为 UniswapXConfig
+ */
+export function isUniswapXConfig(config: RoutingConfig | undefined): config is UniswapXConfig {
+  return config !== undefined && config.routingType === 'DUTCH_LIMIT'
+}
+
+/**
+ * 类型守卫函数 - 检查配置是否为 UniswapXv2Config
+ */
+export function isUniswapXv2Config(config: RoutingConfig | undefined): config is UniswapXv2Config {
+  return config !== undefined && config.routingType === 'DUTCH_V2'
+}
+
+/**
+ * 类型守卫函数 - 检查配置是否为 UniswapXv3Config
+ */
+export function isUniswapXv3Config(config: RoutingConfig | undefined): config is UniswapXv3Config {
+  return config !== undefined && config.routingType === 'DUTCH_V3'
+}
+
+/**
+ * 类型守卫函数 - 检查配置是否为 UniswapXPriorityOrdersConfig
+ */
+export function isUniswapXPriorityOrdersConfig(
+  config: RoutingConfig | undefined
+): config is UniswapXPriorityOrdersConfig {
+  return config !== undefined && config.routingType === 'PRIORITY'
+}
+
+export interface QuoteRequest {
+  tokenIn: string
+  tokenInChainId: number
+  tokenOut: string
+  tokenOutChainId: number
+  amount: string
+  type: 'EXACT_INPUT' | 'EXACT_OUTPUT'
+  intent?: 'Quote' | 'Pricing'
+  configs: RoutingConfig[]
+}
+
+export interface TokenInfo {
+  id: string
+  symbol: string
+  name: string
+  decimals: number
+  priceUSD?: string
+}
+
+/**
+ * V3 池子内部结构（与子图/合约一致）。
+ * 使用 token0/token1 表示池子实体的固定顺序（按地址排序），不表示交易方向。
+ * Quote 对外只暴露 tokenIn/tokenOut；从池取某代币时需做 token0/token1 → tokenAddress 映射。
+ */
+export interface PoolInfo {
+  id: string
+  /** 池合约地址（42 字符），本地数据有 address 时填入，供链上刷新用 */
+  poolAddress?: string
+  token0: TokenInfo
+  token1: TokenInfo
+  feeTier: string
+  liquidity: string
+  sqrtPrice: string
+  tick: string
+  token0Price: string
+  token1Price: string
+  totalValueLockedUSD: string
+}
+
+// ============================================================================
+// GraphQL 查询返回的数据结构
+// ============================================================================
+
+/**
+ * GraphQL 查询返回的 V3 池子数据结构。
+ * 使用 token0/token1（池子/合约顺序），非交易方向。
+ */
+export interface V3PoolFromSubgraph {
+  id: string
+  token0: {
+    id: string
+    symbol: string
+    name: string
+    decimals: string
+    priceUSD?: string
+  }
+  token1: {
+    id: string
+    symbol: string
+    name: string
+    decimals: string
+    priceUSD?: string
+  }
+  feeTier: string
+  liquidity: string
+  sqrtPrice: string
+  tick: string
+  token0Price: string
+  token1Price: string
+  totalValueLockedUSD: string
+}
+
+/**
+ * GraphQL 查询返回的 V2 池子数据结构。
+ * 使用 token0/token1（池子/合约顺序），非交易方向。
+ */
+export interface V2PairFromSubgraph {
+  id: string
+  token0: {
+    id: string
+    symbol: string
+    name: string
+    decimals: string
+  }
+  token1: {
+    id: string
+    symbol: string
+    name: string
+    decimals: string
+  }
+  reserve0: string
+  reserve1: string
+  reserveUSD?: string
+  totalSupply?: string
+}
+
+// ============================================================================
+// 路由类型定义（对外 API 只暴露 tokenIn/tokenOut，表示交易方向）
+// ============================================================================
+
+/** 路由中的 V3 一跳；tokenIn/tokenOut 表示该跳的进出代币（交易方向）。 */
+export interface V3PoolInRoute {
+  type: 'v3-pool'
+  tokenIn: {
+    address: string
+    chainId: number
+    symbol: string
+    decimals: number
+    buyFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
+    sellFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
+  }
+  tokenOut: {
+    address: string
+    chainId: number
+    symbol: string
+    decimals: number
+    buyFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
+    sellFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
+  }
+  sqrtRatioX96: string
+  liquidity: string
+  tickCurrent: string
+  fee: string
+  amountIn?: string
+  amountOut?: string
+  address?: string // 可选字段，与前端类型匹配
+  /** 是否为 token0 -> token1 方向（与 v3-sdk zeroForOne 一致，供前端/报价逻辑使用） */
+  zeroForOne?: boolean
+}
+
+/** 路由中的 V2 一跳；tokenIn/tokenOut 表示该跳的进出代币（交易方向）。 */
+export interface V2PoolInRoute {
+  type: 'v2-pool'
+  tokenIn: {
+    address: string
+    chainId: number
+    symbol: string
+    decimals: number
+    buyFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
+    sellFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
+  }
+  tokenOut: {
+    address: string
+    chainId: number
+    symbol: string
+    decimals: number
+    buyFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
+    sellFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
+  }
+  reserve0: {
+    token: {
+      address: string
+      chainId: number
+      symbol: string
+      decimals: number
+      buyFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
+      sellFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
+    }
+    quotient: string
+  }
+  reserve1: {
+    token: {
+      address: string
+      chainId: number
+      symbol: string
+      decimals: number
+      buyFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
+      sellFeeBps?: string // 可选字段，与前端 TokenInRoute 匹配
+    }
+    quotient: string
+  }
+  amountIn?: string
+  amountOut?: string
+  address?: string // 可选字段，与前端类型匹配
+}
+
+// ============================================================================
+// CLASSIC 报价类型定义
+// ============================================================================
+
+/** 与前端 ClassicInput 一致：input.token = tokenIn（请求的输入代币）, input.amount = tokenAmount。Quote API 只暴露 input/output，不暴露 token0/token1。 */
+export interface ClassicInputData {
+  token: string
+  amount: string
+}
+
+/** 与前端 ClassicOutput 一致：output.token = tokenOut（请求的输出代币）, output.amount = tokenAmount, output.recipient 可选。 */
+export interface ClassicOutputData {
+  token: string
+  amount: string
+  recipient?: string
+}
+
+export interface ClassicQuoteData {
+  requestId?: string
+  quoteId?: string
+  blockNumber: string
+  amount: string
+  amountDecimals: string
+  quote: string
+  quoteDecimals: string
+  quoteGasAdjusted: string
+  quoteGasAdjustedDecimals: string
+  route: Array<(V3PoolInRoute | V2PoolInRoute)[]>
+  routeString: string
+  gasUseEstimate?: string
+  gasUseEstimateUSD?: string
+  gasPriceWei?: string
+  gasUseEstimateQuote?: string
+  gasUseEstimateQuoteDecimals?: string
+  methodParameters?: { calldata: string; value: string }
+  portionBips?: number
+  portionRecipient?: string
+  portionAmount?: string
+  portionAmountDecimals?: string
+  quoteGasAndPortionAdjusted?: string
+  quoteGasAndPortionAdjustedDecimals?: string
+  midPriceFormatted?: string
+  /** 与前端 ClassicQuote 对齐 */
+  input?: ClassicInputData
+  output?: ClassicOutputData
+  swapper?: string
+  chainId?: number
+  slippage?: number
+  tradeType?: 'EXACT_INPUT' | 'EXACT_OUTPUT'
+  gasFee?: string
+  gasFeeUSD?: string
+  gasFeeQuote?: string
+  gasPrice?: string
+  maxFeePerGas?: string
+  maxPriorityFeePerGas?: string
+  txFailureReasons?: Array<{ reason?: string }>
+  priceImpact?: number
+  aggregatedOutputs?: Array<{ token?: string; amount?: string; recipient?: string }>
+  /** 当 configs 中 enableUniversalRouter 为 true 时，由 backend 填充；供前端调用 UniversalRouter.execute */
+  universalRouter?: { commands: string; inputs: string[]; deadline: number }
+}
+
+// ============================================================================
+// DUTCH_V1 订单类型定义（基于 UniswapX SDK）
+// ============================================================================
+
+export interface DutchInputJSON {
+  token: string
+  startAmount: string
+  endAmount: string
+}
+
+export interface DutchOutputJSON {
+  token: string
+  startAmount: string
+  endAmount: string
+  recipient: string
+}
+
+export interface DutchOrderInfoJSON {
+  chainId: number
+  permit2Address: string
+  reactor: string
+  swapper: string
+  nonce: string
+  deadline: number
+  additionalValidationContract: string
+  additionalValidationData: string
+  decayStartTime: number
+  decayEndTime: number
+  exclusiveFiller: string
+  exclusivityOverrideBps: string
+  input: DutchInputJSON
+  outputs: DutchOutputJSON[]
+}
+
+export interface DutchOrderQuoteData {
+  orderInfo: DutchOrderInfoJSON
+  quoteId?: string
+  requestId?: string
+  encodedOrder: string
+  orderHash: string
+  startTimeBufferSecs: number
+  auctionPeriodSecs: number
+  deadlineBufferSecs: number
+  slippageTolerance: string
+  permitData: {
+    domain: {
+      name: string
+      chainId: number
+      verifyingContract: string
+    }
+    types: Record<string, unknown>
+    values: Record<string, unknown>
+  }
+  portionBips?: number
+  portionAmount?: string
+  portionRecipient?: string
+}
+
+// ============================================================================
+// DUTCH_V2 订单类型定义
+// ============================================================================
+
+export interface V2DutchInputJSON {
+  token: string
+  startAmount: string
+  endAmount: string
+}
+
+export interface V2DutchOutputJSON {
+  token: string
+  startAmount: string
+  endAmount: string
+  recipient: string
+}
+
+export interface UnsignedV2DutchOrderInfoJSON {
+  chainId: number
+  permit2Address: string
+  reactor: string
+  swapper: string
+  nonce: string
+  deadline: number
+  additionalValidationContract: string
+  additionalValidationData: string
+  input: V2DutchInputJSON
+  outputs: V2DutchOutputJSON[]
+  cosigner: string
+}
+
+export interface DutchOrderV2QuoteData {
+  orderInfo: UnsignedV2DutchOrderInfoJSON
+  quoteId?: string
+  requestId?: string
+  encodedOrder: string
+  orderHash: string
+  deadlineBufferSecs: number
+  slippageTolerance: string
+  permitData: {
+    domain: {
+      name: string
+      chainId: number
+      verifyingContract: string
+    }
+    types: Record<string, unknown>
+    values: Record<string, unknown>
+  }
+  portionBips?: number
+  portionAmount?: string
+  portionRecipient?: string
+}
+
+// ============================================================================
+// DUTCH_V3 订单类型定义
+// ============================================================================
+
+export interface V3DutchInputJSON {
+  startAmount: string
+  maxAmount: string
+  adjustmentPerGweiBaseFee: string
+  curve: {
+    relativeBlocks: number[]
+    relativeAmounts: string[]
+  }
+}
+
+export interface V3DutchOutputJSON {
+  token: string
+  startAmount: string
+  minAmount: string
+  adjustmentPerGweiBaseFee: string
+  curve: {
+    relativeBlocks: number[]
+    relativeAmounts: string[]
+  }
+  recipient: string
+}
+
+export interface UnsignedV3DutchOrderInfoJSON {
+  reactor: string
+  swapper: string
+  nonce: string
+  deadline: number
+  additionalValidationContract: string
+  additionalValidationData: string
+  input: V3DutchInputJSON
+  outputs: V3DutchOutputJSON[]
+  exclusiveFiller: string
+  exclusivityOverrideBps: string
+  permit2Signature: string
+  startingBaseFee: string
+}
+
+export interface DutchOrderV3QuoteData {
+  orderInfo: UnsignedV3DutchOrderInfoJSON
+  encodedOrder: string
+  quoteId?: string
+  requestId?: string
+  orderHash: string
+  deadlineBufferSecs: number
+  slippageTolerance: string
+  permitData: {
+    domain: {
+      name: string
+      chainId: number
+      verifyingContract: string
+    }
+    types: Record<string, unknown>
+    values: Record<string, unknown>
+  }
+  portionBips?: number
+  portionAmount?: string
+  portionRecipient?: string
+  /** CLASSIC 路由的 gas 费用（USD），来自生成时所用的 classic 报价 */
+  classicGasUseEstimateUSD?: string
+}
+
+// ============================================================================
+// PRIORITY 订单类型定义
+// ============================================================================
+
+export interface PriorityInputJSON {
+  token: string
+  amount: string
+  mpsPerPriorityFeeWei: string
+}
+
+export interface PriorityOutputJSON {
+  token: string
+  amount: string
+  mpsPerPriorityFeeWei: string
+  recipient: string
+}
+
+export interface UnsignedPriorityOrderInfoJSON {
+  reactor: string
+  swapper: string
+  nonce: string
+  deadline: number
+  additionalValidationContract: string
+  additionalValidationData: string
+  input: PriorityInputJSON
+  outputs: PriorityOutputJSON[]
+  exclusiveFiller: string
+  exclusivityOverrideBps: string
+  permit2Signature: string
+  mpsPerPriorityFeeWei: string
+  baselinePriorityFeeWei: string
+  auctionStartBlock: string
+}
+
+export interface PriorityOrderQuoteData {
+  orderInfo: UnsignedPriorityOrderInfoJSON
+  startTimeBufferSecs: number // ignore for priority order
+  deadlineBufferSecs: number // ignore for priority order
+  amountInMpsPerPriorityFeeWei: number
+  amountOutMpsPerPriorityFeeWei: number
+  permitData: {
+    domain: {
+      name: string
+      chainId: number
+      verifyingContract: string
+    }
+    types: Record<string, unknown>
+    values: Record<string, unknown>
+  }
+  quoteId: string
+  requestId: string
+  encodedOrder: string
+  orderHash: string
+  slippageTolerance: string
+  portionBips?: number
+  portionAmount?: string
+  portionRecipient?: string
+  /** CLASSIC 路由的 gas 费用（USD），来自生成时所用的 classic 报价 */
+  classicGasUseEstimateUSD?: string
+}
+
+// ============================================================================
+// 统一响应类型定义
+// ============================================================================
+
+export interface URAQuoteResponse {
+  routing: 'CLASSIC' | 'DUTCH_LIMIT' | 'DUTCH_V2' | 'DUTCH_V3' | 'PRIORITY' | 'BRIDGE' | 'LIMIT_ORDER' | 'WRAP' | 'UNWRAP'
+  quote: ClassicQuoteData | DutchOrderQuoteData | DutchOrderV2QuoteData | DutchOrderV3QuoteData | PriorityOrderQuoteData | BridgeQuoteData | WrapUnwrapQuoteData | LimitOrderQuoteData
+  allQuotes: Array<URAQuoteResponse>
+}
+
+// ============================================================================
+// BRIDGE 报价类型定义
+// ============================================================================
+
+export interface BridgeQuoteData {
+  quoteId?: string
+  requestId?: string
+  chainId: number
+  destinationChainId: number
+  swapper?: string
+  input?: {
+    token: string
+    amount: string
+    decimals: string
+  }
+  output?: {
+    token: string
+    amount: string
+    decimals: string
+    recipient?: string
+  }
+  tradeType?: 'EXACT_INPUT' | 'EXACT_OUTPUT'
+  quoteTimestamp?: number
+  gasPrice?: string
+  maxFeePerGas?: string
+  maxPriorityFeePerGas?: string
+  gasFee?: string
+  gasUseEstimate?: string
+  gasFeeUSD?: string
+  portionBips?: number
+  portionAmount?: string
+  portionRecipient?: string
+  estimatedFillTimeMs?: number
+  exclusiveRelayer?: string
+  exclusivityDeadline?: number
+  fillDeadline?: number
+}
+
+// ============================================================================
+// WRAP/UNWRAP 报价类型定义
+// ============================================================================
+
+export interface WrapUnwrapQuoteData {
+  requestId?: string
+  quoteId?: string
+  swapper?: string
+  input?: {
+    token: string
+    amount: string
+    decimals: string
+  }
+  output?: {
+    token: string
+    amount: string
+    decimals: string
+  }
+  chainId: number
+  tradeType?: 'EXACT_INPUT' | 'EXACT_OUTPUT'
+  quoteTimestamp?: number
+  gasFee?: string
+  gasFeeUSD?: string
+  gasFeeQuote?: string
+  gasUseEstimate?: string
+  gasPrice?: string
+  maxFeePerGas?: string
+  maxPriorityFeePerGas?: string
+  isWrap?: boolean // true for WRAP, false for UNWRAP
+  exclusivityDeadline?: number
+  fillDeadline?: number
+}
+
+// ============================================================================
+// LIMIT_ORDER 报价类型定义
+// ============================================================================
+
+export interface LimitOrderQuoteData {
+  requestId?: string
+  quoteId?: string
+  chainId: number
+  swapper?: string
+  input?: {
+    token: string
+    amount: string
+    decimals: string
+  }
+  output?: {
+    token: string
+    amount: string
+    decimals: string
+  }
+  tradeType?: 'EXACT_INPUT' | 'EXACT_OUTPUT'
+  limitPrice: string // The limit price for the order
+  gasFee?: string
+  gasFeeUSD?: string
+  gasUseEstimate?: string
+  gasPrice?: string
+  maxFeePerGas?: string
+  maxPriorityFeePerGas?: string
+  portionBips?: number
+  portionAmount?: string
+  portionRecipient?: string
+}
+

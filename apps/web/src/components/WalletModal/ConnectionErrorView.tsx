@@ -5,7 +5,7 @@ import { ThemedText } from 'theme/components'
 import { Button, Flex, styled } from 'ui/src'
 import { AlertTriangle } from 'ui/src/components/icons/AlertTriangle'
 import { Modal } from 'uniswap/src/components/modals/Modal'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 const Wrapper = styled(Flex, {
   row: false,

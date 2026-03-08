@@ -1,10 +1,18 @@
 import { useDispatch } from 'react-redux'
-import { OnchainItemListOptionType, PoolOption, SearchModalOption } from 'uniswap/src/components/lists/items/types'
+import {
+  NFTCollectionOption,
+  OnchainItemListOptionType,
+  PoolOption,
+  SearchModalOption,
+} from 'uniswap/src/components/lists/items/types'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
-import { PoolSearchResult, SearchResultType, TokenSearchResult } from 'uniswap/src/features/search/SearchResult'
+import { NFTCollectionSearchResult, PoolSearchResult, SearchResultType, TokenSearchResult } from 'uniswap/src/features/search/SearchResult'
 import { addToSearchHistory } from 'uniswap/src/features/search/searchHistorySlice'
-import { tokenAddressOrNativeAddress } from 'uniswap/src/features/search/utils'
+import { walletOptionToStoredSearchResult } from 'uniswap/src/features/search/walletSearchHistoryAdapter'
+import { Address } from 'viem'
+
+/** WEB-6283: Persist only type + identifier so dynamic data can be re-fetched at use site. */
 
 export function useAddToSearchHistory(): {
   registerSearchItem: (item: SearchModalOption) => void
@@ -15,7 +23,7 @@ export function useAddToSearchHistory(): {
   const registerSearchItem = (item: SearchModalOption): void => {
     switch (item.type) {
       case OnchainItemListOptionType.Pool:
-        dispatch(addToSearchHistory({ searchResult: poolOptionToSearchResult(item) }))
+        dispatch(addToSearchHistory({ searchResult: poolOptionToStoredSearchResult(item) }))
         break
       case OnchainItemListOptionType.Token:
         dispatch(addToSearchHistory({ searchResult: currencyInfoToTokenSearchResult(item.currencyInfo) }))
@@ -23,21 +31,10 @@ export function useAddToSearchHistory(): {
       case OnchainItemListOptionType.WalletByAddress:
       case OnchainItemListOptionType.Unitag:
       case OnchainItemListOptionType.ENSAddress:
-        dispatch(
-          addToSearchHistory({
-            searchResult: { ...item, type: SearchResultType.WalletByAddress },
-          }),
-        )
+        dispatch(addToSearchHistory({ searchResult: walletOptionToStoredSearchResult(item) }))
         break
       case OnchainItemListOptionType.NFTCollection:
-        dispatch(
-          addToSearchHistory({
-            searchResult: {
-              ...item,
-              type: SearchResultType.NFTCollection,
-            },
-          }),
-        )
+        dispatch(addToSearchHistory({ searchResult: nftOptionToStoredSearchResult(item) }))
         break
     }
   }
@@ -49,7 +46,8 @@ export function useAddToSearchHistory(): {
   return { registerSearchItem, registerSearchTokenCurrencyInfo }
 }
 
-function poolOptionToSearchResult(item: PoolOption): PoolSearchResult {
+/** WEB-6283: Minimal pool identity; token infos are re-fetched in usePoolSearchResultsToPoolOptions. */
+function poolOptionToStoredSearchResult(item: PoolOption): PoolSearchResult {
   const { chainId, poolId, token0CurrencyInfo, token1CurrencyInfo, protocolVersion, feeTier } = item
   return {
     type: SearchResultType.Pool,
@@ -62,6 +60,16 @@ function poolOptionToSearchResult(item: PoolOption): PoolSearchResult {
   }
 }
 
+/** WEB-6283: Persist only type + chainId + address; name/imageUrl/isVerified re-fetched at use site. */
+function nftOptionToStoredSearchResult(item: NFTCollectionOption): NFTCollectionSearchResult {
+  return {
+    type: SearchResultType.NFTCollection,
+    chainId: item.chainId,
+    address: item.address,
+  }
+}
+
+/** WEB-5131: Only persist chainId & address; currencyInfo is refetched at read time */
 function currencyInfoToTokenSearchResult(currencyInfo: CurrencyInfo): TokenSearchResult {
   const address = currencyInfo.currency.isToken
     ? currencyInfo.currency.address
@@ -70,16 +78,6 @@ function currencyInfoToTokenSearchResult(currencyInfo: CurrencyInfo): TokenSearc
   return {
     type: SearchResultType.Token,
     chainId: currencyInfo.currency.chainId,
-    address: tokenAddressOrNativeAddress(address, currencyInfo.currency.chainId),
-    name: currencyInfo.currency.name ?? null,
-    symbol: currencyInfo.currency.symbol ?? '',
-    logoUrl: currencyInfo.logoUrl ?? null,
-    safetyInfo: currencyInfo.safetyInfo,
-    feeData: currencyInfo.currency.isToken
-      ? {
-          buyFeeBps: currencyInfo.currency.buyFeeBps?.gt(0) ? currencyInfo.currency.buyFeeBps.toString() : undefined,
-          sellFeeBps: currencyInfo.currency.sellFeeBps?.gt(0) ? currencyInfo.currency.sellFeeBps.toString() : undefined,
-        }
-      : null,
+    address: (address ?? null) as Address | null,
   }
 }

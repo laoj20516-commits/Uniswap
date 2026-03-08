@@ -34,6 +34,8 @@ export const formWCNotificationTitle = (appNotification: WalletConnectNotificati
       return i18n.t('notification.walletConnect.confirmed', { dappName })
     case WalletConnectEvent.TransactionFailed:
       return i18n.t('notification.walletConnect.failed', { dappName })
+    default:
+      return ''
   }
 }
 
@@ -179,9 +181,9 @@ export const formTransferCurrencyNotificationTitle = (
   currencyAmountRaw: string,
   senderOrRecipient: string,
 ): string => {
-  const currencySymbol = getCurrencyDisplayText(currency, tokenAddress)
+  const currencySymbol = getCurrencyDisplayText(currency, tokenAddress as Address)
   const amount = getFormattedCurrencyAmount(currency, currencyAmountRaw, formatter)
-  const shortenedAddressOrENS = getShortenedAddressOrEns(senderOrRecipient)
+  const shortenedAddressOrENS = getShortenedAddressOrEns(senderOrRecipient as unknown as Address)
   return formTransferTxTitle(txType, txStatus, `${amount}${currencySymbol}`, shortenedAddressOrENS)
 }
 
@@ -194,7 +196,7 @@ export const formTransferNFTNotificationTitle = (
   senderOrRecipient: string,
 ): string => {
   const nftName = nft?.name ?? `NFT ${shortenAddress(tokenAddress)} #${tokenId}`
-  const shortenedAddressOrENS = getShortenedAddressOrEns(senderOrRecipient)
+  const shortenedAddressOrENS = getShortenedAddressOrEns(senderOrRecipient as unknown as Address)
   return formTransferTxTitle(txType, txStatus, nftName, shortenedAddressOrENS)
 }
 

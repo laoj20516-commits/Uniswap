@@ -48,8 +48,8 @@ export function StepRowSkeleton(props: StepRowSkeletonProps): JSX.Element {
   const { tokenColor } = useExtractedTokenColor(
     currency0Info ? currency0Info.logoUrl : currencyInfo?.logoUrl,
     currency0Info ? currency0Info.currency.symbol : currency?.symbol,
-    /*background=*/ colors.surface1.val,
-    /*default=*/ colors.neutral3.val,
+    /*background=*/ colors.surface1?.val ?? '',
+    /*default=*/ colors.neutral3?.val ?? '',
   )
 
   const titleColor = status === StepStatus.Active || status === StepStatus.InProgress ? '$neutral1' : '$neutral2'

@@ -65,8 +65,8 @@ export function NavDropdown({
     <>
       <Popover.Content
         backgroundColor="transparent"
-        enterStyle={{ scale: 0.95, opacity: 0 }}
-        exitStyle={{ scale: 0.95, opacity: 0 }}
+        enterStyle={{ transform: [{ scale: 0.95 }], opacity: 0 }}
+        exitStyle={{ transform: [{ scale: 0.95 }], opacity: 0 }}
         width={width}
         mr={mr}
         elevate

@@ -1,6 +1,7 @@
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
-import { DetailLineItem } from 'components/swap/DetailLineItem'
+import { DetailLineItem, type LineItemData } from 'components/swap/DetailLineItem'
 import { useCurrencyInfo } from 'hooks/Tokens'
+import { useMemo } from 'react'
 import { Trans } from 'react-i18next'
 import { Flex, Text } from 'ui/src'
 import { iconSizes } from 'ui/src/theme'
@@ -22,53 +23,55 @@ export function LiquidityModalDetailRows({
   const currency0Info = useCurrencyInfo(currency0Amount?.currency)
   const currency1Info = useCurrencyInfo(currency1Amount?.currency)
 
-  return (
-    <Flex px="$padding16" gap="$gap8">
-      <DetailLineItem
-        LineItem={{
-          Label: () => (
-            <Text variant="body3" color="$neutral2">
-              <Trans
-                i18nKey="pool.specificPosition"
-                values={{ symbol: currency0Amount?.currency.symbol }}
-              />
-            </Text>
-          ),
-          Value: () => (
-            <Flex row gap="$gap4" alignItems="center">
-              <CurrencyLogo currencyInfo={currency0Info} size={iconSizes.icon16} />
-              <Text variant="body3" color="$neutral1">
-                {formatCurrencyAmount({ value: currency0Amount, type: NumberType.TokenNonTx })}{' '}
-                {currency0Amount?.currency.symbol}
-              </Text>
-            </Flex>
-          ),
-        }}
-      />
-      <DetailLineItem
-        LineItem={{
-          Label: () => (
-            <Text variant="body3" color="$neutral2">
-              <Trans
-                i18nKey="pool.specificPosition"
-                values={{ symbol: currency1Amount?.currency.symbol }}
-              />
-            </Text>
-          ),
-          Value: () => (
-            <Flex row gap="$gap4" alignItems="center">
-              <CurrencyLogo currencyInfo={currency1Info} size={iconSizes.icon16} />
-              <Text variant="body3" color="$neutral1">
-                {formatCurrencyAmount({ value: currency1Amount, type: NumberType.TokenNonTx })}{' '}
-                {currency1Amount?.currency.symbol}
-              </Text>
-            </Flex>
-          ),
-        }}
-      />
-      {Boolean(networkCost) && !!currency0Amount && (
-        <DetailLineItem
-          LineItem={{
+  // Avoid inline object literals for LineItem to prevent Tamagui "not object prop" compiler warning
+  const lineItem0: LineItemData = useMemo(
+    () => ({
+      Label: () => (
+        <Text variant="body3" color="$neutral2">
+          <Trans
+            i18nKey="pool.specificPosition"
+            values={{ symbol: currency0Amount?.currency.symbol }}
+          />
+        </Text>
+      ),
+      Value: () => (
+        <Flex row gap="$gap4" alignItems="center">
+          <CurrencyLogo currencyInfo={currency0Info} size={iconSizes.icon16} />
+          <Text variant="body3" color="$neutral1">
+            {formatCurrencyAmount({ value: currency0Amount, type: NumberType.TokenNonTx })}{' '}
+            {currency0Amount?.currency.symbol}
+          </Text>
+        </Flex>
+      ),
+    }),
+    [currency0Amount, currency0Info, formatCurrencyAmount]
+  )
+  const lineItem1: LineItemData = useMemo(
+    () => ({
+      Label: () => (
+        <Text variant="body3" color="$neutral2">
+          <Trans
+            i18nKey="pool.specificPosition"
+            values={{ symbol: currency1Amount?.currency.symbol }}
+          />
+        </Text>
+      ),
+      Value: () => (
+        <Flex row gap="$gap4" alignItems="center">
+          <CurrencyLogo currencyInfo={currency1Info} size={iconSizes.icon16} />
+          <Text variant="body3" color="$neutral1">
+            {formatCurrencyAmount({ value: currency1Amount, type: NumberType.TokenNonTx })}{' '}
+            {currency1Amount?.currency.symbol}
+          </Text>
+        </Flex>
+      ),
+    }),
+    [currency1Amount, currency1Info, formatCurrencyAmount]
+  )
+  const networkCostLineItem: LineItemData = useMemo(
+    () =>
+      currency0Amount
+        ? {
             Label: () => (
               <Text variant="body3" color="$neutral2">
                 <Trans i18nKey="common.networkCost" />
@@ -86,8 +89,17 @@ export function LiquidityModalDetailRows({
                 </Text>
               </Flex>
             ),
-          }}
-        />
+          }
+        : { Label: () => null, Value: () => null },
+    [currency0Amount, networkCost, formatCurrencyAmount]
+  )
+
+  return (
+    <Flex px="$padding16" gap="$gap8">
+      <DetailLineItem LineItem={lineItem0} />
+      <DetailLineItem LineItem={lineItem1} />
+      {Boolean(networkCost) && !!currency0Amount && (
+        <DetailLineItem LineItem={networkCostLineItem} />
       )}
     </Flex>
   )

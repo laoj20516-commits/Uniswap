@@ -15,7 +15,7 @@ import {
 
 export const accountBaseFields = createFixture<WalletAccountFields>()(() => ({
   type: randomEnumValue(AccountType),
-  address: faker.finance.ethereumAddress(),
+  address: faker.finance.ethereumAddress() as Address,
   timeImportedMs: faker.datatype.number(),
   name: faker.name.fullName(),
   pushNotificationsEnabled: true,
@@ -41,7 +41,7 @@ export const readOnlyAccount = createFixture<ReadOnlyAccount>()(() => ({
 
 export const ACCOUNT = signerMnemonicAccount({
   type: AccountType.SignerMnemonic,
-  address: SAMPLE_SEED_ADDRESS_1,
+  address: SAMPLE_SEED_ADDRESS_1 as Address,
   derivationIndex: 0,
   name: 'Test Account',
   timeImportedMs: 10,
@@ -51,7 +51,7 @@ export const ACCOUNT = signerMnemonicAccount({
 
 export const ACCOUNT2 = signerMnemonicAccount({
   type: AccountType.SignerMnemonic,
-  address: SAMPLE_SEED_ADDRESS_2,
+  address: SAMPLE_SEED_ADDRESS_2 as Address,
   derivationIndex: 1,
   name: 'Test Account 2',
   timeImportedMs: 100,
@@ -61,7 +61,7 @@ export const ACCOUNT2 = signerMnemonicAccount({
 
 export const ACCOUNT3 = signerMnemonicAccount({
   type: AccountType.SignerMnemonic,
-  address: SAMPLE_SEED_ADDRESS_3,
+  address: SAMPLE_SEED_ADDRESS_3 as Address,
   derivationIndex: 2,
   name: 'Test Account 3',
   timeImportedMs: 100,

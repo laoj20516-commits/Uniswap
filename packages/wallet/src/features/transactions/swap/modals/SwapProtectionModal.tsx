@@ -5,7 +5,7 @@ import { zIndexes } from 'ui/src/theme'
 import { WarningModal } from 'uniswap/src/components/modals/WarningModal/WarningModal'
 import { LearnMoreLink } from 'uniswap/src/components/text/LearnMoreLink'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 export function SwapProtectionInfoModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }): JSX.Element {
   const colors = useSporeColors()
@@ -13,7 +13,7 @@ export function SwapProtectionInfoModal({ isOpen, onClose }: { isOpen: boolean; 
 
   return (
     <WarningModal
-      backgroundIconColor={colors.statusSuccess2.val}
+      backgroundIconColor={colors.statusSuccess2?.val ?? ''}
       caption={t('swap.settings.protection.description')}
       rejectText={t('common.button.close')}
       icon={<ShieldCheck color="$statusSuccess" size="$icon.24" />}

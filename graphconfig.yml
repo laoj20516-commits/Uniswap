@@ -1,3 +1,7 @@
+# GraphQL Playground / IDE 配置，用于连接本地 Graph-Node
+# 对应 docker-compose 中 graph-node 的 Admin API 端口 8001
+# 使用方式：启动 graph-node 后，在 VS Code GraphQL 扩展或 Playground 中加载此配置
+# 若 graph-node 地址或端口变更，需同步修改下方 endpoint
 playground:
   endpoint: "http://localhost:8001"
   subscriptionsEndpoint: "ws://localhost:8001"

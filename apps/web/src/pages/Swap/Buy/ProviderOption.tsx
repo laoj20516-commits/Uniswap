@@ -15,7 +15,7 @@ import {
   FiatCurrencyInfo,
 } from 'uniswap/src/features/fiatOnRamp/types'
 import { createOnRampTransactionId } from 'uniswap/src/features/fiatOnRamp/utils'
-import { FiatOnRampEventName } from 'uniswap/src/features/telemetry/constants'
+import { FiatOnRampEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 
 interface ProviderOptionProps {

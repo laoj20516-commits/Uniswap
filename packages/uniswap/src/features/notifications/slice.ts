@@ -1,5 +1,8 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
+import { Address } from 'viem'
 import { AppNotification } from 'uniswap/src/features/notifications/types'
+
+type Maybe<T> = T | null | undefined
 
 export interface NotificationState {
   notificationQueue: AppNotification[]

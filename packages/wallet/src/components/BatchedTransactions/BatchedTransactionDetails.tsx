@@ -78,7 +78,7 @@ function CallDetails({ chainId, call }: { chainId: UniverseChainId; call: Call }
             <Text color="$neutral1" variant="body3">
               {formattedCalldata}
             </Text>
-            <CopySheets color={colors.neutral3.get()} size={iconSizes.icon16} />
+            <CopySheets color={colors.neutral3?.get() ?? ''} size={iconSizes.icon16} />
           </Flex>
         </TouchableArea>
       </ContentRow>

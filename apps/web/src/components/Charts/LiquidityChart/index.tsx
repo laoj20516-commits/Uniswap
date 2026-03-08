@@ -308,9 +308,10 @@ export function useLiquidityBarData({
   tickSpacing,
   hooks,
   poolId,
+  skip,
 }: {
-  currencyA: Currency
-  currencyB: Currency
+  currencyA?: Currency
+  currencyB?: Currency
   feeTier: FeeAmount
   isReversed: boolean
   chainId: UniverseChainId
@@ -318,13 +319,17 @@ export function useLiquidityBarData({
   tickSpacing?: number
   hooks?: string
   poolId?: string
+  /** When true or when currencies missing, skips tick fetch (for parent-driven integration e.g. PDP) */
+  skip?: boolean
 }) {
   const { formatNumber, formatPrice } = useFormatter()
 
+  const shouldSkip = skip || !currencyA || !currencyB
+
   // Determine the correct tokens to use based on the protocol version
   // V3 requires tokens, V4 can handle native or tokens
-  const tokenAWrapped = currencyA.wrapped
-  const tokenBWrapped = currencyB.wrapped
+  const tokenAWrapped = currencyA?.wrapped
+  const tokenBWrapped = currencyB?.wrapped
 
   const activePoolData = usePoolActiveLiquidity({
     currencyA,
@@ -335,6 +340,7 @@ export function useLiquidityBarData({
     chainId,
     tickSpacing: tickSpacing ?? TICK_SPACINGS[feeTier],
     hooks,
+    skip: shouldSkip,
   })
 
   const [tickData, setTickData] = useState<{
@@ -344,6 +350,13 @@ export function useLiquidityBarData({
   }>()
 
   useEffect(() => {
+    if (shouldSkip || !currencyA || !currencyB || !tokenAWrapped || !tokenBWrapped) {
+      return
+    }
+    const ca = currencyA
+    const cb = currencyB
+    const t0 = tokenAWrapped
+    const t1 = tokenBWrapped
     async function formatData() {
       const ticksProcessed = activePoolData.data
       if (!ticksProcessed) {
@@ -372,16 +385,16 @@ export function useLiquidityBarData({
 
           price0 =
             version === ProtocolVersion.V3
-              ? tickToPrice(tokenAWrapped, tokenBWrapped, t.tick)
-              : tickToPriceV4(currencyA, currencyB, t.tick)
+              ? tickToPrice(t0, t1, t.tick)
+              : tickToPriceV4(ca, cb, t.tick)
           price1 = price0.invert()
         }
 
         const { amount0Locked, amount1Locked } = await (version === ProtocolVersion.V3
-          ? calculateTokensLockedV3(tokenAWrapped, tokenBWrapped, feeTier, t)
+          ? calculateTokensLockedV3(t0, t1, feeTier, t)
           : calculateTokensLockedV4(
-              currencyA,
-              currencyB,
+              ca,
+              cb,
               feeTier,
               tickSpacing ?? TICK_SPACINGS[feeTier],
               hooks ?? ZERO_ADDRESS,
@@ -411,8 +424,8 @@ export function useLiquidityBarData({
       // For active range, adjust amounts locked to adjust for where current tick/price is within the range
       if (activeRangeIndex !== undefined && activeRangeData) {
         const activeTickTvl = await calculateActiveRangeTokensLocked(
-          tokenAWrapped,
-          tokenBWrapped,
+          t0,
+          t1,
           feeTier,
           ticksProcessed[activeRangeIndex],
           activePoolData,
@@ -435,9 +448,10 @@ export function useLiquidityBarData({
 
     formatData()
   }, [
-    activePoolData,
+    shouldSkip,
     currencyA,
     currencyB,
+    activePoolData,
     tokenAWrapped,
     tokenBWrapped,
     formatNumber,
@@ -450,8 +464,8 @@ export function useLiquidityBarData({
   ])
 
   return {
-    tickData,
-    activeTick: activePoolData.activeTick,
-    loading: activePoolData.isLoading || !tickData,
+    tickData: shouldSkip ? undefined : tickData,
+    activeTick: shouldSkip ? undefined : activePoolData.activeTick,
+    loading: shouldSkip ? false : activePoolData.isLoading || !tickData,
   }
 }

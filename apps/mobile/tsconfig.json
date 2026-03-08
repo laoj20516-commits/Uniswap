@@ -2,7 +2,8 @@
   "$schema": "https://json.schemastore.org/tsconfig",
   "display": "Mobile App",
   "extends": "../../config/tsconfig/expo.json",
-  "exclude": [".storybook/storybook.requires.ts"],
+  "exclude": [".storybook/storybook.requires.ts", ".depcheckrc"],
+  "include": ["**/*.ts", "**/*.tsx", "**/*.json", "../../index.d.ts"],
   "references": [
     {
       "path": "../../packages/ui"

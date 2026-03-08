@@ -11,10 +11,13 @@ import reducer, {
 import {
   ConfirmedTransactionDetails,
   PendingTransactionDetails,
-  TransactionType,
 } from 'state/transactions/types'
+import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+
+const ACCOUNT_ABC = 'abc'
+const ACCOUNT_0X0 = '0x0'
 
 describe('transaction reducer', () => {
   let store: Store<LocalWebTransactionState>
@@ -30,29 +33,30 @@ describe('transaction reducer', () => {
         addTransaction({
           chainId: 1,
           hash: '0x0',
-          from: 'abc',
+          from: ACCOUNT_ABC,
           nonce: 1,
           info: {
-            type: TransactionType.APPROVAL,
+            type: TransactionType.Approve,
             tokenAddress: 'abc',
             spender: 'def',
-            amount: '10000',
+            approvalAmount: '10000',
           },
         }),
       )
       const txs = store.getState()
-      expect(txs[1]).toBeTruthy()
-      expect(txs[1]?.['0x0']).toBeTruthy()
-      const tx = txs[1]?.['0x0']
+      expect(txs[ACCOUNT_ABC]).toBeTruthy()
+      expect(txs[ACCOUNT_ABC]?.[1]).toBeTruthy()
+      expect(txs[ACCOUNT_ABC]?.[1]?.['0x0']).toBeTruthy()
+      const tx = txs[ACCOUNT_ABC]?.[1]?.['0x0']
       expect(tx).toBeTruthy()
       expect(tx.hash).toEqual('0x0')
-      expect(tx.from).toEqual('abc')
+      expect(tx.from).toEqual(ACCOUNT_ABC)
       expect(tx.addedTime).toBeGreaterThanOrEqual(beforeTime)
       expect(tx.info).toEqual({
-        type: TransactionType.APPROVAL,
+        type: TransactionType.Approve,
         tokenAddress: 'abc',
         spender: 'def',
-        amount: '10000',
+        approvalAmount: '10000',
       })
     })
   })
@@ -61,6 +65,7 @@ describe('transaction reducer', () => {
     it('no op if not valid transaction', () => {
       store.dispatch(
         finalizeTransaction({
+          account: ACCOUNT_0X0,
           chainId: UniverseChainId.Mainnet,
           hash: '0x0',
           status: TransactionStatus.Failed,
@@ -75,23 +80,26 @@ describe('transaction reducer', () => {
           chainId: UniverseChainId.Mainnet,
           nonce: 2,
           info: {
-            type: TransactionType.APPROVAL,
+            type: TransactionType.Approve,
             spender: '0x0',
             tokenAddress: '0x0',
-            amount: '10000',
+            approvalAmount: '10000',
           },
-          from: '0x0',
+          from: ACCOUNT_0X0,
         }),
       )
       const beforeTime = new Date().getTime()
       store.dispatch(
         finalizeTransaction({
+          account: ACCOUNT_0X0,
           chainId: UniverseChainId.Mainnet,
           hash: '0x0',
           status: TransactionStatus.Confirmed,
         }),
       )
-      const tx = store.getState()[UniverseChainId.Mainnet]?.['0x0'] as ConfirmedTransactionDetails
+      const tx = store.getState()[ACCOUNT_0X0]?.[UniverseChainId.Mainnet]?.[
+        '0x0'
+      ] as ConfirmedTransactionDetails
       expect(tx.status).toBe(TransactionStatus.Confirmed)
       expect(tx.confirmedTime).toBeGreaterThanOrEqual(beforeTime)
     })
@@ -101,6 +109,7 @@ describe('transaction reducer', () => {
     it('no op if not valid transaction', () => {
       store.dispatch(
         checkedTransaction({
+          account: ACCOUNT_0X0,
           chainId: UniverseChainId.Mainnet,
           hash: '0x0',
           blockNumber: 1,
@@ -115,22 +124,25 @@ describe('transaction reducer', () => {
           chainId: UniverseChainId.Mainnet,
           nonce: 3,
           info: {
-            type: TransactionType.APPROVAL,
+            type: TransactionType.Approve,
             spender: '0x0',
             tokenAddress: '0x0',
-            amount: '10000',
+            approvalAmount: '10000',
           },
-          from: '0x0',
+          from: ACCOUNT_0X0,
         }),
       )
       store.dispatch(
         checkedTransaction({
+          account: ACCOUNT_0X0,
           chainId: UniverseChainId.Mainnet,
           hash: '0x0',
           blockNumber: 1,
         }),
       )
-      const tx = store.getState()[UniverseChainId.Mainnet]?.['0x0'] as PendingTransactionDetails
+      const tx = store.getState()[ACCOUNT_0X0]?.[UniverseChainId.Mainnet]?.[
+        '0x0'
+      ] as PendingTransactionDetails
       expect(tx.lastCheckedBlockNumber).toEqual(1)
     })
     it('never decreases', () => {
@@ -140,16 +152,17 @@ describe('transaction reducer', () => {
           chainId: UniverseChainId.Mainnet,
           nonce: 4,
           info: {
-            type: TransactionType.APPROVAL,
+            type: TransactionType.Approve,
             spender: '0x0',
             tokenAddress: '0x0',
-            amount: '10000',
+            approvalAmount: '10000',
           },
-          from: '0x0',
+          from: ACCOUNT_0X0,
         }),
       )
       store.dispatch(
         checkedTransaction({
+          account: ACCOUNT_0X0,
           chainId: UniverseChainId.Mainnet,
           hash: '0x0',
           blockNumber: 3,
@@ -157,12 +170,15 @@ describe('transaction reducer', () => {
       )
       store.dispatch(
         checkedTransaction({
+          account: ACCOUNT_0X0,
           chainId: UniverseChainId.Mainnet,
           hash: '0x0',
           blockNumber: 1,
         }),
       )
-      const tx = store.getState()[UniverseChainId.Mainnet]?.['0x0'] as PendingTransactionDetails
+      const tx = store.getState()[ACCOUNT_0X0]?.[UniverseChainId.Mainnet]?.[
+        '0x0'
+      ] as PendingTransactionDetails
       expect(tx.lastCheckedBlockNumber).toEqual(3)
     })
   })
@@ -175,12 +191,12 @@ describe('transaction reducer', () => {
           hash: '0x0',
           nonce: 5,
           info: {
-            type: TransactionType.APPROVAL,
+            type: TransactionType.Approve,
             spender: 'abc',
             tokenAddress: 'def',
-            amount: '10000',
+            approvalAmount: '10000',
           },
-          from: 'abc',
+          from: ACCOUNT_ABC,
         }),
       )
       store.dispatch(
@@ -189,29 +205,24 @@ describe('transaction reducer', () => {
           nonce: 6,
           hash: '0x1',
           info: {
-            type: TransactionType.APPROVAL,
+            type: TransactionType.Approve,
             spender: 'abc',
             tokenAddress: 'def',
-            amount: '10000',
+            approvalAmount: '10000',
           },
-          from: 'abc',
+          from: ACCOUNT_ABC,
         }),
       )
-      expect(Object.keys(store.getState())).toHaveLength(2)
-      expect(Object.keys(store.getState())).toEqual([
-        String(UniverseChainId.Mainnet),
-        String(UniverseChainId.Optimism),
-      ])
-      expect(Object.keys(store.getState()[UniverseChainId.Mainnet] ?? {})).toEqual(['0x0'])
-      expect(Object.keys(store.getState()[UniverseChainId.Optimism] ?? {})).toEqual(['0x1'])
-      store.dispatch(clearAllTransactions({ chainId: UniverseChainId.Mainnet }))
-      expect(Object.keys(store.getState())).toHaveLength(2)
-      expect(Object.keys(store.getState())).toEqual([
-        String(UniverseChainId.Mainnet),
-        String(UniverseChainId.Optimism),
-      ])
-      expect(Object.keys(store.getState()[UniverseChainId.Mainnet] ?? {})).toEqual([])
-      expect(Object.keys(store.getState()[UniverseChainId.Optimism] ?? {})).toEqual(['0x1'])
+      const state = store.getState()
+      expect(Object.keys(state)).toHaveLength(1)
+      expect(Object.keys(state[ACCOUNT_ABC])).toHaveLength(2)
+      expect(Object.keys(state[ACCOUNT_ABC]?.[UniverseChainId.Mainnet] ?? {})).toEqual(['0x0'])
+      expect(Object.keys(state[ACCOUNT_ABC]?.[UniverseChainId.Optimism] ?? {})).toEqual(['0x1'])
+      store.dispatch(clearAllTransactions({ account: ACCOUNT_ABC, chainId: UniverseChainId.Mainnet }))
+      const stateAfter = store.getState()
+      expect(Object.keys(stateAfter[ACCOUNT_ABC])).toHaveLength(2)
+      expect(Object.keys(stateAfter[ACCOUNT_ABC]?.[UniverseChainId.Mainnet] ?? {})).toEqual([])
+      expect(Object.keys(stateAfter[ACCOUNT_ABC]?.[UniverseChainId.Optimism] ?? {})).toEqual(['0x1'])
     })
   })
 
@@ -223,40 +234,41 @@ describe('transaction reducer', () => {
           hash: '0x0',
           nonce: 7,
           info: {
-            type: TransactionType.APPROVAL,
+            type: TransactionType.Approve,
             spender: 'abc',
             tokenAddress: 'def',
-            amount: '10000',
+            approvalAmount: '10000',
           },
-          from: 'abc',
+          from: ACCOUNT_ABC,
         }),
       )
-      const originalTx = store.getState()[UniverseChainId.Mainnet]?.['0x0']
+      const originalTx = store.getState()[ACCOUNT_ABC]?.[UniverseChainId.Mainnet]?.['0x0']
       store.dispatch(
         cancelTransaction({
+          account: ACCOUNT_ABC,
           chainId: UniverseChainId.Mainnet,
           hash: '0x0',
           cancelHash: '0x1',
         }),
       )
-      expect(Object.keys(store.getState())).toHaveLength(1)
-      expect(Object.keys(store.getState())).toEqual([String(UniverseChainId.Mainnet)])
-      expect(Object.keys(store.getState()[UniverseChainId.Mainnet] ?? {})).toEqual(['0x1'])
+      const state = store.getState()
+      expect(Object.keys(state)).toHaveLength(1)
+      expect(Object.keys(state[ACCOUNT_ABC]?.[UniverseChainId.Mainnet] ?? {})).toEqual(['0x1'])
 
-      const cancelTx = store.getState()[UniverseChainId.Mainnet]?.['0x1']
+      const cancelTx = state[ACCOUNT_ABC]?.[UniverseChainId.Mainnet]?.['0x1']
 
       expect(cancelTx).toEqual({ ...originalTx, hash: '0x1', cancelled: true })
     })
     it('does not error on cancelling a non-existant tx', () => {
       store.dispatch(
         cancelTransaction({
+          account: ACCOUNT_ABC,
           chainId: UniverseChainId.Mainnet,
           hash: '0x0',
           cancelHash: '0x1',
         }),
       )
-      expect(Object.keys(store.getState())).toHaveLength(0)
-      expect(Object.keys(store.getState())).toEqual([])
+      expect(store.getState()).toEqual({})
     })
   })
 })

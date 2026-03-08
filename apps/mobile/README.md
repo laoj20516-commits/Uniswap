@@ -7,28 +7,28 @@ If you have suggestions on how we can improve the app, or would like to report a
 ## Table of contents
 
 - [Setup](#setup)
- - [Packages and Software](#packages-and-software)
- - [iOS Setup](#ios-setup)
-   - [Xcode](#xcode)
-   - [Add Xcode Command Line Tools](#add-xcode-command-line-tools)
- - [Android Setup](#android-setup)
-   - [Deploying to Physical Android Device](#deploying-to-physical-android-device)
+- [Packages and Software](#packages-and-software)
+- [iOS Setup](#ios-setup)
+  - [Xcode](#xcode)
+  - [Add Xcode Command Line Tools](#add-xcode-command-line-tools)
+- [Android Setup](#android-setup)
+  - [Deploying to Physical Android Device](#deploying-to-physical-android-device)
 - [Development](#development)
- - [Environment variables](#environment-variables)
- - [Compile contract ABI types](#compile-contract-abi-types) 
- - [Run the app](#run-the-app)
- - [Using Radon IDE](#using-radon-ide-vscodecursor-extension)
-   - [Running on a Physical iOS Device](#running-on-a-physical-ios-device)
+- [Environment variables](#environment-variables)
+- [Compile contract ABI types](#compile-contract-abi-types)
+- [Run the app](#run-the-app)
+- [Using Radon IDE](#using-radon-ide-vscodecursor-extension)
+  - [Running on a Physical iOS Device](#running-on-a-physical-ios-device)
 - [Important Libraries and Tools](#important-libraries-and-tools)
 - [Migrations](#migrations)
 - [Testing & Performance](#testing--performance)
- - [Build local app files](./docs/build-app-files.md)
- - [E2E testing](./docs/e2e-testing.md)
- - [Performance monitoring](./docs/perf-monitoring.md)
+- [Build local app files](./docs/build-app-files.md)
+- [E2E testing](./docs/e2e-testing.md)
+- [Performance monitoring](./docs/perf-monitoring.md)
 - [Troubleshooting](#troubleshooting)
- - [Common issues](#common-issues)
- - [Common fixes](#common-fixes)
- - [Shell profile setup](#shell-profile-setup)
+- [Common issues](#common-issues)
+- [Common fixes](#common-fixes)
+- [Shell profile setup](#shell-profile-setup)
 
 ## Setup
 
@@ -37,7 +37,7 @@ This guide assumes that:
 - You are using a Mac (you will need a Mac computer in order to run the Xcode iOS Simulator)
 - You are using an Apple Silicon Mac (if you’re not sure, go to  → About this Mac and check if the chip name starts with "Apple")
 
-Note: If you are indeed using an Apple Silicon Mac, we recommend setting up your environment _without_ using Rosetta. Some instructions on how to do that can be found [here](https://medium.com/@davidjasonharding/developing-a-react-native-app-on-an-m1-mac-without-rosetta-29fcc7314d70).
+Note: If you are indeed using an Apple Silicon Mac, we recommend setting up your environment _without_ using Rosetta. Some [instructions on how to do that](https://medium.com/@davidjasonharding/developing-a-react-native-app-on-an-m1-mac-without-rosetta-29fcc7314d70) can be found.
 
 - [React Native Requirements](#packages-and-software)
 - [iOS Setup](#ios-setup)
@@ -287,7 +287,6 @@ We use `redux-persist` to persist the Redux state between user sessions. Most of
 - [E2E testing](./docs/e2e-testing.md)
 - [Performance monitoring](./docs/perf-monitoring.md)
 
-
 ## Troubleshooting
 
 ### Common issues
@@ -306,7 +305,7 @@ We use `redux-persist` to persist the Redux state between user sessions. Most of
   Resolve this issue by navigating to the `ios/` directory and running `pod update`.
 
 - `Build target hermes-engine: Command PhaseScriptExecution failed with a nonzero exit code`
-  Node isn't being located correctly during the build phase. Run `which node` and copy the resulting path into `.xcode.env.local`. More context [here](https://github.com/facebook/react-native/issues/42221).
+  Node isn't being located correctly during the build phase. Run `which node` and copy the resulting path into `.xcode.env.local`. More [context on this issue](https://github.com/facebook/react-native/issues/42221) is available.
 
 - `CocoaPods could not find compatible versions for pod "hermes-engine"`
   The following commands can help you fix these types of errors:

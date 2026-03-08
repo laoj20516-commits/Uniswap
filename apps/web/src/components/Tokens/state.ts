@@ -1,6 +1,7 @@
 import { TimePeriod } from 'graphql/data/util'
 import { atom, useAtom } from 'jotai'
-import { atomWithReset, useUpdateAtom } from 'jotai/utils'
+import { useSetAtom } from 'jotai'
+import { atomWithReset } from 'jotai/utils'
 import { useCallback } from 'react'
 
 export enum TokenSortMethod {
@@ -20,11 +21,11 @@ export const sortAscendingAtom = atom<boolean>(false)
 /* keep track of sort category for token table */
 export function useSetSortMethod(newSortMethod: TokenSortMethod) {
   const [sortMethod, setSortMethod] = useAtom(sortMethodAtom)
-  const setSortAscending = useUpdateAtom(sortAscendingAtom)
+  const setSortAscending = useSetAtom(sortAscendingAtom)
 
   return useCallback(() => {
     if (sortMethod === newSortMethod) {
-      setSortAscending((sortAscending) => !sortAscending)
+      setSortAscending((sortAscending: boolean) => !sortAscending)
     } else {
       setSortMethod(newSortMethod)
       setSortAscending(false)

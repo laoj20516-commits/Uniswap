@@ -12,10 +12,10 @@ import { SignatureDetails, SignatureType } from 'state/signatures/types'
 import {
   ExactInputSwapTransactionInfo,
   ExactOutputSwapTransactionInfo,
-  TransactionType as MockTxType,
   TransactionDetails,
   TransactionInfo,
 } from 'state/transactions/types'
+import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { mocked } from 'test-utils/mocked'
 import { act, renderHook } from 'test-utils/render'
 import { UniswapXOrderStatus } from 'types/uniswapx'
@@ -38,7 +38,7 @@ function mockSwapInfo(
 ): ExactInputSwapTransactionInfo | ExactOutputSwapTransactionInfo {
   if (type === MockTradeType.EXACT_INPUT) {
     return {
-      type: MockTxType.SWAP,
+      type: TransactionType.Swap,
       tradeType: MockTradeType.EXACT_INPUT,
       inputCurrencyId: inputCurrency.address,
       inputCurrencyAmountRaw,
@@ -49,7 +49,7 @@ function mockSwapInfo(
     }
   } else {
     return {
-      type: MockTxType.SWAP,
+      type: TransactionType.Swap,
       tradeType: MockTradeType.EXACT_OUTPUT,
       inputCurrencyId: inputCurrency.address,
       expectedInputCurrencyAmountRaw: inputCurrencyAmountRaw,
@@ -151,43 +151,44 @@ jest.mock('../../../../state/transactions/hooks', () => {
         ),
         ...mockMultiStatus(
           {
-            type: MockTxType.APPROVAL,
+            type: TransactionType.Approve,
             tokenAddress: MockDAI.address,
             spender: mockSpenderAddress,
-            amount: mockApprovalAmountRaw,
+            approvalAmount: mockApprovalAmountRaw,
           },
           '0xapproval',
         ),
         ...mockMultiStatus(
           {
-            type: MockTxType.APPROVAL,
+            type: TransactionType.Approve,
             tokenAddress: MockUSDT.address,
             spender: mockSpenderAddress,
-            amount: '0',
+            approvalAmount: '0',
           },
           '0xrevoke_approval',
         ),
         ...mockMultiStatus(
           {
-            type: MockTxType.WRAP,
+            type: TransactionType.Wrap,
             unwrapped: false,
             currencyAmountRaw: mockCurrencyAmountRaw,
-            chainId: mockChainId,
           },
           '0xwrap',
         ),
         ...mockMultiStatus(
           {
-            type: MockTxType.WRAP,
+            type: TransactionType.Wrap,
             unwrapped: true,
             currencyAmountRaw: mockCurrencyAmountRaw,
-            chainId: mockChainId,
           },
           '0xunwrap',
         ),
         ...mockMultiStatus(
           {
-            type: MockTxType.ADD_LIQUIDITY_V3_POOL,
+            type: TransactionType.Liquidity,
+            webType: 9, // WebTransactionType.ADD_LIQUIDITY_V3_POOL
+            inputCurrencyId: MockUSDC_MAINNET.address,
+            outputCurrencyId: MockDAI.address,
             createPool: false,
             baseCurrencyId: MockUSDC_MAINNET.address,
             quoteCurrencyId: MockDAI.address,
@@ -199,7 +200,10 @@ jest.mock('../../../../state/transactions/hooks', () => {
         ),
         ...mockMultiStatus(
           {
-            type: MockTxType.REMOVE_LIQUIDITY_V3,
+            type: TransactionType.Liquidity,
+            webType: 13, // WebTransactionType.REMOVE_LIQUIDITY_V3
+            inputCurrencyId: MockUSDC_MAINNET.address,
+            outputCurrencyId: MockDAI.address,
             baseCurrencyId: MockUSDC_MAINNET.address,
             quoteCurrencyId: MockDAI.address,
             expectedAmountBaseRaw: mockCurrencyAmountRawUSDC,
@@ -209,7 +213,10 @@ jest.mock('../../../../state/transactions/hooks', () => {
         ),
         ...mockMultiStatus(
           {
-            type: MockTxType.ADD_LIQUIDITY_V2_POOL,
+            type: TransactionType.Liquidity,
+            webType: 10, // WebTransactionType.ADD_LIQUIDITY_V2_POOL
+            inputCurrencyId: MockUSDC_MAINNET.address,
+            outputCurrencyId: MockDAI.address,
             baseCurrencyId: MockUSDC_MAINNET.address,
             quoteCurrencyId: MockDAI.address,
             expectedAmountBaseRaw: mockCurrencyAmountRawUSDC,
@@ -219,7 +226,10 @@ jest.mock('../../../../state/transactions/hooks', () => {
         ),
         ...mockMultiStatus(
           {
-            type: MockTxType.COLLECT_FEES,
+            type: TransactionType.Liquidity,
+            webType: 12, // WebTransactionType.COLLECT_FEES
+            inputCurrencyId: MockUSDC_MAINNET.address,
+            outputCurrencyId: MockDAI.address,
             token0CurrencyId: MockUSDC_MAINNET.address,
             token1CurrencyId: MockDAI.address,
             token0CurrencyAmountRaw: mockCurrencyAmountRawUSDC,
@@ -229,7 +239,10 @@ jest.mock('../../../../state/transactions/hooks', () => {
         ),
         ...mockMultiStatus(
           {
-            type: MockTxType.MIGRATE_LIQUIDITY_V2_TO_V3,
+            type: TransactionType.Liquidity,
+            webType: 11, // WebTransactionType.MIGRATE_LIQUIDITY_V2_TO_V3
+            inputCurrencyId: MockUSDC_MAINNET.address,
+            outputCurrencyId: MockDAI.address,
             baseCurrencyId: MockUSDC_MAINNET.address,
             quoteCurrencyId: MockDAI.address,
             isFork: false,

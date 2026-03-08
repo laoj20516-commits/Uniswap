@@ -283,6 +283,8 @@ module.exports = (env) => {
         src: path.resolve(__dirname, 'src'), // absolute imports in apps/web
         'react-native-gesture-handler$': require.resolve('react-native-gesture-handler'),
         'expo-blur': require.resolve('./__mocks__/expo-blur.js'),
+        // Map @uniswap/sdk-core to local workspace package
+        '@uniswap/sdk-core': path.resolve(__dirname, '../../packages/sdk-core'),
       },
       // Add support for web-based extensions so we can share code between mobile/extension
       extensions: [
@@ -299,9 +301,9 @@ module.exports = (env) => {
     },
     devtool: 'source-map',
     plugins: [
+      // Load environment variables from .env.defaults (shared config)
       new DotenvPlugin({
-        path: '../../.env',
-        defaults: true,
+        path: '../../.env.defaults',
       }),
       new DefinePlugin({
         __DEV__: NODE_ENV === 'development' ? 'true' : 'false',

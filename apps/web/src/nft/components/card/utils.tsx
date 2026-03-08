@@ -17,6 +17,7 @@ import {
 } from 'nft/types'
 import { isAudio, isVideo } from 'nft/utils'
 import { ReactNode, useCallback } from 'react'
+import { getProxiedImageUrl } from 'uniswap/src/utils/getProxiedImageUrl'
 
 enum AssetMediaType {
   Image = 0,
@@ -25,11 +26,14 @@ enum AssetMediaType {
 }
 
 function getAssetImageUrl(asset: GenieAsset | WalletAsset) {
-  return asset.imageUrl || asset.smallImageUrl
+  const originalUrl = asset.imageUrl || asset.smallImageUrl
+  // 使用图片代理解决 CORS 问题
+  return getProxiedImageUrl(originalUrl) || originalUrl
 }
 
 function getAssetMediaUrl(asset: GenieAsset | WalletAsset) {
-  return asset.animationUrl
+  // 动画 URL（视频/音频）也需要通过代理，避免 CORS 问题
+  return getProxiedImageUrl(asset.animationUrl) || asset.animationUrl
 }
 
 export function detailsHref(asset: GenieAsset | WalletAsset) {

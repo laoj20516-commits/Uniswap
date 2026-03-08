@@ -5,6 +5,10 @@ import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { getValidAddress, sanitizeAddressText } from 'uniswap/src/utils/addresses'
 import { shortenAddress } from 'utilities/src/addresses'
 import { trimToLength } from 'utilities/src/primitives/string'
+import { Address } from 'viem'
+
+// Type alias for global types
+type Maybe<T> = T | null | undefined
 
 const ENS_TRIM_LENGTH = 8
 
@@ -30,8 +34,8 @@ export function useOnchainDisplayName(address: Maybe<string>, options?: DisplayN
   const { showShortenedEns, includeUnitagSuffix, overrideDisplayName } = hookOptions
 
   const validated = getValidAddress(address)
-  const ens = useENSName(validated ?? undefined)
-  const { unitag } = useUnitagByAddress(validated ?? undefined)
+  const ens = useENSName(validated as Address | undefined)
+  const { unitag } = useUnitagByAddress(validated as Address)
 
   if (!address) {
     return undefined

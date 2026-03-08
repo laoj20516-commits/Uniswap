@@ -12,7 +12,7 @@ import {
   getRestLink,
 } from 'uniswap/src/data/links'
 import { getInstantTokenBalanceUpdateApolloLink } from 'uniswap/src/features/portfolio/portfolioUpdates/getInstantTokenBalanceUpdateApolloLink'
-import { WalletEventName } from 'uniswap/src/features/telemetry/constants'
+import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { getDatadogApolloLink } from 'utilities/src/logger/datadog/datadogLink'
 import { logger } from 'utilities/src/logger/logger'
@@ -131,7 +131,8 @@ function makeApolloClientInit(ctx: {
   signerManager: ReturnType<typeof useWalletSigners>
 }): () => Promise<ApolloClient<NormalizedCacheObject>> {
   const { storageWrapper, maxCacheSizeInBytes, customEndpoint, reduxStore, accounts, signerManager } = ctx
-  const apolloLink = customEndpoint ? getCustomGraphqlHttpLink(customEndpoint) : getGraphqlHttpLink()
+  // Type cast to handle ApolloLink type incompatibility between packages (uniswap vs wallet)
+  const apolloLink = (customEndpoint ? getCustomGraphqlHttpLink(customEndpoint) : getGraphqlHttpLink()) as unknown as ApolloLink
 
   const init = async (): Promise<ApolloClient<NormalizedCacheObject>> => {
     const cache = await initAndPersistCache({ storage: storageWrapper, maxCacheSizeInBytes })
@@ -147,22 +148,32 @@ function makeApolloClientInit(ctx: {
     const restLink = getRestLink()
 
     const linkList: ApolloLink[] = [
-      getErrorLink(),
+      getErrorLink() as unknown as ApolloLink,
       // requires typing outside of wallet package
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      getPerformanceLink((args: any) => sendAnalyticsEvent(WalletEventName.PerformanceGraphql, args)),
-      getOnRampAuthLink(accounts, signerManager),
-      getInstantTokenBalanceUpdateApolloLink({ reduxStore }),
-      restLink,
+      // getPerformanceLink expects (args: Record<string, string>) => void
+      // It internally converts dataSize and duration to strings
+      getPerformanceLink((args: Record<string, string>) => {
+        // Convert string values to numbers for sendAnalyticsEvent
+        const eventArgs = {
+          dataSize: Number(args.dataSize || 0),
+          duration: Number(args.duration || 0),
+          operationName: args.operationName || '',
+          operationType: args.operationType,
+        }
+        sendAnalyticsEvent(WalletEventName.PerformanceGraphql, eventArgs as unknown as { dataSize: number; duration: number; operationName: string; operationType?: string })
+      }) as unknown as ApolloLink,
+      getOnRampAuthLink(accounts, signerManager) as unknown as ApolloLink,
+      getInstantTokenBalanceUpdateApolloLink({ reduxStore }) as unknown as ApolloLink,
+      restLink as unknown as ApolloLink,
     ]
     if (isMobileApp) {
-      linkList.push(getDatadogApolloLink())
+      linkList.push(getDatadogApolloLink() as unknown as ApolloLink)
     }
 
     const newClient = new ApolloClient({
       assumeImmutableResults: true,
       // our main ApolloLink must be last in the chain so that other links can modify the request
-      link: from(linkList.concat(apolloLink)),
+      link: from(linkList.concat(apolloLink as unknown as ApolloLink)),
       cache,
       defaultOptions: {
         watchQuery: {

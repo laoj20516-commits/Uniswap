@@ -1,3 +1,5 @@
+import { Address } from 'viem'
+import { config } from 'uniswap/src/config'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
@@ -35,5 +37,5 @@ export function getWrappedNativeAddress(chainId: UniverseChainId): string {
   return getChainInfo(chainId).wrappedNativeCurrency.address
 }
 
-// TODO: Load this from config or backend once we have it (WALL-6592)
-export const UNISWAP_DELEGATION_ADDRESS: Address = '0x227380efd3392EC33cf148Ade5e0a89D33121814'
+/** Delegation contract address; loaded from config (WALL-6592). Override via REACT_APP_UNISWAP_DELEGATION_ADDRESS or UNISWAP_DELEGATION_ADDRESS. */
+export const UNISWAP_DELEGATION_ADDRESS: Address = config.uniswapDelegationAddress as Address

@@ -3,7 +3,7 @@ import { formatTickMarks } from 'components/Charts/utils'
 import { MissingDataBars } from 'components/Table/icons'
 import { useOnClickOutside } from 'hooks/useOnClickOutside'
 import { atom } from 'jotai'
-import { useUpdateAtom } from 'jotai/utils'
+import { useSetAtom } from 'jotai'
 import { DefaultTheme, useTheme } from 'lib/styled-components'
 import {
   BarPrice,
@@ -273,7 +273,7 @@ export function Chart<
   className?: string
   disableChartTouchPanning?: boolean // On touch devices, optionally disables chart touch panning on mobile devices to avoid interfering with vertical scrolling
 }) {
-  const setRefitChartContent = useUpdateAtom(refitChartContentAtom)
+  const setRefitChartContent = useSetAtom(refitChartContentAtom)
   // Lightweight-charts injects a canvas into the page through the div referenced below
   // It is stored in state to cause a re-render upon div mount, avoiding delay in chart creation
   const [chartDivElement, setChartDivElement] = useState<TamaguiElement | null>(null)

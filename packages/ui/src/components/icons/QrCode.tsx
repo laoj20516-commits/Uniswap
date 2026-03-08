@@ -42,7 +42,13 @@ export const [QrCode, AnimatedQrCode] = createIcon({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Path d="M18 16H22" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <Path
+        d="M18 16H22"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
       <Path
         d="M22 20.0001V22.0001"
         stroke="currentColor"

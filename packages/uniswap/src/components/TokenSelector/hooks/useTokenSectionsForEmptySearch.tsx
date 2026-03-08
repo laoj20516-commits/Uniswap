@@ -26,7 +26,7 @@ function ClearAll({ onPress }: { onPress: () => void }): JSX.Element {
 export function useTokenSectionsForEmptySearch({
   activeAccountAddress,
   chainFilter,
-}: Omit<TokenSectionsHookProps, 'input' | 'isKeyboardOpen'>): GqlResult<OnchainItemSection<TokenOption>[]> {
+}: Omit<TokenSectionsHookProps, 'input'>): GqlResult<OnchainItemSection<TokenOption>[]> {
   const dispatch = useDispatch()
 
   const { data: trendingTokenOptions, loading } = useTrendingTokensOptions(activeAccountAddress, chainFilter)

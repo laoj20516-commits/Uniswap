@@ -5,12 +5,12 @@ import { SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2 } from 'uniswap/src/test/f
 import { filterSections } from 'wallet/src/components/RecipientSearch/utils'
 import { recipientSection } from 'wallet/src/test/fixtures'
 
-const recipientSections: ArrayOfLength<4, SectionListData<SearchableRecipient>> = [
+const recipientSections = [
   recipientSection({ addresses: [SAMPLE_SEED_ADDRESS_1, SAMPLE_SEED_ADDRESS_2] }),
   recipientSection({ addresses: [SAMPLE_SEED_ADDRESS_1] }),
   recipientSection({ addresses: [faker.finance.ethereumAddress()] }),
   recipientSection({ addresses: [SAMPLE_SEED_ADDRESS_2] }),
-]
+] as ArrayOfLength<4, SectionListData<SearchableRecipient>>
 
 describe(filterSections, () => {
   it('returns empty array if filteredAddresses is empty', () => {

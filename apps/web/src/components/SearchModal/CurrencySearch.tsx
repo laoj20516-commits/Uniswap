@@ -1,4 +1,4 @@
-import { InterfaceEventName, InterfaceModalName } from '@uniswap/analytics-events'
+import { InterfaceEventName, InterfaceModalName } from 'uniswap/src/features/telemetry/events'
 import { Currency } from '@uniswap/sdk-core'
 import { useAccount } from 'hooks/useAccount'
 import useSelectChain from 'hooks/useSelectChain'

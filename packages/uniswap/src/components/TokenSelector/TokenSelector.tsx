@@ -1,5 +1,5 @@
 import type { BottomSheetView } from '@gorhom/bottom-sheet'
-import { InterfaceEventName, InterfaceModalName } from '@uniswap/analytics-events'
+import { InterfaceEventName, InterfaceModalName } from 'uniswap/src/features/telemetry/events'
 import { Currency } from '@uniswap/sdk-core'
 import { hasStringAsync } from 'expo-clipboard'
 import { ComponentProps, memo, useCallback, useEffect, useMemo, useState } from 'react'
@@ -23,15 +23,15 @@ import { NetworkFilter } from 'uniswap/src/components/network/NetworkFilter'
 import { useUniswapContext } from 'uniswap/src/contexts/UniswapContext'
 import { TradeableAsset } from 'uniswap/src/entities/assets'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
+import { Address } from 'viem'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { SearchContext } from 'uniswap/src/features/search/SearchModal/analytics/SearchContext'
 import { useFilterCallbacks } from 'uniswap/src/features/search/SearchModal/hooks/useFilterCallbacks'
 import { SearchTextInput } from 'uniswap/src/features/search/SearchTextInput'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName, ModalName, SectionName, UniswapEventName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName, ModalName, SectionName, UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import useIsKeyboardOpen from 'uniswap/src/hooks/useIsKeyboardOpen'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { getClipboard } from 'uniswap/src/utils/clipboard'
 import { currencyAddress } from 'uniswap/src/utils/currencyId'
@@ -57,7 +57,7 @@ export interface TokenSelectorProps {
   isModalOpen: boolean
   currencyField: CurrencyField
   flow: TokenSelectorFlow
-  activeAccountAddress?: string
+  activeAccountAddress?: Address
   chainId?: UniverseChainId
   chainIds?: UniverseChainId[]
   input?: TradeableAsset
@@ -100,7 +100,6 @@ export function TokenSelectorContent({
   const debouncedSearchFilter = useDebounce(searchFilter)
   const debouncedParsedSearchFilter = useDebounce(parsedSearchFilter)
   const scrollbarStyles = useScrollbarStyles()
-  const isKeyboardOpen = useIsKeyboardOpen()
   const { navigateToBuyOrReceiveWithEmptyWallet } = useUniswapContext()
 
   const media = useMedia()
@@ -221,7 +220,6 @@ export function TokenSelectorContent({
           debouncedParsedSearchFilter={debouncedParsedSearchFilter}
           debouncedSearchFilter={debouncedSearchFilter}
           isBalancesOnlySearch={variation === TokenSelectorVariation.BalancesOnly}
-          isKeyboardOpen={isKeyboardOpen}
           parsedChainFilter={parsedChainFilter}
           searchFilter={searchFilter}
           input={input}
@@ -236,7 +234,6 @@ export function TokenSelectorContent({
           <TokenSelectorSendList
             activeAccountAddress={activeAccountAddress}
             chainFilter={chainFilter}
-            isKeyboardOpen={isKeyboardOpen}
             onEmptyActionPress={onSendEmptyActionPress}
             onSelectCurrency={onSelectCurrencyCallback}
           />
@@ -247,7 +244,6 @@ export function TokenSelectorContent({
             oppositeSelectedToken={output}
             activeAccountAddress={activeAccountAddress}
             chainFilter={chainFilter}
-            isKeyboardOpen={isKeyboardOpen}
             onSelectCurrency={onSelectCurrencyCallback}
           />
         )
@@ -257,7 +253,6 @@ export function TokenSelectorContent({
             oppositeSelectedToken={input}
             activeAccountAddress={activeAccountAddress}
             chainFilter={chainFilter}
-            isKeyboardOpen={isKeyboardOpen}
             onSelectCurrency={onSelectCurrencyCallback}
           />
         )
@@ -274,7 +269,6 @@ export function TokenSelectorContent({
     onSelectCurrencyCallback,
     debouncedParsedSearchFilter,
     debouncedSearchFilter,
-    isKeyboardOpen,
     parsedChainFilter,
     input,
     onSendEmptyActionPress,
@@ -369,7 +363,7 @@ function _TokenSelectorModal(props: TokenSelectorProps): JSX.Element {
       hideKeyboardOnDismiss
       hideKeyboardOnSwipeDown
       renderBehindBottomInset
-      backgroundColor={colors.surface1.val}
+      backgroundColor={colors.surface1?.val}
       isModalOpen={isModalOpen}
       maxWidth={isWeb ? TOKEN_SELECTOR_WEB_MAX_WIDTH : undefined}
       maxHeight={isInterface ? TOKEN_SELECTOR_WEB_MAX_HEIGHT : undefined}

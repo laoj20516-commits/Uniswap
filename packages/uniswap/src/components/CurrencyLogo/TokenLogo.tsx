@@ -6,6 +6,8 @@ import { NetworkLogo } from 'uniswap/src/components/CurrencyLogo/NetworkLogo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isTestnetChain } from 'uniswap/src/features/chains/utils'
 import { isMobileApp } from 'utilities/src/platform'
+import { logger } from 'utilities/src/logger/logger'
+import { getProxiedImageUrl } from 'uniswap/src/utils/getProxiedImageUrl'
 
 interface TokenLogoProps {
   url?: string | null
@@ -83,9 +85,24 @@ export const TokenLogo = memo(function _TokenLogo({
     </Flex>
   )
 
+  // 统一处理所有外部图片 URL，确保通过代理（作为最后一道防线）
+  // 这样可以确保无论 URL 来自哪里（GraphQL、硬编码、后端等），都会通过代理
+  const proxiedUrl = url ? getProxiedImageUrl(url) : undefined
+
+  // 调试日志：追踪 logoUrl 传递
+  if (process.env.NODE_ENV === 'development') {
+    logger.debug('TokenLogo', 'TokenLogo', 'Rendering token image', {
+      originalUrl: url,
+      proxiedUrl,
+      symbol,
+      chainId,
+      hasUrl: !!url,
+    })
+  }
+
   const tokenImage = (
     <UniversalImage
-      allowLocalUri
+      allowLocalUri={true}
       fallback={fallback}
       size={{ height: tokenSize, width: tokenSize }}
       style={{
@@ -95,8 +112,16 @@ export const TokenLogo = memo(function _TokenLogo({
         },
       }}
       testID="token-image"
-      uri={url ?? undefined}
-      onLoad={() => setShowBackground(true)}
+      uri={proxiedUrl ?? undefined}
+      onLoad={() => {
+        if (process.env.NODE_ENV === 'development') {
+          logger.debug('TokenLogo', 'TokenLogo', 'Image loaded successfully', {
+            url,
+            symbol,
+          })
+        }
+        setShowBackground(true)
+      }}
     />
   )
 
@@ -116,7 +141,7 @@ export const TokenLogo = memo(function _TokenLogo({
           height="96%"
           width="96%"
           zIndex={zIndexes.background}
-          backgroundColor={colors.white.val}
+          backgroundColor={colors.white?.val}
           position="absolute"
           top="2%"
           left="2%"

@@ -11,6 +11,7 @@ import {
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
+import { ApolloError } from '@apollo/client'
 
 export enum TokenTransactionType {
   BUY = 'Buy',
@@ -23,7 +24,14 @@ export function useTokenTransactions(
   address: string,
   chainId: UniverseChainId,
   filter: TokenTransactionType[] = [TokenTransactionType.BUY, TokenTransactionType.SELL],
-) {
+): {
+  transactions: PoolTransaction[]
+  loading: boolean
+  errorV2?: ApolloError
+  errorV3?: ApolloError
+  errorV4?: ApolloError
+  loadMore: (options: { onComplete?: () => void }) => void
+} {
   const { defaultChainId } = useEnabledChains()
   const {
     data: dataV4,
@@ -204,15 +212,21 @@ export function useTokenTransactions(
     ],
   )
 
-  return useMemo(
-    () => ({
-      transactions: transactions as PoolTransaction[],
+  return useMemo<{
+    transactions: PoolTransaction[]
+    loading: boolean
+    errorV2?: ApolloError
+    errorV3?: ApolloError
+    errorV4?: ApolloError
+    loadMore: (options: { onComplete?: () => void }) => void
+  }>(() => {
+    return {
+      transactions: transactions.filter((tx): tx is PoolTransaction => tx !== undefined),
       loading: loadingV4 || loadingV3 || loadingV2,
+      errorV2: errorV2 as unknown as ApolloError | undefined,
+      errorV3: errorV3 as unknown as ApolloError | undefined,
+      errorV4: errorV4 as unknown as ApolloError | undefined,
       loadMore,
-      errorV2,
-      errorV3,
-      errorV4,
-    }),
-    [transactions, loadingV4, loadingV3, loadingV2, loadMore, errorV2, errorV3, errorV4],
-  )
+    }
+  }, [transactions, loadingV4, loadingV3, loadingV2, loadMore, errorV2, errorV3, errorV4])
 }

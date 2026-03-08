@@ -18,7 +18,7 @@ import {
   registerNewAuthenticator,
 } from 'uniswap/src/features/passkey/embeddedWallet'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName, ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 
 export function AddPasskeyMenu({

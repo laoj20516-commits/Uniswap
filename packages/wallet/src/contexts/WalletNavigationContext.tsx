@@ -8,6 +8,7 @@ import { TransactionState } from 'uniswap/src/features/transactions/types/transa
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { NFTItem } from 'wallet/src/features/nfts/types'
 import { getSendPrefilledState } from 'wallet/src/features/transactions/send/getSendPrefilledState'
+import { Address } from 'viem'
 
 type NavigateToTransactionFlowTransactionState = {
   initialState: TransactionState
@@ -72,7 +73,7 @@ export function getNavigateToSwapFlowArgsInitialState(
     const inputChainId = args.inputChainId ?? defaultChainId
     return {
       [CurrencyField.INPUT]: {
-        address: getNativeAddress(inputChainId),
+        address: getNativeAddress(inputChainId) as Address,
         chainId: inputChainId,
         type: AssetType.Currency,
       },

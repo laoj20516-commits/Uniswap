@@ -1,4 +1,4 @@
-import { InterfaceEventName } from '@uniswap/analytics-events'
+import { InterfaceEventName } from 'uniswap/src/features/telemetry/events'
 import { Token } from '@uniswap/sdk-core'
 import { OnchainItemSection, OnchainItemSectionName } from 'uniswap/src/components/lists/OnchainItemList/types'
 import {
@@ -11,7 +11,7 @@ import {
 import { SearchFilterContext } from 'uniswap/src/features/search/SearchModal/analytics/SearchContext'
 import { sendSearchOptionItemClickedAnalytics } from 'uniswap/src/features/search/SearchModal/analytics/analytics'
 import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
-import { MobileEventName } from 'uniswap/src/features/telemetry/constants'
+import { MobileEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 
 jest.mock('uniswap/src/features/telemetry/send')

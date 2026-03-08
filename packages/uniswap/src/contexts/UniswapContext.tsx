@@ -6,7 +6,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FiatOnRampCurrency } from 'uniswap/src/features/fiatOnRamp/types'
 import { useEvent } from 'utilities/src/react/hooks'
 import { Connector } from 'wagmi'
-
+import { Address } from 'viem'
 /** Stores objects/utils that exist on all platforms, abstracting away app-level specifics for each, in order to allow usage in cross-platform code. */
 interface UniswapContextValue {
   account?: AccountMeta

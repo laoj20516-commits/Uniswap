@@ -5,11 +5,13 @@ import { UNISWAP_LOGO } from 'ui/src/assets'
 import { UNISWAP_WEB_URL } from 'uniswap/src/constants/urls'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { ALL_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
+import type { UniverseChainInfo } from 'uniswap/src/features/chains/types'
 import { isTestnetChain } from 'uniswap/src/features/chains/utils'
 import { isPlaywrightEnv } from 'utilities/src/environment/env'
 import { logger } from 'utilities/src/logger/logger'
-import { Chain, createClient } from 'viem'
-import { createConfig, fallback, http } from 'wagmi'
+import { type Chain, type Client, type Transport } from 'viem'
+import { createClient, fallback, http } from 'viem'
+import { createConfig } from 'wagmi'
 import { connect } from 'wagmi/actions'
 import { coinbaseWallet, injected, mock, safe, walletConnect } from 'wagmi/connectors'
 
@@ -18,10 +20,7 @@ declare module 'wagmi' {
     config: typeof wagmiConfig
   }
 }
-// 需要这样调整是因为 TypeScript 的模块声明合并机制。
-// 如果在同一个文件或项目中多次声明相同的标识符（如 Register），会导致“标识符重复”错误。
-// 将 LocalRegister 接口命名为不同的名字（如 LocalRegister），可以避免与其他地方的 Register 冲突。
-// 这样可以安全地扩展 wagmi 的类型定义，而不会引起命名冲突。
+
 export const orderedTransportUrls = (chain: ReturnType<typeof getChainInfo>): string[] => {
   const orderedRpcUrls = [
     ...(chain.rpcUrls.interface?.http ?? []),
@@ -63,16 +62,16 @@ export const wagmiConfig = createConfig({
   chains: [getChainInfo(UniverseChainId.Mainnet), ...ALL_CHAIN_IDS.map(getChainInfo)],
   connectors,
   client({ chain }) {
+    const chainInfo = chain as UniverseChainInfo
+    const transportUrls = orderedTransportUrls(chainInfo).map((url) =>
+      http(url, { onFetchResponse: (response) => onFetchResponse(response, chainInfo as Chain, url) }),
+    )
     return createClient({
-      chain,
+      chain: chainInfo,
       batch: { multicall: true },
       pollingInterval: 12_000,
-      transport: fallback(
-        orderedTransportUrls(chain).map((url) =>
-          http(url, { onFetchResponse: (response) => onFetchResponse(response, chain, url) }),
-        ),
-      ) as any, // 彻底规避 TS never 报错
-    }) as any
+      transport: fallback(transportUrls),
+    }) as Client<Transport, UniverseChainInfo>
   },
 })
 
@@ -105,7 +104,7 @@ const onFetchResponse = (response: Response, chain: Chain, url: string) => {
 }
 
 // Automatically connect if running in Cypress environment
-if ((window as any).Cypress?.eagerlyConnect) {
+if ((window as unknown as { Cypress?: { eagerlyConnect?: boolean } }).Cypress?.eagerlyConnect) {
   connect(wagmiConfig, { connector: injected() })
 }
 

@@ -18,7 +18,8 @@ import { LoadingBubble } from 'components/Tokens/loading'
 import Column from 'components/deprecated/Column'
 import Row from 'components/deprecated/Row'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
-import { getTokenDetailsURL, gqlToCurrency } from 'graphql/data/util'
+import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
+import { getTokenDetailsURL } from 'graphql/data/util'
 import styled, { useTheme } from 'lib/styled-components'
 import { ReversedArrowsIcon } from 'nft/components/iconExports'
 import React, { useMemo, useState } from 'react'
@@ -223,9 +224,11 @@ const ContractsDropdownRow = ({
   tokens: (Token | undefined)[]
 }) => {
   const theme = useTheme()
-  const currency = tokens[0] && gqlToCurrency(tokens[0])
+  const currencyInfo0 = tokens[0] ? gqlTokenToCurrencyInfo(tokens[0]) : undefined
+  const currencyInfo1 = tokens[1] ? gqlTokenToCurrencyInfo(tokens[1]) : undefined
+  const currency = currencyInfo0?.currency
   const isPool = tokens.length === 2
-  const currencies = isPool && tokens[1] ? [currency, gqlToCurrency(tokens[1])] : [currency]
+  const currencies = isPool && tokens[1] ? [currency, currencyInfo1?.currency] : [currency]
   const isNative = address === NATIVE_CHAIN_ID
   const explorerUrl =
     chainId &&
@@ -358,10 +361,13 @@ export function PoolDetailsHeader({
   const media = useMedia()
   const shouldColumnBreak = media.md
   const poolName = `${token0?.symbol} / ${token1?.symbol}`
-  const currencies = useMemo(
-    () => (token0 && token1 ? [gqlToCurrency(token0), gqlToCurrency(token1)] : []),
-    [token0, token1],
-  )
+  const currencies = useMemo(() => {
+    const info0 = token0 ? gqlTokenToCurrencyInfo(token0) : undefined
+    const info1 = token1 ? gqlTokenToCurrencyInfo(token1) : undefined
+    return token0 && token1 && info0?.currency && info1?.currency
+      ? [info0.currency, info1.currency]
+      : []
+  }, [token0, token1])
   const isLPIncentivesEnabled = useFeatureFlag(FeatureFlags.LpIncentives)
   const showRewards = isLPIncentivesEnabled && rewardsApr && rewardsApr > 0
 

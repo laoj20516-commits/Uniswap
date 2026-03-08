@@ -7,7 +7,7 @@ import { Gap } from 'theme'
 import { ThemedText } from 'theme/components'
 import { Button, ButtonEmphasis, ButtonVariant } from 'ui/src'
 import { Modal } from 'uniswap/src/components/modals/Modal'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 export const Container = styled(ColumnCenter)`
   background-color: ${({ theme }) => theme.surface1};

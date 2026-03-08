@@ -141,7 +141,7 @@ export const transactionOptions = createFixture<TransactionOptions>()(() => ({
 export const transactionDetails = createFixture<ClassicTransactionDetails>()(() => ({
   ...transactionId(),
   routing: Routing.CLASSIC,
-  from: faker.finance.ethereumAddress(),
+  from: faker.finance.ethereumAddress() as Address,
   typeInfo: approveTransactionInfo(),
   status: randomEnumValue(TransactionStatus),
   addedTime: faker.date.recent().getTime(),
@@ -151,7 +151,7 @@ export const transactionDetails = createFixture<ClassicTransactionDetails>()(() 
 
 export const finalizedTransactionDetails = createFixture<FinalizedTransactionDetails>()(() => ({
   ...transactionDetails(),
-  hash: faker.datatype.uuid(),
+  hash: faker.datatype.uuid() as `0x${string}`,
   // Successful by default
   status: TransactionStatus.Success,
   receipt: transactionReceipt(),

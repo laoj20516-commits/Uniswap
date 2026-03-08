@@ -8,9 +8,14 @@ import { LiquidityBarData } from 'components/Charts/LiquidityChart/renderer'
 import { ChartSkeleton } from 'components/Charts/LoadingState'
 import { PriceChartData, PriceChartDelta, PriceChartModel } from 'components/Charts/PriceChart'
 import { VolumeChart } from 'components/Charts/VolumeChart'
-import { SingleHistogramData } from 'components/Charts/VolumeChart/renderer'
 import { ChartType, PriceChartType } from 'components/Charts/utils'
 import { parseProtocolVersion } from 'components/Liquidity/utils'
+import {
+  PDP_CHART_HEIGHT_PX,
+  PDP_CHART_SELECTOR_OPTIONS,
+  type PDPActiveQuery,
+  type PoolsDetailsChartType,
+} from 'components/Pools/PoolDetails/ChartData'
 import {
   usePDPPriceChartData,
   usePDPVolumeChartData,
@@ -20,7 +25,7 @@ import {
   DEFAULT_PILL_TIME_SELECTOR_OPTIONS,
 } from 'components/Tokens/TokenDetails/ChartSection'
 import { ChartTypeDropdown } from 'components/Tokens/TokenDetails/ChartSection/ChartTypeSelector'
-import { ChartQueryResult, DataQuality } from 'components/Tokens/TokenDetails/ChartSection/util'
+import { DataQuality } from 'components/Tokens/TokenDetails/ChartSection/util'
 import { LoadingChart } from 'components/Tokens/TokenDetails/Skeleton'
 import {
   DISPLAYS,
@@ -28,8 +33,9 @@ import {
   getTimePeriodFromDisplay,
 } from 'components/Tokens/TokenTable/VolumeTimeFrameSelector'
 import { PoolData } from 'graphql/data/pools/usePoolData'
-import { TimePeriod, gqlToCurrency, toHistoryDuration } from 'graphql/data/util'
-import { useAtomValue } from 'jotai/utils'
+import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
+import { TimePeriod, toHistoryDuration } from 'graphql/data/util'
+import { useAtomValue } from 'jotai'
 import styled, { useTheme } from 'lib/styled-components'
 import { useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
@@ -47,9 +53,7 @@ import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { useUSDCPrice } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
-const PDP_CHART_HEIGHT_PX = 356
-const PDP_CHART_SELECTOR_OPTIONS = [ChartType.VOLUME, ChartType.PRICE, ChartType.LIQUIDITY] as const
-export type PoolsDetailsChartType = (typeof PDP_CHART_SELECTOR_OPTIONS)[number]
+export type { PoolsDetailsChartType } from 'components/Pools/PoolDetails/ChartData'
 
 const ChartTypeSelectorContainer = styled.div`
   display: flex;
@@ -87,10 +91,7 @@ interface ChartSectionProps {
 }
 
 /** Represents a variety of query result shapes, discriminated via additional `chartType` field. */
-type ActiveQuery =
-  | ChartQueryResult<PriceChartData, ChartType.PRICE>
-  | ChartQueryResult<SingleHistogramData, ChartType.VOLUME>
-  | ChartQueryResult<undefined, ChartType.LIQUIDITY>
+type ActiveQuery = PDPActiveQuery
 
 type TDPChartState = {
   timePeriod: TimePeriod
@@ -106,14 +107,14 @@ function usePDPChartState(
   tokenB: Token | undefined,
   isReversed: boolean,
   chain: Chain,
-  protocolVersion: ProtocolVersion,
+  protocolVersion: RestProtocolVersion,
 ): TDPChartState {
   const [timePeriod, setTimePeriod] = useState<TimePeriod>(TimePeriod.DAY)
   const [chartType, setChartType] = useState<PoolsDetailsChartType>(ChartType.VOLUME)
 
-  const isV2 = protocolVersion === ProtocolVersion.V2
-  const isV3 = protocolVersion === ProtocolVersion.V3
-  const isV4 = protocolVersion === ProtocolVersion.V4
+  const isV2 = protocolVersion === RestProtocolVersion.V2
+  const isV3 = protocolVersion === RestProtocolVersion.V3
+  const isV4 = protocolVersion === RestProtocolVersion.V4
   const variables = {
     addressOrId: poolData?.idOrAddress ?? '',
     chain,
@@ -162,10 +163,10 @@ export default function ChartSection(props: ChartSectionProps) {
   const { defaultChainId } = useEnabledChains()
   const media = useMedia()
 
-  const [currencyA, currencyB] = [
-    props.poolData?.token0 && gqlToCurrency(props.poolData.token0),
-    props.poolData?.token1 && gqlToCurrency(props.poolData.token1),
-  ]
+  const currencyInfoA = props.poolData?.token0 ? gqlTokenToCurrencyInfo(props.poolData.token0) : undefined
+  const currencyInfoB = props.poolData?.token1 ? gqlTokenToCurrencyInfo(props.poolData.token1) : undefined
+  const currencyA = currencyInfoA?.currency
+  const currencyB = currencyInfoB?.currency
 
   const { setChartType, timePeriod, setTimePeriod, activeQuery } = usePDPChartState(
     props.poolData,
@@ -173,14 +174,30 @@ export default function ChartSection(props: ChartSectionProps) {
     currencyB?.wrapped,
     props.isReversed,
     props.chain ?? Chain.Ethereum,
-    props.poolData?.protocolVersion ?? ProtocolVersion.V3,
+    parseProtocolVersion(props.poolData?.protocolVersion) ?? RestProtocolVersion.V3,
   )
+
+  const protocolVersion = parseProtocolVersion(props.poolData?.protocolVersion) ?? RestProtocolVersion.V3
+  const isV2 = protocolVersion === RestProtocolVersion.V2
+  const liquidityResult = useLiquidityBarData({
+    currencyA,
+    currencyB,
+    feeTier: props.poolData ? Number(props.poolData.feeTier) : FeeAmount.MEDIUM,
+    isReversed: props.isReversed,
+    chainId: fromGraphQLChain(props.chain ?? Chain.Ethereum) ?? defaultChainId,
+    version: protocolVersion,
+    poolId: props.poolData?.idOrAddress,
+    tickSpacing: props.poolData?.tickSpacing,
+    hooks: props.poolData?.hookAddress,
+    skip: !currencyA || !currencyB || !props.poolData || !props.chain || isV2,
+  })
 
   const refitChartContent = useAtomValue(refitChartContentAtom)
 
-  // TODO(WEB-3740): Integrate BE tick query, remove special casing for liquidity chart
+  // Unified loading: include liquidity chart tick query (BE) same as price/volume
   const loading =
-    props.loading || (activeQuery.chartType !== ChartType.LIQUIDITY ? activeQuery?.loading : false)
+    props.loading ||
+    (activeQuery.chartType === ChartType.LIQUIDITY ? liquidityResult.loading : activeQuery?.loading)
 
   // eslint-disable-next-line consistent-return
   const ChartBody = (() => {
@@ -202,10 +219,18 @@ export default function ChartSection(props: ChartSectionProps) {
       tickSpacing: props.poolData.tickSpacing,
     }
 
-    // TODO(WEB-3740): Integrate BE tick query, remove special casing for liquidity chart
-    // Pass currencyA/B to LiquidityChart to avoid wrapping native tokens for v4 pools
+    // Liquidity chart uses BE tick query (GraphQL V3Pool.ticks / V4Pool.ticks); pass currencyA/B to avoid wrapping native for v4
     if (activeQuery.chartType === ChartType.LIQUIDITY) {
-      return <LiquidityChart {...selectedChartProps} currencyA={currencyA} currencyB={currencyB} />
+      return (
+        <LiquidityChart
+          {...selectedChartProps}
+          currencyA={currencyA}
+          currencyB={currencyB}
+          tickData={liquidityResult.tickData}
+          loading={liquidityResult.loading}
+          activeTick={liquidityResult.activeTick}
+        />
+      )
     }
     if (activeQuery.dataQuality === DataQuality.INVALID || !currencyA || !currencyB) {
       const errorText = loading ? undefined : <Trans i18nKey="chart.error.pools" />
@@ -420,6 +445,9 @@ function LiquidityChart({
   tickSpacing,
   hooks,
   poolId,
+  tickData: tickDataProp,
+  loading: loadingProp,
+  activeTick: activeTickProp,
 }: {
   currencyA: Currency
   currencyB: Currency
@@ -430,12 +458,16 @@ function LiquidityChart({
   tickSpacing?: number
   hooks?: string
   poolId?: string
+  /** When provided (e.g. from PDP ChartSection), use instead of fetching to avoid duplicate BE tick query */
+  tickData?: { barData: LiquidityBarData[]; activeRangeData?: LiquidityBarData; activeRangePercentage?: number }
+  loading?: boolean
+  activeTick?: number
 }) {
   const { t } = useTranslation()
   const tokenADescriptor = currencyA.symbol ?? currencyA.name ?? t('common.tokenA')
   const tokenBDescriptor = currencyB.symbol ?? currencyB.name ?? t('common.tokenB')
 
-  const { tickData, activeTick, loading } = useLiquidityBarData({
+  const fetched = useLiquidityBarData({
     currencyA,
     currencyB,
     feeTier,
@@ -445,7 +477,12 @@ function LiquidityChart({
     tickSpacing,
     hooks,
     poolId,
+    skip: tickDataProp !== undefined,
   })
+
+  const tickData = tickDataProp ?? fetched.tickData
+  const activeTick = activeTickProp ?? fetched.activeTick
+  const loading = loadingProp !== undefined ? loadingProp : fetched.loading
 
   const theme = useTheme()
   const params = useMemo(() => {
@@ -469,7 +506,7 @@ function LiquidityChart({
       Model={LiquidityBarChartModel}
       params={params}
       TooltipBody={
-        // TODO(WEB-3628): investigate potential off-by-one or subgraph issues causing calculated TVL issues on 1 bip pools
+        // WEB-3628: 1 bip (tickSpacing 1) pools can show off-by-one or subgraph-derived TVL inaccuracies; hide tooltip until fixed
         feeTier !== FeeAmount.LOWEST
           ? ({ data }: { data: LiquidityBarData }) => (
               <LiquidityTooltipDisplay

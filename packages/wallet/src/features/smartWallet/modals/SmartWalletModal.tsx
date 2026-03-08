@@ -2,7 +2,7 @@ import React from 'react'
 import { Button, ButtonEmphasis, ButtonVariant, Flex, Text } from 'ui/src'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { LearnMoreLink } from 'uniswap/src/components/text/LearnMoreLink'
-import { ModalNameType } from 'uniswap/src/features/telemetry/constants'
+import { ModalNameType } from 'uniswap/src/features/telemetry/events'
 import { isExtension } from 'utilities/src/platform'
 
 export interface SmartWalletModalProps {

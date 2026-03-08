@@ -1,51 +1,25 @@
 import { PERMIT2_ABI } from 'constants/abis'
 import { getPermit2Address, PERMIT2_CONSTANTS } from 'constants/permit2'
-import { EnhancedPermitSingle, PermitDetails, PermitSingle } from 'types/permit2'
+import type {
+  EnhancedPermitSingle,
+  PermitDetails,
+  PermitSingle,
+  Permit2SignatureResult,
+  Permit2VerificationResult,
+  PermitSubmissionRequest,
+  PermitSubmissionResponse,
+  SerializablePermitSingle,
+} from 'types/permit2'
 import { logger } from 'utilities/src/logger/logger'
 import { Address, Hash, isAddress, PublicClient, WalletClient } from 'viem'
 
-// 扩展 SerializablePermitSingle 接口以包含 Hash 类型
-interface SerializablePermitSingle {
-  details: {
-    token: string
-    amount: string
-    expiration: string
-    nonce: string
-  }
-  spender: string
-  sigDeadline: string
-  chainId?: number
-}
-
-// 与签名相关的接口
-export interface Permit2SignatureResult {
-  signature: Hash // 使用导入的 Hash 类型表示签名
-  permit: EnhancedPermitSingle
-  signedAt: number
-  validFor: number
-}
-
-// 验证签名的接口
-export interface Permit2VerificationResult {
-  valid: boolean
-  reason?: string
-  signer?: Address
-  expired?: boolean
-  timeRemaining?: number
-}
-
-// 提交相关的接口
-export interface PermitSubmissionRequest {
-  signature: Hash // 使用导入的 Hash 类型表示签名
-  permitData: EnhancedPermitSingle
-  from: Address
-  chainId: number
-}
-
-export interface PermitSubmissionResponse {
-  txHash: Hash // 使用导入的 Hash 类型表示交易哈希
-  status: 'pending' | 'success' | 'failed'
-  processedAt: number
+// Re-export types from types/permit2.ts for backward compatibility
+export type {
+  SerializablePermitSingle,
+  Permit2SignatureResult,
+  Permit2VerificationResult,
+  PermitSubmissionRequest,
+  PermitSubmissionResponse,
 }
 
 // 当前时间戳（秒）

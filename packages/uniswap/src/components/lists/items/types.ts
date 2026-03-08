@@ -1,6 +1,9 @@
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
+import { Address } from 'viem'
+
+type Maybe<T> = T | null | undefined
 
 /* Types of list item options */
 export enum OnchainItemListOptionType {

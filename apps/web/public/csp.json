@@ -14,7 +14,8 @@
   "styleSrc": [
     "'self'",
     "'unsafe-inline'",
-    "https://fonts.googleapis.com"
+    "https://fonts.googleapis.com",
+    "https://*.gstatic.com"
   ],
   "fontSrc": [
     "'self'",
@@ -42,10 +43,18 @@
     "data:",
     "chrome-extension:",
     "moz-extension:",
+    "http://localhost:3000",
+    "http://localhost:3001",
     "http://localhost:4000",
     "http://localhost:8000",
+    "http://127.0.0.1:3000",
+    "http://127.0.0.1:3001",
     "http://127.0.0.1:4000",
     "http://127.0.0.1:8000",
+    "https://localhost:4000",
+    "https://localhost:8000",
+    "https://127.0.0.1:4000",
+    "https://127.0.0.1:8000",
     "http://localhost/subgraphs/",
     "http://localhost/graphql",
     "https://careervie.net/subgraphs/",
@@ -65,9 +74,12 @@
     "https://*.quiknode.pro",
     "https://*.twnodes.com",
     "https://*.uniswap.org",
+    "https://gating.interface.gateway.uniswap.org",
     "https://*.walletconnect.com",
     "https://*.walletconnect.org",
     "https://*.zerion.io",
+    "https://*.blastapi.io",
+    "https://eth-mainnet.public.blastapi.io",
     "https://alfajores-forno.celo-testnet.org",
     "https://api.avax.network/ext/bc/C/rpc",
     "https://api.moonpay.com/",
@@ -143,7 +155,10 @@
     "wss://www.walletlink.org",
     "https://arbitrum.public-rpc.com/",
     "https://1rpc.io/base",
-    "https://base.meowrpc.com/"
+    "https://base.meowrpc.com/",
+    "https://api.mainnet-beta.solana.com",
+    "https://*.rpcpool.com",
+    "https://tyo73.nodes.rpcpool.com"
   ],
   "workerSrc": [
     "'self'",

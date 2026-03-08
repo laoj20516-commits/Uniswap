@@ -51,7 +51,7 @@ export function SwapTransactionStepRow({ step, status }: StepRowProps<SwapSteps>
             : uniswapUrls.helpArticleUrls.howToSwapTokens,
         text: t('common.learnMoreSwap'),
       }}
-      rippleColor={colors.DEP_blue400.val}
+      rippleColor={colors.DEP_blue400?.val}
       status={status}
       secondsRemaining={secondsRemaining}
     />

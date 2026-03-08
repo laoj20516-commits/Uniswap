@@ -33,6 +33,8 @@
     "paths": {
       "hooks/useConnect": ["hooks/useConnect.tsx"],
       "@/hooks/useConnect": ["hooks/useConnect.tsx"],
+      "@uniswap/sdk-core": ["../../packages/sdk-core/src"],
+      "@uniswap/sdk-core/*": ["../../packages/sdk-core/src/*"],
       "ui/*": ["../../packages/ui/src/*"],
       "ui/src": ["../../packages/ui/src"],
       "ui/src/*": ["../../packages/ui/src/*"],
@@ -40,7 +42,8 @@
       "utilities/*": ["../../packages/utilities/src/*"]
     },
   },
-  "include": ["src/**/*", "src/**/*.json", ".storybook/preview.tsx", ".storybook/main.ts", "src/types/global.d.ts"],
+  "include": ["src/**/*", "src/**/*.json", ".storybook/preview.tsx", ".storybook/main.ts", "src/types/global.d.ts", "../../index.d.ts"],
+  "exclude": ["node_modules", "build", ".wrangler", ".tamagui", "dist"],
   "references": [
     {
       "path": "../../packages/ui"

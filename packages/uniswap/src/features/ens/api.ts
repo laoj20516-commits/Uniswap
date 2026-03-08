@@ -1,6 +1,8 @@
 /* eslint-disable @typescript-eslint/explicit-function-return-type */
+import { useMemo } from 'react'
 import { skipToken, useQuery } from '@tanstack/react-query'
 import { providers } from 'ethers/lib/ethers'
+import { Address as ViemAddress } from 'viem'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { createEthersProvider } from 'uniswap/src/features/providers/createEthersProvider'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
@@ -14,6 +16,9 @@ export enum EnsLookupType {
   Description = 'description',
   TwitterUsername = 'com.twitter',
 }
+
+// Type alias to avoid conflict with EnsLookupType.Address
+type Address = ViemAddress
 
 export type EnsLookupParams = {
   type: EnsLookupType
@@ -30,7 +35,7 @@ async function getNameFetch(address: string, provider: providers.JsonRpcProvider
   const fwdAddr = name ? await provider.resolveName(name) : null
 
   // Normalize data as provider response is checksummed
-  return areAddressesEqual(fwdAddr, address) ? name : null
+  return areAddressesEqual(fwdAddr as `0x${string}`, address as `0x${string}`) ? name : null
 }
 
 async function getAddressFetch(name: string, provider: providers.JsonRpcProvider) {
@@ -40,7 +45,7 @@ async function getAddressFetch(name: string, provider: providers.JsonRpcProvider
 async function getAvatarFetch(address: string, provider: providers.JsonRpcProvider) {
   const name = await provider.lookupAddress(address)
   const fwdAddr = name ? await provider.resolveName(name) : null
-  const checkedName = areAddressesEqual(address, fwdAddr) ? name : null
+  const checkedName = areAddressesEqual(address as `0x${string}`, fwdAddr as `0x${string}`) ? name : null
   return checkedName ? await provider.getAvatar(checkedName) : null
 }
 
@@ -84,6 +89,32 @@ function useEnsQuery(type: EnsLookupType, nameOrAddress?: string | null) {
       : skipToken,
     staleTime: 5 * ONE_MINUTE_MS,
   })
+}
+
+/** Batch reverse ENS lookup. Returns map of address -> ENS name (or null). Used for WEB-6283 wallet hydrate. */
+async function getEnsNamesForAddressesFetch(addresses: Address[]): Promise<Record<string, string | null>> {
+  if (addresses.length === 0) return {}
+  const provider = createEthersProvider(UniverseChainId.Mainnet)
+  if (!provider) return Object.fromEntries(addresses.map((a) => [a.toLowerCase(), null]))
+  const entries = await Promise.all(
+    addresses.map(async (addr) => {
+      const name = await getNameFetch(addr, provider)
+      return [addr.toLowerCase(), name] as const
+    }),
+  )
+  return Object.fromEntries(entries)
+}
+
+/** WEB-6283: Batch ENS names for multiple addresses (e.g. recent wallet search results). */
+export function useENSNames(addresses: Address[]): { data: Record<string, string | null> | undefined; isLoading: boolean } {
+  const key = useMemo(() => [...addresses].sort().join(','), [addresses])
+  const query = useQuery<Record<string, string | null>>({
+    queryKey: [ReactQueryCacheKey.OnchainENS, EnsLookupType.Name, 'batch', key],
+    queryFn: () => getEnsNamesForAddressesFetch(addresses),
+    enabled: addresses.length > 0,
+    staleTime: 5 * ONE_MINUTE_MS,
+  })
+  return { data: query.data, isLoading: query.isLoading }
 }
 
 export function useENSName(address?: Address) {

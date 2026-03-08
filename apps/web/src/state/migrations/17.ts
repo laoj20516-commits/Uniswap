@@ -25,8 +25,8 @@ export const migration17 = (state: PersistAppStateV17 | undefined) => {
   newState.searchHistory.results.forEach((result: SearchResult) => {
     if (result.type === SearchResultType.Token && result.address) {
       const nativeAddress = tokenAddressOrNativeAddress(result.address, result.chainId)
-      if (result.address !== nativeAddress) {
-        result.address = nativeAddress
+      if (nativeAddress !== null && result.address !== nativeAddress) {
+        ;(result as { address: string }).address = nativeAddress
         result.searchId = searchResultId(result)
       }
     }

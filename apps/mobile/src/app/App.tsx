@@ -1,4 +1,5 @@
 import { ApolloProvider } from '@apollo/client'
+import { Provider as JotaiProvider } from 'jotai'
 import { loadDevMessages, loadErrorMessages } from '@apollo/client/dev'
 import { DdRum, RumActionType } from '@datadog/mobile-react-native'
 import { BottomSheetModalProvider } from '@gorhom/bottom-sheet'
@@ -267,20 +268,22 @@ function AppOuter(): JSX.Element | null {
             <LocalizationContextProvider>
               <GestureHandlerRootView style={flexStyles.fill}>
                 <WalletContextProvider>
-                  <DataUpdaters />
-                  <NavigationContainer>
-                    <MobileWalletNavigationProvider>
-                      <WalletUniswapProvider>
-                        <BottomSheetModalProvider>
-                          <AppModals />
-                          <PerformanceProfiler onReportPrepared={onReportPrepared}>
-                            <AppInner />
-                          </PerformanceProfiler>
-                        </BottomSheetModalProvider>
-                      </WalletUniswapProvider>
-                      <NotificationToastWrapper />
-                    </MobileWalletNavigationProvider>
-                  </NavigationContainer>
+                  <JotaiProvider>
+                    <DataUpdaters />
+                    <NavigationContainer>
+                      <MobileWalletNavigationProvider>
+                        <WalletUniswapProvider>
+                          <BottomSheetModalProvider>
+                            <AppModals />
+                            <PerformanceProfiler onReportPrepared={onReportPrepared}>
+                              <AppInner />
+                            </PerformanceProfiler>
+                          </BottomSheetModalProvider>
+                        </WalletUniswapProvider>
+                        <NotificationToastWrapper />
+                      </MobileWalletNavigationProvider>
+                    </NavigationContainer>
+                  </JotaiProvider>
                 </WalletContextProvider>
               </GestureHandlerRootView>
             </LocalizationContextProvider>

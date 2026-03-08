@@ -41,7 +41,7 @@ describe(filterRecipientsByName, () => {
     const newAddress = faker.finance.ethereumAddress()
     const newOption: AutocompleteOption<SearchableRecipient> = {
       data: {
-        address: newAddress,
+        address: newAddress as Address,
         name: 'Very different name',
       },
       key: newAddress,

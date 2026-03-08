@@ -15,7 +15,7 @@ export enum IdenticonType {
 }
 
 export function useIdenticonType(account?: string) {
-  const { unitag, loading: unitagLoading } = useUnitagByAddress(account)
+  const { unitag, loading: unitagLoading } = useUnitagByAddress(account as `0x${string}` | undefined)
   const { data: avatar, isLoading: ensAvatarLoading } = useENSAvatar(account)
 
   if (!account) {

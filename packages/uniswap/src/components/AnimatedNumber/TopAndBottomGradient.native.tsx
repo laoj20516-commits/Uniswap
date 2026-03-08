@@ -17,12 +17,12 @@ export const TopAndBottomGradient = (): JSX.Element => {
     <Svg height={DIGIT_HEIGHT} style={AnimatedNumberStyles.gradientStyle} width="100%">
       <Defs>
         <LinearGradient id="backgroundTop" x1="0%" x2="0%" y1="15%" y2="0%">
-          <Stop offset="0" stopColor={colors.surface1.val} stopOpacity="0" />
-          <Stop offset="1" stopColor={colors.surface1.val} stopOpacity="1" />
+          <Stop offset="0" stopColor={colors.surface1?.val} stopOpacity="0" />
+          <Stop offset="1" stopColor={colors.surface1?.val} stopOpacity="1" />
         </LinearGradient>
         <LinearGradient id="background" x1="0%" x2="0%" y1="85%" y2="100%">
-          <Stop offset="0" stopColor={colors.surface1.val} stopOpacity="0" />
-          <Stop offset="1" stopColor={colors.surface1.val} stopOpacity="1" />
+          <Stop offset="0" stopColor={colors.surface1?.val} stopOpacity="0" />
+          <Stop offset="1" stopColor={colors.surface1?.val} stopOpacity="1" />
         </LinearGradient>
       </Defs>
       <Rect fill="url(#backgroundTop)" height={DIGIT_HEIGHT} opacity={1} width="100%" x="0" y="0" />

@@ -13,6 +13,7 @@ import { render, screen } from 'test-utils/render'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 
 jest.mock('state/transactions/hooks', () => ({
   ...jest.requireActual('state/transactions/hooks'),
@@ -62,7 +63,7 @@ const filledOrderDetails: UniswapXOrderDetails = {
   status: UniswapXOrderStatus.FILLED,
   swapInfo: {
     isUniswapXOrder: true,
-    type: 1,
+    type: TransactionType.Swap,
     tradeType: 0,
     inputCurrencyId: '0x6b175474e89094c44da98b954eedeac495271d0f',
     outputCurrencyId: WETH9[UniverseChainId.Mainnet].address,

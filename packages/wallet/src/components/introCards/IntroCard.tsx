@@ -15,7 +15,7 @@ import {
 import { X } from 'ui/src/components/icons'
 import { CardImage, CardImageGraphicSizeInfo } from 'uniswap/src/components/cards/image'
 import { NewTag } from 'uniswap/src/components/pill/NewTag'
-import { WalletEventName } from 'uniswap/src/features/telemetry/constants'
+import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import {
   CardLoggingName,

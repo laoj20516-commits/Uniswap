@@ -10,7 +10,7 @@ import { NewTag } from 'uniswap/src/components/pill/NewTag'
 import { useForceUpgradeStatus } from 'uniswap/src/features/forceUpgrade/hooks/useForceUpgradeStatus'
 import { useForceUpgradeTranslations } from 'uniswap/src/features/forceUpgrade/hooks/useForceUpgradeTranslations'
 import { useLocalizedStatsigLanguage } from 'uniswap/src/features/language/hooks'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { openUri } from 'uniswap/src/utils/linking'
 import { isMobileApp } from 'utilities/src/platform'
 import { EXTENSION_FORCED_UPGRADE_HELP_LINK, MOBILE_APP_STORE_LINK } from 'wallet/src/constants/urls'
@@ -103,7 +103,7 @@ export function ForceUpgrade({ SeedPhraseModalContent }: ForceUpgradeProps): JSX
     <>
       <Modal
         alignment="top"
-        backgroundColor={colors.surface1.val}
+        backgroundColor={colors.surface1?.val}
         hideHandlebar={upgradeStatus === UpgradeStatus.Required}
         isDismissible={upgradeStatus !== UpgradeStatus.Required}
         isModalOpen={isVisible}
@@ -130,7 +130,7 @@ export function ForceUpgrade({ SeedPhraseModalContent }: ForceUpgradeProps): JSX
               centered
               borderRadius="$rounded16"
               style={{
-                shadowColor: colors.accent1.val,
+                shadowColor: colors.accent1?.val,
                 elevation: 8,
                 shadowOffset: { width: 0, height: 4 },
                 shadowOpacity: 0.3,
@@ -194,7 +194,7 @@ export function ForceUpgrade({ SeedPhraseModalContent }: ForceUpgradeProps): JSX
           fullScreen={isMobileApp}
           // on extension, needs to be un-dismissible so that the only way to exit seed phrase view is to press the back button
           isDismissible={isMobileApp}
-          backgroundColor={colors.surface1.val}
+          backgroundColor={colors.surface1?.val}
           name={ModalName.ForceUpgradeModal}
           onClose={onDismiss}
         >
@@ -220,7 +220,7 @@ function BackgroundDotPattern(): JSX.Element {
         if (dist < 45) {
           const size = 0.1 + (45 - dist) / 20
 
-          return <Circle key={`${row}-${col}`} cx={`${x}%`} cy={`${y}%`} r={size} fill={colors.pinkThemed.val} />
+          return <Circle key={`${row}-${col}`} cx={`${x}%`} cy={`${y}%`} r={size} fill={colors.pinkThemed?.val ?? ''} />
         }
         return null
       })

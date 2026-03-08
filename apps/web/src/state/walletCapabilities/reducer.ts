@@ -6,7 +6,7 @@ import {
 } from 'state/walletCapabilities/lib/handleGetCapabilities'
 import type { GetCapabilitiesResult } from 'state/walletCapabilities/lib/types'
 import { GetCapabilitiesStatus, WalletCapabilitiesState } from 'state/walletCapabilities/types'
-import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/constants/interface'
+import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send.web'
 import { InterfaceUserPropertyName, setUserProperty } from 'uniswap/src/features/telemetry/user'
 import { hexToNumber } from 'uniswap/src/utils/hex'

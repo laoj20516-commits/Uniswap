@@ -89,4 +89,72 @@ function createAndLogError(funcName) {
 export function isRNDev() {
     return false;
 }
+/**
+ * Check if Browser Router is enabled
+ * Automatically detects the deployment environment and adapts accordingly:
+ * - Extension: Always uses Hash Router (fixed, no detection needed)
+ * - Web Interface: Auto-detects static hosting (IPFS, GitHub Pages) vs server-based deployments
+ *
+ * Detection logic:
+ * 1. Extension: Always returns false (uses Hash Router)
+ * 2. Environment variable override (REACT_APP_USE_HASH_ROUTER, REACT_APP_USE_BROWSER_ROUTER)
+ * 3. Detect static hosting environments (IPFS gateway, GitHub Pages, etc.)
+ * 4. Default to Browser Router if server appears to support it
+ */
+export function isBrowserRouterEnabled() {
+    // 1. Extension always uses Hash Router (no server configuration, no auto-detection needed)
+    // Extension apps directly use createHashRouter() and don't call this function,
+    // but we return false here for consistency and in case it's ever called
+    if (isExtension) {
+        return false;
+    }
+    // 2. Environment variable override (explicit control for Web Interface)
+    if (process.env.REACT_APP_USE_HASH_ROUTER === 'true') {
+        return false;
+    }
+    if (process.env.REACT_APP_USE_BROWSER_ROUTER === 'true') {
+        return true;
+    }
+    // 3. Detect static hosting environments that require Hash Router
+    if (typeof window !== 'undefined') {
+        const hostname = window.location.hostname;
+        const pathname = window.location.pathname;
+        // IPFS gateway detection
+        // IPFS gateways typically have patterns like:
+        // - *.ipfs.dweb.link
+        // - *.ipfs.io
+        // - *.ipfs.infura.io
+        // - pathname contains /ipfs/ or /ipns/
+        if (hostname.includes('.ipfs.') ||
+            hostname.includes('.ipns.') ||
+            pathname.includes('/ipfs/') ||
+            pathname.includes('/ipns/')) {
+            return false; // Use Hash Router for IPFS
+        }
+        // GitHub Pages detection (github.io)
+        if (hostname.includes('github.io')) {
+            return false; // Use Hash Router for GitHub Pages
+        }
+        // Detect if we're in a static file context (no server-side routing support)
+        // This is a heuristic: if we're accessing via file:// protocol or certain patterns
+        if (window.location.protocol === 'file:') {
+            return false; // Use Hash Router for file:// protocol
+        }
+    }
+    // 4. Default to Browser Router (assumes server supports SPA routing)
+    // This works for:
+    // - Own server with Express/Nginx SPA configuration
+    // - Netlify (auto-configures SPA routing)
+    // - Vercel (auto-configures SPA routing)
+    // - Cloudflare Pages (with SPA redirect configuration)
+    return true;
+}
+/**
+ * Check if remote reporting/analytics is enabled
+ * Uses unified configuration for consistent behavior across all environments (dev, beta, prod)
+ * Also requires REACT_APP_ANALYTICS_ENABLED environment variable to be set to 'true'
+ */
+export function isRemoteReportingEnabled() {
+    return process.env.REACT_APP_ANALYTICS_ENABLED === 'true';
+}
 //# sourceMappingURL=env.web.js.map

@@ -3,11 +3,13 @@ import { useLocation } from 'react-router-dom'
 import { MetaTagInjectorInput } from 'shared-cloud/metatags'
 import i18n from 'uniswap/src/i18n'
 
+const BASE_URL = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'https://app.uniswap.org'
+
 const DEFAULT_METATAGS: MetaTagInjectorInput = {
   title: i18n.t('interface.metatags.title'),
   description: i18n.t('interface.metatags.description'),
-  image: `https://app.uniswap.com/images/1200x630_Rich_Link_Preview_Image.png`,
-  url: 'https://app.uniswap.com',
+  image: `${BASE_URL.replace(/\/$/, '')}/images/1200x630_Rich_Link_Preview_Image.png`,
+  url: BASE_URL.replace(/\/$/, ''),
 }
 
 type MetatagAttributes = { property?: string; name?: string; content: string }

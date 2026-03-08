@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { LayoutChangeEvent } from 'react-native'
 import { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated'
+import type { ComponentRef } from 'react'
 import { AnimatePresence, Button, Flex, FlexProps, Input, Text, TouchableArea } from 'ui/src'
 import { CheckmarkCircle } from 'ui/src/components/icons/CheckmarkCircle'
 import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
@@ -11,7 +12,7 @@ import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { useDynamicFontSizing } from 'ui/src/hooks/useDynamicFontSizing'
 import { fonts, imageSizes, spacing } from 'ui/src/theme'
 import { TextInput } from 'uniswap/src/components/input/TextInput'
-import { UnitagEventName } from 'uniswap/src/features/telemetry/constants'
+import { UnitagEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { UnitagInfoModal } from 'uniswap/src/features/unitags/UnitagInfoModal'
 import { UnitagName } from 'uniswap/src/features/unitags/UnitagName'
@@ -65,7 +66,7 @@ export function ClaimUnitagContent({
   onComplete,
 }: ClaimUnitagContentProps): JSX.Element {
   const { t } = useTranslation()
-  const textInputRef = useRef<Input>(null)
+  const textInputRef = useRef<ComponentRef<typeof Input>>(null)
 
   const inputPlaceholder = getYourNameString(t('unitags.claim.username.default'))
 
@@ -194,7 +195,7 @@ export function ClaimUnitagContent({
       setTimeout(() => {
         onComplete?.(unitag)
         if (unitagAddress && onNavigateContinue) {
-          onNavigateContinue({ unitag, entryPoint, address: unitagAddress, unitagFontSize: fontSize })
+          onNavigateContinue({ unitag, entryPoint, address: unitagAddress as Address, unitagFontSize: fontSize })
         }
       }, initialDelay + translateYDuration)
     },

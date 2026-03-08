@@ -68,7 +68,7 @@ export class ProviderManager {
       cachedProviderDetails.address !== signerAddress ||
       cachedProviderDetails.status !== ProviderStatus.Connected
     ) {
-      this.createPrivateProvider(chainId, signer, signerAddress)
+      this.createPrivateProvider(chainId, signer, signerAddress as Address)
     }
 
     const providerDetails = this._providers[chainId]?.private

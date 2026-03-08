@@ -2,12 +2,18 @@ import { readIsOnboardedFromStorage, readReduxStateFromStorage } from 'src/backg
 import { ExtensionState } from 'src/store/extensionReducer'
 import { logger } from 'utilities/src/logger/logger'
 
+const DEFAULT_INACTIVITY_MINUTES = 60 * 24 // 1 day
+
 type BackgroundState = {
   isOnboarded: boolean
+  autoLockEnabled: boolean
+  inactivityTimeoutMinutes: number
 }
 
 const state: BackgroundState = {
   isOnboarded: false,
+  autoLockEnabled: true,
+  inactivityTimeoutMinutes: DEFAULT_INACTIVITY_MINUTES,
 }
 
 type OnboardingChangedListener = (isOnboarded: boolean) => void
@@ -50,6 +56,11 @@ async function initInternal(): Promise<void> {
 async function updateFromReduxState(reduxState: ExtensionState | undefined): Promise<void> {
   if (reduxState) {
     updateIsOnboarded(await readIsOnboardedFromStorage()) // Can replace this with selector after migration is complete
+    const ext = reduxState.extensionSettings
+    if (ext) {
+      state.autoLockEnabled = ext.autoLockEnabled ?? true
+      state.inactivityTimeoutMinutes = Math.max(1, ext.inactivityTimeoutMinutes ?? DEFAULT_INACTIVITY_MINUTES)
+    }
   }
 }
 

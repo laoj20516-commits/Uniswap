@@ -7,7 +7,6 @@
 ## 路由实现状态
 
 | 路由 | 用途 | 是否必须 | 实现状态 | 说明 |
-|------|------|----------|----------|------|
 | `/api/token` | 返回 token list（用于搜索） | ✅ 必须 | ✅ **已实现** | 通过 `/api/uniswap/tokens` 和 `/api/uniswap/tokens/search` 实现 |
 | `/api/chart` | 返回 token 历史价格图 | ✅ 必须 | ✅ **已实现** | 通过 `/api/chart` 和 `/api/uniswap/chart/:tokenAddress` 实现 |
 | `/api/quote` | 构建交易报价 | ✅ 必须 | ✅ **已实现** | 通过 `/api/uniswap/quote` 实现 |
@@ -21,7 +20,9 @@
 ### 1. Token 相关路由
 
 #### GET `/api/uniswap/tokens`
+
 获取代币列表
+
 ```json
 {
   "success": true,
@@ -38,7 +39,9 @@
 ```
 
 #### GET `/api/uniswap/tokens/search?query=USDC`
+
 搜索代币
+
 ```json
 {
   "success": true,
@@ -56,7 +59,9 @@
 ### 2. Chart 相关路由
 
 #### GET `/api/chart/token/:address/price-history`
+
 获取代币价格历史
+
 ```json
 {
   "success": true,
@@ -78,7 +83,9 @@
 ```
 
 #### GET `/api/chart/pool/:address/volume`
+
 获取池子交易量数据
+
 ```json
 {
   "success": true,
@@ -96,7 +103,9 @@
 ### 3. Quote 相关路由
 
 #### POST `/api/uniswap/quote`
+
 获取交易报价
+
 ```json
 {
   "tokenIn": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
@@ -108,6 +117,7 @@
 ```
 
 响应：
+
 ```json
 {
   "success": true,
@@ -123,7 +133,9 @@
 ### 4. Swap 相关路由
 
 #### POST `/api/uniswap/swap`
+
 执行交换
+
 ```json
 {
   "tokenIn": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
@@ -136,6 +148,7 @@
 ```
 
 响应：
+
 ```json
 {
   "success": true,
@@ -151,6 +164,7 @@
 ### 5. Permit2 相关路由
 
 #### GET `/api/permit2/status?address=0x...&chainId=1&token=0x...`
+
 查询授权状态
 ```json
 {

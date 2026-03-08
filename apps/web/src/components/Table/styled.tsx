@@ -11,8 +11,7 @@ import { PropsWithChildren } from 'react'
 import { ArrowDown } from 'react-feather'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
-import { ClickableStyle, ClickableTamaguiStyle } from 'theme/components/styles'
-import { Z_INDEX } from 'theme/zIndex'
+import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { Anchor, Flex, Text, TextProps, View, styled } from 'ui/src'
 import { breakpoints, zIndexes } from 'ui/src/theme'
 import { Token } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
@@ -82,7 +81,7 @@ export const LoadingIndicator = styled(Flex, {
   p: '$padding8',
   gap: '$gap8',
   height: 34,
-  zIndex: Z_INDEX.under_dropdown,
+  zIndex: zIndexes.dropdown - 10,
 })
 
 const TableRow = styled(Flex, {
@@ -152,8 +151,15 @@ export const StyledExternalLink = styled(Anchor, {
 })
 const StyledInternalLink = deprecatedStyled(Link)`
   text-decoration: none;
-  ${ClickableStyle}
+  cursor: pointer;
+  transition-duration: ${({ theme }) => theme.transition.duration.fast};
   color: ${({ theme }) => theme.neutral1};
+  :hover {
+    opacity: ${({ theme }) => theme.opacity.hover};
+  }
+  :active {
+    opacity: ${({ theme }) => theme.opacity.click};
+  }
 `
 
 export const TableRowLink = deprecatedStyled(Link)`

@@ -2,7 +2,7 @@ import { ModalRegistry, ModalWrapperProps } from 'components/TopLevelModals/type
 import { useModalState } from 'hooks/useModalState'
 import { Suspense, lazy, memo } from 'react'
 import { useAppSelector } from 'state/hooks'
-import { ModalName, ModalNameType } from 'uniswap/src/features/telemetry/constants'
+import { ModalName, ModalNameType } from 'uniswap/src/features/telemetry/events'
 const AddressClaimModal = lazy(() => import('components/claim/AddressClaimModal'))
 const ConnectedAccountBlocked = lazy(() => import('components/ConnectedAccountBlocked'))
 const UniwalletModal = lazy(() => import('components/AccountDrawer/UniwalletModal'))

@@ -19,7 +19,7 @@ import {
   disconnectWallet,
 } from 'uniswap/src/features/passkey/embeddedWallet'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName, ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
 import { useFormatter } from 'utils/formatNumbers'
 
 export function DeletePasskeyMenu({

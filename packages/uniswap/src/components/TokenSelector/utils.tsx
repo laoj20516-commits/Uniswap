@@ -4,7 +4,7 @@ import { OnchainItemListOption, OnchainItemListOptionType, TokenOption } from 'u
 import { tradingApiSwappableTokenToCurrencyInfo } from 'uniswap/src/data/apiClients/tradingApi/utils/tradingApiSwappableTokenToCurrencyInfo'
 import { SafetyLevel as GqlSafetyLevel } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { GetSwappableTokensResponse, SafetyLevel } from 'uniswap/src/data/tradingApi/__generated__'
-import { ModalName, ModalNameType } from 'uniswap/src/features/telemetry/constants'
+import { ModalName, ModalNameType } from 'uniswap/src/features/telemetry/events'
 import { areCurrencyIdsEqual } from 'uniswap/src/utils/currencyId'
 import { differenceWith } from 'utilities/src/primitives/array'
 

@@ -6,7 +6,7 @@ import { useConnect } from 'hooks/useConnect'
 import React from 'react'
 import { logger } from 'utilities/src/logger/logger'
 
-export default function AppChrome() {
+export function AppChrome() {
   const connectCtx = useConnect()
 
   React.useEffect(() => {

@@ -3,11 +3,18 @@ import { useCreateTDPChartState } from 'components/Tokens/TokenDetails/ChartSect
 import { TokenDetailsPageSkeleton } from 'components/Tokens/TokenDetails/Skeleton'
 import { NATIVE_CHAIN_ID, UNKNOWN_TOKEN_SYMBOL } from 'constants/tokens'
 import { useTokenBalancesQuery } from 'graphql/data/apollo/AdaptiveTokenBalancesProvider'
-import { gqlToCurrency } from 'graphql/data/util'
+import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
 import { useCurrency } from 'hooks/Tokens'
 import { useAccount } from 'hooks/useAccount'
 import { useSrcColor } from 'hooks/useColor'
 import { ExploreTab } from 'pages/Explore/constants'
+import { QueryResult } from '@apollo/client'
+import {
+  Chain,
+  Exact,
+  TokenWebQuery,
+  useTokenWebQuery,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import {
   LoadedTDPContext,
   MultiChainMap,
@@ -23,10 +30,9 @@ import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { formatTokenMetatagTitleName } from 'shared-cloud/metatags'
 import { useSporeColors } from 'ui/src'
 import { nativeOnChain } from 'uniswap/src/constants/tokens'
-import { useTokenWebQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { ModalName } from 'uniswap/src/features/telemetry/constants/trace'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useChainIdFromUrlParam } from 'utils/chainParams'
 import { getNativeTokenDBAddress } from 'utils/nativeTokens'
 
@@ -55,7 +61,7 @@ function useTDPCurrency(
       return nativeOnChain(currencyChainId)
     }
     if (tokenQuery.data?.token) {
-      return gqlToCurrency(tokenQuery.data.token)
+      return gqlTokenToCurrencyInfo(tokenQuery.data.token)?.currency
     }
     return undefined
   }, [isNative, currencyChainId, tokenQuery.data?.token])
@@ -136,18 +142,20 @@ function useCreateTDPContext(): PendingTDPContext | LoadedTDPContext {
     ).tokenColor ?? undefined
 
   return useMemo(() => {
-    return {
+    const contextValue = {
       currency,
       currencyChain: currencyChainInfo.backendChain.chain,
       currencyChainId: currencyChainInfo.id,
       // `currency.address` is checksummed, whereas the `tokenAddress` url param may not be
       address: (currency?.isNative ? NATIVE_CHAIN_ID : currency?.address) ?? tokenAddress,
       currencyWasFetchedOnChain,
-      tokenQuery,
+      // Type assertion to handle monorepo Apollo Client type incompatibility
+      tokenQuery: tokenQuery as unknown as QueryResult<TokenWebQuery, Exact<{ chain: Chain; address?: string }>>,
       chartState,
       multiChainMap,
       tokenColor,
     }
+    return currency ? (contextValue as LoadedTDPContext) : (contextValue as PendingTDPContext)
   }, [
     currency,
     currencyChainInfo.backendChain.chain,

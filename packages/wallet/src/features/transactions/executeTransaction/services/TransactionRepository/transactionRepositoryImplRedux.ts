@@ -107,21 +107,22 @@ function createSagaTransactionRepository(ctx: TransactionRepositoryReduxContext)
   const getPendingPrivateTransactionCount: SagaTransactionRepository['getPendingPrivateTransactionCount'] = (input) => {
     // Return a select effect that will get and filter transactions
     return select((state: UniswapState) => {
-      const pendingTransactions = selectAddressTransactions(state, input.address)
+      const pendingTransactions = selectAddressTransactions(state, input.address as Address)
 
       if (!pendingTransactions) {
         return 0
       }
 
-      const filteredTransactions: TransactionDetails[] = pendingTransactions.filter((tx) =>
-        Boolean(
+      const filteredTransactions: TransactionDetails[] = pendingTransactions.filter((tx) => {
+        const classicTx = tx as { options?: { submitViaPrivateRpc?: boolean }; hash?: string }
+        return Boolean(
           tx.chainId === input.chainId &&
             tx.status === TransactionStatus.Pending &&
             isClassic(tx) &&
-            Boolean(tx.options.submitViaPrivateRpc) &&
-            tx.hash,
-        ),
-      )
+            Boolean(classicTx.options?.submitViaPrivateRpc) &&
+            classicTx.hash,
+        )
+      })
 
       return filteredTransactions.length
     }) as SagaGenerator<number, SelectEffect>
@@ -130,7 +131,7 @@ function createSagaTransactionRepository(ctx: TransactionRepositoryReduxContext)
   const getTransactionsByAddress: SagaTransactionRepository['getTransactionsByAddress'] = (input) => {
     // Return a select effect
     return select((state: UniswapState) => {
-      const transactions = selectAddressTransactions(state, input.address)
+      const transactions = selectAddressTransactions(state, input.address as Address)
 
       if (!transactions) {
         return undefined

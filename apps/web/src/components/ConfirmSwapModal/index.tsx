@@ -1,4 +1,4 @@
-import { SwapEventName, SwapPriceUpdateUserResponse } from '@uniswap/analytics-events'
+import { SwapEventName, SwapPriceUpdateUserResponse } from 'uniswap/src/features/telemetry/events'
 import { Currency, Percent } from '@uniswap/sdk-core'
 import SwapError, { PendingModalError } from 'components/ConfirmSwapModal/Error'
 import { SwapHead } from 'components/ConfirmSwapModal/Head'

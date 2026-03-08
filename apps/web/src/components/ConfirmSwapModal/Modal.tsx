@@ -1,10 +1,10 @@
-import { InterfaceModalName } from '@uniswap/analytics-events'
+import { InterfaceModalName } from 'uniswap/src/features/telemetry/events'
 import { AutoColumn } from 'components/deprecated/Column'
 import styled from 'lib/styled-components'
 import { PropsWithChildren } from 'react'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 const Content = styled(AutoColumn)`
   background-color: ${({ theme }) => theme.surface1};

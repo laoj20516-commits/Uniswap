@@ -8,6 +8,7 @@ import { render, screen } from 'test-utils/render'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import { DAI, USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 
 describe('OffchainOrderLineItem', () => {
   it('should render type EXCHANGE_RATE', () => {
@@ -38,7 +39,7 @@ describe('OffchainOrderLineItem', () => {
           status: UniswapXOrderStatus.FILLED,
           swapInfo: {
             isUniswapXOrder: true,
-            type: 1,
+            type: TransactionType.Swap,
             tradeType: 0,
             inputCurrencyId: '0x6b175474e89094c44da98b954eedeac495271d0f',
             outputCurrencyId: WETH9[UniverseChainId.Mainnet].address,
@@ -78,7 +79,7 @@ describe('OffchainOrderLineItem', () => {
           status: UniswapXOrderStatus.FILLED,
           swapInfo: {
             isUniswapXOrder: true,
-            type: 1,
+            type: TransactionType.Swap,
             tradeType: 0,
             inputCurrencyId: '0x6b175474e89094c44da98b954eedeac495271d0f',
             outputCurrencyId: WETH9[UniverseChainId.Mainnet].address,

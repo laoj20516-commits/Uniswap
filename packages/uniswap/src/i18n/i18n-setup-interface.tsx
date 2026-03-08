@@ -3,6 +3,7 @@ import resourcesToBackend from 'i18next-resources-to-backend'
 import { initReactI18next } from 'react-i18next'
 import { Locale } from 'uniswap/src/features/language/constants'
 import enUsLocale from 'uniswap/src/i18n/locales/source/en-US.json'
+import { I18N_SHARED_CONFIG } from 'uniswap/src/i18n/sharedConfig'
 import { logger } from 'utilities/src/logger/logger'
 
 let isSetup = false
@@ -55,16 +56,8 @@ export function setupi18n(): undefined {
 
   i18n
     .init({
-      react: {
-        useSuspense: false,
-      },
-      returnEmptyString: false,
-      keySeparator: false,
+      ...I18N_SHARED_CONFIG,
       lng: 'en-US',
-      fallbackLng: 'en-US',
-      interpolation: {
-        escapeValue: false, // react already safes from xss
-      },
     })
     .catch((err) => {
       logger.error(new Error(`Error initializing i18n ${err}`), {

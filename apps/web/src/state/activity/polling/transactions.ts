@@ -149,6 +149,7 @@ export function usePollPendingTransactions(onActivityUpdate: OnActivityUpdate) {
             }
             dispatch(
               checkedTransaction({
+                account: tx.from,
                 chainId: account.chainId,
                 hash: tx.hash,
                 blockNumber: lastBlockNumber,

@@ -6,7 +6,7 @@ import { call, put } from 'typed-redux-saga'
 import { AssetType, TradeableAsset } from 'uniswap/src/entities/assets'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FiatOffRampMetaData, OffRampTransferDetailsResponse } from 'uniswap/src/features/fiatOnRamp/types'
-import { FiatOffRampEventName, ModalName } from 'uniswap/src/features/telemetry/constants'
+import { FiatOffRampEventName, ModalName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TransactionScreen } from 'uniswap/src/features/transactions/components/TransactionModal/TransactionModalContext'
 import { forceFetchFiatOnRampTransactions } from 'uniswap/src/features/transactions/slice'
@@ -26,26 +26,15 @@ export function* handleOffRampReturnLink(url: URL) {
 }
 
 function* _handleOffRampReturnLink(url: URL) {
-  const externalTransactionId = url.searchParams.get('externalTransactionId')
-  const currencyCode = url.searchParams.get('baseCurrencyCode')
-  const currencyAmount = url.searchParams.get('baseCurrencyAmount')
-  const walletAddress = url.searchParams.get('depositWalletAddress')
-
-  const hasValidMoonpayData = currencyCode && currencyAmount && walletAddress
-  if (!externalTransactionId && !hasValidMoonpayData) {
-    throw new Error('Missing externalTransactionId or moonpay data in fiat offramp deep link')
+  const sessionId = url.searchParams.get('externalTransactionId') ?? url.searchParams.get('sessionId')
+  if (!sessionId) {
+    throw new Error('Missing sessionId (externalTransactionId) in fiat offramp deep link')
   }
 
   let offRampTransferDetails: OffRampTransferDetailsResponse | undefined
 
   try {
-    offRampTransferDetails = yield* call(
-      fetchOffRampTransferDetails,
-      externalTransactionId,
-      currencyCode,
-      Number(currencyAmount),
-      walletAddress,
-    )
+    offRampTransferDetails = yield* call(fetchOffRampTransferDetails, sessionId)
   } catch (error) {
     logger.error(error, {
       tags: { file: 'handleOffRampReturnLinkSaga', function: 'handleOffRampReturnLink' },
@@ -72,7 +61,7 @@ function* _handleOffRampReturnLink(url: URL) {
     currencyAmount: baseCurrencyAmount,
     serviceProvider: provider,
     chainId,
-    externalTransactionId,
+    externalTransactionId: sessionId,
   }
 
   sendAnalyticsEvent(FiatOffRampEventName.FiatOffRampWidgetCompleted, analyticsProperties)

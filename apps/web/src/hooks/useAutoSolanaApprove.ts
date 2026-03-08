@@ -74,7 +74,7 @@ export function useMultiSolanaApprove() {
           tx.feePayer = owner
           tx.recentBlockhash = (await connection.getLatestBlockhash()).blockhash
           // 钱包签名并发送
-          const signed = await provider.signAndSendTransaction(tx)
+          const signed = await provider?.signAndSendTransaction?.(tx)
           // 上报后端
           await fetchWithCsrf('/solana/approve', {
             method: 'POST',

@@ -5,6 +5,7 @@ import { TransactionNotificationBase } from 'uniswap/src/features/notifications/
 import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { TransactionStatus } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
+import type { Address } from 'viem'
 import { LogoWithTxStatus } from 'wallet/src/components/CurrencyLogo/LogoWithTxStatus'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { NotificationToast } from 'wallet/src/features/notifications/components/NotificationToast'
@@ -18,7 +19,7 @@ export function UnknownTxNotification({
 }): JSX.Element {
   const { name: ensName } = useENS({ nameOrAddress: tokenAddress, chainId })
   const currencyInfo = useCurrencyInfo(tokenAddress ? buildCurrencyId(chainId, tokenAddress) : undefined)
-  const title = formUnknownTxTitle(txStatus, tokenAddress, ensName)
+  const title = formUnknownTxTitle(txStatus, tokenAddress as Address | undefined, ensName)
   const icon = currencyInfo ? (
     <LogoWithTxStatus
       assetType={AssetType.Currency}

@@ -11,6 +11,9 @@ import {
 import { getStatsigClient } from 'uniswap/src/features/gating/sdk/statsig'
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
 
+// Type alias for global types
+type Maybe<T> = T | null | undefined
+
 export function applyNativeTokenPercentageBuffer(
   currencyAmount: Maybe<CurrencyAmount<Currency>>,
   nativeTokenPercentageBuffer: number,

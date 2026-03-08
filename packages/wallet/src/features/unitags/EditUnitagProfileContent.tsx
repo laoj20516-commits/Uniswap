@@ -22,12 +22,13 @@ import { DisplayNameType } from 'uniswap/src/features/accounts/types'
 import { useENS } from 'uniswap/src/features/ens/useENS'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
-import { UnitagEventName } from 'uniswap/src/features/telemetry/constants'
+import { UnitagEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { tryUploadAvatar } from 'uniswap/src/features/unitags/avatars'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { ProfileMetadata } from 'uniswap/src/features/unitags/types'
 import { MobileScreens, UnitagScreens } from 'uniswap/src/types/screens/mobile'
+import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
 import { logger } from 'utilities/src/logger/logger'
@@ -86,12 +87,12 @@ export function EditUnitagProfileContent({
   onButtonClick?: () => void
 }): JSX.Element {
   const { t } = useTranslation()
-  const account = useAccount(address)
+  const account = useAccount(address as Address)
   const colors = useSporeColors()
   const signerManager = useWalletSigners()
   const dispatch = useDispatch()
 
-  const { unitag: retrievedUnitag, loading } = useUnitagByAddress(address)
+  const { unitag: retrievedUnitag, loading } = useUnitagByAddress(address as Address)
   const unitagMetadata = retrievedUnitag?.metadata
 
   const { value: isSaving, setFalse: setIsNotSaving, setTrue: setIsSaving } = useBooleanState(false)
@@ -156,13 +157,13 @@ export function EditUnitagProfileContent({
   // Wait for avatar, then render avatar extracted colors or unicon colors if no avatar
   const fixedGradientColors = useMemo(() => {
     if (avatarImageUri && !avatarColors) {
-      return [colors.surface1.val, colors.surface1.val]
+      return [colors.surface1?.val ?? '', colors.surface1?.val ?? '']
     } else if (avatarImageUri && avatarColors && avatarColors.base) {
       return [avatarColors.base, avatarColors.base]
     } else {
       return [uniconColor, uniconColor]
     }
-  }, [avatarImageUri, avatarColors, colors.surface1.val, uniconColor])
+  }, [avatarImageUri, avatarColors, colors.surface1?.val, uniconColor])
 
   const openAvatarModal = (): void => {
     dismissNativeKeyboard()
@@ -336,7 +337,7 @@ export function EditUnitagProfileContent({
                 onPress={avatarSelectionHandler}
               >
                 <Flex backgroundColor="$surface1" borderRadius="$roundedFull">
-                  <UnitagProfilePicture address={address} size={iconSizes.icon70} unitagAvatarUri={avatarImageUri} />
+                  <UnitagProfilePicture address={address as Address} size={iconSizes.icon70} unitagAvatarUri={avatarImageUri} />
                 </Flex>
                 <Flex
                   backgroundColor="$surface1"
@@ -430,7 +431,7 @@ export function EditUnitagProfileContent({
       </Button>
       {showAvatarModal && (
         <ChoosePhotoOptionsModal
-          address={address}
+          address={address as Address | null | undefined}
           hasNFTs={hasNFTs}
           setPhotoUri={setAvatarImageUri}
           showRemoveOption={!!avatarImageUri}

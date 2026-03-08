@@ -22,11 +22,16 @@ export function WebBottomSheet({ isOpen, onClose, children, gap, ...rest }: Moda
   const isTouchDevice = useIsTouchDevice()
   const [isHandlePressed, setHandlePressed] = useState(false)
 
-  // TODO: https://linear.app/uniswap/issue/WEB-6258/token-selector-not-rendering-bottom-sheet-on-web
+  // WEB-6258 (https://linear.app/uniswap/issue/WEB-6258): On web, Sheet must not be in the tree on initial load or it won't render when opened.
+  // Defer mounting until after client hydration, then only mount Sheet subtree after first open so the first open mounts with open=true.
   const [mounted, setMounted] = useState(false)
+  const [hasBeenOpened, setHasBeenOpened] = useState(false)
   useEffect(() => {
     setMounted(true)
   }, [])
+  useEffect(() => {
+    if (isOpen) setHasBeenOpened(true)
+  }, [isOpen])
 
   const handleClose = useCallback(
     (open: boolean) => {
@@ -52,7 +57,7 @@ export function WebBottomSheet({ isOpen, onClose, children, gap, ...rest }: Moda
       : ((rest.$sm?.['$platform-web']?.maxHeight ?? '100dvh') as DimensionValue),
   }
 
-  if (!mounted) {
+  if (!mounted || !hasBeenOpened) {
     return null
   }
 
@@ -122,12 +127,17 @@ type ModalProps = GetProps<typeof View> &
     onClose?: () => void
     adaptToSheet?: boolean
     alignment?: 'center' | 'top'
+    /** Renders main content in a shadow card with this node below (WALL-5146). */
+    bottomAttachment?: ReactNode
+    /** Card background when using bottomAttachment; ignored otherwise. */
+    backgroundColor?: string
   }>
 
 /**
  * AdaptiveWebModal is a responsive modal component that adapts to different screen sizes.
  * On larger screens, it renders as a dialog modal.
  * On smaller screens (mobile devices), it adapts into a bottom sheet.
+ * Optional bottomAttachment renders content in a shadow card with a node below (WALL-5146).
  */
 export function AdaptiveWebModal({
   isOpen,
@@ -136,6 +146,8 @@ export function AdaptiveWebModal({
   adaptToSheet = true,
   style,
   alignment = 'center',
+  bottomAttachment,
+  backgroundColor = '$surface1',
   gap,
   px,
   py,
@@ -145,7 +157,10 @@ export function AdaptiveWebModal({
 }: ModalProps): JSX.Element {
   const filteredRest = Object.fromEntries(Object.entries(rest).filter(([_, v]) => v !== undefined)) // Filter out undefined properties from rest
   const scrollbarStyles = useScrollbarStyles()
+  const shadowProps = useShadowPropsShort()
   const isTopAligned = alignment === 'top'
+  // WEB-7196 (https://linear.app/uniswap/issue/WEB-7196): Dialog.Portal must receive an explicit zIndex (never undefined) for correct stacking with Adapt/sheets.
+  const portalZIndex = zIndex ?? zIndexes.modal
 
   const topAlignedStyles: FlexProps = isTopAligned
     ? {
@@ -164,6 +179,16 @@ export function AdaptiveWebModal({
     [onClose],
   )
 
+  const sheetProps = {
+    isOpen,
+    gap: gap ?? '$spacing4',
+    px: px ?? p ?? '$spacing24',
+    py: py ?? p ?? '$spacing16',
+    style,
+    onClose,
+    ...filteredRest,
+  }
+
   return (
     <Dialog modal open={isOpen} onOpenChange={handleClose}>
       <VisuallyHidden>
@@ -172,147 +197,86 @@ export function AdaptiveWebModal({
       {adaptToSheet &&
         !isTopAligned && ( // Tamagui Sheets always animate in from the bottom, so we cannot use Sheets on top aligned modals
           <Adapt when="sm">
-            <WebBottomSheet
-              isOpen={isOpen}
-              gap={gap ?? '$spacing4'}
-              px={px ?? p ?? '$spacing24'}
-              py={py ?? p ?? '$spacing16'}
-              style={style}
-              onClose={onClose}
-              {...filteredRest}
-            >
+            <WebBottomSheet {...sheetProps}>
               <Adapt.Contents />
             </WebBottomSheet>
           </Adapt>
         )}
 
-      {/* TODO(WEB-7196): on latest Tamagui upgrade to 1.125.17, stacking sheets/dialogs on mweb is broken because Adapt isn't playing nice with Dialog.Portal zIndexes.
-       * Dialog.Portal also does not like zIndex={undefined}, so temp giving it a dummy value of zIndexes.background
-       */}
-      <Dialog.Portal zIndex={zIndex ?? zIndexes.modal}>
+      <Dialog.Portal zIndex={portalZIndex}>
         <Overlay key="overlay" zIndex={zIndexes.modalBackdrop} />
-        <Flex
-          grow
-          maxHeight={filteredRest.maxHeight ?? 'calc(100vh - 32px)'}
-          borderRadius="$rounded16"
-          justifyContent="center"
-          overflow="hidden"
-          {...topAlignedStyles}
-        >
+        {bottomAttachment != null ? (
           <Dialog.Content
             key="content"
-            bordered
-            elevate
+            unstyled
             animateOnly={['transform', 'opacity']}
-            animation={isOpen ? 'fast' : 'fastExit'}
-            borderColor="$surface3"
-            borderRadius="$rounded16"
-            enterStyle={{ x: 0, y: isTopAligned ? -12 : 12, opacity: 0 }}
-            exitStyle={{ x: 0, y: isTopAligned ? -12 : 10, opacity: 0 }}
-            gap={gap ?? '$spacing4'}
-            m="$spacing16"
+            animation={isOpen ? 'fastHeavy' : 'fastExitHeavy'}
+            backgroundColor="$transparent"
+            enterStyle={{ x: 0, y: isTopAligned ? -20 : 20, opacity: 0 }}
+            exitStyle={{ x: 0, y: isTopAligned ? -20 : 10, opacity: 0 }}
             maxHeight="calc(100vh - 32px)"
             maxWidth={420}
-            $platform-web={{ overflow: 'auto' }}
-            px={px ?? p ?? '$spacing24'}
-            py={py ?? p ?? '$spacing16'}
-            style={Object.assign({}, scrollbarStyles, style)}
+            overflow="hidden"
+            p="$none"
+            style={style}
             width="calc(100vw - 32px)"
             zIndex={zIndexes.modal}
-            {...filteredRest}
           >
-            {children}
+            <Flex height="100%" width="100%" gap="$spacing8">
+              <Flex
+                {...shadowProps}
+                backgroundColor={backgroundColor}
+                borderColor="$surface3"
+                borderRadius="$rounded16"
+                borderWidth="$spacing1"
+                px={px ?? p ?? '$spacing24'}
+                py={py ?? p ?? '$spacing16'}
+                gap={gap ?? '$gap4'}
+                overflow="hidden"
+                {...filteredRest}
+              >
+                {children}
+              </Flex>
+              <Flex>{bottomAttachment}</Flex>
+            </Flex>
           </Dialog.Content>
-        </Flex>
-      </Dialog.Portal>
-    </Dialog>
-  )
-}
-
-/**
- * Copy of AdaptiveWebModal with a bottom attachment, used temporarily until we can fully test and adapt to rest of app
- * TODO WALL-5146 Combine this with AdaptiveWebModal and fix for all use cases
- */
-export function WebModalWithBottomAttachment({
-  isOpen,
-  onClose,
-  children,
-  adaptToSheet = true,
-  style,
-  alignment = 'center',
-  bottomAttachment,
-  backgroundColor = '$surface1',
-  gap,
-  zIndex,
-  ...rest
-}: ModalProps & { bottomAttachment?: ReactNode }): JSX.Element {
-  const shadowProps = useShadowPropsShort()
-
-  const filteredRest = Object.fromEntries(Object.entries(rest).filter(([_, v]) => v !== undefined)) // Filter out undefined properties from rest
-
-  const handleClose = useCallback(
-    (open: boolean) => {
-      if (!open && onClose) {
-        onClose()
-      }
-    },
-    [onClose],
-  )
-
-  const isTopAligned = alignment === 'top'
-
-  return (
-    <Dialog modal open={isOpen} onOpenChange={handleClose}>
-      <VisuallyHidden>
-        <Dialog.Title />
-      </VisuallyHidden>
-      {adaptToSheet &&
-        !isTopAligned && ( // Tamagui Sheets always animate in from the bottom, so we cannot use Sheets on top aligned modals
-          <Adapt when="sm">
-            <WebBottomSheet isOpen={isOpen} style={style} onClose={onClose} {...filteredRest}>
-              <Adapt.Contents />
-            </WebBottomSheet>
-          </Adapt>
-        )}
-
-      <Dialog.Portal zIndex={zIndex ?? zIndexes.modal}>
-        <Overlay key="overlay" zIndex={zIndexes.modalBackdrop} />
-
-        <Dialog.Content
-          key="content"
-          unstyled
-          animateOnly={['transform', 'opacity']}
-          animation={isOpen ? 'fastHeavy' : 'fastExitHeavy'}
-          backgroundColor="$transparent"
-          enterStyle={{ x: 0, y: isTopAligned ? -20 : 20, opacity: 0 }}
-          exitStyle={{ x: 0, y: isTopAligned ? -20 : 10, opacity: 0 }}
-          maxHeight="calc(100vh - 32px)"
-          maxWidth={420}
-          overflow="hidden"
-          p="$none"
-          style={style}
-          width="calc(100vw - 32px)"
-          zIndex={zIndexes.modal}
-        >
-          <Flex height="100%" width="100%" gap="$spacing8">
-            <Flex
-              {...shadowProps}
-              backgroundColor={backgroundColor}
+        ) : (
+          <Flex
+            grow
+            maxHeight={filteredRest.maxHeight ?? 'calc(100vh - 32px)'}
+            borderRadius="$rounded16"
+            justifyContent="center"
+            overflow="hidden"
+            {...topAlignedStyles}
+          >
+            <Dialog.Content
+              key="content"
+              bordered
+              elevate
+              animateOnly={['transform', 'opacity']}
+              animation={isOpen ? 'fast' : 'fastExit'}
               borderColor="$surface3"
               borderRadius="$rounded16"
-              borderWidth="$spacing1"
-              px="$spacing24"
-              py="$spacing16"
-              gap={gap ?? '$gap4'}
-              overflow="hidden"
+              enterStyle={{ x: 0, y: isTopAligned ? -12 : 12, opacity: 0 }}
+              exitStyle={{ x: 0, y: isTopAligned ? -12 : 10, opacity: 0 }}
+              gap={gap ?? '$spacing4'}
+              m="$spacing16"
+              maxHeight="calc(100vh - 32px)"
+              maxWidth={420}
+              $platform-web={{ overflow: 'auto' }}
+              px={px ?? p ?? '$spacing24'}
+              py={py ?? p ?? '$spacing16'}
+              style={Object.assign({}, scrollbarStyles, style)}
+              width="calc(100vw - 32px)"
+              zIndex={zIndexes.modal}
               {...filteredRest}
             >
               {children}
-            </Flex>
-            {bottomAttachment && <Flex>{bottomAttachment}</Flex>}
+            </Dialog.Content>
           </Flex>
-        </Dialog.Content>
+        )}
       </Dialog.Portal>
     </Dialog>
   )
 }
+

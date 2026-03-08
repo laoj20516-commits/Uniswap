@@ -4,7 +4,7 @@ import { gqlToCurrency, supportedChainIdFromGQLChain } from 'graphql/data/util'
 import store from 'state'
 import { addSignature } from 'state/signatures/reducer'
 import { OrderActivity, SignatureDetails, SignatureType } from 'state/signatures/types'
-import { TransactionType as LocalTransactionType } from 'state/transactions/types'
+import { TransactionType as UniswapTransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import {
   SwapOrderStatus,
@@ -82,7 +82,7 @@ export function parseRemote({ chain, details, timestamp }: OrderActivity): Signa
 
     swapInfo: {
       isUniswapXOrder: true,
-      type: LocalTransactionType.SWAP,
+      type: UniswapTransactionType.Swap,
       // This doesn't affect the display, but we don't know this value from the remote activity.
       tradeType: TradeType.EXACT_INPUT,
       inputCurrencyId: currencyId(gqlToCurrency(details.inputToken)),

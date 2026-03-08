@@ -1,9 +1,10 @@
 import { useCallback } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
+import { Address } from 'viem'
 import { useOnchainDisplayName } from 'uniswap/src/features/accounts/useOnchainDisplayName'
 import { selectWatchedAddressSet } from 'uniswap/src/features/favorites/selectors'
 import { addWatchedAddress, removeWatchedAddress } from 'uniswap/src/features/favorites/slice'
-import { MobileEventName } from 'uniswap/src/features/telemetry/constants'
+import { MobileEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 
 export function useToggleWatchedWalletCallback(address: Address): () => void {

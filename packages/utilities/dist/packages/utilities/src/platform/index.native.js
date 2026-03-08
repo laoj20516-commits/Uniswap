@@ -1,3 +1,11 @@
+/**
+ * Note, this file has one counterpart:
+ *
+ *   - index.web.ts
+ *
+ * Be sure to keep it in sync! They should export the exact same set of constants
+ * to avoid type mis-matches.
+ */
 import { Platform } from 'react-native';
 // Platform
 export const isAndroid = Platform.OS === 'android';

@@ -1,5 +1,6 @@
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core';
 import { NumberType } from 'utilities/src/format/types';
+type Maybe<T> = T | null | undefined;
 export declare function formatNumber({ input, locale, currencyCode, type, placeholder, }: {
     input: number | null | undefined;
     locale: string;
@@ -39,4 +40,5 @@ export type FiatCurrencyComponents = {
  * E.g. comma, period, or space for separating thousands
  */
 export declare function getFiatCurrencyComponents(locale: string, currencyCode: string): FiatCurrencyComponents;
+export {};
 //# sourceMappingURL=localeBased.d.ts.map

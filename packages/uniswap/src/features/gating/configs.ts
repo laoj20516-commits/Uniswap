@@ -1,4 +1,5 @@
 import { GasStrategy } from 'uniswap/src/data/tradingApi/types'
+import { Locale } from 'uniswap/src/features/language/constants'
 
 /**
  * Dynamic Configs
@@ -9,6 +10,7 @@ export enum DynamicConfigs {
   Swap = 'swap_config',
   NetworkRequests = 'network_requests',
   Chains = 'chains',
+  QuickSelectExcludedTokens = 'quick_select_excluded_tokens',
 
   // Wallet
   HomeScreenExploreTokens = 'home_screen_explore_tokens',
@@ -62,6 +64,26 @@ export enum ChainsConfigKey {
   OrderedChainIds = 'orderedChainIds',
   NewChainIds = 'newChainIds',
 }
+
+export enum QuickSelectExcludedTokensConfigKey {
+  ExcludedTokens = 'excludedTokens',
+}
+
+/**
+ * Structure must match Statsig Dynamic Config.
+ * Create at: Statsig Console > Dynamic Configs > New Config > Config Name: "quick_select_excluded_tokens"
+ * Key: excludedTokens
+ * Example value:
+ *   [
+ *     { "chainId": 1995, "address": "0x588ce4f028d8e7b53b687865d6a67b3a54c75518" }  // USDT on Unichain (WEB-6284)
+ *   ]
+ */
+export type QuickSelectExcludedTokenItem = {
+  chainId: number
+  address: string
+}
+
+export type QuickSelectExcludedTokensValType = QuickSelectExcludedTokenItem[]
 
 // Wallet
 export enum ForceUpgradeConfigKey {
@@ -155,6 +177,7 @@ export type DynamicConfigKeys = {
   [DynamicConfigs.Swap]: SwapConfigKey
   [DynamicConfigs.NetworkRequests]: NetworkRequestsConfigKey
   [DynamicConfigs.Chains]: ChainsConfigKey
+  [DynamicConfigs.QuickSelectExcludedTokens]: QuickSelectExcludedTokensConfigKey
 
   // Wallet
   [DynamicConfigs.HomeScreenExploreTokens]: HomeScreenExploreTokensConfigKey

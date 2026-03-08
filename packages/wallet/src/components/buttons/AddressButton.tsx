@@ -1,19 +1,20 @@
-import { TextVariantTokens, iconSizes } from 'ui/src/theme'
+import { ThemeTextVariantKeys, iconSizes } from 'ui/src/theme'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { useENSName } from 'uniswap/src/features/ens/api'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
+import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 import { LinkButton } from 'wallet/src/components/buttons/LinkButton'
 
 type AddressButtonProps = {
   address: string
   chainId: number
-  textVariant?: TextVariantTokens
+  textVariant?: ThemeTextVariantKeys
 }
 
 export function AddressButton({ address, chainId, ...rest }: AddressButtonProps): JSX.Element {
-  const { data: name } = useENSName(address)
+  const { data: name } = useENSName(address as Address)
   const { defaultChainId } = useEnabledChains()
   const supportedChainId = toSupportedChainId(chainId) ?? defaultChainId
 
@@ -23,7 +24,7 @@ export function AddressButton({ address, chainId, ...rest }: AddressButtonProps)
       label={name || shortenAddress(address)}
       size={iconSizes.icon16}
       textVariant="body3"
-      url={getExplorerLink(supportedChainId, address, ExplorerDataType.ADDRESS)}
+      url={getExplorerLink(supportedChainId, address as Address, ExplorerDataType.ADDRESS)}
       {...rest}
     />
   )

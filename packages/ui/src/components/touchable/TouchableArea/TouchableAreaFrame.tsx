@@ -1,4 +1,5 @@
-import { YStack, styled, type YStackProps } from 'tamagui'
+import React from 'react'
+import { GetProps, YStack, styled, type YStackProps } from 'tamagui'
 import { FOCUS_SCALE } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/constants'
 import { withCommonPressStyle } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/utils'
 import { isTestEnv } from 'utilities/src/environment/env'
@@ -15,7 +16,7 @@ type PropsWithHoverableAndDisabled = {
   }
 }
 
-export const TouchableAreaFrame = styled(YStack, {
+const TouchableAreaFrameStyled = styled(YStack, {
   name: 'TouchableArea',
   tag: 'div',
   role: 'button',
@@ -181,12 +182,27 @@ export const TouchableAreaFrame = styled(YStack, {
           outlineColor: '$neutral3',
         },
       }),
-    } as Record<NonNullable<TouchableAreaVariant>, Partial<YStackProps>>,
-  } as const,
+    } as unknown as Record<NonNullable<TouchableAreaVariant>, Partial<YStackProps>>,
+  },
   defaultVariants: {
     variant: 'none',
     centered: false,
     hoverable: true,
     row: false,
   },
-})
+  // styled() expects VariantDefinitions keyed by GetFinalProps; our variant spread functions
+  // return Partial<YStackProps> which is compatible at runtime but not in the strict type.
+  // Assert to styled()'s options type to avoid `any` while satisfying the compiler.
+} as unknown as Parameters<typeof styled>[1])
+
+export type TouchableAreaFrameProps = GetProps<typeof TouchableAreaFrameStyled> & {
+  variant?: TouchableAreaVariant
+  hoverable?: boolean
+  centered?: boolean
+  disabled?: boolean
+  row?: boolean
+}
+
+export const TouchableAreaFrame = TouchableAreaFrameStyled as React.ForwardRefExoticComponent<
+  TouchableAreaFrameProps & React.RefAttributes<unknown>
+>

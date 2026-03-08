@@ -17,6 +17,8 @@ import { usePriceUXEnabled } from 'uniswap/src/features/transactions/swap/hooks/
 import { UniswapXGasBreakdown } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
 import { isInterface } from 'utilities/src/platform'
 
+type Maybe<T> = T | null | undefined
+
 export function NetworkFee({
   chainId,
   gasFee,

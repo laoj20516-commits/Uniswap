@@ -2,7 +2,7 @@ import { ConnectError } from '@connectrpc/connect'
 import { useAtom } from 'jotai'
 import { atomWithStorage } from 'jotai/utils'
 import { parse } from 'qs'
-import { Dispatch, SetStateAction, useCallback, useMemo } from 'react'
+import { Dispatch, SetStateAction, useCallback, useMemo, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
 import {
   CONVERSION_LEADS_EXPIRATION_MS,
@@ -14,7 +14,7 @@ import { useConversionProxy } from 'uniswap/src/data/rest/conversionTracking/use
 import { getExternalConversionLeadsCookie } from 'uniswap/src/data/rest/conversionTracking/utils'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
-import { UniswapEventName } from 'uniswap/src/features/telemetry/constants'
+import { UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useAccount } from 'wagmi'
 
@@ -43,6 +43,8 @@ export function useConversionTracking(): UseConversionTracking {
   const isTwitterConversionTrackingEnabled = useFeatureFlag(FeatureFlags.TwitterConversionTracking)
   const isGoogleConversionTrackingEnabled = useFeatureFlag(FeatureFlags.GoogleConversionTracking)
   const conversionProxy = useConversionProxy()
+  const conversionProxyRef = useRef(conversionProxy)
+  conversionProxyRef.current = conversionProxy
 
   const trackConversion = useCallback(
     async ({ platformIdType, eventId, eventName }: TrackConversionArgs) => {
@@ -69,7 +71,8 @@ export function useConversionTracking(): UseConversionTracking {
       const proxyRequest = buildProxyRequest({ lead, address: account.address, eventId, eventName })
 
       try {
-        const response = await conversionProxy.mutateAsync(proxyRequest)
+        const mutateAsync = conversionProxyRef.current.mutateAsync
+        const response = await mutateAsync(proxyRequest)
 
         // Prevent success handler if the underlying request is bad
         if (response.status !== 200) {
@@ -85,8 +88,8 @@ export function useConversionTracking(): UseConversionTracking {
           platformIdType,
         })
       } catch (error) {
-        // Note: The request will be retried until it exists in executedEvents
-        // If the event has already been executed, but doesn't exist in executedEvents, this will ensure we don't retry errors
+        // Mark as executed so we don't retry: on success we set setAsExecuted above; on "already
+        // executed" errors (e.g. rate/limit for this (user, event)) we set it here to stop retries.
         if (error instanceof ConnectError) {
           if (error.message.includes('limit for this (user, event)')) {
             setAsExecuted = true
@@ -104,8 +107,6 @@ export function useConversionTracking(): UseConversionTracking {
         }
       }
     },
-    // TODO: Investigate why conversionProxy as a dependency causes a rendering loop
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [
       account.address,
       conversionLeads,

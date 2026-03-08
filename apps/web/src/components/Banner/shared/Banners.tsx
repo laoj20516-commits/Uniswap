@@ -1,4 +1,4 @@
-import { InterfacePageName } from '@uniswap/analytics-events'
+import { InterfacePageName } from 'uniswap/src/features/telemetry/events'
 import { MonadOutageBanner } from 'components/Banner/Outage/MonadOutageBanner'
 import {
   OutageBanner,
@@ -6,7 +6,7 @@ import {
 } from 'components/Banner/Outage/OutageBanner'
 import { LPIncentiveAnnouncementBanner } from 'components/Liquidity/LPIncentiveAnnouncementBanner'
 import { manualChainOutageAtom } from 'featureFlags/flags/outageBanner'
-import { useAtomValue } from 'jotai/utils'
+import { useAtomValue } from 'jotai'
 import { useMemo } from 'react'
 import { useLocation } from 'react-router-dom'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'

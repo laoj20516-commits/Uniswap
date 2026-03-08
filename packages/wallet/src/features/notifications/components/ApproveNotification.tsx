@@ -2,6 +2,7 @@ import { AssetType } from 'uniswap/src/entities/assets'
 import { ApproveTxNotification } from 'uniswap/src/features/notifications/types'
 import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
+import type { Address } from 'viem'
 import { LogoWithTxStatus } from 'wallet/src/components/CurrencyLogo/LogoWithTxStatus'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { NotificationToast } from 'wallet/src/features/notifications/components/NotificationToast'
@@ -17,7 +18,12 @@ export function ApproveNotification({
 
   const currencyInfo = useCurrencyInfo(buildCurrencyId(chainId, tokenAddress))
 
-  const title = formApproveNotificationTitle(txStatus, currencyInfo?.currency, tokenAddress, spender)
+  const title = formApproveNotificationTitle(
+    txStatus,
+    currencyInfo?.currency,
+    tokenAddress as Address,
+    spender as Address,
+  )
 
   const icon = (
     <LogoWithTxStatus

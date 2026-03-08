@@ -40,7 +40,7 @@ export const SwapElement = (): JSX.Element => {
           ETH
         </Text>
       </Flex>
-      <RightArrow color={sporeColors.neutral3.val} size="$icon.20" />
+      <RightArrow color={sporeColors.neutral3?.val ?? ''} size="$icon.20" />
       <Flex
         centered
         row

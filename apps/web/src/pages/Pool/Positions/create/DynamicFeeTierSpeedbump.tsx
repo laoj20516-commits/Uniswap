@@ -3,7 +3,7 @@ import { useCreatePositionContext } from 'pages/Pool/Positions/create/CreatePosi
 import { useTranslation } from 'react-i18next'
 import { Flex } from 'ui/src'
 import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 export const DynamicFeeTierSpeedbump = () => {
   const { setPositionState, dynamicFeeTierSpeedbumpData, setDynamicFeeTierSpeedbumpData } =

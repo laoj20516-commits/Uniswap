@@ -1,4 +1,4 @@
-import { InterfaceSectionName, NavBarSearchTypes } from '@uniswap/analytics-events'
+import { InterfaceSectionName, NavBarSearchTypes } from 'uniswap/src/features/telemetry/events'
 import { ChainLogo } from 'components/Logo/ChainLogo'
 import {
   InterfaceRemoteSearchHistoryItem,

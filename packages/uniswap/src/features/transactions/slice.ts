@@ -15,7 +15,7 @@ import {
 import { assert } from 'utilities/src/errors'
 
 export interface TransactionsState {
-  [address: Address]: ChainIdToTxIdToDetails
+  [address: string]: ChainIdToTxIdToDetails
 }
 
 export const initialTransactionsState: TransactionsState = {}

@@ -1,3 +1,4 @@
+import { ApolloError } from '@apollo/client'
 import {
   PoolTableSortState,
   TablePool,
@@ -22,7 +23,14 @@ export function usePoolsFromTokenAddress(
   tokenAddress: string,
   sortState: PoolTableSortState,
   chainId?: UniverseChainId,
-) {
+): {
+  loading: boolean
+  errorV2?: ApolloError
+  errorV3?: ApolloError
+  errorV4?: ApolloError
+  pools: TablePool[]
+  loadMore: (options: { onComplete?: () => void }) => void
+} {
   const { defaultChainId } = useEnabledChains()
   const chain = toGraphQLChain(chainId ?? defaultChainId)
   const {

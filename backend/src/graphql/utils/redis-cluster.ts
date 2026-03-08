@@ -1,0 +1,241 @@
+/**
+ * @fileoverview Redis 集群支持
+ *
+ * 提供 Redis Cluster 模式支持，实现高可用和水平扩展。
+ *
+ * ## 核心功能
+ *
+ * - ✅ Redis Cluster 模式支持
+ * - ✅ 自动分片和故障转移
+ * - ✅ 集群拓扑自动发现
+ * - ✅ 节点健康检查
+ * - ✅ 优雅降级（集群不可用时回退到单节点）
+ *
+ * ## 使用方式
+ *
+ * ```typescript
+ * import { createRedisClusterClient } from './utils/redis-cluster.js'
+ *
+ * const client = createRedisClusterClient()
+ * await client.set('key', 'value')
+ * const value = await client.get('key')
+ * ```
+ *
+ * @module utils/redis-cluster
+ * @author GraphQL Resolvers Team
+ * @since v1.0.0
+ * @version 1.0.0
+ */
+
+import { Cluster } from 'ioredis'
+
+import { logDebug, logError, logInfo, logWarn } from '../../utils/logger.js'
+
+/**
+ * Redis 集群配置接口
+ */
+export interface RedisClusterConfig {
+  /** 集群节点列表 */
+  nodes: Array<{ host: string; port: number }>
+  /** 最大重定向次数 */
+  maxRedirections?: number
+  /** 集群刷新间隔（毫秒） */
+  refreshInterval?: number
+  /** 故障转移重试延迟（毫秒） */
+  retryDelay?: number
+  /** 密码 */
+  password?: string
+  /** 连接超时（毫秒） */
+  connectTimeout?: number
+  /** 命令超时（毫秒） */
+  commandTimeout?: number
+  /** 启用离线队列 */
+  enableOfflineQueue?: boolean
+}
+
+/**
+ * 从环境变量获取 Redis 集群配置
+ * ✅ 使用服务端环境变量 REDIS_CLUSTER_ENABLED，不依赖前端 FeatureFlags
+ *
+ * @returns {RedisClusterConfig | null} 集群配置或 null（如果未启用）
+ */
+export function getRedisClusterConfig(): RedisClusterConfig | null {
+  const clusterEnabled = process.env.REDIS_CLUSTER_ENABLED === '1' || process.env.REDIS_CLUSTER_ENABLED === 'true'
+  if (!clusterEnabled) {
+    void logDebug('[Redis Cluster] REDIS_CLUSTER_ENABLED is not set, skipping configuration')
+    return null
+  }
+
+  const nodesStr = process.env.REDIS_CLUSTER_NODES
+  if (!nodesStr) {
+    void logWarn('[Redis Cluster] Redis Cluster mode is enabled, but no node list configured')
+    return null
+  }
+
+  // 解析节点列表（格式：host:port,host:port,...）
+  const nodes = nodesStr.split(',').map((nodeStr) => {
+    const [host, portStr] = nodeStr.trim().split(':')
+    const port = parseInt(portStr || '6379', 10)
+    return { host: host || '127.0.0.1', port }
+  })
+
+  if (nodes.length < 3) {
+    void logWarn('[Redis Cluster] Redis Cluster mode requires at least 3 nodes', { nodesCount: nodes.length })
+    return null
+  }
+
+  return {
+    nodes,
+    maxRedirections: Number(process.env.REDIS_CLUSTER_MAX_REDIRECTIONS || 3),
+    refreshInterval: Number(process.env.REDIS_CLUSTER_REFRESH_INTERVAL || 30000),
+    retryDelay: Number(process.env.REDIS_CLUSTER_RETRY_DELAY || 1000),
+    password: process.env.REDIS_PASSWORD || process.env.REDIS_MASTER_PASSWORD || undefined,
+    connectTimeout: Number(process.env.REDIS_CONNECT_TIMEOUT || 10000),
+    // ✅ 优化：统一超时配置，与其他 Redis 模块保持一致（120秒，降低预热写入超时）
+    commandTimeout: Number(process.env.REDIS_COMMAND_TIMEOUT || 120000),
+    enableOfflineQueue: process.env.REDIS_ENABLE_OFFLINE_QUEUE !== 'false',
+  }
+}
+
+/**
+ * 创建 Redis 集群客户端
+ *
+ * @param {Partial<RedisClusterConfig>} [customConfig] - 自定义配置
+ * @returns {Cluster | null} Redis 集群客户端或 null（如果未启用或配置无效）
+ *
+ * @example
+ * ```typescript
+ * const cluster = createRedisClusterClient()
+ * if (cluster) {
+ *   await cluster.set('key', 'value')
+ * }
+ * ```
+ */
+export function createRedisClusterClient(customConfig?: Partial<RedisClusterConfig>): Cluster | null {
+  const config = customConfig || getRedisClusterConfig()
+  if (!config) {
+    return null
+  }
+
+  if (!config.nodes || config.nodes.length === 0) {
+    void logError('[Redis Cluster] Node list is empty')
+    return null
+  }
+
+  try {
+    const cluster = new Cluster(config.nodes, {
+      redisOptions: {
+        ...(config.password && { password: config.password }),
+        connectTimeout: config.connectTimeout,
+        commandTimeout: config.commandTimeout,
+        ...(config.enableOfflineQueue !== undefined && { enableOfflineQueue: config.enableOfflineQueue }),
+        maxRetriesPerRequest: 3,
+      },
+      maxRedirections: config.maxRedirections,
+      clusterRetryStrategy: (times: number) => {
+        const delay = Math.min(times * config.retryDelay!, 3000)
+        return delay
+      },
+    })
+
+    // 监听集群事件
+    cluster.on('+node', (node) => {
+      void logInfo('[Redis Cluster] Node connected', {
+        host: node.options.host,
+        port: node.options.port,
+      })
+    })
+
+    cluster.on('-node', (node) => {
+      void logWarn('[Redis Cluster] Node disconnected', {
+        host: node.options.host,
+        port: node.options.port,
+      })
+    })
+
+    cluster.on('node error', (err, node) => {
+      void logError('[Redis Cluster] Node error', {
+        host: node.options.host,
+        port: node.options.port,
+        error: err.message,
+      })
+    })
+
+    cluster.on('+move', (slot, key) => {
+      void logDebug('[Redis Cluster] Key moved', {
+        slot,
+        key: key.substring(0, 50),
+      })
+    })
+
+    cluster.on('+redirect', (slot, key) => {
+      void logDebug('[Redis Cluster] Redirect', {
+        slot,
+        key: key.substring(0, 50),
+      })
+    })
+
+    void logInfo('[Redis Cluster] Cluster client created', {
+      nodesCount: config.nodes?.length || 0,
+      nodes: config.nodes?.map((n) => `${n.host}:${n.port}`) || [],
+    })
+
+    return cluster
+  } catch (error) {
+    void logError('[Redis Cluster] Failed to create cluster client', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return null
+  }
+}
+
+/**
+ * 检查 Redis 集群健康状态
+ *
+ * @param {Cluster} cluster - Redis 集群客户端
+ * @returns {Promise<boolean>} 是否健康
+ */
+export async function checkRedisClusterHealth(cluster: Cluster): Promise<boolean> {
+  try {
+    await cluster.ping()
+    return true
+  } catch (error) {
+    void logWarn('[Redis Cluster] Health check failed', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return false
+  }
+}
+
+/**
+ * 获取 Redis 集群信息
+ *
+ * @param {Cluster} cluster - Redis 集群客户端
+ * @returns {Promise<object>} 集群信息
+ */
+export async function getRedisClusterInfo(cluster: Cluster): Promise<{
+  nodes: number
+  slots: number
+  state: string
+}> {
+  try {
+    const nodes = cluster.nodes()
+    const slots = cluster.slots?.length || 0
+    const state = cluster.status || 'unknown'
+
+    return {
+      nodes: nodes.length,
+      slots,
+      state,
+    }
+  } catch (error) {
+    void logError('[Redis Cluster] Failed to get cluster info', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return {
+      nodes: 0,
+      slots: 0,
+      state: 'unknown',
+    }
+  }
+}

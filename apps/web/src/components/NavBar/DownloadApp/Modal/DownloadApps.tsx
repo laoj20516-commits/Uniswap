@@ -1,4 +1,4 @@
-import { InterfaceElementName } from '@uniswap/analytics-events'
+import { InterfaceElementName } from 'uniswap/src/features/telemetry/events'
 import AppStoreBadge from 'assets/images/app-store-badge.png'
 import ExtensionIllustration from 'assets/images/extensionIllustration.png'
 import PlayStoreBadge from 'assets/images/play-store-badge.png'
@@ -31,7 +31,7 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useEvent } from 'utilities/src/react/hooks'
 
 const LazyWalletOneLinkQR = lazy(async () => {

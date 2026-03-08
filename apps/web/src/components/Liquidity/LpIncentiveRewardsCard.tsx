@@ -2,12 +2,8 @@ import type { Token } from '@uniswap/sdk-core'
 import dottedBackgroundDark from 'assets/images/dotted-grid-dark.png'
 import dottedBackground from 'assets/images/dotted-grid.png'
 import tokenLogo from 'assets/images/token-logo.png'
-import { formatTokenAmount } from 'components/Liquidity/utils'
 import { LP_INCENTIVES_REWARD_TOKEN } from 'components/LpIncentives/constants'
-import { lpIncentivesLastClaimedAtom } from 'hooks/useLpIncentives'
-import { useAtom } from 'jotai'
-import ms from 'ms'
-import { useEffect, useMemo } from 'react'
+import { useLpIncentiveRewardsCard } from 'hooks/useLpIncentiveRewardsCard'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -30,11 +26,9 @@ import { iconSizes } from 'ui/src/theme'
 import { LearnMoreLink } from 'uniswap/src/components/text/LearnMoreLink'
 import { InfoTooltip } from 'uniswap/src/components/tooltip/InfoTooltip'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
-import { useGetPoolsRewards } from 'uniswap/src/data/rest/getPoolsRewards'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { Trace } from 'uniswap/src/features/telemetry/Trace'
-import { UniswapEventName } from 'uniswap/src/features/telemetry/constants'
-import { logger } from 'utilities/src/logger/logger'
+import { UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { isMobileWeb } from 'utilities/src/platform'
 
 interface LpIncentiveRewardsCardProps {
@@ -45,8 +39,6 @@ interface LpIncentiveRewardsCardProps {
   setTokenRewards: (value: string) => void
   initialHasCollectedRewards: boolean
 }
-
-const FIVE_MINUTES_MS = ms('5m')
 
 function LpIncentiveRewardsCard({
   onCollectRewards,
@@ -65,85 +57,18 @@ function LpIncentiveRewardsCard({
   const isSmallScreen = media.sm
 
   const {
-    data: rewardsData,
     isLoading,
-    error,
-  } = useGetPoolsRewards({ walletAddress, chainIds }, Boolean(walletAddress))
-
-  const [lastClaimed, setLastClaimed] = useAtom(lpIncentivesLastClaimedAtom)
-
-  // TODO: refactor business logic into separate hook
-  // Determine if rewards are effectively claimed, considering initial state and recent optimistic updates
-  const effectivelyClaimed = useMemo(() => {
-    if (initialHasCollectedRewards) {
-      return true
-    }
-    if (!lastClaimed || !rewardsData?.totalUnclaimedAmountUni) {
-      return false
-    }
-
-    const timeDiff = Date.now() - lastClaimed.timestamp
-
-    return timeDiff < FIVE_MINUTES_MS && rewardsData.totalUnclaimedAmountUni === lastClaimed.amount
-  }, [initialHasCollectedRewards, lastClaimed, rewardsData?.totalUnclaimedAmountUni])
-
-  const { lpIncentiveRewards, userHasRewards, isParseRewardsError } = useMemo(() => {
-    if (effectivelyClaimed) {
-      return {
-        lpIncentiveRewards: '0',
-        userHasRewards: false,
-        isParseRewardsError: false,
-      }
-    }
-
-    try {
-      const threshold = BigInt(10) ** BigInt(token.decimals - 3)
-      const rewards = rewardsData?.totalUnclaimedAmountUni ?? '0'
-
-      return {
-        lpIncentiveRewards: formatTokenAmount(rewards, token.decimals),
-        userHasRewards: BigInt(rewards) >= threshold, // Returns true if rewards are at least 0.001 UNI
-        isParseRewardsError: false,
-      }
-    } catch (e) {
-      logger.error(e, {
-        tags: { file: 'LpIncentiveRewardsCard.tsx', function: 'lpIncentiveRewards' },
-      })
-
-      return {
-        lpIncentiveRewards: '-',
-        userHasRewards: false,
-        isParseRewardsError: true,
-      }
-    }
-  }, [effectivelyClaimed, rewardsData?.totalUnclaimedAmountUni, token.decimals])
-
-  const isCollectButtonDisabled = useMemo(
-    () => Boolean(!userHasRewards || error),
-    [userHasRewards, error],
-  )
-
-  useEffect(() => {
-    // If rewards have been claimed, set token rewards to 0
-    if (effectivelyClaimed) {
-      setTokenRewards('0')
-      return
-    }
-
-    const rewards = rewardsData?.totalUnclaimedAmountUni ?? '0'
-    setTokenRewards(rewards)
-  }, [rewardsData?.totalUnclaimedAmountUni, setTokenRewards, effectivelyClaimed])
-
-  // Clear last claimed from local storage if timestamp past expiration
-  useEffect(() => {
-    if (lastClaimed && Date.now() - lastClaimed.timestamp > FIVE_MINUTES_MS) {
-      setLastClaimed(null)
-    }
-  }, [lastClaimed, setLastClaimed])
-
-  const rewardsError = useMemo((): boolean => {
-    return !!error || isParseRewardsError
-  }, [error, isParseRewardsError])
+    lpIncentiveRewards,
+    userHasRewards,
+    isCollectButtonDisabled,
+    rewardsError,
+  } = useLpIncentiveRewardsCard({
+    walletAddress,
+    chainIds,
+    token,
+    initialHasCollectedRewards,
+    setTokenRewards,
+  })
 
   const renderRewardsAmount = () => {
     if (isLoading) {
@@ -204,7 +129,7 @@ function LpIncentiveRewardsCard({
           backgroundSize="100% 100%"
           backgroundRepeat="no-repeat"
           transition="transform 0.2s ease-out"
-          $group-hover={{ transform: 'scale(1.2)' }}
+          $group-hover={{ transform: [{ scale: 1.2 }] }}
         />
         <Flex row justifyContent="space-between">
           <Flex width="100%" gap="$spacing2">

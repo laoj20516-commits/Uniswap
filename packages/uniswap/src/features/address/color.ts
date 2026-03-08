@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Address } from 'viem'
 import { getUniconColors, passesContrast, useExtractedColors, useIsDarkMode, useSporeColors } from 'ui/src'
 import { useAvatar } from 'uniswap/src/features/address/avatar'
 
@@ -18,7 +19,7 @@ export function useAddressColorProps(address: Address): string {
 
   const smartColor: string = useMemo<string>(() => {
     const contrastThreshold = 3 // WCAG AA standard for contrast
-    const backgroundColor = colors.surface2.val // replace with your actual background color
+    const backgroundColor = colors.surface2?.val ?? '' // replace with your actual background color
 
     if (hasAvatar && avatarColors && avatarColors.primary) {
       if (passesContrast(avatarColors.primary, backgroundColor, contrastThreshold)) {
@@ -32,10 +33,10 @@ export function useAddressColorProps(address: Address): string {
       }
       // Modify the color if it doesn't pass the contrast check
       // Replace 'modifiedColor' with the actual color you want to use
-      return colors.neutral1.val as string
+      return (colors.neutral1?.val ?? uniconColor) as string
     }
     return uniconColor
-  }, [avatarColors, hasAvatar, uniconColor, colors.surface2.val, colors.neutral1.val])
+  }, [avatarColors, hasAvatar, uniconColor, colors.surface2?.val, colors.neutral1?.val])
 
   return smartColor
 }

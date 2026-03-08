@@ -1,12 +1,12 @@
 import Fuse from 'fuse.js'
 import React from 'react'
 import { Flex, Text, TextProps } from 'ui/src'
-import { TextVariantTokens } from 'ui/src/theme'
+import { ThemeTextVariantKeys } from 'ui/src/theme'
 
 interface TextWithFuseMatchesProps {
   text: string
   matches?: readonly Fuse.FuseResultMatch[]
-  variant?: TextVariantTokens
+  variant?: ThemeTextVariantKeys
   numberOfLines?: Pick<TextProps, 'numberOfLines'>
 }
 

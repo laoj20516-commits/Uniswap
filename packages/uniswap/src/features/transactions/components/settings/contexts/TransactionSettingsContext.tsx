@@ -1,7 +1,9 @@
+import { useAtomValue } from 'jotai'
 import { createContext, ReactNode, useCallback, useContext, useEffect, useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
+import { oneClickSwapOverrideDisabledAtom } from 'uniswap/src/features/transactions/components/settings/oneClickSwapOverrideAtom'
 import { selectTransactionSettings } from 'uniswap/src/features/transactions/components/settings/selectors'
 import {
   setTransactionSettings,
@@ -27,8 +29,21 @@ export function TransactionSettingsContextProvider({
 }): JSX.Element {
   const appDispatch = useDispatch()
   const transactionSettings = useSelector(selectTransactionSettings(settingKey))
+  const oneClickSwapOverrideDisabled = useAtomValue(oneClickSwapOverrideDisabledAtom)
   const datadogEnabled = useFeatureFlag(FeatureFlags.Datadog)
   const v4HooksToggleFFEnabled = useFeatureFlag(FeatureFlags.SwapSettingsV4HooksToggle)
+
+  // Sync jotai atom -> Redux so selectors (e.g. WebUniswapContext) stay in sync (WEB-7763). Saga writes atom directly (Jotai v2 getDefaultStore).
+  useEffect(() => {
+    if (settingKey === TransactionSettingKey.Swap) {
+      appDispatch(
+        setTransactionSettings({
+          settingKey: TransactionSettingKey.Swap,
+          oneClickSwapOverrideDisabled,
+        }),
+      )
+    }
+  }, [oneClickSwapOverrideDisabled, settingKey, appDispatch])
 
   const updateTransactionSettings = useCallback(
     (newState: Partial<TransactionSettingsState>): void => {
@@ -48,11 +63,13 @@ export function TransactionSettingsContextProvider({
   const state = useMemo<TransactionSettingsContextState>(
     (): TransactionSettingsContextState => ({
       ...transactionSettings,
+      oneClickSwapOverrideDisabled:
+        settingKey === TransactionSettingKey.Swap ? oneClickSwapOverrideDisabled : transactionSettings.oneClickSwapOverrideDisabled,
       updateTransactionSettings,
       selectedProtocols: transactionSettings.selectedProtocols,
       isV4HookPoolsEnabled: v4HooksToggleFFEnabled ? transactionSettings.isV4HookPoolsEnabled : false,
     }),
-    [transactionSettings, updateTransactionSettings, v4HooksToggleFFEnabled],
+    [transactionSettings, oneClickSwapOverrideDisabled, settingKey, updateTransactionSettings, v4HooksToggleFFEnabled],
   )
 
   return <TransactionSettingsContext.Provider value={state}>{children}</TransactionSettingsContext.Provider>

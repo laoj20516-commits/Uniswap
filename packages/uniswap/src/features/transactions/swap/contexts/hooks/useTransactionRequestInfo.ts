@@ -199,23 +199,17 @@ export function useSwapTransactionRequestInfo({
 
 function useUniswapXTransactionRequestInfo({
   derivedSwapInfo,
-  wrapTransactionRequestInfo,
 }: {
   derivedSwapInfo: DerivedSwapInfo
-  wrapTransactionRequestInfo: TransactionRequestInfo
 }): TransactionRequestInfo {
-  const isWrapApplicable = getIsWrapApplicable({ derivedSwapInfo })
-
   const permitData = derivedSwapInfo.trade.trade?.quote?.permitData
 
   return useMemo(
     () =>
       processUniswapXResponse({
-        wrapTransactionRequestInfo,
         permitData,
-        needsWrap: isWrapApplicable,
       }),
-    [wrapTransactionRequestInfo, permitData, isWrapApplicable],
+    [permitData],
   )
 }
 
@@ -235,7 +229,6 @@ export function useTransactionRequestInfo({
 
   const uniswapXTransactionRequestInfo = useUniswapXTransactionRequestInfo({
     derivedSwapInfo,
-    wrapTransactionRequestInfo,
   })
 
   const swapTransactionRequestInfo = useSwapTransactionRequestInfo({

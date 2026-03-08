@@ -1,7 +1,8 @@
 /* eslint-disable max-lines */
-import { Currency, NativeCurrency, Token, UNI_ADDRESSES, WETH9 } from '@uniswap/sdk-core'
+import { Currency, NativeCurrency, Token, UNI_ADDRESSES, WETH9 } from '@laotl5342/sdk-core'
 import invariant from 'tiny-invariant'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { NativeCurrency as UniverseNativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
 
 export const USDT_MONAD_TESTNET = new Token(
   UniverseChainId.MonadTestnet,
@@ -317,6 +318,15 @@ export const USDC_ZKSYNC = new Token(
   'USDC',
 )
 
+export const USDC_SOLANA = new Token(
+  UniverseChainId.Solana,
+  'EPjFWdd5AufqSSqeM2q8j6S1hF5GkR4p6P4wLhM7PthU',
+  6,
+  'USDC',
+  'USD Coin',
+  true, // bypassChecksum: true for Solana base58 address
+)
+
 export const WBTC = new Token(
   UniverseChainId.Mainnet,
   '0x2260fac5e5542a773aa44fbcfedf7c193bc2c599',
@@ -372,6 +382,7 @@ export const LDO = new Token(
   'LDO',
   'Lido DAO Token',
 )
+
 export const NMR = new Token(
   UniverseChainId.Mainnet,
   '0x1776e1F26f98b1A5dF9cD347953a26dd3Cb46671',
@@ -449,8 +460,8 @@ export const WRAPPED_NATIVE_CURRENCY: { [chainId: number]: Token } = {
     UniverseChainId.Polygon,
     '0x0d500B1d8E8eF31E21C99d1Db9A6444d3ADf1270',
     18,
-    'WMATIC',
-    'Wrapped MATIC',
+    'WPOL',
+    'Wrapped POL',
   ),
   [UniverseChainId.Sepolia]: new Token(
     UniverseChainId.Sepolia,
@@ -500,6 +511,14 @@ export const WRAPPED_NATIVE_CURRENCY: { [chainId: number]: Token } = {
     18,
     'WETH',
     'Wrapped Ether',
+  ),
+  [UniverseChainId.Solana]: new Token(
+    UniverseChainId.Solana,
+    'So11111111111111111111111111111111111111112',
+    9,
+    'WSOL',
+    'Wrapped SOL',
+    true, // bypassChecksum: true for Solana base58 address
   ),
 }
 
@@ -665,6 +684,9 @@ export function nativeOnChain(chainId: number): NativeCurrency | Token {
     nativeCurrency = new AvaxNativeCurrency(chainId)
   } else if (isMonadTestnet(chainId)) {
     nativeCurrency = new MonadTestnetNativeCurrency(chainId)
+  } else if (chainId === UniverseChainId.Solana) {
+    // Use UniverseNativeCurrency for Solana to get correct name and symbol from chainInfo
+    nativeCurrency = UniverseNativeCurrency.onChain(chainId)
   } else {
     nativeCurrency = ExtendedEther.onChain(chainId)
   }

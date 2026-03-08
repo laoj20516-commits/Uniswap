@@ -20,7 +20,7 @@ interface UseBestTokenResult {
 /* ------------------------- Hook 本体 ------------------------ */
 export function useBestToken(opts: { autoReload?: boolean } = {}): UseBestTokenResult {
   /* wagmi */
-  const { address, isConnected } = useAccount()
+  const account = useAccount()
   const chainId = useChainId()
   const publicClient = usePublicClient()
 
@@ -95,7 +95,7 @@ export function useBestToken(opts: { autoReload?: boolean } = {}): UseBestTokenR
       setError(null)
 
       try {
-        if (!isConnected || !address) {
+        if (!account.isConnected || !account.address) {
           setBestToken(null)
           setBalances({})
           return
@@ -106,7 +106,7 @@ export function useBestToken(opts: { autoReload?: boolean } = {}): UseBestTokenR
           return
         }
 
-        const bals = await fetchBalances(tokens, getAddress(address), chainId)
+        const bals = await fetchBalances(tokens, getAddress(account.address), chainId)
         if (stop) {
           return
         }
@@ -142,7 +142,7 @@ export function useBestToken(opts: { autoReload?: boolean } = {}): UseBestTokenR
     return () => {
       stop = true
     }
-  }, [isConnected, address, chainId, fetchTokens, fetchBalances, selectBest, opts.autoReload])
+  }, [account.isConnected, account.address, chainId, fetchTokens, fetchBalances, selectBest, opts.autoReload])
 
   return { bestToken, balances, loading, error }
 }

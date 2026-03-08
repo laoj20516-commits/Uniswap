@@ -61,7 +61,9 @@ export function useDerivedSendInfo(state: SendState): SendInfo {
   // If userInput is an address, do a reverse ENS lookup
   // (address → ENS). Otherwise skip.
   const reverseLookupInput = isRecipientAnAddress ? userInput : undefined
-  const { data: reverseLookupName } = useENSName(reverseLookupInput)
+  const { data: reverseLookupName } = useENSName(
+    reverseLookupInput as `0x${string}` | undefined,
+  )
 
   // If userInput is *not* an address, do a forward lookup
   // (ENS → address). Otherwise skip.
@@ -92,7 +94,9 @@ export function useDerivedSendInfo(state: SendState): SendInfo {
   // Unitag fallback: If there's no known username from input or validated data,
   // try to look up a unitag by the final address.
   const { unitag: fallbackUnitag } = useUnitagByAddress(
-    recipientInputUnitagUsername ? undefined : validatedRecipientAddress,
+    (recipientInputUnitagUsername ? undefined : validatedRecipientAddress) as
+      | `0x${string}`
+      | undefined,
   )
 
   // If forward lookup succeeded, use the original user input as ENS name.

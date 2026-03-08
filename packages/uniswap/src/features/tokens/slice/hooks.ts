@@ -7,6 +7,8 @@ import { BasicTokenInfo, isBasicTokenInfo } from 'uniswap/src/features/tokens/sl
 import { getValidAddress } from 'uniswap/src/utils/addresses'
 import { serializeToken } from 'uniswap/src/utils/currency'
 
+type Maybe<T> = T | null | undefined
+
 export function useDismissedTokenWarnings(info: Maybe<Currency | BasicTokenInfo>): {
   tokenWarningDismissed: boolean // user dismissed warning
   onDismissTokenWarning: () => void // callback to dismiss warning

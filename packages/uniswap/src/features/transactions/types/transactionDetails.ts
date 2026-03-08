@@ -7,6 +7,9 @@ import { GasEstimate } from 'uniswap/src/data/tradingApi/types'
 import { AssetType } from 'uniswap/src/entities/assets'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { DappInfo, EthTransaction } from 'uniswap/src/types/walletConnect'
+import { Address } from 'viem'
+
+type Maybe<T> = T | null | undefined
 
 export type ChainIdToTxIdToDetails = Partial<Record<UniverseChainId, { [txId: string]: TransactionDetails }>>
 
@@ -223,6 +226,19 @@ export enum TransactionType {
 
   // Send Calls
   SendCalls = 'send-calls',
+
+  /**
+   * Web-only transaction types (APPROVAL, CLAIM, PERMIT, etc.) that don't need
+   * structured mapping for refetchGQLQueries. Pass through info directly.
+   * Use `webType` for display/UI logic.
+   */
+  WebOnly = 'web-only',
+
+  /**
+   * LP operations (CREATE_POSITION, INCREASE_LIQUIDITY, etc.) - used for balance updates.
+   * Same structure as Swap for getCurrenciesWithExpectedUpdates.
+   */
+  Liquidity = 'liquidity',
 }
 
 export interface BaseTransactionInfo {
@@ -254,12 +270,16 @@ export interface BaseSwapTransactionInfo extends BaseTransactionInfo {
   tradeType?: TradeType
   inputCurrencyId: string
   outputCurrencyId: string
+  /** Web: true when this swap is a UniswapX offchain order */
+  isUniswapXOrder?: boolean
   slippageTolerance?: number
   quoteId?: string
   routeString?: string
   gasUseEstimate?: string
   protocol?: Protocol
   simulationFailureReasons?: TransactionFailureReason[]
+  /** Actual output amount when order is filled (UniswapX) */
+  settledOutputCurrencyAmountRaw?: string
 }
 
 export interface BridgeTransactionInfo extends BaseTransactionInfo {
@@ -271,6 +291,11 @@ export interface BridgeTransactionInfo extends BaseTransactionInfo {
   quoteId?: string
   gasUseEstimate?: string
   routingDappInfo?: DappInfoTransactionDetails
+  /** Web: set when deposit tx is confirmed, before bridge completes */
+  depositConfirmed?: boolean
+  /** Web: for popup display */
+  inputChainId?: number
+  outputChainId?: number
 }
 
 export interface ExactInputSwapTransactionInfo extends BaseSwapTransactionInfo {
@@ -411,6 +436,29 @@ export interface UnknownTransactionInfo extends BaseTransactionInfo {
   dappInfo?: DappInfoTransactionDetails
 }
 
+/**
+ * Web-only transaction types (APPROVAL, CLAIM, PERMIT, etc.) - pass through info directly.
+ * webType is the numeric type for display/UI (from WebTransactionType).
+ * [key: string]: unknown allows any web-specific fields without structured mapping.
+ */
+export interface WebOnlyTransactionInfo extends BaseTransactionInfo {
+  type: TransactionType.WebOnly
+  webType: number
+  [key: string]: unknown
+}
+
+/**
+ * LP operations (CREATE_POSITION, INCREASE_LIQUIDITY, etc.) - same structure as Swap
+ * for getCurrenciesWithExpectedUpdates balance tracking.
+ */
+export interface LiquidityTransactionInfo extends BaseTransactionInfo {
+  type: TransactionType.Liquidity
+  inputCurrencyId: string
+  outputCurrencyId: string
+  webType: number // for display (CREATE_POSITION, INCREASE_LIQUIDITY, etc.)
+  [key: string]: unknown
+}
+
 export interface SendCallsTransactionInfo extends BaseTransactionInfo {
   type: TransactionType.SendCalls
   encodedTransaction?: EthTransaction
@@ -433,6 +481,8 @@ export type TransactionTypeInfo =
   | NFTMintTransactionInfo
   | WCConfirmInfo
   | UnknownTransactionInfo
+  | WebOnlyTransactionInfo
+  | LiquidityTransactionInfo
   | OnRampPurchaseInfo
   | OnRampTransferInfo
   | OffRampSaleInfo

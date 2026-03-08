@@ -4,8 +4,9 @@ import { X } from 'ui/src/components/icons'
 import { spacing } from 'ui/src/theme'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { ModalProps } from 'uniswap/src/components/modals/ModalProps'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
+import type { Address } from 'viem'
 import { isMobileApp } from 'utilities/src/platform'
 import { NftView } from 'wallet/src/components/nfts/NftView'
 import { NftViewWithContextMenu } from 'wallet/src/components/nfts/NftViewWithContextMenu'
@@ -57,7 +58,7 @@ export const ChooseNftModal = ({
     return (
       <Flex fill m={itemMargin}>
         {includeContextMenu ? (
-          <NftViewWithContextMenu item={item} owner={address} onPress={onPressNft} />
+          <NftViewWithContextMenu item={item} owner={address as Address} onPress={onPressNft} />
         ) : (
           <NftView item={item} onPress={onPressNft} />
         )}
@@ -70,7 +71,7 @@ export const ChooseNftModal = ({
   return (
     <Modal
       overrideInnerContainer
-      backgroundColor={colors.surface1.val}
+      backgroundColor={colors.surface1?.val}
       hideHandlebar={false}
       isDismissible={renderedInBottomSheet}
       name={ModalName.NftCollection}
@@ -92,7 +93,7 @@ export const ChooseNftModal = ({
         <Flex fill {...containerProps}>
           <NftsList
             renderedInModal={renderedInBottomSheet}
-            owner={address}
+            owner={address as Address}
             renderNFTItem={renderNFT}
             contentContainerStyle={{
               paddingHorizontal: spacing.spacing12,

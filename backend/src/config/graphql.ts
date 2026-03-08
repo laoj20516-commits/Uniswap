@@ -1,0 +1,507 @@
+/**
+ * GraphQL 子图与 Apollo 基础配置（环境变量）
+ *
+ * 本文件仅提供「基础配置」；与 ConnectRPC / Trading API 一致，请求级可覆盖项由请求体/context 提供：
+ * - 子图查询超时：variables.subgraphQueryTimeout → graphql/server.ts 写入 context → graphql/client.ts createChainApolloClient(..., options) 使用。
+ * - 日志级别：variables.logLevel / header x-graphql-log-level → server context.logLevel。
+ */
+// server/src/config/graphql.ts
+import dotenv from 'dotenv';
+import { fileURLToPath } from 'url';
+import { dirname, resolve } from 'path';
+import fs from 'fs';
+
+// 获取当前文件的目录（ESM 模块）
+// 注意：在 Jest 环境中，__filename 可能已经被声明，所以使用不同的变量名
+const currentFilename = fileURLToPath(import.meta.url);
+const currentDirname = dirname(currentFilename);
+
+// 统一加载环境变量（与 env.ts 保持一致）
+// 优先级：process.env > .env > .env.defaults
+// 1. 首先从 .env.defaults 加载（项目根目录）
+// 注意：env.ts 在 server/src/config/，使用 ../../.env.defaults
+// graphql.ts 也在 server/src/config/，所以路径相同
+const defaultsPath = resolve(currentDirname, '../../.env.defaults');
+if (fs.existsSync(defaultsPath)) {
+  dotenv.config({ path: defaultsPath, override: false });
+  console.log('[GraphQL Config] Loaded .env.defaults from:', defaultsPath);
+}
+
+// 2. 然后从 .env 加载（如果存在，会覆盖 .env.defaults 的值）
+// dotenv 默认不会覆盖已存在的环境变量，所以 .env 中的值会覆盖 .env.defaults
+// graphql.ts 在 server/src/config/，.env 在 server/，所以路径是 ../../.env
+const envPath = resolve(currentDirname, '../../.env');
+if (fs.existsSync(envPath)) {
+  dotenv.config({ path: envPath, override: false });
+  console.log('[GraphQL Config] Loaded .env from:', envPath);
+  console.log('[GraphQL Config] UNISWAP_V3_SUBGRAPH_URL:', process.env.UNISWAP_V3_SUBGRAPH_URL ? '✅ Set (from env)' : '⚠️ Using default');
+  console.log('[GraphQL Config] UNISWAP_V2_SUBGRAPH_URL:', process.env.UNISWAP_V2_SUBGRAPH_URL ? '✅ Set (from env)' : '⚠️ Using default');
+  console.log('[GraphQL Config] UNISWAP_V4_SUBGRAPH_URL:', process.env.UNISWAP_V4_SUBGRAPH_URL ? '✅ Set (from env)' : '⚠️ Using default (Ethereum V4 subgraph)');
+}
+
+export interface GraphQLConfig {
+  // 主要子图 URL (V3)
+  UNISWAP_V3_SUBGRAPH_URL: string;
+  // V2 子图 URL (可选，如果未配置则使用 V3 URL 或回退)
+  UNISWAP_V2_SUBGRAPH_URL?: string;
+  // V4 子图 URL (可选，如果未配置则使用 V3 URL 或回退)
+  UNISWAP_V4_SUBGRAPH_URL?: string;
+  // TheGraph API Key
+  THEGRAPH_API_KEY?: string;
+  // 备用子图 URL（如果主 URL 失败）
+  FALLBACK_SUBGRAPH_URL?: string;
+  // 子图查询超时时间（毫秒），默认 30 秒，可通过环境变量 SUBGRAPH_QUERY_TIMEOUT 配置
+  SUBGRAPH_QUERY_TIMEOUT?: number;
+  // 主网 API URL（chains + didToNonEvmAddresses），未配置则主网解析不启用
+  MAINNET_API_URL?: string;
+  // 主网子图 ID（与 MAINNET_API_URL 二选一）；与 THEGRAPH_API_KEY 拼接为 URL
+  MAINNET_SUBGRAPH_ID?: string;
+  // Volume Mainnet 子图 URL（pools + dailyPoolSnapshots，用于 volume/TVL 等）
+  VOLUME_MAINNET_SUBGRAPH_URL?: string;
+}
+
+/**
+ * Extract API key from URL if it's already embedded
+ * Format: https://gateway.thegraph.com/api/[api-key]/subgraphs/id/[subgraph-id]
+ */
+function extractApiKeyFromUrl(url: string): string | null {
+  const match = url.match(/gateway\.thegraph\.com\/api\/([^/]+)\/subgraphs\//);
+  return match ? match[1] : null;
+}
+
+/**
+ * Build subgraph URL with API key for The Graph decentralized network
+ * Format: https://gateway.thegraph.com/api/[api-key]/subgraphs/id/[subgraph-id]
+ * Or: https://gateway.thegraph.com/api/[api-key]/subgraphs/name/[subgraph-name]
+ *
+ * This function:
+ * 1. Checks if URL already contains an API key (from URL or parameter)
+ * 2. If URL already has API key, returns as is
+ * 3. If API key is provided as parameter, embeds it in the URL
+ * 4. Converts old format URLs to new format with API key
+ */
+function buildSubgraphUrlWithApiKey(baseUrl: string, apiKey?: string): string {
+  // First, check if URL already contains an API key
+  const urlApiKey = extractApiKeyFromUrl(baseUrl);
+  if (urlApiKey) {
+    // URL already has API key embedded, return as is
+    return baseUrl;
+  }
+
+  // If no API key provided and URL doesn't have one, return as is
+  if (!apiKey) {
+    return baseUrl;
+  }
+
+  // If URL already contains the provided API key, return as is
+  if (baseUrl.includes(`/api/${apiKey}/`)) {
+    return baseUrl;
+  }
+
+  // If URL is in the old format (api.thegraph.com/subgraphs/name/...)
+  // Convert to new format with API key
+  if (baseUrl.includes('api.thegraph.com/subgraphs/name/')) {
+    const subgraphName = baseUrl.replace('https://api.thegraph.com/subgraphs/name/', '');
+    return `https://gateway.thegraph.com/api/${apiKey}/subgraphs/name/${subgraphName}`;
+  }
+
+  // If URL is in the new format but without API key (gateway.thegraph.com/api/subgraphs/id/...)
+  // Insert API key
+  if (baseUrl.includes('gateway.thegraph.com/api/subgraphs/')) {
+    return baseUrl.replace(
+      'https://gateway.thegraph.com/api/subgraphs/',
+      `https://gateway.thegraph.com/api/${apiKey}/subgraphs/`
+    );
+  }
+
+  // If URL already has API key in path (detected by regex), return as is
+  if (baseUrl.includes(`gateway.thegraph.com/api/`) && baseUrl.match(/\/api\/[^/]+\/subgraphs\//)) {
+    return baseUrl;
+  }
+
+  // For other formats (localhost, custom endpoints), return as is (may use header-based auth)
+  return baseUrl;
+}
+
+// 不同链的子图配置
+// 注意：许多链可能没有官方的 Uniswap V3 子图，这些链会使用环境变量配置或回退到默认子图
+//
+// ⚠️ 不能直接使用本地目录路径（如 packages/uniswap-v2-subgraph）。配置项必须是「运行中子图的 HTTP URL」：
+//    - 先用 packages/uniswap-v2-subgraph、uniswap-v3-subgraph、uniswap-v4-subgraph 构建并部署到 graph-node；
+//    - 再在 .env 中设置对应 URL，例如本地开发：
+//        UNISWAP_V2_SUBGRAPH_URL=http://localhost:8000/subgraphs/name/uniswap/uniswap-v2
+//        UNISWAP_V3_SUBGRAPH_URL=http://localhost:8000/subgraphs/name/uniswap/uniswap-v3
+//        UNISWAP_V4_SUBGRAPH_URL=http://localhost:8000/subgraphs/name/uniswap/uniswap-v4
+//    子图名称以各 package 的 subgraph.yaml / 部署脚本为准。
+export const SUBGRAPH_URLS = {
+  // 以太坊主网
+  // Note: The old public endpoint (api.thegraph.com/subgraphs/name/...) has been removed
+  // You need to use The Graph decentralized network with API key:
+  // https://gateway.thegraph.com/api/[api-key]/subgraphs/id/[subgraph-id]
+  // Or configure UNISWAP_V3_SUBGRAPH_URL environment variable
+  ethereum: {
+    // For The Graph decentralized network, use format:
+    // https://gateway.thegraph.com/api/[api-key]/subgraphs/id/[subgraph-id]
+    // Or if you have a subgraph name: https://gateway.thegraph.com/api/[api-key]/subgraphs/name/[subgraph-name]
+    // Set UNISWAP_V3_SUBGRAPH_URL or ETHEREUM_SUBGRAPH_URL environment variable with full URL including API key
+    mainnet: process.env.UNISWAP_V3_SUBGRAPH_URL ||
+             process.env.ETHEREUM_SUBGRAPH_URL ||
+             (process.env.THEGRAPH_API_KEY
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/Ei5typKWPepPSgqkaKf3p5bPhgJesnu1RuRpytc2JN1L`
+               : 'https://gateway.thegraph.com/api/subgraphs/id/Ei5typKWPepPSgqkaKf3p5bPhgJesnu1RuRpytc2JN1L'), // Uniswap V3 on Ethereum
+    goerli: process.env.ETHEREUM_GOERLI_SUBGRAPH_URL || 'https://api.thegraph.com/subgraphs/name/uniswap/uniswap-v3-goerli', // May be deprecated
+    sepolia: process.env.ETHEREUM_SEPOLIA_SUBGRAPH_URL || process.env.UNISWAP_V3_SUBGRAPH_URL || '', // Sepolia may use mainnet subgraph or separate config
+  },
+  // Polygon
+  // Note: Old api.thegraph.com endpoints are deprecated. Use The Graph decentralized network with API key.
+  // Format: https://gateway.thegraph.com/api/[api-key]/subgraphs/id/[subgraph-id]
+  // Or configure POLYGON_SUBGRAPH_URL environment variable
+  polygon: {
+    mainnet: process.env.POLYGON_SUBGRAPH_URL ||
+             (process.env.THEGRAPH_API_KEY
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/name/ianlapham/uniswap-v3-polygon`
+               : 'https://api.thegraph.com/subgraphs/name/ianlapham/uniswap-v3-polygon'), // May be deprecated
+  },
+  // Arbitrum
+  // Note: Old api.thegraph.com endpoints are deprecated. Use The Graph decentralized network with API key.
+  arbitrum: {
+    one: process.env.ARBITRUM_SUBGRAPH_URL ||
+         (process.env.THEGRAPH_API_KEY
+           ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/name/ianlapham/uniswap-arbitrum-one`
+           : 'https://api.thegraph.com/subgraphs/name/ianlapham/uniswap-arbitrum-one'), // May be deprecated
+    sepolia: process.env.ARBITRUM_SEPOLIA_SUBGRAPH_URL ||
+             (process.env.THEGRAPH_API_KEY
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/name/ianlapham/uniswap-arbitrum-one`
+               : 'https://api.thegraph.com/subgraphs/name/ianlapham/uniswap-arbitrum-one'), // 测试网可能使用主网子图
+  },
+  // Optimism
+  // Note: Old api.thegraph.com endpoints are deprecated. Use The Graph decentralized network with API key.
+  optimism: {
+    mainnet: process.env.OPTIMISM_SUBGRAPH_URL ||
+             (process.env.THEGRAPH_API_KEY
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/name/ianlapham/optimism-post-regenesis`
+               : 'https://api.thegraph.com/subgraphs/name/ianlapham/optimism-post-regenesis'), // May be deprecated
+  },
+  // Base
+  // Note: Old api.thegraph.com endpoints are deprecated. Use The Graph decentralized network with API key.
+  base: {
+    mainnet: process.env.BASE_SUBGRAPH_URL ||
+             (process.env.THEGRAPH_API_KEY
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/name/uniswap/base`
+               : 'https://api.thegraph.com/subgraphs/name/uniswap/base'), // May be deprecated
+    sepolia: process.env.BASE_SEPOLIA_SUBGRAPH_URL ||
+             (process.env.THEGRAPH_API_KEY
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/name/uniswap/base`
+               : 'https://api.thegraph.com/subgraphs/name/uniswap/base'), // Base Sepolia 可能使用主网子图
+  },
+  // Avalanche - 可能没有官方子图，使用环境变量或回退
+  avalanche: {
+    mainnet: process.env.AVALANCHE_SUBGRAPH_URL || '', // 如果未配置，将回退到默认
+  },
+  // Celo - 使用环境变量或默认子图 ID
+  celo: {
+    mainnet: process.env.CELO_SUBGRAPH_URL ||
+             (process.env.THEGRAPH_API_KEY
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/ESdrTJ3twMwWVoQ1hUE2u7PugEHX3QkenudD6aXCkDQ4`
+               : 'https://gateway.thegraph.com/api/subgraphs/id/ESdrTJ3twMwWVoQ1hUE2u7PugEHX3QkenudD6aXCkDQ4'), // Uniswap V3 Celo
+  },
+  // BNB (Binance Smart Chain) - 使用环境变量或默认子图 ID
+  bnb: {
+    mainnet: process.env.BNB_SUBGRAPH_URL ||
+             (process.env.THEGRAPH_API_KEY
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/G5MUbSBM7Nsrm9tH2tGQUiAF4SZDGf2qeo1xPLYjKr7K`
+               : 'https://gateway.thegraph.com/api/subgraphs/id/G5MUbSBM7Nsrm9tH2tGQUiAF4SZDGf2qeo1xPLYjKr7K'), // Uniswap V3 BNB
+  },
+  // Blast - 使用环境变量或默认子图 ID
+  blast: {
+    mainnet: process.env.BLAST_SUBGRAPH_URL ||
+             (process.env.THEGRAPH_API_KEY
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/2LHovKznvo8YmKC9ZprPjsYAZDCc4K5q4AYz8s3cnQn1`
+               : 'https://gateway.thegraph.com/api/subgraphs/id/2LHovKznvo8YmKC9ZprPjsYAZDCc4K5q4AYz8s3cnQn1'), // Uniswap V3 Blast
+  },
+  // Zora - 可能没有官方子图，使用环境变量或回退
+  zora: {
+    mainnet: process.env.ZORA_SUBGRAPH_URL || '',
+  },
+  // ZkSync - 可能没有官方子图，使用环境变量或回退
+  zksync: {
+    mainnet: process.env.ZKSYNC_SUBGRAPH_URL || '',
+  },
+  // Unichain - 可能没有官方子图，使用环境变量或回退
+  unichain: {
+    mainnet: process.env.UNICHAIN_SUBGRAPH_URL || '',
+  },
+  // Soneium - 可能没有官方子图，使用环境变量或回退
+  soneium: {
+    mainnet: process.env.SONEIUM_SUBGRAPH_URL || '',
+  },
+  // Worldchain - 可能没有官方子图，使用环境变量或回退
+  worldchain: {
+    mainnet: process.env.WORLDCHAIN_SUBGRAPH_URL || '',
+  },
+  // 测试网和特殊链
+  testnets: {
+    astrochainSepolia: process.env.ASTROCHAIN_SEPOLIA_SUBGRAPH_URL || '',
+    monadTestnet: process.env.MONAD_TESTNET_SUBGRAPH_URL || '',
+  },
+  // 本地开发
+  local: {
+    local: 'http://localhost:8000/subgraphs/name/uniswap/uniswap-v3',
+  },
+  // Volume Mainnet subgraph (pools + dailyPoolSnapshots: virtualPrice, lpPriceUSD)
+  volumeMainnet: process.env.VOLUME_MAINNET_SUBGRAPH_URL ||
+    (process.env.THEGRAPH_API_KEY
+      ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/6NkLKJQbjtpYir45Pvj61gvTkLeunEeEBFXGwisC35TB`
+      : 'https://gateway.thegraph.com/api/subgraphs/id/6NkLKJQbjtpYir45Pvj61gvTkLeunEeEBFXGwisC35TB'),
+  // Uniswap V2 Subgraph URLs (按链配置)
+  // 格式：https://gateway.thegraph.com/api/[api-key]/subgraphs/id/[subgraph-id]
+  v2: {
+    ethereum: process.env.UNISWAP_V2_SUBGRAPH_URL ||
+              (process.env.THEGRAPH_API_KEY
+                ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/A3Np3RQbaBA6oKJgiwDJeo5T3zrYfGHPWFYayMwtNDum`
+                : 'https://gateway.thegraph.com/api/subgraphs/id/A3Np3RQbaBA6oKJgiwDJeo5T3zrYfGHPWFYayMwtNDum'), // Uniswap V2 Ethereum
+    base: process.env.BASE_V2_SUBGRAPH_URL ||
+          (process.env.THEGRAPH_API_KEY
+            ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/5uduUsDuECn5mnBptTr9DLXendQ8JZip5Tzwuv4pWrBr`
+            : 'https://gateway.thegraph.com/api/subgraphs/id/5uduUsDuECn5mnBptTr9DLXendQ8JZip5Tzwuv4pWrBr'), // Uni V2 Base (uniswapFactories + launchedTokens schema)
+    arbitrum: process.env.ARBITRUM_V2_SUBGRAPH_URL ||
+              (process.env.THEGRAPH_API_KEY
+                ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/CStW6CSQbHoXsgKuVCrk3uShGA4JX3CAzzv2x9zaGf8w`
+                : 'https://gateway.thegraph.com/api/subgraphs/id/CStW6CSQbHoXsgKuVCrk3uShGA4JX3CAzzv2x9zaGf8w'), // Uniswap V2 Arbitrum
+    polygon: process.env.POLYGON_V2_SUBGRAPH_URL ||
+             (process.env.THEGRAPH_API_KEY
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/EXBcAqmvQi6VAnE9X4MNK83LPeA6c1PsGskffbmThoeK`
+               : 'https://gateway.thegraph.com/api/subgraphs/id/EXBcAqmvQi6VAnE9X4MNK83LPeA6c1PsGskffbmThoeK'), // Uniswap V2 Polygon
+    bsc: process.env.BSC_V2_SUBGRAPH_URL ||
+         (process.env.THEGRAPH_API_KEY
+           ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/8EjCaWZumyAfN3wyB4QnibeeXaYS8i4sp1PiWT91AGrt`
+           : 'https://gateway.thegraph.com/api/subgraphs/id/8EjCaWZumyAfN3wyB4QnibeeXaYS8i4sp1PiWT91AGrt'), // Uniswap V2 BSC
+    unichain: process.env.UNICHAIN_V2_SUBGRAPH_URL ||
+              (process.env.THEGRAPH_API_KEY
+                ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/8vvhJXc9Fi2xpc3wXtRpYrWVYfcxThU973HhBukmFh83`
+                : 'https://gateway.thegraph.com/api/subgraphs/id/8vvhJXc9Fi2xpc3wXtRpYrWVYfcxThU973HhBukmFh83'), // Uniswap V2 Unichain
+  },
+  // Uniswap V4 Subgraph URLs (按链配置)
+  // 格式：https://gateway.thegraph.com/api/[api-key]/subgraphs/id/[subgraph-id]
+  v4: {
+    ethereum: process.env.UNISWAP_V4_SUBGRAPH_URL ||
+              (process.env.THEGRAPH_API_KEY
+                ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/AdA6Ax3jtct69NnXfxNjWtPTe9gMtSEZx2tTQcT4VHu`
+                : 'https://gateway.thegraph.com/api/subgraphs/id/AdA6Ax3jtct69NnXfxNjWtPTe9gMtSEZx2tTQcT4VHu'), // Uniswap V4 Ethereum
+    base: process.env.BASE_V4_SUBGRAPH_URL ||
+          (process.env.THEGRAPH_API_KEY
+            ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/DiYPVdygkfjDWhbxGSqAQxwBKmfKnkWQojqeM2rkLb3G`
+            : 'https://gateway.thegraph.com/api/subgraphs/id/DiYPVdygkfjDWhbxGSqAQxwBKmfKnkWQojqeM2rkLb3G'), // Uniswap V4 Base
+    arbitrum: process.env.ARBITRUM_V4_SUBGRAPH_URL ||
+              (process.env.THEGRAPH_API_KEY
+                ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/HNCFA9TyBqpo5qpe6QreQABAA1kV8g46mhkCcicu6v2R`
+                : 'https://gateway.thegraph.com/api/subgraphs/id/HNCFA9TyBqpo5qpe6QreQABAA1kV8g46mhkCcicu6v2R'), // Uniswap V4 Arbitrum
+    bnb: process.env.BNB_V4_SUBGRAPH_URL ||
+         (process.env.THEGRAPH_API_KEY
+           ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/EAq1nJKgjnuKH6Gj4RFjCW7LcL7E2uipbncdwV7TTWkX`
+           : 'https://gateway.thegraph.com/api/subgraphs/id/EAq1nJKgjnuKH6Gj4RFjCW7LcL7E2uipbncdwV7TTWkX'), // Uniswap V4 BNB
+    bsc: process.env.BSC_V4_SUBGRAPH_URL ||
+         (process.env.THEGRAPH_API_KEY
+           ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/G5TsTKNi8yhPSV7kycaE23oWbqv9zzNqR49FoEQjzq1r`
+           : 'https://gateway.thegraph.com/api/subgraphs/id/G5TsTKNi8yhPSV7kycaE23oWbqv9zzNqR49FoEQjzq1r'), // Uniswap V4 BSC
+    unichain: process.env.UNICHAIN_V4_SUBGRAPH_URL ||
+              (process.env.THEGRAPH_API_KEY
+                ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/aa3YpPCxatg4LaBbLFuv2iBC8Jvs9u3hwt5GTpS4Kit`
+                : 'https://gateway.thegraph.com/api/subgraphs/id/aa3YpPCxatg4LaBbLFuv2iBC8Jvs9u3hwt5GTpS4Kit'), // Uniswap V4 Unichain
+    polygon: process.env.POLYGON_V4_SUBGRAPH_URL ||
+             (process.env.THEGRAPH_API_KEY
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/CwpebM66AH5uqS5sreKij8yEkkPcHvmyEs7EwFtdM5ND`
+               : 'https://gateway.thegraph.com/api/subgraphs/id/CwpebM66AH5uqS5sreKij8yEkkPcHvmyEs7EwFtdM5ND'), // Uniswap V4 Polygon
+    avalanche: process.env.AVALANCHE_V4_SUBGRAPH_URL ||
+               (process.env.THEGRAPH_API_KEY
+                 ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/49JxRo9FGxWpSf5Y5GKQPj5NUpX2HhpoZHpGzNEWQZjq`
+                 : 'https://gateway.thegraph.com/api/subgraphs/id/49JxRo9FGxWpSf5Y5GKQPj5NUpX2HhpoZHpGzNEWQZjq'), // Uniswap V4 Avalanche
+    optimism: process.env.OPTIMISM_V4_SUBGRAPH_URL ||
+              (process.env.THEGRAPH_API_KEY
+                ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/6RBtsmGUYfeLeZsYyxyKSUiaA6WpuC69shMEQ1Cfuj9u`
+                : 'https://gateway.thegraph.com/api/subgraphs/id/6RBtsmGUYfeLeZsYyxyKSUiaA6WpuC69shMEQ1Cfuj9u'), // Uniswap V4 Optimism
+    blast: process.env.BLAST_V4_SUBGRAPH_URL ||
+           (process.env.THEGRAPH_API_KEY
+             ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/FCHYK3Ab6bBnkfeCKRhFbs1Q8rX4yt6rKJibpDTC74ns`
+             : 'https://gateway.thegraph.com/api/subgraphs/id/FCHYK3Ab6bBnkfeCKRhFbs1Q8rX4yt6rKJibpDTC74ns'), // Uniswap V4 Blast
+  },
+} as const;
+
+// 获取环境配置
+export function getGraphQLConfig(): GraphQLConfig {
+  const isProd = process.env.NODE_ENV === 'production';
+  const isDev = process.env.NODE_ENV === 'development';
+  let apiKey: string | undefined = process.env.THEGRAPH_API_KEY;
+
+  // 子图查询超时时间（毫秒），默认 30 秒，可通过环境变量 SUBGRAPH_QUERY_TIMEOUT 配置
+  // 对于慢链（如 OPTIMISM），可以设置为更长的超时时间（例如 60000 = 60 秒）
+  // ✅ 显式类型注解，确保类型与 GraphQLConfig 接口一致
+  const subgraphTimeout: number = process.env.SUBGRAPH_QUERY_TIMEOUT
+    ? parseInt(process.env.SUBGRAPH_QUERY_TIMEOUT, 10)
+    : 30000; // 默认 30 秒
+
+  // Check if UNISWAP_V3_SUBGRAPH_URL contains an embedded API key
+  const v3Url = process.env.UNISWAP_V3_SUBGRAPH_URL;
+  if (v3Url && !apiKey) {
+    const extractedKey = extractApiKeyFromUrl(v3Url);
+    if (extractedKey) {
+      apiKey = extractedKey;
+    }
+  }
+
+  // 生产环境：使用官方 Uniswap 子图或自定义生产子图
+  if (isProd) {
+    const baseProductionUrl = process.env.AWS_API_ENDPOINT ||
+                               process.env.UNISWAP_V3_SUBGRAPH_URL ||
+                               process.env.PRODUCTION_SUBGRAPH_URL ||
+                               SUBGRAPH_URLS.ethereum.mainnet;
+    const productionUrl = buildSubgraphUrlWithApiKey(baseProductionUrl, apiKey);
+
+    // V2 Subgraph URL - 优先使用环境变量，否则使用默认的官方 subgraph ID
+    // 默认使用新的 gateway.thegraph.com 格式和官方 V2 subgraph ID
+    const baseV2Url = process.env.UNISWAP_V2_SUBGRAPH_URL ||
+                     process.env.AWS_API_ENDPOINT ||
+                     'https://gateway.thegraph.com/api/subgraphs/id/A3Np3RQbaBA6oKJgiwDJeo5T3zrYfGHPWFYayMwtNDum';
+    const v2Url = buildSubgraphUrlWithApiKey(baseV2Url, apiKey);
+
+    // V4 Subgraph URL - 优先使用环境变量，否则使用 Ethereum 主网的默认 V4 subgraph ID
+    // 默认使用 Ethereum 主网的 V4 subgraph ID
+    const baseV4Url = process.env.UNISWAP_V4_SUBGRAPH_URL ||
+                     process.env.AWS_API_ENDPOINT ||
+                     SUBGRAPH_URLS.v4.ethereum;
+    const v4Url = buildSubgraphUrlWithApiKey(baseV4Url, apiKey);
+
+    // ✅ 显式类型注解，确保返回值完全匹配 GraphQLConfig 接口
+    const config: GraphQLConfig = {
+      UNISWAP_V3_SUBGRAPH_URL: productionUrl,
+      UNISWAP_V2_SUBGRAPH_URL: v2Url,
+      UNISWAP_V4_SUBGRAPH_URL: v4Url,
+      THEGRAPH_API_KEY: apiKey,
+      FALLBACK_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey),
+      SUBGRAPH_QUERY_TIMEOUT: subgraphTimeout,
+      MAINNET_API_URL: process.env.MAINNET_API_URL || '',
+      MAINNET_SUBGRAPH_ID: process.env.MAINNET_SUBGRAPH_ID || '',
+      VOLUME_MAINNET_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
+        process.env.VOLUME_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.volumeMainnet,
+        apiKey
+      ),
+    };
+    return config;
+  }
+
+  // 开发环境：优先使用本地子图，失败时回退到官方子图
+  if (isDev) {
+    // 优先使用 UNISWAP_V3_SUBGRAPH_URL（如果设置了完整 URL）
+    // AWS_API_ENDPOINT 可能是相对路径，只在 UNISWAP_V3_SUBGRAPH_URL 未设置时使用
+    // 检查 AWS_API_ENDPOINT 是否是完整的 URL（以 http:// 或 https:// 开头）
+    const awsEndpoint = process.env.AWS_API_ENDPOINT;
+    const isAwsEndpointFullUrl = awsEndpoint && (awsEndpoint.startsWith('http://') || awsEndpoint.startsWith('https://'));
+
+    const baseDevelopmentUrl = process.env.UNISWAP_V3_SUBGRAPH_URL ||
+                              (isAwsEndpointFullUrl ? awsEndpoint : null) ||
+                              process.env.DEVELOPMENT_SUBGRAPH_URL ||
+                              SUBGRAPH_URLS.local.local; // 默认使用本地子图
+    const developmentUrl = buildSubgraphUrlWithApiKey(baseDevelopmentUrl, apiKey);
+
+    // V2 Subgraph URL - 优先使用环境变量，否则使用 Ethereum 主网的默认 V2 subgraph ID
+    const baseV2Url = process.env.UNISWAP_V2_SUBGRAPH_URL ||
+                     SUBGRAPH_URLS.v2.ethereum ||
+                     'http://localhost:8000/subgraphs/name/uniswap/uniswap-v2';
+    const v2Url = buildSubgraphUrlWithApiKey(baseV2Url, apiKey);
+
+    // V4 Subgraph URL - 优先使用环境变量，否则使用 Ethereum 主网的默认 V4 subgraph ID
+    const baseV4Url = process.env.UNISWAP_V4_SUBGRAPH_URL ||
+                     SUBGRAPH_URLS.v4.ethereum ||
+                     'http://localhost:8000/subgraphs/name/uniswap/uniswap-v4';
+    const v4Url = buildSubgraphUrlWithApiKey(baseV4Url, apiKey);
+
+    // ✅ 显式类型注解，确保返回值完全匹配 GraphQLConfig 接口
+    const config: GraphQLConfig = {
+      UNISWAP_V3_SUBGRAPH_URL: developmentUrl,
+      UNISWAP_V2_SUBGRAPH_URL: v2Url,
+      UNISWAP_V4_SUBGRAPH_URL: v4Url,
+      THEGRAPH_API_KEY: apiKey,
+      FALLBACK_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey), // 如果本地子图失败，回退到官方子图
+      SUBGRAPH_QUERY_TIMEOUT: subgraphTimeout,
+      MAINNET_API_URL: process.env.MAINNET_API_URL || '',
+      MAINNET_SUBGRAPH_ID: process.env.MAINNET_SUBGRAPH_ID || '',
+      VOLUME_MAINNET_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
+        process.env.VOLUME_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.volumeMainnet,
+        apiKey
+      ),
+    };
+    return config;
+  }
+
+  // 默认配置（测试环境等）：优先使用本地子图
+  const baseDefaultUrl = process.env.AWS_API_ENDPOINT ||
+                         process.env.UNISWAP_V3_SUBGRAPH_URL ||
+                         SUBGRAPH_URLS.local.local; // 默认使用本地子图
+  const defaultUrl = buildSubgraphUrlWithApiKey(baseDefaultUrl, apiKey);
+
+    // V2 Subgraph URL - 优先使用环境变量，否则使用 Ethereum 主网的默认 V2 subgraph ID
+    const baseV2Url = process.env.UNISWAP_V2_SUBGRAPH_URL ||
+                     SUBGRAPH_URLS.v2.ethereum ||
+                     'http://localhost:8000/subgraphs/name/uniswap/uniswap-v2';
+    const v2Url = buildSubgraphUrlWithApiKey(baseV2Url, apiKey);
+
+  const baseV4Url = process.env.UNISWAP_V4_SUBGRAPH_URL || 'http://localhost:8000/subgraphs/name/uniswap/uniswap-v4';
+  const v4Url = buildSubgraphUrlWithApiKey(baseV4Url, apiKey);
+
+  // ✅ 显式类型注解，确保返回值完全匹配 GraphQLConfig 接口
+  const config: GraphQLConfig = {
+    UNISWAP_V3_SUBGRAPH_URL: defaultUrl,
+    UNISWAP_V2_SUBGRAPH_URL: v2Url,
+    UNISWAP_V4_SUBGRAPH_URL: v4Url,
+    THEGRAPH_API_KEY: apiKey,
+    FALLBACK_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey), // 如果本地子图失败，回退到官方子图
+    SUBGRAPH_QUERY_TIMEOUT: subgraphTimeout,
+    MAINNET_API_URL: process.env.MAINNET_API_URL || '',
+    MAINNET_SUBGRAPH_ID: process.env.MAINNET_SUBGRAPH_ID || '',
+    VOLUME_MAINNET_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
+      process.env.VOLUME_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.volumeMainnet,
+      apiKey
+    ),
+  };
+  return config;
+}
+
+// 验证配置
+export function validateGraphQLConfig(config: GraphQLConfig): void {
+  if (!config.UNISWAP_V3_SUBGRAPH_URL) {
+    throw new Error('UNISWAP_V3_SUBGRAPH_URL is required');
+  }
+
+  // 验证 URL 格式
+  try {
+    new URL(config.UNISWAP_V3_SUBGRAPH_URL);
+  } catch (error) {
+    throw new Error(`Invalid UNISWAP_V3_SUBGRAPH_URL: ${config.UNISWAP_V3_SUBGRAPH_URL}`);
+  }
+}
+
+// 获取当前配置
+export const graphQLConfig = getGraphQLConfig();
+
+// 验证并导出配置
+try {
+  validateGraphQLConfig(graphQLConfig);
+
+  // Check if API key is embedded in URL
+  const urlHasApiKey = !!extractApiKeyFromUrl(graphQLConfig.UNISWAP_V3_SUBGRAPH_URL);
+  const hasApiKey = !!graphQLConfig.THEGRAPH_API_KEY || urlHasApiKey;
+
+  console.log('[GraphQL] Configuration loaded:', {
+    v3Url: graphQLConfig.UNISWAP_V3_SUBGRAPH_URL,
+    v2Url: graphQLConfig.UNISWAP_V2_SUBGRAPH_URL || 'Not configured',
+    v4Url: graphQLConfig.UNISWAP_V4_SUBGRAPH_URL || 'Not configured',
+    hasApiKey: hasApiKey,
+    apiKeySource: graphQLConfig.THEGRAPH_API_KEY ? 'environment' : (urlHasApiKey ? 'url' : 'none'),
+    fallback: graphQLConfig.FALLBACK_SUBGRAPH_URL,
+    queryTimeout: `${graphQLConfig.SUBGRAPH_QUERY_TIMEOUT || 30000}ms`,
+    environment: process.env.NODE_ENV,
+  });
+} catch (error) {
+  console.error('[GraphQL] Configuration error:', error instanceof Error ? error.message : String(error));
+  process.exit(1);
+}

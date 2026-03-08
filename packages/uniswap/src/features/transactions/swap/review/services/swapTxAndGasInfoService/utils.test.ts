@@ -96,6 +96,8 @@ describe('createPrepareSwapRequestParams', () => {
       slippageWarningModalSeen: false,
       updateTransactionSettings: () => undefined,
       isV4HookPoolsEnabled: false,
+      oneClickSwapEnabled: true,
+      oneClickSwapOverrideDisabled: false,
     }
     const alreadyApproved = true
 
@@ -192,7 +194,7 @@ describe('getIsWrapApplicable', () => {
     expect(result).toBe(true)
   })
 
-  it('should return true when trade is UniswapX Eth input', () => {
+  it('should return false when trade is UniswapX (ETH wrap flow removed)', () => {
     const derivedSwapInfo = {
       wrapType: WrapType.NotApplicable,
       trade: { trade: { routing: Routing.DUTCH_V2, needsWrap: true } } as unknown as Trade,
@@ -200,7 +202,7 @@ describe('getIsWrapApplicable', () => {
 
     const result = getIsWrapApplicable({ derivedSwapInfo })
 
-    expect(result).toBe(true)
+    expect(result).toBe(false)
   })
 
   it('should return false when trade is not UniswapX or a wrap', () => {

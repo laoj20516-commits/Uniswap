@@ -14,7 +14,12 @@ export const [CircleSpinner, AnimatedCircleSpinner] = createIcon({
         strokeWidth="3"
         strokeLinecap="round"
       />
-      <Path d="M21 12C21 7.02944 16.9706 3 12 3" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+      <Path
+        d="M21 12C21 7.02944 16.9706 3 12 3"
+        stroke="currentColor"
+        strokeWidth="3"
+        strokeLinecap="round"
+      />
     </Svg>
   ),
 })

@@ -1,6 +1,6 @@
 import { ApolloError } from '@apollo/client'
 import { createColumnHelper } from '@tanstack/react-table'
-import { InterfaceElementName } from '@uniswap/analytics-events'
+import { InterfaceElementName } from 'uniswap/src/features/telemetry/events'
 import { TokenStats } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
 import { Percent, Token } from '@uniswap/sdk-core'
 import { PortfolioLogo } from 'components/AccountDrawer/MiniPortfolio/PortfolioLogo'
@@ -20,15 +20,17 @@ import { MAX_WIDTH_MEDIA_BREAKPOINT } from 'components/Tokens/constants'
 import { exploreSearchStringAtom } from 'components/Tokens/state'
 import { MouseoverTooltip, TooltipSize } from 'components/Tooltip'
 import { PoolSortFields, TablePool } from 'graphql/data/pools/useTopPools'
+import { gqlTokenToCurrencyInfo, GqlTokenLike } from 'graphql/data/types'
 import {
-  OrderDirection,
   gqlToCurrency,
+  OrderDirection,
   supportedChainIdFromGQLChain,
   unwrapToken,
 } from 'graphql/data/util'
 import useSimplePagination from 'hooks/useSimplePagination'
 import { useAtom } from 'jotai'
-import { atomWithReset, useAtomValue, useResetAtom, useUpdateAtom } from 'jotai/utils'
+import { useAtomValue, useSetAtom } from 'jotai'
+import { atomWithReset, useResetAtom } from 'jotai/utils'
 import { exploreProtocolVersionFilterAtom } from 'pages/Explore/ProtocolFilter'
 import { ReactElement, memo, useCallback, useEffect, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -99,15 +101,25 @@ function PoolDescription({
   token0,
   token1,
   chainId,
+  isGqlPool,
 }: {
   token0?: Token | TokenStats
   token1?: Token | TokenStats
   chainId: UniverseChainId
+  isGqlPool: boolean
 }) {
-  const currencies = [
-    token0 ? gqlToCurrency(token0) : undefined,
-    token1 ? gqlToCurrency(token1) : undefined,
-  ]
+  const currencies = useMemo(() => {
+    if (isGqlPool) {
+      return [
+        token0 ? gqlTokenToCurrencyInfo(token0 as GqlTokenLike)?.currency : undefined,
+        token1 ? gqlTokenToCurrencyInfo(token1 as GqlTokenLike)?.currency : undefined,
+      ]
+    }
+    return [
+      token0 ? gqlToCurrency(token0) : undefined,
+      token1 ? gqlToCurrency(token1) : undefined,
+    ]
+  }, [isGqlPool, token0, token1])
 
   return (
     <Flex row gap="$gap8" alignItems="center" maxWidth="100%">
@@ -126,11 +138,11 @@ export const sortAscendingAtom = atomWithReset<boolean>(false)
 
 function useSetSortMethod(newSortMethod: PoolSortFields) {
   const [sortMethod, setSortMethod] = useAtom(sortMethodAtom)
-  const setSortAscending = useUpdateAtom(sortAscendingAtom)
+  const setSortAscending = useSetAtom(sortAscendingAtom)
 
   return useCallback(() => {
     if (sortMethod === newSortMethod) {
-      setSortAscending((sortAscending) => !sortAscending)
+      setSortAscending((sortAscending: boolean) => !sortAscending)
     } else {
       setSortMethod(newSortMethod)
       setSortAscending(false)
@@ -302,6 +314,7 @@ export function PoolsTable({
               token0={unwrapToken(chainId, pool.token0) as TokenStats | Token | undefined}
               token1={unwrapToken(chainId, pool.token1) as TokenStats | Token | undefined}
               chainId={chainId}
+              isGqlPool={isGqlPool}
             />
           ),
           protocolVersion: pool.protocolVersion?.toLowerCase(),

@@ -73,11 +73,6 @@ function createGetProtocolsForChain(ctx: {
       )
     }
 
-    // Remove UniswapX from the options we send to TradingAPI if UniswapX hasn't been launched or isn't in experiment on that chain
-    if (!uniswapXAllowedForChain || !uniswapXEnabled) {
-      protocols = protocols.filter((protocol) => protocol !== ProtocolItems.UNISWAPX_V2)
-    }
-
     if (!v4SwapAllowed) {
       protocols = protocols.filter((protocol) => protocol !== ProtocolItems.V4)
     }

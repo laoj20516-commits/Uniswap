@@ -42,14 +42,15 @@ function useContractMultichain<T extends BaseContract>(
         .filter((chainId) => isSupportedChain(chainId))
 
     return relevantChains.reduce((acc: ContractMap<T>, chainId) => {
+      const address = addressMap[chainId]
       const provider =
         walletProvider && account.chainId === chainId
           ? walletProvider
           : isSupportedChain(chainId)
           ? RPC_PROVIDERS[chainId]
           : undefined
-      if (provider) {
-        acc[chainId] = getContract(addressMap[chainId] ?? '', ABI, provider) as T
+      if (provider && address) {
+        acc[chainId] = getContract(address, ABI, provider) as T
       }
       return acc
     }, {})

@@ -3,6 +3,7 @@ import { Spacer } from 'tamagui'
 import { Flex } from 'ui/src/components/layout'
 import { Separator } from 'ui/src/components/layout/Separator'
 import { Text } from 'ui/src/components/text/Text'
+import type { TouchableTextLinkProps } from 'ui/src/components/touchable/TouchableTextLink/TouchableTextLink'
 import { TouchableTextLink } from 'ui/src/components/touchable/TouchableTextLink/TouchableTextLink'
 
 const SectionHeader = ({ title }: { title: string }): JSX.Element => (
@@ -42,14 +43,23 @@ const PageTitle = ({
   <>
     <SectionHeader title="Overview" />
     <Text variant="body1">
-      <TouchableTextLink color="$neutral2" onlyUseText={true} link={componentUrl} target="_blank">
+      <TouchableTextLink
+        color={'$neutral2' as unknown as TouchableTextLinkProps['color']}
+        onlyUseText={true}
+        link={componentUrl}
+        target="_blank"
+      >
         {componentName}
       </TouchableTextLink>
       {description}
     </Text>
     <Spacer size="$spacing8" />
     <Flex row>
-      <TouchableTextLink color="$neutral2" link={figmaUrl} target="_blank">
+      <TouchableTextLink
+        color={'$neutral2' as unknown as TouchableTextLinkProps['color']}
+        link={figmaUrl}
+        target="_blank"
+      >
         Go to Figma
       </TouchableTextLink>
     </Flex>

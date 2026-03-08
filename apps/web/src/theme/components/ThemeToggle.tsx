@@ -1,5 +1,6 @@
 import { atom, useAtom } from 'jotai'
-import { atomWithStorage, useAtomValue, useUpdateAtom } from 'jotai/utils'
+import { useAtomValue, useSetAtom } from 'jotai'
+import { atomWithStorage } from 'jotai/utils'
 import ms from 'ms'
 import { useCallback, useEffect, useMemo } from 'react'
 import { Moon, Sun } from 'react-feather'
@@ -42,7 +43,7 @@ const systemThemeAtom = atom<ThemeMode.LIGHT | ThemeMode.DARK>(
 const themeModeAtom = atomWithStorage<ThemeMode>('interface_color_theme', ThemeMode.AUTO)
 
 export function SystemThemeUpdater() {
-  const setSystemTheme = useUpdateAtom(systemThemeAtom)
+  const setSystemTheme = useSetAtom(systemThemeAtom)
 
   const listener = useCallback(
     (event: MediaQueryListEvent) => {
@@ -88,7 +89,7 @@ export function useIsDarkMode(): boolean {
 
 export function useDarkModeManager(): [boolean, (mode: ThemeMode) => void] {
   const isDarkMode = useIsDarkMode()
-  const setMode = useUpdateAtom(themeModeAtom)
+  const setMode = useSetAtom(themeModeAtom)
 
   return useMemo(() => {
     return [isDarkMode, setMode]

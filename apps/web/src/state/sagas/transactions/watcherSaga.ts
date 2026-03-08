@@ -1,10 +1,10 @@
 import { ApolloClient, NormalizedCacheObject } from '@apollo/client'
 import { useCallback } from 'react'
 import { useDispatch } from 'react-redux'
-import { createUniverseTransaction } from 'state/sagas/utils/transaction'
 import { PendingTransactionDetails } from 'state/transactions/types'
 import { call } from 'typed-redux-saga'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { TransactionDetails } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { refetchGQLQueries } from 'uniswap/src/features/portfolio/portfolioUpdates/refetchGQLQueriesSaga'
 
 import { createSaga } from 'uniswap/src/utils/saga'
@@ -21,14 +21,18 @@ type WatchTransactionsCallback = (params: WatchTransactionsCallbackParams) => vo
 function* watchTransactions(params: WatchTransactionsCallbackParams) {
   const { address, chainId, pendingDiff, apolloClient } = params
 
-  const info = pendingDiff[0].info
-  const transaction = createUniverseTransaction(info, chainId, address)
+  const tx = pendingDiff[0]
+  const transaction = {
+    chainId,
+    from: address as `0x${string}`,
+    typeInfo: tx.info,
+  } as Pick<TransactionDetails, 'chainId' | 'from' | 'typeInfo'>
 
-  if (!transaction) {
-    return
-  }
-
-  yield call(refetchGQLQueries, { transaction, apolloClient, activeAddress: address })
+  yield call(refetchGQLQueries, {
+    transaction: transaction as TransactionDetails,
+    apolloClient,
+    activeAddress: address,
+  })
 }
 
 export const watchTransactionsSaga = createSaga(watchTransactions, 'watchTransactions')

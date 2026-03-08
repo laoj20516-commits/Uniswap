@@ -6,6 +6,8 @@ import { useLocalizationContext } from 'uniswap/src/features/language/Localizati
 import { getSymbolDisplayText } from 'uniswap/src/utils/currency'
 import { NumberType } from 'utilities/src/format/types'
 
+type Maybe<T> = T | null | undefined
+
 interface FormattedDisplayAmountsProps {
   value: Maybe<string>
   currencyInfo: Maybe<CurrencyInfo>

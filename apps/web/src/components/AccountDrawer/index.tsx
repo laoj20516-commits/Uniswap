@@ -1,4 +1,4 @@
-import { InterfaceEventName } from '@uniswap/analytics-events'
+import { InterfaceEventName } from 'uniswap/src/features/telemetry/events'
 import DefaultMenu from 'components/AccountDrawer/DefaultMenu'
 import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { Web3StatusRef } from 'components/Web3Status'
@@ -84,8 +84,8 @@ const DropdownContainer = styled(Flex, {
   borderRadius: '$rounded20',
   animation: 'fastHeavy',
   transformOrigin: 'right top',
-  enterStyle: { opacity: 0, scale: 0.98 },
-  exitStyle: { opacity: 0, scale: 0.98 },
+  enterStyle: { opacity: 0, transform: [{ scale: 0.98 }] },
+  exitStyle: { opacity: 0, transform: [{ scale: 0.98 }] },
 })
 
 const SideDrawerContainer = styled(Flex, {

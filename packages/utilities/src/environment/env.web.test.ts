@@ -5,15 +5,18 @@ jest.mock('utilities/src/platform', () => ({
   ...jest.requireActual('utilities/src/platform'),
 }))
 
+// Mutable view of process.env for tests (Node types mark env as read-only)
+const env = process.env as Record<string, string | undefined>
+
 describe('env', () => {
   beforeEach(() => {
     UserAgentMock.isInterface = false
-    process.env = {}
+    Object.keys(env).forEach((k) => delete env[k])
   })
 
   describe('isTestEnv', () => {
     it('should return true', () => {
-      process.env.NODE_ENV = 'test'
+      env.NODE_ENV = 'test'
       expect(isTestEnv()).toBe(true)
     })
   })
@@ -36,7 +39,7 @@ describe('env', () => {
 
     it('should return true', () => {
       UserAgentMock.isInterface = true
-      process.env.NODE_ENV = 'development'
+      env.NODE_ENV = 'development'
       expect(isDevEnv()).toBe(true)
     })
   })
@@ -48,7 +51,7 @@ describe('env', () => {
 
     it('should return true', () => {
       UserAgentMock.isInterface = true
-      process.env.REACT_APP_STAGING = 'true'
+      env.REACT_APP_STAGING = 'true'
       expect(isBetaEnv()).toBe(true)
     })
   })
@@ -60,7 +63,7 @@ describe('env', () => {
 
     it('should return true', () => {
       UserAgentMock.isInterface = true
-      process.env.NODE_ENV = 'production'
+      env.NODE_ENV = 'production'
       expect(isProdEnv()).toBe(true)
     })
   })

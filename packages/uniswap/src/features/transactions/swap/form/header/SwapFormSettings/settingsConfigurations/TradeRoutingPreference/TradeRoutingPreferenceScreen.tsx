@@ -20,7 +20,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName, ElementNameType, ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName, ElementNameType, ModalName } from 'uniswap/src/features/telemetry/events'
 import { useTransactionSettingsContext } from 'uniswap/src/features/transactions/components/settings/contexts/TransactionSettingsContext'
 import { useSwapFormContext } from 'uniswap/src/features/transactions/swap/contexts/SwapFormContext'
 import { useSwapFormSettingsContext } from 'uniswap/src/features/transactions/swap/form/header/SwapFormSettings/SwapFormSettings'
@@ -464,7 +464,7 @@ function UniswapXInfoModal({ isOpen, onClose }: { isOpen: boolean; onClose: () =
       {...{
         caption: t('uniswapx.description.unsupported'),
         rejectText: t('common.button.close'),
-        icon: <Lightning size="$icon.24" fill={colors.neutral1.val} />,
+        icon: <Lightning size="$icon.24" fill={colors.neutral1?.val} />,
         modalName: ModalName.UniswapXInfo,
         severity: WarningSeverity.None,
         title: t('uniswapx.unavailable.title'),

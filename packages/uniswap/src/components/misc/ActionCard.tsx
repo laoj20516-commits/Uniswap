@@ -1,6 +1,6 @@
 import { Flex, FlexProps, Text, TouchableArea } from 'ui/src'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementNameType } from 'uniswap/src/features/telemetry/constants'
+import { ElementNameType } from 'uniswap/src/features/telemetry/events'
 
 export interface ActionCardItem {
   title: string

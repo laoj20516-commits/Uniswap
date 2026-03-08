@@ -18,4 +18,27 @@ export function isProdEnv() {
 export function isRNDev() {
     return __DEV__;
 }
+/**
+ * Check if Browser Router is enabled
+ *
+ * Not applicable for React Native - always returns false
+ *
+ * React Native uses React Navigation for routing, not Browser Router or Hash Router.
+ * Browser Router and Hash Router are Web-specific routing solutions that rely on
+ * browser URL management, which doesn't exist in native mobile apps.
+ *
+ * This function exists for API consistency across platforms, but the return value
+ * is not used in React Native applications.
+ */
+export function isBrowserRouterEnabled() {
+    return false;
+}
+/**
+ * Check if remote reporting/analytics is enabled
+ * Uses unified configuration for consistent behavior across all environments (dev, beta, prod)
+ * Also requires REACT_APP_ANALYTICS_ENABLED environment variable to be set to 'true'
+ */
+export function isRemoteReportingEnabled() {
+    return process.env.REACT_APP_ANALYTICS_ENABLED === 'true';
+}
 //# sourceMappingURL=env.native.js.map

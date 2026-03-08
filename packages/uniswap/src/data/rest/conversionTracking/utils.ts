@@ -1,5 +1,6 @@
 import { namehash } from '@ethersproject/hash'
 import ms from 'ms'
+import { Address } from 'viem'
 import {
   CONVERSION_LEADS_EXTERNAL_COOKIE_DOMAIN,
   CONVERSION_LEADS_EXTERNAL_COOKIE_NAME,

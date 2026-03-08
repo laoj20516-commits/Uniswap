@@ -21,7 +21,7 @@ export function Shadow({ children, ...rest }: FlexProps): JSX.Element {
       shadowOffset={SHADOW_OFFSET_SMALL}
       shadowOpacity={0.0075}
       shadowRadius={10}
-      style={hasBackgroundColor ? undefined : { backgroundColor: opacify(isDarkMode ? 10 : 100, colors.white.val) }}
+      style={hasBackgroundColor ? undefined : { backgroundColor: opacify(isDarkMode ? 10 : 100, colors.white?.val ?? '#ffffff') }}
       {...rest}
     >
       {children}

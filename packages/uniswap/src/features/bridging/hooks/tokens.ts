@@ -1,4 +1,6 @@
+import { ApolloQueryResult, OperationVariables } from '@apollo/client'
 import { useCallback, useMemo } from 'react'
+import { Address } from 'viem'
 import { filter } from 'uniswap/src/components/TokenSelector/filter'
 import { usePortfolioBalancesForAddressById } from 'uniswap/src/components/TokenSelector/hooks/usePortfolioBalancesForAddressById'
 import { createEmptyTokenOptionFromBridgingToken } from 'uniswap/src/components/TokenSelector/utils'
@@ -7,11 +9,11 @@ import { useTradingApiSwappableTokensQuery } from 'uniswap/src/data/apiClients/t
 import { tradingApiSwappableTokenToCurrencyInfo } from 'uniswap/src/data/apiClients/tradingApi/utils/tradingApiSwappableTokenToCurrencyInfo'
 import { useCrossChainBalances } from 'uniswap/src/data/balances/hooks/useCrossChainBalances'
 import { useTokenProjectsQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { GetSwappableTokensResponse } from 'uniswap/src/data/tradingApi/__generated__'
+import { ChainId, GetSwappableTokensResponse } from 'uniswap/src/data/tradingApi/__generated__'
 import { GqlResult } from 'uniswap/src/data/types'
 import { TradeableAsset } from 'uniswap/src/entities/assets'
 import { ALL_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
-import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
+import { fromGraphQLChain, toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { CurrencyInfo, PortfolioBalance } from 'uniswap/src/features/dataApi/types'
 import { currencyIdToContractInput } from 'uniswap/src/features/dataApi/utils'
 import {
@@ -19,8 +21,19 @@ import {
   getTokenAddressFromChainForTradingApi,
   toTradingApiSupportedChainId,
 } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
-import { buildCurrencyId, buildNativeCurrencyId } from 'uniswap/src/utils/currencyId'
+import { buildCurrencyId, buildNativeCurrencyId, isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
 import { logger } from 'utilities/src/logger/logger'
+import { getProxiedImageUrl } from 'uniswap/src/utils/getProxiedImageUrl'
+/**
+ * Maps Trading API chain IDs to frontend UniverseChainId
+ * Note: Backend returns production chain IDs consistent with sdk-core (e.g., 130 for Unichain),
+ * so this function mainly uses standard conversion. Kept for backward compatibility.
+ */
+function mapTradingApiChainIdToUniverseChainId(tradingApiChainId: number): UniverseChainId | null {
+  // Backend now returns frontend-compatible chain IDs, so we can use standard conversion
+  // This function is kept for backward compatibility and potential future mappings
+  return toSupportedChainId(tradingApiChainId)
+}
 
 export function useBridgingTokenWithHighestBalance({
   address,
@@ -41,7 +54,13 @@ export function useBridgingTokenWithHighestBalance({
   isLoading: boolean
 } {
   const currencyId = buildCurrencyId(currencyChainId, currencyAddress)
-  const tokenIn = currencyAddress ? getTokenAddressFromChainForTradingApi(currencyAddress, currencyChainId) : undefined
+  // Convert string address to Address type (0x${string}) for type safety
+  const tokenIn = currencyAddress
+    ? (getTokenAddressFromChainForTradingApi(
+        (currencyAddress.startsWith('0x') ? currencyAddress : `0x${currencyAddress}`) as Address,
+        currencyChainId
+      ) as Address)
+    : undefined
   const tokenInChainId = toTradingApiSupportedChainId(currencyChainId)
 
   const { data: tokenProjectsData, loading: tokenProjectsLoading } = useTokenProjectsQuery({
@@ -127,9 +146,15 @@ export function useBridgingTokensOptions({
   chainFilter: UniverseChainId | null
 }): GqlResult<TokenOption[] | undefined> & { shouldNest?: boolean } {
   const tokenIn = oppositeSelectedToken?.address
-    ? getTokenAddressFromChainForTradingApi(oppositeSelectedToken.address, oppositeSelectedToken.chainId)
+    ? (getTokenAddressFromChainForTradingApi(oppositeSelectedToken.address, oppositeSelectedToken.chainId) as Address)
     : undefined
   const tokenInChainId = toTradingApiSupportedChainId(oppositeSelectedToken?.chainId)
+
+  // If no token is selected, use native ETH on Ethereum mainnet as default to fetch bridging tokens
+  // This ensures we always have some tokens to display, even when user hasn't selected a token yet
+  const defaultTokenIn = NATIVE_ADDRESS_FOR_TRADING_API
+  const defaultTokenInChainId = ChainId._1 // Ethereum mainnet
+
   const {
     data: bridgingTokens,
     isLoading: loadingBridgingTokens,
@@ -142,7 +167,11 @@ export function useBridgingTokensOptions({
             tokenIn,
             tokenInChainId,
           }
-        : undefined,
+        : {
+            // Fallback to native ETH on Ethereum mainnet when no token is selected
+            tokenIn: defaultTokenIn,
+            tokenInChainId: defaultTokenInChainId,
+          },
   })
 
   // Get portfolio balance for returned tokens
@@ -153,7 +182,98 @@ export function useBridgingTokensOptions({
     loading: loadingPorfolioBalancesById,
   } = usePortfolioBalancesForAddressById(walletAddress)
 
-  const tokenOptions = useBridgingTokensToTokenOptions(bridgingTokens?.tokens, portfolioBalancesById)
+  // Get token projects from GraphQL API as fallback for logos
+  // This provides an additional data source when Trading API logo is null
+  const currencyIds = useMemo(() => {
+    if (!bridgingTokens?.tokens) {
+      return []
+    }
+    return bridgingTokens.tokens
+      .map((token) => {
+        const chainId = mapTradingApiChainIdToUniverseChainId(token.chainId)
+        if (!chainId) {
+          return undefined
+        }
+        const isNative = token.address === NATIVE_ADDRESS_FOR_TRADING_API
+        return isNative ? buildNativeCurrencyId(chainId) : buildCurrencyId(chainId, token.address)
+      })
+      .filter((id): id is string => id !== undefined)
+  }, [bridgingTokens?.tokens])
+
+  const { data: tokenProjectsData } = useTokenProjectsQuery({
+    variables: { contracts: currencyIds.map((id) => currencyIdToContractInput(id)) },
+    skip: currencyIds.length === 0,
+    fetchPolicy: 'cache-first', // Use cache to avoid unnecessary requests
+  })
+
+  // Debug logging in development
+  if (process.env.NODE_ENV === 'development') {
+    if (tokenProjectsData?.tokenProjects) {
+      logger.debug('bridging/hooks/tokens.ts', 'useBridgingTokensOptions', 'tokenProjectsData received', {
+        tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensOptions' },
+        extra: {
+          projectCount: tokenProjectsData.tokenProjects.length,
+          projects: tokenProjectsData.tokenProjects.map((p) => ({
+            id: p?.id,
+            logoUrl: p?.logoUrl,
+            tokenCount: p?.tokens?.length || 0,
+          })),
+          currencyIdsCount: currencyIds.length,
+          currencyIds,
+        },
+      })
+    }
+  }
+
+  // Create a map of currencyId -> logoUrl from GraphQL API
+  // Proxy all external image URLs to avoid CORS issues
+  const graphQLLogoUrlById = useMemo(() => {
+    const map: Record<string, string | undefined> = {}
+    if (!tokenProjectsData?.tokenProjects) {
+      return map
+    }
+    tokenProjectsData.tokenProjects.forEach((project) => {
+      const logoUrl = project?.logoUrl
+      if (!logoUrl) {
+        return
+      }
+      // Proxy the logo URL to avoid CORS issues
+      const proxiedLogoUrl = getProxiedImageUrl(logoUrl) || logoUrl
+      project?.tokens?.forEach((token) => {
+        // Handle both cases: token.address can be null for native tokens
+        if (token?.chain) {
+          const chainId = fromGraphQLChain(token.chain)
+          if (!chainId) {
+            return
+          }
+          const currencyId = isNativeCurrencyAddress(chainId, token?.address)
+            ? buildNativeCurrencyId(chainId)
+            : buildCurrencyId(chainId, token?.address ?? '')
+          map[currencyId.toLowerCase()] = proxiedLogoUrl
+          // Debug logging in development
+          if (process.env.NODE_ENV === 'development') {
+            logger.debug('bridging/hooks/tokens.ts', 'graphQLLogoUrlById', 'Mapped logoUrl', {
+              tags: { file: 'bridging/hooks/tokens.ts', function: 'graphQLLogoUrlById' },
+              extra: {
+                currencyId: currencyId.toLowerCase(),
+                logoUrl: proxiedLogoUrl,
+                chainId,
+                tokenAddress: token.address || 'null',
+                isNative: isNativeCurrencyAddress(chainId, token?.address),
+              },
+            })
+          }
+        }
+      })
+    })
+    return map
+  }, [tokenProjectsData])
+
+  const tokenOptions = useBridgingTokensToTokenOptions(
+    bridgingTokens?.tokens,
+    portfolioBalancesById,
+    graphQLLogoUrlById,
+  )
   // Filter out tokens that are not on the current chain, unless the input token is the same as the current chain
   const isSameChain = oppositeSelectedToken?.chainId === chainFilter
   const shouldFilterByChain = chainFilter !== null && !isSameChain
@@ -164,10 +284,24 @@ export function useBridgingTokensOptions({
 
   const error = (!portfolioBalancesById && portfolioBalancesByIdError) || (!tokenOptions && errorBridgingTokens)
 
-  const refetch = useCallback(async () => {
-    portfolioBalancesByIdRefetch?.()
-    await refetchBridgingTokens?.()
-  }, [portfolioBalancesByIdRefetch, refetchBridgingTokens])
+  const refetch = useCallback(
+    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
+      // Refetch both queries
+      const portfolioResult = portfolioBalancesByIdRefetch?.(_variables)
+      await refetchBridgingTokens?.()
+      // Return the portfolio refetch result if available, otherwise create a result
+      if (portfolioResult) {
+        return portfolioResult as Promise<ApolloQueryResult<TokenOption[] | undefined>>
+      }
+      // Fallback: return a result that matches the expected type
+      return {
+        data: filteredTokenOptions,
+        loading: false,
+        networkStatus: 7, // ready
+      } as ApolloQueryResult<TokenOption[] | undefined>
+    },
+    [portfolioBalancesByIdRefetch, refetchBridgingTokens, filteredTokenOptions],
+  )
 
   return {
     data: filteredTokenOptions,
@@ -181,6 +315,7 @@ export function useBridgingTokensOptions({
 function useBridgingTokensToTokenOptions(
   bridgingTokens: GetSwappableTokensResponse['tokens'] | undefined,
   portfolioBalancesById?: Record<string, PortfolioBalance>,
+  graphQLLogoUrlById?: Record<string, string | undefined>
 ): TokenOption[] | undefined {
   return useMemo(() => {
     if (!bridgingTokens) {
@@ -193,8 +328,8 @@ function useBridgingTokensToTokenOptions(
       if (!a || !b) {
         return 0
       }
-      const chainIdA = toSupportedChainId(a.chainId)
-      const chainIdB = toSupportedChainId(b.chainId)
+      const chainIdA = mapTradingApiChainIdToUniverseChainId(a.chainId)
+      const chainIdB = mapTradingApiChainIdToUniverseChainId(b.chainId)
       if (!chainIdA || !chainIdB) {
         return 0
       }
@@ -203,7 +338,7 @@ function useBridgingTokensToTokenOptions(
 
     return sortedBridgingTokens
       .map((token) => {
-        const chainId = toSupportedChainId(token.chainId)
+        const chainId = mapTradingApiChainIdToUniverseChainId(token.chainId)
         const validInput = token.address && token.chainId
         if (!chainId || !validInput) {
           return undefined
@@ -226,10 +361,60 @@ function useBridgingTokensToTokenOptions(
             return undefined
           }
 
-          return {
-            ...(portfolioBalancesById?.[currencyId.toLowerCase()] ?? emptyTokenOption),
-            type: OnchainItemListOptionType.Token,
+          const portfolioBalance = portfolioBalancesById?.[currencyId.toLowerCase()]
+          const graphQLLogoUrl = graphQLLogoUrlById?.[currencyId.toLowerCase()]
+          // Ensure finalLogoUrl is Maybe<string> (string | null | undefined)
+          // Use nullish coalescing to preserve null values from CurrencyInfo
+          // graphQLLogoUrl is string | undefined, so we need to convert undefined to null for consistency
+          const finalLogoUrl: string | null | undefined =
+            emptyTokenOption.currencyInfo.logoUrl ??
+            portfolioBalance?.currencyInfo.logoUrl ??
+            (graphQLLogoUrl !== undefined ? graphQLLogoUrl : null)
+
+          // Debug logging in development - 使用 console.log 确保输出
+          if (process.env.NODE_ENV === 'development') {
+            const debugInfo = {
+              currencyId: currencyId.toLowerCase(),
+              symbol: token.symbol,
+              chainId: token.chainId,
+              address: token.address,
+              emptyTokenOptionLogoUrl: emptyTokenOption.currencyInfo.logoUrl,
+              portfolioLogoUrl: portfolioBalance?.currencyInfo.logoUrl,
+              graphQLLogoUrl,
+              finalLogoUrl,
+            }
+            console.log('bridging/hooks/tokens.ts: Final logoUrl resolution', JSON.stringify(debugInfo, null, 2))
+            logger.debug('bridging/hooks/tokens.ts', 'useBridgingTokensToTokenOptions', 'Final logoUrl resolution', {
+              tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensToTokenOptions' },
+              extra: debugInfo,
+            })
           }
+
+          // Construct CurrencyInfo with explicit type to ensure logoUrl is Maybe<string>
+          const baseCurrencyInfo = portfolioBalance
+            ? portfolioBalance.currencyInfo
+            : emptyTokenOption.currencyInfo
+
+          const currencyInfo: CurrencyInfo = {
+            ...baseCurrencyInfo,
+            logoUrl: finalLogoUrl,
+          }
+
+          const mergedTokenOption: TokenOption = portfolioBalance
+            ? {
+            type: OnchainItemListOptionType.Token,
+                currencyInfo,
+                quantity: portfolioBalance.quantity,
+                balanceUSD: portfolioBalance.balanceUSD,
+              }
+            : {
+                type: OnchainItemListOptionType.Token,
+                currencyInfo,
+                quantity: emptyTokenOption.quantity,
+                balanceUSD: emptyTokenOption.balanceUSD,
+              }
+
+          return mergedTokenOption
         } catch (error) {
           logger.error('Error creating empty token option from bridging token', {
             tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensToTokenOptions' },
@@ -239,5 +424,5 @@ function useBridgingTokensToTokenOptions(
         }
       })
       .filter((tokenOption): tokenOption is TokenOption => tokenOption !== undefined)
-  }, [bridgingTokens, portfolioBalancesById])
+  }, [bridgingTokens, portfolioBalancesById, graphQLLogoUrlById])
 }

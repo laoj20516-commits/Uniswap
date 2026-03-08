@@ -146,7 +146,7 @@ export function ThemeProvider({
   const darkMode = useIsDarkMode()
   const themeObject = useMemo(
     () => getTheme(darkMode, overriddenColors),
-    [darkMode, JSON.stringify(overriddenColors)],
+    [darkMode, overriddenColors],
   )
 
   // TODO(WEB-7508): set theme for wallet connect modal
@@ -167,6 +167,6 @@ export const ThemedGlobalStyle = createGlobalStyle`
   }
 
   a {
-    color: ${({ theme }) => theme.accent1}; 
+    color: ${({ theme }) => theme.accent1};
   }
 `

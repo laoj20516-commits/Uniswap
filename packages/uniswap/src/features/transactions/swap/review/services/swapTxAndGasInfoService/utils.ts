@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { SwapEventName } from '@uniswap/analytics-events'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { providers } from 'ethers/lib/ethers'
 import { useMemo } from 'react'
 import {
@@ -43,7 +43,7 @@ import {
   TokenApprovalInfo,
 } from 'uniswap/src/features/transactions/swap/types/trade'
 import { mergeGasFeeResults } from 'uniswap/src/features/transactions/swap/utils/gas'
-import { isBridge, isClassic, isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
+import { isBridge, isClassic } from 'uniswap/src/features/transactions/swap/utils/routing'
 import {
   ValidatedTransactionRequest,
   validatePermit,
@@ -253,10 +253,7 @@ export function createProcessSwapResponse({ activeGasStrategy }: { activeGasStra
 }
 
 export function getIsWrapApplicable({ derivedSwapInfo }: { derivedSwapInfo: DerivedSwapInfo }): boolean {
-  const { trade } = derivedSwapInfo.trade
-
-  const isUniswapXWrap = trade && isUniswapX(trade) && trade.needsWrap
-  return Boolean(derivedSwapInfo.wrapType !== WrapType.NotApplicable || isUniswapXWrap)
+  return derivedSwapInfo.wrapType !== WrapType.NotApplicable
 }
 
 /** Extracts classic or bridge quote from a quote response */

@@ -1,6 +1,8 @@
-import { config } from 'uniswap/src/config'
-import { uniswapUrls } from 'uniswap/src/constants/urls'
-import { createApiClient } from 'uniswap/src/data/apiClients/createApiClient'
+// 初始化 OpenAPI 配置（在开发环境中覆盖 BASE URL）
+import 'uniswap/src/data/tradingApi/__generated__/initOpenAPI'
+import { configuredAxiosClient } from 'uniswap/src/data/tradingApi/__generated__/initOpenAPI'
+import { request as __request } from 'uniswap/src/data/tradingApi/__generated__/core/request'
+import { OpenAPI } from 'uniswap/src/data/tradingApi/__generated__/core/OpenAPI'
 import { SwappableTokensParams } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiSwappableTokensQuery'
 import {
   ApprovalRequest,
@@ -87,22 +89,10 @@ export type BridgeQuoteResponse = QuoteResponse & {
   routing: Routing.BRIDGE
 }
 
-const TradingApiClient = createApiClient(uniswapUrls.tradingApiUrl, {
-  headers: {
-    'x-api-key': config.tradingApiKey
-  },
-  isBackendApi: false
-})
-
 export type WithV4Flag<T> = T & {
   v4Enabled: boolean;
   gasStrategies?: GasStrategy[];
   gasEstimates?: GasEstimate[];
-}
-function getV4SwapHeaders(v4Enabled: boolean): Record<string, string> {
-  return {
-    'x-universal-router-version': v4Enabled ? UniversalRouterVersion._2_0 : UniversalRouterVersion._1_2,
-  }
 }
 
 export const getFeatureFlaggedHeaders = (): Record<string, string> => {
@@ -119,241 +109,485 @@ export async function fetchQuote({
   v4Enabled,
   ...params
 }: WithV4Flag<QuoteRequest>): Promise<DiscriminatedQuoteResponse> {
-  const response = await TradingApiClient.post<DiscriminatedQuoteResponse>(uniswapUrls.tradingApiPaths.quote, {
-    body: JSON.stringify(params),
-    headers: {
-      ...getV4SwapHeaders(v4Enabled),
-      ...getFeatureFlaggedHeaders(),
-    },
-    on404: () => {
+  try {
+    // 使用生成的 QuoteService，但传入配置好的 axios 实例
+    const response = await __request<QuoteResponse>(
+      OpenAPI,
+      {
+        method: 'POST',
+        url: '/quote',
+        headers: {
+          'x-universal-router-version': v4Enabled ? UniversalRouterVersion._2_0 : UniversalRouterVersion._1_2,
+          ...getFeatureFlaggedHeaders(),
+        },
+        body: params,
+        mediaType: 'application/json',
+        errors: {
+          400: `RequestValidationError, Bad Input`,
+          401: `UnauthorizedError eg. Account is blocked.`,
+          404: `ResourceNotFound eg. No quotes available or Gas fee/price not available`,
+          419: `Ratelimited`,
+          500: `Unexpected error`,
+          504: `Request duration limit reached.`,
+        },
+      },
+      configuredAxiosClient
+    )
+    return response as DiscriminatedQuoteResponse
+  } catch (error: any) {
+    if (error?.status === 404) {
       logger.warn('TradingApiClient', 'fetchQuote', 'Quote 404', {
         chainIdIn: params.tokenInChainId,
         chainIdOut: params.tokenOutChainId,
         tradeType: params.type,
         isBridging: params.tokenInChainId !== params.tokenOutChainId,
       })
-    },
-  })
-  return response.data
+    }
+    throw error
+  }
 }
 
 export async function fetchIndicativeQuote(params: IndicativeQuoteRequest): Promise<IndicativeQuoteResponse> {
-  const response = await TradingApiClient.post<IndicativeQuoteResponse>(uniswapUrls.tradingApiPaths.indicativeQuote, {
-    body: JSON.stringify(params),
-    headers: {
-      ...getFeatureFlaggedHeaders(),
+  return await __request<IndicativeQuoteResponse>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/indicative_quote',
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        404: `ResourceNotFound eg. No quotes available or Gas fee/price not available`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function fetchSwap({ v4Enabled, ...params }: WithV4Flag<CreateSwapRequest>): Promise<CreateSwapResponse> {
-  const response = await TradingApiClient.post<CreateSwapResponse>(uniswapUrls.tradingApiPaths.swap, {
-    body: JSON.stringify(params),
-    headers: {
-      ...getV4SwapHeaders(v4Enabled),
-      ...getFeatureFlaggedHeaders(),
+  return await __request<CreateSwapResponse>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/swap',
+      headers: {
+        'x-universal-router-version': v4Enabled ? UniversalRouterVersion._2_0 : UniversalRouterVersion._1_2,
+        ...getFeatureFlaggedHeaders(),
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked or  Fee is not enabled.`,
+        404: `ResourceNotFound eg. No quotes available or Gas fee/price not available`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function fetchSwap5792({
   v4Enabled,
   ...params
 }: WithV4Flag<CreateSwap5792Request>): Promise<CreateSwap5792Response> {
-  const response = await TradingApiClient.post<CreateSwap5792Response>(uniswapUrls.tradingApiPaths.swap5792, {
-    body: JSON.stringify(params),
-    headers: {
-      ...getV4SwapHeaders(v4Enabled),
-      ...getFeatureFlaggedHeaders(),
+  return await __request<CreateSwap5792Response>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/swap_5792',
+      headers: {
+        'x-universal-router-version': v4Enabled ? UniversalRouterVersion._2_0 : UniversalRouterVersion._1_2,
+        ...getFeatureFlaggedHeaders(),
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked or  Fee is not enabled.`,
+        404: `ResourceNotFound eg. No quotes available or Gas fee/price not available`,
+        429: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function fetchSwap7702({
   v4Enabled,
   ...params
 }: WithV4Flag<CreateSwap7702Request>): Promise<CreateSwap7702Response> {
-  const response = await TradingApiClient.post<CreateSwap7702Response>(uniswapUrls.tradingApiPaths.swap7702, {
-    body: JSON.stringify(params),
-    headers: {
-      ...getV4SwapHeaders(v4Enabled),
-      ...getFeatureFlaggedHeaders(),
+  return await __request<CreateSwap7702Response>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/swap_7702',
+      headers: {
+        'x-universal-router-version': v4Enabled ? UniversalRouterVersion._2_0 : UniversalRouterVersion._1_2,
+        ...getFeatureFlaggedHeaders(),
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked or  Fee is not enabled.`,
+        404: `ResourceNotFound eg. No quotes available or Gas fee/price not available`,
+        429: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function fetchCheckApproval(params: ApprovalRequest): Promise<ApprovalResponse> {
-  const response = await TradingApiClient.post<ApprovalResponse>(uniswapUrls.tradingApiPaths.approval, {
-    body: JSON.stringify(params),
-    headers: {
-      ...getFeatureFlaggedHeaders(),
+  return await __request<ApprovalResponse>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/check_approval',
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked.`,
+        404: `ResourceNotFound eg. Token allowance not found or Gas info not found.`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function submitOrder(params: OrderRequest): Promise<OrderResponse> {
-  const response = await TradingApiClient.post<OrderResponse>(uniswapUrls.tradingApiPaths.order, {
-    body: JSON.stringify(params),
-    headers: {
-      ...getFeatureFlaggedHeaders(),
+  return await __request<OrderResponse>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/order',
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked.`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function fetchOrders({ orderIds }: { orderIds: string[] }): Promise<GetOrdersResponse> {
-  const response = await TradingApiClient.get<GetOrdersResponse>(uniswapUrls.tradingApiPaths.orders, {
-    params: {
-      orderIds: orderIds.join(','),
+  return await __request<GetOrdersResponse>(
+    OpenAPI,
+    {
+      method: 'GET',
+      url: '/orders',
+      query: {
+        orderIds: orderIds.join(','),
+      },
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+      },
+      errors: {
+        400: `RequestValidationError eg. Token allowance not valid or Insufficient Funds.`,
+        404: `Orders not found.`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-    headers: {
-      ...getFeatureFlaggedHeaders(),
-    },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function fetchSwappableTokens(params: SwappableTokensParams): Promise<GetSwappableTokensResponse> {
-  const response = await TradingApiClient.get<GetSwappableTokensResponse>(uniswapUrls.tradingApiPaths.swappableTokens, {
-    params: {
-      tokenIn: params.tokenIn,
-      tokenInChainId: params.tokenInChainId,
+  return await __request<GetSwappableTokensResponse>(
+    OpenAPI,
+    {
+      method: 'GET',
+      url: '/swappable_tokens',
+      query: {
+        tokenIn: params.tokenIn,
+        tokenInChainId: params.tokenInChainId,
+      },
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+      },
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked.`,
+        404: `ResourceNotFound eg. No quotes available or Gas fee/price not available`,
+        429: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-    headers: {
-      ...getFeatureFlaggedHeaders(),
-    },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function createLpPosition(params: CreateLPPositionRequest): Promise<CreateLPPositionResponse> {
-  const response = await TradingApiClient.post<CreateLPPositionResponse>(uniswapUrls.tradingApiPaths.createLp, {
-    body: JSON.stringify({
-      ...params,
-    }),
-    headers: {
-      ...getFeatureFlaggedHeaders(),
+  return await __request<CreateLPPositionResponse>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/lp/create',
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked.`,
+        404: `ResourceNotFound eg. Cant Find LP Position.`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 export async function decreaseLpPosition(params: DecreaseLPPositionRequest): Promise<DecreaseLPPositionResponse> {
-  const response = await TradingApiClient.post<DecreaseLPPositionResponse>(uniswapUrls.tradingApiPaths.decreaseLp, {
-    body: JSON.stringify({
-      ...params,
-    }),
-    headers: {
-      ...getFeatureFlaggedHeaders(),
+  return await __request<DecreaseLPPositionResponse>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/lp/decrease',
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked.`,
+        404: `ResourceNotFound eg. Cant Find LP Position.`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 export async function increaseLpPosition(params: IncreaseLPPositionRequest): Promise<IncreaseLPPositionResponse> {
-  const response = await TradingApiClient.post<IncreaseLPPositionResponse>(uniswapUrls.tradingApiPaths.increaseLp, {
-    body: JSON.stringify({
-      ...params,
-    }),
-    headers: {
-      ...getFeatureFlaggedHeaders(),
+  return await __request<IncreaseLPPositionResponse>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/lp/increase',
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked.`,
+        404: `ResourceNotFound eg. Cant Find LP Position.`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 export async function checkLpApproval(
   params: CheckApprovalLPRequest,
   headers?: Record<string, string>,
 ): Promise<CheckApprovalLPResponse> {
-  const response = await TradingApiClient.post<CheckApprovalLPResponse>(uniswapUrls.tradingApiPaths.lpApproval, {
-    body: JSON.stringify({
-      ...params,
-    }),
-    headers: {
-      ...getFeatureFlaggedHeaders(),
-      ...headers,
+  return await __request<CheckApprovalLPResponse>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/lp/approve',
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+        ...headers,
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked.`,
+        404: `ResourceNotFound eg. Token allowance not found or Gas info not found.`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function claimLpFees(params: ClaimLPFeesRequest): Promise<ClaimLPFeesResponse> {
-  const response = await TradingApiClient.post<ClaimLPFeesResponse>(uniswapUrls.tradingApiPaths.claimLpFees, {
-    body: JSON.stringify({
-      ...params,
-    }),
-    headers: {
-      ...getFeatureFlaggedHeaders(),
+  return await __request<ClaimLPFeesResponse>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/lp/claim',
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked.`,
+        404: `ResourceNotFound eg. Cant Find LP Position.`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function fetchSwaps(params: { txHashes: TransactionHash[]; chainId: ChainId }): Promise<GetSwapsResponse> {
-  const response = await TradingApiClient.get<GetSwapsResponse>(uniswapUrls.tradingApiPaths.swaps, {
-    params: {
-      txHashes: params.txHashes.join(','),
-      chainId: params.chainId,
+  return await __request<GetSwapsResponse>(
+    OpenAPI,
+    {
+      method: 'GET',
+      url: '/swaps',
+      query: {
+        txHashes: params.txHashes,
+        chainId: params.chainId,
+      },
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+      },
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        404: `ResourceNotFound eg. No quotes available or Gas fee/price not available`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-    headers: {
-      ...getFeatureFlaggedHeaders(),
-    },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function migrateLpPosition(params: MigrateLPPositionRequest): Promise<MigrateLPPositionResponse> {
-  const response = await TradingApiClient.post<MigrateLPPositionResponse>(uniswapUrls.tradingApiPaths.migrate, {
-    body: JSON.stringify({
-      ...params,
-    }),
-    headers: {
-      ...getFeatureFlaggedHeaders(),
+  return await __request<MigrateLPPositionResponse>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/lp/migrate',
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked.`,
+        404: `ResourceNotFound eg. Cant Find LP Position.`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function fetchClaimLpIncentiveRewards(params: ClaimLPRewardsRequest): Promise<ClaimLPRewardsResponse> {
-  const response = await TradingApiClient.post<ClaimLPRewardsResponse>(uniswapUrls.tradingApiPaths.claimRewards, {
-    body: JSON.stringify({
-      ...params,
-    }),
-    headers: {
-      ...getFeatureFlaggedHeaders(),
+  return await __request<ClaimLPRewardsResponse>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/lp/claim_rewards',
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked.`,
+        404: `ResourceNotFound eg. No rewards found for wallet on given chain`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function fetchWalletEncoding7702(params: WalletEncode7702RequestBody): Promise<Encode7702ResponseBody> {
-  const response = await TradingApiClient.post<Encode7702ResponseBody>(uniswapUrls.tradingApiPaths.wallet.encode7702, {
-    body: JSON.stringify({
-      ...params,
-    }),
-    headers: {
-      ...getFeatureFlaggedHeaders(),
+  return await __request<Encode7702ResponseBody>(
+    OpenAPI,
+    {
+      method: 'POST',
+      url: '/wallet/encode_7702',
+      headers: {
+        ...getFeatureFlaggedHeaders(),
+      },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked.`,
+        404: `ResourceNotFound eg. No quotes available or Gas fee/price not available`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
-  })
-  return response.data
+    configuredAxiosClient
+  )
 }
 
 export async function checkWalletDelegation(
   params: WalletCheckDelegationRequestBody,
 ): Promise<WalletCheckDelegationResponseBody> {
-  const response = await TradingApiClient.post<WalletCheckDelegationResponseBody>(
-    uniswapUrls.tradingApiPaths.wallet.checkDelegation,
+  return await __request<WalletCheckDelegationResponseBody>(
+    OpenAPI,
     {
-      body: JSON.stringify({
-        ...params,
-      }),
+      method: 'POST',
+      url: '/wallet/check_delegation',
       headers: {
         ...getFeatureFlaggedHeaders(),
       },
+      body: params,
+      mediaType: 'application/json',
+      errors: {
+        400: `RequestValidationError, Bad Input`,
+        401: `UnauthorizedError eg. Account is blocked.`,
+        404: `ResourceNotFound eg. No quotes available or Gas fee/price not available`,
+        419: `Ratelimited`,
+        500: `Unexpected error`,
+        504: `Request duration limit reached.`,
+      },
     },
+    configuredAxiosClient
   )
-  return response.data
 }

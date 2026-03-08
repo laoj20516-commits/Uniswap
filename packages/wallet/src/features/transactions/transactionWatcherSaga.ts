@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 import { ApolloClient, NormalizedCacheObject } from '@apollo/client'
-import { SwapEventName } from '@uniswap/analytics-events'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { TradeType } from '@uniswap/sdk-core'
 import { BigNumber, BigNumberish, providers } from 'ethers'
 import { formatEther } from 'ethers/lib/utils'
@@ -22,7 +22,7 @@ import {
   waitForFlashbotsProtectReceipt,
 } from 'uniswap/src/features/providers/FlashbotsRpcProvider'
 import { DEFAULT_FLASHBOTS_ENABLED } from 'uniswap/src/features/providers/createEthersProvider'
-import { MobileAppsFlyerEvents, WalletEventName } from 'uniswap/src/features/telemetry/constants'
+import { MobileAppsFlyerEvents, WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent, sendAppsFlyerEvent } from 'uniswap/src/features/telemetry/send'
 import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
 import {
@@ -97,8 +97,9 @@ export function* transactionWatcher({ apolloClient }: { apolloClient: ApolloClie
       yield* fork(watchFiatOnRampTransaction, transaction as FORTransactionDetails)
     } else {
       // If the transaction was a queued UniswapX order that never became submitted, update UI to show failure
-      if (isUniswapX(transaction) && transaction.queueStatus === QueuedOrderStatus.Waiting) {
-        const updatedOrder = { ...transaction, queueStatus: QueuedOrderStatus.AppClosed }
+      const txWithQueue = transaction as { queueStatus?: QueuedOrderStatus }
+      if (isUniswapX(transaction) && txWithQueue.queueStatus === QueuedOrderStatus.Waiting) {
+        const updatedOrder = { ...transaction, queueStatus: QueuedOrderStatus.AppClosed } as TransactionDetails
         yield* put(transactionActions.updateTransaction(updatedOrder))
         continue
       }
@@ -155,7 +156,7 @@ export function* watchFiatOnRampTransaction(transaction: FORTransactionDetails) 
 
   try {
     while (true) {
-      const activeAddress = yield* select(selectActiveAccountAddress)
+      const activeAddress = (yield* select(selectActiveAccountAddress)) as Address | null
       const updatedTransaction = yield* fetchUpdatedFORTransaction(transaction, forceFetch, activeAddress)
 
       forceFetch = false
@@ -600,6 +601,8 @@ export function* waitForSameNonceFinalized(chainId: UniverseChainId, id: string,
 
     if (
       !isUniswapX(payload) && // UniswapX transactions are submitted by a filler, so they cannot invalidate a transaction sent by a user.
+      'options' in payload &&
+      payload.options &&
       payload.chainId === chainId &&
       payload.id !== id &&
       payload.options.request.nonce === nonce
@@ -621,9 +624,14 @@ export function* waitForBridgeSendCompleted(chainId: UniverseChainId, id: string
 
     if (
       isBridge(payload) &&
+      'sendConfirmed' in payload &&
       payload.sendConfirmed &&
+      'chainId' in payload &&
       payload.chainId === chainId &&
+      'id' in payload &&
       payload.id !== id &&
+      'options' in payload &&
+      payload.options &&
       payload.options.request.nonce === nonce
     ) {
       return true
@@ -674,7 +682,7 @@ export function logTransactionEvent(actionData: ReturnType<typeof transactionAct
       outputCurrencyId,
       gasUseEstimate,
       quoteId,
-      submitViaPrivateRpc: isUniswapX(payload) ? false : payload.options.submitViaPrivateRpc,
+      submitViaPrivateRpc: isUniswapX(payload) ? false : ('options' in payload && payload.options ? payload.options.submitViaPrivateRpc : false),
       transactedUSDValue,
       ...swapProperties,
       ...bridgeProperties,
@@ -743,8 +751,8 @@ export function logTransactionEvent(actionData: ReturnType<typeof transactionAct
 
     sendAnalyticsEvent(WalletEventName.TransferCompleted, {
       chainId,
-      tokenAddress,
-      toAddress,
+      tokenAddress: tokenAddress as Address,
+      toAddress: toAddress as Address,
       amountUSD,
     })
   }

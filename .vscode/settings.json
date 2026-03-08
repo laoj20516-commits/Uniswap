@@ -1,25 +1,24 @@
 {
-    "i18n-ally.localesPaths": [
-        "apps/web/src/i18n",
-        "packages/ui/src/i18n",
-        "packages/uniswap/src/i18n",
-        "packages/uniswap/src/features/language",
-        "packages/uniswap/src/i18n/locales",
-        "packages/wallet/src/components/settings/language"
-    ],
-    "json.schemas": [
-        {
-            "fileMatch": ["package.json"],
-            "url": "https://json.schemastore.org/package.json"
-        },
-        {
-            "fileMatch": ["tsconfig.json"],
-            "url": "https://json.schemastore.org/tsconfig"
-        },
-        {
-            "fileMatch": ["turbo.json"],
-            "url": "https://turbo.build/schema.json"
-        }
-    ],
-    "json.validate.enable": true
+  "i18n-ally.localesPaths": [
+    "apps/web/src/i18n",
+    "packages/ui/src/i18n",
+    "packages/uniswap/src/i18n",
+    "packages/uniswap/src/features/language",
+    "packages/uniswap/src/i18n/locales",
+    "packages/wallet/src/components/settings/language"
+  ],
+  "json.schemas": [
+    { "fileMatch": [".vscode/settings.json"], "url": "./.vscode/schemas/vscode-settings.json" },
+    { "fileMatch": ["package.json"], "url": "https://json.schemastore.org/package.json" },
+    { "fileMatch": ["tsconfig.json"], "url": "https://json.schemastore.org/tsconfig" },
+    { "fileMatch": ["turbo.json"], "url": "https://turbo.build/schema.json" }
+  ],
+  "json.validate.enable": true,
+  "files.associations": {
+    "**/.depcheckrc": "yaml"
+  },
+  "files.exclude": {
+    "**/.wrangler": true,
+    "**/.tamagui": true
+  }
 }

@@ -2,6 +2,7 @@ import { useENSAvatar } from 'uniswap/src/features/ens/api'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
 
+type Maybe<T> = T | null | undefined
 /*
  * Fetches avatar for address, in priority uses: unitag avatar, ens avatar, undefined
  *  Note that this hook is used instead of just useENSAvatar because our implementation
@@ -15,7 +16,7 @@ export function useAvatar(address: Maybe<string>): {
 } {
   const validated = getValidAddress(address)
   const { data: ensAvatar, isLoading: ensLoading } = useENSAvatar(validated)
-  const { unitag, loading: unitagLoading } = useUnitagByAddress(validated || undefined)
+  const { unitag, loading: unitagLoading } = useUnitagByAddress(validated as `0x${string}`)
 
   const unitagAvatar = unitag?.metadata?.avatar
 

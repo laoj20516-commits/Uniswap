@@ -47,9 +47,14 @@ import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { useCurrentLanguageInfo } from 'uniswap/src/features/language/hooks'
 import { PasskeyManagementModal } from 'uniswap/src/features/passkey/PasskeyManagementModal'
+import {
+  INACTIVITY_TIMEOUT_PRESETS,
+  setAutoLockEnabled,
+  setInactivityTimeoutMinutes,
+} from 'src/app/features/settings/extensionSettingsSlice'
 import { setCurrentFiatCurrency, setIsTestnetModeEnabled } from 'uniswap/src/features/settings/slice'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { WalletEventName } from 'uniswap/src/features/telemetry/constants'
+import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { ConnectionCardLoggingName } from 'uniswap/src/features/telemetry/types'
 import { TestnetModeModal } from 'uniswap/src/features/testnets/TestnetModeModal'
@@ -80,6 +85,10 @@ export function SettingsScreen(): JSX.Element {
   const appFiatCurrencyInfo = useAppFiatCurrencyInfo()
   const hasViewedConnectionMigration = useSelector(selectHasViewedConnectionMigration)
   const isSmartWalletEnabled = useFeatureFlag(FeatureFlags.SmartWallet)
+  const autoLockEnabled = useSelector((s: { extensionSettings?: { autoLockEnabled: boolean } }) => s.extensionSettings?.autoLockEnabled ?? true)
+  const inactivityTimeoutMinutes = useSelector(
+    (s: { extensionSettings?: { inactivityTimeoutMinutes: number } }) => s.extensionSettings?.inactivityTimeoutMinutes ?? 60 * 24,
+  )
   const signerAccount = useSignerAccounts()[0]
   const hasPasskeyBackup = hasBackup(BackupType.Passkey, signerAccount)
 
@@ -275,6 +284,26 @@ export function SettingsScreen(): JSX.Element {
           )}
           <Flex pt="$padding16">
             <SettingsSection title={t('settings.section.privacyAndSecurity')}>
+              <SettingsToggleRow
+                Icon={Lock}
+                title={t('settings.setting.wallet.autoLock.title')}
+                checked={autoLockEnabled}
+                onCheckedChange={(checked) => dispatch(setAutoLockEnabled(checked))}
+              />
+              <SettingsItemWithDropdown
+                Icon={Lock}
+                disableDropdown={!autoLockEnabled}
+                items={INACTIVITY_TIMEOUT_PRESETS.map((preset) => ({
+                  label: t(preset.labelKey),
+                  value: preset.value,
+                }))}
+                selected={t(
+                  INACTIVITY_TIMEOUT_PRESETS.find((p) => p.value === inactivityTimeoutMinutes)?.labelKey ??
+                    'settings.setting.wallet.autoLock.after.1day',
+                )}
+                title={t('settings.setting.wallet.autoLock.after.title')}
+                onSelect={(value) => dispatch(setInactivityTimeoutMinutes(Number(value)))}
+              />
               <SettingsItem
                 Icon={Key}
                 title={t('settings.setting.password.title')}
@@ -351,7 +380,7 @@ function SettingsItem({
   count?: number
 }): JSX.Element {
   const colors = useSporeColors()
-  const hoverColor = themeProps?.hoverColor ?? colors.surface2.val
+  const hoverColor = themeProps?.hoverColor ?? colors.surface2?.val
 
   const content = (
     <TouchableArea
@@ -375,7 +404,7 @@ function SettingsItem({
             size="$icon.24"
             strokeWidth={iconProps?.strokeWidth ?? undefined}
           />
-          <Text style={{ color: themeProps?.color ?? colors.neutral1.val }} variant="subheading2">
+          <Text style={{ color: themeProps?.color ?? colors.neutral1?.val }} variant="subheading2">
             {title}
           </Text>
         </Flex>

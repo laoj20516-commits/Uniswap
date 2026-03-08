@@ -1,3 +1,4 @@
+import { ApolloQueryResult, OperationVariables } from '@apollo/client'
 import { useCallback, useMemo } from 'react'
 import { useTokenProjectsQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { GqlResult } from 'uniswap/src/data/types'
@@ -24,10 +25,27 @@ export function useTokenProjects(currencyIds: CurrencyId[]): GqlResult<CurrencyI
     return tokenProjectToCurrencyInfos(data.tokenProjects)
   }, [data])
 
-  const retry = useCallback(() => refetch({ contracts }), [contracts, refetch])
+  const retry: (variables?: Partial<OperationVariables>) => Promise<ApolloQueryResult<CurrencyInfo[]>> = useCallback(
+    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<CurrencyInfo[]>> => {
+      await refetch({ contracts })
+      // Return a result that matches the expected type
+      return {
+        data: formattedData || [],
+        loading: false,
+        networkStatus: 7, // ready
+      } as ApolloQueryResult<CurrencyInfo[]>
+    },
+    [contracts, refetch, formattedData],
+  )
 
   return useMemo(
-    () => ({ data: formattedData, loading, refetch: retry, error }),
+    () =>
+      ({
+        data: formattedData,
+        loading,
+        refetch: retry,
+        error,
+      }) as GqlResult<CurrencyInfo[]>,
     [formattedData, loading, retry, error],
   )
 }

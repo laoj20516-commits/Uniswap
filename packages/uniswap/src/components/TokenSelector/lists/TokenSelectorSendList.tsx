@@ -1,3 +1,4 @@
+import { ApolloQueryResult, OperationVariables } from '@apollo/client'
 import { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Flex } from 'ui/src'
@@ -30,14 +31,29 @@ function useTokenSectionsForSend({
     options: portfolioTokenOptions,
   })
 
+  const wrappedRefetch = useMemo(
+    () =>
+      refetchPortfolioTokenOptions
+        ? async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<OnchainItemSection<TokenOption>[]>> => {
+            await refetchPortfolioTokenOptions(_variables)
+            return {
+              data: sections ?? [],
+              loading: false,
+              networkStatus: 7,
+            } as ApolloQueryResult<OnchainItemSection<TokenOption>[]>
+          }
+        : undefined,
+    [refetchPortfolioTokenOptions, sections],
+  )
+
   return useMemo(
     () => ({
       data: sections,
       loading,
       error: error || undefined,
-      refetch: refetchPortfolioTokenOptions,
+      refetch: wrappedRefetch,
     }),
-    [error, loading, refetchPortfolioTokenOptions, sections],
+    [error, loading, wrappedRefetch, sections],
   )
 }
 
@@ -64,7 +80,6 @@ function EmptyList({ onEmptyActionPress }: { onEmptyActionPress?: () => void }):
 function _TokenSelectorSendList({
   activeAccountAddress,
   chainFilter,
-  isKeyboardOpen,
   onSelectCurrency,
   onEmptyActionPress,
 }: TokenSectionsHookProps & {
@@ -88,7 +103,6 @@ function _TokenSelectorSendList({
       chainFilter={chainFilter}
       emptyElement={emptyElement}
       hasError={Boolean(error)}
-      isKeyboardOpen={isKeyboardOpen}
       loading={loading}
       refetch={refetch}
       sections={sections}

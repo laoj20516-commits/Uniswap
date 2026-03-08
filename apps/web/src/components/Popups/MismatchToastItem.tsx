@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { Flex } from 'ui/src'
 import { spacing } from 'ui/src/theme'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { InterfaceEventNameLocal, ModalName } from 'uniswap/src/features/telemetry/constants'
+import { InterfaceEventNameLocal, ModalName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send.web'
 import { useEvent } from 'utilities/src/react/hooks'
 

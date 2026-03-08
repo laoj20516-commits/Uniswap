@@ -15,4 +15,5 @@ export enum ReactQueryCacheKey {
   WalletGetCapabilities = 'WalletGetCapabilities',
   MismatchAccount = 'MismatchAccount',
   IsSmartContractAddress = 'IsSmartContractAddress',
+  TokenList = 'TokenList',
 }

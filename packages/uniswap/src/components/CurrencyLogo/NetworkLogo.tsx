@@ -40,7 +40,7 @@ function _NetworkLogo({
     height: size,
     borderRadius: borderRadius ?? shapeBorderRadius,
     borderWidth,
-    borderColor: colors.surface1.val,
+    borderColor: colors.surface1?.val,
   }
 
   if (chainId === null) {
@@ -51,7 +51,12 @@ function _NetworkLogo({
     )
   }
 
-  const logo = getChainInfo(chainId).logo
+  const chainInfo = getChainInfo(chainId)
+  if (!chainInfo) {
+    return null
+  }
+
+  const logo = chainInfo.logo
   const imageSize = size - borderWidth * 2 // this prevents the border from cutting off the logo
 
   return logo ? (

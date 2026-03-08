@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { CurrencyAmount, ChainId as UniswapSDKChainId } from '@uniswap/sdk-core'
+import { CurrencyAmount, ChainId as UniswapSDKChainId } from '@laotl5342/sdk-core'
 import {
   ARBITRUM_LOGO,
   AVALANCHE_LOGO,
@@ -19,6 +19,7 @@ import {
   WORLD_CHAIN_LOGO,
   ZKSYNC_LOGO,
   ZORA_LOGO,
+  SOLANA_LOGO,
 } from 'ui/src/assets'
 import { config } from 'uniswap/src/config'
 import {
@@ -37,6 +38,7 @@ import {
   USDC_OPTIMISM,
   USDC_POLYGON,
   USDC_SEPOLIA,
+  USDC_SOLANA,
   USDC_SONEIUM,
   USDC_UNICHAIN,
   USDC_UNICHAIN_SEPOLIA,
@@ -55,7 +57,7 @@ import {
   UniverseChainId,
   UniverseChainInfo,
 } from 'uniswap/src/features/chains/types'
-import { ElementName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName } from 'uniswap/src/features/telemetry/events'
 import { isPlaywrightEnv } from 'utilities/src/environment/env'
 import { isInterface } from 'utilities/src/platform'
 import { ONE_MINUTE_MS } from 'utilities/src/time/time'
@@ -124,6 +126,8 @@ export function getQuicknodeChainId(chainId: UniverseChainId): string {
       return 'zksync-mainnet'
     case UniverseChainId.Zora:
       return 'zora-mainnet'
+    case UniverseChainId.Solana:
+      return 'solana-mainnet'
     default:
       throw new Error(`Chain ${chainId} does not have a corresponding QuickNode chain ID`)
   }
@@ -500,11 +504,18 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     },
     networkLayer: NetworkLayer.L1,
     pendingTransactionsRetryOptions: undefined,
-    rpcUrls: {
-      [RPCType.Public]: { http: [getQuicknodeEndpointUrl(UniverseChainId.Bnb)] },
-      [RPCType.Default]: { http: ['https://bsc-dataseed1.bnbchain.org'] },
-      [RPCType.Interface]: { http: [getQuicknodeEndpointUrl(UniverseChainId.Bnb)] },
-    },
+    rpcUrls: (() => {
+      // 优先使用 REACT_APP_BSC_RPC（如 NodeReal），避免 QuickNode BSC 子域名 SSL 故障
+      const bscRpc =
+        typeof process !== 'undefined' &&
+        (process.env?.REACT_APP_BSC_RPC || process.env?.BSC_RPC)
+      const primaryRpc = bscRpc || getQuicknodeEndpointUrl(UniverseChainId.Bnb)
+      return {
+        [RPCType.Public]: { http: [primaryRpc] },
+        [RPCType.Default]: { http: ['https://bsc-dataseed1.bnbchain.org'] },
+        [RPCType.Interface]: { http: [primaryRpc] },
+      }
+    })(),
     spotPriceStablecoinAmount: CurrencyAmount.fromRawAmount(USDC_BNB, 100e18),
     stablecoins: [USDC_BNB],
     statusPage: undefined,
@@ -1160,6 +1171,68 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
       symbol: 'WETH',
       decimals: 18,
       address: '0x4200000000000000000000000000000000000006',
+    },
+  } as const satisfies UniverseChainInfo,
+  [UniverseChainId.Solana]: {
+    id: UniverseChainId.Solana,
+    name: 'Solana',
+    nativeCurrency: {
+      name: 'Solana',
+      symbol: 'SOL',
+      decimals: 9,
+      address: DEFAULT_NATIVE_ADDRESS,
+      logo: SOLANA_LOGO,
+    },
+    blockExplorers: {
+      default: {
+        name: 'Solscan',
+        url: 'https://solscan.io',
+      },
+    },
+    testnet: false,
+    sdkId: UniswapSDKChainId.SOLANA,
+    assetRepoNetworkName: 'solana',
+    backendChain: {
+      chain: BackendChainId.Solana as GqlChainId,
+      backendSupported: true,
+      isSecondaryChain: false,
+      nativeTokenBackendAddress: undefined,
+    },
+    blockPerMainnetEpochForChainId: 1,
+    blockWaitMsBeforeWarning: undefined,
+    bridge: undefined,
+    docs: 'https://docs.solana.com/',
+    elementName: ElementName.ChainEthereum,
+    explorer: {
+      name: 'Solscan',
+      url: 'https://solscan.io/',
+    },
+    helpCenterUrl: undefined,
+    infoLink: 'https://app.uniswap.org/explore',
+    infuraPrefix: undefined,
+    interfaceName: 'solana',
+    label: 'Solana',
+    logo: SOLANA_LOGO,
+    networkLayer: NetworkLayer.L2,
+    pendingTransactionsRetryOptions: undefined,
+    rpcUrls: {
+      // Priority: environment variable > official Solana RPC (most reliable)
+      // Note: https://tyo73.nodes.rpcpool.com returns 403 Forbidden, using official RPC as default
+      [RPCType.Default]: { http: [process.env.REACT_APP_SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com', 'https://solana-api.projectserum.com'] },
+      [RPCType.Public]: { http: [process.env.REACT_APP_SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com', 'https://solana-api.projectserum.com'] },
+      [RPCType.Interface]: { http: [process.env.REACT_APP_SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com', 'https://solana-api.projectserum.com'] },
+    } as const,
+    spotPriceStablecoinAmount: CurrencyAmount.fromRawAmount(USDC_SOLANA, 10_000e6),
+    stablecoins: [USDC_SOLANA],
+    supportsInterfaceClientSideRouting: false,
+    supportsGasEstimates: false,
+    supportsV4: false,
+    urlParam: 'solana',
+    wrappedNativeCurrency: {
+      name: 'Wrapped SOL',
+      symbol: 'WSOL',
+      decimals: 9,
+      address: 'So11111111111111111111111111111111111111112',
     },
   } as const satisfies UniverseChainInfo,
 }

@@ -17,6 +17,7 @@ import {
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { unchecksumDismissedTokenWarningKeys } from 'uniswap/src/state/uniswapMigrations'
+import type { Address } from 'viem'
 import { getNFTAssetKey } from 'wallet/src/features/nfts/utils'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
 import { SwapProtectionSetting } from 'wallet/src/features/wallet/slice'
@@ -26,6 +27,7 @@ import {
   addExploreAndWelcomeBehaviorHistory,
   addHapticSetting,
   addRoutingFieldToTransactions,
+  mergeOneClickSwapTransactionSettingsDefaults,
   deleteBetaOnboardingState,
   deleteDefaultFavoritesFromFavoritesState,
   deleteExtensionOnboardingState,
@@ -625,7 +627,7 @@ export const migrations = {
 
     const accountAddresses = Object.keys(state.favorites?.hiddenNfts ?? {})
 
-    type AccountToNftData = Record<Address, Record<string, { isSpamIgnored?: boolean; isHidden?: boolean }>>
+    type AccountToNftData = Record<string, Record<string, { isSpamIgnored?: boolean; isHidden?: boolean }>>
 
     const nftsData: AccountToNftData = {}
     for (const accountAddress of accountAddresses) {
@@ -636,7 +638,7 @@ export const migrations = {
         const [, nftKey, tokenId] = hiddenNftKey.split('.')
 
         // we need to convert NFTs key to the new all not checksummed version
-        const newNftKey = nftKey && tokenId && getNFTAssetKey(nftKey, tokenId)
+        const newNftKey = nftKey && tokenId && getNFTAssetKey(nftKey as Address, tokenId)
 
         const accountNftsData = nftsData[accountAddress]
         if (newNftKey && accountNftsData) {
@@ -989,6 +991,8 @@ export const migrations = {
       batchedTransactions: {},
     }
   },
+
+  87: mergeOneClickSwapTransactionSettingsDefaults,
 }
 
-export const MOBILE_STATE_VERSION = 86
+export const MOBILE_STATE_VERSION = 87

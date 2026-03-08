@@ -1,11 +1,18 @@
 // until the web app needs all of tamagui, avoid heavy imports there
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { createFont, isAndroid, isWeb } from '@tamagui/core'
+import type { FontTokens } from 'tamagui'
 import { needsSmallFont } from 'ui/src/utils/needs-small-font'
 import { isInterface } from 'utilities/src/platform'
 
-// TODO(EXT-148): remove this type and use Tamagui's FontTokens
-export type TextVariantTokens = keyof typeof fonts
+/** Re-export Tamagui font token type for font prop / theme consistency (EXT-148). */
+export type { FontTokens }
+
+/** Design-system text variant keys (font + size presets). Prefer FontTokens for font prop. */
+export type ThemeTextVariantKeys = keyof typeof fonts
+
+/** @deprecated Use ThemeTextVariantKeys or FontTokens (EXT-148). */
+export type TextVariantTokens = ThemeTextVariantKeys
 
 const adjustedSize = (fontSize: number): number => {
   if (needsSmallFont()) {
@@ -190,16 +197,17 @@ export const fonts = {
   },
 } as const
 
-// TODO: Tamagui breaks font weights on Android if face *not* defined
-// but breaks iOS if face is defined
+// Platform font face: Android requires `face` for correct weights; iOS breaks if `face` is set.
+// Unified approach: pass face only on Android until Tamagui or RN fixes cross-platform behavior.
 const face = {
   [defaultWeights.book]: { normal: baselBook },
   [defaultWeights.medium]: { normal: baselMedium },
 }
+const faceForPlatform = isAndroid ? { face } : null
 
 export const headingFont = createFont({
   family: baselBook,
-  ...(isAndroid ? { face } : null),
+  ...faceForPlatform,
   size: {
     small: fonts.heading3.fontSize,
     medium: fonts.heading2.fontSize,
@@ -217,7 +225,7 @@ export const headingFont = createFont({
 
 export const subHeadingFont = createFont({
   family: baselBook,
-  ...(isAndroid ? { face } : null),
+  ...faceForPlatform,
   size: {
     small: fonts.subheading2.fontSize,
     large: fonts.subheading1.fontSize,
@@ -236,7 +244,7 @@ export const subHeadingFont = createFont({
 
 export const bodyFont = createFont({
   family: baselBook,
-  ...(isAndroid ? { face } : null),
+  ...faceForPlatform,
   size: {
     micro: fonts.body4.fontSize,
     small: fonts.body3.fontSize,

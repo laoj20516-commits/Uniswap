@@ -3,7 +3,7 @@ import { ComponentProps, PropsWithChildren, ReactNode } from 'react'
 import { SharedValue } from 'react-native-reanimated'
 import { ColorTokens, SpaceTokens, View } from 'ui/src'
 import { HandleBarProps } from 'uniswap/src/components/modals/HandleBar'
-import { ModalNameType } from 'uniswap/src/features/telemetry/constants'
+import { ModalNameType } from 'uniswap/src/features/telemetry/events'
 
 export type ModalProps = PropsWithChildren<{
   animatedPosition?: SharedValue<number>

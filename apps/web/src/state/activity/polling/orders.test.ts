@@ -11,7 +11,7 @@ import {
 } from 'state/activity/polling/orders'
 import * as hooks from 'state/signatures/hooks'
 import { SignatureType, UniswapXOrderDetails } from 'state/signatures/types'
-import { TransactionType } from 'state/transactions/types'
+import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { act, renderHook } from 'test-utils/render'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 
@@ -44,7 +44,7 @@ const mockL1Order: UniswapXOrderDetails = {
   offerer: '0x80becb808bfade4143183e58d18f2080e84e57a1',
   swapInfo: {
     isUniswapXOrder: true,
-    type: TransactionType.SWAP,
+    type: TransactionType.Swap,
     inputCurrencyAmountRaw: '100000000',
     expectedOutputCurrencyAmountRaw: '91371770080538616664',
     minimumOutputCurrencyAmountRaw: '90914911230135923580',

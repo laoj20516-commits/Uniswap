@@ -40,6 +40,8 @@ import { isExtension, isInterfaceDesktop, isMobileWeb } from 'utilities/src/plat
 import { usePrevious } from 'utilities/src/react/hooks'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 
+type Maybe<T> = T | null | undefined
+
 type CurrencyInputPanelProps = {
   autoFocus?: boolean
   currencyAmount: Maybe<CurrencyAmount<Currency>>
@@ -139,7 +141,7 @@ export const CurrencyInputPanel = memo(
       const isOutputPresetsEnabled = useExperimentValueFromLayer<Layers.SwapPage, Experiments.SwapPresets, boolean>(
         Layers.SwapPage,
         SwapPresetsProperties.OutputEnabled,
-        false,
+        true,
       )
 
       const indicativeQuotesEnabled = useFeatureFlag(FeatureFlags.IndicativeSwapQuotes)
@@ -382,7 +384,7 @@ export const CurrencyInputPanel = memo(
                       minHeight={lineHeight}
                       overflow="visible"
                       placeholder="0"
-                      placeholderTextColor={colors.neutral3.val}
+                      placeholderTextColor={colors.neutral3?.val}
                       borderRadius={0}
                       px="$none"
                       py="$none"

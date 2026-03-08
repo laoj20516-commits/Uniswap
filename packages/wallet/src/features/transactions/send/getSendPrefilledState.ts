@@ -3,6 +3,7 @@ import { AssetType, CurrencyAsset } from 'uniswap/src/entities/assets'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { TransactionState } from 'uniswap/src/features/transactions/types/transactionState'
 import { CurrencyField } from 'uniswap/src/types/currency'
+import { Address } from 'viem'
 
 export function getSendPrefilledState({
   chainId,
@@ -11,7 +12,7 @@ export function getSendPrefilledState({
   chainId: UniverseChainId
   currencyAddress?: Address
 }): TransactionState {
-  const nativeTokenAddress = getNativeAddress(chainId)
+  const nativeTokenAddress = getNativeAddress(chainId) as Address
 
   const nativeToken: CurrencyAsset = {
     address: nativeTokenAddress,

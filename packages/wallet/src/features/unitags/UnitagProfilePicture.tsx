@@ -32,7 +32,7 @@ export function UnitagProfilePicture({
       width={size}
     >
       {isSVGUri(unitagAvatarUri) ? (
-        <RemoteImage backgroundColor={colors.surface1.val} height={size} uri={unitagAvatarUri} width={size} />
+        <RemoteImage backgroundColor={colors.surface1?.val ?? ''} height={size} uri={unitagAvatarUri} width={size} />
       ) : (
         <ImageUri resizeMode="cover" uri={unitagAvatarUri} />
       )}

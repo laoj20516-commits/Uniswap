@@ -8,8 +8,8 @@ const envPaths = [
   path.resolve(__dirname, '../apps/web/.env'),
   path.resolve(__dirname, '../apps/web/.env.production'),
   path.resolve(__dirname, '../apps/extension/.env'),
-  path.resolve(__dirname, '../server/.env'),
-  path.resolve(__dirname, '../server/.env.production'),
+  path.resolve(__dirname, '../backend/.env'),
+  path.resolve(__dirname, '../backend/.env.production'),
 ];
 
 // 需要同步的变量（REACT_APP + 域名相关）

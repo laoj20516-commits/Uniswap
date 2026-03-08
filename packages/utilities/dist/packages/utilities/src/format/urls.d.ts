@@ -1,3 +1,4 @@
+type Maybe<T> = T | null | undefined;
 /**
  * Given a URI that may be ipfs, ipns, http, https, ar, or data protocol, return the fetch-able http(s) URLs for the same content
  * @param uri to convert to fetch-able http url
@@ -38,4 +39,5 @@ export declare function formatDappURL(url: string): string;
 export declare function extractUrlHost(url?: string): string | undefined;
 /** Returns the url origin (includes http or https) */
 export declare function extractBaseUrl(url?: string): string | undefined;
+export {};
 //# sourceMappingURL=urls.d.ts.map

@@ -1,4 +1,4 @@
-import { InterfaceEventName } from '@uniswap/analytics-events'
+import { InterfaceEventName } from 'uniswap/src/features/telemetry/events'
 import styled, { css } from 'lib/styled-components'
 import React, { HTMLProps, useCallback } from 'react'
 import { Link } from 'react-router-dom'

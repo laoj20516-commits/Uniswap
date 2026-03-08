@@ -5,7 +5,7 @@ import { useResetUnitagsQueries } from 'uniswap/src/data/apiClients/unitagsApi/u
 import { SignMessageFunc } from 'uniswap/src/data/utils'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
-import { UnitagEventName } from 'uniswap/src/features/telemetry/constants'
+import { UnitagEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { isLocalFileUri, uploadAndUpdateAvatarAfterClaim } from 'uniswap/src/features/unitags/avatars.native'
 import { UnitagClaim, UnitagClaimContext } from 'uniswap/src/features/unitags/types'
@@ -43,7 +43,7 @@ export const useClaimUnitag = (): ((
             avatar: claim.avatarUri && isLocalFileUri(claim.avatarUri) ? undefined : claim.avatarUri,
           },
         },
-        address,
+        address: address as Address,
         signMessage,
       })
 
@@ -60,7 +60,7 @@ export const useClaimUnitag = (): ((
           const { success: uploadUpdateAvatarSuccess } = await uploadAndUpdateAvatarAfterClaim({
             username: claim.username,
             imageUri: claim.avatarUri,
-            address,
+            address: address as Address,
             signMessage,
           })
 

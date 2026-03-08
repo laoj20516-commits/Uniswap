@@ -10,7 +10,7 @@ import { Flex, ModalCloseIcon, useMedia } from 'ui/src'
 import { Text } from 'ui/src/components/text/Text'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { FiatOnRampCurrency } from 'uniswap/src/features/fiatOnRamp/types'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 const ROW_ITEM_SIZE = 56
 

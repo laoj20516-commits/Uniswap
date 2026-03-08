@@ -1,4 +1,4 @@
-import { LiquidityEventName } from '@uniswap/analytics-events'
+import { LiquidityEventName } from 'uniswap/src/features/telemetry/events'
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { FeeAmount } from '@uniswap/v3-sdk'
@@ -6,6 +6,8 @@ import { LiquidityAnalyticsProperties } from 'uniswap/src/features/telemetry/typ
 import { TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
 import { currencyId, currencyIdToAddress } from 'uniswap/src/utils/currencyId'
 import { ITraceContext } from 'utilities/src/telemetry/trace/TraceContext'
+
+type Maybe<T> = T | null | undefined
 
 export function getLPBaseAnalyticsProperties({
   trace,

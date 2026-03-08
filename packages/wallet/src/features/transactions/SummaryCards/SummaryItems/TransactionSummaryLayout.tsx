@@ -78,13 +78,13 @@ const TransactionSummaryLayoutContent = memo(function _TransactionSummaryLayoutC
 
   const formattedAddedTime = useFormattedTime(transaction.addedTime)
 
-  const statusIconFill = colors.surface1.get()
+  const statusIconFill = colors.surface1?.get() ?? ''
 
   const rightBlock = isCancel ? (
     <SlashCircle color="$statusCritical" fill={statusIconFill} fillOpacity={1} size={TXN_STATUS_ICON_SIZE} />
   ) : status === TransactionStatus.Failed ? (
     <Flex grow alignItems="flex-end" justifyContent="space-between">
-      <AlertTriangleFilled color="$statusWarning" fill={colors.statusWarning.val} size={TXN_STATUS_ICON_SIZE} />
+      <AlertTriangleFilled color="$statusWarning" fill={colors.statusWarning?.val ?? ''} size={TXN_STATUS_ICON_SIZE} />
     </Flex>
   ) : (
     <Text color="$neutral3" variant="body3">

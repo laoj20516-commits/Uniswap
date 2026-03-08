@@ -1,6 +1,7 @@
 import { createSelector, Selector } from '@reduxjs/toolkit'
 import { AppNotification } from 'uniswap/src/features/notifications/types'
 import { UniswapState } from 'uniswap/src/state/uniswapReducer'
+import { Address } from 'viem'
 
 const selectNotificationQueue = (state: UniswapState): AppNotification[] => state.notifications.notificationQueue
 

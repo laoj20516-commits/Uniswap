@@ -3,6 +3,7 @@
 ## 🎯 问题描述
 
 前端应用在访问GraphQL子图时遇到CORS错误：
+
 ```
 Access to fetch at 'http://localhost:8000/subgraphs/name/uniswap/uniswap-v3' from origin 'http://localhost:3000' has been blocked by CORS policy: Request header field _dd-custom-header-graph-ql-operation-name is not allowed by Access-Control-Allow-Headers in preflight response.
 ```
@@ -22,6 +23,7 @@ Access to fetch at 'http://localhost:8000/subgraphs/name/uniswap/uniswap-v3' fro
 ### 1. Graph Node CORS配置
 
 #### 修改 `docker-compose.yml`
+
 ```yaml
 graph-node:
   environment:
@@ -31,6 +33,7 @@ graph-node:
 ```
 
 #### 修改 `docker-compose.override.yml`
+
 ```yaml
 graph-node:
   environment:
@@ -42,6 +45,7 @@ graph-node:
 ### 2. Nginx反向代理配置
 
 #### 生产环境：`nginx/conf.d/careervie.conf`
+
 ```nginx
 # GraphQL 子图路由 - 支持 Datadog 自定义请求头
 location /subgraphs/ {
@@ -71,11 +75,13 @@ location /subgraphs/ {
 ```
 
 #### 开发环境：`nginx/conf.d/localhost.conf`
+
 创建了专门的本地开发配置文件，包含相同的CORS配置。
 
 ### 3. CSP配置更新
 
 #### 前端开发环境：`apps/web/public/dev-csp.json`
+
 ```json
 {
   "connectSrc": [
@@ -92,7 +98,9 @@ location /subgraphs/ {
 ```
 
 #### 前端生产环境：`apps/web/public/csp.json`
+
 添加了：
+
 - `http://127.0.0.1:4000`
 - `http://127.0.0.1:8000`
 - `http://localhost/subgraphs/`
@@ -101,11 +109,13 @@ location /subgraphs/ {
 - `https://careervie.net/graphql`
 
 #### 服务器端：`server/public/csp.json`
+
 添加了相同的GraphQL路径配置。
 
 ## 🚀 部署步骤
 
 ### 1. 重启Docker服务
+
 ```bash
 # 停止所有服务
 docker-compose down
@@ -115,6 +125,7 @@ docker-compose up -d
 ```
 
 ### 2. 验证配置
+
 ```bash
 # 检查Graph Node是否正常运行
 curl -X POST http://localhost:8000/graphql \
@@ -128,6 +139,7 @@ curl -X POST http://localhost/subgraphs/name/uniswap/uniswap-v3 \
 ```
 
 ### 3. 测试CORS预检请求
+
 ```bash
 # 测试OPTIONS请求
 curl -X OPTIONS http://localhost/subgraphs/name/uniswap/uniswap-v3 \
@@ -149,24 +161,28 @@ curl -X OPTIONS http://localhost/subgraphs/name/uniswap/uniswap-v3 \
 
 ## 🔧 故障排除
 
-### 如果仍有CORS错误：
+### 如果仍有CORS错误
 
 1. **检查Graph Node日志**
+
 ```bash
 docker-compose logs graph-node
 ```
 
-2. **检查Nginx日志**
+1. **检查Nginx日志**
+
 ```bash
 docker-compose logs nginx
 ```
 
-3. **验证CORS头是否正确设置**
+1. **验证CORS头是否正确设置**
+
 ```bash
 curl -I -X OPTIONS http://localhost/subgraphs/name/uniswap/uniswap-v3
 ```
 
-4. **检查环境变量**
+1. **检查环境变量**
+
 ```bash
 docker-compose exec graph-node env | grep CORS
 ```
@@ -176,4 +192,4 @@ docker-compose exec graph-node env | grep CORS
 1. **安全性**：生产环境建议将 `Access-Control-Allow-Origin` 设置为具体域名而不是 `*`
 2. **性能**：Nginx代理会增加少量延迟，但提供了更好的CORS控制
 3. **监控**：确保Datadog监控在修复后正常工作
-4. **缓存**：清除浏览器缓存以确保新的CSP配置生效 
+4. **缓存**：清除浏览器缓存以确保新的CSP配置生效

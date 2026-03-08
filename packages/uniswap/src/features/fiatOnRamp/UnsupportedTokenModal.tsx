@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Flex, Text, isWeb, useSporeColors } from 'ui/src'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import WarningIcon from 'uniswap/src/components/warnings/WarningIcon'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 interface Props {
   isVisible: boolean
@@ -33,7 +33,7 @@ export default function UnsupportedTokenModal({ isVisible, onBack, onClose, onAc
             borderRadius="$rounded12"
             p="$spacing12"
             style={{
-              backgroundColor: colors.statusWarning2.val,
+              backgroundColor: colors.statusWarning2?.val,
             }}
           >
             <WarningIcon color="$statusWarning" size="$icon.24" />

@@ -1,7 +1,7 @@
-import { SharedEventName } from '@uniswap/analytics-events'
+import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import React from 'react'
 import { Route, TabView, TabViewProps } from 'react-native-tab-view'
-import { SectionNameType } from 'uniswap/src/features/telemetry/constants'
+import { SectionNameType } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 

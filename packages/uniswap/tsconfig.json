@@ -6,20 +6,27 @@
     "src/**/*.tsx",
     "src/**/*.json",
     "src/**/*.mts",
-    "src/data/tradingApi/__generated__/**/*.ts"
+    "src/data/tradingApi/__generated__/**/*.ts",
+    "../../index.d.ts"
   ],
   "references": [
     {
-      "path": "../ui"
+      "path": "../../packages/ui"
     },
     {
-      "path": "../utilities"
+      "path": "../../packages/sdk-core"
     },
+    {
+      "path": "../../packages/utilities"
+    }
   ],
   "compilerOptions": {
     "types": [
       "chrome",
       "jest"
-    ]
+    ],
+    "paths": {
+      "@uniswap/sdk-core": ["../../packages/sdk-core/src"]
+    }
   }
 }

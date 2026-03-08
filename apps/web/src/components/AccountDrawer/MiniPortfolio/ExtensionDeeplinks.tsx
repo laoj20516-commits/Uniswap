@@ -10,7 +10,7 @@ import {
   ExtensionRequestMethods,
   useUniswapExtensionConnector,
 } from 'components/WalletModal/useOrderedConnections'
-import { useUpdateAtom } from 'jotai/utils'
+import { useSetAtom } from 'jotai'
 import { useTheme } from 'lib/styled-components'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -70,7 +70,7 @@ export function ExtensionDeeplinks({ account }: { account: string }) {
   const theme = useTheme()
   const uniswapExtensionConnector = useUniswapExtensionConnector()
   const accountDrawer = useAccountDrawer()
-  const setMenu = useUpdateAtom(miniPortfolioMenuStateAtom)
+  const setMenu = useSetAtom(miniPortfolioMenuStateAtom)
   const { openLimitOrders } = useOpenLimitOrders(account)
 
   const [activityUnread, setActivityUnread] = useState(false)

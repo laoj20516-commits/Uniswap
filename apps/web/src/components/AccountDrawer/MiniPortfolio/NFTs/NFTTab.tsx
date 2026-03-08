@@ -4,11 +4,12 @@ import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { useNftBalance } from 'graphql/data/nft/NftBalance'
 import { LoadingAssets } from 'nft/components/collection/CollectionAssetLoading'
 import { EmptyWalletModule } from 'nft/components/profile/view/EmptyWalletContent'
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import InfiniteScroll from 'react-infinite-scroll-component'
-import { View } from 'ui/src'
+import { View, Flex } from 'ui/src'
 import { Chain } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
+import { NftChainSelector } from 'components/AccountDrawer/MiniPortfolio/NFTs/NftChainSelector'
 
 const AssetsContainer = ({ children }: { children: React.ReactNode }) => {
   return (
@@ -29,14 +30,21 @@ export default function NFTs({ account }: { account: string }) {
   const accountDrawer = useAccountDrawer()
   const { gqlChains, isTestnetModeEnabled } = useEnabledChains()
 
+  // 默认选中的链
+  const defaultChains = useMemo(
+    () => (isTestnetModeEnabled ? gqlChains : [Chain.Ethereum, Chain.Zora]),
+    [isTestnetModeEnabled, gqlChains],
+  )
+
+  const [selectedChains, setSelectedChains] = useState<Chain[]>(defaultChains)
+  const [currentTokenPlayingMedia, setCurrentTokenPlayingMedia] = useState<string | undefined>()
+
   const { walletAssets, loading, hasNext, loadMore } = useNftBalance({
     ownerAddress: account,
     first: DEFAULT_NFT_QUERY_AMOUNT,
     skip: !accountDrawer.isOpen,
-    chains: isTestnetModeEnabled ? gqlChains : [Chain.Ethereum, Chain.Zora],
+    chains: selectedChains,
   })
-
-  const [currentTokenPlayingMedia, setCurrentTokenPlayingMedia] = useState<string | undefined>()
 
   if (loading && !walletAssets) {
     return (
@@ -52,6 +60,9 @@ export default function NFTs({ account }: { account: string }) {
 
   return (
     <>
+      <Flex mb="$spacing8">
+        <NftChainSelector selectedChains={selectedChains} onChainsChange={setSelectedChains} />
+      </Flex>
       <InfiniteScroll
         next={loadMore}
         hasMore={hasNext ?? false}

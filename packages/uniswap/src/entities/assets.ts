@@ -1,4 +1,5 @@
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { Address } from 'viem'
 
 export type TradeableAsset = CurrencyAsset | NFTAsset
 

@@ -1,5 +1,6 @@
 import { ApolloError } from '@apollo/client'
 import { useMemo } from 'react'
+import { Address } from 'viem'
 import { BRIDGED_BASE_ADDRESSES } from 'uniswap/src/constants/addresses'
 import { GqlResult } from 'uniswap/src/data/types'
 import { useTokenProjects } from 'uniswap/src/features/dataApi/tokenProjects'
@@ -19,8 +20,10 @@ export function useCurrencies(currencyIds: string[]): GqlResult<CurrencyInfo[]> 
         return true
       }
 
-      const { address } = currencyInfo.currency
-      const bridgedAsset = BRIDGED_BASE_ADDRESSES.find((bridgedAddress) => areAddressesEqual(bridgedAddress, address))
+      const address = currencyInfo.currency.address as Address
+      const bridgedAsset = BRIDGED_BASE_ADDRESSES.find((bridgedAddress) =>
+        areAddressesEqual(bridgedAddress as Address, address),
+      )
 
       if (!bridgedAsset) {
         return true

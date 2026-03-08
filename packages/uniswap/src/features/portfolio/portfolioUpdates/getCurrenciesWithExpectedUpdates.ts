@@ -14,6 +14,7 @@ export function getCurrenciesWithExpectedUpdates(transaction: TransactionDetails
   switch (transaction.typeInfo?.type) {
     case TransactionType.Swap:
     case TransactionType.Bridge:
+    case TransactionType.Liquidity:
       currenciesWithBalToUpdate.add(transaction.typeInfo.inputCurrencyId.toLowerCase())
       currenciesWithBalToUpdate.add(transaction.typeInfo.outputCurrencyId.toLowerCase())
       break

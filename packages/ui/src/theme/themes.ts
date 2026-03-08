@@ -1,3 +1,5 @@
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports
+import { createTokens } from '@tamagui/core'
 import { colorsDark, colorsLight } from 'ui/src/theme/color/colors'
 
 // remove $none from theme because it causes issues where $none tokens always resolve to transparent color
@@ -6,29 +8,39 @@ import { colorsDark, colorsLight } from 'ui/src/theme/color/colors'
 const { none: darkTransparent, ...tamaguiColorsDark } = colorsDark
 const { none: lightTransparent, ...tamaguiColorsLight } = colorsLight
 
-// TODO can convert tokens to createTokens() and then use them here
-// Tamagui will automatically convert them though, so it just saves a small amount of performance
+// Pre-tokenize theme colors so Tamagui doesn't have to convert raw values at runtime
+// Cast to Tamagui's expected theme value type (string | number | Variable)
+type ThemeTokenValue = string | number | import('@tamagui/core').Variable
+const lightColorTokens = createTokens({ color: tamaguiColorsLight }).color as Record<
+  string,
+  ThemeTokenValue
+>
+const darkColorTokens = createTokens({ color: tamaguiColorsDark }).color as Record<
+  string,
+  ThemeTokenValue
+>
+
 const light = {
   id: 'light',
   displayName: 'light',
-  // Uniswap Design System
-  ...tamaguiColorsLight,
+  // Uniswap Design System (tokenized for less runtime conversion)
+  ...lightColorTokens,
   transparent: lightTransparent,
 
   // Tamagui Theme
   // Tamagui components expect the following
-  background: colorsLight.surface1,
-  backgroundHover: colorsLight.surface2,
-  backgroundPress: colorsLight.surface2,
-  backgroundFocus: colorsLight.surface2,
+  background: lightColorTokens.surface1,
+  backgroundHover: lightColorTokens.surface2,
+  backgroundPress: lightColorTokens.surface2,
+  backgroundFocus: lightColorTokens.surface2,
   borderColor: colorsLight.none,
   borderColorHover: colorsLight.none,
   borderColorFocus: colorsLight.none,
   outlineColor: colorsLight.none,
-  color: colorsLight.neutral1,
-  colorHover: colorsLight.accent1,
-  colorPress: colorsLight.accent1,
-  colorFocus: colorsLight.accent1,
+  color: lightColorTokens.neutral1,
+  colorHover: lightColorTokens.accent1,
+  colorPress: lightColorTokens.accent1,
+  colorFocus: lightColorTokens.accent1,
   shadowColor: 'rgba(0,0,0,0.15)',
   shadowColorHover: 'rgba(0,0,0,0.2)',
 }
@@ -38,20 +50,20 @@ type BaseTheme = typeof light
 const dark: BaseTheme = {
   id: 'dark',
   displayName: 'dark',
-  ...tamaguiColorsDark,
+  ...darkColorTokens,
   transparent: darkTransparent,
-  background: colorsDark.surface1,
-  backgroundHover: colorsDark.surface2,
-  backgroundPress: colorsDark.surface2,
-  backgroundFocus: colorsDark.surface2,
+  background: darkColorTokens.surface1,
+  backgroundHover: darkColorTokens.surface2,
+  backgroundPress: darkColorTokens.surface2,
+  backgroundFocus: darkColorTokens.surface2,
   borderColor: colorsDark.none,
   borderColorHover: colorsDark.none,
   borderColorFocus: colorsDark.none,
   outlineColor: colorsDark.none,
-  color: colorsDark.neutral1,
-  colorHover: colorsDark.accent1,
-  colorPress: colorsDark.accent1,
-  colorFocus: colorsDark.accent1,
+  color: darkColorTokens.neutral1,
+  colorHover: darkColorTokens.accent1,
+  colorPress: darkColorTokens.accent1,
+  colorFocus: darkColorTokens.accent1,
   shadowColor: 'rgba(0,0,0,0.4)',
   shadowColorHover: 'rgba(0,0,0,0.5)',
 }

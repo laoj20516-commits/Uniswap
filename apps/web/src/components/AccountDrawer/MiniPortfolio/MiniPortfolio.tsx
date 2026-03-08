@@ -2,7 +2,7 @@ import {
   InterfaceElementName,
   InterfaceSectionName,
   SharedEventName,
-} from '@uniswap/analytics-events'
+} from 'uniswap/src/features/telemetry/events'
 import { usePendingActivity } from 'components/AccountDrawer/MiniPortfolio/Activity/hooks'
 import { LoaderV2 } from 'components/Icons/LoadingSpinner'
 import Column from 'components/deprecated/Column'

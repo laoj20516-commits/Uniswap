@@ -2,7 +2,7 @@ import {
   AppDownloadPlatform,
   InterfaceElementName,
   InterfaceEventName,
-} from '@uniswap/analytics-events'
+} from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { isWebAndroid, isWebIOS } from 'utilities/src/platform'
 

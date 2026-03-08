@@ -10,7 +10,7 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { AssetType, TradeableAsset } from 'uniswap/src/entities/assets'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { useSelectAddressTransactions } from 'uniswap/src/features/transactions/selectors'
 import { updateTransaction } from 'uniswap/src/features/transactions/slice'
@@ -23,6 +23,7 @@ import {
 import { TransactionState } from 'uniswap/src/features/transactions/types/transactionState'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { currencyAddress } from 'uniswap/src/utils/currencyId'
+import type { Address } from 'viem'
 import { isMobileApp } from 'utilities/src/platform'
 import { ErrorBoundary } from 'wallet/src/components/ErrorBoundary/ErrorBoundary'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
@@ -149,13 +150,13 @@ function useTransactionState(transaction: TransactionDetails | undefined): Trans
     }
 
     const input: TradeableAsset = {
-      address: currencyAddress(inputCurrency),
+      address: currencyAddress(inputCurrency) as Address,
       chainId: inputCurrency.chainId,
       type: AssetType.Currency,
     }
 
     const output: TradeableAsset = {
-      address: currencyAddress(outputCurrency),
+      address: currencyAddress(outputCurrency) as Address,
       chainId: inputCurrency.chainId,
       type: AssetType.Currency,
     }

@@ -12,7 +12,7 @@ import WarningIcon from 'uniswap/src/components/warnings/WarningIcon'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { TokenWarningFlagsTable } from 'uniswap/src/features/tokens/TokenWarningFlagsTable'
 import { useBlockaidFeeComparisonAnalytics } from 'uniswap/src/features/tokens/hooks/useBlockaidFeeComparisonAnalytics'
 import {
@@ -300,7 +300,7 @@ export default function TokenWarningModal({
 
   return (
     <Modal
-      backgroundColor={colors.surface1.val}
+      backgroundColor={colors.surface1?.val}
       isModalOpen={isVisible}
       name={ModalName.TokenWarningModal}
       skipLogImpression={true} // impression trace logged in TokenWarningModalContent instead to handle multi-token warnings

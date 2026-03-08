@@ -52,11 +52,12 @@ describe('getQuicknodeEndpointUrl', () => {
   })
 
   it('throws error for unsupported chain', () => {
-    // @ts-expect-error testing invalid chain id
-    expect(() => getQuicknodeEndpointUrl(999999)).toThrow(
+    // We intentionally pass a value that is not a valid UniverseChainId to test this error path
+    expect(() => getQuicknodeEndpointUrl(999999 as UniverseChainId)).toThrow(
       'Chain 999999 does not have a corresponding QuickNode chain ID',
     )
   })
+
 
   it('handles all supported chains without throwing', () => {
     const supportedChains = [
@@ -107,7 +108,7 @@ describe('getQuicknodeChainId', () => {
   })
 
   it('throws error for unsupported chain', () => {
-    // @ts-expect-error testing invalid chain id
-    expect(() => getQuicknodeChainId(999999)).toThrow('Chain 999999 does not have a corresponding QuickNode chain ID')
+    // We intentionally pass a value that is not a valid UniverseChainId to test this error path
+    expect(() => getQuicknodeChainId(999999 as UniverseChainId)).toThrow('Chain 999999 does not have a corresponding QuickNode chain ID')
   })
 })

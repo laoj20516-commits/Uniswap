@@ -1,3 +1,4 @@
+import { Address } from 'viem'
 import { useUnitagsAddressQuery } from 'uniswap/src/data/apiClients/unitagsApi/useUnitagsAddressQuery'
 import { useUnitagsUsernameQuery } from 'uniswap/src/data/apiClients/unitagsApi/useUnitagsUsernameQuery'
 import { UnitagAddressResponse, UnitagUsernameResponse } from 'uniswap/src/features/unitags/types'

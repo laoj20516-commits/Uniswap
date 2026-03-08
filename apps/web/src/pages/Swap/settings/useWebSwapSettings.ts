@@ -1,10 +1,10 @@
 import { DeadlineOverride } from 'pages/Swap/settings/DeadlineOverride'
-import { OneClickSwap } from 'pages/Swap/settings/OneClickSwap'
 import { useMemo } from 'react'
 import { useAppSelector } from 'state/hooks'
 import { selectIsAtomicBatchingSupported } from 'state/walletCapabilities/reducer'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
+import { OneClickSwap } from 'uniswap/src/features/transactions/swap/form/header/SwapFormSettings/settingsConfigurations/OneClickSwap/OneClickSwap'
 import { TradeRoutingPreference } from 'uniswap/src/features/transactions/swap/form/header/SwapFormSettings/settingsConfigurations/TradeRoutingPreference/TradeRoutingPreference'
 import { Slippage } from 'uniswap/src/features/transactions/swap/form/header/SwapFormSettings/settingsConfigurations/slippage/Slippage/Slippage'
 

@@ -7,6 +7,7 @@ import { SignatureType, UniswapXOrderDetails } from 'state/signatures/types'
 import { render, screen } from 'test-utils/render'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import { DAI } from 'uniswap/src/constants/tokens'
+import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 const mockOrderDetails: UniswapXOrderDetails = {
@@ -15,7 +16,7 @@ const mockOrderDetails: UniswapXOrderDetails = {
   status: UniswapXOrderStatus.OPEN,
   swapInfo: {
     isUniswapXOrder: true,
-    type: 1,
+    type: TransactionType.Swap,
     tradeType: 0,
     inputCurrencyId: DAI.address,
     outputCurrencyId: WETH9[UniverseChainId.Mainnet].address,

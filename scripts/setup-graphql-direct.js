@@ -15,8 +15,8 @@ const CONFIG = {
   
   // 需要配置的文件列表
   FILES: [
-    'server/.env',
-    'server/.env.production',
+    'backend/.env',
+    'backend/.env.production',
     'apps/web/.env',
     'apps/web/.env.production',
   ],
@@ -96,7 +96,7 @@ function configureEnv() {
   CONFIG.FILES.forEach(filePath => {
     let content = readEnvFile(filePath);
     
-    if (filePath.includes('server/')) {
+    if (filePath.includes('backend/')) {
       // 后端配置
       content = setOrReplaceEnv(content, CONFIG.ENV_VARS.BACKEND, subgraphUrl);
       console.log(`  后端: ${CONFIG.ENV_VARS.BACKEND}=${subgraphUrl}`);

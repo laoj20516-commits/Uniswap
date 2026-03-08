@@ -1,11 +1,11 @@
 import { BigNumber, BigNumberish, providers } from 'ethers'
 import { call } from 'typed-redux-saga'
-import ERC1155_ABI from 'uniswap/src/abis/erc1155.json'
+import ERC1155_ABI from 'uniswap/src/abis/Erc1155.json'
 import ERC20_ABI from 'uniswap/src/abis/erc20.json'
 import ERC721_ABI from 'uniswap/src/abis/erc721.json'
 import { Erc1155, Erc20, Erc721 } from 'uniswap/src/abis/types'
 import { AssetType } from 'uniswap/src/entities/assets'
-import { WalletEventName } from 'uniswap/src/features/telemetry/constants'
+import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import {
   SendTokenTransactionInfo,

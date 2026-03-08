@@ -2,6 +2,8 @@ import { isInterface } from 'utilities/src/platform'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { type TestnetModeConfig } from 'utilities/src/telemetry/analytics/analytics'
 
+type Maybe<T> = T | null | undefined
+
 export function getProcessedEvent({
   eventName,
   eventProperties,

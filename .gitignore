@@ -16,6 +16,10 @@ scripts/dist
 out/
 build
 
+# web build copy / token images cache (long paths on Windows)
+apps/web/public/web/
+backend/src/web/
+
 # misc
 .DS_Store
 *.pem
@@ -31,7 +35,8 @@ yarn-error.log*
 .env.defaults.local
 .env.development
 .env.production
-
+.env.local
+.env.defaults
 # turbo
 .turbo
 

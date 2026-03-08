@@ -1,10 +1,10 @@
 import { ContractTransaction } from '@ethersproject/contracts'
-import { InterfaceEventName } from '@uniswap/analytics-events'
+import { InterfaceEventName } from 'uniswap/src/features/telemetry/events'
 import { CurrencyAmount, MaxUint256, Token } from '@uniswap/sdk-core'
 import { useTokenContract } from 'hooks/useContract'
 import { useTriggerOnTransactionType } from 'hooks/useTriggerOnTransactionType'
 import { useCallback, useMemo, useRef } from 'react'
-import { ApproveTransactionInfo, TransactionType } from 'state/transactions/types'
+import { TransactionInfo, WebTransactionType } from 'state/transactions/types'
 import { trace } from 'tracing/trace'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
@@ -39,7 +39,7 @@ export function useTokenAllowance(
   })
 
   // Refetch when any approval transactions confirm
-  useTriggerOnTransactionType(TransactionType.APPROVAL, refetchAllowance)
+  useTriggerOnTransactionType(WebTransactionType.APPROVAL, refetchAllowance)
 
   const allowance = useMemo(
     () =>
@@ -58,7 +58,7 @@ export function useTokenAllowance(
 export function useUpdateTokenAllowance(
   amount: CurrencyAmount<Token> | undefined,
   spender: string,
-): () => Promise<{ response: ContractTransaction; info: ApproveTransactionInfo }> {
+): () => Promise<{ response: ContractTransaction; info: TransactionInfo }> {
   const analyticsTrace = useTrace()
 
   const contract = useTokenContract(amount?.currency.address, true, amount?.currency.chainId)
@@ -111,11 +111,12 @@ export function useUpdateTokenAllowance(
           return {
             response,
             info: {
-              type: TransactionType.APPROVAL,
+              type: 'web-only' as const,
+              webType: WebTransactionType.APPROVAL,
               tokenAddress: contract.address,
               spender,
               amount: allowance,
-            },
+            } as TransactionInfo,
           }
         } catch (error: unknown) {
           if (error instanceof UserRejectedRequestError) {
@@ -135,7 +136,7 @@ export function useUpdateTokenAllowance(
 export function useRevokeTokenAllowance(
   token: Token | undefined,
   spender: string,
-): () => Promise<{ response: ContractTransaction; info: ApproveTransactionInfo }> {
+): () => Promise<{ response: ContractTransaction; info: TransactionInfo }> {
   const amount = useMemo(
     () => (token ? CurrencyAmount.fromRawAmount(token, 0) : undefined),
     [token],

@@ -6,6 +6,11 @@
         "package.json"
       ]
     },
+    "uniswap-v4-subgraph#prepare": {
+      "inputs": ["package.json"],
+      "outputs": [],
+      "cache": false
+    },
     "@uniswap/interface#prepare": {
       "inputs": [
         "package.json"
@@ -177,6 +182,82 @@
         "prepare"
       ]
     },
+    "watch": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": []
+    },
+    "@laotl5342/v2-core#watch": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
+    "@laotl5342/v3-core#watch": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
+    "@laotl5342/swap-router-contracts#watch": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
+    "@laotl5342/universal-router#watch": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
+    "@laotl5342/universal-router#compile": {
+      "inputs": [
+        "contracts/**",
+        "hardhat.config.cjs",
+        "remappings.txt",
+        "scripts/sync-erc20-abi.cjs",
+        "scripts/run-typechain.cjs",
+        "package.json"
+      ],
+      "outputs": [
+        "artifacts/**",
+        "typechain/**",
+        "typechain-types/**",
+        "test/artifacts-stub/ERC20.ts"
+      ],
+      "dependsOn": [],
+      "cache": true
+    },
+    "@laotl5342/universal-router#build": {
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "src/**/*.ts",
+        "contracts/**",
+        "hardhat.config.cjs",
+        "remappings.txt",
+        "scripts/sync-erc20-abi.cjs",
+        "scripts/run-typechain.cjs"
+      ],
+      "outputs": [
+        "dist/**",
+        "artifacts/**",
+        "typechain/**",
+        "typechain-types/**",
+        "test/artifacts-stub/ERC20.ts"
+      ],
+      "dependsOn": ["^build"]
+    },
+    "uniswap#watch": {
+      "cache": false,
+      "persistent": true,
+      "dependsOn": ["^build", "build"],
+      "outputs": []
+    },
     "snapshots": {
       "dependsOn": [
         "prepare",
@@ -216,7 +297,7 @@
         "^build"
       ]
     },
-    "server#build": {
+    "backend#build": {
       "inputs": [
         "yarn.lock",
         "package.json",
@@ -230,6 +311,22 @@
       "dependsOn": [
         "@uniswap/interface#build"
       ]
+    },
+    "volume-subgraphs#build": {
+      "inputs": [
+        "package.json",
+        "config/**",
+        "subgraphs/volume/**",
+        "subgraphs/crvusd/**",
+        "packages/constants/**",
+        "packages/utils/**",
+        "scripts/build.mjs"
+      ],
+      "outputs": [
+        "subgraphs/volume/build/**",
+        "subgraphs/crvusd/build/**"
+      ],
+      "dependsOn": []
     },
     "storybook:test:standalone": {
       "cache": false,

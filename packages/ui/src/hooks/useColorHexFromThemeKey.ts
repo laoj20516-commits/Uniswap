@@ -17,6 +17,8 @@ export type ColorHexFromThemeKey = {
 export function useColorHexFromThemeKey(color: ThemeKeys): ColorHexFromThemeKey {
   const colors = useSporeColors()
   const colorFromTheme = colors[color]
-
+  if (!colorFromTheme) {
+    throw new Error(`useColorHexFromThemeKey: theme key "${String(color)}" not found`)
+  }
   return colorFromTheme
 }

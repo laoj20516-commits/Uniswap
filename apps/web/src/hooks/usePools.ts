@@ -44,7 +44,7 @@ export class PoolCache {
         tokenA,
         tokenB,
         fee,
-        chainId: getChainInfo(chainId).sdkId,
+        chainId: getChainInfo(chainId).sdkId as Parameters<typeof computePoolAddress>[0]['chainId'],
       }),
     }
     this.addresses.unshift(address)

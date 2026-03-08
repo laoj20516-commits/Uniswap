@@ -41,7 +41,7 @@ import { Flex } from 'ui/src'
 import { UseSporeColorsReturn, useSporeColors } from 'ui/src/hooks/useSporeColors'
 import { INTERFACE_NAV_HEIGHT, breakpoints, zIndexes } from 'ui/src/theme'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementNameType } from 'uniswap/src/features/telemetry/constants'
+import { ElementNameType } from 'uniswap/src/features/telemetry/events'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 
 const ROW_HEIGHT_DESKTOP = 56

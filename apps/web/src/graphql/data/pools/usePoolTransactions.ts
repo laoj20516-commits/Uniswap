@@ -1,7 +1,9 @@
+import { ApolloError } from '@apollo/client'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { useCallback, useMemo, useRef } from 'react'
 import { WRAPPED_NATIVE_CURRENCY } from 'uniswap/src/constants/tokens'
 import {
+  PoolTransactionSortableField,
   PoolTransactionType,
   ProtocolVersion,
   Token,
@@ -12,15 +14,80 @@ import {
   useV3PoolTransactionsQuery,
   useV4PoolTransactionsQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+
+export { PoolTransactionSortableField }
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
+import { OrderDirection } from 'graphql/data/util'
+
+/** UI 层排序字段，按表格列顺序：Time → Fiat Value → Token0 → Token1 */
+export enum PoolTxSortField {
+  Timestamp = 'TIMESTAMP',
+  UsdValue = 'USD_VALUE',
+  Token0Quantity = 'TOKEN0_QUANTITY',
+  Token1Quantity = 'TOKEN1_QUANTITY',
+}
+
+/** 将 UI 的 PoolTxSortField 转为 GraphQL 的 PoolTransactionSortableField */
+function toGraphQLOrderBy(field: PoolTxSortField): PoolTransactionSortableField {
+  const map: Record<PoolTxSortField, PoolTransactionSortableField> = {
+    [PoolTxSortField.Timestamp]: PoolTransactionSortableField.Timestamp,
+    [PoolTxSortField.UsdValue]: PoolTransactionSortableField.UsdValue,
+    [PoolTxSortField.Token0Quantity]: PoolTransactionSortableField.Token0Quantity,
+    [PoolTxSortField.Token1Quantity]: PoolTransactionSortableField.Token1Quantity,
+  }
+  return map[field]
+}
 
 export enum PoolTableTransactionType {
   BUY = 'Buy',
   SELL = 'Sell',
   REMOVE = 'Remove',
   ADD = 'Add',
+}
+
+export type PoolTxTableSortState = {
+  sortBy: PoolTxSortField
+  sortDirection: OrderDirection
+}
+
+export const DEFAULT_POOL_TX_SORT_STATE: PoolTxTableSortState = {
+  sortBy: PoolTxSortField.Timestamp,
+  sortDirection: OrderDirection.Desc,
+}
+
+/** Encode keyset cursor for pool transaction pagination (orderBy !== TIMESTAMP or asc) */
+function encodePoolTxCursor(
+  orderBy: string,
+  sortValue: number,
+  timestamp: number,
+  id: string
+): string {
+  const payload = JSON.stringify({ o: orderBy, sv: sortValue, t: timestamp, i: id })
+  const base64 = typeof btoa !== 'undefined' ? btoa(unescape(encodeURIComponent(payload))) : Buffer.from(payload, 'utf-8').toString('base64')
+  return base64.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+
+function getSortValue(
+  tx: { usdValue?: { value?: unknown }; token0Quantity?: string; token1Quantity?: string; timestamp?: number },
+  orderBy: PoolTxSortField | PoolTransactionSortableField
+): number {
+  switch (orderBy) {
+    case PoolTxSortField.UsdValue:
+    case PoolTransactionSortableField.UsdValue:
+      return parseFloat(String(tx.usdValue?.value ?? 0)) || 0
+    case PoolTxSortField.Token0Quantity:
+    case PoolTransactionSortableField.Token0Quantity:
+      return Math.abs(parseFloat(String(tx.token0Quantity ?? 0)) || 0)
+    case PoolTxSortField.Token1Quantity:
+    case PoolTransactionSortableField.Token1Quantity:
+      return Math.abs(parseFloat(String(tx.token1Quantity ?? 0)) || 0)
+    case PoolTxSortField.Timestamp:
+    case PoolTransactionSortableField.Timestamp:
+    default:
+      return Number(tx.timestamp ?? 0)
+  }
 }
 
 export interface PoolTableTransaction {
@@ -48,7 +115,6 @@ const PoolTransactionDefaultQuerySize = 25
 export function usePoolTransactions(
   address: string,
   chainId?: UniverseChainId,
-  // sortState: PoolTxTableSortState, TODO(WEB-3706): Implement sorting when BE supports
   filter: PoolTableTransactionType[] = [
     PoolTableTransactionType.BUY,
     PoolTableTransactionType.SELL,
@@ -58,9 +124,18 @@ export function usePoolTransactions(
   token0?: Token,
   protocolVersion: ProtocolVersion = ProtocolVersion.V3,
   first = PoolTransactionDefaultQuerySize,
-) {
+  sortState: PoolTxTableSortState = DEFAULT_POOL_TX_SORT_STATE,
+): {
+  transactions: PoolTableTransaction[]
+  loading: boolean
+  loadMore: (options: { onComplete?: () => void }) => void
+  error?: ApolloError
+} {
   const { defaultChainId } = useEnabledChains()
-  const variables = { first, chain: toGraphQLChain(chainId ?? defaultChainId) }
+  const chain = toGraphQLChain(chainId ?? defaultChainId)
+  const orderBy = toGraphQLOrderBy(sortState.sortBy ?? PoolTxSortField.Timestamp)
+  const asc = sortState.sortDirection === OrderDirection.Asc
+  const baseVariables = { first, chain, orderBy, asc }
   const {
     loading: loadingV4,
     error: errorV4,
@@ -68,7 +143,7 @@ export function usePoolTransactions(
     fetchMore: fetchMoreV4,
   } = useV4PoolTransactionsQuery({
     variables: {
-      ...variables,
+      ...baseVariables,
       poolId: address,
     },
     skip: protocolVersion !== ProtocolVersion.V4,
@@ -80,7 +155,7 @@ export function usePoolTransactions(
     fetchMore: fetchMoreV3,
   } = useV3PoolTransactionsQuery({
     variables: {
-      ...variables,
+      ...baseVariables,
       address,
     },
     skip: protocolVersion !== ProtocolVersion.V3,
@@ -92,7 +167,7 @@ export function usePoolTransactions(
     fetchMore: fetchMoreV2,
   } = useV2PairTransactionsQuery({
     variables: {
-      ...variables,
+      ...baseVariables,
       address,
     },
     skip: !chainId || protocolVersion !== ProtocolVersion.V2,
@@ -125,12 +200,28 @@ export function usePoolTransactions(
       if (loadingMore.current) {
         return
       }
+      const lastTx = transactions?.[transactions.length - 1]
+      if (!lastTx) {
+        onComplete?.()
+        return
+      }
       loadingMore.current = true
+      const useTimestampCursor = sortState.sortBy === PoolTxSortField.Timestamp && sortState.sortDirection === OrderDirection.Desc
+      const cursor = useTimestampCursor ? (lastTx.timestamp as number) : undefined
+      const after = !useTimestampCursor
+        ? encodePoolTxCursor(
+            sortState.sortBy,
+            getSortValue(lastTx, sortState.sortBy),
+            lastTx.timestamp,
+            lastTx.hash ?? (lastTx as { id?: string }).id ?? ''
+          )
+        : undefined
       fetchMore({
         variables: {
-          cursor: transactions?.[transactions.length - 1]?.timestamp,
+          cursor,
+          after,
         },
-        updateQuery: (prev, { fetchMoreResult }: any) => {
+        updateQuery: (prev, { fetchMoreResult }: { fetchMoreResult: V4PoolTransactionsQuery | V3PoolTransactionsQuery | V2PairTransactionsQuery }) => {
           if (!fetchMoreResult) {
             loadingMore.current = false
             return prev
@@ -140,29 +231,29 @@ export function usePoolTransactions(
             protocolVersion === ProtocolVersion.V4
               ? {
                   v4Pool: {
-                    ...fetchMoreResult.v4Pool,
+                    ...((fetchMoreResult as V4PoolTransactionsQuery).v4Pool ?? { id: '', transactions: [] }),
                     transactions: [
                       ...((prev as V4PoolTransactionsQuery).v4Pool?.transactions ?? []),
-                      ...fetchMoreResult.v4Pool.transactions,
+                      ...((fetchMoreResult as V4PoolTransactionsQuery).v4Pool?.transactions ?? []),
                     ],
                   },
                 }
               : protocolVersion === ProtocolVersion.V3
               ? {
                   v3Pool: {
-                    ...fetchMoreResult.v3Pool,
+                    ...((fetchMoreResult as V3PoolTransactionsQuery).v3Pool ?? { id: '', transactions: [] }),
                     transactions: [
                       ...((prev as V3PoolTransactionsQuery).v3Pool?.transactions ?? []),
-                      ...fetchMoreResult.v3Pool.transactions,
+                      ...((fetchMoreResult as V3PoolTransactionsQuery).v3Pool?.transactions ?? []),
                     ],
                   },
                 }
               : {
                   v2Pair: {
-                    ...fetchMoreResult.v2Pair,
+                    ...((fetchMoreResult as V2PairTransactionsQuery).v2Pair ?? { id: '', transactions: [] }),
                     transactions: [
                       ...((prev as V2PairTransactionsQuery).v2Pair?.transactions ?? []),
-                      ...fetchMoreResult.v2Pair.transactions,
+                      ...((fetchMoreResult as V2PairTransactionsQuery).v2Pair?.transactions ?? []),
                     ],
                   },
                 }
@@ -171,7 +262,7 @@ export function usePoolTransactions(
         },
       })
     },
-    [fetchMore, transactions, protocolVersion],
+    [fetchMore, transactions, protocolVersion, sortState],
   )
 
   const filteredTransactions = useMemo(() => {
@@ -223,12 +314,17 @@ export function usePoolTransactions(
       )
   }, [transactions, token0?.address, chainId, filter])
 
-  return useMemo(() => {
+  return useMemo<{
+    transactions: PoolTableTransaction[]
+    loading: boolean
+    loadMore: (options: { onComplete?: () => void }) => void
+    error?: ApolloError
+  }>(() => {
     return {
-      transactions: filteredTransactions,
+      transactions: filteredTransactions.filter((tx): tx is PoolTableTransaction => tx !== undefined),
       loading,
       loadMore,
-      error,
+      error: error as unknown as ApolloError | undefined,
     }
   }, [filteredTransactions, loading, loadMore, error])
 }

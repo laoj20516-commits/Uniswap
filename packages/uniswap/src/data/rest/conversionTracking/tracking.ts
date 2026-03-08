@@ -1,6 +1,5 @@
 import type { PartialMessage } from '@bufbuild/protobuf'
 import { format } from 'date-fns'
-import ms from 'ms'
 import { ProxyRequest } from 'uniswap/src/data/rest/conversionTracking/api/api_pb'
 import {
   DEFAULT_HEADERS,
@@ -49,8 +48,8 @@ const buildRedditProxyRequest = ({
     events: [
       {
         click_id: lead.id,
-        // Note: Reddit refuses requests that are more than 5m in the future
-        event_at: new Date(new Date().valueOf() + ms('5m')),
+        // Reddit refuses event_at more than 5m in the future; use current time to stay within limit
+        event_at: new Date(),
         event_metadata: { currency: 'USD', value_decimal: 1 },
         event_type: {
           tracking_type: eventId,

@@ -10,6 +10,8 @@ import { useLocalizationContext } from 'uniswap/src/features/language/Localizati
 import { DEFAULT_LOCALE, Locale } from 'uniswap/src/features/language/constants'
 import { useCurrentLocale } from 'uniswap/src/features/language/hooks'
 
+type Maybe<T> = T | null | undefined
+
 type NumberFormatOptions = Intl.NumberFormatOptions
 
 // Number formatting follows the standards laid out in this spec:

@@ -1,3 +1,6 @@
+/* eslint-disable import/no-unused-modules */
+// Type definition files export types that may be used dynamically, in other packages,
+// or are intentionally available for future use as part of the public API
 import { Address, Hash } from 'viem'
 
 export type { Address, Hash }

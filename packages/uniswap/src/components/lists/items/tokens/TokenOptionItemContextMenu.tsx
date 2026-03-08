@@ -1,4 +1,4 @@
-import { SharedEventName } from '@uniswap/analytics-events'
+import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { Currency } from '@uniswap/sdk-core'
 import React, { ReactNode, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -20,7 +20,7 @@ import { useSelectHasTokenFavorited } from 'uniswap/src/features/favorites/useSe
 import { useToggleFavoriteCallback } from 'uniswap/src/features/favorites/useToggleFavoriteCallback'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType, CopyNotificationType } from 'uniswap/src/features/notifications/types'
-import { ElementName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send.web'
 import { setClipboard } from 'uniswap/src/utils/clipboard'
 import { currencyAddress, currencyId, currencyIdToAddress, currencyIdToChain } from 'uniswap/src/utils/currencyId'
@@ -120,7 +120,10 @@ function _TokenOptionItemContextMenu({
 
   const onNavigateToSend = useCallback(() => {
     closeMenu()
-    navigateToSendFlow({ chainId: currency.chainId, currencyAddress: currencyAddress(currency) })
+    navigateToSendFlow({
+      chainId: currency.chainId,
+      currencyAddress: currencyAddress(currency) as `0x${string}`,
+    })
   }, [closeMenu, currency, navigateToSendFlow])
 
   const onNavigateToReceive = useCallback(() => {

@@ -20,6 +20,7 @@ import {
   useQuoteSlippageParams,
   validateTrade,
 } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
+import { GasEstimate } from 'uniswap/src/data/tradingApi/types'
 import { GasFeeEstimates } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { areCurrencyIdsEqual, currencyId } from 'uniswap/src/utils/currencyId'
@@ -223,15 +224,16 @@ export function useTrade({
     }
 
     let gasEstimates: GasFeeEstimates | undefined
-    if (data?.quote && 'gasEstimates' in data.quote && data.quote.gasEstimates) {
+    const quoteGasEstimates = data?.quote && 'gasEstimates' in data.quote ? data.quote.gasEstimates : undefined
+    if (Array.isArray(quoteGasEstimates) && quoteGasEstimates.length > 0) {
       // Only classic quotes include gasEstimates
-      const activeGasEstimate = data.quote.gasEstimates.find((e) =>
+      const activeGasEstimate = quoteGasEstimates.find((e: GasEstimate) =>
         areEqualGasStrategies(e.strategy, activeGasStrategy),
       )
       gasEstimates = activeGasEstimate
         ? {
             activeEstimate: activeGasEstimate,
-            shadowEstimates: data.quote.gasEstimates.filter((e) => e !== activeGasEstimate),
+            shadowEstimates: quoteGasEstimates.filter((e: GasEstimate) => e !== activeGasEstimate),
           }
         : undefined
     }

@@ -68,9 +68,9 @@ export function Switch({
 
   const iconColor = ((): string => {
     if (isDisabledStyling) {
-      return colors.white.val
+      return colors.white?.val ?? '#ffffff'
     }
-    return isBranded ? colors.accent1.val : colors.neutral1.val
+    return isBranded ? (colors.accent1?.val ?? '') : (colors.neutral1?.val ?? '')
   })()
 
   // Switch is a bit performance sensitive on native, memo to help here

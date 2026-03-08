@@ -22,6 +22,7 @@ import { GQL_QUERIES_TO_REFETCH_ON_TXN_UPDATE } from 'uniswap/src/features/portf
 import { useHideSpamTokensSetting } from 'uniswap/src/features/settings/hooks'
 import { useSelectAddressTransactions } from 'uniswap/src/features/transactions/selectors'
 import { TransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import type { Address } from 'viem'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { buildReceiveNotification } from 'wallet/src/features/notifications/buildReceiveNotification'
 import { shouldSuppressNotification } from 'wallet/src/features/notifications/notificationWatcherSaga'
@@ -105,7 +106,7 @@ function AddressTransactionHistoryUpdater({
   // don't show notifications on spam tokens if setting enabled
   const hideSpamTokens = useHideSpamTokensSetting()
 
-  const localTransactions = useSelectAddressTransactions(address)
+  const localTransactions = useSelectAddressTransactions(address as Address)
 
   useEffect(() => {
     batch(async () => {
@@ -118,7 +119,7 @@ function AddressTransactionHistoryUpdater({
         }
 
         if (!lastTxNotificationUpdateTimestamp) {
-          dispatch(setLastTxNotificationUpdate({ address, timestamp: dayjs().valueOf() })) // Note this is in ms
+          dispatch(setLastTxNotificationUpdate({ address: address as Address, timestamp: dayjs().valueOf() })) // Note this is in ms
           return
         }
 
@@ -126,7 +127,7 @@ function AddressTransactionHistoryUpdater({
         const hasNewTxn = updatedTimestampMs > lastTxNotificationUpdateTimestamp
 
         if (hasNewTxn) {
-          dispatch(setLastTxNotificationUpdate({ address, timestamp: updatedTimestampMs }))
+          dispatch(setLastTxNotificationUpdate({ address: address as Address, timestamp: updatedTimestampMs }))
 
           // Dont flag notification status for txns submitted from app, this is handled in transactionWatcherSaga.
           const confirmedLocally = localTransactions?.some(
@@ -134,7 +135,7 @@ function AddressTransactionHistoryUpdater({
             (localTx) => activity.details.__typename === 'TransactionDetails' && localTx.hash === activity.details.hash,
           )
           if (!confirmedLocally) {
-            dispatch(setNotificationStatus({ address, hasNotifications: true }))
+            dispatch(setNotificationStatus({ address: address as Address, hasNotifications: true }))
           }
 
           // full send refetch all active (mounted) queries
@@ -144,7 +145,7 @@ function AddressTransactionHistoryUpdater({
 
       if (newTransactionsFound && address === activeAccountAddress) {
         // Fetch full recent txn history and dispatch receive notification if needed.
-        await fetchAndDispatchReceiveNotification(address, lastTxNotificationUpdateTimestamp, hideSpamTokens)
+        await fetchAndDispatchReceiveNotification(address as Address, lastTxNotificationUpdateTimestamp, hideSpamTokens)
         await apolloClient.refetchQueries({ include: GQL_QUERIES_TO_REFETCH_ON_TXN_UPDATE })
       }
     }).catch(() => undefined)
@@ -193,7 +194,7 @@ export function useFetchAndDispatchReceiveNotification(): (
 
     const notification = getReceiveNotificationFromData(
       fullTransactionData,
-      address,
+      address as Address,
       lastTxNotificationUpdateTimestamp,
       hideSpamTokens,
     )

@@ -6,7 +6,7 @@ import { SmartWallet } from 'ui/src/components/icons/SmartWallet'
 import { Wrench } from 'ui/src/components/icons/Wrench'
 import { iconSizes } from 'ui/src/theme'
 import { Modal } from 'uniswap/src/components/modals/Modal'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { isExtension } from 'utilities/src/platform'
 
 const iconProps: IconProps = {
@@ -103,7 +103,7 @@ function AdvancedSettingsOptions({
       <Flex row justifyContent="space-between" alignItems="center">
         <Flex row gap="$spacing12">
           {icon}
-          <Text alignSelf="center" style={{ color: colors.neutral1.val }} variant="subheading2">
+          <Text alignSelf="center" style={{ color: colors.neutral1?.val ?? '' }} variant="subheading2">
             {title}
           </Text>
         </Flex>

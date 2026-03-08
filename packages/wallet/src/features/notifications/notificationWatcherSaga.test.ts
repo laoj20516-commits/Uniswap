@@ -69,7 +69,7 @@ describe(pushTransactionNotification, () => {
       .put(
         pushNotification({
           txStatus: TransactionStatus.Success,
-          address: from,
+          address: from as Address,
           chainId,
           type: AppNotificationType.Transaction,
           txType: TransactionType.Approve,
@@ -131,7 +131,7 @@ describe(pushTransactionNotification, () => {
       .put(
         pushNotification({
           txStatus: TransactionStatus.Success,
-          address: from,
+          address: from as Address,
           chainId,
           type: AppNotificationType.Transaction,
           txType: TransactionType.Swap,
@@ -167,14 +167,14 @@ describe(pushTransactionNotification, () => {
       .put(
         pushNotification({
           txStatus: TransactionStatus.Success,
-          address: from,
+          address: from as Address,
           chainId,
           type: AppNotificationType.Transaction,
           txType: TransactionType.Send,
           assetType: AssetType.Currency,
           tokenAddress: sendCurrencyTypeInfo.tokenAddress,
           currencyAmountRaw: '1000',
-          recipient: sendCurrencyTypeInfo.recipient,
+          recipient: sendCurrencyTypeInfo.recipient as Address,
           txId,
         }),
       )
@@ -185,7 +185,7 @@ describe(pushTransactionNotification, () => {
     const sendNftTypeInfo: SendTokenTransactionInfo = {
       type: TransactionType.Send,
       assetType: AssetType.ERC721,
-      recipient: '0x123abc456def',
+      recipient: '0x123abc456def' as Address,
       tokenAddress: '0xUniswapToken',
       tokenId: '420',
     }
@@ -202,14 +202,14 @@ describe(pushTransactionNotification, () => {
       .put(
         pushNotification({
           txStatus: TransactionStatus.Success,
-          address: from,
+          address: from as Address,
           chainId,
           type: AppNotificationType.Transaction,
           txType: TransactionType.Send,
           assetType: AssetType.ERC721,
           tokenAddress: sendNftTypeInfo.tokenAddress,
           tokenId: '420',
-          recipient: sendNftTypeInfo.recipient,
+          recipient: sendNftTypeInfo.recipient as Address,
           txId,
         }),
       )
@@ -221,7 +221,7 @@ describe(pushTransactionNotification, () => {
       type: TransactionType.Receive,
       assetType: AssetType.Currency,
       currencyAmountRaw: '1000',
-      sender: '0x000123abc456def',
+      sender: '0x000123abc456def' as Address,
       tokenAddress: '0xUniswapToken',
     }
     const finalizedReceiveCurrencyAction = createFinalizedTxAction(receiveCurrencyTypeInfo)
@@ -237,14 +237,14 @@ describe(pushTransactionNotification, () => {
       .put(
         pushNotification({
           txStatus: TransactionStatus.Success,
-          address: from,
+          address: from as Address,
           chainId,
           type: AppNotificationType.Transaction,
           txType: TransactionType.Receive,
           assetType: AssetType.Currency,
           tokenAddress: receiveCurrencyTypeInfo.tokenAddress,
           currencyAmountRaw: '1000',
-          sender: receiveCurrencyTypeInfo.sender,
+          sender: receiveCurrencyTypeInfo.sender as Address,
           txId,
         }),
       )
@@ -255,7 +255,7 @@ describe(pushTransactionNotification, () => {
     const receiveNftTypeInfo: ReceiveTokenTransactionInfo = {
       type: TransactionType.Receive,
       assetType: AssetType.ERC1155,
-      sender: '0x000123abc456def',
+      sender: '0x000123abc456def' as Address,
       tokenAddress: '0xUniswapToken',
       tokenId: '420',
     }
@@ -272,14 +272,14 @@ describe(pushTransactionNotification, () => {
       .put(
         pushNotification({
           txStatus: TransactionStatus.Success,
-          address: from,
+          address: from as Address,
           chainId,
           type: AppNotificationType.Transaction,
           txType: TransactionType.Receive,
           assetType: AssetType.ERC1155,
           tokenAddress: receiveNftTypeInfo.tokenAddress,
           tokenId: '420',
-          sender: receiveNftTypeInfo.sender,
+          sender: receiveNftTypeInfo.sender as Address,
           txId,
         }),
       )
@@ -304,7 +304,7 @@ describe(pushTransactionNotification, () => {
       .put(
         pushNotification({
           txStatus: TransactionStatus.Success,
-          address: from,
+          address: from as Address,
           chainId,
           type: AppNotificationType.Transaction,
           txType: TransactionType.Unknown,

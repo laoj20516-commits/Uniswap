@@ -113,7 +113,7 @@ export default function extractTransactionDetails(
     hash: transaction.details.hash,
     addedTime: transaction.timestamp * 1000, // convert to ms
     status: remoteTxStatusToLocalTxStatus(transaction.details.type, transaction.details.status),
-    from: transaction.details.from,
+    from: transaction.details.from as Address,
     typeInfo,
     options: { request: {} }, // Empty request is okay, gate re-submissions on txn type and status.
     networkFee,

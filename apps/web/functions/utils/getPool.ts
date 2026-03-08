@@ -5,12 +5,18 @@ import {
   V3PoolQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { Data } from 'utils/cache'
-import client from '../client'
+import { createApolloClient } from '../client'
 
-export default async function getPool(networkName: string, poolAddress: string, url: string) {
+export default async function getPool(
+  networkName: string,
+  poolAddress: string,
+  url: string,
+  env?: Record<string, unknown>,
+) {
   const origin = new URL(url).origin
   const image = origin + '/api/image/pools/' + networkName + '/' + poolAddress
   const uppercaseNetworkName = networkName.toUpperCase()
+  const client = createApolloClient(origin, env)
   const { data: v3Data } = await client.query<V3PoolQuery>({
     query: V3PoolDocument,
     variables: {

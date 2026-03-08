@@ -1,12 +1,17 @@
+import { ApolloQueryResult, OperationVariables } from '@apollo/client'
 import { useCallback, useMemo } from 'react'
 import { filter } from 'uniswap/src/components/TokenSelector/filter'
 import { useAllCommonBaseCurrencies } from 'uniswap/src/components/TokenSelector/hooks/useAllCommonBaseCurrencies'
 import { useCurrencyInfosToTokenOptions } from 'uniswap/src/components/TokenSelector/hooks/useCurrencyInfosToTokenOptions'
 import { usePortfolioBalancesForAddressById } from 'uniswap/src/components/TokenSelector/hooks/usePortfolioBalancesForAddressById'
+import {
+  isTokenExcludedFromQuickSelect,
+  useQuickSelectExcludedTokens,
+} from 'uniswap/src/components/TokenSelector/hooks/useQuickSelectExcludedTokens'
 import { TokenOption } from 'uniswap/src/components/lists/items/types'
 import { GqlResult } from 'uniswap/src/data/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { areAddressesEqual } from 'uniswap/src/utils/addresses'
+import { Address } from 'viem'
 
 export function useCommonTokensOptions(
   address: Address | undefined,
@@ -26,27 +31,22 @@ export function useCommonTokensOptions(
     loading: loadingCommonBaseCurrencies,
   } = useAllCommonBaseCurrencies()
 
-  // this is a one-off filter for USDT on Unichain which at time of launch does not have enough liquidity for swapping so we are filtering it out of quick select
-  // TODO(WEB-6284): Replace useAllCommonBaseCurrencies static filter with a dynamic filter
-  const USDT_UNICHAIN_ADDRESS = '0x588ce4f028d8e7b53b687865d6a67b3a54c75518'
+  const excludedTokens = useQuickSelectExcludedTokens()
   const filteredCommonBaseCurrencies = useMemo(() => {
-    return commonBaseCurrencies?.filter(
-      (currency) =>
-        currency.currency.isNative ||
-        currency.currency.chainId !== UniverseChainId.Unichain ||
-        !areAddressesEqual(USDT_UNICHAIN_ADDRESS, currency.currency.address),
-    )
-  }, [commonBaseCurrencies])
+    return commonBaseCurrencies?.filter((currency) => {
+      if (currency.currency.isNative) return true
+      return !isTokenExcludedFromQuickSelect(
+        currency.currency.chainId,
+        currency.currency.address,
+        excludedTokens,
+      )
+    })
+  }, [commonBaseCurrencies, excludedTokens])
 
   const commonBaseTokenOptions = useCurrencyInfosToTokenOptions({
     currencyInfos: filteredCommonBaseCurrencies,
     portfolioBalancesById,
   })
-
-  const refetch = useCallback(() => {
-    portfolioBalancesByIdRefetch?.()
-    refetchCommonBaseCurrencies?.()
-  }, [portfolioBalancesByIdRefetch, refetchCommonBaseCurrencies])
 
   const error =
     (!portfolioBalancesById && portfolioBalancesByIdError) || (!commonBaseCurrencies && commonBaseCurrenciesError)
@@ -54,6 +54,21 @@ export function useCommonTokensOptions(
   const filteredCommonBaseTokenOptions = useMemo(
     () => commonBaseTokenOptions && filter(commonBaseTokenOptions, chainFilter),
     [chainFilter, commonBaseTokenOptions],
+  )
+
+  const refetch = useCallback(
+    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
+      await Promise.all([
+        portfolioBalancesByIdRefetch?.(_variables),
+        refetchCommonBaseCurrencies?.(_variables),
+      ])
+      return {
+        data: filteredCommonBaseTokenOptions ?? [],
+        loading: false,
+        networkStatus: 7, // ready
+      } as ApolloQueryResult<TokenOption[] | undefined>
+    },
+    [portfolioBalancesByIdRefetch, refetchCommonBaseCurrencies, filteredCommonBaseTokenOptions],
   )
 
   return useMemo(

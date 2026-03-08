@@ -3,6 +3,7 @@ import { Flex } from 'ui/src'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { selectNftsVisibility } from 'uniswap/src/features/visibility/selectors'
+import type { Address } from 'viem'
 import { ContextMenu } from 'wallet/src/components/menu/ContextMenu'
 import { NftView } from 'wallet/src/components/nfts/NftView'
 import { NftViewWithContextMenuProps } from 'wallet/src/components/nfts/NftViewProps'
@@ -15,7 +16,7 @@ export function NftViewWithContextMenu(props: NftViewWithContextMenuProps): JSX.
   const { owner, item } = props
 
   const { menuActions } = useNFTContextMenu({
-    contractAddress: item.contractAddress,
+    contractAddress: item.contractAddress as Address | undefined,
     tokenId: item.tokenId,
     owner,
     isSpam: item.isSpam,

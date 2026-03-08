@@ -4,7 +4,7 @@ import {
   getHandleOnUpdateDelegatedState,
 } from 'uniswap/src/features/smartWallet/delegation/effects'
 import type { DelegatedState } from 'uniswap/src/features/smartWallet/delegation/types'
-import { UniswapEventName } from 'uniswap/src/features/telemetry/constants'
+import { UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { setUserProperty, UniswapUserPropertyName } from 'uniswap/src/features/telemetry/user'
 import { getDevLogger } from 'utilities/src/logger/logger'

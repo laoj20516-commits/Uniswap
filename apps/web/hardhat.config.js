@@ -2,7 +2,8 @@
 import { ChainId } from '@uniswap/sdk-core'
 
 /* eslint-env node */
-require('dotenv').config()
+// Load environment variables from .env.defaults (shared config)
+require('dotenv').config({ path: '../../.env.defaults' })
 
 const ORIGIN = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://127.0.0.1:3000'
 const forkingConfig = {

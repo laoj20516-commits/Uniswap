@@ -86,6 +86,7 @@ export function useAsyncMemo<T>(
   useEffect(() => {
     const cleanup = runFactory()
     return cleanup
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, deps)
 
   return state

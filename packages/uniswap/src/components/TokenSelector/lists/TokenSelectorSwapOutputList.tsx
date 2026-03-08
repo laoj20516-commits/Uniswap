@@ -77,18 +77,21 @@ function useTokenSectionsForSwapOutput({
     (!commonTokenOptions && commonTokenOptionsLoading) ||
     (!bridgingTokenOptions && bridgingTokenOptionsLoading)
 
-  const refetchAllRef = useRef<() => void>(() => {})
+  const refetchAllRef = useRef<() => Promise<any>>(async () => ({ data: sections }))
 
-  refetchAllRef.current = (): void => {
-    refetchPortfolioTokenOptions?.()
-    refetchTrendingTokenOptions?.()
-    refetchFavoriteTokenOptions?.()
-    refetchCommonTokenOptions?.()
-    refetchBridgingTokenOptions?.()
+  refetchAllRef.current = async (): Promise<any> => {
+    await Promise.all([
+      refetchPortfolioTokenOptions?.(),
+      refetchTrendingTokenOptions?.(),
+      refetchFavoriteTokenOptions?.(),
+      refetchCommonTokenOptions?.(),
+      refetchBridgingTokenOptions?.(),
+    ])
+    return { data: sections }
   }
 
-  const refetch = useCallback(() => {
-    refetchAllRef.current()
+  const refetch = useCallback(async () => {
+    return refetchAllRef.current()
   }, [])
 
   // we draw the Suggested pills as a single item of a section list, so `data` is TokenOption[][]
@@ -170,7 +173,6 @@ function _TokenSelectorSwapOutputList({
   onSelectCurrency,
   activeAccountAddress,
   chainFilter,
-  isKeyboardOpen,
   oppositeSelectedToken: input,
 }: TokenSectionsHookProps & {
   onSelectCurrency: OnSelectCurrency
@@ -191,7 +193,6 @@ function _TokenSelectorSwapOutputList({
       showTokenAddress
       chainFilter={chainFilter}
       hasError={Boolean(error)}
-      isKeyboardOpen={isKeyboardOpen}
       loading={loading}
       refetch={refetch}
       sections={sections}

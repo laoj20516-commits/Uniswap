@@ -2,7 +2,7 @@ import {
   InterfaceElementName,
   InterfaceSectionName,
   SwapEventName,
-} from '@uniswap/analytics-events'
+} from 'uniswap/src/features/telemetry/events'
 import { Currency, CurrencyAmount, Token } from '@uniswap/sdk-core'
 import { UNIVERSAL_ROUTER_ADDRESS, UniversalRouterVersion } from '@uniswap/universal-router-sdk'
 import { OpenLimitOrdersButton } from 'components/AccountDrawer/MiniPortfolio/Limits/OpenLimitOrdersButton'
@@ -50,7 +50,7 @@ import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { Locale } from 'uniswap/src/features/language/constants'
 import { useIsMismatchAccountQuery } from 'uniswap/src/features/smartWallet/mismatch/hooks'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName, InterfacePageNameLocal } from 'uniswap/src/features/telemetry/constants'
+import { ElementName, InterfacePageNameLocal } from 'uniswap/src/features/telemetry/events'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import {
   NumberType,

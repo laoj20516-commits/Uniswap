@@ -21,7 +21,7 @@ query CollectionPromo($addresses: [String!]!) {
   nftCollections(filter: { addresses: $addresses }) {
     edges {
       node {
-        markets(currencies: ETH) {
+        markets(currencies: [ETH]) {
           floorPricePercentChange(duration: DAY) {
             value
           }

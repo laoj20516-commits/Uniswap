@@ -13,6 +13,7 @@ import { useSelectAddressNotifications } from 'uniswap/src/features/notification
 import { popNotification, setNotificationViewed } from 'uniswap/src/features/notifications/slice'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
+import type { Address } from 'viem'
 import { useTimeout } from 'utilities/src/time/timing'
 import { useActiveAccountAddress } from 'wallet/src/features/wallet/hooks'
 
@@ -94,7 +95,7 @@ export function NotificationToast({
   // Run this only once to ensure that if a new notification is created it doesn't show on the next screen
   useEffect(() => {
     if (currentNotification?.shown) {
-      dispatch(popNotification({ address }))
+      dispatch(popNotification({ address: address as Address | null | undefined }))
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [address, dispatch])
@@ -104,7 +105,7 @@ export function NotificationToast({
       bannerOffset.value = withDelay(SPRING_ANIMATION_DELAY, withSpring(showOffset, SPRING_ANIMATION))
       // delay to ensure the notification is shown if theres a quick navigation event
       setTimeout(() => {
-        dispatch(setNotificationViewed({ address }))
+        dispatch(setNotificationViewed({ address: address as Address | null | undefined }))
       }, SPRING_ANIMATION_DELAY * 2)
     }
   }, [showOffset, bannerOffset, currentNotification, dispatch, address])
@@ -118,7 +119,7 @@ export function NotificationToast({
 
   const dismissLatest = useCallback(() => {
     bannerOffset.value = withSpring(HIDE_OFFSET_Y, SPRING_ANIMATION)
-    setTimeout(() => dispatch(popNotification({ address })), 500)
+    setTimeout(() => dispatch(popNotification({ address: address as Address | null | undefined })), 500)
     if (notifications && notifications.length > 1) {
       bannerOffset.value = withDelay(100, withSpring(showOffset, SPRING_ANIMATION))
     }
@@ -138,7 +139,7 @@ export function NotificationToast({
   const onNotificationPress = (): void => {
     cancelDismiss?.()
     if (onPress) {
-      dispatch(popNotification({ address }))
+      dispatch(popNotification({ address: address as Address | null | undefined }))
       onPress()
     } else {
       dismissLatest()

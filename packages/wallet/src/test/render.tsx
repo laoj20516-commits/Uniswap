@@ -68,7 +68,13 @@ export function renderWithProviders(
 } {
   function Wrapper({ children }: PropsWithChildren<unknown>): JSX.Element {
     return (
-      <AutoMockedApolloProvider cache={cache} resolvers={resolvers}>
+      <AutoMockedApolloProvider
+        // Type cast to handle InMemoryCache type incompatibility between packages (uniswap vs wallet)
+        // AutoMockedApolloProvider expects InMemoryCache from uniswap package's @apollo/client,
+        // but cache is from wallet package's @apollo/client (same version, different module instance)
+        cache={cache as Parameters<typeof AutoMockedApolloProvider>[0]['cache']}
+        resolvers={resolvers}
+      >
         <SharedWalletProvider reduxStore={store}>
           <WalletNavigationProvider {...mockNavigationFunctions}>{children}</WalletNavigationProvider>
         </SharedWalletProvider>
@@ -135,8 +141,16 @@ export function renderHookWithProviders<P extends any[], R>(
 
   function Wrapper({ children }: PropsWithChildren<unknown>): JSX.Element {
     return (
-      <AutoMockedApolloProvider cache={cache} resolvers={resolvers}>
-        <SharedWalletProvider reduxStore={store}>{children}</SharedWalletProvider>
+      <AutoMockedApolloProvider
+        // Type cast to handle InMemoryCache type incompatibility between packages (uniswap vs wallet)
+        // AutoMockedApolloProvider expects InMemoryCache from uniswap package's @apollo/client,
+        // but cache is from wallet package's @apollo/client (same version, different module instance)
+        cache={cache as Parameters<typeof AutoMockedApolloProvider>[0]['cache']}
+        resolvers={resolvers}
+      >
+        <SharedWalletProvider reduxStore={store}>
+          {children}
+        </SharedWalletProvider>
       </AutoMockedApolloProvider>
     )
   }

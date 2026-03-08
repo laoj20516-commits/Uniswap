@@ -5,7 +5,7 @@ import reducer, {
   setOpenModal,
   updateChainId,
 } from 'state/application/reducer'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 describe('application reducer', () => {
   let store: Store<ApplicationState>

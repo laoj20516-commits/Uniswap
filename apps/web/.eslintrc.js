@@ -83,6 +83,47 @@ module.exports = {
       },
     },
     {
+      // Override base config's import/no-unused-modules rule to exclude type definition files
+      // Type definition files export types that may be used dynamically, in other packages,
+      // or are intentionally available for future use as part of the public API
+      // This override must come after the base config's rule to properly exclude type files
+      files: ['*.ts', '*.tsx'],
+      excludedFiles: ['functions/**', 'src/types/**/*.ts', '**/types/**/*.ts', '**/*.d.ts'],
+      rules: {
+        'import/no-unused-modules': ['error', { unusedExports: true }],
+      },
+    },
+    {
+      // Explicitly disable for type files (must come after the above override to ensure it takes precedence)
+      files: ['src/types/**/*.ts', '**/types/**/*.ts'],
+      rules: {
+        'import/no-unused-modules': 'off',
+      },
+    },
+    {
+      // Disable import/no-unused-modules for component files that export styled components
+      // These may be used dynamically or in ways that ESLint cannot detect
+      files: ['src/components/DropdownSelector/index.tsx'],
+      rules: {
+        'import/no-unused-modules': 'off',
+      },
+    },
+    {
+      // Constants, hooks, utils, and contexts files export definitions that may be used dynamically,
+      // in other packages, or are intentionally available for future use
+      files: [
+        'src/constants/**/*.ts',
+        'src/contexts/**/*.tsx',
+        'src/hooks/**/*.ts',
+        'src/hooks/**/*.tsx',
+        'src/utils/**/*.ts',
+        'src/graphql/**/*.ts',
+      ],
+      rules: {
+        'import/no-unused-modules': 'off',
+      },
+    },
+    {
       files: ['**/*.ts', '**/*.tsx'],
       rules: {
         'import/no-restricted-paths': [

@@ -6,7 +6,7 @@ import { zIndexes } from 'ui/src/theme'
 import { WarningInfo } from 'uniswap/src/components/modals/WarningModal/WarningInfo'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { usePriceUXEnabled } from 'uniswap/src/features/transactions/swap/hooks/usePriceUXEnabled'
 import { openUri } from 'uniswap/src/utils/linking'
 
@@ -39,7 +39,7 @@ export function SwapFeeWarning({ noFee, children }: PropsWithChildren<{ noFee: b
       }
       modalProps={{
         icon: <AlertCircleFilled color="$neutral1" size="$icon.20" />,
-        backgroundIconColor: colors.surface2.get(),
+        backgroundIconColor: colors.surface2?.get(),
         captionComponent: (
           <Text color="$neutral2" textAlign={isWeb ? 'left' : 'center'} variant={isWeb ? 'body4' : 'body2'}>
             {caption}

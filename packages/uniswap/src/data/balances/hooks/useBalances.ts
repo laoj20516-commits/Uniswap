@@ -1,5 +1,6 @@
 import { WatchQueryFetchPolicy } from '@apollo/client'
 import { useMemo } from 'react'
+import { Address } from 'viem'
 import { usePortfolioBalances } from 'uniswap/src/features/dataApi/balances'
 import { PortfolioBalance } from 'uniswap/src/features/dataApi/types'
 import { CurrencyId } from 'uniswap/src/types/currency'

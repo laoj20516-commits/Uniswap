@@ -1,7 +1,6 @@
 import { Store } from '@reduxjs/toolkit'
 import { persistStore } from 'redux-persist'
 import { createDefaultStore } from 'state'
-import { initialState as initialListsState } from 'state/lists/reducer'
 import { PERSIST_VERSION } from 'state/migrations'
 import { RouterPreference } from 'state/routing/types'
 import { initialState as initialSignaturesState } from 'state/signatures/reducer'
@@ -9,7 +8,6 @@ import { initialState as initialTransactionsState } from 'state/transactions/red
 import { initialState as initialUserState } from 'state/user/reducer'
 
 const defaultState = {
-  lists: {},
   localWebTransactions: {},
   user: {},
   _persist: {
@@ -87,10 +85,7 @@ describe('redux migrations', () => {
     const state = store.getState()
     expect(state).toMatchObject({
       ...defaultState,
-      // These are migrated values.
-      lists: {
-        byUrl: undefined,
-      },
+      // These are migrated values. (lists removed by migration 28)
       user: {
         test: 'user',
         userRouterPreference: RouterPreference.X,
@@ -116,7 +111,7 @@ describe('redux migrations', () => {
       JSON.stringify({
         user: { ...initialUserState, test: 'user' },
         transactions: initialTransactionsState,
-        lists: initialListsState,
+        lists: { byUrl: {} },
         signatures: initialSignaturesState,
         _persist: { version: -1 },
       }),

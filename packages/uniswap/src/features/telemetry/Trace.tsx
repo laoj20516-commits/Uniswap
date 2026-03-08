@@ -4,7 +4,7 @@ import {
   InterfacePageNameType,
   ModalNameType,
   SectionNameType,
-} from 'uniswap/src/features/telemetry/constants'
+} from 'uniswap/src/features/telemetry/events'
 import { UniverseEventProperties } from 'uniswap/src/features/telemetry/types'
 import { ExtensionScreen } from 'uniswap/src/types/screens/extension'
 import { MobileAppScreen } from 'uniswap/src/types/screens/mobile'
@@ -45,7 +45,7 @@ function _Trace<EventName extends keyof UniverseEventProperties | undefined>({
 
   return (
     <UntypedTrace
-      eventOnTrigger={eventOnTrigger}
+      eventOnTrigger={eventOnTrigger as string | undefined}
       logFocus={logFocus}
       logImpression={logImpression}
       logKeyPress={logKeyPress}

@@ -63,7 +63,7 @@ export function ContextMenu({
   const offset = isOffsetProvided ? customOffset : isTriggerBelowViewport ? fallbackOffset : -triggerOffsetHeight
 
   const contentShadowProps = {
-    shadowColor: colors.shadowColor.val,
+    shadowColor: '$shadowColor' as const,
     shadowRadius: 12,
     shadowOpacity: 0.1,
   }

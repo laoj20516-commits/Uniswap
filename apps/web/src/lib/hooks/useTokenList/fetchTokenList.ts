@@ -43,6 +43,7 @@ export default async function fetchTokenList(
     }
     urls = uriToHttpUrls(`${translatedUri}${parsedENS.ensPath ?? ''}`)
   } else {
+    // 直接使用原始 URL，CoinGecko API 支持 CORS，可以直接从前端请求
     urls = uriToHttpUrls(listUrl)
   }
 

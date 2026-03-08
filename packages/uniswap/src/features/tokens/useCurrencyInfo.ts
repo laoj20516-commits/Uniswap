@@ -4,6 +4,7 @@ import { useTokenQuery, useTokensQuery } from 'uniswap/src/data/graphql/uniswap-
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { currencyIdToContractInput, gqlTokenToCurrencyInfo } from 'uniswap/src/features/dataApi/utils'
+import { getProxiedImageUrl } from 'uniswap/src/utils/getProxiedImageUrl'
 import {
   buildNativeCurrencyId,
   buildWrappedNativeCurrencyId,
@@ -11,6 +12,8 @@ import {
   currencyIdToChain,
   isNativeCurrencyAddress,
 } from 'uniswap/src/utils/currencyId'
+
+type Maybe<T> = T | null | undefined
 
 export function useCurrencyInfo(
   _currencyId?: string,
@@ -28,7 +31,7 @@ export function useCurrencyInfo(
     }
 
     const chainId = currencyIdToChain(_currencyId)
-    let address: Address | undefined
+    let address: string | undefined
     try {
       address = currencyIdToAddress(_currencyId)
     } catch (error) {
@@ -39,11 +42,11 @@ export function useCurrencyInfo(
       if (commonBase) {
         // Creating new object to avoid error "Cannot assign to read only property"
         const copyCommonBase = { ...commonBase }
-        // Related to TODO(WEB-5111)
-        // Some common base images are broken so this'll ensure we read from uniswap images
-        if (data?.token?.project?.logoUrl) {
-          copyCommonBase.logoUrl = data.token.project.logoUrl
-        }
+        // Prefer GraphQL logo when available (fixes WEB-5111: broken COMMON_BASES images).
+        // Always proxy external URLs to avoid CORS (consistent with gqlTokenToCurrencyInfo).
+        const logoUrl =
+          data?.token?.project?.logoUrl ?? copyCommonBase.logoUrl ?? null
+        copyCommonBase.logoUrl = getProxiedImageUrl(logoUrl) ?? logoUrl ?? undefined
         copyCommonBase.currencyId = _currencyId
         return copyCommonBase
       }

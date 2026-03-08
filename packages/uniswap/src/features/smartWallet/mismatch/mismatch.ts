@@ -1,5 +1,6 @@
 import type { DelegationService } from 'uniswap/src/features/smartWallet/delegation/delegation'
 import type { Logger } from 'utilities/src/logger/logger'
+import { Address } from 'viem'
 
 interface MismatchCtx {
   delegationService: DelegationService

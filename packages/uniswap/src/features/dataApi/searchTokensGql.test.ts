@@ -1,5 +1,6 @@
 import { waitFor } from '@testing-library/react-native'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { useSearchTokensGql } from 'uniswap/src/features/dataApi/searchTokensGql'
 import { gqlTokenToCurrencyInfo } from 'uniswap/src/features/dataApi/utils'
 import { ethToken, removeSafetyInfo, token, usdcArbitrumToken } from 'uniswap/src/test/fixtures'
@@ -33,6 +34,7 @@ describe(useSearchTokensGql, () => {
       const expectedData = (await resolved.searchTokens)
         .map(gqlTokenToCurrencyInfo)
         .map(removeSafetyInfo)
+        .filter((item): item is CurrencyInfo => item != null)
         .map((item) => ({ ...item, isFromOtherNetwork: false }))
       const actualData = result.current.data?.map(removeSafetyInfo)
 

@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Eye } from 'ui/src/components/icons/Eye'
 import { WarningModal } from 'uniswap/src/components/modals/WarningModal/WarningModal'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 type ViewOnlyModalProps = {
   onDismiss: () => void

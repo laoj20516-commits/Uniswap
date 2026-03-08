@@ -1,0 +1,107 @@
+/**
+ * List Pools Service Configuration
+ *
+ * Configuration for list pools service including pagination,
+ * filtering, caching, and data source options.
+ * Cache TTL 默认值以 server/src/graphql/utils/CacheTTL.ts 为准，env 覆盖。
+ */
+
+import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
+
+/**
+ * List Pools Configuration
+ */
+export interface ListPoolsConfig {
+  /** Default page size for pagination */
+  defaultPageSize: number
+  /** Maximum page size for pagination */
+  maxPageSize: number
+  /** Enable caching of pools */
+  enableCache: boolean
+  /** Cache TTL in milliseconds */
+  cacheTTL: number
+  /** Enable validation of response data */
+  enableValidation: boolean
+  /** Enable detailed logging */
+  enableDetailedLogging: boolean
+  /** Filter out testnet chains */
+  filterTestnets: boolean
+  /** Use subgraph as fallback when local data returns empty (default false = local only) */
+  useSubgraph: boolean
+  /** Fallback to local data if subgraph fails (when useSubgraph is true) */
+  fallbackToLocalData: boolean
+  /** Timeout for subgraph queries (milliseconds) */
+  subgraphTimeout: number
+  /** Maximum retry attempts for subgraph queries */
+  maxRetries: number
+  /** Retry delay in milliseconds */
+  retryDelay: number
+  /** Maximum number of pools to fetch per chain */
+  maxPoolsPerChain: number
+}
+
+/**
+ * Default list pools configuration
+ */
+export const DEFAULT_LIST_POOLS_CONFIG: ListPoolsConfig = {
+  defaultPageSize: 50,
+  maxPageSize: 200,
+  enableCache: true,
+  cacheTTL: CACHE_TTL.LIST_POOLS,
+  enableValidation: true,
+  enableDetailedLogging: false,
+  filterTestnets: true,
+  useSubgraph: false,
+  fallbackToLocalData: true,
+  subgraphTimeout: 10000, // 10 seconds
+  maxRetries: 3,
+  retryDelay: 1000, // 1 second
+  maxPoolsPerChain: 1000,
+}
+
+/**
+ * Load list pools configuration from environment variables
+ * Uses DEFAULT_LIST_POOLS_CONFIG as base and overrides with environment variables
+ */
+export function loadListPoolsConfig(): ListPoolsConfig {
+  return {
+    defaultPageSize: process.env.LIST_POOLS_DEFAULT_PAGE_SIZE
+      ? parseInt(process.env.LIST_POOLS_DEFAULT_PAGE_SIZE, 10)
+      : DEFAULT_LIST_POOLS_CONFIG.defaultPageSize,
+    maxPageSize: process.env.LIST_POOLS_MAX_PAGE_SIZE
+      ? parseInt(process.env.LIST_POOLS_MAX_PAGE_SIZE, 10)
+      : DEFAULT_LIST_POOLS_CONFIG.maxPageSize,
+    enableCache: process.env.LIST_POOLS_ENABLE_CACHE !== undefined
+      ? process.env.LIST_POOLS_ENABLE_CACHE !== 'false'
+      : DEFAULT_LIST_POOLS_CONFIG.enableCache,
+    cacheTTL: process.env.LIST_POOLS_CACHE_TTL
+      ? parseInt(process.env.LIST_POOLS_CACHE_TTL, 10)
+      : CACHE_TTL.LIST_POOLS,
+    enableValidation: process.env.LIST_POOLS_ENABLE_VALIDATION !== undefined
+      ? process.env.LIST_POOLS_ENABLE_VALIDATION !== 'false'
+      : DEFAULT_LIST_POOLS_CONFIG.enableValidation,
+    enableDetailedLogging: process.env.LIST_POOLS_ENABLE_DETAILED_LOGGING === 'true',
+    filterTestnets: process.env.LIST_POOLS_FILTER_TESTNETS !== undefined
+      ? process.env.LIST_POOLS_FILTER_TESTNETS !== 'false'
+      : DEFAULT_LIST_POOLS_CONFIG.filterTestnets,
+    useSubgraph: process.env.LIST_POOLS_USE_SUBGRAPH !== undefined
+      ? process.env.LIST_POOLS_USE_SUBGRAPH !== 'false'
+      : DEFAULT_LIST_POOLS_CONFIG.useSubgraph,
+    fallbackToLocalData: process.env.LIST_POOLS_FALLBACK_TO_LOCAL_DATA !== undefined
+      ? process.env.LIST_POOLS_FALLBACK_TO_LOCAL_DATA !== 'false'
+      : DEFAULT_LIST_POOLS_CONFIG.fallbackToLocalData,
+    subgraphTimeout: process.env.LIST_POOLS_SUBGRAPH_TIMEOUT
+      ? parseInt(process.env.LIST_POOLS_SUBGRAPH_TIMEOUT, 10)
+      : DEFAULT_LIST_POOLS_CONFIG.subgraphTimeout,
+    maxRetries: process.env.LIST_POOLS_MAX_RETRIES
+      ? parseInt(process.env.LIST_POOLS_MAX_RETRIES, 10)
+      : DEFAULT_LIST_POOLS_CONFIG.maxRetries,
+    retryDelay: process.env.LIST_POOLS_RETRY_DELAY
+      ? parseInt(process.env.LIST_POOLS_RETRY_DELAY, 10)
+      : DEFAULT_LIST_POOLS_CONFIG.retryDelay,
+    maxPoolsPerChain: process.env.LIST_POOLS_MAX_POOLS_PER_CHAIN
+      ? parseInt(process.env.LIST_POOLS_MAX_POOLS_PER_CHAIN, 10)
+      : DEFAULT_LIST_POOLS_CONFIG.maxPoolsPerChain,
+  }
+}
+

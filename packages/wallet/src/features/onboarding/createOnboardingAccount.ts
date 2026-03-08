@@ -17,7 +17,7 @@ export const createOnboardingAccount = async (
   const address = await Keyring.generateAndStorePrivateKey(mnemonicId, nextDerivationIndex)
   return {
     type: AccountType.SignerMnemonic,
-    address,
+    address: address as Address,
     timeImportedMs: dayjs().valueOf(),
     derivationIndex: nextDerivationIndex,
     mnemonicId,

@@ -56,3 +56,36 @@ export function isRNDev(): boolean {
 
   throw new PlatformSplitStubError('isRNDev')
 }
+
+/**
+ * Check if Browser Router is enabled
+ *
+ * Platform-specific implementations:
+ * - Web Interface: Auto-detects static hosting (IPFS, GitHub Pages) vs server-based deployments
+ *   - Environment variable overrides (REACT_APP_USE_HASH_ROUTER, REACT_APP_USE_BROWSER_ROUTER)
+ *   - Automatic detection of IPFS gateways, GitHub Pages, etc.
+ *   - Defaults to Browser Router for server-based deployments
+ * - Extension: Always returns false (fixed Hash Router, no auto-detection needed)
+ *   - Extension apps directly use createHashRouter() and typically don't call this function
+ *   - Returns false for consistency if ever called
+ * - Native: Always returns false (not applicable, uses React Navigation)
+ */
+export function isBrowserRouterEnabled(): boolean {
+  if (checkWindowForPlaywright()) {
+    return false
+  }
+
+  throw new PlatformSplitStubError('isBrowserRouterEnabled')
+}
+
+/**
+ * Check if remote reporting/analytics is enabled
+ * Uses unified configuration for consistent behavior across all environments
+ */
+export function isRemoteReportingEnabled(): boolean {
+  if (checkWindowForPlaywright()) {
+    return false
+  }
+
+  throw new PlatformSplitStubError('isRemoteReportingEnabled')
+}

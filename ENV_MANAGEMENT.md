@@ -2,7 +2,7 @@
 
 ## 文件结构
 
-```
+```text
 my-uniswap-interface-main/
 ├── .env.defaults          # 共享的默认配置（可提交到Git）
 ├── .env                   # 本地开发配置（不提交到Git）
@@ -15,6 +15,7 @@ my-uniswap-interface-main/
 ## 文件用途
 
 ### 1. `.env.defaults` - 共享默认配置
+
 - **用途**：包含所有子项目共享的默认环境变量
 - **特点**：可以提交到Git，团队成员共享
 - **内容**：
@@ -23,6 +24,7 @@ my-uniswap-interface-main/
   - 开发环境的默认值
 
 ### 2. `.env.local` - 敏感信息
+
 - **用途**：存储API密钥、访问令牌等敏感信息
 - **特点**：不提交到Git，每个开发者本地配置
 - **内容**：
@@ -31,24 +33,28 @@ my-uniswap-interface-main/
   - 其他敏感配置
 
 ### 3. `.env` - 本地开发配置
+
 - **用途**：本地开发时的环境变量覆盖
 - **特点**：不提交到Git，可覆盖默认配置
 
 ## 同步脚本使用
 
 ### 自动同步域名配置
+
 ```bash
 # 同步所有域名相关的环境变量
 node scripts/sync-domain-env.js
 ```
 
 **功能**：
+
 - 从 `.env.defaults` 读取 `DOMAIN` 值
 - 自动同步到所有子项目的 `.env` 文件
 - 生成相关的 `REACT_APP_*` 变量
 - **不会覆盖敏感API密钥**
 
 ### 同步的变量列表
+
 - `DOMAIN`
 - `REACT_APP_DOMAIN`
 - `REACT_APP_API_BASE_URL`
@@ -67,6 +73,7 @@ node scripts/sync-domain-env.js
 - `REACT_APP_ANALYTICS_API_URL_V2`
 
 ### 敏感变量（不会被同步）
+
 - `ALCHEMY_API_KEY`
 - `APPSFLYER_API_KEY`
 - `INFURA_KEY`
@@ -78,6 +85,7 @@ node scripts/sync-domain-env.js
 ## 工作流程
 
 ### 1. 新项目设置
+
 ```bash
 # 1. 克隆项目
 git clone <repository>
@@ -92,6 +100,7 @@ node scripts/sync-domain-env.js
 ```
 
 ### 2. 修改域名
+
 ```bash
 # 1. 修改 .env.defaults 中的 DOMAIN
 # DOMAIN=https://your-new-domain.com
@@ -101,6 +110,7 @@ node scripts/sync-domain-env.js
 ```
 
 ### 3. 添加新的环境变量
+
 ```bash
 # 1. 在 .env.defaults 中添加非敏感变量
 # 2. 在 .env.local 中添加敏感变量
@@ -118,12 +128,15 @@ node scripts/sync-domain-env.js
 ## 故障排除
 
 ### 问题：同步脚本找不到DOMAIN变量
+
 **解决**：确保 `.env.defaults` 文件中包含 `DOMAIN=your-domain.com`
 
 ### 问题：API密钥未生效
+
 **解决**：检查 `.env.local` 文件是否存在并包含正确的API密钥
 
 ### 问题：某些变量未同步
+
 **解决**：检查变量是否在敏感变量列表中，敏感变量需要手动配置
 
 ## 最佳实践
@@ -132,4 +145,4 @@ node scripts/sync-domain-env.js
 2. **自动同步**：定期运行同步脚本保持配置一致
 3. **安全分离**：敏感信息与普通配置分离存储
 4. **版本控制**：只提交非敏感配置到Git
-5. **团队协作**：使用安全工具共享敏感配置 
+5. **团队协作**：使用安全工具共享敏感配置

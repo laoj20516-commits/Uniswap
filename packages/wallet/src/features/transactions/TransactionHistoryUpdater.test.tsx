@@ -6,6 +6,7 @@ import {
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { TransactionStatus } from 'uniswap/src/features/transactions/types/transactionDetails'
+import type { Address } from 'viem'
 import { erc20RecentReceiveAssetActivity, erc20StaleReceiveAssetActivity, portfolio } from 'uniswap/src/test/fixtures'
 import { queryResolvers } from 'uniswap/src/test/utils'
 import { ONE_MINUTE_MS } from 'utilities/src/time/time'
@@ -219,7 +220,7 @@ describe(getReceiveNotificationFromData, () => {
         address: account1.address,
         txStatus: TransactionStatus.Success,
         txId: receiveAssetActivity.details.hash,
-        sender: assetChange.sender,
+        sender: assetChange.sender as Address,
         tokenAddress: assetChange.asset.address,
         chainId: fromGraphQLChain(assetChange.asset.chain)!,
         // This is calculated based on a few different fields and we don't

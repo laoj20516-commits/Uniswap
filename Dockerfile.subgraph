@@ -7,14 +7,21 @@ RUN apk add --no-cache bash curl git \
  && corepack prepare yarn@3.2.3 --activate \
  && yarn config set nodeLinker node-modules --home \
  && mkdir -p /graph-cli \
- && npm install --prefix /graph-cli @graphprotocol/graph-cli@0.64.1
+ && npm install --prefix /graph-cli @graphprotocol/graph-cli@0.63.1 \
+ && npm install --prefix /graph-cli @babel/preset-typescript@^7.24.0
 ENV PATH="/graph-cli/node_modules/.bin:${PATH}"
+ENV NODE_PATH="/graph-cli/node_modules:${NODE_PATH}"
 
 # ── 2) 安装依赖并预编译 ─────────────────────────────────────────────
 WORKDIR /app/subgraph
 COPY packages/uniswap-v3-subgraph/package.json packages/uniswap-v3-subgraph/yarn.lock ./
-RUN yarn install --immutable --silent        # 🔸 --silent 减少日志
+RUN yarn install --silent        # 🔸 --silent 减少日志 (removed --immutable to allow lockfile updates)
 COPY packages/uniswap-v3-subgraph ./
+# 确保 @babel/preset-typescript 在子图项目中可用（Graph CLI 编译时从这里查找）
+# 注意：虽然 package.json 中已有，但为了确保安装，显式安装一次
+RUN yarn add --dev @babel/preset-typescript@^7.24.0 --silent || true
+# 设置 NODE_PATH 以便 Graph CLI 能找到 Babel preset
+ENV NODE_PATH="/app/subgraph/node_modules:/graph-cli/node_modules:${NODE_PATH}"
 RUN yarn codegen
 
 # ── 3) 部署脚本 ────────────────────────────────────────────────────

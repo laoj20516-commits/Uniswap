@@ -1,4 +1,4 @@
-import { SwapEventName } from '@uniswap/analytics-events'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { popupRegistry } from 'components/Popups/registry'
 import { PopupType } from 'components/Popups/types'
 import { ZERO_PERCENT } from 'constants/misc'
@@ -6,7 +6,6 @@ import { useTotalBalancesUsdForAnalytics } from 'graphql/data/apollo/useTotalBal
 import { useAccount } from 'hooks/useAccount'
 import useSelectChain from 'hooks/useSelectChain'
 import { formatSwapSignedAnalyticsEventProperties } from 'lib/utils/analytics'
-import { useSetOverrideOneClickSwapFlag } from 'pages/Swap/settings/OneClickSwap'
 import { useCallback } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { handleAtomicSendCalls } from 'state/sagas/transactions/5792'
@@ -24,7 +23,7 @@ import {
 import { handleWrapStep } from 'state/sagas/transactions/wrapSaga'
 import { VitalTxFields } from 'state/transactions/types'
 import invariant from 'tiny-invariant'
-import { call } from 'typed-redux-saga'
+import { all, call, cancel, fork, join } from 'typed-redux-saga'
 import { FetchError } from 'uniswap/src/data/apiClients/FetchError'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
 import { SignerMnemonicAccountMeta } from 'uniswap/src/features/accounts/types'
@@ -39,7 +38,10 @@ import {
   TransactionStepFailedError,
   UnexpectedTransactionStateError,
 } from 'uniswap/src/features/transactions/errors'
-import { TransactionStep, TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
+import {
+  TransactionStep,
+  TransactionStepType,
+} from 'uniswap/src/features/transactions/steps/types'
 import { getBaseTradeAnalyticsProperties } from 'uniswap/src/features/transactions/swap/analytics'
 import { useV4SwapEnabled } from 'uniswap/src/features/transactions/swap/hooks/useV4SwapEnabled'
 import {
@@ -76,12 +78,6 @@ interface HandleSwapStepParams extends Omit<HandleOnChainStepParams, 'step' | 'i
   analytics: SwapTradeBaseProperties
 }
 
-interface HandleSwapStepParams extends Omit<HandleOnChainStepParams, 'step' | 'info'> {
-  step: SwapTransactionStep | SwapTransactionStepAsync
-  signature?: string
-  trade: ClassicTrade | BridgeTrade
-  analytics: SwapTradeBaseProperties
-}
 function* handleSwapTransactionStep(params: HandleSwapStepParams) {
   const { trade, step, signature, analytics } = params
 
@@ -119,10 +115,9 @@ interface HandleSwapBatchedStepParams extends Omit<HandleOnChainStepParams, 'ste
   step: SwapTransactionStepBatched
   trade: ClassicTrade | BridgeTrade
   analytics: SwapTradeBaseProperties
-  disableOneClickSwap: () => void
 }
 function* handleSwapTransactionBatchedStep(params: HandleSwapBatchedStepParams) {
-  const { trade, step, disableOneClickSwap } = params
+  const { trade, step } = params
 
   const info = getSwapTransactionInfo(trade)
 
@@ -132,7 +127,6 @@ function* handleSwapTransactionBatchedStep(params: HandleSwapBatchedStepParams) 
     step,
     ignoreInterrupt: true, // We avoid interruption during the swap step, since it is too late to give user a new trade once the swap is submitted.
     shouldWaitForConfirmation: false,
-    disableOneClickSwap,
   })
   handleSwapTransactionAnalytics({ ...params, batchId })
 
@@ -198,8 +192,6 @@ type SwapParams = {
   setCurrentStep: SetCurrentStepFn
   setSteps: (steps: TransactionStep[]) => void
   getOnPressRetry: (error: Error | undefined) => (() => void) | undefined
-  // TODO(WEB-7763): Upgrade jotai to v2 to avoid need for prop drilling `disableOneClickSwap`
-  disableOneClickSwap: () => void
   onSuccess: () => void
   onFailure: (error?: Error, onPressRetry?: () => void) => void
   v4Enabled: boolean
@@ -246,7 +238,6 @@ function* classicSwap(
 ) {
   const {
     account,
-    disableOneClickSwap,
     setCurrentStep,
     steps,
     swapTxContext: { trade },
@@ -292,7 +283,6 @@ function* classicSwap(
             setCurrentStep,
             trade,
             analytics,
-            disableOneClickSwap,
           })
           break
         }
@@ -331,34 +321,89 @@ function* uniswapXSwap(
     onSuccess,
   } = params
 
-  for (const step of steps) {
-    try {
-      switch (step.type) {
-        case TransactionStepType.WrapTransaction: {
-          yield* call(handleWrapStep, { account, step, setCurrentStep })
-          break
-        }
-        case TransactionStepType.TokenRevocationTransaction:
-        case TransactionStepType.TokenApprovalTransaction: {
-          yield* call(handleApprovalTransactionStep, { account, step, setCurrentStep })
-          break
-        }
-        case TransactionStepType.UniswapXSignature: {
-          yield* call(handleUniswapXSignatureStep, {
-            account,
-            step,
-            setCurrentStep,
-            trade,
-            analytics,
-          })
-          break
-        }
-        default: {
-          throw new UnexpectedTransactionStateError(`Unexpected step type: ${step.type}`)
-        }
+  // WEB-4406: Pre-sign steps — find wrap and approval/revocation, then run in parallel when both exist.
+  // 1) 找出「wrap」这一步（若有：需先 wrap 再 swap）
+  const wrapStep = steps.find((s) => s.type === TransactionStepType.WrapTransaction)
+  // 2) 找出所有 approval/revocation 步骤（授权、撤销授权）
+  const approvalRevocationSteps = steps.filter(
+    (s) =>
+      s.type === TransactionStepType.TokenApprovalTransaction ||
+      s.type === TransactionStepType.TokenRevocationTransaction,
+  )
+  const signStep = steps.find((s) => s.type === TransactionStepType.UniswapXSignature)
+
+  // 3) 若同时存在 wrap 与 approval/revocation，则并行执行，避免 approval RPC 延迟阻塞 wrap 提交
+  const runPreSignStepsInParallel = wrapStep && approvalRevocationSteps.length > 0
+
+  if (runPreSignStepsInParallel) {
+    type StepParams = { account: SignerMnemonicAccountMeta; step: TransactionStep; setCurrentStep: SetCurrentStepFn }
+    const wrapTask = yield* fork(function* () {
+      const params: StepParams = { account, step: wrapStep, setCurrentStep }
+      return yield* call(handleWrapStep as (p: StepParams) => Generator<unknown, string, unknown>, params)
+    })
+    const approvalRevocationTask = yield* fork(function* () {
+      for (const step of approvalRevocationSteps) {
+        const params: StepParams = { account, step, setCurrentStep }
+        yield* call(handleApprovalTransactionStep as (p: StepParams) => Generator<unknown, string, unknown>, params)
       }
+    })
+    try {
+      yield* all([join(wrapTask), join(approvalRevocationTask)])
     } catch (error) {
-      const displayableError = getDisplayableError(error, step)
+      // Cancel the other task when one fails so we don't leave the flow in a half-done state.
+      yield* cancel(wrapTask)
+      yield* cancel(approvalRevocationTask)
+      const displayableError = getDisplayableError(
+        error as Error,
+        wrapStep ?? approvalRevocationSteps[0],
+      )
+      if (displayableError) {
+        logger.error(displayableError, { tags: { file: 'swapSaga', function: 'uniswapXSwap' } })
+      }
+      onFailure(displayableError)
+      return
+    }
+  } else {
+    for (const step of steps) {
+      if (step.type === TransactionStepType.UniswapXSignature) {
+        break
+      }
+      try {
+        switch (step.type) {
+          case TransactionStepType.WrapTransaction: {
+            yield* call(handleWrapStep, { account, step, setCurrentStep })
+            break
+          }
+          case TransactionStepType.TokenRevocationTransaction:
+          case TransactionStepType.TokenApprovalTransaction: {
+            yield* call(handleApprovalTransactionStep, { account, step, setCurrentStep })
+            break
+          }
+          default:
+            break
+        }
+      } catch (error) {
+        const displayableError = getDisplayableError(error as Error, step)
+        if (displayableError) {
+          logger.error(displayableError, { tags: { file: 'swapSaga', function: 'uniswapXSwap' } })
+        }
+        onFailure(displayableError)
+        return
+      }
+    }
+  }
+
+  if (signStep && signStep.type === TransactionStepType.UniswapXSignature) {
+    try {
+      yield* call(handleUniswapXSignatureStep, {
+        account,
+        step: signStep,
+        setCurrentStep,
+        trade,
+        analytics,
+      })
+    } catch (error) {
+      const displayableError = getDisplayableError(error as Error, signStep)
       if (displayableError) {
         logger.error(displayableError, { tags: { file: 'swapSaga', function: 'uniswapXSwap' } })
       }
@@ -405,7 +450,6 @@ export function useSwapCallback(): SwapCallback {
 
   const portfolioBalanceUsd = useTotalBalancesUsdForAnalytics()
 
-  const disableOneClickSwap = useSetOverrideOneClickSwapFlag()
   const getOnPressRetry = useGetOnPressRetry()
 
   return useCallback(
@@ -450,7 +494,6 @@ export function useSwapCallback(): SwapCallback {
         account,
         analytics,
         getOnPressRetry,
-        disableOneClickSwap,
         onSuccess,
         onFailure,
         setCurrentStep,
@@ -489,7 +532,6 @@ export function useSwapCallback(): SwapCallback {
       appDispatch,
       swapStartTimestamp,
       getOnPressRetry,
-      disableOneClickSwap,
     ],
   )
 }

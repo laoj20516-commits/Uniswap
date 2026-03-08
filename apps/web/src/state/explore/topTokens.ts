@@ -13,7 +13,7 @@ import {
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { SparklineMap } from 'graphql/data/types'
 import { PricePoint, TimePeriod, unwrapToken } from 'graphql/data/util'
-import { useAtomValue } from 'jotai/utils'
+import { useAtomValue } from 'jotai'
 import { useContext, useMemo } from 'react'
 import { ExploreContext, giveExploreStatDefaultValue } from 'state/explore'
 import { TokenStat } from 'state/explore/types'
@@ -90,7 +90,7 @@ function useSortedTokens(tokens: TokenStat[] | undefined): TokenStat[] | undefin
     if (!tokens) {
       return undefined
     }
-    const tokenArray = Array.from(tokens).sort(TokenSortMethods[sortMethod])
+    const tokenArray = Array.from(tokens).sort(TokenSortMethods[sortMethod as keyof typeof TokenSortMethods])
 
     return sortAscending ? tokenArray.reverse() : tokenArray
   }, [tokens, sortMethod, sortAscending])

@@ -1,4 +1,6 @@
+import type { Page } from '@playwright/test'
 import { ONE_MILLION_USDT } from 'playwright/anvil/utils'
+import type { ExtendedAnvilClient } from 'playwright/fixtures/anvil'
 import { expect, test } from 'playwright/fixtures'
 import { stubTradingApiEndpoint } from 'playwright/fixtures/tradingApi'
 import { USDT } from 'uniswap/src/constants/tokens'
@@ -6,8 +8,14 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { assume0xAddress } from 'utils/wagmi'
 
+type GraphqlFixture = {
+  intercept: (operationName: string, mockPath: string, variables?: Record<string, unknown>) => Promise<void>
+  waitForResponse: (operationName: string) => Promise<void>
+}
+
 test.describe('Create position', () => {
-  test('Create position with full range', async ({ page, anvil, graphql }) => {
+  test('Create position with full range', async (args) => {
+    const { page, anvil, graphql } = args as { page: Page; anvil: ExtendedAnvilClient; graphql: GraphqlFixture }
     await stubTradingApiEndpoint(page, uniswapUrls.tradingApiPaths.createLp)
     await graphql.intercept('SearchTokens', 'search_token_tether.json')
     await anvil.setErc20Balance(assume0xAddress(USDT.address), ONE_MILLION_USDT)
@@ -25,7 +33,8 @@ test.describe('Create position', () => {
     await expect(page).toHaveURL('/positions')
   })
 
-  test('Create position with custom range', async ({ page, anvil, graphql }) => {
+  test('Create position with custom range', async (args) => {
+    const { page, anvil, graphql } = args as { page: Page; anvil: ExtendedAnvilClient; graphql: GraphqlFixture }
     await stubTradingApiEndpoint(page, uniswapUrls.tradingApiPaths.createLp)
     await graphql.intercept('SearchTokens', 'search_token_tether.json')
     await anvil.setErc20Balance(assume0xAddress(USDT.address), ONE_MILLION_USDT)

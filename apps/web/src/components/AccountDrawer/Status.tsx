@@ -4,6 +4,7 @@ import styled from 'lib/styled-components'
 import { ThemedText } from 'theme/components'
 import { CopyHelper } from 'theme/components/CopyHelper'
 import { Text } from 'ui/src'
+import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 
 const Container = styled.div`
@@ -27,7 +28,7 @@ export function Status({
   uniswapUsername,
   showAddressCopy = true,
 }: {
-  account: string
+  account: Address
   ensUsername?: string | null
   uniswapUsername?: string
   showAddressCopy?: boolean

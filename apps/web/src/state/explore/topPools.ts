@@ -12,7 +12,7 @@ import {
   calculateApr,
 } from 'graphql/data/pools/useTopPools'
 import { OrderDirection } from 'graphql/data/util'
-import { useAtomValue } from 'jotai/utils'
+import { useAtomValue } from 'jotai'
 import { useContext, useMemo } from 'react'
 import { ExploreContext, giveExploreStatDefaultValue } from 'state/explore'
 import { PoolStat } from 'state/explore/types'

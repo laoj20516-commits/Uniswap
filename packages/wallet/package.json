@@ -8,10 +8,11 @@
     "lint:fix": "eslint . --ext ts,tsx --fix",
     "test": "jest",
     "snapshots": "jest -u",
+    "build": "tsc -b",
+    "watch": "tsc -b --watch",
     "typecheck": "tsc -b"
   },
   "dependencies": {
-    "@apollo/client": "3.10.4",
     "@ethersproject/abstract-signer": "5.7.0",
     "@ethersproject/bignumber": "5.7.0",
     "@ethersproject/constants": "5.7.0",
@@ -24,7 +25,7 @@
     "@scure/bip32": "1.3.2",
     "@shopify/flash-list": "1.7.3",
     "@tanstack/react-query": "5.51.16",
-    "@uniswap/analytics-events": "2.42.0",
+    "@uniswap/analytics-events": "2.43.0",
     "@uniswap/permit2-sdk": "1.3.0",
     "@uniswap/router-sdk": "2.0.2",
     "@uniswap/sdk-core": "7.7.2",
@@ -36,6 +37,7 @@
     "fuse.js": "6.5.3",
     "graphql": "16.6.0",
     "i18next": "23.10.0",
+    "jotai": "2.18.0",
     "jsbi": "3.2.5",
     "lodash": "4.17.21",
     "mockdate": "3.0.5",
@@ -65,13 +67,19 @@
     "zxcvbn": "4.4.2"
   },
   "devDependencies": {
+    "@apollo/client": "3.10.4",
+    "@babel/core": "7.28.0",
+    "@babel/preset-env": "7.26.0",
+    "@babel/runtime": "^7.28.0",
     "@faker-js/faker": "7.6.0",
+    "@redux-saga/is": "1.2.1",
+    "@redux-saga/symbols": "1.2.1",
     "@testing-library/react-native": "13.0.0",
     "@types/react": "18.3.18",
     "@types/zxcvbn": "4.4.2",
     "@uniswap/eslint-config": "workspace:^",
     "depcheck": "1.4.7",
-    "eslint": "8.44.0",
+    "eslint": "patch:eslint@npm%3A8.44.0#~/.yarn/patches/eslint-npm-8.44.0-658d375d8a.patch",
     "jest": "29.7.0",
     "jest-extended": "4.0.2",
     "jest-presets": "workspace:^",
@@ -79,6 +87,7 @@
     "typescript": "5.3.3"
   },
   "main": "src/index.ts",
+  "type": "module",
   "private": true,
   "sideEffects": [
     "*.css"

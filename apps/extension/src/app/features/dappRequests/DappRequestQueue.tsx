@@ -27,7 +27,7 @@ import { AnimatePresence, Flex, Text, TouchableArea, useSporeColors } from 'ui/s
 import { ReceiptText, RotatableChevron } from 'ui/src/components/icons'
 import { iconSizes, zIndexes } from 'ui/src/theme'
 import { Modal } from 'uniswap/src/components/modals/Modal'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 const REJECT_MESSAGE_HEIGHT = 48
 

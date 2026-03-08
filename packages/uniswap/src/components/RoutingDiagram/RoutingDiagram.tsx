@@ -14,6 +14,8 @@ import { usePriceUXEnabled } from 'uniswap/src/features/transactions/swap/hooks/
 import { buildCurrencyId, buildNativeCurrencyId } from 'uniswap/src/utils/currencyId'
 import { RoutingDiagramEntry } from 'uniswap/src/utils/getRoutingDiagramEntries'
 
+type Maybe<T> = T | null | undefined
+
 const PoolBadge = tamaguiStyled(Flex, {
   row: true,
   centered: true,

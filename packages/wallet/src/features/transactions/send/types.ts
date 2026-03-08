@@ -3,7 +3,9 @@ import { AssetType, NFTAssetType } from 'uniswap/src/entities/assets'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { GasFeeEstimates } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
+import { Address } from 'viem'
 
+type Maybe<T> = T | null | undefined
 interface BaseSendParams {
   type: AssetType
   txId?: string

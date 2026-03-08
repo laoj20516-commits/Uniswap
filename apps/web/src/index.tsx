@@ -3,23 +3,20 @@ import 'sideEffects'
 import 'utils/polyfills' // 确保 polyfills 在其他导入之前加载
 
 import { getDeviceId } from '@amplitude/analytics-browser'
-import { ApolloProvider } from '@apollo/client'
 import { datadogRum } from '@datadog/browser-rum'
 import { PortalProvider } from '@tamagui/portal'
 import { QueryClientPersistProvider } from 'components/PersistQueryClient'
-import TopLevelModals from 'components/TopLevelModals'
 import Web3Provider, { Web3ProviderUpdater } from 'components/Web3Provider'
 import { WebUniswapProvider } from 'components/Web3Provider/WebUniswapContext'
 import { Permit2Provider } from 'contexts/Permit2Context'
+import { ApolloPersistProvider } from 'graphql/data/apollo/ApolloPersistProvider'
 import { AssetActivityProvider } from 'graphql/data/apollo/AssetActivityProvider'
 import { TokenBalancesProvider } from 'graphql/data/apollo/TokenBalancesProvider'
-import { apolloClient } from 'graphql/data/apollo/client'
 import { useAccount } from 'hooks/useAccount'
 import { ConnectionProvider } from 'hooks/useConnect'
 import { LanguageProvider } from 'i18n/LanguageProvider'
 import { BlockNumberProvider } from 'lib/hooks/useBlockNumber'
 import App from 'pages/App'
-import AppChrome from 'pages/App/Chrome'
 import { PropsWithChildren, StrictMode, useEffect, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Helmet, HelmetProvider } from 'react-helmet-async/lib/index'
@@ -31,7 +28,8 @@ import store from 'state'
 import { ActivityStateUpdater } from 'state/activity/updater'
 import ApplicationUpdater from 'state/application/updater'
 import FiatOnRampTransactionsUpdater from 'state/fiatOnRampTransactions/updater'
-import ListsUpdater from 'state/lists/updater'
+import ListsQueryUpdater from 'state/lists/ListsQueryUpdater'
+import { TokenListProvider } from 'state/lists/TokenListProvider'
 import LogsUpdater from 'state/logs/updater'
 import { ThemeProvider, ThemedGlobalStyle } from 'theme'
 import { SystemThemeUpdater, ThemeColorMetaUpdater } from 'theme/components/ThemeToggle'
@@ -68,7 +66,7 @@ function Updaters() {
       <Helmet>
         <link rel="canonical" href={getCanonicalUrl(location.pathname)} />
       </Helmet>
-      <ListsUpdater />
+      <ListsQueryUpdater />
       <SystemThemeUpdater />
       <ThemeColorMetaUpdater />
       <ApplicationUpdater />
@@ -82,11 +80,11 @@ function Updaters() {
 
 function GraphqlProviders({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <ApolloProvider client={apolloClient}>
+    <ApolloPersistProvider>
       <AssetActivityProvider>
         <TokenBalancesProvider>{children}</TokenBalancesProvider>
       </AssetActivityProvider>
-    </ApolloProvider>
+    </ApolloPersistProvider>
   )
 }
 function StatsigProvider({ children }: Readonly<PropsWithChildren>) {
@@ -114,6 +112,7 @@ function StatsigProvider({ children }: Readonly<PropsWithChildren>) {
     if (isDatadogEnabled && !isDevEnv()) {
       initializeDatadog('web').catch(() => undefined)
     }
+    return undefined
   }
 
   return (
@@ -123,7 +122,11 @@ function StatsigProvider({ children }: Readonly<PropsWithChildren>) {
   )
 }
 
-const container = document.getElementById('root') as HTMLElement
+const container = document.getElementById('root')
+
+if (!container) {
+  throw new Error('Failed to find the root element. Make sure there is a <div id="root"></div> in your HTML.')
+}
 
 const Router = isBrowserRouterEnabled() ? BrowserRouter : HashRouter
 
@@ -135,39 +138,39 @@ createRoot(container).render(
       <ReactRouterUrlProvider>
         <Provider store={store}>
           <QueryClientPersistProvider>
-            <Router>
-              <I18nextProvider i18n={i18n}>
-                <LanguageProvider>
+            <TokenListProvider>
+              <Router>
+                <I18nextProvider i18n={i18n}>
+                  <LanguageProvider>
                   <Web3Provider>
-                    <StatsigProvider>
-                      <WebUniswapProvider>
-                        <GraphqlProviders>
-                          <LocalizationContextProvider>
-                            <BlockNumberProvider>
-                              <ThemeProvider>
-                                <TamaguiProvider>
+                    <ThemeProvider>
+                      <TamaguiProvider>
+                        <StatsigProvider>
+                          <WebUniswapProvider>
+                            <GraphqlProviders>
+                              <LocalizationContextProvider>
+                                <BlockNumberProvider>
                                   <PortalProvider>
                                     <Permit2Provider>
                                       <ConnectionProvider>
                                         <Updaters />
                                         <ThemedGlobalStyle />
                                         <App />
-                                        <AppChrome />
-                                        <TopLevelModals />
                                       </ConnectionProvider>
                                     </Permit2Provider>
                                   </PortalProvider>
-                                </TamaguiProvider>
-                              </ThemeProvider>
-                            </BlockNumberProvider>
-                          </LocalizationContextProvider>
-                        </GraphqlProviders>
-                      </WebUniswapProvider>
-                    </StatsigProvider>
+                                </BlockNumberProvider>
+                              </LocalizationContextProvider>
+                            </GraphqlProviders>
+                          </WebUniswapProvider>
+                        </StatsigProvider>
+                      </TamaguiProvider>
+                    </ThemeProvider>
                   </Web3Provider>
-                </LanguageProvider>
-              </I18nextProvider>
-            </Router>
+                  </LanguageProvider>
+                </I18nextProvider>
+              </Router>
+            </TokenListProvider>
           </QueryClientPersistProvider>
         </Provider>
       </ReactRouterUrlProvider>

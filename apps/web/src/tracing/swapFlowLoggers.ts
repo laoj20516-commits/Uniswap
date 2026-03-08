@@ -1,6 +1,6 @@
-import { SwapEventName } from '@uniswap/analytics-events'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { SignatureType } from 'state/signatures/types'
-import { ConfirmedTransactionDetails, TransactionType } from 'state/transactions/types'
+import { ConfirmedTransactionDetails, WebTransactionType } from 'state/transactions/types'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
@@ -13,10 +13,10 @@ import { TransactionOriginType } from 'uniswap/src/features/transactions/types/t
 import { logger } from 'utilities/src/logger/logger'
 import { ITraceContext } from 'utilities/src/telemetry/trace/TraceContext'
 
-type OnChainSwapTransactionType = TransactionType.SWAP | TransactionType.BRIDGE
+type OnChainSwapTransactionType = WebTransactionType.SWAP | WebTransactionType.BRIDGE
 const TRANSACTION_TYPE_TO_SWAP_ROUTING: Record<OnChainSwapTransactionType, SwapRouting> = {
-  [TransactionType.SWAP]: 'classic',
-  [TransactionType.BRIDGE]: 'bridge',
+  [WebTransactionType.SWAP]: 'classic',
+  [WebTransactionType.BRIDGE]: 'bridge',
 }
 
 export function logSwapFinalized(
@@ -57,7 +57,7 @@ export function logSwapFinalized(
   })
 
   // log failed swaps to datadog
-  if (status === TransactionStatus.Failed && type === TransactionType.SWAP) {
+  if (status === TransactionStatus.Failed && type === WebTransactionType.SWAP) {
     logger.warn('swapFlowLoggers', 'logSwapFinalized', 'Onchain Swap Failure', {
       hash,
       chainId: chainInId,

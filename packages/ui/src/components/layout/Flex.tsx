@@ -1,5 +1,16 @@
 import type { Insets } from 'react-native'
+import type {
+  GetFinalProps,
+  RNTamaguiViewNonStyleProps,
+  StackStyleBase,
+  VariantSpreadExtras,
+  VariantSpreadFunction,
+} from '@tamagui/core'
 import { GetProps, SizeTokens, View, styled } from 'tamagui'
+
+/** View's style props type — used so variant config matches what styled(View) passes. */
+type ViewStyleProps = Partial<GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, {}>>
+
 import { animationsEnter, animationsEnterExit, animationsExit } from 'ui/src/animations/presets'
 
 export const flexStyles = {
@@ -9,6 +20,8 @@ export const flexStyles = {
 }
 
 type SizeOrNumber = number | SizeTokens
+
+type InsetValue = SizeOrNumber | Insets
 
 type SizedInset = {
   top: SizeOrNumber
@@ -24,11 +37,20 @@ const getInset = (val: SizeOrNumber): SizedInset => ({
   left: val,
 })
 
-export const Flex = styled(View, {
+/** Inset variant: uses View's actual Props type so config is compatible with styled(View). */
+const insetVariant: VariantSpreadFunction<ViewStyleProps, InsetValue> = (
+  val: InsetValue,
+  _config: VariantSpreadExtras<ViewStyleProps>,
+) => {
+  const resolved = val && typeof val === 'object' ? val : getInset(val)
+  return resolved as NonNullable<ReturnType<VariantSpreadFunction<ViewStyleProps, InsetValue>>>
+}
+
+const FlexStyled = styled(View, {
   flexDirection: 'column',
 
   variants: {
-    inset: (size: SizeOrNumber | Insets) => (size && typeof size === 'object' ? size : getInset(size)),
+    inset: insetVariant,
 
     row: {
       true: {
@@ -70,4 +92,21 @@ export const Flex = styled(View, {
   } as const,
 })
 
-export type FlexProps = GetProps<typeof Flex>
+/** Base props from Tamagui styled component */
+type FlexStyledProps = GetProps<typeof FlexStyled>
+
+/**
+ * Explicit variant props so consumers (e.g. apps/web) get correct types.
+ * Tamagui's GetProps may not always expose variant props in cross-package usage.
+ */
+export type FlexProps = FlexStyledProps & {
+  row?: boolean
+  shrink?: boolean
+  grow?: boolean
+  fill?: boolean
+  centered?: boolean
+}
+
+export const Flex = FlexStyled as React.ForwardRefExoticComponent<
+  FlexProps & React.RefAttributes<unknown>
+>

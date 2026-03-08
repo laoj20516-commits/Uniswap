@@ -6,7 +6,7 @@ import { useDispatch, useSelector } from 'react-redux'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
-import { MobileEventName } from 'uniswap/src/features/telemetry/constants'
+import { MobileEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useClaimUnitag } from 'uniswap/src/features/unitags/hooks/useClaimUnitag'
 import { UnitagClaim } from 'uniswap/src/features/unitags/types'
@@ -292,7 +292,7 @@ export function OnboardingContextProvider({ children }: PropsWithChildren<unknow
 
     const accountsToImport: SignerMnemonicAccount[] | undefined = addresses?.map((address, index) => ({
       type: AccountType.SignerMnemonic,
-      address,
+      address: address as Address,
       name: t('onboarding.wallet.defaultName', { number: index + 1 }),
       timeImportedMs: dayjs().valueOf(),
       derivationIndex: index,
@@ -423,7 +423,10 @@ export function OnboardingContextProvider({ children }: PropsWithChildren<unknow
     }
 
     // Enforces that a unitag claim is made with the correct address
-    const isValidUnitagClaimState = areAddressesEqual(onboardingAccount?.address, unitagClaim?.address)
+    const isValidUnitagClaimState = areAddressesEqual(
+      onboardingAccount?.address as Maybe<Address>,
+      unitagClaim?.address as Maybe<Address>,
+    )
 
     // Claim unitag if there's a claim to process
     if (unitagClaim && isValidUnitagClaimState && onboardingAccount && !isWatchFlow) {

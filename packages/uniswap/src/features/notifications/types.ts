@@ -5,6 +5,9 @@ import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { FinalizedTransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
 import { WalletConnectEvent } from 'uniswap/src/types/walletConnect'
+import { Address } from 'viem'
+
+type Maybe<T> = T | null | undefined
 
 export enum AppNotificationType {
   Default = 0,

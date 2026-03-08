@@ -9,9 +9,9 @@ import { useActiveAccount } from 'wallet/src/features/wallet/hooks'
 
 export function useGatingUserPropertyUsernames(): void {
   const activeAccount = useActiveAccount()
-  const validatedAddress = getValidAddress(activeAccount?.address)
-  const { data: ens } = useENSName(validatedAddress ?? undefined)
-  const { unitag } = useUnitagByAddress(validatedAddress ?? undefined)
+  const validatedAddress = getValidAddress(activeAccount?.address as Maybe<string>)
+  const { data: ens } = useENSName((validatedAddress ?? undefined) as Address | undefined)
+  const { unitag } = useUnitagByAddress((validatedAddress ?? undefined) as Address | undefined)
 
   useEffect(() => {
     const statsigClient = getStatsigClient()

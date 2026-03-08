@@ -15,7 +15,7 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { useActivityWebLazyQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { FOR_API_HEADERS } from 'uniswap/src/features/fiatOnRamp/constants'
 import { FORTransactionRequest } from 'uniswap/src/features/fiatOnRamp/types'
-import { FiatOnRampEventName } from 'uniswap/src/features/telemetry/constants'
+import { FiatOnRampEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { logger } from 'utilities/src/logger/logger'
 

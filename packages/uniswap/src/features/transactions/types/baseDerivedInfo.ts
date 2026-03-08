@@ -2,6 +2,8 @@ import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { CurrencyField } from 'uniswap/src/types/currency'
 
+type Maybe<T> = T | null | undefined
+
 export type BaseDerivedInfo<TInput = CurrencyInfo> = {
   currencies: {
     [CurrencyField.INPUT]: Maybe<TInput>

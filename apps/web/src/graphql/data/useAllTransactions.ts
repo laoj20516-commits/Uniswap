@@ -2,12 +2,14 @@ import useIsWindowVisible from 'hooks/useIsWindowVisible'
 import { useCallback, useMemo, useRef } from 'react'
 import {
   Chain,
+  PoolTransactionSortableField,
   PoolTransactionType,
   PoolTxFragment,
   useV2TransactionsQuery,
   useV3TransactionsQuery,
   useV4TransactionsQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { ApolloError } from '@apollo/client'
 
 export enum TransactionType {
   SWAP = 'Swap',
@@ -26,7 +28,16 @@ const ALL_TX_DEFAULT_QUERY_SIZE = 20
 export function useAllTransactions(
   chain: Chain,
   filter: TransactionType[] = [TransactionType.SWAP, TransactionType.ADD, TransactionType.REMOVE],
-) {
+  orderBy?: PoolTransactionSortableField,
+  asc?: boolean,
+): {
+  transactions: PoolTxFragment[]
+  loading: boolean
+  errorV2?: ApolloError
+  errorV3?: ApolloError
+  errorV4?: ApolloError
+  loadMore: (options: { onComplete?: () => void }) => void
+} {
   const isWindowVisible = useIsWindowVisible()
 
   const {
@@ -35,7 +46,7 @@ export function useAllTransactions(
     error: errorV4,
     fetchMore: fetchMoreV4,
   } = useV4TransactionsQuery({
-    variables: { chain, first: ALL_TX_DEFAULT_QUERY_SIZE },
+    variables: { chain, first: ALL_TX_DEFAULT_QUERY_SIZE, orderBy: orderBy ?? undefined, asc: asc ?? undefined },
     skip: !isWindowVisible,
   })
   const {
@@ -44,7 +55,7 @@ export function useAllTransactions(
     error: errorV3,
     fetchMore: fetchMoreV3,
   } = useV3TransactionsQuery({
-    variables: { chain, first: ALL_TX_DEFAULT_QUERY_SIZE },
+    variables: { chain, first: ALL_TX_DEFAULT_QUERY_SIZE, orderBy: orderBy ?? undefined, asc: asc ?? undefined },
     skip: !isWindowVisible,
   })
   const {
@@ -53,7 +64,7 @@ export function useAllTransactions(
     error: errorV2,
     fetchMore: fetchMoreV2,
   } = useV2TransactionsQuery({
-    variables: { chain, first: ALL_TX_DEFAULT_QUERY_SIZE },
+    variables: { chain, first: ALL_TX_DEFAULT_QUERY_SIZE, orderBy: orderBy ?? undefined, asc: asc ?? undefined },
     skip: !isWindowVisible,
   })
 
@@ -158,23 +169,59 @@ export function useAllTransactions(
   )
 
   const transactions: PoolTxFragment[] = useMemo(() => {
-    return [
+    const merged = [
       ...(dataV4?.v4Transactions ?? []),
       ...(dataV3?.v3Transactions ?? []),
       ...(dataV2?.v2Transactions ?? []),
-    ]
-      .filter(filterTransaction)
-      .sort((a, b) => (b?.timestamp || 0) - (a?.timestamp || 0))
-      .slice(0, querySizeRef.current)
-  }, [dataV2?.v2Transactions, dataV3?.v3Transactions, dataV4?.v4Transactions, filterTransaction])
+    ].filter(filterTransaction)
 
-  return {
-    transactions,
+    // Server returns each list sorted; when merging we re-sort by the same field
+    const sortField = orderBy ?? PoolTransactionSortableField.Timestamp
+    const sortAsc = asc ?? false
+    merged.sort((a, b) => {
+      let va: number
+      let vb: number
+      switch (sortField) {
+        case PoolTransactionSortableField.UsdValue:
+          va = parseFloat(String(a.usdValue?.value ?? 0)) || 0
+          vb = parseFloat(String(b.usdValue?.value ?? 0)) || 0
+          break
+        case PoolTransactionSortableField.Token0Quantity:
+          va = Math.abs(parseFloat(String(a.token0Quantity ?? 0)) || 0)
+          vb = Math.abs(parseFloat(String(b.token0Quantity ?? 0)) || 0)
+          break
+        case PoolTransactionSortableField.Token1Quantity:
+          va = Math.abs(parseFloat(String(a.token1Quantity ?? 0)) || 0)
+          vb = Math.abs(parseFloat(String(b.token1Quantity ?? 0)) || 0)
+          break
+        case PoolTransactionSortableField.Timestamp:
+        default:
+          va = a.timestamp ?? 0
+          vb = b.timestamp ?? 0
+          break
+      }
+      const diff = va - vb
+      return sortAsc ? diff : -diff
+    })
+    return merged.slice(0, querySizeRef.current)
+  }, [dataV2?.v2Transactions, dataV3?.v3Transactions, dataV4?.v4Transactions, filterTransaction, orderBy, asc])
+
+  return useMemo<{
+    transactions: PoolTxFragment[]
+    loading: boolean
+    errorV2?: ApolloError
+    errorV3?: ApolloError
+    errorV4?: ApolloError
+    loadMore: (options: { onComplete?: () => void }) => void
+  }>(() => {
     // useIsWindowVisible briefly initializes as false, which skips the GQL transaction query, so the "no data found" state initially flashes
-    loading: loadingV2 || loadingV3 || loadingV4 || !isWindowVisible,
-    errorV2,
-    errorV3,
-    errorV4,
-    loadMore,
-  }
+    return {
+      transactions,
+      loading: loadingV2 || loadingV3 || loadingV4 || !isWindowVisible,
+      errorV2: errorV2 as unknown as ApolloError | undefined,
+      errorV3: errorV3 as unknown as ApolloError | undefined,
+      errorV4: errorV4 as unknown as ApolloError | undefined,
+      loadMore,
+    }
+  }, [transactions, loadingV2, loadingV3, loadingV4, isWindowVisible, errorV2, errorV3, errorV4, loadMore])
 }

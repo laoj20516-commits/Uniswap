@@ -184,8 +184,8 @@ export function SlippageScreenNative(): JSX.Element {
                 style={{
                   color:
                     currentSlippageTolerance >= SLIPPAGE_CRITICAL_TOLERANCE
-                      ? colors.statusCritical.val
-                      : colors.neutral1.val,
+                      ? colors.statusCritical?.val
+                      : colors.neutral1?.val,
                   fontSize: fonts.subheading1.fontSize,
                   width: fonts.subheading1.fontSize * 4,
                   padding: spacing.none,

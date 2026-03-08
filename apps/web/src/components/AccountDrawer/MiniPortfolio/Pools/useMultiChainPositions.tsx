@@ -154,7 +154,7 @@ export default function useMultiChainPositions(account: string): UseMultiChainPo
             tokenA,
             tokenB,
             fee: details.fee,
-            chainId: getChainInfo(chainId).sdkId,
+            chainId: getChainInfo(chainId).sdkId as Parameters<typeof computePoolAddress>[0]['chainId'],
           })
           poolAddressCache.set(details, chainId, poolAddress)
         }

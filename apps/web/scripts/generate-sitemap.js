@@ -1,8 +1,5 @@
-/* eslint-env node */
-/* eslint-disable @typescript-eslint/no-var-requires */
-
-const fs = require('fs')
-const { parseStringPromise, Builder } = require('xml2js')
+import { readFile, writeFile, statSync } from 'fs'
+import { parseStringPromise, Builder } from 'xml2js'
 
 const weekMs = 7 * 24 * 60 * 60 * 1000
 const nowISO = new Date().toISOString()
@@ -36,7 +33,7 @@ const chains = [
   'ZORA',
 ]
 
-fs.readFile('./public/tokens-sitemap.xml', 'utf8', async (_err, data) => {
+readFile('./public/tokens-sitemap.xml', 'utf8', async (_err, data) => {
   const tokenURLs = {}
   try {
     const sitemap = await parseStringPromise(data)
@@ -85,11 +82,11 @@ fs.readFile('./public/tokens-sitemap.xml', 'utf8', async (_err, data) => {
     const builder = new Builder()
     const xml = builder.buildObject(sitemap)
     const path = './public/tokens-sitemap.xml'
-    fs.writeFile(path, xml, (error) => {
+    writeFile(path, xml, (error) => {
       if (error) {
         throw error
       }
-      const stats = fs.statSync(path)
+      const stats = statSync(path)
       const fileSizeBytes = stats.size
       const fileSizeMegabytes = fileSizeBytes / (1024 * 1024)
 
@@ -103,7 +100,7 @@ fs.readFile('./public/tokens-sitemap.xml', 'utf8', async (_err, data) => {
   }
 })
 
-fs.readFile('./public/pools-sitemap.xml', 'utf8', async (_err, data) => {
+readFile('./public/pools-sitemap.xml', 'utf8', async (_err, data) => {
   const poolURLs = {}
   try {
     const sitemap = await parseStringPromise(data)
@@ -148,11 +145,11 @@ fs.readFile('./public/pools-sitemap.xml', 'utf8', async (_err, data) => {
     const builder = new Builder()
     const xml = builder.buildObject(sitemap)
     const path = './public/pools-sitemap.xml'
-    fs.writeFile(path, xml, (error) => {
+    writeFile(path, xml, (error) => {
       if (error) {
         throw error
       }
-      const stats = fs.statSync(path)
+      const stats = statSync(path)
       const fileSizeBytes = stats.size
       const fileSizeMegabytes = fileSizeBytes / (1024 * 1024)
 

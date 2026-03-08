@@ -11,8 +11,11 @@ import { migration6 } from 'state/migrations/6'
 import { migration7 } from 'state/migrations/7'
 import { migration8 } from 'state/migrations/8'
 import { migration9 } from 'state/migrations/9'
-import { LocalWebTransactionState } from 'state/transactions/reducer'
+import { TransactionDetails } from 'state/transactions/types'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+
+/** Migration 12 output shape: chainId -> txHash -> TransactionDetails (same as OldTransactionState structure, with status) */
+type MigratedV12TransactionState = Record<number, Record<string, TransactionDetails>>
 
 const oldTransactionState: OldTransactionState = {
   [1]: {
@@ -69,7 +72,7 @@ const oldTransactionState: OldTransactionState = {
   },
 }
 
-const newTransactionState: LocalWebTransactionState = {
+const newTransactionState: MigratedV12TransactionState = {
   [1]: {
     ['0x0']: {
       status: TransactionStatus.Confirmed,

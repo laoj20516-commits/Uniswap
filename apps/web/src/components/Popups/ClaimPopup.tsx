@@ -9,7 +9,7 @@ import { Trans } from 'react-i18next'
 import { useUserHasAvailableClaim, useUserUnclaimedAmount } from 'state/claim/hooks'
 import { Button, Flex, Text, TouchableArea } from 'ui/src'
 import { X } from 'ui/src/components/icons/X'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 const rotateKeyframe = `
   @keyframes rotate {

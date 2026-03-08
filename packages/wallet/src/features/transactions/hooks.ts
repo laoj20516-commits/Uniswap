@@ -25,6 +25,7 @@ import {
 } from 'wallet/src/features/transactions/swap/createSwapFormFromTxDetails'
 import { useActiveAccountAddressWithThrow } from 'wallet/src/features/wallet/hooks'
 import { WalletState } from 'wallet/src/state/walletReducer'
+import { Address } from 'viem'
 
 type HashToTxMap = Map<string, TransactionDetails>
 

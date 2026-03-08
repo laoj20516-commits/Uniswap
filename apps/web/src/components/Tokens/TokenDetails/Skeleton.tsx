@@ -169,7 +169,6 @@ const LoadingFooterHeaderContainer = styled(Flex, {
   bottom: 0,
   right: 0,
   justifyContent: 'flex-end',
-  ...loadingFooterTextStyle,
 
   '$platform-web': {
     position: 'fixed',

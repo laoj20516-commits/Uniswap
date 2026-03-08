@@ -13,12 +13,12 @@ services:
     environment:
       - NODE_ENV=development
     depends_on:
-      - server
+      - backend
 
   # 后端 API 服务
-  server:
+  backend:
     build: .
-    command: yarn workspace server dev
+    command: yarn workspace backend dev
     ports:
       - "4000:4000"
     volumes:

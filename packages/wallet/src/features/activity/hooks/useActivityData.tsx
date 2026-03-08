@@ -8,6 +8,7 @@ import { AuthTrigger } from 'uniswap/src/features/auth/types'
 import { useHideSpamTokensSetting } from 'uniswap/src/features/settings/hooks'
 import { TransactionDetails } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { TransactionState } from 'uniswap/src/features/transactions/types/transactionState'
+import type { Address } from 'viem'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { useFormattedTransactionDataForActivity } from 'wallet/src/features/activity/hooks/useFormattedTransactionDataForActivity'
 import { LoadingItem, SectionHeader } from 'wallet/src/features/activity/utils'
@@ -65,7 +66,7 @@ export function useActivityData({
 
   const swapCallbacks: SwapSummaryCallbacks = useMemo(() => {
     return {
-      useLatestSwapTransaction: useMostRecentSwapTx,
+      useLatestSwapTransaction: (addr: string) => useMostRecentSwapTx(addr as Address),
       useSwapFormTransactionState: useCreateSwapFormState,
       onRetryGenerator,
     }
@@ -76,7 +77,7 @@ export function useActivityData({
   }, [swapCallbacks, authTrigger])
 
   const { onRetry, isError, sectionData, keyExtractor } = useFormattedTransactionDataForActivity({
-    address: owner,
+    address: owner as Address,
     hideSpamTokens,
   })
 

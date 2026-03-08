@@ -12,6 +12,7 @@ import { logger } from 'utilities/src/logger/logger'
 import { ONE_MINUTE_MS } from 'utilities/src/time/time'
 import { extractFORTransactionDetails } from 'wallet/src/features/transactions/history/conversion/extractFiatOnRampTransactionDetails'
 import { isOffRampTransaction } from 'wallet/src/features/transactions/utils'
+import { Address } from 'viem'
 
 const FIAT_ONRAMP_STALE_TX_TIMEOUT = ONE_MINUTE_MS * 20
 const FIAT_ONRAMP_FORCE_FETCH_TX_TIMEOUT = ONE_MINUTE_MS * 5
@@ -75,29 +76,12 @@ export async function fetchFORTransaction(
   return extractFORTransactionDetails(transaction, isOffRamp, activeAccountAddress)
 }
 
-export async function fetchOffRampTransferDetails(
-  sessionId: string | null,
-  baseCurrencyCode: string | null,
-  baseCurrencyAmount: number | null,
-  depositWalletAddress: string | null,
-): Promise<OffRampTransferDetailsResponse> {
-  let requestParams: OffRampTransferDetailsRequest | undefined
-
-  if (baseCurrencyCode && baseCurrencyAmount && depositWalletAddress) {
-    requestParams = {
-      moonpayDetails: {
-        baseCurrencyCode,
-        baseCurrencyAmount,
-        depositWalletAddress,
-      },
-    }
-  } else if (sessionId) {
-    requestParams = {
-      meldDetails: {
-        sessionId,
-      },
-    }
-  }
+/**
+ * Fetch off-ramp transfer details by sessionId (unified for MoonPay and Meld).
+ * The backend resolves the provider from sessionId and returns deposit details.
+ */
+export async function fetchOffRampTransferDetails(sessionId: string): Promise<OffRampTransferDetailsResponse> {
+  const requestParams: OffRampTransferDetailsRequest = { sessionId }
 
   const res = await fetch(`${uniswapUrls.forApiUrl}/OffRampTransferDetails`, {
     headers: FOR_API_HEADERS,

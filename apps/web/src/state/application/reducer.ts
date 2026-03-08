@@ -1,7 +1,7 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { PositionInfo } from 'components/Liquidity/types'
 import { PopupType } from 'components/Popups/types'
-import { ModalName, ModalNameType } from 'uniswap/src/features/telemetry/constants'
+import { ModalName, ModalNameType } from 'uniswap/src/features/telemetry/events'
 
 export type LiquidityModalInitialState = PositionInfo
 

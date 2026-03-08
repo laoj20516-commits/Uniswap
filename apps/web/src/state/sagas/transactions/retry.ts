@@ -1,4 +1,4 @@
-import { useSetOverrideOneClickSwapFlag } from 'pages/Swap/settings/OneClickSwap'
+import { useSetOverrideOneClickSwapFlag } from 'uniswap/src/features/transactions/swap/form/header/SwapFormSettings/settingsConfigurations/OneClickSwap/OneClickSwap'
 import { TransactionStepFailedError } from 'uniswap/src/features/transactions/errors'
 import { TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
 import { useEvent } from 'utilities/src/react/hooks'

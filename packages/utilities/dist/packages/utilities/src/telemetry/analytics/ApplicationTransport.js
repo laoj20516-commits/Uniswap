@@ -37,14 +37,26 @@ export class ApplicationTransport extends BaseTransport {
             body: JSON.stringify(payload),
             method: 'POST',
         };
-        const response = await fetch(this.serverUrl, request);
-        const responseJSON = await response.json();
-        // Report origin country back
-        if (response.headers.has('Origin-Country') && this.shouldReportOriginCountry) {
-            this.reportOriginCountry?.(response.headers.get('Origin-Country'));
-            this.shouldReportOriginCountry = false;
+        try {
+            const response = await fetch(this.serverUrl, request);
+            // Handle non-OK responses gracefully
+            if (!response.ok) {
+                // Silently fail for analytics errors (CORS, 502, etc.)
+                return null;
+            }
+            const responseJSON = await response.json();
+            // Report origin country back
+            if (response.headers.has('Origin-Country') && this.shouldReportOriginCountry) {
+                this.reportOriginCountry?.(response.headers.get('Origin-Country'));
+                this.shouldReportOriginCountry = false;
+            }
+            return this.buildResponse(responseJSON);
         }
-        return this.buildResponse(responseJSON);
+        catch (error) {
+            // Silently fail for network errors (CORS, fetch failures, etc.)
+            // Analytics errors should not break the application
+            return null;
+        }
     }
 }
 //# sourceMappingURL=ApplicationTransport.js.map

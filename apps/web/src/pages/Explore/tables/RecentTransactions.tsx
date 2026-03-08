@@ -19,11 +19,12 @@ import {
   useAllTransactions,
 } from 'graphql/data/useAllTransactions'
 import { useFilteredTransactions } from 'pages/Explore/tables/useFilterTransaction'
-import { memo, useMemo, useReducer, useRef, useState } from 'react'
+import { memo, useCallback, useMemo, useReducer, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Flex, Text, styled, useMedia } from 'ui/src'
 import {
   PoolTransaction,
+  PoolTransactionSortableField,
   PoolTransactionType,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
@@ -50,12 +51,23 @@ const RecentTransactions = memo(function RecentTransactions() {
     TransactionType.REMOVE,
     TransactionType.ADD,
   ])
+  const [orderBy, setOrderBy] = useState<PoolTransactionSortableField | undefined>(
+    PoolTransactionSortableField.Timestamp,
+  )
+  const [asc, setAsc] = useState(false)
   const chainInfo = getChainInfo(useChainIdFromUrlParam() ?? UniverseChainId.Mainnet)
   const { t } = useTranslation()
+
+  const handleSort = useCallback((field: PoolTransactionSortableField) => {
+    setOrderBy(field)
+    setAsc((prev) => (orderBy === field ? !prev : false))
+  }, [orderBy])
 
   const { transactions, loading, loadMore, errorV2, errorV3 } = useAllTransactions(
     chainInfo.backendChain.chain,
     filter,
+    orderBy,
+    asc,
   )
   const filteredTransactions = useFilteredTransactions(transactions)
 
@@ -68,7 +80,6 @@ const RecentTransactions = memo(function RecentTransactions() {
   const allDataStillLoading = loading && !transactions.length
   const showLoadingSkeleton = allDataStillLoading || !!combinedError
   useUpdateManualOutage({ chainId: chainInfo.id, errorV3, errorV2 })
-  // TODO(WEB-3236): once GQL BE Transaction query is supported add usd, token0 amount, and token1 amount sort support
   const media = useMedia()
   const columns = useMemo(() => {
     const columnHelper = createColumnHelper<PoolTransaction>()
@@ -162,9 +173,12 @@ const RecentTransactions = memo(function RecentTransactions() {
         maxSize: 125,
         header: () => (
           <HeaderCell>
-            <Text variant="body3" color="$neutral2">
-              {activeLocalCurrency}
-            </Text>
+            <FilterHeaderRow clickable onPress={() => handleSort(PoolTransactionSortableField.UsdValue)}>
+              <Text variant="body3" color="$neutral2">
+                {activeLocalCurrency}
+                {orderBy === PoolTransactionSortableField.UsdValue && (asc ? ' ↑' : ' ↓')}
+              </Text>
+            </FilterHeaderRow>
           </HeaderCell>
         ),
         cell: (fiat) => (
@@ -178,9 +192,12 @@ const RecentTransactions = memo(function RecentTransactions() {
         size: 200,
         header: () => (
           <HeaderCell>
-            <Text variant="body3" color="$neutral2">
-              <Trans i18nKey="common.tokenAmount" />
-            </Text>
+            <FilterHeaderRow clickable onPress={() => handleSort(PoolTransactionSortableField.Token0Quantity)}>
+              <Text variant="body3" color="$neutral2">
+                <Trans i18nKey="common.tokenAmount" />
+                {orderBy === PoolTransactionSortableField.Token0Quantity && (asc ? ' ↑' : ' ↓')}
+              </Text>
+            </FilterHeaderRow>
           </HeaderCell>
         ),
         cell: (transaction) => (
@@ -202,9 +219,12 @@ const RecentTransactions = memo(function RecentTransactions() {
         size: 200,
         header: () => (
           <HeaderCell>
-            <Text variant="body3" color="$neutral2">
-              <Trans i18nKey="common.tokenAmount" />
-            </Text>
+            <FilterHeaderRow clickable onPress={() => handleSort(PoolTransactionSortableField.Token1Quantity)}>
+              <Text variant="body3" color="$neutral2">
+                <Trans i18nKey="common.tokenAmount" />
+                {orderBy === PoolTransactionSortableField.Token1Quantity && (asc ? ' ↑' : ' ↓')}
+              </Text>
+            </FilterHeaderRow>
           </HeaderCell>
         ),
         cell: (transaction) => (
@@ -259,6 +279,9 @@ const RecentTransactions = memo(function RecentTransactions() {
     formatNumber,
     showLoadingSkeleton,
     t,
+    orderBy,
+    asc,
+    handleSort,
   ])
 
   return (

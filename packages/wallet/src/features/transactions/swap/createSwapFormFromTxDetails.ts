@@ -118,13 +118,13 @@ export function createWrapFormFromTxDetails({
     const outputAddress = currencyAddress(outputCurrency)
 
     const inputAsset: CurrencyAsset = {
-      address: inputAddress,
+      address: inputAddress as Address,
       chainId,
       type: AssetType.Currency,
     }
 
     const outputAsset: CurrencyAsset = {
-      address: outputAddress,
+      address: outputAddress as Address,
       chainId,
       type: AssetType.Currency,
     }

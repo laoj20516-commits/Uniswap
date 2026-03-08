@@ -38,7 +38,7 @@ function webResultToUniswapResult(webItem: TokenSearchResultWeb): SearchResult |
       chainId: webItem.chainId,
       address: webItem.address,
       name: webItem.name!,
-      imageUrl: webItem.logoUrl,
+      imageUrl: webItem.logoUrl ?? null,
       isVerified: false,
     }
   } else {

@@ -35,7 +35,8 @@ api.interceptors.request.use(
     }
 
     try {
-      // 修复：因为baseURL已经是/api，所以检查逻辑需要调整
+      // baseURL 是 '/api'，所以 config.url 应该是相对路径（如 '/proxy/xxx'）
+      // 最终请求路径会是 '/api' + '/proxy/xxx' = '/api/proxy/xxx'
       // 只对我们自己的后端添加 CSRF Token（排除外部API）
       if (config.url && !config.url.startsWith('http')) {
         // 优先从 cookie 读取 CSRF Token
@@ -101,65 +102,5 @@ api.interceptors.response.use(
     throw error
   },
 )
-
-/**
- * 通过后端代理获取 CoinGecko Token List，支持多链，生产/开发一致。
- * @param chain 链名，如 'avalanche'、'ethereum'、'polygon' 等
- * @returns {Promise<{ success: boolean, chain: string, tokens: any[] }>} 标准化结构
- */
-export async function fetchCoingeckoTokenList(chain: string = 'avalanche') {
-  try {
-    const res = await api.get(`/api/proxy/coingecko-tokenlist`, { params: { chain } })
-    if (!res.data?.success) {
-      throw new Error(res.data?.error || 'Unknown error')
-    }
-    return res.data as { success: boolean; chain: string; tokens: unknown[] }
-  } catch (err: unknown) {
-    // 生产标准：详细日志
-    // eslint-disable-next-line no-console
-    logger.debug('api', 'fetchCoingeckoTokenList', '[fetchCoingeckoTokenList] error:', {
-      message: err instanceof Error ? err.message : 'Unknown error',
-      response: (err as { response?: { data?: unknown } })?.response?.data,
-    })
-    throw err
-  }
-}
-
-/**
- * 支持的主流链列表，可用于下拉选择或自动切换
- */
-export const COINGECKO_SUPPORTED_CHAINS = [
-  'avalanche',
-  'ethereum',
-  'polygon',
-  'arbitrum',
-  'optimism',
-  'base',
-  'bsc',
-  'fantom',
-  'celo',
-  'gnosis',
-  'harmony',
-  'moonriver',
-  'moonbeam',
-  'cronos',
-  'fuse',
-  'okexchain',
-  'heco',
-  'xdai',
-  'aurora',
-  'klaytn',
-  'solana',
-  'tron',
-  'dogechain',
-  'kava',
-  'metis',
-  'canto',
-  'zksync',
-  'linea',
-  'scroll',
-  'mantle',
-  'sepolia',
-]
 
 export default api

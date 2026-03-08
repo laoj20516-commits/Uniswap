@@ -5,7 +5,7 @@ import { iconSizes } from 'ui/src/theme'
 import { TextInput } from 'uniswap/src/components/input/TextInput'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { AccountIcon } from 'uniswap/src/features/accounts/AccountIcon'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { shortenAddress } from 'utilities/src/addresses'
 import { SignerMnemonicAccount } from 'wallet/src/features/wallet/accounts/types'
 

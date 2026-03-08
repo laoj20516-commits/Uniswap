@@ -8,6 +8,8 @@ import {
 import { NumberType } from 'utilities/src/format/types'
 import { logger } from 'utilities/src/logger/logger'
 
+type Maybe<T> = T | null | undefined
+
 function getFormatterRule(input: number, type: NumberType): FormatterRule {
   const { rules, defaultFormat } = TYPE_TO_FORMATTER_RULES[type]
   for (const rule of rules) {

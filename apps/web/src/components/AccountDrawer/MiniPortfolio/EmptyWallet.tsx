@@ -8,7 +8,7 @@ import { ActionCard, ActionCardItem } from 'uniswap/src/components/misc/ActionCa
 import { FORServiceProvider } from 'uniswap/src/features/fiatOnRamp/types'
 import { useCexTransferProviders } from 'uniswap/src/features/fiatOnRamp/useCexTransferProviders'
 import { getServiceProviderLogo } from 'uniswap/src/features/fiatOnRamp/utils'
-import { ElementName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName } from 'uniswap/src/features/telemetry/events'
 
 const ICON_SIZE = 28
 const ICON_SHIFT = 18

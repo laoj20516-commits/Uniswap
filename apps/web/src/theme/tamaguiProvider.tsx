@@ -1,6 +1,6 @@
 import { useIsDarkMode } from 'theme/components/ThemeToggle'
 import { TamaguiProvider as OGTamaguiProvider, TamaguiProviderProps } from 'ui/src'
-import config from 'ui/src/tamagui.config'
+import config from 'tamagui.config'
 
 export function TamaguiProvider({
   children,

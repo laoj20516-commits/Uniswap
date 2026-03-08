@@ -2,7 +2,7 @@ import { Status } from 'components/AccountDrawer/Status'
 import { ModalState, miniPortfolioModalStateAtom } from 'components/AccountDrawer/constants'
 import { ProviderOption } from 'components/ReceiveCryptoModal/ProviderOption'
 import { useAccount } from 'hooks/useAccount'
-import { useUpdateAtom } from 'jotai/utils'
+import { useSetAtom } from 'jotai'
 import { ProviderConnectedView } from 'pages/Swap/Buy/ProviderConnectedView'
 import { ProviderConnectionError } from 'pages/Swap/Buy/ProviderConnectionError'
 import { useTranslation } from 'react-i18next'
@@ -23,7 +23,7 @@ function AccountCardItem(): JSX.Element {
   const account = useAccount()
   const { unitag } = useUnitagByAddress(account.address)
   const { data: ENSName } = useENSName(account.address)
-  const setModalState = useUpdateAtom(miniPortfolioModalStateAtom)
+  const setModalState = useSetAtom(miniPortfolioModalStateAtom)
 
   const onPressShowWalletQr = (): void => {
     setModalState(ModalState.QR_CODE)

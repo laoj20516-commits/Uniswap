@@ -1,18 +1,15 @@
 import axios, {
   type AxiosResponse,
-  type AxiosRequestConfig,
   type InternalAxiosRequestConfig,
 } from 'axios'
-import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { FetchError } from 'uniswap/src/data/apiClients/FetchError'
 import { REQUEST_SOURCE, getVersionHeader } from 'uniswap/src/data/constants'
-import { isMobileApp } from 'utilities/src/platform'
 import { getCsrfToken, setCsrfToken } from 'uniswap/src/utils/csrf'
 
 export const BASE_UNISWAP_HEADERS = {
   'x-request-source': REQUEST_SOURCE,
   'x-app-version': getVersionHeader(),
-  ...(isMobileApp ? { Origin: uniswapUrls.apiOrigin } : {}),
+  // MOB-3883: no Origin override - use real Origin from client/env (backend CORS supports mobile origins)
 }
 
 export function createAxiosApiClient(): ReturnType<typeof axios.create> {
@@ -83,10 +80,98 @@ export function createApiClient(baseUrl: string, cfg?: {
     throw new Error(`createApiClient: baseUrl must be a string, got ${typeof baseUrl}`)
   }
 
-  const isUniswapApi = baseUrl.includes('interface.gateway.uniswap.org')
+  // 在开发环境，如果 baseUrl 是 Uniswap API URL 或相对路径，使用本地代理路径
+  // 生产环境使用原始 baseUrl（Cloudflare Gateway）
+  const isUniswapApi = baseUrl.includes('interface.gateway.uniswap.org') ||
+                       baseUrl.includes('gateway.uniswap.org') ||
+                       baseUrl.includes('trading-api-labs.interface.gateway.uniswap.org') ||
+                       baseUrl.includes('trade-api.gateway.uniswap.org')
+  const isDevelopment = process.env.NODE_ENV === 'development' ||
+                        (typeof window !== 'undefined' &&
+                         (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
+
+  // 检查是否是相对路径（以 / 开头，但不是完整的 URL）
+  const isRelativePath = baseUrl.startsWith('/') && !baseUrl.startsWith('http')
+
+  // 检查是否是 Trading API 相关的 URL
+  // 注意：排除 unitags API，因为它有自己的处理逻辑
+  const isTradingApiUrl = (isUniswapApi && !baseUrl.includes('unitags')) ||
+                          baseUrl.includes('trading-api') ||
+                          baseUrl.includes('trade-api') ||
+                          (baseUrl.includes('trading') && !baseUrl.includes('unitags')) ||
+                          baseUrl === '/trading' ||
+                          baseUrl.startsWith('/trading/') ||
+                          baseUrl === '/api/trading' ||
+                          baseUrl.startsWith('/api/trading/')
+
+  // 开发环境：如果 baseUrl 是 Uniswap API URL 或相对路径，统一使用本地代理路径
+  // 如果 baseUrl 已经是 /api/trading 或 /trading，统一规范化为 /api/trading
+  // 生产环境：使用原始 Cloudflare Gateway URL
+  let finalBaseURL = baseUrl
+  if (isDevelopment) {
+    // 开发环境：强制规范化 Trading API 路径
+    if (isTradingApiUrl) {
+      // 所有 Trading API 相关的 URL，在开发环境统一使用本地代理
+      finalBaseURL = '/api/trading'
+    } else if (isUniswapApi && !isTradingApiUrl) {
+      // 其他 Uniswap API（如 unitags, scantastic 等），在开发环境使用相对路径通过代理
+      // 提取路径部分，转换为 /api/{service} 格式（相对路径可以通过 setupProxy.js 代理）
+      // 例如：https://unitags.interface.gateway.uniswap.org/v2/unitags -> /api/unitags
+      // 注意：使用相对路径而不是完整 URL，这样可以通过 setupProxy.js 代理到后端
+      try {
+        const url = new URL(baseUrl)
+        const pathParts = url.pathname.split('/').filter(Boolean)
+        // 提取服务名称（通常是路径的最后一部分，如 unitags, scantastic）
+        const serviceName = pathParts[pathParts.length - 1] || 'api'
+        finalBaseURL = `/api/${serviceName}`
+
+        if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
+          console.log('[createApiClient] Unitags/Scantastic URL conversion:', {
+            originalBaseUrl: baseUrl,
+            pathname: url.pathname,
+            pathParts,
+            serviceName,
+            finalBaseURL,
+          })
+        }
+      } catch (error) {
+        // 如果 URL 解析失败，保持原样
+        finalBaseURL = baseUrl
+        if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
+          console.warn('[createApiClient] Failed to parse URL for conversion:', baseUrl, error)
+        }
+      }
+    } else if (isRelativePath) {
+      // 其他相对路径保持不变
+      finalBaseURL = baseUrl
+    }
+
+    // 开发环境调试日志
+    if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
+      // 根据 API 类型选择日志名称
+      const logName = isTradingApiUrl
+        ? '[createApiClient] Trading API URL configuration'
+        : isUniswapApi && !isTradingApiUrl
+          ? '[createApiClient] Uniswap API URL configuration (unitags/scantastic/etc)'
+          : '[createApiClient] API URL configuration'
+
+      console.log(logName, {
+        originalBaseUrl: baseUrl,
+        isUniswapApi,
+        isTradingApiUrl,
+        isRelativePath,
+        isDevelopment,
+        finalBaseURL,
+        willUse: finalBaseURL,
+        envOverride: isTradingApiUrl
+          ? process.env.REACT_APP_TRADING_API_URL_OVERRIDE || process.env.TRADING_API_URL_OVERRIDE
+          : undefined,
+      })
+    }
+  }
 
   const client = axios.create({
-    baseURL: isUniswapApi ? '/api/proxy' : baseUrl,
+    baseURL: finalBaseURL,
     headers: {
       'Content-Type': 'application/json',
       'x-request-source': 'uniswap-interface',
@@ -98,6 +183,97 @@ export function createApiClient(baseUrl: string, cfg?: {
 
   client.interceptors.request.use(
     async (config: InternalAxiosRequestConfig & { isBackendApi?: boolean }) => {
+      // 开发环境：强制修正 baseURL，确保所有 Trading API 请求都使用 /api/trading
+      // 注意：如果 baseURL 是空字符串，说明这是通过 __request 函数调用的，已经包含完整路径，不需要修改
+      if (isDevelopment && config.baseURL && config.baseURL !== '') {
+        // 检查是否是 Trading API 请求（通过 URL 路径或 baseURL）
+        const isTradingApiRequest = config.url?.includes('/v1/quote') ||
+                                   config.url?.includes('/v1/swappable_tokens') ||
+                                   config.url?.includes('/v1/swap') ||
+                                   config.url?.includes('/v1/') ||
+                                   config.url?.includes('/quote') ||
+                                   config.url?.includes('/swappable_tokens') ||
+                                   config.baseURL.includes('trading') ||
+                                   config.baseURL.includes('trade-api') ||
+                                   config.baseURL === '/trading' ||
+                                   config.baseURL.startsWith('/trading/') ||
+                                   config.baseURL === '/api/trading' ||
+                                   config.baseURL.startsWith('/api/trading/')
+
+        if (isTradingApiRequest) {
+          // 开发环境：强制所有 Trading API 请求使用 /api/trading
+          // 优先级：生产环境 URL > /trading 路径 > 其他相对路径
+
+          // 1. 如果 baseURL 是生产环境的 Cloudflare Gateway URL，强制转换为 /api/trading
+          if (config.baseURL.includes('gateway.uniswap.org') ||
+              config.baseURL.includes('trading-api-labs') ||
+              config.baseURL.includes('trade-api')) {
+            const oldBaseURL = config.baseURL
+            config.baseURL = '/api/trading'
+            console.warn('[createApiClient] ⚠️ 检测到生产环境 URL，已强制转换为本地代理:', {
+              oldBaseURL,
+              newBaseURL: config.baseURL,
+              originalUrl: config.url,
+            })
+          }
+          // 2. 如果 baseURL 是 /trading 或 /trading/...，修正为 /api/trading
+          else if (config.baseURL === '/trading' || config.baseURL.startsWith('/trading/')) {
+            const oldBaseURL = config.baseURL
+            config.baseURL = config.baseURL.replace(/^\/trading/, '/api/trading')
+            console.warn('[createApiClient] ⚠️ 检测到错误的 baseURL（缺少 /api 前缀），已自动修正:', {
+              oldBaseURL,
+              newBaseURL: config.baseURL,
+              originalUrl: config.url,
+            })
+          }
+          // 3. 如果 baseURL 不是 /api/trading 且不是完整的 HTTP URL，强制设置为 /api/trading
+          else if (!config.baseURL.includes('/api/trading') && !config.baseURL.startsWith('http')) {
+            const oldBaseURL = config.baseURL
+            config.baseURL = '/api/trading'
+            console.warn('[createApiClient] ⚠️ 检测到错误的 baseURL，已强制修正为 /api/trading:', {
+              oldBaseURL,
+              newBaseURL: config.baseURL,
+              originalUrl: config.url,
+            })
+          }
+
+          // 4. 额外检查：如果最终 baseURL 仍然不是 /api/trading，强制修正
+          if (config.baseURL !== '/api/trading' && !config.baseURL.startsWith('http')) {
+            const oldBaseURL = config.baseURL
+            config.baseURL = '/api/trading'
+            console.error('[createApiClient] ❌ 最终检查：baseURL 仍然不正确，强制修正:', {
+              oldBaseURL,
+              newBaseURL: config.baseURL,
+              originalUrl: config.url,
+            })
+          }
+        }
+      }
+
+      // 调试日志：记录实际发出的请求路径（仅在需要详细调试时启用）
+      if (
+        process.env.NODE_ENV === 'development' &&
+        typeof window !== 'undefined' &&
+        process.env.REACT_APP_DEBUG_API === 'true'
+      ) {
+        const fullUrl = `${config.baseURL || finalBaseURL}${config.url || ''}`
+        if (config.url?.includes('/v1/quote') || config.url?.includes('/v1/swappable_tokens')) {
+          console.log('[createApiClient] Trading API 请求:', {
+            method: config.method?.toUpperCase(),
+            url: fullUrl,
+            baseURL: config.baseURL || finalBaseURL,
+            originalUrl: config.url,
+          })
+          if (fullUrl.includes('/trading/v1/') && !fullUrl.includes('/api/trading')) {
+            console.error('[createApiClient] ❌ 检测到错误的请求路径: Trading API 请求缺少 /api 前缀!', {
+              fullUrl,
+              baseURL: config.baseURL || finalBaseURL,
+              originalUrl: config.url,
+            })
+          }
+        }
+      }
+
       if (isUniswapApi) {
         config.headers['X-Original-URL'] = baseUrl + config.url
       }

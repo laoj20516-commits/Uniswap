@@ -13,6 +13,7 @@ import { useLocalizationContext } from 'uniswap/src/features/language/Localizati
 import { useCurrencyInfo } from 'uniswap/src/features/tokens/useCurrencyInfo'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
 
+type Maybe<T> = T | null | undefined
 interface LpIncentiveAprTooltipProps {
   currency0Info?: Maybe<CurrencyInfo>
   currency1Info?: Maybe<CurrencyInfo>

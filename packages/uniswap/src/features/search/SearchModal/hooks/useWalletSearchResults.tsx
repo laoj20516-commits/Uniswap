@@ -1,26 +1,30 @@
 import { useMemo } from 'react'
+import { OnchainItemListOptionType, WalletOption } from 'uniswap/src/components/lists/items/types'
 import { useIsSmartContractAddress } from 'uniswap/src/features/address/useIsSmartContractAddress'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { ENS_SUFFIX } from 'uniswap/src/features/ens/constants'
 import { useENS } from 'uniswap/src/features/ens/useENS'
-import { SearchResultType, WalletSearchResult } from 'uniswap/src/features/search/SearchResult'
 import { UNITAG_SUFFIX } from 'uniswap/src/features/unitags/constants'
 import { useUnitagByAddress, useUnitagByName } from 'uniswap/src/features/unitags/hooks'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
+import { Address } from 'viem'
 
 // eslint-disable-next-line complexity
 export function useWalletSearchResults(
   query: string,
   selectedChain: UniverseChainId | null,
 ): {
-  wallets: WalletSearchResult[]
+  wallets: WalletOption[]
   loading: boolean
   exactENSMatch: boolean
   exactUnitagMatch: boolean
 } {
   const { defaultChainId } = useEnabledChains()
-  const validAddress: Address | undefined = useMemo(() => getValidAddress(query, true, false) ?? undefined, [query])
+  const validAddress = useMemo(
+    () => (getValidAddress(query, true, false) ?? undefined) as Address | undefined,
+    [query],
+  )
 
   const querySkippedIfValidAddress = validAddress ? null : query
 
@@ -43,7 +47,7 @@ export function useWalletSearchResults(
 
   // Search for matching Unitag by address (try user input address, then resolved ENS address, then autocompleted ENS address)
   const { unitag: unitagByAddress, loading: unitagByAddressLoading } = useUnitagByAddress(
-    validAddress ?? ensAddress ?? dotEthAddress ?? undefined,
+    (validAddress ?? ensAddress ?? dotEthAddress ?? undefined) as Address | undefined,
   )
 
   // Search for matching EOA wallet address
@@ -60,14 +64,14 @@ export function useWalletSearchResults(
   // Only consider queries with the .eth suffix as an exact ENS match
   const exactENSMatch = dotEthName?.toLowerCase() === query.toLowerCase() && query.includes(ENS_SUFFIX)
 
-  const results: WalletSearchResult[] = []
+  const results: WalletOption[] = []
 
   // Prioritize unitags
 
   if (unitagByName?.address?.address && unitagByName?.username) {
     results.push({
-      type: SearchResultType.Unitag,
-      address: unitagByName.address.address,
+      type: OnchainItemListOptionType.Unitag,
+      address: unitagByName.address.address as Address,
       unitag: unitagByName.username,
     })
   }
@@ -83,11 +87,10 @@ export function useWalletSearchResults(
   const addressOrNameMatch = addressMatch || (nameMatch && showUnitagOverEns)
   const showUnitagByAddress =
     !unitagByName?.address?.address && unitagByAddress?.address && unitagByAddress?.username && addressOrNameMatch
-  if (showUnitagByAddress) {
+  if (showUnitagByAddress && unitagByAddress?.address) {
     results.push({
-      type: SearchResultType.Unitag,
-      // Already checked that these aren't undefined but linter doesn't recognize it
-      address: unitagByAddress.address ?? '',
+      type: OnchainItemListOptionType.Unitag,
+      address: unitagByAddress.address as Address,
       unitag: unitagByAddress.username ?? '',
     })
   }
@@ -96,8 +99,8 @@ export function useWalletSearchResults(
 
   if (!validAddress && ensAddress && ensName && !showUnitagByAddress) {
     results.push({
-      type: SearchResultType.ENSAddress,
-      address: ensAddress,
+      type: OnchainItemListOptionType.ENSAddress,
+      address: ensAddress as Address,
       ensName,
       isRawName: !ensName.endsWith(ENS_SUFFIX), // Ensure raw name is used for subdomains only
     })
@@ -113,16 +116,16 @@ export function useWalletSearchResults(
     dotEthAddress !== ensAddress
   ) {
     results.push({
-      type: SearchResultType.ENSAddress,
-      address: dotEthAddress,
+      type: OnchainItemListOptionType.ENSAddress,
+      address: dotEthAddress as Address,
       ensName: dotEthName,
     })
   }
 
   // Do not show EOA address result if there is a Unitag result by address
-  if (hasEOAResult && !showUnitagByAddress) {
+  if (hasEOAResult && !showUnitagByAddress && validAddress) {
     results.push({
-      type: SearchResultType.WalletByAddress,
+      type: OnchainItemListOptionType.WalletByAddress,
       address: validAddress,
     })
   }

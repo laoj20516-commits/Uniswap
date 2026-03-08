@@ -7,6 +7,7 @@ import {
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
+import { Address } from 'viem'
 
 function gqlNFTToNFTCollectionOption(
   node: NonNullable<NonNullable<NonNullable<NonNullable<CollectionSearchQuery>['nftCollections']>['edges']>[0]>['node'],
@@ -18,7 +19,7 @@ function gqlNFTToNFTCollectionOption(
     return {
       type: OnchainItemListOptionType.NFTCollection,
       chainId,
-      address: contract.address,
+      address: contract.address as Address,
       name: node.name,
       imageUrl: node?.image?.url ?? null,
       isVerified: Boolean(node.isVerified),

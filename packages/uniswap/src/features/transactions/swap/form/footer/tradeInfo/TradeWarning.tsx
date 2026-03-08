@@ -4,7 +4,7 @@ import { Flex } from 'ui/src'
 import { AlertTriangleFilled } from 'ui/src/components/icons/AlertTriangleFilled'
 import { WarningInfo } from 'uniswap/src/components/modals/WarningModal/WarningInfo'
 import { Warning } from 'uniswap/src/components/modals/WarningModal/types'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 export function TradeWarning({ children, warning }: PropsWithChildren<{ warning: Warning }>): JSX.Element {
   const { t } = useTranslation()

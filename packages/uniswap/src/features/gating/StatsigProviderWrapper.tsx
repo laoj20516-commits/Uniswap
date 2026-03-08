@@ -1,4 +1,4 @@
-import { ReactNode, useEffect } from 'react'
+import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import { config } from 'uniswap/src/config'
 import {
   StatsigOptions,
@@ -9,98 +9,149 @@ import {
 } from 'uniswap/src/features/gating/sdk/statsig'
 import { statsigBaseConfig } from 'uniswap/src/features/gating/statsigBaseConfig'
 import { logger } from 'utilities/src/logger/logger'
+import { Flex } from 'ui/src/components/layout'
+import { SpinningLoader } from 'ui/src/loading/SpinningLoader'
+
+const INIT_TIMEOUT_MS = 10_000
+const MAX_RETRIES = 3
 
 type StatsigProviderWrapperProps = {
   user: StatsigUser
   children: ReactNode
   onInit?: () => void
+  onLoadingChange?: (loading: boolean) => void
   options?: Partial<StatsigUser>
   storageProvider?: StorageProvider
+  /** Shown during Statsig init; defaults to centered Spinner */
+  loadingComponent?: ReactNode
 }
+
+const DefaultLoadingComponent = (
+  <Flex alignItems="center" flex={1} justifyContent="center" minHeight={120}>
+    <SpinningLoader size={24} />
+  </Flex>
+)
 
 export function StatsigProviderWrapper({
   children,
-  options,
-  user,
-  storageProvider,
+  loadingComponent = DefaultLoadingComponent,
   onInit,
+  onLoadingChange,
+  options,
+  storageProvider,
+  user,
 }: Readonly<StatsigProviderWrapperProps>): ReactNode {
-  // userID 兜底，防止为空
   const safeUser: StatsigUser = {
     ...user,
     userID: user?.userID || 'mock-user-id',
   }
 
-  // 检查 statsigApiKey 是否存在
+  const [retryKey, setRetryKey] = useState(0)
+  const retryCountRef = useRef(0)
+  const handleRetryRequested = useCallback(() => {
+    if (retryCountRef.current < MAX_RETRIES) {
+      retryCountRef.current += 1
+      setRetryKey((k) => k + 1)
+    }
+  }, [])
+
+  const initProps = {
+    loadingComponent,
+    onInit,
+    onLoadingChange,
+    onRetryRequested: config.statsigApiKey ? handleRetryRequested : undefined,
+    options: { ...statsigBaseConfig, storageProvider, ...options } as StatsigOptions,
+    safeUser,
+    updateUser: user,
+  }
+
   if (!config.statsigApiKey) {
-    // 完全禁用警告，所有环境都静默处理
-
-    // 在缺少 API key 的情况下，创建一个模拟的 StatsigProvider 来避免 context 错误
-    const mockStatsigOptions: StatsigOptions = {
-      ...statsigBaseConfig,
-      storageProvider,
-      ...options,
-    }
-
-    // 使用模拟的 client 初始化，避免 useGateValue 错误
-    const { client: mockClient, isLoading: isMockLoading } = useClientAsyncInit(
-      'mock-key-for-no-api-key',
-      safeUser,
-      mockStatsigOptions
+    return (
+      <StatsigInitWithRetry key={retryKey} apiKey="mock-key-for-no-api-key" {...initProps}>
+        {children}
+      </StatsigInitWithRetry>
     )
-
-    useEffect(() => {
-      if (!isMockLoading) {
-        onInit?.()
-      }
-    }, [isMockLoading, onInit])
-
-    // 即使没有 API key，也要提供 StatsigProvider 来避免 context 错误
-    if (isMockLoading || !mockClient) {
-      return null
-    }
-
-    return <StatsigProvider client={mockClient}>{children}</StatsigProvider>
   }
 
-  const statsigOptions: StatsigOptions = {
-    ...statsigBaseConfig,
-    storageProvider,
-    ...options,
-  }
+  return (
+    <StatsigInitWithRetry key={retryKey} apiKey={config.statsigApiKey} {...initProps}>
+      {children}
+    </StatsigInitWithRetry>
+  )
+}
 
-  const { client, isLoading: isStatsigLoading } = useClientAsyncInit(config.statsigApiKey, safeUser, statsigOptions)
+type StatsigInitWithRetryProps = {
+  apiKey: string
+  children: ReactNode
+  loadingComponent: ReactNode
+  onInit?: () => void
+  onLoadingChange?: (loading: boolean) => void
+  onRetryRequested?: () => void
+  options: StatsigOptions
+  safeUser: StatsigUser
+  updateUser: StatsigUser
+}
+
+function StatsigInitWithRetry({
+  apiKey,
+  children,
+  loadingComponent,
+  onInit,
+  onLoadingChange,
+  onRetryRequested,
+  options,
+  safeUser,
+  updateUser,
+}: Readonly<StatsigInitWithRetryProps>): ReactNode {
+  const [timedOut, setTimedOut] = useState(false)
+
+  const { client, isLoading } = useClientAsyncInit(apiKey, safeUser, options)
 
   useEffect(() => {
-    if (isStatsigLoading) {
-      return
-    }
-    if (!client) {
-      // 完全禁用警告，所有环境都静默处理
-    }
-    onInit?.()
-  }, [isStatsigLoading, onInit, client])
+    onLoadingChange?.(isLoading)
+  }, [isLoading, onLoadingChange])
 
   useEffect(() => {
+    if (!isLoading) return
+    setTimedOut(false)
+    const timer = setTimeout(() => setTimedOut(true), INIT_TIMEOUT_MS)
+    return () => clearTimeout(timer)
+  }, [isLoading])
+
+  useEffect(() => {
+    if (!client) return
     const errorHandler = (event: unknown): void => {
       logger.error('StatsigProviderWrapper', {
         tags: { file: 'StatsigProviderWrapper', function: 'error' },
-        extra: {
-          event,
-        },
+        extra: { event },
       })
+      onRetryRequested?.()
     }
-    client?.on('error', errorHandler)
-    client?.on('initialization_failure', errorHandler)
+    client.on('error', errorHandler)
+    client.on('initialization_failure', errorHandler)
     return () => {
-      client?.off('error', errorHandler)
-      client?.off('initialization_failure', errorHandler)
+      client.off('error', errorHandler)
+      client.off('initialization_failure', errorHandler)
     }
-  }, [client])
+  }, [client, onRetryRequested])
 
-  // 只有 client 初始化完成后才渲染 children，未完成时渲染 null
-  if (isStatsigLoading || !client) {
-    return null
+  useEffect(() => {
+    if (isLoading) return
+    if (!client) return
+    onInit?.()
+  }, [client, isLoading, onInit])
+
+  useEffect(() => {
+    if (!client) return
+    client.updateUserAsync(updateUser)
+  }, [client, updateUser])
+
+  const isReady = client && (!isLoading || timedOut)
+  const showLoading = !isReady
+
+  if (showLoading) {
+    return <>{loadingComponent}</>
   }
+
   return <StatsigProvider client={client}>{children}</StatsigProvider>
 }

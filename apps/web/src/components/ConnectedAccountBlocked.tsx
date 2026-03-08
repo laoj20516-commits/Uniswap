@@ -8,7 +8,7 @@ import { CopyHelper } from 'theme/components/CopyHelper'
 import { ExternalLink } from 'theme/components/Links'
 import { Flex, Text } from 'ui/src'
 import { Modal } from 'uniswap/src/components/modals/Modal'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useAccount } from 'wagmi'
 const ContentWrapper = styled(Column)`
   align-items: center;

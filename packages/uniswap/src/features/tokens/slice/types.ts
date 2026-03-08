@@ -19,6 +19,7 @@ export interface SerializedToken extends BasicTokenInfo {
   decimals: number
   symbol?: string
   name?: string
+  bypassChecksum?: boolean // For Solana and other non-EVM chains that use base58 addresses
 }
 
 export function isSerializedToken(t: BasicTokenInfo | SerializedToken): t is SerializedToken {

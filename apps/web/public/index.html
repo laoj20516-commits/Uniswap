@@ -38,7 +38,9 @@
       >
     <% } %>
 
-    <link rel="preconnect" href="https://interface.gateway.uniswap.org/" crossorigin/>
+    <!-- 预连接到本地后端服务器 (localhost:4000) - 开发和生产环境都使用 -->
+    <link rel="preconnect" href="http://localhost:4000/" crossorigin/>
+    <!-- Infura - 以太坊节点服务 -->
     <link rel="preconnect" href="https://mainnet.infura.io/" crossorigin/>
 
     <link rel="preload" href="%PUBLIC_URL%/fonts/Basel-Grotesk-Book.woff2" as="font" type="font/woff2" crossorigin />

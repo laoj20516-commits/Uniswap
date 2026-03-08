@@ -1,6 +1,9 @@
 import { useMemo } from 'react'
 import { useSelectAddressTransactions } from 'uniswap/src/features/transactions/selectors'
 import { TransactionDetails, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import { Address } from 'viem'
+
+type Maybe<T> = T | null | undefined
 
 /**
  * Gets all transactions from a given sender and to a given recipient

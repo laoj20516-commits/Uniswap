@@ -1,4 +1,4 @@
-import { InterfaceElementName } from '@uniswap/analytics-events'
+import { InterfaceElementName } from 'uniswap/src/features/telemetry/events'
 import { GooglePlayStoreLogo } from 'components/Icons/GooglePlayStoreLogo'
 import { Wiggle } from 'pages/Landing/components/animations'
 import { useTranslation } from 'react-i18next'
@@ -21,6 +21,10 @@ export function DownloadWalletRow({
   iconSize?: number
 } & FlexProps) {
   const { t } = useTranslation()
+  const mdStyles = Object.assign(
+    { borderRadius: '$rounded20', mt: 0, p: '$spacing16' },
+    rest?.$md ?? {}
+  )
   return (
     <TouchableArea onPress={onPress}>
       <Flex
@@ -31,7 +35,7 @@ export function DownloadWalletRow({
         backgroundColor="$accent2"
         p="$spacing12"
         {...rest}
-        $md={{ borderRadius: '$rounded20', mt: 0, p: '$spacing16', ...rest.$md }}
+        $md={mdStyles}
       >
         <Text
           variant={titleTextVariant}

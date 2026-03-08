@@ -1,9 +1,9 @@
 /* eslint-env node */
 /* eslint-disable @typescript-eslint/no-var-requires */
 
-const { minify } = require('terser')
+import { minify } from 'terser'
 
-module.exports = async function terserLoader(source, map, meta) {
+export default async function terserLoader(source, map, meta) {
   const callback = this.async()
   const options = this.getOptions()
   try {

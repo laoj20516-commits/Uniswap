@@ -1,3 +1,4 @@
+import { ApolloQueryResult, OperationVariables } from '@apollo/client'
 import { useCallback, useMemo } from 'react'
 import {
   SearchTokensQuery,
@@ -74,10 +75,34 @@ export function useSearchTokensGql(
     return [...selectedNetworkResults, ...otherNetworksResults]
   }, [data, isSearchQueryAnAddress, gqlChainFilter])
 
-  const retry = useCallback(() => !skip && refetch({ searchQuery: searchQuery ?? '' }), [refetch, searchQuery, skip])
+  const retry: (variables?: Partial<OperationVariables>) => Promise<ApolloQueryResult<CurrencyInfo[]>> = useCallback(
+    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<CurrencyInfo[]>> => {
+      if (skip) {
+        return {
+          data: formattedData || [],
+          loading: false,
+          networkStatus: 7, // ready
+        } as ApolloQueryResult<CurrencyInfo[]>
+      }
+      await refetch({ searchQuery: searchQuery ?? '' })
+      // Return a result that matches the expected type
+      return {
+        data: formattedData || [],
+        loading: false,
+        networkStatus: 7, // ready
+      } as ApolloQueryResult<CurrencyInfo[]>
+    },
+    [refetch, searchQuery, skip, formattedData],
+  )
 
   return useMemo(
-    () => ({ data: formattedData, loading, error: persistedError, refetch: retry }),
+    () =>
+      ({
+        data: formattedData,
+        loading,
+        error: persistedError,
+        refetch: retry,
+      }) as GqlResult<CurrencyInfo[]>,
     [formattedData, loading, persistedError, retry],
   )
 }

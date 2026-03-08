@@ -1,6 +1,8 @@
 import { approvedERC20 } from 'pages/Landing/assets/approvedTokens'
-import { Flex, useSporeColors } from 'ui/src'
+import { Flex } from 'ui/src'
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
+import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
+import { getProxiedImageUrl } from 'uniswap/src/utils/getProxiedImageUrl'
 
 const TOKEN_SIZE = 40
 
@@ -16,16 +18,19 @@ const scrollKeyframes = `
 `
 
 function Tokens() {
-  return approvedERC20.map((token) => (
-    <Flex key={token.address} mr="$gap32">
-      <TokenLogo url={token.logoUrl} symbol={token.symbol} size={TOKEN_SIZE} />
-    </Flex>
-  ))
+  return approvedERC20.map((token) => {
+    const chainId = fromGraphQLChain(token.chain) ?? undefined
+    const proxiedLogoUrl =
+      getProxiedImageUrl(token.logoUrl, { chainId, address: token.address }) || token.logoUrl
+    return (
+      <Flex key={token.address} mr="$gap32">
+        <TokenLogo url={proxiedLogoUrl} symbol={token.symbol} size={TOKEN_SIZE} />
+      </Flex>
+    )
+  })
 }
 
 export function TokenCarousel() {
-  const colors = useSporeColors()
-
   return (
     <>
       <style>{scrollKeyframes}</style>
@@ -39,7 +44,8 @@ export function TokenCarousel() {
           bottom={0}
           zIndex={1}
           style={{
-            background: `linear-gradient(90deg, ${colors.surface1.variable} 0%, ${colors.transparent.variable} 40%, ${colors.transparent.variable} 60%, ${colors.surface1.variable} 100%)`,
+            background:
+              'linear-gradient(90deg, var(--surface1) 0%, var(--transparent) 40%, var(--transparent) 60%, var(--surface1) 100%)',
           }}
         />
         <Flex

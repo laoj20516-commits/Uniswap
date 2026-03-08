@@ -73,6 +73,12 @@ export function isMainnetChainId(chainId?: UniverseChainId): boolean {
   return chainId === UniverseChainId.Mainnet || chainId === UniverseChainId.Sepolia
 }
 
+/**
+ * Chain ID used when a currencyId cannot be parsed (e.g. invalid or malformed).
+ * Used as fallback in currencyIdToContractInput and similar; aligns with defaultChainId from useEnabledChains.
+ */
+export const FALLBACK_CHAIN_ID_FOR_GQL: UniverseChainId = UniverseChainId.Mainnet
+
 export function toGraphQLChain(chainId: UniverseChainId): GqlChainId {
   return getChainInfo(chainId).backendChain.chain
 }
@@ -113,6 +119,8 @@ export function fromGraphQLChain(chain: Chain | string | undefined): UniverseCha
       return UniverseChainId.Zksync
     case Chain.Zora:
       return UniverseChainId.Zora
+    case Chain.Solana:
+      return UniverseChainId.Solana
   }
 
   return null
@@ -158,6 +166,8 @@ export function fromUniswapWebAppLink(network: string | null): UniverseChainId |
       return UniverseChainId.Zksync
     case Chain.Zora.toLowerCase():
       return UniverseChainId.Zora
+    case 'solana':
+      return UniverseChainId.Solana
     default:
       throw new Error(`Network "${network}" can not be mapped`)
   }
@@ -199,6 +209,8 @@ export function toUniswapWebAppLink(chainId: UniverseChainId): string | null {
       return Chain.Zksync.toLowerCase()
     case UniverseChainId.Zora:
       return Chain.Zora.toLowerCase()
+    case UniverseChainId.Solana:
+      return Chain.Solana.toLowerCase()
     default:
       throw new Error(`ChainID "${chainId}" can not be mapped`)
   }

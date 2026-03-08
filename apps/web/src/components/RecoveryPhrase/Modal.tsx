@@ -12,7 +12,7 @@ import { EyeSlash } from 'ui/src/components/icons/EyeSlash'
 import { LockedDocument } from 'ui/src/components/icons/LockedDocument'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { exportSeedPhrase } from 'uniswap/src/features/passkey/utils'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useOnClickOutside } from 'utilities/src/react/hooks'
 
 const StyledX = styled(X, {

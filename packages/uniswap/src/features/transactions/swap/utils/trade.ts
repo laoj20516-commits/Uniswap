@@ -20,6 +20,9 @@ import { getSymbolDisplayText } from 'uniswap/src/utils/currency'
 import { currencyId } from 'uniswap/src/utils/currencyId'
 import { NumberType } from 'utilities/src/format/types'
 
+// Type alias for global types
+type Maybe<T> = T | null | undefined
+
 export function tradeToTransactionInfo(
   trade: Trade,
   transactedUSDValue?: number,

@@ -11,6 +11,7 @@ import {
   SendTokenTransactionInfo,
   TransactionDetails,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
+import type { Address } from 'viem'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { NFTViewer } from 'wallet/src/features/images/NFTViewer'
 
@@ -56,7 +57,7 @@ export function NftTransactionContent({
 
   const onPressNft = (): void => {
     navigateToNftDetails({
-      address: nftSummaryInfo.address,
+      address: nftSummaryInfo.address as Address,
       tokenId: nftSummaryInfo.tokenId,
     })
     onClose()
@@ -65,7 +66,7 @@ export function NftTransactionContent({
   const onPressCollection = (): void => {
     // Collection should not be clickable on L2s
     if (chainId === UniverseChainId.Mainnet) {
-      navigateToNftCollection({ collectionAddress: nftSummaryInfo.address, chainId })
+      navigateToNftCollection({ collectionAddress: nftSummaryInfo.address as Address, chainId })
       onClose()
     }
   }

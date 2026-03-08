@@ -61,6 +61,9 @@ import { useOnChainCurrencyBalance } from 'uniswap/src/features/portfolio/api'
 import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
 import { getParsedChainId } from 'utils/chainParams'
+import { getAddress, isAddress } from 'viem'
+
+type Maybe<T> = T | undefined
 
 /**
  * @param state user-defined state for a position being created or migrated
@@ -390,8 +393,9 @@ export function useDepositInfo(state: UseDepositInfoProps): DepositInfo {
     deposit1Disabled,
   } = state
 
-  const { balance: token0Balance } = useOnChainCurrencyBalance(token0, address)
-  const { balance: token1Balance } = useOnChainCurrencyBalance(token1, address)
+  const validatedAddress = address && isAddress(address) ? getAddress(address) : undefined
+  const { balance: token0Balance } = useOnChainCurrencyBalance(token0, validatedAddress)
+  const { balance: token1Balance } = useOnChainCurrencyBalance(token1, validatedAddress)
 
   const token0BalanceWithBuffer = useTokenBalanceWithBuffer(token0Balance, bufferPercentage)
   const token1BalanceWithBuffer = useTokenBalanceWithBuffer(token1Balance, bufferPercentage)

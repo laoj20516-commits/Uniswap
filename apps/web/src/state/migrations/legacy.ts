@@ -1,6 +1,6 @@
 import { DEFAULT_DEADLINE_FROM_NOW } from 'constants/misc'
 import { persistor } from 'state'
-import { initialState as initialListsState } from 'state/lists/reducer'
+import { EMPTY_LISTS_STATE } from 'state/lists/types'
 import { RouterPreference } from 'state/routing/types'
 import {
   initialState as initialTransactionsState,
@@ -31,7 +31,7 @@ export const legacyLocalStorageMigration = async () => {
 
   const newTransactions = tryParseOldState(oldTransactions, initialTransactionsState)
   const newUser = tryParseOldState(oldUser, initialUserState)
-  const newLists = tryParseOldState(oldLists, initialListsState)
+  const newLists = tryParseOldState(oldLists, EMPTY_LISTS_STATE)
   const newSignatures = tryParseOldState(oldSignatures, {})
 
   const result = {
@@ -104,8 +104,8 @@ function legacyUserMigrations(state: any): UserState {
   if (
     typeof result.userDeadline !== 'number' ||
     !Number.isInteger(result.userDeadline) ||
-    result.userDeadline < 60 ||
-    result.userDeadline > 180 * 60
+    result.userDeadline < 1 ||
+    result.userDeadline > 180
   ) {
     result.userDeadline = DEFAULT_DEADLINE_FROM_NOW
   }

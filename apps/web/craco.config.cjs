@@ -8,7 +8,42 @@ const { IgnorePlugin, ProvidePlugin, DefinePlugin } = require('webpack')
 const { RetryChunkLoadPlugin } = require('webpack-retry-chunk-load-plugin')
 const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer')
 
-let commitHash = process.env.REACT_APP_GIT_COMMIT_HASH || 'unknown'
+// 从 .env.defaults 读取环境变量（统一配置源）
+function loadEnvDefaults() {
+  const envDefaultsPath = path.resolve(__dirname, '../../.env.defaults')
+  const envDefaults = {}
+  try {
+    const content = readFileSync(envDefaultsPath, 'utf-8')
+    content.split('\n').forEach((line) => {
+      const trimmed = line.trim()
+      if (trimmed && !trimmed.startsWith('#')) {
+        const [key, ...rest] = trimmed.split('=')
+        if (key) {
+          const value = rest.join('=').trim()
+          // 移除引号（如果有）
+          envDefaults[key.trim()] = value.replace(/^["']|["']$/g, '')
+        }
+      }
+    })
+  } catch (error) {
+    console.warn('[CRACO] Failed to load .env.defaults:', error.message)
+  }
+  return envDefaults
+}
+
+const envDefaults = loadEnvDefaults()
+
+// 合并环境变量：process.env 优先，然后是 .env.defaults
+// 注意：如果 process.env[key] 存在（包括空字符串），就使用它；否则使用 envDefaults[key]
+function getEnvValue(key) {
+  // 使用 in 操作符检查 key 是否存在于 process.env 中，这样可以区分 undefined 和空字符串
+  if (key in process.env) {
+    return process.env[key]
+  }
+  return envDefaults[key]
+}
+
+let commitHash = getEnvValue('REACT_APP_GIT_COMMIT_HASH') || 'unknown'
 if (commitHash === 'unknown') {
   try {
     commitHash = execSync('git rev-parse HEAD').toString().trim()
@@ -91,10 +126,54 @@ module.exports = {
   },
   webpack: {
     plugins: [
-      new DefinePlugin({
-        __DEV__: isDev,
-        'process.env.EXPO_OS': '"web"',
-      }),
+      // 从 .env.defaults 注入环境变量到 DefinePlugin（统一配置源）
+      // process.env 优先，然后是 .env.defaults 中的值
+
+      // 自动收集所有 REACT_APP_* 变量（统一从 env.defaults 获取）
+      // 如果用户需要覆盖，可以通过设置 process.env 来实现（但通常不需要）
+      (() => {
+        const reactAppEnvVars = {}
+
+        // 从 env.defaults 收集所有 REACT_APP_* 变量（统一配置源）
+        // 如果 process.env 中存在同名变量，则使用 process.env（允许临时覆盖）
+        Object.keys(envDefaults).forEach((key) => {
+          if (key.startsWith('REACT_APP_')) {
+            // 如果 process.env 中存在，使用 process.env（允许临时覆盖，如 CI/CD）
+            // 否则直接使用 env.defaults[key]（统一配置源）
+            const value = (key in process.env)
+              ? process.env[key]
+              : envDefaults[key]
+            // 即使值为空字符串也注入，因为某些变量可能是有意设置为空字符串
+            if (value !== undefined) {
+              reactAppEnvVars[`process.env.${key}`] = JSON.stringify(value)
+            }
+          }
+        })
+
+        // 处理 process.env 中存在但 env.defaults 中不存在的 REACT_APP_* 变量
+        // （这种情况很少见，但为了兼容性保留）
+        Object.keys(process.env).forEach((key) => {
+          if (key.startsWith('REACT_APP_') && !envDefaults[key]) {
+            reactAppEnvVars[`process.env.${key}`] = JSON.stringify(process.env[key])
+          }
+        })
+
+        // 显式设置特殊变量（有默认值的或需要特殊处理的）
+        // REACT_APP_SPENDER_ADDRESS: 如果不存在，使用 env.defaults 或硬编码默认值
+        if (!reactAppEnvVars['process.env.REACT_APP_SPENDER_ADDRESS']) {
+          const value = envDefaults['REACT_APP_SPENDER_ADDRESS'] || '0x000000000022d473030f116ddee9f6b43ac78ba3'
+          reactAppEnvVars['process.env.REACT_APP_SPENDER_ADDRESS'] = JSON.stringify(value)
+        }
+        // REACT_APP_GIT_COMMIT_HASH: 总是使用计算出的 commitHash
+        reactAppEnvVars['process.env.REACT_APP_GIT_COMMIT_HASH'] = JSON.stringify(commitHash)
+
+        return new DefinePlugin({
+          __DEV__: isDev,
+          'process.env.EXPO_OS': '"web"',
+          // 自动注入所有 REACT_APP_* 变量（统一从 env.defaults 或 process.env 读取）
+          ...reactAppEnvVars,
+        })
+      })(),
       // Webpack 5 does not polyfill node globals, so we do so for those necessary:
       new ProvidePlugin({
         // - react-markdown requires process.cwd
@@ -106,14 +185,26 @@ module.exports = {
         cacheBust: `function() {
           return 'cache-bust=' + Date.now();
         }`,
-        // Retries with exponential backoff (500ms, 1000ms, 2000ms).
+        // start:cloud 时通过 Wrangler 代理，chunk 请求较慢，用更长退避与更多重试
         retryDelay: `function(retryAttempt) {
-          return 2 ** (retryAttempt - 1) * 500;
+          var baseMs = (typeof process !== 'undefined' && process.env && process.env.PUBLIC_URL) ? 1000 : 500;
+          return Math.min(2 ** (retryAttempt - 1) * baseMs, 15000);
         }`,
-        maxRetries: 3,
+        maxRetries: process.env.PUBLIC_URL ? 5 : 3,
       }),
     ],
-    configure: (webpackConfig, { env, paths }) => {
+    configure: (webpackConfig, {  }) => {
+      // 配置 output.publicPath 以确保 chunk 文件正确加载
+      // 开发环境：使用相对路径或空字符串（webpack dev server 会自动处理）
+      // 生产环境：使用相对路径，确保 chunk 文件可以从正确的位置加载
+      if (!webpackConfig.output) {
+        webpackConfig.output = {}
+      }
+      // 只在未设置时配置 publicPath
+      if (webpackConfig.output.publicPath === undefined) {
+        webpackConfig.output.publicPath = isProduction ? './' : '/'
+      }
+
       webpackConfig.resolve.extensions.unshift('.web.tsx')
       webpackConfig.resolve.extensions.unshift('.web.ts')
       webpackConfig.resolve.extensions.unshift('.web.js')
@@ -161,6 +252,8 @@ module.exports = {
           if (plugin.constructor.name == 'ForkTsCheckerWebpackPlugin') {
             delete plugin.options.typescript.configOverwrite
             plugin.options.typescript.build = true
+            // 避免 RpcIpcMessagePortClosedError / "Issues checking service aborted - probably out of memory"
+            plugin.options.memoryLimit = 8192
           }
 
           return plugin
@@ -173,6 +266,13 @@ module.exports = {
           // IgnorePlugin is used to tree-shake moment locales, but we do not use moment in this project.
           if (plugin instanceof IgnorePlugin) {return false}
 
+          // Remove ModuleScopePlugin to allow imports from outside src/ directory (e.g., monorepo packages)
+          const pluginName = plugin && plugin.constructor ? plugin.constructor.name : 'unknown'
+          if (pluginName === 'ModuleScopePlugin') {
+            console.log('[CRACO] Found ModuleScopePlugin in webpackConfig.plugins, removing it')
+            return false
+          }
+
           return true
         })
 
@@ -184,6 +284,17 @@ module.exports = {
       }
 
       // Configure webpack resolution:
+      // Remove ModuleScopePlugin from resolve.plugins if present
+      const resolvePlugins = (webpackConfig.resolve.plugins || []).filter((plugin) => {
+        // Remove ModuleScopePlugin to allow imports from outside src/ directory
+        const pluginName = plugin && plugin.constructor ? plugin.constructor.name : 'unknown'
+        if (pluginName === 'ModuleScopePlugin') {
+          console.log('[CRACO] Found ModuleScopePlugin in webpackConfig.resolve.plugins, removing it')
+          return false
+        }
+        return true
+      })
+
       webpackConfig.resolve = Object.assign(webpackConfig.resolve, {
         alias: {
           ...webpackConfig.resolve.alias,
@@ -191,12 +302,14 @@ module.exports = {
           'hooks/useConnect': path.resolve(__dirname, 'src/hooks/useConnect.tsx'),
           '@/hooks/useConnect': path.resolve(__dirname, 'src/hooks/useConnect.tsx'),
           [path.resolve(__dirname, 'src/hooks/useConnect.tsx')]: path.resolve(__dirname, 'src/hooks/useConnect.tsx'),
+          // 解析到本地 workspace 包（包名为 @laotl5342/sdk-core，代码仍用 @uniswap/sdk-core 引用）
+          '@uniswap/sdk-core': path.resolve(__dirname, '../../packages/sdk-core/src/index.ts'),
           crypto: require.resolve('expo-crypto'),
           'react-native-gesture-handler$': require.resolve('react-native-gesture-handler'),
           'react-native$': 'react-native-web',
           'expo-blur': require.resolve('./.storybook/__mocks__/expo-blur.js'),
         },
-        plugins: webpackConfig.resolve.plugins,
+        plugins: resolvePlugins,
         // Webpack 5 does not resolve node modules, so we do so for those necessary:
         fallback: {
           // - react-markdown requires path
@@ -367,6 +480,42 @@ module.exports = {
     },
   },
   devServer: {
-    allowedHosts: "all"
+    allowedHosts: "all",
+    // 配置 devMiddleware.publicPath 以确保 chunk 文件正确加载
+    // 开发环境中，webpack dev server 会自动处理 chunk 路径
+    devMiddleware: {
+      publicPath: '/',
+    },
+    // 配置 historyApiFallback，排除 API 路径，避免拦截 /v2/ 等 API 请求
+    // 注意：setupProxy.js 会在 historyApiFallback 之前处理 API 请求
+    // 但为了双重保险，我们在 rewrites 中明确排除这些路径
+    historyApiFallback: {
+      disableDotRule: true,
+      // 使用 rewrites 明确排除 API 路径
+      // 如果路径匹配 API 路径，不进行 fallback（让代理处理或返回 404）
+      // 其他路径 fallback 到 index.html（用于 SPA 路由）
+      rewrites: [
+        // 不匹配 API 路径，让它们自然返回 404（由代理处理）
+        // 只匹配非 API 路径，fallback 到 index.html
+        { from: /^(?!\/v2\/|\/v1\/|\/api\/).*$/, to: '/index.html' }
+      ],
+    },
+    // 确保 setupProxy.js 被加载
+    setupMiddlewares: (middlewares, devServer) => {
+      // setupProxy.js 应该自动加载，但我们可以在这里添加日志确认
+      if (!devServer) {
+        return middlewares
+      }
+      const setupProxyPath = path.resolve(__dirname, 'src/setupProxy.js')
+      try {
+        if (require('fs').existsSync(setupProxyPath)) {
+          console.log('[CRACO] setupProxy.js found at:', setupProxyPath)
+          // setupProxy.js 会被 webpack-dev-server 自动加载
+        }
+      } catch (e) {
+        console.warn('[CRACO] Could not check setupProxy.js:', e.message)
+      }
+      return middlewares
+    }
   },
 }

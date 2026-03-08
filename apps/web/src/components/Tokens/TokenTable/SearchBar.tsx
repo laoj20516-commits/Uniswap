@@ -1,8 +1,8 @@
-import { InterfaceElementName, InterfaceEventName } from '@uniswap/analytics-events'
+import { InterfaceElementName, InterfaceEventName } from 'uniswap/src/features/telemetry/events'
 import { ReactComponent as SearchIcon } from 'assets/svg/search.svg'
 import { exploreSearchStringAtom } from 'components/Tokens/state'
 import useDebounce from 'hooks/useDebounce'
-import { useAtomValue, useUpdateAtom } from 'jotai/utils'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { ExploreTab } from 'pages/Explore/constants'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -16,7 +16,7 @@ export default function SearchBar({ tab }: { tab?: string }) {
   const { t } = useTranslation()
   const currentString = useAtomValue(exploreSearchStringAtom)
   const [localFilterString, setLocalFilterString] = useState(currentString)
-  const setFilterString = useUpdateAtom(exploreSearchStringAtom)
+  const setFilterString = useSetAtom(exploreSearchStringAtom)
   const debouncedLocalFilterString = useDebounce(localFilterString, 300)
   const [isOpen, setIsOpen] = useState(false)
   const colors = useSporeColors()

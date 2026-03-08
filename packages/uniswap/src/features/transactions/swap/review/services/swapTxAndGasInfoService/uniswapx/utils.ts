@@ -13,25 +13,13 @@ import {
 import { UniswapXTrade } from 'uniswap/src/features/transactions/swap/types/trade'
 import { validatePermit, validateTransactionRequests } from 'uniswap/src/features/transactions/swap/utils/trade'
 
-// TODO(WEB-7432): Remove deprecated UniswapX Wrap logic
 export function processUniswapXResponse({
-  wrapTransactionRequestInfo,
   permitData,
-  needsWrap,
 }: {
-  wrapTransactionRequestInfo?: TransactionRequestInfo
   permitData: NullablePermit | undefined
-  needsWrap?: boolean
 }): TransactionRequestInfo {
-  if (needsWrap && wrapTransactionRequestInfo) {
-    return {
-      ...wrapTransactionRequestInfo, // Extend the wrap response if a wrap is needed
-      permitData,
-    }
-  }
-
   return {
-    gasFeeResult: { value: '0', displayValue: '0', error: null, isLoading: false }, // Set a 0 gas fee when no wrap is needed
+    gasFeeResult: { value: '0', displayValue: '0', error: null, isLoading: false },
     gasEstimate: {},
     txRequests: undefined,
     swapRequestArgs: undefined,

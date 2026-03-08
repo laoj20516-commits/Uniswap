@@ -29,7 +29,7 @@ import Trace from 'uniswap/src/features/telemetry/Trace'
 import {
   FiatOnRampEventName,
   InterfacePageNameLocal,
-} from 'uniswap/src/features/telemetry/constants'
+} from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import useResizeObserver from 'use-resize-observer'

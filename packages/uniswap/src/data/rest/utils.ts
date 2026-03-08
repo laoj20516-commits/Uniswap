@@ -8,14 +8,12 @@ import {
 import { logger } from 'utilities/src/logger/logger'
 
 /**
- * Helper functions to parse string enum fields from REST API responses.
+ * Helper functions to parse string enum fields from REST API responses into GraphQL enum types.
  *
- * Note: The Protobuf types use string enums instead of strictly typed enums because
- * Protobuf does not allow defining two of the same enum name in the same proto file. (i.e. both ProtectionAttackType and
- * ProtectionResult contain 'UNKNOWN')
- *
- * Since the Explore service just calls GraphQL, we have confidence the string values will match the GraphQL enums.
- * Just validating here!
+ * Protobuf uses string enums instead of strictly typed enums because the same enum value name
+ * cannot be defined in two different enums in one proto file (e.g. both ProtectionAttackType and
+ * ProtectionResult contain 'UNKNOWN'). The Explore service backend calls GraphQL, so the string
+ * values are expected to match our GraphQL enums; these helpers validate and cast them.
  */
 export function parseSafetyLevel(safetyLevel?: string): SafetyLevel | undefined {
   if (!safetyLevel) {

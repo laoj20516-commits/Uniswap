@@ -19,6 +19,10 @@ import { migration21 } from 'state/migrations/21'
 import { migration22 } from 'state/migrations/22'
 import { migration23 } from 'state/migrations/23'
 import { migration24 } from 'state/migrations/24'
+import { migration25 } from 'state/migrations/25'
+import { migration26 } from 'state/migrations/26'
+import { migration27 } from 'state/migrations/27'
+import { migration28 } from 'state/migrations/28'
 import { migration3 } from 'state/migrations/3'
 import { migration4 } from 'state/migrations/4'
 import { migration5 } from 'state/migrations/5'
@@ -63,21 +67,25 @@ export const migrations: MigrationManifest = {
   22: migration22,
   23: migration23,
   24: migration24,
+  25: migration25,
+  26: migration26,
+  27: migration27,
+  28: migration28,
 } as const
 
-export const PERSIST_VERSION = 24
+export const PERSIST_VERSION = 28
 
 export const INDEXED_DB_REDUX_TABLE_NAME = 'redux'
 
+/** 与 state/index.ts 的 persistConfig.storage 一致：同一 name + driver，按前端实际定义读写。 */
 const dbInstance = localForage.createInstance({
   name: INDEXED_DB_REDUX_TABLE_NAME,
+  driver: localForage.LOCALSTORAGE,
 })
 
 // We use a custom migration function for the initial state, because redux-persist
 // skips migration if there is no initial state, but we want to migrate
 // previous persisted state from redux-localstorage-simple.
-// This function also checks for the existence of the state in indexedDB so we can move
-// it back to localStorage.
 export function customCreateMigrate(
   migrations: MigrationManifest,
   options: MigrationConfig,
@@ -90,12 +98,20 @@ export function customCreateMigrate(
       return defaultMigrate(state, currentVersion)
     }
 
-    // If the user has visited the site before, they may have state in indexedDB
-    // and need to migrate it back to localStorage
-    const indexedDBState = await dbInstance.getItem('persist:interface')
-    if (indexedDBState) {
-      dbInstance.clear()
-      return defaultMigrate(indexedDBState as PersistedState, currentVersion)
+    // 与 state/index.ts 同源：从同一 storage（localStorage）读 persist:interface，便于迁移旧格式或 legacy key。
+    let storedState: unknown = null
+    try {
+      storedState = await dbInstance.getItem('persist:interface')
+    } catch {
+      // storage 不可用时按无旧状态处理
+    }
+    if (storedState) {
+      try {
+        await dbInstance.clear()
+      } catch {
+        // ignore
+      }
+      return defaultMigrate(storedState as PersistedState, currentVersion)
     }
 
     // If no state exists, run the legacy migration to set initial state

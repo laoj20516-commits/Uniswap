@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useIsDarkMode } from 'ui/src/hooks/useIsDarkMode'
 import { useSporeColors } from 'ui/src/hooks/useSporeColors'
 import { ThemeKeys, type ColorTokens } from 'ui/src/index'
+import { logolessColorSchemes as globalLogolessColorSchemes } from 'ui/src/theme/color/colors'
 import { colorsLight } from 'ui/src/theme'
 import { ColorStrategy, ExtractedColors, getExtractedColors } from 'ui/src/utils/colors/getExtractedColors'
 import { isSVGUri } from 'utilities/src/format/urls'
@@ -107,7 +108,7 @@ export function useExtractedColors(
   const getImageColors = useCallback(
     async () =>
       getExtractedColors(imageUrl, {
-        fallback: sporeColors[options.fallback].val,
+        fallback: sporeColors[options.fallback]?.val ?? sporeColors.accent1?.val ?? '#FF37C7',
         cache: options.cache,
         colorStrategy: options.colorStrategy,
       }),
@@ -168,10 +169,10 @@ export function useExtractedTokenColor(
     if (!colorsLoading) {
       setTokenColorLoading(false)
       if (colors !== undefined) {
-        setTokenColor(pickContrastPassingTokenColor(colors, backgroundColor))
+        setTokenColor(pickContrastPassingTokenColor(colors, backgroundColor, imageUrl ?? undefined))
       }
     }
-  }, [backgroundColor, colors, colorsLoading])
+  }, [backgroundColor, colors, colorsLoading, imageUrl])
 
   const specialCaseTokenColor = useMemo(() => {
     return getSpecialCaseTokenColor(imageUrl, isDarkMode)
@@ -183,7 +184,7 @@ export function useExtractedTokenColor(
 
   if (isSVGUri(imageUrl)) {
     // Fall back to a more neutral color for SVG's since they fail extraction but we can render them elsewhere
-    return { tokenColor: sporeColors.neutral1?.val, tokenColorLoading: false }
+    return { tokenColor: sporeColors.neutral1?.val ?? null, tokenColorLoading: false }
   }
 
   if (!imageUrl) {
@@ -222,41 +223,8 @@ type LogolessColorSchemes = {
   [key in LOGOLESS_COLORS]: ColorScheme
 }
 
-const logolessColorSchemes: LogolessColorSchemes = {
-  // TODO (MOB-2417): update the colors in the global colors file to these and pull from there
-  [LOGOLESS_COLORS.PINK]: {
-    light: { foreground: '#FC74FE', background: '#FEF4FF' },
-    dark: { foreground: '#FC74FE', background: '#361A37' },
-  },
-  [LOGOLESS_COLORS.ORANGE]: {
-    light: { foreground: '#FF7715', background: '#FFF2F1' },
-    dark: { foreground: '#FF7715', background: '#2E0805' },
-  },
-  [LOGOLESS_COLORS.YELLOW]: {
-    light: { foreground: '#FFBF17', background: '#FFFCF2' },
-    dark: { foreground: '#FFF612', background: '#1F1E02' },
-  },
-  [LOGOLESS_COLORS.GREEN]: {
-    light: { foreground: '#2FBA61', background: '#EEFBF1' },
-    dark: { foreground: '#2FBA61', background: '#0F2C1A' },
-  },
-  [LOGOLESS_COLORS.TURQUOISE]: {
-    light: { foreground: '#00C3A0', background: '#F7FEEB' },
-    dark: { foreground: '#5CFE9D', background: '#1A2A21' },
-  },
-  [LOGOLESS_COLORS.CYAN]: {
-    light: { foreground: '#2ABDFF', background: '#EBF8FF' },
-    dark: { foreground: '#2ABDFF', background: '#15242B' },
-  },
-  [LOGOLESS_COLORS.BLUE]: {
-    light: { foreground: '#3271FF', background: '#EFF4FF' },
-    dark: { foreground: '#3271FF', background: '#10143D' },
-  },
-  [LOGOLESS_COLORS.PURPLE]: {
-    light: { foreground: '#9E62FF', background: '#FAF5FF' },
-    dark: { foreground: '#9E62FF', background: '#1A0040' },
-  },
-}
+// MOB-2417: single source of truth from global colors file
+const logolessColorSchemes = globalLogolessColorSchemes as LogolessColorSchemes
 
 function getLogolessColorIndex(tokenName: string, numOptions: number): number {
   const charCodes = Array.from(tokenName).map((char) => char.charCodeAt(0))
@@ -305,35 +273,57 @@ export function passesContrast(color: string, backgroundColor: string, contrastT
   return contrast >= contrastThreshold
 }
 
+const CONTRAST_CACHE_MAX_SIZE = 128
+const contrastResultCache = new Map<string, string>()
+
+function getContrastCacheKey(imageUrl: string | undefined, backgroundHex: string): string {
+  return `${imageUrl ?? ''}|${backgroundHex}`
+}
+
 /**
- * Picks a contrast-passing color from a given few that are returned from the color extraction library.
+ * Picks a contrast-passing color from extracted colors (MOB-643).
+ * Chooses the highest-contrast option that passes the threshold; result is cached by image URL + background.
  *
- * @param extractedColors An object of `background`, `primary`, `detail`, and `secondary` colors that
- * the color extraction library returns for a given image URL
- * @param backgroundHex The hex value of the background color to check the contrast of the resulting
- * color against
- * @returns a hex code that will pass a contrast check against the background
+ * @param extractedColors Colors returned from the color extraction library for an image
+ * @param backgroundHex Background hex to check contrast against
+ * @param imageUrl Optional image URL used as cache key
+ * @returns A hex code that passes the contrast check, or fallback accent
  */
-function pickContrastPassingTokenColor(extractedColors: ExtractedColors, backgroundHex: string): string {
-  const colorsInOrder = [
+function pickContrastPassingTokenColor(
+  extractedColors: ExtractedColors,
+  backgroundHex: string,
+  imageUrl?: string,
+): string {
+  const cacheKey = getContrastCacheKey(imageUrl, backgroundHex)
+  const cached = imageUrl ? contrastResultCache.get(cacheKey) : undefined
+  if (cached !== undefined) {
+    return cached
+  }
+
+  const candidates = [
     extractedColors.base,
     extractedColors.detail,
     extractedColors.secondary,
     extractedColors.primary,
-  ] as const
+  ].filter((c): c is string => !!c && c !== '#000000' && c !== '#FFFFFF')
 
-  // TODO(MOB-643): Define more robust color extraction logic. Some ideas:
-  // - compute all extracted colors and find the highest contrast one (that isn't #000000 or #FFFFFF)
-  // - bump color until it passes contrast: e.g. `import { lighten, desaturate } from 'polished'`
-  // - locally cache the result with the image logo URL as a key
-  // - move this logic to the backend
-  for (const c of colorsInOrder) {
-    if (!!c && passesContrast(c, backgroundHex, MIN_TOKEN_COLOR_CONTRAST_THRESHOLD)) {
-      return c
+  const withContrast = candidates.map((c) => ({ color: c, contrast: hex(c, backgroundHex) }))
+  withContrast.sort((a, b) => b.contrast - a.contrast)
+
+  const passing = withContrast.find((x) => x.contrast >= MIN_TOKEN_COLOR_CONTRAST_THRESHOLD)
+  const result = passing ? passing.color : colorsLight.accent1
+
+  if (imageUrl && contrastResultCache.size >= CONTRAST_CACHE_MAX_SIZE) {
+    const firstKey = contrastResultCache.keys().next().value
+    if (firstKey !== undefined) {
+      contrastResultCache.delete(firstKey)
     }
   }
+  if (imageUrl) {
+    contrastResultCache.set(cacheKey, result)
+  }
 
-  return colorsLight.accent1
+  return result
 }
 
 export function getHoverCssFilter({

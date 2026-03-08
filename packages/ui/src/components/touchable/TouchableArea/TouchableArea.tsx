@@ -67,11 +67,10 @@ const WithInjectedColors = memo(
       const colorConsideringDisabled: string | ColorTokens = disabled ? '$neutral2' : maybeColor
 
       return cloneElement(child, {
-        // @ts-expect-error '$group-item-hover' is a tamagui type, not a React Native type
         color: colorConsideringDisabled,
         backgroundColor: backgroundColorConsideringDisabled,
         '$group-hover': groupHover,
-      })
+      } as TextProps)
     })
   },
 )

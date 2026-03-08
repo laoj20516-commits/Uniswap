@@ -9,6 +9,38 @@
       {
         "select-name": "off"
       }
-    ]
+    ],
+    "axe/text-alternatives": [
+      "default",
+      {
+        "image-alt": "off"
+      }
+    ],
+    "compat-api/css": [
+      "default",
+      {
+        "ignore": [
+          "overscroll-behavior",
+          "overscroll-behavior: none",
+          "scrollbar-width",
+          "scrollbar-width: thin",
+          "scrollbar-color",
+          "text-wrap",
+          "text-wrap: pretty",
+          "scrollbar-width: none",
+          "font-smooth"
+        ]
+      }
+    ],
+    "compat-api/html": [
+      "default",
+      {
+        "ignore": [
+          "meta[name=theme-color]"
+        ]
+      }
+    ],
+    "typescript-config/consistent-casing": "off",
+    "typescript-config/strict": "off"
   }
 }

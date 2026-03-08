@@ -46,6 +46,10 @@ const PoolDetails = lazy(() => import('pages/PoolDetails'))
 const TokenDetails = lazy(() => import('pages/TokenDetails'))
 const ExtensionPasskeyAuthPopUp = lazy(() => import('pages/ExtensionPasskeyAuthPopUp'))
 const PasskeyManagement = lazy(() => import('pages/PasskeyManagement'))
+const NFTExplore = lazy(() => import('pages/NFTs/NFTExplore'))
+const NFTProfile = lazy(() => import('pages/NFTs/NFTProfile'))
+const NFTCollection = lazy(() => import('pages/NFTs/NFTCollection'))
+const NFTAssetDetails = lazy(() => import('pages/NFTs/NFTAssetDetails'))
 
 interface RouterConfig {
   browserRouterEnabled?: boolean
@@ -108,6 +112,21 @@ function createRouteDefinition(route: Partial<RouteDefinition>): RouteDefinition
     nestedPaths: [],
     // overwrite the defaults
     ...route,
+  }
+}
+
+// Check if NFT routes should be enabled based on shouldDisableNFTRoutesAtom
+// atomWithStorage stores values as JSON strings in sessionStorage
+function isNFTRoutesEnabled(): boolean {
+  try {
+    const stored = sessionStorage.getItem('shouldDisableNFTRoutes')
+    if (stored === null) {
+      return true // Default to enabled if not set
+    }
+    const parsed = JSON.parse(stored)
+    return parsed !== true
+  } catch {
+    return true // Default to enabled on error
   }
 }
 
@@ -208,11 +227,6 @@ export const routes: RouteDefinition[] = [
     path: '/limit',
     getElement: () => <Swap />,
     getTitle: () => i18n.t('title.placeLimit'),
-  }),
-  createRouteDefinition({
-    path: '/buy',
-    getElement: () => <Swap />,
-    getTitle: () => StaticTitlesAndDescriptions.SwapTitle,
   }),
   createRouteDefinition({
     path: '/swap',
@@ -353,6 +367,62 @@ export const routes: RouteDefinition[] = [
     getElement: () => <PasskeyManagement />,
     getTitle: () => StaticTitlesAndDescriptions.PasskeyManagementTitle,
     enabled: (args) => args.isEmbeddedWalletEnabled ?? false,
+  }),
+  // NFT routes
+  createRouteDefinition({
+    path: '/nfts',
+    getElement: () => (
+      <Suspense fallback={null}>
+        <NFTExplore />
+      </Suspense>
+    ),
+    getTitle: () => i18n.t('common.nfts'),
+    getDescription: () => i18n.t('nft.explorePage'),
+    enabled: isNFTRoutesEnabled,
+  }),
+  createRouteDefinition({
+    path: '/nfts/profile',
+    getElement: () => (
+      <Suspense fallback={null}>
+        <NFTProfile />
+      </Suspense>
+    ),
+    getTitle: () => i18n.t('nft.profile'),
+    getDescription: () => i18n.t('nft.profile'),
+    enabled: isNFTRoutesEnabled,
+  }),
+  createRouteDefinition({
+    path: '/nfts/collection/:contractAddress',
+    getElement: () => (
+      <Suspense fallback={null}>
+        <NFTCollection />
+      </Suspense>
+    ),
+    getTitle: () => i18n.t('nft.collection'),
+    getDescription: () => i18n.t('nft.collection'),
+    enabled: isNFTRoutesEnabled,
+  }),
+  createRouteDefinition({
+    path: '/nfts/collection/:contractAddress/activity',
+    getElement: () => (
+      <Suspense fallback={null}>
+        <NFTCollection />
+      </Suspense>
+    ),
+    getTitle: () => i18n.t('nft.collection'),
+    getDescription: () => i18n.t('nft.collection'),
+    enabled: isNFTRoutesEnabled,
+  }),
+  createRouteDefinition({
+    path: '/nfts/asset/:contractAddress/:tokenId',
+    getElement: () => (
+      <Suspense fallback={null}>
+        <NFTAssetDetails />
+      </Suspense>
+    ),
+    getTitle: () => i18n.t('nft.assetDetails'),
+    getDescription: () => i18n.t('nft.assetDetails'),
+    enabled: isNFTRoutesEnabled,
   }),
   createRouteDefinition({ path: '*', getElement: () => <Navigate to="/not-found" replace /> }),
   createRouteDefinition({ path: '/not-found', getElement: () => <NotFound /> }),

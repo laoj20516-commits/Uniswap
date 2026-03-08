@@ -40,7 +40,7 @@ export async function encrypt({ plaintext, encryptionKey, iv, additionalData }: 
   const encoder = new TextEncoder()
   const ciphertext = await crypto.subtle.encrypt(
     {
-      iv,
+      iv: iv.buffer as ArrayBuffer,
       ...AES_GCM_PARAMS,
       additionalData: encoder.encode(additionalData),
     },
@@ -70,12 +70,12 @@ export async function decrypt({
     // if this is successful, the password is correct. Otherwise it will throw an error
     const result = await crypto.subtle.decrypt(
       {
-        iv,
+        iv: iv.buffer as ArrayBuffer,
         ...AES_GCM_PARAMS,
         additionalData: encoder.encode(additionalData),
       },
       encryptionKey,
-      ciphertext,
+      ciphertext.buffer as ArrayBuffer,
     )
     return decoder.decode(result)
   } catch (error) {

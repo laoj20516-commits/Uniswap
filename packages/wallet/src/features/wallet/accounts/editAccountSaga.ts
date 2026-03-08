@@ -1,6 +1,6 @@
 import { all, call, put, select } from 'typed-redux-saga'
 import { AccountType } from 'uniswap/src/features/accounts/types'
-import { WalletEventName } from 'uniswap/src/features/telemetry/constants'
+import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { logger } from 'utilities/src/logger/logger'
 import { unique } from 'utilities/src/primitives/array'

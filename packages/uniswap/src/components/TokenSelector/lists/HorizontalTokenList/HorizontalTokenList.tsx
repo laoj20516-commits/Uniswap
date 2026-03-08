@@ -11,6 +11,8 @@ export type HorizontalTokenListProps = {
   section: OnchainItemSection<TokenOption[]>
   expanded?: boolean
   onExpand?: () => void
+  /** When true, show chain name next to symbol (e.g. "WBTC · Arbitrum One") for cross-network lists */
+  showChainLabel?: boolean
 }
 
 export const HorizontalTokenList = memo(function HorizontalTokenList(_props: HorizontalTokenListProps): JSX.Element {

@@ -43,14 +43,14 @@ fragment PoolTx on PoolTransaction {
 }
 
 
-query V4Transactions($chain: Chain!, $first: Int!, $cursor: Int) {
-  v4Transactions(chain: $chain, first: $first, timestampCursor: $cursor) { ...PoolTx }
+query V4Transactions($chain: Chain!, $first: Int!, $cursor: Int, $orderBy: PoolTransactionSortableField, $asc: Boolean) {
+  v4Transactions(chain: $chain, first: $first, timestampCursor: $cursor, orderBy: $orderBy, asc: $asc) { ...PoolTx }
 }
 
-query V3Transactions($chain: Chain!, $first: Int!, $cursor: Int) {
-  v3Transactions(chain: $chain, first: $first, timestampCursor: $cursor) { ...PoolTx }
+query V3Transactions($chain: Chain!, $first: Int!, $cursor: Int, $orderBy: PoolTransactionSortableField, $asc: Boolean) {
+  v3Transactions(chain: $chain, first: $first, timestampCursor: $cursor, orderBy: $orderBy, asc: $asc) { ...PoolTx }
 }
 
-query V2Transactions($chain: Chain!, $first: Int!, $cursor: Int) {
-  v2Transactions(chain: $chain, first: $first, timestampCursor: $cursor) { ...PoolTx }
+query V2Transactions($chain: Chain!, $first: Int!, $cursor: Int, $orderBy: PoolTransactionSortableField, $asc: Boolean) {
+  v2Transactions(chain: $chain, first: $first, timestampCursor: $cursor, orderBy: $orderBy, asc: $asc) { ...PoolTx }
 }

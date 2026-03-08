@@ -1,5 +1,6 @@
 import { SearchType } from '@uniswap/client-search/dist/search/v1/api_pb'
-import { useMemo } from 'react'
+import { ApolloQueryResult, OperationVariables } from '@apollo/client'
+import { useCallback, useMemo } from 'react'
 import {
   searchTokenToCurrencyInfo,
   useSearchTokensQuery as useSearchTokensRestQuery,
@@ -45,8 +46,27 @@ export function useSearchTokensRest({
       .filter((c): c is CurrencyInfo => Boolean(c))
   }, [data])
 
+  const retry: (variables?: Partial<OperationVariables>) => Promise<ApolloQueryResult<CurrencyInfo[]>> = useCallback(
+    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<CurrencyInfo[]>> => {
+      await refetch()
+      // Return a result that matches the expected type
+      return {
+        data: formattedData || [],
+        loading: false,
+        networkStatus: 7, // ready
+      } as ApolloQueryResult<CurrencyInfo[]>
+    },
+    [refetch, formattedData],
+  )
+
   return useMemo(
-    () => ({ data: formattedData, loading: isPending, error: error ?? undefined, refetch }),
-    [formattedData, isPending, error, refetch],
+    () =>
+      ({
+        data: formattedData,
+        loading: isPending,
+        error: error ?? undefined,
+        refetch: retry,
+      }) as GqlResult<CurrencyInfo[]>,
+    [formattedData, isPending, error, retry],
   )
 }

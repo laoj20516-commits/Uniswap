@@ -6,6 +6,7 @@ import { getStatsigClient } from 'uniswap/src/features/gating/sdk/statsig'
 import { finalizeTransaction } from 'uniswap/src/features/transactions/slice'
 import { PermitMethod, SwapTxAndGasInfo } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
 import { TransactionStatus } from 'uniswap/src/features/transactions/types/transactionDetails'
+import type { Address } from 'viem'
 import { getDelegationService } from 'wallet/src/features/smartWallet/delegation'
 
 /** Returns after the transactions corresponding to the given hash finalizes. Calls onFailure if the transaction does not succeed. */
@@ -50,7 +51,7 @@ export async function getShouldWaitBetweenTransactions(params: {
   }
 
   const delegationService = getDelegationService()
-  const { isDelegated } = await delegationService.getIsAddressDelegated({ address: swapper, chainId })
+  const { isDelegated } = await delegationService.getIsAddressDelegated({ address: swapper as Address, chainId })
 
   return isDelegated
 }

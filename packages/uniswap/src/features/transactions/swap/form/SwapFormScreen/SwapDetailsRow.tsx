@@ -8,7 +8,7 @@ import { iconSizes, zIndexes } from 'ui/src/theme'
 import { useRefetchAnimationStyle } from 'uniswap/src/components/CurrencyInputPanel/CurrencyInputPanel'
 import { WarningInfo } from 'uniswap/src/components/modals/WarningModal/WarningInfo'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { FeeOnTransferFeeGroupProps } from 'uniswap/src/features/transactions/TransactionDetails/types'
 import {
   LargePriceDifferenceTooltip,

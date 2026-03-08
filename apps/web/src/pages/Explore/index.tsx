@@ -1,4 +1,9 @@
-import { InterfaceElementName, InterfacePageName, SharedEventName } from '@uniswap/analytics-events'
+import {
+  InterfaceElementName,
+  InterfacePageName,
+  ModalName,
+  SharedEventName,
+} from 'uniswap/src/features/telemetry/events'
 import PoolNotFoundModal from 'components/NotFoundModal/PoolNotFoundModal'
 import TokenNotFoundModal from 'components/NotFoundModal/TokenNotFoundModal'
 import { ExploreTopPoolTable } from 'components/Pools/PoolTable/PoolTable'
@@ -28,7 +33,6 @@ import { Plus } from 'ui/src/components/icons/Plus'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { isBackendSupportedChain, toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ModalName } from 'uniswap/src/features/telemetry/constants/trace'
 import { getChainUrlParam, useChainIdFromUrlParam } from 'utils/chainParams'
 
 interface Page {

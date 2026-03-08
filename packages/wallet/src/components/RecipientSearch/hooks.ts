@@ -162,40 +162,40 @@ export function useRecipients(
 
   const isPatternEmpty = pattern.length === 0
 
-  const sections = useMemo(() => {
-    const sectionsArr = []
+  const sections = useMemo((): RecipientSection[] => {
+    const sectionsArr: RecipientSection[] = []
 
     if (validatedAddressRecipients.length && !isPatternEmpty) {
       sectionsArr.push({
-        title: t('send.recipient.section.search'),
+        title: String(t('send.recipient.section.search')),
         data: validatedAddressRecipients,
       })
     }
 
     if (recentRecipients.length) {
       sectionsArr.push({
-        title: t('send.recipient.section.recent'),
+        title: String(t('send.recipient.section.recent')),
         data: recentRecipients,
       })
     }
 
     if (importedWallets.length) {
       sectionsArr.push({
-        title: t('send.recipient.section.yours'),
+        title: String(t('send.recipient.section.yours')),
         data: importedWallets,
       })
     }
 
     if (viewOnlyWallets.length) {
       sectionsArr.push({
-        title: t('send.recipient.section.viewOnly'),
+        title: String(t('send.recipient.section.viewOnly')),
         data: viewOnlyWallets,
       })
     }
 
     if (watchedWallets.size) {
       sectionsArr.push({
-        title: t('send.recipient.section.favorite'),
+        title: String(t('send.recipient.section.favorite')),
         data: Array.from(watchedWallets).map(
           (address) =>
             <SearchableRecipient>{

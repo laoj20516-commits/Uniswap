@@ -12,7 +12,7 @@ import { BaseCard } from 'uniswap/src/components/BaseCard/BaseCard'
 import { useNftsTabQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { GQLQueries } from 'uniswap/src/data/graphql/uniswap-data-api/queries'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
-import { WalletEventName } from 'uniswap/src/features/telemetry/constants'
+import { WalletEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { ExpandoRow } from 'wallet/src/components/ExpandoRow/ExpandoRow'
 import { ShowNFTModal } from 'wallet/src/components/nfts/ShowNFTModal'
@@ -20,6 +20,7 @@ import { isError, isNonPollingRequestInFlight } from 'wallet/src/data/utils'
 import { EMPTY_NFT_ITEM, ESTIMATED_NFT_LIST_ITEM_SIZE, HIDDEN_NFTS_ROW } from 'wallet/src/features/nfts/constants'
 import { useGroupNftsByVisibility } from 'wallet/src/features/nfts/hooks'
 import { NFTItem } from 'wallet/src/features/nfts/types'
+import type { Address } from 'viem'
 import { formatNftItems, getNFTAssetKey } from 'wallet/src/features/nfts/utils'
 
 export const NFTS_TAB_DATA_DEPENDENCIES = [GQLQueries.NftsTab]
@@ -29,7 +30,7 @@ const PREFETCH_ITEMS_THRESHOLD = 0.5
 const LOADING_ITEM = 'loading'
 
 const keyExtractor = (item: NFTItem | string): string =>
-  typeof item === 'string' ? item : getNFTAssetKey(item.contractAddress ?? '', item.tokenId ?? '')
+  typeof item === 'string' ? item : getNFTAssetKey((item.contractAddress ?? '') as Address, item.tokenId ?? '')
 
 type NftsListProps = Omit<
   Omit<

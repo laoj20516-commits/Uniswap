@@ -7,9 +7,10 @@ import useSelectChain from 'hooks/useSelectChain'
 import { useCallback } from 'react'
 import { useDispatch } from 'react-redux'
 import { HandleOnChainStepParams, handleOnChainStep } from 'state/sagas/transactions/utils'
-import { TransactionType, WrapTransactionInfo } from 'state/transactions/types'
+import { TransactionInfo } from 'state/transactions/types'
 import { call } from 'typed-redux-saga'
 import { isTestnetChain } from 'uniswap/src/features/chains/utils'
+import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
 import { WrapTransactionStep } from 'uniswap/src/features/transactions/steps/wrap'
 import {
@@ -83,15 +84,15 @@ function* wrap(params: WrapParams) {
   }
 }
 
-function getWrapTransactionInfo(amount: CurrencyAmount<Currency>): WrapTransactionInfo {
+function getWrapTransactionInfo(amount: CurrencyAmount<Currency>): TransactionInfo {
   return amount.currency.isNative
     ? {
-        type: TransactionType.WRAP,
+        type: TransactionType.Wrap,
         unwrapped: false,
         currencyAmountRaw: amount.quotient.toString(),
       }
     : {
-        type: TransactionType.WRAP,
+        type: TransactionType.Wrap,
         unwrapped: true,
         currencyAmountRaw: amount.quotient.toString(),
       }

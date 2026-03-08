@@ -2,6 +2,7 @@ import ContextMenu from 'react-native-context-menu-view'
 import { Flex } from 'ui/src'
 import { borderRadii } from 'ui/src/theme'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
+import type { Address } from 'viem'
 import { NftView } from 'wallet/src/components/nfts/NftView'
 import { NftViewWithContextMenuProps } from 'wallet/src/components/nfts/NftViewProps'
 import { useNFTContextMenu } from 'wallet/src/features/nfts/useNftContextMenu'
@@ -10,7 +11,7 @@ import { useNFTContextMenu } from 'wallet/src/features/nfts/useNftContextMenu'
 export function NftViewWithContextMenu(props: NftViewWithContextMenuProps): JSX.Element {
   const { item, owner } = props
   const { menuActions, onContextMenuPress } = useNFTContextMenu({
-    contractAddress: item.contractAddress,
+    contractAddress: item.contractAddress as Address | undefined,
     tokenId: item.tokenId,
     owner,
     isSpam: item.isSpam,

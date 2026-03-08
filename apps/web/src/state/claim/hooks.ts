@@ -7,7 +7,6 @@ import { useContract } from 'hooks/useContract'
 import JSBI from 'jsbi'
 import { useEffect, useState } from 'react'
 import { useTransactionAdder } from 'state/transactions/hooks'
-import { TransactionType } from 'state/transactions/types'
 import { UNI } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isAddress } from 'utilities/src/addresses'
@@ -227,10 +226,11 @@ export function useClaimCallback(address: string | null | undefined): {
         .claim(...args, { value: null, gasLimit: calculateGasMargin(estimatedGasLimit) })
         .then((response: TransactionResponse) => {
           addTransaction(response, {
-            type: TransactionType.CLAIM,
+            type: 'web-only' as const,
+            webType: 4, // WebTransactionType.CLAIM
             recipient: address,
             uniAmountRaw: unclaimedAmount?.quotient.toString(),
-          })
+          } as import('state/transactions/types').TransactionInfo)
           return response.hash
         })
     })

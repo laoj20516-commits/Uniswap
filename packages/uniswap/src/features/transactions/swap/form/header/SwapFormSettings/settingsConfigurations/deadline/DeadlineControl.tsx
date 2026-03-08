@@ -1,3 +1,4 @@
+import type { ComponentRef } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import { Flex, Input, Text } from 'ui/src'
 import { useDeadlineSettings } from 'uniswap/src/features/transactions/swap/form/header/SwapFormSettings/settingsConfigurations/deadline/useDeadlineSettings'
@@ -8,7 +9,7 @@ export function DeadlineControl(): JSX.Element {
   const [inputWidth] = useState(INPUT_MIN_WIDTH)
   const { isEditingDeadline, inputDeadline, onChangeDeadlineInput, onFocusDeadlineInput, onBlurDeadlineInput } =
     useDeadlineSettings()
-  const inputRef = useRef<Input>(null)
+  const inputRef = useRef<ComponentRef<typeof Input>>(null)
 
   const backgroundColor = isEditingDeadline ? '$surface2' : '$surface1'
   const inputValue = inputDeadline

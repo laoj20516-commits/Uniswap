@@ -122,8 +122,8 @@ function isNftTransactionHidden(
 
     return nftSummaryInfo
       ? getIsNftHidden({
-          contractAddress: nftSummaryInfo.address,
-          tokenId: nftSummaryInfo.tokenId,
+          contractAddress: (nftSummaryInfo as { address: Address; tokenId: string }).address,
+          tokenId: (nftSummaryInfo as { address: Address; tokenId: string }).tokenId,
           isSpam,
           nftVisibility,
         })
@@ -190,7 +190,7 @@ export function parseDataResponseToFeedTransactionDetails(
           const isSpam = parsed?.typeInfo.isSpam
 
           if (parsed && !(hideSpamTokens && isSpam)) {
-            accum.push({ ...parsed, ownerAddress: portfolio.ownerAddress })
+            accum.push({ ...parsed, ownerAddress: portfolio.ownerAddress as Address })
           }
         }
         return accum

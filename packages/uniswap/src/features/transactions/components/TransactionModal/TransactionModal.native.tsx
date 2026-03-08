@@ -82,7 +82,7 @@ export function TransactionModal({
       overrideInnerContainer
       renderBehindTopInset
       animatedPosition={animatedPosition}
-      backgroundColor={colors.surface1.val}
+      backgroundColor={colors.surface1?.val}
       fullScreen={fullscreen}
       hideHandlebar={fullscreen}
       name={modalName}
@@ -178,7 +178,7 @@ export function TransactionModalFooterContainer({ children }: TransactionModalFo
           */}
         <Flex bottom={0} left={0} position="absolute" right={0} top={0} zIndex={-1}>
           <LinearGradient
-            colors={[opacify(0, colors.background.val), colors.background.val]}
+            colors={[opacify(0, colors.background?.val ?? ''), colors.background?.val ?? '']}
             end={[0, 0.15]}
             height="100%"
             start={[0, 0]}

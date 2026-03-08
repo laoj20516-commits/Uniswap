@@ -10,6 +10,8 @@ import {
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { FiatCurrencyComponents } from 'utilities/src/format/localeBased'
 
+type Maybe<T> = T | null | undefined
+
 // Moonpay Legacy Info
 
 export type FiatOnRampTransactionDetails = TransactionDetails & {
@@ -172,23 +174,9 @@ export type FORTransferWidgetUrlRequest = {
 }
 
 // /offramp-transfer-details
-
-export type OffRampTransferDetailsRequest = MoonpayOffRampTransferDetailsRequest | MeldOffRampTransferDetailsRequest
-
-// TODO: verify that this is needed and BE cannot also use a sessionId
-type MoonpayOffRampTransferDetailsRequest = {
-  moonpayDetails: {
-    baseCurrencyCode: string
-    baseCurrencyAmount: number
-    depositWalletAddress: string
-    depositWalletAddressTag?: string
-  }
-}
-
-type MeldOffRampTransferDetailsRequest = {
-  meldDetails: {
-    sessionId: string
-  }
+// Unified sessionId-based request for both MoonPay and Meld (backend resolves provider by sessionId).
+export type OffRampTransferDetailsRequest = {
+  sessionId: string
 }
 
 export type OffRampTransferDetailsResponse = {
@@ -235,7 +223,7 @@ export type FORTransaction = {
 }
 
 export type FORTransactionRequest = {
-  sessionId?: string
+  sessionId: string
   forceFetch?: boolean
 }
 

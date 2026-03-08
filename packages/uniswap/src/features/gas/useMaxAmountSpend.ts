@@ -7,6 +7,9 @@ import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCur
 import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { logger } from 'utilities/src/logger/logger'
 
+// Type alias for global types
+type Maybe<T> = T | null | undefined
+
 const NATIVE_CURRENCY_DECIMAL = 18
 const NATIVE_CURRENCY_DECIMAL_OFFSET = NATIVE_CURRENCY_DECIMAL - 4
 

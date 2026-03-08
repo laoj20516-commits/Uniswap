@@ -4,7 +4,7 @@ import { faker } from 'uniswap/src/test/shared'
 import { createFixture } from 'uniswap/src/test/utils'
 
 export const searchableRecipient = createFixture<SearchableRecipient>()(() => ({
-  address: faker.finance.ethereumAddress(),
+  address: faker.finance.ethereumAddress() as Address,
   name: faker.name.fullName(),
 }))
 
@@ -16,5 +16,5 @@ export const recipientSection = createFixture<SectionListData<SearchableRecipien
   addresses: [faker.finance.ethereumAddress(), faker.finance.ethereumAddress()],
 }))(({ addresses }) => ({
   title: faker.lorem.words(),
-  data: addresses.map((address) => searchableRecipient({ address })),
+  data: addresses.map((address) => searchableRecipient({ address: address as Address })),
 }))

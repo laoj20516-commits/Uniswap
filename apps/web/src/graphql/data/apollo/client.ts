@@ -1,26 +1,61 @@
-import { ApolloClient, HttpLink, from } from '@apollo/client'
+import { ApolloClient, HttpLink, from, type NormalizedCacheObject } from '@apollo/client'
+import type { ApolloCache } from '@apollo/client'
+import { config } from 'uniswap/src/config'
 import { setupSharedApolloCache } from 'uniswap/src/data/cache'
 import { getDatadogApolloLink } from 'utilities/src/logger/datadog/datadogLink'
+import { uniswapUrls } from 'uniswap/src/constants/urls'
 
-const API_URL = process.env.REACT_APP_AWS_API_ENDPOINT
-if (!API_URL) {
-  throw new Error('AWS API ENDPOINT MISSING FROM ENVIRONMENT')
-}
+// GraphQL URL 统一走 config：graphqlUrlOverride（GRAPHQL_URL_OVERRIDE）或 Cloudflare
+// 本地开发：BACKEND_BASE_URL 设置后，GraphQL/Statsig/Amplitude 等统一走本地
+const API_URL = uniswapUrls.graphQLUrl
+const isLocalBackend = /^\/|localhost/i.test(API_URL)
 
 const httpLink = new HttpLink({ uri: API_URL })
-const datadogLink = getDatadogApolloLink()
+export const apolloLink = isLocalBackend
+  ? httpLink
+  : from([
+      getDatadogApolloLink() as unknown as import('@apollo/client').ApolloLink,
+      httpLink,
+    ])
 
-export const apolloClient = new ApolloClient({
-  connectToDevTools: true,
-  link: from([datadogLink, httpLink]),
-  headers: {
-    'Content-Type': 'application/json',
-    Origin: 'https://app.uniswap.org',
-  },
-  cache: setupSharedApolloCache(),
-  defaultOptions: {
-    watchQuery: {
-      fetchPolicy: 'cache-and-network',
+/** 浏览器使用真实 origin，SSR/非浏览器从环境配置获取（REACT_APP_APP_ORIGIN_OVERRIDE / REACT_APP_FRONTEND_URL） */
+function getRequestOrigin(): string {
+  if (typeof window !== 'undefined' && window.location?.origin) {
+    return window.location.origin
+  }
+  return config.requestOriginOverride || uniswapUrls.requestOriginUrl
+}
+
+/** 创建使用给定 cache 的 Apollo Client（供 ApolloPersistProvider 在 restore 后调用） */
+export function createApolloClient(cache: ApolloCache<NormalizedCacheObject>): ApolloClient<NormalizedCacheObject> {
+  return new ApolloClient<NormalizedCacheObject>({
+    connectToDevTools: true,
+    link: apolloLink,
+    headers: {
+      'Content-Type': 'application/json',
+      Origin: getRequestOrigin(),
     },
+    cache,
+    defaultOptions: {
+      watchQuery: {
+        fetchPolicy: 'cache-and-network',
+      },
+    },
+  })
+}
+
+// 可被 ApolloPersistProvider 在 restore 后替换，保证全站使用同一（持久化）client
+let currentClient = createApolloClient(
+  setupSharedApolloCache() as unknown as ApolloCache<NormalizedCacheObject>,
+)
+
+export function setApolloClient(client: ApolloClient<NormalizedCacheObject>): void {
+  currentClient = client
+}
+
+/** 导出的 apolloClient 始终指向当前 client（先 fallback，restore 后为持久化 client） */
+export const apolloClient = new Proxy({} as ApolloClient<NormalizedCacheObject>, {
+  get(_, p: string | symbol) {
+    return (currentClient as unknown as Record<string | symbol, unknown>)[p]
   },
 })

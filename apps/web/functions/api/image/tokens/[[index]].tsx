@@ -1,16 +1,18 @@
 /* eslint-disable react/forbid-elements */
 import { ImageResponse } from '@vercel/og'
 
-import { WATERMARK_URL } from '../../../constants'
+import { getWatermarkUrl } from '../../../constants'
 import getFont from '../../../utils/getFont'
+import { ensurePngImageUrl } from '../../../utils/ensurePngImageUrl'
 import getNetworkLogoUrl from '../../../utils/getNetworkLogoURL'
 import { getRGBColor } from '../../../utils/getRGBColor'
 import { getRequest } from '../../../utils/getRequest'
 import getToken from '../../../utils/getToken'
 
-export const onRequest: PagesFunction = async ({ params, request }) => {
+export const onRequest: PagesFunction = async ({ params, request, env }) => {
   try {
     const origin = new URL(request.url).origin
+    const watermarkUrl = getWatermarkUrl(origin)
     const { index } = params
     const networkName = String(index[0])
     const tokenAddress = String(index[1])
@@ -18,7 +20,7 @@ export const onRequest: PagesFunction = async ({ params, request }) => {
     const cacheUrl = origin + '/tokens/' + networkName + '/' + tokenAddress
     const data = await getRequest(
       cacheUrl,
-      () => getToken(networkName, tokenAddress, cacheUrl),
+      () => getToken(networkName, tokenAddress, cacheUrl, env),
       (data): data is NonNullable<Awaited<ReturnType<typeof getToken>>> =>
         Boolean(data.tokenData?.symbol && data.name),
     )
@@ -34,9 +36,8 @@ export const onRequest: PagesFunction = async ({ params, request }) => {
 
     const networkLogo = getNetworkLogoUrl(networkName.toUpperCase(), origin)
 
-    // ImageResponse cannot handle webp images: https://github.com/vercel/satori/issues/273#issuecomment-1296323042
-    // TODO: remove this check logic once @vercel/og supports webp, which appears to be in-progress https://github.com/vercel/satori/pull/622
-    const ogImage = data.ogImage?.includes('.webp') ? undefined : data.ogImage
+    // Convert WebP to PNG via proxy for Satori compatibility (ensurePngImageUrl)
+    const ogImage = ensurePngImageUrl(data.ogImage)
 
     return new ImageResponse(
       (
@@ -151,7 +152,7 @@ export const onRequest: PagesFunction = async ({ params, request }) => {
                 >
                   {data.tokenData?.symbol}
                 </div>
-                <img src={WATERMARK_URL} alt="Uniswap" height="72px" width="324px" />
+                <img src={watermarkUrl} alt="Uniswap" height="72px" width="324px" />
               </div>
             </div>
           </div>

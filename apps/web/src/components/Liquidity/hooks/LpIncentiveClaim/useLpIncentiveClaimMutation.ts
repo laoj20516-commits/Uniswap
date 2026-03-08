@@ -5,7 +5,7 @@ import { useLpIncentivesClaim } from 'hooks/useLpIncentivesClaim'
 import { useLpIncentivesClaimData } from 'hooks/useLpIncentivesClaimData'
 import { ChainId, Distributor } from 'uniswap/src/data/tradingApi/__generated__'
 import { AccountType } from 'uniswap/src/features/accounts/types'
-import { UniswapEventName } from 'uniswap/src/features/telemetry/constants'
+import { UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 
 interface UseLpIncentiveClaimMutationProps {

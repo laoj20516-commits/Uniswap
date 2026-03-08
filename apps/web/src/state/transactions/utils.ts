@@ -1,8 +1,9 @@
 import {
   ConfirmedTransactionDetails,
+  getWebTransactionType,
   PendingTransactionDetails,
   TransactionDetails,
-  TransactionType,
+  WebTransactionType,
 } from 'state/transactions/types'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 
@@ -11,7 +12,9 @@ export function isPendingTx(
   skipDepositedBridgeTxs = false,
 ): tx is PendingTransactionDetails {
   const skipBridgeTx =
-    skipDepositedBridgeTxs && tx.info.type === TransactionType.BRIDGE && tx.info.depositConfirmed
+    skipDepositedBridgeTxs &&
+    getWebTransactionType(tx.info) === WebTransactionType.BRIDGE &&
+    Boolean('depositConfirmed' in tx.info && tx.info.depositConfirmed)
   return tx.status === TransactionStatus.Pending && !tx.cancelled && !skipBridgeTx
 }
 

@@ -1,4 +1,4 @@
-import { InterfaceElementName, InterfaceEventName } from '@uniswap/analytics-events'
+import { InterfaceElementName, InterfaceEventName } from 'uniswap/src/features/telemetry/events'
 import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import Column from 'components/deprecated/Column'
 import { useAccount } from 'hooks/useAccount'
@@ -17,7 +17,7 @@ import { Button, Flex } from 'ui/src'
 import { useIsSmartContractAddress } from 'uniswap/src/features/address/useIsSmartContractAddress'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { InterfacePageNameLocal } from 'uniswap/src/features/telemetry/constants'
+import { InterfacePageNameLocal } from 'uniswap/src/features/telemetry/events'
 
 type SendFormProps = {
   onCurrencyChange?: (selected: CurrencyState) => void

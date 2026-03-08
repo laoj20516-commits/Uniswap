@@ -20,10 +20,11 @@ import { useDerivedSendInfo } from 'wallet/src/features/transactions/send/hooks/
 import { useSendTransactionRequest } from 'wallet/src/features/transactions/send/hooks/useSendTransactionRequest'
 import { useSendWarnings } from 'wallet/src/features/transactions/send/hooks/useSendWarnings'
 import { useActiveAccountWithThrow } from 'wallet/src/features/wallet/hooks'
+import { Address } from 'viem'
 
 export const getDefaultSendState = (defaultChainId: UniverseChainId): Readonly<TransactionState> => ({
   [CurrencyField.INPUT]: {
-    address: getNativeAddress(defaultChainId),
+    address: getNativeAddress(defaultChainId) as Address,
     chainId: defaultChainId,
     type: AssetType.Currency,
   },
@@ -120,7 +121,7 @@ export function SendContextProvider({
     ({ currency }: { currency: Currency }) => {
       updateSendForm({
         [CurrencyField.INPUT]: {
-          address: currencyAddress(currency),
+          address: currencyAddress(currency) as Address,
           chainId: currency.chainId,
           type: AssetType.Currency,
         },

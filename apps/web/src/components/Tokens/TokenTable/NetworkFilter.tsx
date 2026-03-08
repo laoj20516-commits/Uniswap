@@ -1,4 +1,4 @@
-import { InterfacePageName } from '@uniswap/analytics-events'
+import { InterfacePageName } from 'uniswap/src/features/telemetry/events'
 import { DropdownSelector, InternalMenuItem } from 'components/DropdownSelector'
 import { ChainLogo } from 'components/Logo/ChainLogo'
 import { useTheme } from 'lib/styled-components'
@@ -29,7 +29,7 @@ import {
   toGraphQLChain,
 } from 'uniswap/src/features/chains/utils'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { getChainUrlParam, useChainIdFromUrlParam } from 'utils/chainParams'
 
 const NetworkLabel = styled(Flex, {
@@ -60,7 +60,7 @@ export default function TableNetworkFilter({
   const media = useMedia()
 
   const tableNetworkItemRenderer = useCallback(
-    (chainId: UniverseChainId) => {
+    (chainId: UniverseChainId, index?: number) => {
       if (!isSupportedChainCallback(chainId)) {
         return null
       }
@@ -68,7 +68,7 @@ export default function TableNetworkFilter({
       const supported = isBackendSupportedChainId(chainId)
       return (
         <TableNetworkItem
-          key={chainId}
+          key={`network-filter-${chainId}-${index ?? ''}`}
           chainInfo={chainInfo}
           toggleMenu={toggleMenu}
           tab={tab}
@@ -113,18 +113,18 @@ export default function TableNetworkFilter({
             {orderedChainIds
               .filter(isBackendSupportedChainId)
               .filter((c) => !isTestnetChain(c))
-              .map(tableNetworkItemRenderer)}
+              .map((chainId, index) => tableNetworkItemRenderer(chainId, index))}
             {/* Testnet backend supported chains */}
             {isTestnetModeEnabled
               ? orderedChainIds
                   .filter(isBackendSupportedChainId)
                   .filter(isTestnetChain)
-                  .map(tableNetworkItemRenderer)
+                  .map((chainId, index) => tableNetworkItemRenderer(chainId, index))
               : null}
             {/* Unsupported non-testnet backend supported chains */}
             {orderedChainIds
               .filter((c) => !isBackendSupportedChainId(c) && !isTestnetChain(c))
-              .map(tableNetworkItemRenderer)}
+              .map((chainId, index) => tableNetworkItemRenderer(chainId, index))}
           </ScrollView>
         </DropdownSelector>
       </Trace>

@@ -1,6 +1,6 @@
 import { PartialMessage } from '@bufbuild/protobuf'
 import { ConnectError } from '@connectrpc/connect'
-import { createQueryOptions, useInfiniteQuery, useQuery } from '@connectrpc/connect-query'
+import { createQueryOptions, disableQuery, useInfiniteQuery, useQuery } from '@connectrpc/connect-query'
 import {
   InfiniteData,
   UseInfiniteQueryResult,
@@ -17,41 +17,59 @@ import {
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Pair } from '@uniswap/v2-sdk'
 import { useMemo } from 'react'
-import { uniswapGetTransport } from 'uniswap/src/data/rest/base'
+import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
 import { SerializedToken } from 'uniswap/src/features/tokens/slice/types'
 import { deserializeToken } from 'uniswap/src/utils/currency'
 
+/**
+ * ConnectRPC ListPositions: list all positions for an owner (address).
+ * Backend: /v2/pools.v1.PoolsService/ListPositions (requires request.address).
+ * @param input - ListPositionsRequest (address, chainIds, protocolVersions, pageSize, pageToken, ...)
+ * @param disabled - when true, query is disabled (default false). Enabled when input present and !disabled (restQueryEnabled).
+ */
 export function useGetPositionsQuery(
   input?: PartialMessage<ListPositionsRequest>,
   disabled?: boolean,
 ): UseQueryResult<ListPositionsResponse, ConnectError> {
   return useQuery(listPositions, input, {
     transport: uniswapGetTransport,
-    enabled: !!input && !disabled,
+    enabled: restQueryEnabled(input, !disabled),
     placeholderData: keepPreviousData,
   })
 }
 
+/**
+ * ConnectRPC ListPositions with infinite pagination (pageToken).
+ * Backend: /v2/pools.v1.PoolsService/ListPositions
+ * @param input - ListPositionsRequest with pageToken for next page
+ * @param disabled - when true, query is disabled (default false). Enabled when input present and !disabled (restQueryEnabled).
+ */
 export function useGetPositionsInfiniteQuery(
   input: PartialMessage<ListPositionsRequest> & { pageToken: string },
   disabled?: boolean,
 ): UseInfiniteQueryResult<InfiniteData<ListPositionsResponse>, ConnectError> {
   return useInfiniteQuery(listPositions, input, {
     transport: uniswapGetTransport,
-    enabled: !!input && !disabled,
+    enabled: restQueryEnabled(input, !disabled),
     pageParamKey: 'pageToken',
     getNextPageParam: (lastPage) => lastPage.nextPageToken,
     placeholderData: keepPreviousData,
   })
 }
 
+/**
+ * ConnectRPC GetPosition per pair: batch fetch position for each (chainId, pair) for one owner.
+ * Backend: /v2/pools.v1.PoolsService/GetPosition. Queries are disabled when account is undefined.
+ * @param serializedPairs - map chainId -> pairId -> { token0, token1 }
+ * @param account - owner address; when undefined, no GetPosition requests are sent
+ */
 export function useGetPositionsForPairs(
   serializedPairs: {
     [chainId: number]: {
       [key: string]: { token0: SerializedToken; token1: SerializedToken }
     }
   },
-  account?: Address,
+  account?: string,
 ): UseQueryResult<GetPositionResponse, ConnectError>[] {
   const positionsQueryOptions = useMemo(() => {
     return Object.keys(serializedPairs || {})
@@ -76,7 +94,7 @@ export function useGetPositionsForPairs(
                   pairAddress,
                   owner: account,
                 }
-              : undefined,
+              : disableQuery,
             { transport: uniswapGetTransport },
           )
         })

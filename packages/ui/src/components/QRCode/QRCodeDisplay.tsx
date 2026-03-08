@@ -25,7 +25,7 @@ function AddressQRCode({ address, ecl, size, backgroundColor, color }: AddressQR
       backgroundColor={backgroundColor}
       color={color}
       ecl={ecl}
-      overlayColor={colors.neutral1.val}
+      overlayColor={colors?.neutral1?.val ?? '#000000'}
       size={size}
       value={address}
     />
@@ -48,7 +48,7 @@ const _QRCodeDisplay = ({
   return (
     <Flex alignItems="center" backgroundColor={containerBackgroundColor} justifyContent="center" position="relative">
       <AddressQRCode
-        address={encodedValue}
+        address={encodedValue as Address}
         backgroundColor={containerBackgroundColor}
         color={color}
         ecl={ecl}

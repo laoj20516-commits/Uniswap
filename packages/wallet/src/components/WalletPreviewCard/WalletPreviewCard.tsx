@@ -2,7 +2,7 @@ import { Flex, Text, TouchableArea } from 'ui/src'
 import { Check } from 'ui/src/components/icons'
 import { iconSizes } from 'ui/src/theme'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
-import { ElementNameType } from 'uniswap/src/features/telemetry/constants'
+import { ElementNameType } from 'uniswap/src/features/telemetry/events'
 import { NumberType } from 'utilities/src/format/types'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 

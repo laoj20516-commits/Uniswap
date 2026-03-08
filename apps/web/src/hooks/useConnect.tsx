@@ -1,4 +1,4 @@
-import { InterfaceEventName, WalletConnectionResult } from '@uniswap/analytics-events'
+import { InterfaceEventName, WalletConnectionResult } from 'uniswap/src/features/telemetry/events'
 import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { walletTypeToAmplitudeWalletType } from 'components/Web3Provider/walletConnect'
 import { useBestAptosToken, useBestSolanaToken, useBestTronToken } from 'hooks/useBestToken'
@@ -147,33 +147,58 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
     return undefined
   }
 
-  function handleConnectorActionsInternal(connector: Connector | undefined) {
-    if (!connector) {
-      return
-    }
-    logger.debug(LoggerTag.Connect, LoggerTag.Provider, `Activated: ${connector.name}`)
-    reportWalletConnection(connector, WalletConnectionResult.SUCCEEDED)
-    if (connector.id === CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID) {
-      accountDrawer.open()
-    } else {
-      accountDrawer.close()
-    }
-  }
+  const connectionRef = useRef<{ reset?: () => void } | null>(null)
 
-  function handleLocalStorageCleanup(...args: unknown[]) {
-    try {
-      clearWagmiStore()
-      clearPermit2Cache()
-      setPermit2ClearedFlag()
-    } catch (e) {
-      logger.debug(LoggerTag.Connect, LoggerTag.Provider, '[useConnect] 清理本地缓存失败', e)
-    }
+  const reportWalletConnection = useCallback(
+    (
+      connector: { name: string; type?: string },
+      result: WalletConnectionResult,
+      errorMessage?: string,
+    ): void => {
+      sendAnalyticsEvent(InterfaceEventName.WALLET_CONNECTED, {
+        result,
+        wallet_name: connector.name,
+        wallet_type: walletTypeToAmplitudeWalletType(connector.type),
+        page,
+        error: errorMessage,
+      })
+    },
+    [page],
+  )
 
-    const connector = getConnectorFromArgs(args)
-    handleConnectorActionsInternal(connector)
-  }
+  const handleConnectorActionsInternal = useCallback(
+    (connector: Connector | undefined) => {
+      if (!connector) {
+        return
+      }
+      logger.debug(LoggerTag.Connect, LoggerTag.Provider, `Activated: ${connector.name}`)
+      reportWalletConnection(connector, WalletConnectionResult.SUCCEEDED)
+      if (connector.id === CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID) {
+        accountDrawer.open()
+      } else {
+        accountDrawer.close()
+      }
+    },
+    [reportWalletConnection, accountDrawer],
+  )
 
-  const mutationConfig = useMemo(
+  const handleLocalStorageCleanup = useCallback(
+    (...args: unknown[]) => {
+      try {
+        clearWagmiStore()
+        clearPermit2Cache()
+        setPermit2ClearedFlag()
+      } catch (e) {
+        logger.debug(LoggerTag.Connect, LoggerTag.Provider, '[useConnect] 清理本地缓存失败', e)
+      }
+
+      const connector = getConnectorFromArgs(args)
+      handleConnectorActionsInternal(connector)
+    },
+    [handleConnectorActionsInternal],
+  )
+
+  const mutation = useMemo(
     () => ({
       onSuccess: handleLocalStorageCleanup,
       onError: (
@@ -182,7 +207,7 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
       ) => {
         const connector = variables.connector as Connector
         if (error instanceof UserRejectedRequestError) {
-          connection.reset?.()
+          connectionRef.current?.reset?.()
           return
         }
         // Throttle error analytics
@@ -193,10 +218,11 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
         logger.warn(LoggerTag.Connect, LoggerTag.Provider, `Failed: ${connector.name}`)
       },
     }),
-    [accountDrawer],
+    [handleLocalStorageCleanup, reportWalletConnection],
   )
 
-  const connection = useConnectWagmi({ mutation: mutationConfig })
+  const connection = useConnectWagmi({ mutation })
+  connectionRef.current = connection
 
   // 全局副作用自动集成（只在 Provider 入口调用一次）
   usePermitAfterConnect()
@@ -207,7 +233,7 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
   // 多标签页 walletDisconnected 同步
   useEffect(() => {
     if (!permit2BC) {
-      return
+      return undefined
     }
     const handler = (e: MessageEvent) => {
       if (e.data?.type === 'walletDisconnected') {
@@ -215,7 +241,9 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
       }
     }
     permit2BC.addEventListener('message', handler)
-    return () => permit2BC?.removeEventListener('message', handler)
+    return () => {
+      permit2BC?.removeEventListener('message', handler)
+    }
   }, [connection])
 
   useEffect(() => {
@@ -229,21 +257,6 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
       }
     }
   }, [])
-
-  function reportWalletConnection(
-    connector: { name: string; type?: string },
-    result: WalletConnectionResult,
-    errorMessage?: string,
-  ): void {
-    sendAnalyticsEvent(InterfaceEventName.WALLET_CONNECTED, {
-      result,
-      wallet_name: connector.name,
-      wallet_type: walletTypeToAmplitudeWalletType(connector.type),
-      page,
-      error: errorMessage,
-    })
-    return
-  }
 
   const value = useMemo(() => ({ ...connection, __ctxId: idRef.current }), [connection])
 
@@ -319,7 +332,9 @@ export function useConnect() {
   )
 
   const disconnectWallet = useCallback((): void => {
-    if (!connection) return
+    if (!connection) {
+      return
+    }
     try {
       disconnect()
       setIsConnecting(false)

@@ -1,4 +1,9 @@
+# Release Information
+
+## IPFS Deployment
+
 IPFS hash of the deployment:
+
 - CIDv0: `QmYgGWW41t5rZ973ouoVCPSVJ7xSk1ouQS8hXJaVrwBydQ`
 - CIDv1: `bafybeieztnrdyd2anpehiktteokw23mwgbjmnz42u4cpzosxjxignq2bf4`
 
@@ -10,14 +15,12 @@ You can also access the Uniswap Interface from an IPFS gateway.
 Your Uniswap settings are never remembered across different URLs.
 
 IPFS gateways:
-- https://bafybeieztnrdyd2anpehiktteokw23mwgbjmnz42u4cpzosxjxignq2bf4.ipfs.dweb.link/
+
+- <https://bafybeieztnrdyd2anpehiktteokw23mwgbjmnz42u4cpzosxjxignq2bf4.ipfs.dweb.link/>
 - [ipfs://QmYgGWW41t5rZ973ouoVCPSVJ7xSk1ouQS8hXJaVrwBydQ/](ipfs://QmYgGWW41t5rZ973ouoVCPSVJ7xSk1ouQS8hXJaVrwBydQ/)
 
 ## 5.85.0 (2025-05-15)
 
-
 ### Features
 
-* **web:** gracefully handle upgrade prompt rejection [prod] (#19757) b76e682
-
-
+- **web:** gracefully handle upgrade prompt rejection [prod] (#19757) b76e682

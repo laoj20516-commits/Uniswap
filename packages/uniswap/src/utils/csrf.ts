@@ -46,7 +46,7 @@ async function fetchMainCsrfToken(): Promise<string | null> {
 
 async function fetchProxyCsrfToken(): Promise<string | null> {
   try {
-    const proxyResponse = await axios.get<{ token: string }>('/api/proxy/csrf-token', {
+    const proxyResponse = await axios.get<{ token: string }>('/api/trading/csrf-token', {
       timeout: 5000,
       withCredentials: true,
       headers: {
@@ -130,7 +130,12 @@ export function setCsrfToken(token: string | null): void {
 
   // 浏览器环境：设置 cookie
   if (typeof document !== 'undefined' && token) {
-    document.cookie = `csrf-token=${token}; path=/; SameSite=None; Secure`;
+    // 根据环境设置 cookie 属性
+    // 开发环境（HTTP）：使用 SameSite=Lax
+    // 生产环境（HTTPS）：使用 SameSite=None; Secure
+    const isSecure = typeof window !== 'undefined' && window.location.protocol === 'https:';
+    const sameSite = isSecure ? 'SameSite=None; Secure' : 'SameSite=Lax';
+    document.cookie = `csrf-token=${token}; path=/; ${sameSite}`;
   }
 }
 

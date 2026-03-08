@@ -1,45 +1,35 @@
-import { PricePoint, fiatOnRampToCurrency, gqlToCurrency } from 'graphql/data/util'
-import { COMMON_BASES, buildPartialCurrencyInfo } from 'uniswap/src/constants/routing'
+import { PricePoint, fiatOnRampToCurrency } from 'graphql/data/util'
+import { buildPartialCurrencyInfo, getCommonBasesForChain } from 'uniswap/src/constants/routing'
 import { USDC_OPTIMISM } from 'uniswap/src/constants/tokens'
 import {
   Token as GqlToken,
   ProtectionResult,
-  SafetyLevel,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId, isUniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo, TokenList } from 'uniswap/src/features/dataApi/types'
-import { buildCurrencyInfo, getCurrencySafetyInfo } from 'uniswap/src/features/dataApi/utils'
+import {
+  buildCurrencyInfo,
+  gqlTokenToCurrencyInfo as gqlTokenToCurrencyInfoUniswap,
+  GqlTokenLike,
+} from 'uniswap/src/features/dataApi/utils'
 import { FORSupportedToken } from 'uniswap/src/features/fiatOnRamp/types'
 import { isSameAddress } from 'utilities/src/addresses'
-import { currencyId } from 'utils/currencyId'
+import { currencyId } from 'uniswap/src/utils/currencyId'
 
-// TODO(WEB-3839): replace all usage of Currency in the web app with CurrencyInfo
+// WEB-3839: Prefer CurrencyInfo over Currency across the web app; new code should use CurrencyInfo.
+// gqlTokenToCurrencyInfo is implemented in the shared package (uniswap); this file re-exports with optional token and undefined for null.
 
-// TODO: remove this function once we have it in the shared package
-export function gqlTokenToCurrencyInfo(token?: GqlToken): CurrencyInfo | undefined {
-  if (!token) {
+export type { GqlTokenLike }
+
+/** Re-export from shared package; accepts optional token and returns undefined instead of null. */
+export function gqlTokenToCurrencyInfo(token?: GqlTokenLike | GqlToken | null): CurrencyInfo | undefined {
+  if (token == null) {
     return undefined
   }
-
-  const currency = gqlToCurrency(token)
-
-  if (!currency) {
-    return undefined
-  }
-
-  const currencyInfo: CurrencyInfo = buildCurrencyInfo({
-    currency,
-    currencyId: currencyId(currency),
-    logoUrl: token.project?.logo?.url ?? token.project?.logoUrl,
-    isSpam: token.project?.isSpam ?? false,
-    safetyInfo: getCurrencySafetyInfo(
-      token.project?.safetyLevel ?? SafetyLevel.StrongWarning,
-      token.protectionInfo,
-    ),
-  })
-  return currencyInfo
+  return gqlTokenToCurrencyInfoUniswap(token) ?? undefined
 }
 
+/** Fiat-on-ramp (Meld) supported token → CurrencyInfo; remains in web (depends on getCommonBasesForChain, FORSupportedToken, fiatOnRampToCurrency). */
 export function meldSupportedCurrencyToCurrencyInfo(
   forCurrency: FORSupportedToken,
 ): CurrencyInfo | undefined {
@@ -48,9 +38,9 @@ export function meldSupportedCurrencyToCurrencyInfo(
   }
 
   const supportedChainId = Number(forCurrency.chainId) as UniverseChainId
-  const commonBases = COMMON_BASES[supportedChainId]
+  const commonBases = getCommonBasesForChain(supportedChainId)
 
-  const currencyInfo = commonBases.find((base) => {
+  const currencyInfo = commonBases?.find((base) => {
     if (base.currency.isNative) {
       return !forCurrency.address
     }

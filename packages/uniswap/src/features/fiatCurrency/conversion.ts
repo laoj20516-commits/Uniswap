@@ -6,6 +6,8 @@ import { getFiatCurrencyCode, useAppFiatCurrency } from 'uniswap/src/features/fi
 import { LocalizationContextState } from 'uniswap/src/features/language/LocalizationContext'
 import { FiatNumberType } from 'utilities/src/format/types'
 
+type Maybe<T> = T | null | undefined
+
 type SupportedServerCurrency = Extract<
   Currency,
   | Currency.Aud

@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { DEFAULT_NATIVE_ADDRESS } from 'uniswap/src/features/chains/chainInfo'
 import { type CurrencyInfo } from 'uniswap/src/features/dataApi/types'
-import { UniswapEventName } from 'uniswap/src/features/telemetry/constants'
+import { UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { type CurrencyField } from 'uniswap/src/types/currency'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'

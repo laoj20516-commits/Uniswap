@@ -17,7 +17,7 @@ const Profile = styled.img`
 `
 
 export function UnitagProfilePicture({ account, size }: { account?: string; size: number }) {
-  const { unitag } = useUnitagByAddress(account)
+  const { unitag } = useUnitagByAddress(account as `0x${string}` | undefined)
 
   return (
     <Container $iconSize={size}>

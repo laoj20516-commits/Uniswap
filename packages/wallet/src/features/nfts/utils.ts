@@ -55,7 +55,7 @@ export const getIsNftHidden = ({
   if (!contractAddress || !tokenId) {
     return true
   }
-  const nftKey = getNFTAssetKey(contractAddress, tokenId)
+  const nftKey = getNFTAssetKey(contractAddress as Address, tokenId)
   const nftIsVisible = nftVisibility[nftKey]?.isVisible ?? isSpam === false
   return !nftIsVisible
 }

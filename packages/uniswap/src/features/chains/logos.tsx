@@ -9,6 +9,8 @@ import { OpEtherscanLogoDark } from 'ui/src/components/logos/OpEtherscanLogoDark
 import { OpEtherscanLogoLight } from 'ui/src/components/logos/OpEtherscanLogoLight'
 import { PolygonscanLogoDark } from 'ui/src/components/logos/PolygonscanLogoDark'
 import { PolygonscanLogoLight } from 'ui/src/components/logos/PolygonscanLogoLight'
+import { SolscanLogoLight } from 'ui/src/components/logos/SolscanLogoLight'
+import { SolscanLogoDark } from 'ui/src/components/logos/SolscanLogoDark'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 // Keeping this separate from UNIVERSE_CHAIN_INFO to avoid import issues on extension content script
@@ -17,7 +19,7 @@ export function useBlockExplorerLogo(chainId?: UniverseChainId): GeneratedIcon {
   if (!chainId) {
     return BlockExplorer
   }
-  return isDarkMode ? BLOCK_EXPLORER_LOGOS_DARK[chainId] : BLOCK_EXPLORER_LOGOS_LIGHT[chainId]
+  return isDarkMode ? BLOCK_EXPLORER_LOGOS_DARK[chainId]! : BLOCK_EXPLORER_LOGOS_LIGHT[chainId]!
 }
 
 const BLOCK_EXPLORER_LOGOS_LIGHT: Record<UniverseChainId, GeneratedIcon> = {
@@ -38,6 +40,7 @@ const BLOCK_EXPLORER_LOGOS_LIGHT: Record<UniverseChainId, GeneratedIcon> = {
   [UniverseChainId.WorldChain]: BlockExplorer,
   [UniverseChainId.Zksync]: BlockExplorer,
   [UniverseChainId.Zora]: BlockExplorer,
+  [UniverseChainId.Solana]: SolscanLogoLight,
 }
 
 const BLOCK_EXPLORER_LOGOS_DARK: Record<UniverseChainId, GeneratedIcon> = {
@@ -49,4 +52,5 @@ const BLOCK_EXPLORER_LOGOS_DARK: Record<UniverseChainId, GeneratedIcon> = {
   [UniverseChainId.Optimism]: OpEtherscanLogoDark,
   [UniverseChainId.Polygon]: PolygonscanLogoDark,
   [UniverseChainId.Sepolia]: EtherscanLogoDark,
+  [UniverseChainId.Solana]: SolscanLogoDark,
 }

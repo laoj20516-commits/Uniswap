@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next'
 import { Button, Flex, Text } from 'ui/src'
 import WarningIcon from 'uniswap/src/components/warnings/WarningIcon'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName, ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
 
 export function DeletePasskeySpeedbumpMenu({
   show,

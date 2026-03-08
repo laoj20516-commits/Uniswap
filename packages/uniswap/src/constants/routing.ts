@@ -24,7 +24,9 @@ import {
   USDC_POLYGON,
   USDC_SEPOLIA,
   USDC_SONEIUM,
+  USDC_SOLANA,
   USDC_UNICHAIN,
+  USDC_UNICHAIN_SEPOLIA,
   USDC_WORLD_CHAIN,
   USDC_ZKSYNC,
   USDC_ZORA,
@@ -56,12 +58,8 @@ type ChainCurrencyList = {
   readonly [chainId: number]: CurrencyInfo[]
 }
 
-/**
- * @deprecated
- * Instead, see the list used in the token selector's quick-select common options section at useAllCommonBaseCurrencies.ts.
- * This list is currently used as fallback list when Token GQL query fails for above list + for hardcoded tokens on testnet chains.
- */
-export const COMMON_BASES: ChainCurrencyList = {
+/** Fallback list for getCommonBase and when Token GQL fails; prefer useAllCommonBaseCurrencies in UI. */
+const COMMON_BASES_FALLBACK: ChainCurrencyList = {
   [UniverseChainId.Mainnet]: [
     nativeOnChain(UniverseChainId.Mainnet),
     DAI,
@@ -153,8 +151,7 @@ export const COMMON_BASES: ChainCurrencyList = {
   [UniverseChainId.UnichainSepolia]: [
     nativeOnChain(UniverseChainId.UnichainSepolia),
     WRAPPED_NATIVE_CURRENCY[UniverseChainId.UnichainSepolia] as Token,
-    // TODO(WEB-5160): re-add usdc sepolia
-    // USDC_UNICHAIN_SEPOLIA,
+    USDC_UNICHAIN_SEPOLIA,
   ].map(buildPartialCurrencyInfo),
 
   [UniverseChainId.WorldChain]: [
@@ -174,15 +171,41 @@ export const COMMON_BASES: ChainCurrencyList = {
     WRAPPED_NATIVE_CURRENCY[UniverseChainId.Zora] as Token,
     USDC_ZORA,
   ].map(buildPartialCurrencyInfo),
+
+  [UniverseChainId.Solana]: [
+    nativeOnChain(UniverseChainId.Solana),
+    WRAPPED_NATIVE_CURRENCY[UniverseChainId.Solana] as Token,
+    USDC_SOLANA,
+  ].map(buildPartialCurrencyInfo),
+}
+
+/**
+ * @deprecated Use useAllCommonBaseCurrencies in UI; this export remains as fallback when Token GQL fails.
+ * @see useAllCommonBaseCurrencies
+ */
+export const COMMON_BASES = COMMON_BASES_FALLBACK
+
+/** Returns common base currencies for a chain (non-deprecated; use instead of COMMON_BASES[chainId]). */
+export function getCommonBasesForChain(chainId: number): readonly CurrencyInfo[] | undefined {
+  return COMMON_BASES_FALLBACK[chainId]
 }
 
 export function getCommonBase(chainId?: number, isNative?: boolean, address?: string): CurrencyInfo | undefined {
-  if (!address || !chainId) {
+  if (!chainId) {
     return undefined
   }
-  return COMMON_BASES[chainId]?.find(
-    (base) =>
-      (base.currency.isNative && isNative) || (base.currency.isToken && isSameAddress(base.currency.address, address)),
+  const bases = COMMON_BASES_FALLBACK[chainId]
+  if (!bases) {
+    return undefined
+  }
+  if (isNative) {
+    return bases.find((base) => base.currency.isNative)
+  }
+  if (!address) {
+    return undefined
+  }
+  return bases.find(
+    (base) => base.currency.isToken && isSameAddress(base.currency.address, address),
   )
 }
 

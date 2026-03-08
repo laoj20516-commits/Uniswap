@@ -6,10 +6,11 @@ import { useCallback, useEffect, useMemo } from 'react'
 import { useAppDispatch, useAppSelector } from 'state/hooks'
 import { addTransaction, cancelTransaction, removeTransaction } from 'state/transactions/reducer'
 import {
+  getWebTransactionType,
   PendingTransactionDetails,
   TransactionDetails,
   TransactionInfo,
-  TransactionType,
+  WebTransactionType,
 } from 'state/transactions/types'
 import { isConfirmedTx, isPendingTx } from 'state/transactions/utils'
 import { ALL_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -34,7 +35,9 @@ export function useTransactionAdder(): (
       if (!hash) {
         throw Error('No transaction hash found.')
       }
-      const chainId = ('chainId' in info && info.chainId) || account.chainId
+      const chainId = (Number.isFinite((info as unknown as { chainId?: number }).chainId)
+        ? (info as unknown as { chainId: number }).chainId
+        : account.chainId) as UniverseChainId
       dispatch(addTransaction({ hash, from: account.address, info, chainId, nonce, deadline }))
     },
     [account.address, account.chainId, account.status, dispatch],
@@ -51,47 +54,72 @@ export function useTransactionRemover() {
         return
       }
 
-      dispatch(removeTransaction({ hash, chainId: account.chainId }))
+      dispatch(
+        removeTransaction({
+          account: account.address,
+          chainId: account.chainId,
+          hash,
+        }),
+      )
     },
-    [account.chainId, account.status, dispatch],
+    [account.address, account.chainId, account.status, dispatch],
   )
 }
 
 export function useTransactionCanceller() {
+  const account = useAccount()
   const dispatch = useAppDispatch()
 
   return useCallback(
     (hash: string, chainId: number, cancelHash: string) => {
-      dispatch(cancelTransaction({ hash, chainId, cancelHash }))
+      if (account.status !== 'connected' || !account.address) {
+        return
+      }
+      dispatch(
+        cancelTransaction({
+          account: account.address,
+          hash,
+          chainId,
+          cancelHash,
+        }),
+      )
     },
-    [dispatch],
+    [account.address, account.status, dispatch],
   )
 }
 
 export function useMultichainTransactions(): [TransactionDetails, UniverseChainId][] {
+  const account = useAccount()
   const state = useAppSelector((state) => state.localWebTransactions)
 
-  return useMemo(
-    () =>
-      ALL_CHAIN_IDS.flatMap((chainId) =>
-        state[chainId]
-          ? Object.values(state[chainId]).map((tx): [TransactionDetails, UniverseChainId] => [
-              tx,
-              chainId,
-            ])
-          : [],
-      ),
-    [state],
-  )
+  return useMemo(() => {
+    if (account.status !== 'connected' || !account.address) {
+      return []
+    }
+    const byAccount = state[account.address]
+    if (!byAccount) {
+      return []
+    }
+    return ALL_CHAIN_IDS.flatMap((chainId) =>
+      byAccount[chainId]
+        ? Object.values(byAccount[chainId]).map(
+            (tx): [TransactionDetails, UniverseChainId] => [tx, chainId],
+          )
+        : [],
+    )
+  }, [account.address, account.status, state])
 }
 
 // returns all the transactions for the current chain
 function useAllTransactions(): { [txHash: string]: TransactionDetails } {
   const account = useAccount()
-
   const state = useAppSelector((state) => state.localWebTransactions)
 
-  return account.status === 'connected' && account.chainId ? state[account.chainId] ?? {} : {}
+  if (account.status !== 'connected' || !account.address || !account.chainId) {
+    return {}
+  }
+  const byAccount = state[account.address]
+  return byAccount?.[account.chainId] ?? {}
 }
 
 export function useTransaction(transactionHash?: string): TransactionDetails | undefined {
@@ -142,15 +170,16 @@ function usePendingApprovalAmount(token?: Token, spender?: string): BigNumber | 
     // eslint-disable-next-line guard-for-in
     for (const txHash in allTransactions) {
       const tx = allTransactions[txHash]
-      if (!tx || isConfirmedTx(tx) || tx.info.type !== TransactionType.APPROVAL) {
+      if (!tx || isConfirmedTx(tx) || getWebTransactionType(tx.info) !== WebTransactionType.APPROVAL) {
         continue
       }
+      const info = tx.info as { spender?: string; tokenAddress?: string; amount?: string }
       if (
-        tx.info.spender === spender &&
-        tx.info.tokenAddress === token.address &&
+        info.spender === spender &&
+        info.tokenAddress === token.address &&
         isTransactionRecent(tx)
       ) {
-        return BigNumber.from(tx.info.amount)
+        return BigNumber.from(info.amount ?? 0)
       }
     }
     return undefined
@@ -168,36 +197,33 @@ export function useHasPendingRevocation(token?: Token, spender?: string): boolea
 
 export function usePendingTransactions(): PendingTransactionDetails[] {
   const allTransactions = useAllTransactions()
-  const account = useAccount()
 
   return useMemo(
     () =>
       Object.values(allTransactions).filter(
-        (tx): tx is PendingTransactionDetails => tx.from === account.address && isPendingTx(tx),
+        (tx): tx is PendingTransactionDetails => isPendingTx(tx),
       ),
-    [account.address, allTransactions],
+    [allTransactions],
   )
 }
 
 function usePendingLPTransactions(): PendingTransactionDetails[] {
   const allTransactions = useAllTransactions()
-  const account = useAccount()
 
   return useMemo(
     () =>
       Object.values(allTransactions).filter(
         (tx): tx is PendingTransactionDetails =>
-          tx.from === account.address &&
           isPendingTx(tx) &&
           [
-            TransactionType.INCREASE_LIQUIDITY,
-            TransactionType.DECREASE_LIQUIDITY,
-            TransactionType.CREATE_POSITION,
-            TransactionType.MIGRATE_LIQUIDITY_V3_TO_V4,
-            TransactionType.COLLECT_FEES,
-          ].includes(tx.info.type),
+            WebTransactionType.INCREASE_LIQUIDITY,
+            WebTransactionType.DECREASE_LIQUIDITY,
+            WebTransactionType.CREATE_POSITION,
+            WebTransactionType.MIGRATE_LIQUIDITY_V3_TO_V4,
+            WebTransactionType.COLLECT_FEES,
+          ].includes(getWebTransactionType(tx.info)),
       ),
-    [account.address, allTransactions],
+    [allTransactions],
   )
 }
 

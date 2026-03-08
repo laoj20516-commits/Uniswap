@@ -10,9 +10,11 @@ import {
   SafetyLevel,
   TokenProjectsQuery,
   TokenQuery,
+  TokenStandard,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { fromGraphQLChain, toGraphQLChain } from 'uniswap/src/features/chains/utils'
+import { FALLBACK_CHAIN_ID_FOR_GQL, fromGraphQLChain, toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { AttackType, CurrencyInfo, PortfolioBalance, SafetyInfo, TokenList } from 'uniswap/src/features/dataApi/types'
 import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
 import { CurrencyId } from 'uniswap/src/types/currency'
@@ -23,6 +25,11 @@ import {
   isNativeCurrencyAddress,
 } from 'uniswap/src/utils/currencyId'
 import { sortKeysRecursively } from 'utilities/src/primitives/objects'
+import { getProxiedImageUrl } from 'uniswap/src/utils/getProxiedImageUrl'
+
+// Type aliases for global types
+type Nullable<T> = T | null
+type Maybe<T> = T | null | undefined
 
 type BuildCurrencyParams = {
   chainId?: Nullable<UniverseChainId>
@@ -37,9 +44,9 @@ type BuildCurrencyParams = {
 
 // Converts CurrencyId to ContractInput format for GQL token queries
 export function currencyIdToContractInput(id: CurrencyId): ContractInput {
+  const chainId = currencyIdToChain(id) ?? FALLBACK_CHAIN_ID_FOR_GQL
   return {
-    // TODO: WALL-4919: Remove hardcoded Mainnet
-    chain: toGraphQLChain(currencyIdToChain(id) ?? UniverseChainId.Mainnet) ?? Chain.Ethereum,
+    chain: toGraphQLChain(chainId) ?? Chain.Ethereum,
     address: currencyIdToGraphQLAddress(id) ?? undefined,
   }
 }
@@ -73,10 +80,13 @@ export function tokenProjectToCurrencyInfos(
           return null
         }
 
+        // Proxy external image URLs to avoid CORS issues
+        const proxiedLogoUrl = logoUrl ? getProxiedImageUrl(logoUrl) : null
+
         const currencyInfo = buildCurrencyInfo({
           currency,
           currencyId: currencyId(currency),
-          logoUrl,
+          logoUrl: proxiedLogoUrl,
           safetyInfo: getCurrencySafetyInfo(safetyLevel, protectionInfo),
         })
 
@@ -195,33 +205,67 @@ export function getCurrencySafetyInfo(
   }
 }
 
-export function gqlTokenToCurrencyInfo(
-  token: Omit<NonNullable<NonNullable<TokenQuery['token']>>, 'project'> & {
-    project?: Omit<NonNullable<NonNullable<TokenQuery['token']>['project']>, 'tokens'>
-  },
-): CurrencyInfo | null {
-  const { name, chain, address, decimals, symbol, project, feeData, protectionInfo } = token
+const NATIVE_PLACEHOLDER = 'NATIVE'
+
+/**
+ * Minimal token-like shape for GraphQL-derived tokens.
+ * Accepts TokenQuery, TokenWebQuery, portfolio tokens, and other GraphQL token fragments.
+ * Does NOT include TokenStats (Explore/protobuf) - use gqlToCurrency for that.
+ */
+export type GqlTokenLike = {
+  chain?: Chain | string
+  address?: string | null
+  decimals?: number | null
+  symbol?: string | null
+  name?: string | null
+  standard?: TokenStandard
+  project?: { logoUrl?: string | null; isSpam?: boolean; safetyLevel?: SafetyLevel } | null
+  feeData?: { buyFeeBps?: string | null; sellFeeBps?: string | null } | null
+  protectionInfo?: { attackTypes?: unknown[]; result?: ProtectionResult; blockaidFees?: unknown } | null
+}
+
+export function gqlTokenToCurrencyInfo(token: GqlTokenLike): CurrencyInfo | null {
+  const { name, chain, address, decimals, symbol, project, feeData, protectionInfo, standard } = token
   const chainId = fromGraphQLChain(chain)
+  if (!chainId) {
+    return null
+  }
+  const isNative =
+    standard === TokenStandard.Native ||
+    !address ||
+    address === NATIVE_PLACEHOLDER ||
+    address.toLowerCase() === NATIVE_PLACEHOLDER.toLowerCase()
+  const addressForBuild = isNative ? getNativeAddress(chainId) : address
+  const decimalsForBuild = decimals ?? 18
 
   const currency = buildCurrency({
     chainId,
-    address,
-    decimals,
+    address: addressForBuild,
+    decimals: decimalsForBuild,
     symbol,
     name,
-    buyFeeBps: feeData?.buyFeeBps,
-    sellFeeBps: feeData?.sellFeeBps,
+    buyFeeBps: feeData?.buyFeeBps ?? undefined,
+    sellFeeBps: feeData?.sellFeeBps ?? undefined,
   })
 
   if (!currency) {
     return null
   }
 
+  // Proxy external image URLs to avoid CORS issues (support both project.logo.url and project.logoUrl)
+  // TokenQuery's project type omits logo; schema has both logo and logoUrl, so we allow logo at runtime
+  const projectWithLogo = project as { logo?: { url?: string } | null; logoUrl?: string | null } | undefined
+  const rawLogoUrl = projectWithLogo?.logo?.url ?? projectWithLogo?.logoUrl
+  const proxiedLogoUrl = rawLogoUrl ? getProxiedImageUrl(rawLogoUrl) : null
+
   return buildCurrencyInfo({
     currency,
     currencyId: currencyId(currency),
-    logoUrl: project?.logoUrl,
-    safetyInfo: getCurrencySafetyInfo(project?.safetyLevel, protectionInfo),
+    logoUrl: proxiedLogoUrl,
+    safetyInfo: getCurrencySafetyInfo(
+      project?.safetyLevel,
+      protectionInfo as NonNullable<NonNullable<TokenQuery['token']>>['protectionInfo'],
+    ),
     // defaulting to not spam. currently this flow triggers when a user is searching
     // for a token, in which case the user probably doesn't expect the token to be spam
     isSpam: project?.isSpam ?? false,

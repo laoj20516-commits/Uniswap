@@ -3,7 +3,7 @@ import { Anchor, Button, ButtonEmphasis, Flex, Text, TouchableArea, useSporeColo
 import { X } from 'ui/src/components/icons'
 import { zIndexes } from 'ui/src/theme'
 import { Modal } from 'uniswap/src/components/modals/Modal'
-import { ModalNameType } from 'uniswap/src/features/telemetry/constants'
+import { ModalNameType } from 'uniswap/src/features/telemetry/events'
 
 export interface ModalProps {
   name: ModalNameType

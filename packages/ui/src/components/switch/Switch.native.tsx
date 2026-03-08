@@ -110,12 +110,12 @@ function getTrackColor(
 ): string {
   'worklet'
   if (disabled && !isOn) {
-    return colors.surface3.val
+    return colors.surface3?.val ?? 'transparent'
   }
   if (isBranded) {
-    return isOn ? colors.accent1.val : colors.neutral3.val
+    return isOn ? (colors.accent1?.val ?? '') : (colors.neutral3?.val ?? '')
   }
-  return isOn ? colors.accent3.val : colors.neutral3.val
+  return isOn ? (colors.accent3?.val ?? '') : (colors.neutral3?.val ?? '')
 }
 
 function getThumbColor(
@@ -126,9 +126,9 @@ function getThumbColor(
 ): string {
   'worklet'
   if (disabled && !isOn) {
-    return colors.neutral3.val
+    return colors.neutral3?.val ?? ''
   }
-  return colors.white.val
+  return colors.white?.val ?? '#ffffff'
 }
 
 function getIconColor(
@@ -139,9 +139,9 @@ function getIconColor(
 ): string {
   'worklet'
   if (disabled && !isOn) {
-    return colors.white.val
+    return colors.white?.val ?? '#ffffff'
   }
-  return isBranded ? colors.accent1.val : colors.neutral1.val
+  return isBranded ? (colors.accent1?.val ?? '') : (colors.neutral1?.val ?? '')
 }
 
 const styles = StyleSheet.create({

@@ -1,6 +1,8 @@
 import { getAddress } from '@ethersproject/address'
 import { logger } from 'utilities/src/logger/logger'
 
+// Address, Maybe, Nullable are global from root index.d.ts. Use Address for all EVM addresses.
+
 // returns the checksummed address if the address is valid, otherwise returns false
 export function isAddress(value?: string | null | undefined): `0x${string}` | false {
   if (!value) {
@@ -13,6 +15,94 @@ export function isAddress(value?: string | null | undefined): `0x${string}` | fa
   } catch {
     return false
   }
+}
+
+/** Prepend '0x' if the input does not start with '0x'/'0X'. */
+export function ensureLeading0x(input: string): Address {
+  return (input.startsWith('0x') || input.startsWith('0X') ? input : `0x${input}`) as Address
+}
+
+const HEX_ADDRESS_REGEX = /^0x[0-9a-fA-F]{40}$/
+
+export enum AddressStringFormat {
+  Lowercase = 0,
+  Uppercase = 1,
+  Shortened = 2,
+}
+
+export function normalizeAddress(address: Address, format: AddressStringFormat): Address {
+  switch (format) {
+    case AddressStringFormat.Lowercase:
+      return address.toLowerCase() as Address
+    case AddressStringFormat.Uppercase:
+      return address.toUpperCase() as Address
+    case AddressStringFormat.Shortened:
+      return address.substr(0, 8) as Address
+    default:
+      throw new Error(`Invalid AddressStringFormat: ${format}`)
+  }
+}
+
+/**
+ * Heuristic: is this string likely a Solana address (base58, 32-44 chars, no 0x)?
+ * Used to avoid treating Solana addresses as invalid EVM addresses.
+ */
+export function isSolanaAddress(address: string): boolean {
+  const trimmed = address.trim()
+  if (trimmed.startsWith('0x') || trimmed.startsWith('0X')) return false
+  if (trimmed.length >= 32 && trimmed.length <= 44) {
+    const base58Pattern = /^[1-9A-HJ-NP-Za-km-z]+$/
+    if (base58Pattern.test(trimmed)) return true
+  }
+  return false
+}
+
+/**
+ * Validates and normalizes an EVM address. Single source of truth for string → Address.
+ * @param address - Raw input (user, API, fixture).
+ * @param withChecksum - If true, returns checksummed form (use for display/store).
+ * @param log - Log warning on invalid input.
+ * @param skipSolanaCheck - If true, do not treat Solana-style strings as invalid (multi-chain).
+ * @returns Address or null if invalid.
+ */
+export function getValidAddress(
+  address: Maybe<string>,
+  withChecksum = false,
+  log = true,
+  skipSolanaCheck = false,
+): Nullable<Address> {
+  try {
+    if (!address) return null
+    const trimmed = address.trim()
+    if (!skipSolanaCheck && isSolanaAddress(trimmed)) return null
+    const with0x = ensureLeading0x(trimmed)
+    if (withChecksum) return getAddress(with0x) as Address
+    if (!HEX_ADDRESS_REGEX.test(with0x)) throw new Error('Address has an invalid format')
+    return normalizeAddress(with0x, AddressStringFormat.Lowercase)
+  } catch (error) {
+    if (log) {
+      logger.warn('utilities/src/addresses', 'getValidAddress', (error as Error)?.message, {
+        data: address,
+        stacktrace: new Error().stack,
+      })
+    }
+    return null
+  }
+}
+
+/**
+ * Converts string to Address at boundary (fixtures, API mappers). Throws if invalid.
+ */
+export function asAddress(s: string): Address {
+  const a = getValidAddress(s, true, false)
+  if (!a) throw new Error(`Invalid address: ${s}`)
+  return a
+}
+
+export function areAddressesEqual(a1: Maybe<Address>, a2: Maybe<Address>): boolean {
+  const v1 = getValidAddress(a1)
+  const v2 = getValidAddress(a2)
+  return v1 !== null && v2 !== null && v1 === v2
 }
 
 export function isSameAddress(a?: string, b?: string): boolean {

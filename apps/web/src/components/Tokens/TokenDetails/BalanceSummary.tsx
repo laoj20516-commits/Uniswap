@@ -154,7 +154,7 @@ const OtherChainsBalanceSummary = ({
         </ThemedText.HeadlineSmall>
       )}
       {otherChainBalances.map((balance) => {
-        const currency = balance.token && gqlToCurrency(balance.token)
+        const currency = balance.token ? gqlToCurrency(balance.token) : undefined
         const chainId =
           (balance.token && supportedChainIdFromGQLChain(balance.token.chain)) ?? defaultChainId
         return (

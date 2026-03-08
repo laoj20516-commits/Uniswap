@@ -1,3 +1,5 @@
+import { Address } from 'viem'
+
 export enum PlatformIdType {
   Google = 'gclid',
   Twitter = 'twclid',

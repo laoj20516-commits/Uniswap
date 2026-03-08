@@ -1,0 +1,222 @@
+import logger from './logger.js';
+import { ChainId } from '../types/tradingApi.js';
+import { MAINNET_CHAIN_ID } from '../constants/chainAddresses.js';
+
+/**
+ * RPC 配置：QuickNode 与 Fallback URL 表
+ *
+ * ✅ 与 packages/uniswap/src/features/chains/chainInfo.ts 对齐，保证 /api/rpc 能覆盖前端全部链的查询：
+ * - getQuicknodeChainId / getQuicknodeChainIdPathSuffix / getQuicknodeEndpointUrl：与前端同名函数及 URL 构建逻辑一致
+ * - FALLBACK_RPC_URLS：与 chainInfo UNIVERSE_CHAIN_INFO[id].rpcUrls[RPCType.Default].http[0] 一致（无 QuickNode 时使用）
+ * - 链集合与 chainAddresses ALL_CHAIN_IDS 一致；rpcProxy 使用 ALL_CHAIN_IDS 作为允许的 chainId，此处为每条链提供 QuickNode 或 fallback。
+ */
+
+/** 仅在 VERBOSE_LOGS 下按 chainId 去重打印一次，避免刷屏 */
+function logRpcOnce(globalKey: string, chainId: ChainId | number, message: string): void {
+  if (process.env.NODE_ENV !== 'development' || process.env.VERBOSE_LOGS !== 'true') return;
+  const set = ((global as any)[globalKey] ?? new Set<number>()) as Set<number>;
+  const id = Number(chainId);
+  if (set.has(id)) return;
+  logger.debug(message);
+  set.add(id);
+  (global as any)[globalKey] = set;
+}
+
+/**
+ * 检查 QuickNode 配置状态（启动时调用）
+ *
+ * @returns QuickNode 配置状态信息
+ */
+export function checkQuickNodeConfig(): {
+  configured: boolean;
+  endpointName: string | null;
+  endpointToken: string | null;
+  message: string;
+} {
+  const endpointName =
+    process.env.QUICKNODE_ENDPOINT_NAME || process.env.REACT_APP_QUICKNODE_ENDPOINT_NAME || null;
+  const endpointToken =
+    process.env.QUICKNODE_ENDPOINT_TOKEN || process.env.REACT_APP_QUICKNODE_ENDPOINT_TOKEN || null;
+
+  const configured = !!(endpointName && endpointToken);
+
+  let message = '';
+  if (configured) {
+    message = `QuickNode configured: ${endpointName} (token: ${endpointToken.substring(0, 8)}...)`;
+  } else {
+    const missing = [];
+    if (!endpointName) missing.push('QUICKNODE_ENDPOINT_NAME or REACT_APP_QUICKNODE_ENDPOINT_NAME');
+    if (!endpointToken) missing.push('QUICKNODE_ENDPOINT_TOKEN or REACT_APP_QUICKNODE_ENDPOINT_TOKEN');
+    message = `QuickNode not configured. Missing: ${missing.join(', ')}. Will use fallback RPC URLs.`;
+  }
+
+  return {
+    configured,
+    endpointName,
+    endpointToken,
+    message,
+  };
+}
+
+/**
+ * QuickNode Chain ID —— 仅用于 QuickNode RPC URL 构建
+ *
+ * ✅ 与前端 chainInfo.ts getQuicknodeChainId(chainId) 一一对应；仅列出前端 switch 中存在的链，其余链（含 Soneium 1868）与前端一致抛错。
+ *
+ * @see getQuicknodeEndpointUrl
+ * @see https://marketplace.quicknode.com/chains_and_networks
+ */
+function getQuicknodeChainId(chainId: ChainId | number): string {
+  const chainIdEnum = chainId as ChainId;
+  switch (chainIdEnum) {
+    case ChainId._1:
+      return '';
+    case ChainId._42161:
+      return 'arbitrum-mainnet';
+    case ChainId._43114:
+      return 'avalanche-mainnet';
+    case ChainId._8453:
+      return 'base-mainnet';
+    case ChainId._81457:
+      return 'blast-mainnet';
+    case ChainId._56:
+      return 'bsc';
+    case ChainId._42220:
+      return 'celo-mainnet';
+    case ChainId._1301:
+      return 'monad-testnet';
+    case ChainId._10:
+      return 'optimism';
+    case ChainId._137:
+      return 'matic';
+    case ChainId._11155111:
+      return 'ethereum-sepolia';
+    case ChainId._130:
+      return 'unichain-mainnet';
+    case ChainId._196:
+      return 'unichain-sepolia';
+    case ChainId._480:
+      return 'worldchain-mainnet';
+    case ChainId._324:
+      return 'zksync-mainnet';
+    case ChainId._7777777:
+      return 'zora-mainnet';
+    case ChainId._101:
+      return 'solana-mainnet';
+    default:
+      // 与前端一致：Soneium(1868) 等未在 chainInfo getQuicknodeChainId 中列出的链不返回空串，直接抛错
+      throw new Error(`Chain ${chainId} does not have a corresponding QuickNode chain ID`);
+  }
+}
+
+/**
+ * QuickNode Chain ID Path Suffix
+ *
+ * ✅ 与前端 `packages/uniswap/src/features/chains/chainInfo.ts` 中的 `getQuicknodeChainIdPathSuffix` 保持一致
+ */
+function getQuicknodeChainIdPathSuffix(chainId: ChainId | number): string {
+  const chainIdEnum = chainId as ChainId;
+  switch (chainIdEnum) {
+    case ChainId._43114:
+      return '/ext/bc/C/rpc'; // 与 chainInfo getQuicknodeChainIdPathSuffix(Avalanche) 一致
+    default:
+      return '';
+  }
+}
+
+/**
+ * 构建 QuickNode Endpoint URL
+ *
+ * ✅ 与前端 chainInfo.ts getQuicknodeEndpointUrl(chainId) 一致：格式为
+ * https://${endpointName}${quicknodeChainId ? `.${quicknodeChainId}` : ''}.quiknode.pro/${token}${pathSuffix}
+ */
+function getQuicknodeEndpointUrl(chainId: ChainId | number): string | null {
+  const quicknodeEndpointName =
+    process.env.QUICKNODE_ENDPOINT_NAME || process.env.REACT_APP_QUICKNODE_ENDPOINT_NAME;
+  const quicknodeEndpointToken =
+    process.env.QUICKNODE_ENDPOINT_TOKEN || process.env.REACT_APP_QUICKNODE_ENDPOINT_TOKEN;
+
+  if (!quicknodeEndpointName || !quicknodeEndpointToken) {
+    return null;
+  }
+
+  const quicknodeChainId = getQuicknodeChainId(chainId);
+  const pathSuffix = getQuicknodeChainIdPathSuffix(chainId);
+
+  const url = `https://${quicknodeEndpointName}${quicknodeChainId ? `.${quicknodeChainId}` : ''}.quiknode.pro/${quicknodeEndpointToken}${pathSuffix}`;
+
+  logRpcOnce('__quicknodeUrlLoggedChains', chainId, `[rpc] QuickNode endpoint URL for chainId ${chainId}: ${url}`);
+  return url;
+}
+
+/**
+ * 公共 RPC URLs 映射表（QuickNode 未配置时的 fallback）
+ *
+ * ✅ 与 chainInfo.ts UNIVERSE_CHAIN_INFO[id].rpcUrls[RPCType.Default].http[0] 一致；
+ * Mainnet 取 Fallback 首项（前端 Default 为 QuickNode）。
+ *
+ * | chainId | 前端 RPCType.Default | 本表 |
+ * |---------|----------------------|------|
+ * | 1       | QuickNode / Fallback 首项 | https://rpc.ankr.com/eth |
+ * | 10      | mainnet.optimism.io/  | ✓ |
+ * | 56      | bsc-dataseed1.bnbchain.org | ✓ |
+ * | 130     | mainnet.unichain.org | ✓ |
+ * | 137     | polygon-rpc.com/     | ✓ |
+ * | 196     | QuickNode（前端无公共 Default）| sepolia-1320.unichain.org 作 fallback |
+ * | 324     | mainnet.era.zksync.io/ | ✓ |
+ * | 480     | worldchain-mainnet.g.alchemy.com/public | ✓ |
+ * | 1868    | rpc.soneium.org      | ✓ |
+ * | 42161   | arb1.arbitrum.io/rpc | ✓ |
+ * | 43114   | api.avax.network/ext/bc/C/rpc | ✓ |
+ * | 42220   | forno.celo.org       | ✓ |
+ * | 8453    | mainnet.base.org/    | ✓ |
+ * | 81457   | rpc.blast.io/        | ✓ |
+ * | 7777777 | rpc.zora.energy/     | ✓ |
+ * | 11155111| rpc.sepolia.org/     | ✓ |
+ * | 101     | api.mainnet-beta.solana.com | ✓ |
+ * | 1301    | 前端仅 QuickNode，无公共 Default | 未列；getDefaultRpcUrl 返回 null |
+ */
+export const FALLBACK_RPC_URLS: Partial<Record<ChainId, string>> = {
+  [MAINNET_CHAIN_ID]: 'https://rpc.ankr.com/eth',           // chainInfo Mainnet Fallback[0]
+  [ChainId._42161]: 'https://arb1.arbitrum.io/rpc',         // chainInfo ArbitrumOne Default
+  [ChainId._43114]: 'https://api.avax.network/ext/bc/C/rpc', // chainInfo Avalanche Default
+  [ChainId._8453]: 'https://mainnet.base.org/',             // chainInfo Base Default
+  [ChainId._81457]: 'https://rpc.blast.io/',                // chainInfo Blast Default
+  [ChainId._56]: 'https://bsc-dataseed1.bnbchain.org',     // chainInfo Bnb Default
+  [ChainId._42220]: 'https://forno.celo.org',               // chainInfo Celo Default
+  [ChainId._10]: 'https://mainnet.optimism.io/',            // chainInfo Optimism Default
+  [ChainId._137]: 'https://polygon-rpc.com/',               // chainInfo Polygon Default
+  [ChainId._1868]: 'https://rpc.soneium.org',               // chainInfo Soneium Default
+  [ChainId._130]: 'https://mainnet.unichain.org',           // chainInfo Unichain Default
+  [ChainId._480]: 'https://worldchain-mainnet.g.alchemy.com/public', // chainInfo WorldChain Default
+  [ChainId._324]: 'https://mainnet.era.zksync.io/',         // chainInfo Zksync Default
+  [ChainId._7777777]: 'https://rpc.zora.energy/',          // chainInfo Zora Default
+  [ChainId._11155111]: 'https://rpc.sepolia.org/',          // chainInfo Sepolia Default
+  [ChainId._196]: 'https://sepolia-1320.unichain.org',     // UnichainSepolia 公共 fallback（前端 Default 为 QuickNode）
+  [ChainId._101]: 'https://api.mainnet-beta.solana.com',  // chainInfo Solana Default
+};
+
+/**
+ * 获取默认 RPC URL（优先 QuickNode，否则 FALLBACK_RPC_URLS，与 chainInfo RPCType.Default / Fallback 一致）
+ *
+ * ✅ 与前端 chainInfo 行为一致：有 QuickNode 时用 getQuicknodeEndpointUrl，否则用公共 Default/Fallback。
+ * ✅ 若某链在 QuickNode 中无对应 ID（如 Soneium 1868），getQuicknodeChainId 会抛错；此处 catch 后回退到 FALLBACK，避免 RPC config 初始化失败。
+ */
+export function getDefaultRpcUrl(chainId: ChainId | number): string | null {
+  const chainIdEnum = chainId as ChainId;
+  try {
+    const quicknodeUrl = getQuicknodeEndpointUrl(chainId);
+    if (quicknodeUrl) {
+      logRpcOnce('__quicknodeUsageLoggedChains', chainIdEnum, `[rpc] Using QuickNode endpoint for chainId ${chainIdEnum}`);
+      return quicknodeUrl;
+    }
+  } catch {
+    // 该链 QuickNode 不支持（如 Soneium 1868），回退到 fallback
+  }
+
+  const fallbackUrl = FALLBACK_RPC_URLS[chainIdEnum] ?? null;
+  if (fallbackUrl) {
+    logRpcOnce('__fallbackRpcUsageLoggedChains', chainIdEnum, `[rpc] Using fallback RPC URL for chainId ${chainIdEnum}: ${fallbackUrl}`);
+  }
+  return fallbackUrl;
+}

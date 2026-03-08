@@ -1,3 +1,4 @@
+import { ApolloQueryResult, OperationVariables } from '@apollo/client'
 import { useCallback, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useCurrencyInfosToTokenOptions } from 'uniswap/src/components/TokenSelector/hooks/useCurrencyInfosToTokenOptions'
@@ -17,9 +18,10 @@ import { useSearchTokensRest } from 'uniswap/src/features/dataApi/searchTokensRe
 import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
+import { Address } from 'viem'
 
 export function useTokenSectionsForSearchResults(
-  address: string | undefined,
+  address: Address | undefined,
   chainFilter: UniverseChainId | null,
   searchFilter: string | null,
   isBalancesOnlySearch: boolean,
@@ -150,12 +152,22 @@ export function useTokenSectionsForSearchResults(
     (!portfolioTokenOptions && portfolioTokenOptionsError) ||
     (!isBalancesOnlySearch && !searchResults && searchTokensError)
 
-  const refetchAll = useCallback(() => {
-    refetchPortfolioBalances?.()
-    refetchSearchTokens?.()
-    refetchPortfolioTokenOptions?.()
-    refetchBridgingTokenOptions?.()
-  }, [refetchBridgingTokenOptions, refetchPortfolioBalances, refetchPortfolioTokenOptions, refetchSearchTokens])
+  const refetchAll = useCallback(
+    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<OnchainItemSection<TokenOption>[]>> => {
+      await Promise.all([
+        refetchPortfolioBalances?.(_variables),
+        refetchSearchTokens?.(_variables),
+        refetchPortfolioTokenOptions?.(_variables),
+        refetchBridgingTokenOptions?.(_variables),
+      ])
+      return {
+        data: allSections,
+        loading: false,
+        networkStatus: 7,
+      } as ApolloQueryResult<OnchainItemSection<TokenOption>[]>
+    },
+    [refetchBridgingTokenOptions, refetchPortfolioBalances, refetchPortfolioTokenOptions, refetchSearchTokens, allSections],
+  )
 
   return useMemo(
     () => ({

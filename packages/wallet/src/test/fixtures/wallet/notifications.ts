@@ -111,13 +111,13 @@ const transferCurrencyTxNotificationBase = createFixture<TransferCurrencyTxNotif
 export const sendCurrencyTxNotification = createFixture<SendCurrencyTxNotification>()(() => ({
   ...transferCurrencyTxNotificationBase(),
   txType: TransactionType.Send,
-  recipient: faker.finance.ethereumAddress(),
+  recipient: faker.finance.ethereumAddress() as Address,
 }))
 
 export const receiveCurrencyTxNotification = createFixture<ReceiveCurrencyTxNotification>()(() => ({
   ...transferCurrencyTxNotificationBase(),
   txType: TransactionType.Receive,
-  sender: faker.finance.ethereumAddress(),
+  sender: faker.finance.ethereumAddress() as Address,
 }))
 
 const transferNFTNotificationBase = createFixture<TransferNFTNotificationBase>()(() => ({
@@ -131,13 +131,13 @@ const transferNFTNotificationBase = createFixture<TransferNFTNotificationBase>()
 export const sendNFTTxNotification = createFixture<SendNFTNotification>()(() => ({
   ...transferNFTNotificationBase(),
   txType: TransactionType.Send,
-  recipient: faker.finance.ethereumAddress(),
+  recipient: faker.finance.ethereumAddress() as Address,
 }))
 
 export const receiveNFTNotification = createFixture<ReceiveNFTNotification>()(() => ({
   ...transferNFTNotificationBase(),
   txType: TransactionType.Receive,
-  sender: faker.finance.ethereumAddress(),
+  sender: faker.finance.ethereumAddress() as Address,
 }))
 
 export const unknownTxNotification = createFixture<TransactionNotificationBase>()(() => ({

@@ -5,6 +5,7 @@ import { useAddressFromEns, useENSName } from 'uniswap/src/features/ens/api'
 import { ENS_SUFFIX } from 'uniswap/src/features/ens/constants'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
 import { useDebounce } from 'utilities/src/time/timing'
+import { Address  } from 'viem'
 
 type UseENSParams = {
   nameOrAddress?: string | null
@@ -25,7 +26,7 @@ export function useENS({ nameOrAddress, autocompleteDomain = false }: UseENSPara
   const validAddress = getValidAddress(debouncedNameOrAddress, false, false)
   const maybeName = validAddress ? null : debouncedNameOrAddress // if it's a valid address then it's not a name
 
-  const { data: name, isLoading: nameFetching } = useENSName(validAddress ?? undefined)
+  const { data: name, isLoading: nameFetching } = useENSName(validAddress as Address | undefined)
   const { data: address, isLoading: addressFetching } = useAddressFromEns(
     autocompleteDomain ? getCompletedENSName(maybeName) : maybeName,
   )

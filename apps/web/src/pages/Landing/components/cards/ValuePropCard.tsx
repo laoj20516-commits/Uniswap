@@ -31,7 +31,7 @@ export default function ValuePropCard(props: ValuePropCardProps) {
       flexBasis="auto"
       borderRadius={32}
       width="100%"
-      height={609}
+      height={smaller ? 340 : 609}
       overflow="hidden"
       minHeight={240}
       maxWidth="calc(50% - 8px)"
@@ -51,20 +51,11 @@ export default function ValuePropCard(props: ValuePropCardProps) {
         height: 'auto',
       }}
       $xl={{
-        height: 516,
-        ...(smaller && {
-          height: 'auto',
-          pr: 0,
-        }),
+        height: smaller ? 'auto' : 516,
+        pr: smaller ? 0 : undefined,
       }}
-      {...(smaller && {
-        height: 340,
-        pr: '16%',
-
-        $sm: {
-          height: 'auto',
-        },
-      })}
+      pr={smaller ? '16%' : undefined}
+      $sm={smaller ? { height: 'auto' } : undefined}
       {...rest}
     >
       <Flex

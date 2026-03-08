@@ -108,7 +108,7 @@ export function SwapTransactionContent({
         </Flex>
       </TouchableArea>
       <Flex>
-        <Arrow color={colors.neutral3.val} direction="s" size={iconSizes.icon20} />
+        <Arrow color={colors.neutral3?.val ?? ''} direction="s" size={iconSizes.icon20} />
       </Flex>
       <TouchableArea onPress={disableClick ? undefined : onPressOutputToken}>
         <Flex centered row justifyContent="space-between">

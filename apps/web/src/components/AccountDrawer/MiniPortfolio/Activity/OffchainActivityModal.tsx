@@ -22,7 +22,7 @@ import { SwapModalHeaderAmount } from 'components/swap/SwapModalHeaderAmount'
 import { useCurrency } from 'hooks/Tokens'
 import { useUSDPrice } from 'hooks/useUSDPrice'
 import { atom } from 'jotai'
-import { useAtomValue, useUpdateAtom } from 'jotai/utils'
+import { useAtomValue, useSetAtom } from 'jotai'
 import styled, { useTheme } from 'lib/styled-components'
 import { ReactNode, useCallback, useMemo, useState } from 'react'
 import { ArrowDown } from 'react-feather'
@@ -36,7 +36,7 @@ import { Button, Flex, TouchableArea } from 'ui/src'
 import { X } from 'ui/src/components/icons/X'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { InterfaceEventNameLocal, ModalName } from 'uniswap/src/features/telemetry/constants'
+import { InterfaceEventNameLocal, ModalName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
@@ -56,7 +56,7 @@ type SelectedOrderInfo = {
 const selectedOrderAtom = atom<SelectedOrderInfo | undefined>(undefined)
 
 export function useOpenOffchainActivityModal() {
-  const setSelectedOrder = useUpdateAtom(selectedOrderAtom)
+  const setSelectedOrder = useSetAtom(selectedOrderAtom)
 
   return useCallback(
     (order: UniswapXOrderDetails, logos?: Logos) => {
@@ -350,7 +350,7 @@ export function OffchainActivityModal() {
   const [cancelTxHash, setCancelTxHash] = useState<string | undefined>()
 
   const syncedSelectedOrder = useSyncedSelectedOrder()
-  const setSelectedOrder = useUpdateAtom(selectedOrderAtom)
+  const setSelectedOrder = useSetAtom(selectedOrderAtom)
 
   const reset = () => {
     setSelectedOrder(undefined)

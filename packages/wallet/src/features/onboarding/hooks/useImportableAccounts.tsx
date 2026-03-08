@@ -105,7 +105,7 @@ export function useAddressesBalanceAndNames(addresses?: Address[]): {
     const balancesByAddress = (balancesResponse?.data?.portfolios ?? []).reduce(
       (balances: AddressTo<number | undefined>, portfolios): AddressTo<number | undefined> => {
         if (portfolios?.ownerAddress) {
-          balances[portfolios.ownerAddress] = portfolios.tokensTotalDenominatedValue?.value
+          balances[portfolios.ownerAddress as Address] = portfolios.tokensTotalDenominatedValue?.value
         }
         return balances
       },
@@ -113,10 +113,11 @@ export function useAddressesBalanceAndNames(addresses?: Address[]): {
     )
 
     const dataMap: AddressTo<AddressWithBalanceAndName> = addressesArray.reduce((map, address) => {
+      const addr = address as Address
       const entry = {
-        address,
-        balance: balancesByAddress[address],
-        unitag: unitagsByAddress[address]?.username,
+        address: addr,
+        balance: balancesByAddress[addr],
+        unitag: unitagsByAddress[addr]?.username,
       }
       map[entry.address] = entry
       return map
@@ -140,9 +141,10 @@ export function useAddressesBalanceAndNames(addresses?: Address[]): {
     } else {
       const res: AddressTo<AddressWithBalanceAndName> = {}
       Object.entries(balanceAndUnitags).forEach(([address, info]) => {
-        res[address] = {
+        const addr = address as Address
+        res[addr] = {
           ...info,
-          ensName: ensMap && ensMap[address],
+          ensName: ensMap && ensMap[addr],
         }
       })
       return res
@@ -155,7 +157,7 @@ export function useAddressesBalanceAndNames(addresses?: Address[]): {
       // This function is loading if we don't have addresses or are waiting on data. The first two are data, the
       // last two cases occur when we are waiting for addresses
       isLoading: balanceAndUnitagsLoading || ensLoading || isLoadingAddresses || addressInfoMap === undefined,
-      error: fetchingError && !balanceAndUnitags?.length,
+      error: fetchingError && !Object.keys(balanceAndUnitags ?? {}).length,
       refetch,
     }),
     [
@@ -200,7 +202,7 @@ export function useAddressesEnsNames(addresses: Address[]): {
       return {}
     }
 
-    return addresses.reduce((map: AddressTo<string>, address: string, index: number) => {
+    return addresses.reduce((map: AddressTo<string>, address: Address, index: number) => {
       const nameData = ensNameStates[index]?.data
       if (nameData) {
         map[address] = nameData

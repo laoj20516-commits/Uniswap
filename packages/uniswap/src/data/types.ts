@@ -1,22 +1,36 @@
-import { QueryResult } from '@apollo/client'
+import { type QueryResult } from '@apollo/client'
 import { ApolloError } from '@apollo/client/errors'
-// Query result does not have a refetch property so add it here in case it needs to get returned
+import { Address } from 'viem'
+
+/**
+ * Apollo QueryResult<T> 的封装类型，用于 data 层统一返回「带 refetch/error」的查询结果。
+ * - 固定包含：data、loading
+ * - 可选：networkStatus、refetch、error（ApolloError 或 Error）
+ * refetch 接受 Apollo refetch 或任意可调用的重试函数（SearchModal/SelectorBaseList 仅需 () => void）。
+ */
 export type GqlResult<T> = Pick<QueryResult<T>, 'data' | 'loading'> &
   Partial<Pick<QueryResult<T>, 'networkStatus'>> & {
-    refetch?: () => void // TODO: [MOB-222] figure out the proper type for this from a QueryResult
+    /** Apollo refetch 或任意重试回调，消费端（如 SelectorBaseList）仅调用不关心返回值 */
+    refetch?: QueryResult<T>['refetch'] | (() => void) | (() => Promise<unknown>)
     error?: ApolloError | Error
   }
 
+/**
+ * 代币/项目垃圾与风险等级。
+ * - LOW (0): 对应 TokenProject.isSpam = false
+ * - MEDIUM (1): 对应 TokenProject.isSpam = true
+ * - HIGH (2): 名称中含 URL 等高风险
+ */
 export enum SpamCode {
-  LOW = 0, // same as isSpam = false on TokenProject
-  MEDIUM = 1, // same as isSpam = true on TokenProject
-  HIGH = 2, // has a URL in token name
+  LOW = 0,
+  MEDIUM = 1,
+  HIGH = 2,
 }
 
 /**
- * These Ranking Types are not currently included in the protbufs generated types. For now will specify here
- * and remove when added to protobuf.
- * https://github.com/Uniswap/backend/blob/397033c6c63703f2dddfd5ae4bb95c54ecd0c23b/packages/services/explore/src/model/types.ts#L19-L30
+ * 探索页排序维度（TVL、市值、成交量、热度等）。
+ * 当前未包含在 protobuf 生成类型中，在此定义；等后端加入 protobuf 后可移除。
+ * @see https://github.com/Uniswap/backend/blob/397033c6c63703f2dddfd5ae4bb95c54ecd0c23b/packages/services/explore/src/model/types.ts#L19-L30
  */
 export enum RankingType {
   TotalValueLocked = 'TOTAL_VALUE_LOCKED',
@@ -25,12 +39,20 @@ export enum RankingType {
   Popularity = 'POPULARITY',
 }
 
+/**
+ * 扩展排序类型：1 日涨跌幅升序/降序、Trending。
+ */
 export enum CustomRankingType {
   PricePercentChange1DayAsc = 'PRICE_PERCENT_CHANGE_1_DAY_ASC',
   PricePercentChange1DayDesc = 'PRICE_PERCENT_CHANGE_1_DAY_DESC',
   Trending = 'TRENDING',
 }
 
+/**
+ * 认证请求 payload，用于请求头或签名参数。
+ * - x-uni-address: 地址（viem Address）
+ * - x-uni-timestamp: 时间戳（数字）
+ */
 export type AuthData = {
   'x-uni-address': Address
   'x-uni-timestamp': number

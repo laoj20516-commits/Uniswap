@@ -1,9 +1,9 @@
 import { useMutation, UseMutationOptions, UseMutationResult } from '@tanstack/react-query'
 import { useModalState } from 'hooks/useModalState'
 import { atom } from 'jotai'
-import { useUpdateAtom } from 'jotai/utils'
+import { useSetAtom } from 'jotai'
 import { PasskeysHelpModalTypes } from 'uniswap/src/features/passkey/PasskeysHelpModal'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { logger } from 'utilities/src/logger/logger'
 
 export const PasskeysHelpModalTypeAtom = atom<PasskeysHelpModalTypes>(
@@ -28,7 +28,7 @@ export function usePasskeyAuthWithHelpModal<
   options?: Omit<UseMutationOptions<TData, TError, TVariables, TContext>, 'mutationFn'>,
 ): UseMutationResult<TData, TError, TVariables, TContext> {
   const { openModal: openPasskeysHelpModal } = useModalState(ModalName.PasskeysHelp)
-  const setPasskeysHelpModalType = useUpdateAtom(PasskeysHelpModalTypeAtom)
+  const setPasskeysHelpModalType = useSetAtom(PasskeysHelpModalTypeAtom)
 
   return useMutation({
     mutationFn,

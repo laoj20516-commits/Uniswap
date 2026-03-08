@@ -7,6 +7,9 @@ import { useTokenProjects } from 'uniswap/src/features/dataApi/tokenProjects'
 import { CurrencyInfo, PortfolioBalance } from 'uniswap/src/features/dataApi/types'
 import { usePersistedError } from 'uniswap/src/features/dataApi/utils'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
+import { Address } from 'viem'
+
+type Maybe<T> = T | null | undefined
 
 export function useCurrencies(currencyIds: string[]): GqlResult<CurrencyInfo[]> {
   const { data: baseCurrencyInfos, loading, error, refetch } = useTokenProjects(currencyIds)
@@ -20,8 +23,10 @@ export function useCurrencies(currencyIds: string[]): GqlResult<CurrencyInfo[]> 
         return true
       }
 
-      const { address } = currencyInfo.currency
-      const bridgedAsset = BRIDGED_BASE_ADDRESSES.find((bridgedAddress) => areAddressesEqual(bridgedAddress, address))
+      const address = currencyInfo.currency.address as Address
+      const bridgedAsset = BRIDGED_BASE_ADDRESSES.find((bridgedAddress) =>
+        areAddressesEqual(bridgedAddress as Address, address),
+      )
 
       if (!bridgedAsset) {
         return true

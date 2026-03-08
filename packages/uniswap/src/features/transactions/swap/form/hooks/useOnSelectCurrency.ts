@@ -65,7 +65,7 @@ export function useOnSelectCurrency({
       const swapCtx = swapContextRef.current
 
       const tradeableAsset: TradeableAsset = {
-        address: currencyAddress(currency),
+        address: currencyAddress(currency) as Address,
         chainId: currency.chainId,
         type: AssetType.Currency,
       }
@@ -107,7 +107,7 @@ export function useOnSelectCurrency({
 
         // if new token chain changes, try to find the other token's match on the new chain
         const otherTradeableAssetInNewChain: TradeableAsset | undefined = otherCurrencyInNewChain && {
-          address: currencyAddress(otherCurrencyInNewChain.currency),
+          address: currencyAddress(otherCurrencyInNewChain.currency) as Address,
           chainId: otherCurrencyInNewChain.currency.chainId,
           type: AssetType.Currency,
         }
@@ -197,12 +197,12 @@ function checkIsBridgePair({
   // We can guarantee that one of the 2 directions will already be cached (whichever token was selected first).
 
   const inputBridgePairs = getSwappableTokensQueryData({
-    params: { tokenIn, tokenInChainId },
+    params: { tokenIn: tokenIn as Address, tokenInChainId },
     queryClient,
   })
 
   const outputBridgePairs = getSwappableTokensQueryData({
-    params: { tokenIn: tokenOut, tokenInChainId: tokenOutChainId },
+    params: { tokenIn: tokenOut as Address, tokenInChainId: tokenOutChainId },
     queryClient,
   })
 
@@ -210,7 +210,7 @@ function checkIsBridgePair({
     !!inputBridgePairs &&
     hasMatchingBridgeToken({
       bridgePairs: inputBridgePairs,
-      tokenAddress: tokenOut,
+      tokenAddress: tokenOut as Address,
       tokenChainId: tokenOutChainId,
     })
 
@@ -218,7 +218,7 @@ function checkIsBridgePair({
     !!outputBridgePairs &&
     hasMatchingBridgeToken({
       bridgePairs: outputBridgePairs,
-      tokenAddress: tokenIn,
+      tokenAddress: tokenIn as Address,
       tokenChainId: tokenInChainId,
     })
 
@@ -235,6 +235,6 @@ function hasMatchingBridgeToken({
   tokenChainId: ChainId
 }): boolean {
   return !!bridgePairs.tokens.find(
-    (token) => areAddressesEqual(token.address, tokenAddress) && token.chainId === tokenChainId,
+    (token) => areAddressesEqual(token.address as Address, tokenAddress) && token.chainId === tokenChainId,
   )
 }

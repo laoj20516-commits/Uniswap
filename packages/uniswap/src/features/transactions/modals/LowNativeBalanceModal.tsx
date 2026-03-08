@@ -5,7 +5,7 @@ import { Checkbox, Flex, Text, TouchableArea } from 'ui/src'
 import { WarningModal } from 'uniswap/src/components/modals/WarningModal/WarningModal'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { setHasDismissedLowNetworkTokenWarning } from 'uniswap/src/features/behaviorHistory/slice'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 interface LowNativeBalanceModalProps {
   isOpen: boolean

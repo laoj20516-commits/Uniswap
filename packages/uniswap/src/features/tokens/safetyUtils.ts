@@ -9,6 +9,9 @@ import { AttackType, CurrencyInfo, TokenList } from 'uniswap/src/features/dataAp
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 import { isInterface } from 'utilities/src/platform'
 
+type Maybe<T> = T | null | undefined
+
+
 export enum TokenProtectionWarning {
   // THESE NUMERIC VALUES MATTER -- they are used for severity comparison
   Blocked = 10,

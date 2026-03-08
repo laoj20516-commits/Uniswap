@@ -1,4 +1,4 @@
-import { SwapEventName } from '@uniswap/analytics-events'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 import { useCallback } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useAccountMeta } from 'uniswap/src/contexts/UniswapContext'

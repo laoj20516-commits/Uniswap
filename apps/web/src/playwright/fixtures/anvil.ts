@@ -12,6 +12,19 @@ export const TEST_WALLET_ADDRESS = '0x23618e81E3f5cdF7f54C3d65f7FBc0aBf5B21E8f'
 
 const allowedErc20BalanceAddresses = [USDT.address, DAI.address]
 
+/** Explicit type to avoid TS7056 (inferred type exceeds max length). Exported for e2e test typing. */
+export interface ExtendedAnvilClient {
+  getWalletAddress(): Promise<string>
+  setErc20Balance(address: Address, balance: bigint, walletAddress?: Address): Promise<void>
+  getErc20Balance(address: Address, owner?: Address): Promise<bigint>
+  setTransactionRejection(): void
+  reset(): Promise<void>
+  getBalance(args: { address: string }): Promise<bigint>
+  mine(args?: { blocks?: number }): Promise<void>
+  getTxpoolContent(): Promise<unknown>
+  dropTransaction(args: { hash: string }): Promise<void>
+}
+
 const anvil = anvilClient
   .extend(publicActions)
   .extend(walletActions)
@@ -54,9 +67,9 @@ const anvil = anvilClient
         return (originalRequest as any).apply(this, args) as ReturnType<typeof originalRequest>
       } as typeof originalRequest
     },
-  }))
+  })) as ExtendedAnvilClient
 
-export const test = base.extend<{ anvil: typeof anvil }>({
+export const test = base.extend<{ anvil: ExtendedAnvilClient }>({
   // eslint-disable-next-line no-empty-pattern
   async anvil({}, use) {
     await use(anvil)

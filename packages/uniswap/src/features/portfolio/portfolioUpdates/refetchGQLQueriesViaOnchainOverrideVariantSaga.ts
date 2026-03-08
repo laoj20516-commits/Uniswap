@@ -1,4 +1,5 @@
 import { ApolloClient, NormalizedCacheObject, Reference } from '@apollo/client'
+import { Address } from 'viem'
 import { AsStoreObject, isArray, isReference } from '@apollo/client/utilities'
 import { call, delay, put } from 'typed-redux-saga'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
@@ -76,7 +77,7 @@ function* modifyLocalCache({
 
   yield* put(
     addTokensToBalanceOverride({
-      ownerAddress,
+      ownerAddress: ownerAddress as Address,
       currencyIds: Array.from(currencyIds),
     }),
   )
@@ -100,10 +101,10 @@ function* modifyLocalCache({
     return
   }
 
-  const onchainBalancesByCurrencyId = yield* call(fetchOnChainBalances, {
+  const onchainBalancesByCurrencyId: Awaited<ReturnType<typeof fetchOnChainBalances>> = yield* call(fetchOnChainBalances, {
     apolloCache: apolloClient.cache,
     cachedPortfolio,
-    accountAddress: ownerAddress,
+    accountAddress: ownerAddress as Address,
     currencyIds,
   })
 
@@ -225,7 +226,7 @@ function* modifyLocalCache({
         // If there are any tokens left in `onchainBalancesByCurrencyId`, it means the user swapped for a new token so we need to create new `TokenBalance` entries.
         const newTokenBalancesRefs: Reference[] = []
 
-        Array.from(onchainBalancesByCurrencyId).forEach(([currencyId]) => {
+        Array.from(onchainBalancesByCurrencyId.entries()).forEach(([currencyId]) => {
           const onchainBalanceQuantity = onchainBalancesByCurrencyId.get(currencyId)?.quantity
           const denominatedValue = onchainBalancesByCurrencyId.get(currencyId)?.denominatedValue
 
@@ -241,7 +242,7 @@ function* modifyLocalCache({
 
           const newTokenBalanceRef = createTokenBalanceRef({
             apolloCache: apolloClient.cache,
-            ownerAddress,
+            ownerAddress: ownerAddress as Address,
             currencyId,
             onchainBalanceQuantity,
             denominatedValue: denominatedValue ?? null,

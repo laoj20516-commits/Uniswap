@@ -19,12 +19,18 @@ export interface TransactionSettingsState {
   selectedProtocols: FrontendSupportedProtocol[]
   slippageWarningModalSeen: boolean
   isV4HookPoolsEnabled: boolean
+  /** 1-click / batch swap: when true and chain supports it, approve+swap can be batched. Default true when missing (old persisted data). */
+  oneClickSwapEnabled?: boolean
+  /** Set true after a failed submit to temporarily disable one-click for this session. Default false when missing (old persisted data). */
+  oneClickSwapOverrideDisabled?: boolean
 }
 
 export const initialTransactionSettingsState: TransactionSettingsState = {
   selectedProtocols: DEFAULT_PROTOCOL_OPTIONS,
   isV4HookPoolsEnabled: true,
   slippageWarningModalSeen: false,
+  oneClickSwapEnabled: true,
+  oneClickSwapOverrideDisabled: false,
 }
 
 const slice = createSlice({

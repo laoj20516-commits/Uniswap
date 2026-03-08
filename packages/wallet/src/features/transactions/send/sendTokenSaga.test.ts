@@ -12,6 +12,7 @@ import {
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { getTxFixtures } from 'uniswap/src/test/fixtures'
+import type { Address } from 'viem'
 import { noOpFunction } from 'utilities/src/test/utils'
 import { executeTransaction } from 'wallet/src/features/transactions/executeTransaction/executeTransactionSaga'
 import { sendToken } from 'wallet/src/features/transactions/send/sendTokenSaga'
@@ -31,7 +32,7 @@ const erc20TransferParams: SendCurrencyParams = {
   txId: '1',
   type: AssetType.Currency,
   account,
-  tokenAddress: DAI.address,
+  tokenAddress: DAI.address as Address,
   chainId: UniverseChainId.Mainnet,
   toAddress: '0xdefaced',
   amountInWei: '100000000000000000',
@@ -39,7 +40,7 @@ const erc20TransferParams: SendCurrencyParams = {
 }
 const nativeTransferParams: SendCurrencyParams = {
   ...erc20TransferParams,
-  tokenAddress: getNativeAddress(UniverseChainId.Mainnet),
+  tokenAddress: getNativeAddress(UniverseChainId.Mainnet) as Address,
 }
 const erc721TransferParams: SendNFTParams = {
   txId: '1',
@@ -99,7 +100,7 @@ describe('sendTokenSaga', () => {
   it('Transfers token currency', async () => {
     const params = {
       ...erc20TransferParams,
-      tokenAddress: DAI.address,
+      tokenAddress: DAI.address as Address,
     }
 
     await expectSaga(sendToken, {

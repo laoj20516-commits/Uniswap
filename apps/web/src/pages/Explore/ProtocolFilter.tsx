@@ -7,7 +7,7 @@ import { Check } from 'react-feather'
 import { useTranslation } from 'react-i18next'
 import { Flex, Text, useMedia, useSporeColors } from 'ui/src'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 export const exploreProtocolVersionFilterAtom = atom(ProtocolVersion.UNSPECIFIED)
 const PROTOCOL_VERSIONS = [

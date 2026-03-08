@@ -10,18 +10,15 @@
 !yarn.lock
 !.yarnrc.yml
 !.yarn/**
-!config/**
 
 #############################################
-# 2. 后端源码 & Web 应用
+# 2. 后端源码（Dockerfile.backend 不 COPY apps/web、scripts，故不纳入以减小 context）
 #############################################
-!server/**
-!server/.env        # 如果需要读取环境变量
-!apps/web/**
-!scripts/**
+!backend/**
+!backend/.env        # 如果需要读取环境变量
 
 #############################################
-# 3. 仅后端所需 workspaces（根据 server/package.json 依赖）
+# 3. 仅后端所需 workspaces（根据 backend/package.json 依赖）
 #############################################
 !packages/permit2-sdk/**
 !packages/router-sdk/**
@@ -29,7 +26,14 @@
 !packages/token-lists/**
 !packages/uniswapx-sdk/**
 !packages/v2-sdk/**
+!packages/v2-core/**
 !packages/v3-sdk/**
+!packages/v3-core/**
+!packages/v3-periphery/**
+!packages/v3-staker/**
+!packages/uniswap/**
+!packages/uniswap-lib/**
+!packages/uniswap-v2-subgraph/**
 !packages/uniswap-v3-subgraph/**
 !packages/token-list-bridge-utils/**
 !packages/default-token-list/**
@@ -38,6 +42,7 @@
 #############################################
 # 4. 通用忽略（产物/缓存/测试/CI）
 #############################################
+.yarn/cache/
 **/node_modules/
 **/dist/           **/build/         **/.turbo/
 **/.cache/         **/*.log

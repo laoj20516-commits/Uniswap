@@ -1,4 +1,4 @@
-import { CustomUserProperties } from '@uniswap/analytics-events'
+import { CustomUserProperties } from 'uniswap/src/features/telemetry/events'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { UserPropertyValue, analytics } from 'utilities/src/telemetry/analytics/analytics'
 

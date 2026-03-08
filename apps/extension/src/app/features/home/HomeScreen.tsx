@@ -1,5 +1,5 @@
 import { useApolloClient } from '@apollo/client'
-import { SharedEventName } from '@uniswap/analytics-events'
+import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import { memo, useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDispatch, useSelector } from 'react-redux'

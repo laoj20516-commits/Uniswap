@@ -1,4 +1,4 @@
-import { useUpdateAtom } from 'jotai/utils'
+import { useSetAtom } from 'jotai'
 import { multicallUpdaterSwapChainIdAtom } from 'lib/hooks/useBlockNumber'
 import { PropsWithChildren, useCallback, useEffect, useMemo, useState } from 'react'
 import { MultichainContext } from 'state/multichain/types'
@@ -15,7 +15,7 @@ export function MultichainContextProvider({
   )
   const [isUserSelectedToken, setIsUserSelectedToken] = useState<boolean>(false)
 
-  const setMulticallUpdaterChainId = useUpdateAtom(multicallUpdaterSwapChainIdAtom)
+  const setMulticallUpdaterChainId = useSetAtom(multicallUpdaterSwapChainIdAtom)
   useEffect(() => {
     const chainId = selectedChainId ?? undefined
     setMulticallUpdaterChainId(chainId)

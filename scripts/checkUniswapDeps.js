@@ -25,7 +25,7 @@ function checkDeps(pkgPath) {
 
 const roots = [
   path.resolve(__dirname, '../package.json'),
-  path.resolve(__dirname, '../server/package.json'),
+  path.resolve(__dirname, '../backend/package.json'),
   path.resolve(__dirname, '../apps/web/package.json'),
 ];
 

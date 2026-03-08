@@ -3,6 +3,7 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { FOR_API_HEADERS } from 'uniswap/src/features/fiatOnRamp/constants'
 import {
   FORGetCountryResponse,
+  FORQuote,
   FORQuoteRequest,
   FORQuoteResponse,
   FORServiceProvidersResponse,
@@ -45,7 +46,7 @@ export const fiatOnRampAggregatorApi = createApi({
       keepUnusedDataFor: 0,
       transformResponse: (response: FORQuoteResponse) => ({
         ...response,
-        quotes: response.quotes?.map((quote) => ({
+        quotes: response.quotes?.map((quote: FORQuote) => ({
           ...quote,
           serviceProviderDetails: {
             ...quote.serviceProviderDetails,
@@ -90,12 +91,11 @@ export const fiatOnRampAggregatorApi = createApi({
       }),
     }),
     /**
-     * Fetches a fiat onramp transaction by its ID, with no signature authentication.
+     * Fetches a fiat onramp transaction by its ID. sessionId is required.
      */
     fiatOnRampAggregatorTransaction: builder.query<
       FORTransactionResponse,
-      // TODO: make sessionId required in FORTransactionRequest after backend is updated
-      Omit<FORTransactionRequest, 'sessionId'> & { sessionId: string }
+      FORTransactionRequest
     >({
       query: (request) => ({ url: '/Transaction', body: request, method: 'POST' }),
     }),

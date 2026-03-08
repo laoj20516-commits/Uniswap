@@ -9,13 +9,14 @@ import {
 } from 'ui/src/theme/tokens'
 
 // Mock the process.env.NODE_ENV for testing validColor behavior
-const originalNodeEnv = process.env.NODE_ENV
+const env = process.env as Record<string, string | undefined>
+const originalNodeEnv = env.NODE_ENV
 beforeAll(() => {
   jest.spyOn(console, 'error').mockImplementation(() => {})
 })
 
 afterAll(() => {
-  process.env.NODE_ENV = originalNodeEnv
+  env.NODE_ENV = originalNodeEnv
   jest.restoreAllMocks()
 })
 
@@ -126,10 +127,10 @@ describe('validColor', () => {
   })
 
   it('should throw an error for invalid colors in development', () => {
-    process.env.NODE_ENV = 'production'
+    env.NODE_ENV = 'production'
     expect(() => validColor('invalid-color')).not.toThrow()
 
-    process.env.NODE_ENV = 'development'
+    env.NODE_ENV = 'development'
     expect(() => validColor('invalid-color')).toThrow()
   })
 })

@@ -114,26 +114,30 @@ function validateSwapTxContext(swapTxContext: SwapTxAndGasInfo | unknown): Valid
 
   if (swapTxContext.trade) {
     if (isClassic(swapTxContext)) {
-      const { trade, unsigned, permit, txRequests } = swapTxContext
+      const classicCtx = swapTxContext as ClassicSwapTxAndGasInfo
+      const { trade, unsigned, permit, txRequests } = classicCtx
 
       if (unsigned) {
         // SwapTxContext should only ever be unsigned / still require a signature on interface.
-        if (!isInterface || !permit || permit.method !== PermitMethod.TypedData) {
+        const permitTyped = permit as PermitTypedData | undefined
+        if (!isInterface || !permitTyped || permitTyped.method !== PermitMethod.TypedData) {
           return undefined
         }
-        return { ...swapTxContext, trade, gasFee, unsigned, txRequests: undefined, permit }
+        return { ...classicCtx, trade: trade!, gasFee, unsigned, txRequests: undefined, permit: permitTyped }
       } else if (txRequests) {
-        return { ...swapTxContext, trade, gasFee, unsigned, txRequests, permit: undefined }
+        return { ...classicCtx, trade: trade!, gasFee, unsigned, txRequests, permit: undefined }
       }
 
     } else if (isBridge(swapTxContext)) {
-      const { trade, txRequests } = swapTxContext
-      if (txRequests) {
-        return { ...swapTxContext, trade, gasFee, txRequests }
+      const bridgeCtx = swapTxContext as BridgeSwapTxAndGasInfo
+      const { trade, txRequests } = bridgeCtx
+      if (txRequests && trade) {
+        return { ...bridgeCtx, trade: trade!, gasFee, txRequests }
       }
     } else if (isUniswapX(swapTxContext) && swapTxContext.permit) {
-      const { trade, permit } = swapTxContext
-      return { ...swapTxContext, trade, gasFee, permit }
+      const uniswapXCtx = swapTxContext as UniswapXSwapTxAndGasInfo
+      const { trade, permit } = uniswapXCtx
+      return { ...uniswapXCtx, trade: trade!, gasFee, permit: permit! }
     }
   }
   return undefined

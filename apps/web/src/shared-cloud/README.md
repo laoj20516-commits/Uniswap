@@ -1,3 +1,3 @@
-## Description
+# shared-cloud
 
-Intended for a few utils shared usage from our Cloudflare /functions utils to /src, since `functions` is treated as a separate project from the main `src` project that relies on different libraries and uses slightly different typings.
+将 Cloudflare Functions 与主应用 `src` 共享的实用代码，放在此目录。因 `functions` 作为独立项目，使用不同依赖和类型定义，需通过 `shared-cloud` 桥接。

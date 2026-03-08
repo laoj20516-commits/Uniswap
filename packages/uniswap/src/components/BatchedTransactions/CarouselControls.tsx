@@ -25,7 +25,7 @@ export const ScrollArrow = ({ onPress, side }: { onPress: () => void; side: 'lef
       justifyContent="center"
     >
       <TouchableArea onPress={onPress}>
-        <RotatableChevron color={colors.neutral2.val} direction={side} height={iconSize} width={iconSize} />
+        <RotatableChevron color={colors.neutral2?.val} direction={side} height={iconSize} width={iconSize} />
       </TouchableArea>
     </Flex>
   )
@@ -58,9 +58,9 @@ export const GradientOverlay = ({
         zIndex={zIndexes.mask}
         pointerEvents="none"
         background={
-          position === 'right'
-            ? `linear-gradient(to right, ${opacify(0, colors.background.val)}, ${colors.background.val})`
-            : `linear-gradient(to left, ${opacify(0, colors.background.val)}, ${colors.background.val})`
+          (position === 'right'
+            ? `linear-gradient(to right, ${opacify(0, colors.background?.val ?? '')}, ${colors.background?.val ?? ''})`
+            : `linear-gradient(to left, ${opacify(0, colors.background?.val ?? '')}, ${colors.background?.val ?? ''})`) as string
         }
       />
     )
@@ -68,7 +68,7 @@ export const GradientOverlay = ({
     // For mobile, use the LinearGradient component
     return (
       <LinearGradient
-        colors={[opacify(0, colors.background.val), colors.background.val]}
+        colors={[opacify(0, colors.background?.val ?? ''), colors.background?.val ?? '']}
         start={{ x: position === 'right' ? 0 : 1, y: 0 }}
         end={{ x: position === 'right' ? 1 : 0, y: 0 }}
         style={{

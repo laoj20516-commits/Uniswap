@@ -9,10 +9,10 @@ import { EMPTY_NFT_ITEM, HIDDEN_NFTS_ROW } from 'wallet/src/features/nfts/consta
 import { NFTItem } from 'wallet/src/features/nfts/types'
 import { getIsNftHidden } from 'wallet/src/features/nfts/utils'
 
-export function useNFT(owner: Address = '', address?: Address, tokenId?: string): GqlResult<GQLNftAsset> {
+export function useNFT(owner?: Address, address?: Address, tokenId?: string): GqlResult<GQLNftAsset> {
   // TODO: [MOB-227] do a direct cache lookup in Apollo using id instead of re-querying
   const { data, loading, refetch } = useNftsQuery({
-    variables: { ownerAddress: owner },
+    variables: { ownerAddress: owner ?? '' },
     pollInterval: PollingInterval.Slow,
     skip: !owner,
   })

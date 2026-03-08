@@ -79,7 +79,7 @@ export function ChartTypeDropdown<T extends ChartType | PriceChartType>({
             >
               {display ?? CHART_TYPE_LABELS[chartType]}
               {chartType === currentChartType && <Check size={20} color={theme.accent1} />}
-              {disabled && <Info size={20} color="$neutral2" />}
+              {disabled && <Info size={20} color={theme.neutral2} />}
             </InternalMenuItem>
           </MouseoverTooltip>
         )

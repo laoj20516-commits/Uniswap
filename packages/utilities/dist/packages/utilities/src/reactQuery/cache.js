@@ -16,5 +16,6 @@ export var ReactQueryCacheKey;
     ReactQueryCacheKey["WalletGetCapabilities"] = "WalletGetCapabilities";
     ReactQueryCacheKey["MismatchAccount"] = "MismatchAccount";
     ReactQueryCacheKey["IsSmartContractAddress"] = "IsSmartContractAddress";
+    ReactQueryCacheKey["TokenList"] = "TokenList";
 })(ReactQueryCacheKey || (ReactQueryCacheKey = {}));
 //# sourceMappingURL=cache.js.map

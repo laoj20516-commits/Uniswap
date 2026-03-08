@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { GqlResult } from 'uniswap/src/data/types'
 import { usePortfolioBalances } from 'uniswap/src/features/dataApi/balances'
 import { PortfolioBalance } from 'uniswap/src/features/dataApi/types'
+import { Address } from 'viem'
 
 export function usePortfolioBalancesForAddressById(
   address: Address | undefined,

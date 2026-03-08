@@ -1,0 +1,1870 @@
+/**
+ * Explore Stats Service
+ *
+ * Service for fetching explore statistics (top pools and tokens) for the REST API
+ * This service directly reads from local JSON files (localPools.json and localTokens.json)
+ * via localDataService, providing fast and reliable data access without GraphQL overhead
+ */
+
+import logger from '../utils/logger.js'
+import type { Chain } from '../types/chain.js'
+import type { ProtocolVersion, SafetyLevel } from '../types/graphql.js'
+import { ProtocolVersion as ProtocolVersionEnum, Currency as CurrencyEnum } from '../types/graphql.js'
+import type {
+  V2Pair,
+  V3Pool,
+  V4Pool,
+  PoolStats,
+  PoolStatsV2,
+  PoolStatsV3,
+  PoolStatsV4,
+  BasePoolStats,
+  ExploreStatsResponse,
+  AmountValue,
+  PoolTokenData,
+  PoolQueryResult,
+  LocalTokenData,
+  PoolDataInput,
+  PoolDataInputRawObjectWrapper,
+  LocalPoolData,
+  PriceHistory,
+} from './exploreStatsService.types.js'
+import { CHAIN_TO_CHAIN_ID } from '../graphql/client.js'
+import type { ChainId } from '@uniswap/sdk-core'
+import { AddressValidator } from '../graphql/utils/validation.js'
+import { getMultipleTokenProjectData, type TokenProjectData } from '../graphql/services/tokenProjectService.js'
+import { getProxiedImageUrl } from '../utils/getTokenProject.js'
+import { getLocalPoolsByChainId, getLocalTokensByChainId, getLocalToken } from '../graphql/services/localDataService.js'
+import { getChainFromChainId } from '../constants/chainAddresses.js'
+import { validateExploreStatsResponseLightweight } from './exploreStatsValidation.js'
+import { getCached, setCached, hasCached } from '../graphql/utils/graphQLcache.js'
+import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
+import { currencyFromChainAndAddress, isNativeCurrency } from '../graphql/utils/currencyResolver.js'
+import { getExploreStatsTTLMs } from './routeCacheTTL.js'
+import {
+  DEFAULT_EXPLORE_STATS_CONFIG,
+  type ExploreStatsConfig,
+  loadExploreStatsConfig,
+  isPriceHistoryEnabled,
+  isPriceHistoryGraphQLFallbackEnabled,
+  isMultiPeriodVolumeIncluded,
+  isBoostedAprIncluded,
+} from './config/exploreStatsConfig.js'
+import { getTokenPriceHistory } from '../graphql/services/tokenMarketService.js'
+import { HistoryDuration as HistoryDurationType } from '../types/graphql.js'
+import { ALL_NETWORKS_ARG, isAllNetworksRequest, normalizeChainIdForRest } from '../constants/enabledChains.js'
+import { NATIVE_ADDRESS_FOR_TRADING_API } from '../constants/chainAddresses.js'
+
+type HistoryDuration = (typeof HistoryDurationType)[keyof typeof HistoryDurationType]
+
+// HistoryDuration enum values: HOUR = 1/24, DAY = 1, WEEK = 7, MONTH = 30, YEAR = 365
+
+/**
+ * Convert price history data points to PriceHistory format expected by frontend
+ *
+ * Frontend expects: { start: number, step: number, values: number[] }
+ * where timestamp = start + index * step
+ *
+ * @param dataPoints Array of { timestamp: number, value: number } data points
+ * @returns PriceHistory object or null if insufficient data
+ */
+function convertToPriceHistory(
+  dataPoints: Array<{ timestamp: number; value: number }>
+): PriceHistory | null {
+  if (!dataPoints || dataPoints.length < 2) {
+    return null
+  }
+
+  // Sort by timestamp to ensure chronological order
+  const sorted = [...dataPoints].sort((a, b) => a.timestamp - b.timestamp)
+
+  // Extract values
+  const values = sorted.map(point => point.value)
+
+  // Calculate start timestamp (first data point)
+  const start = sorted[0].timestamp
+
+  // Calculate step (average time difference between consecutive points)
+  // If all points have the same timestamp difference, use that
+  // Otherwise, calculate average step
+  let step = 0
+  if (sorted.length >= 2) {
+    const steps: number[] = []
+    for (let i = 1; i < sorted.length; i++) {
+      const diff = sorted[i].timestamp - sorted[i - 1].timestamp
+      if (diff > 0) {
+        steps.push(diff)
+      }
+    }
+    if (steps.length > 0) {
+      // Use median step for more stable results
+      steps.sort((a, b) => a - b)
+      step = steps[Math.floor(steps.length / 2)]
+    }
+  }
+
+  // If step is 0 or invalid, use a default based on data point count
+  if (step <= 0 && sorted.length >= 2) {
+    const totalDuration = sorted[sorted.length - 1].timestamp - sorted[0].timestamp
+    step = Math.max(1, Math.floor(totalDuration / (sorted.length - 1)))
+  }
+
+  // Ensure step is at least 1 second
+  if (step < 1) {
+    step = 1
+  }
+
+  return {
+    start,
+    step,
+    values,
+  }
+}
+
+/**
+ * Fetch price history for a token and convert to PriceHistory format
+ *
+ * @param chain Chain enum
+ * @param tokenAddress Token address
+ * @param duration HistoryDuration enum (HOUR, DAY, WEEK, MONTH, YEAR)
+ * @param config ExploreStatsConfig to check if price history should be fetched
+ * @returns PriceHistory object or null
+ */
+async function fetchPriceHistoryForToken(
+  chain: Chain,
+  tokenAddress: string,
+  duration: HistoryDuration,
+  config: ExploreStatsConfig
+): Promise<PriceHistory | null> {
+  // Check if price history should be included
+  if (!isPriceHistoryEnabled(config)) {
+    return null
+  }
+
+  try {
+    // Fetch price history from tokenMarketService (local first; GraphQL fallback when enabled and local empty)
+    const priceHistoryData = await getTokenPriceHistory(
+      chain,
+      tokenAddress,
+      duration,
+      CurrencyEnum.Usd,
+      { allowGraphQLFallback: isPriceHistoryGraphQLFallbackEnabled(config) }
+    )
+
+    if (!priceHistoryData || priceHistoryData.length < 2) {
+      return null
+    }
+
+    // Convert to PriceHistory format
+    const dataPoints = priceHistoryData.map(item => ({
+      timestamp: item.timestamp,
+      value: item.value,
+    }))
+
+    return convertToPriceHistory(dataPoints)
+  } catch (error) {
+    if (config.enableDetailedLogging) {
+      logger.debug('fetchPriceHistoryForToken: Error fetching price history', {
+        chain,
+        tokenAddress,
+        duration,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+    return null
+  }
+}
+
+/**
+ * Convert chainId string to Chain enum
+ */
+function chainIdToChain(chainId: string): Chain | null {
+  if (chainId === ALL_NETWORKS_ARG) {
+    return null // null means all networks
+  }
+
+  const chainIdNum = parseInt(chainId, 10)
+  if (isNaN(chainIdNum)) {
+    // Try to find chain by name
+    const chainName = chainId.toUpperCase() as Chain
+    if (Object.keys(CHAIN_TO_CHAIN_ID).includes(chainName)) {
+      return chainName
+    }
+    return null
+  }
+
+  // Find chain by chainId
+  // ✅ ChainId enum values are numbers, so we can compare directly
+  // But we need to handle the case where CHAIN_TO_CHAIN_ID values are ChainId enum values
+  const chain = (Object.entries(CHAIN_TO_CHAIN_ID) as Array<[Chain, ChainId]>).find(
+    ([, id]) => Number(id) === chainIdNum
+  )?.[0]
+
+  return chain || null
+}
+
+
+/**
+ * Extract pool data from wrapper objects (handles { pair?: V2Pair } | { pool?: V3Pool | V4Pool } | direct pool data)
+ * This function normalizes different data formats (kept for compatibility, but now primarily uses localDataService)
+ */
+function extractPoolFromWrapper(
+  item: PoolQueryResult | LocalPoolData | V2Pair | V3Pool | V4Pool,
+  protocolVersion?: 'V2' | 'V3' | 'V4'
+): V2Pair | V3Pool | V4Pool | LocalPoolData | null {
+  // If it's LocalPoolData (has chainId), return as-is
+  if ('chainId' in item && typeof item.chainId === 'number') {
+    return item as LocalPoolData
+  }
+
+  // Handle wrapper objects with 'pair' field (V2)
+  if ('pair' in item && item.pair) {
+    return item.pair as V2Pair
+  }
+
+  // Handle wrapper objects with 'pool' field (V3/V4)
+  if ('pool' in item && item.pool) {
+    return item.pool as V3Pool | V4Pool
+  }
+
+  // Handle direct pool data
+  if ('protocolVersion' in item) {
+    const version = item.protocolVersion
+    // Use string comparison to handle both enum and string literal types
+    // Convert enum to string for comparison to avoid type narrowing issues
+    const versionStr = version === ProtocolVersionEnum.V2 ? 'V2' : version === ProtocolVersionEnum.V3 ? 'V3' : version === ProtocolVersionEnum.V4 ? 'V4' : String(version)
+    if (versionStr === 'V2') {
+      return item as V2Pair
+    }
+    if (versionStr === 'V3') {
+      return item as V3Pool
+    }
+    if (versionStr === 'V4') {
+      return item as V4Pool
+    }
+  }
+
+  // Type guard: check if it's a V2Pair (no poolId, no feeTier)
+  if (!('poolId' in item) && !('feeTier' in item)) {
+    return item as V2Pair
+  }
+
+  // Type guard: check if it's a V3Pool (has feeTier, no poolId)
+  if ('feeTier' in item && !('poolId' in item)) {
+    return item as V3Pool
+  }
+
+  // Type guard: check if it's a V4Pool (has poolId)
+  if ('poolId' in item) {
+    return item as V4Pool
+  }
+
+  // If protocolVersion is specified, try to cast accordingly
+  if (protocolVersion === 'V2') {
+    return item as V2Pair
+  }
+  if (protocolVersion === 'V3') {
+    return item as V3Pool
+  }
+  if (protocolVersion === 'V4') {
+    return item as V4Pool
+  }
+
+  // Fallback: assume it's a pool-like structure
+  return item as V3Pool | V4Pool
+}
+
+/**
+ * Extract numeric value from various formats
+ * Returns empty string if value is missing or invalid (instead of '0')
+ * This allows callers to distinguish between missing data and actual zero values
+ */
+function extractNumericValue(value: AmountValue): string {
+  if (value === null || value === undefined) {
+    return '' // Return empty string for missing data, not '0'
+  }
+
+  if (typeof value === 'string') {
+    // Return empty string if the string is empty or just whitespace
+    const trimmed = value.trim()
+    return trimmed === '' ? '' : trimmed
+  }
+
+  if (typeof value === 'number') {
+    // Return empty string for NaN, Infinity, or negative Infinity
+    if (isNaN(value) || !isFinite(value)) {
+      return ''
+    }
+    return value.toString()
+  }
+
+  // Handle object format { value: number | string } or AmountObject
+  if (typeof value === 'object' && 'value' in value) {
+    const objValue = value.value
+    if (objValue === null || objValue === undefined) {
+      return ''
+    }
+    if (typeof objValue === 'string') {
+      const trimmed = objValue.trim()
+      return trimmed === '' ? '' : trimmed
+    }
+    if (typeof objValue === 'number') {
+      // Return empty string for NaN, Infinity, or negative Infinity
+      if (isNaN(objValue) || !isFinite(objValue)) {
+        return ''
+      }
+      return objValue.toString()
+    }
+  }
+
+  return '' // Return empty string for invalid data, not '0'
+}
+
+/**
+ * Transform LocalPoolData (from localPools.json) to PoolStats
+ * This function handles the actual structure from localPools.json
+ */
+function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chain): PoolStats | PoolStatsV2 | PoolStatsV3 | PoolStatsV4 | null {
+  // Extract numeric values from LocalPoolData structure
+  // Use empty string fallback to detect missing data (parseFloat('') returns NaN)
+  const totalLiquidityStr = extractNumericValue(localPool.totalLiquidity) ||
+    extractNumericValue(localPool.totalValueLockedUSD) ||
+    ''
+  const totalLiquidity = totalLiquidityStr ? parseFloat(totalLiquidityStr) : 0
+  // Validate: if parseFloat returns NaN or invalid value, use 0
+  const totalLiquidityValid = isNaN(totalLiquidity) || !isFinite(totalLiquidity) ? 0 : totalLiquidity
+
+  // Extract volume24h - return undefined if not available (frontend expects undefined to show '-')
+  const volume24hStr = extractNumericValue(localPool.volumeUSD) ||
+    extractNumericValue(localPool.volume24h) ||
+    ''
+  const volume24h = volume24hStr ? parseFloat(volume24hStr) : NaN
+  const volume24hValid = (isNaN(volume24h) || !isFinite(volume24h) || volume24h === 0) ? undefined : volume24h
+
+  // Extract volume30d - calculate from 24h volume if not available
+  // Strategy: Use volumeUSD (24h) * 30 as an estimate for 30-day volume
+  // This is a reasonable approximation when historical data is not available
+  let volume30dValid: number | undefined = undefined
+
+  // First, try to get volume30d directly from data
+  const volume30dStr = extractNumericValue(localPool.volume30d) || ''
+  if (volume30dStr) {
+    const volume30d = parseFloat(volume30dStr)
+    if (!isNaN(volume30d) && isFinite(volume30d) && volume30d > 0) {
+      volume30dValid = volume30d
+    }
+  }
+
+  // If volume30d is not available, estimate from 24h volume
+  if (volume30dValid === undefined && volume24hValid !== undefined && volume24hValid > 0) {
+    // Estimate 30-day volume = 24h volume * 30
+    // This assumes consistent daily volume, which is a reasonable approximation
+    const estimated30dVolume = volume24hValid * 30
+    // Only use estimate if it's reasonable (not NaN, finite, positive)
+    if (isFinite(estimated30dVolume) && estimated30dVolume > 0) {
+      volume30dValid = estimated30dVolume
+    }
+  }
+
+  // Extract and sanitize addresses
+  const extractAddress = (addr: string | undefined | null, protocolVersion?: 'V2' | 'V3' | 'V4'): string | null => {
+    if (!addr) return null
+    const cleanAddr = addr.includes(':') ? addr.split(':').pop() || addr : addr
+    const sanitized = AddressValidator.sanitizePool(cleanAddr, protocolVersion) || AddressValidator.sanitize(cleanAddr)
+    return sanitized
+  }
+
+  const protocolVersion = localPool.protocolVersion as ProtocolVersion | 'V2' | 'V3' | 'V4' | undefined
+  const poolId = extractAddress(localPool.id || localPool.address, protocolVersion as 'V2' | 'V3' | 'V4' | undefined) || ''
+  const poolAddress = extractAddress(localPool.address || localPool.id, protocolVersion as 'V2' | 'V3' | 'V4' | undefined) || ''
+
+  // Extract token data from LocalPoolData structure
+  const extractTokenDataFromLocal = (token: LocalPoolData['token0'], chain: Chain): BasePoolStats['token0'] => {
+    if (!token) return null
+    const tokenId = extractAddress(token.id || token.address)
+    const tokenAddress = extractAddress(token.address || token.id)
+    if (!tokenId || !tokenAddress) return null
+
+    // Try to get logoUrl from multiple sources with priority:
+    // 1. token.project?.logoUrl (from localPool data)
+    // 2. token.project?.logo?.url (from localPool data)
+    // 3. localTokens.json (fallback)
+    let originalLogoUrl = token.project?.logoUrl || token.project?.logo?.url || null
+
+    // If no logoUrl found in pool data, try to get it from cache or localTokens.json
+    if (!originalLogoUrl) {
+      try {
+        // ✅ 优先级 1: 检查 GraphQL token 缓存（复用 GraphQL 的 token 缓存）
+        // Priority 1: Check GraphQL token cache (reuse GraphQL's token cache)
+        let logoUrlFromCache: string | null = null
+        try {
+          // 先解析为 Currency，再按 isNativeCurrency 精准分支（与 quote、convert、getLogoUrlForToken 一致）
+          let addressForGraphQLCache: string | undefined = tokenAddress
+          const currency = currencyFromChainAndAddress(chain, tokenAddress)
+          if (currency !== null && isNativeCurrency(currency)) {
+            addressForGraphQLCache = ''
+          } else {
+            addressForGraphQLCache = AddressValidator.normalizeToken(chain, tokenAddress) || AddressValidator.normalizeNative(chain, tokenAddress) || tokenAddress
+          }
+
+          // 构建 GraphQL token 缓存键（与 Query.token / resolveFieldCache 一致：CacheKeys.query({ field: 'token', chain, address })）
+          const graphQLCacheKey = CacheKeys.query({ field: 'token', chain, address: addressForGraphQLCache })
+
+          if (hasCached(graphQLCacheKey)) {
+            const cachedToken = getCached<any>(graphQLCacheKey)
+            if (cachedToken && typeof cachedToken === 'object') {
+              // 从缓存的 Token 对象中提取 logo URL
+              // 检查 project.logo?.url 或 project.logoURI
+              if (cachedToken.project?.logo?.url) {
+                logoUrlFromCache = cachedToken.project.logo.url
+              } else if (cachedToken.project?.logoURI) {
+                logoUrlFromCache = cachedToken.project.logoURI
+              } else if (cachedToken.logoURI) {
+                logoUrlFromCache = cachedToken.logoURI
+              }
+            }
+          }
+        } catch (graphQLCacheError) {
+          // GraphQL 缓存检查失败，继续使用原有逻辑
+          if (process.env.VERBOSE_LOGS === 'true') {
+            logger.debug('extractTokenDataFromLocal: GraphQL cache check failed, using fallback', {
+              chain,
+              tokenAddress,
+              error: graphQLCacheError instanceof Error ? graphQLCacheError.message : String(graphQLCacheError),
+            })
+          }
+        }
+
+        // 如果从缓存获取到 logo URL，使用它
+        if (logoUrlFromCache) {
+          originalLogoUrl = logoUrlFromCache
+        } else {
+          // ✅ 优先级 2: 从本地数据源获取（回退）
+          // Priority 2: Get from local data source (fallback)
+          const localToken = AddressValidator.isChainOnlyForLookup(tokenAddress) ? getLocalToken(chain) : getLocalToken(chain, tokenAddress)
+          if (localToken) {
+            // Priority: project.logoURI > token.logoURI
+            originalLogoUrl = localToken.project?.logoURI || localToken.logoURI || null
+          }
+        }
+      } catch (error) {
+        // Silently fail - logoUrl is optional
+        if (process.env.VERBOSE_LOGS === 'true') {
+          logger.debug('extractTokenDataFromLocal: Failed to get logo from cache or localTokens.json', {
+            chain,
+            tokenAddress,
+            error: error instanceof Error ? error.message : String(error),
+          })
+        }
+      }
+    }
+
+    const logoUrl = originalLogoUrl ? getProxiedImageUrl(originalLogoUrl) : null
+
+    // ✅ 验证并规范化 decimals 字段（确保不是 NaN）
+    let decimals: number | undefined = undefined
+    if (token.decimals !== null && token.decimals !== undefined) {
+      const decValue = typeof token.decimals === 'number'
+        ? token.decimals
+        : (typeof token.decimals === 'string' ? parseInt(token.decimals, 10) : undefined)
+      // ✅ 严格验证：确保是有效的整数（0-255）
+      if (decValue !== undefined && typeof decValue === 'number' && !isNaN(decValue) && isFinite(decValue) && decValue >= 0 && decValue <= 255) {
+        decimals = Math.floor(decValue)
+      }
+    }
+
+    return {
+      id: tokenId,
+      address: tokenAddress,
+      symbol: token.symbol,
+      name: token.name,
+      decimals, // 现在保证是有效的整数或 undefined，不会是 NaN
+      logoUrl,
+    }
+  }
+
+  // Extract token data
+  const token0 = extractTokenDataFromLocal(localPool.token0, chain)
+  const token1 = extractTokenDataFromLocal(localPool.token1, chain)
+
+  // Base pool stats (without token0/token1, they will be added per version)
+  const baseStats: Omit<BasePoolStats, 'protocolVersion' | 'poolId' | 'feeTier' | 'hook' | 'token0' | 'token1' | 'boostedApr' | 'volume30Day' | 'volume1Day'> & { volume1Day?: { value: string } | undefined; volume30Day?: { value: string } | undefined } = {
+    id: poolId || AddressValidator.normalize(chain, NATIVE_ADDRESS_FOR_TRADING_API) || '',
+    chain: chain || localPool.chain,
+    address: poolAddress || AddressValidator.normalize(chain,NATIVE_ADDRESS_FOR_TRADING_API) || '',
+    totalLiquidity: {
+      value: totalLiquidityValid.toString(),
+    },
+    volume1Day: volume24hValid !== undefined ? {
+      value: volume24hValid.toString(),
+    } : undefined,
+    volume30Day: volume30dValid !== undefined ? {
+      value: volume30dValid.toString(),
+    } : undefined,
+    txCount: localPool.txCount || 0,
+  }
+
+  // Convert protocolVersion to string for comparison to avoid type narrowing issues
+  const protocolVersionStr = protocolVersion === ProtocolVersionEnum.V2 ? 'V2'
+    : protocolVersion === ProtocolVersionEnum.V3 ? 'V3'
+    : protocolVersion === ProtocolVersionEnum.V4 ? 'V4'
+    : String(protocolVersion)
+
+  // Handle V2
+  if (protocolVersionStr === 'V2') {
+    return {
+      ...baseStats,
+      protocolVersion: 'V2',
+      token0,
+      token1,
+    } as PoolStatsV2
+  }
+
+  // Handle V3
+  if (protocolVersionStr === 'V3') {
+    // ✅ 验证并规范化 feeTier 字段（确保不是 NaN 或 null）
+    // 前端期望整数用于 Percent 构造函数：new Percent(feeTier, BIPS_BASE * 100)
+    // Percent 构造函数需要整数（BigInt），不能是浮点数、NaN 或 null
+    let feeTier: number | null = null
+    if (localPool.feeTier !== null && localPool.feeTier !== undefined) {
+      const feeTierValue = typeof localPool.feeTier === 'string'
+        ? parseFloat(localPool.feeTier)
+        : (typeof localPool.feeTier === 'number' ? localPool.feeTier : NaN)
+
+      // ✅ 严格验证：确保是有效的数字（不是 NaN 或 Infinity）
+      if (!isNaN(feeTierValue) && isFinite(feeTierValue) && feeTierValue >= 0) {
+        // 如果值 < 1，说明已经是小数形式（如 0.0003），需要转换为整数（0.0003 * 10000 = 3）
+        // 如果值 >= 1，说明已经是整数形式（如 3000），直接返回
+        if (feeTierValue < 1) {
+          const result = feeTierValue * 10000
+          if (!isNaN(result) && isFinite(result)) {
+            feeTier = Math.round(result)
+          }
+        } else {
+          feeTier = Math.round(feeTierValue)
+        }
+      }
+    }
+
+    // ✅ 如果无法解析或无效，使用默认值而不是 null
+    // 前端需要整数用于 BigInt 转换，null 会导致错误
+    const finalFeeTier = feeTier !== null && !isNaN(feeTier) && isFinite(feeTier) ? feeTier : 3000 // 默认值 0.3%
+
+    return {
+      ...baseStats,
+      protocolVersion: 'V3',
+      feeTier: finalFeeTier,
+      token0,
+      token1,
+    } as PoolStatsV3
+  }
+
+  // Handle V4
+  if (protocolVersionStr === 'V4') {
+    // ✅ 验证并规范化 feeTier 字段（确保不是 NaN 或 null）
+    // 前端期望整数用于 Percent 构造函数：new Percent(feeTier, BIPS_BASE * 100)
+    // Percent 构造函数需要整数（BigInt），不能是浮点数、NaN 或 null
+    let feeTier: number | null = null
+    if (localPool.feeTier !== null && localPool.feeTier !== undefined) {
+      const feeTierValue = typeof localPool.feeTier === 'string'
+        ? parseFloat(localPool.feeTier)
+        : (typeof localPool.feeTier === 'number' ? localPool.feeTier : NaN)
+
+      // ✅ 严格验证：确保是有效的数字（不是 NaN 或 Infinity）
+      if (!isNaN(feeTierValue) && isFinite(feeTierValue) && feeTierValue >= 0) {
+        // 如果值 < 1，说明已经是小数形式（如 0.0003），需要转换为整数（0.0003 * 10000 = 3）
+        // 如果值 >= 1，说明已经是整数形式（如 3000），直接返回
+        if (feeTierValue < 1) {
+          const result = feeTierValue * 10000
+          if (!isNaN(result) && isFinite(result)) {
+            feeTier = Math.round(result)
+          }
+        } else {
+          feeTier = Math.round(feeTierValue)
+        }
+      }
+    }
+
+    // ✅ 如果无法解析或无效，使用默认值而不是 null
+    // 前端需要整数用于 BigInt 转换，null 会导致错误
+    const finalFeeTier = feeTier !== null && !isNaN(feeTier) && isFinite(feeTier) ? feeTier : 3000 // 默认值 0.3%
+
+    const v4PoolId = localPool.poolId ? extractAddress(localPool.poolId, 'V4') : poolId
+
+    const extractHookData = (hook: LocalPoolData['hook']): PoolStatsV4['hook'] => {
+      if (!hook) return null
+      // Hook addresses are standard Ethereum addresses (42 chars), not V4 pool hashes (64 chars)
+      const hookId = extractAddress(hook.id || hook.address, 'V3') // Use V3 for standard address format
+      const hookAddress = extractAddress(hook.address || hook.id, 'V3') // Use V3 for standard address format
+      if (!hookId || !hookAddress) return null
+      return { id: hookId, address: hookAddress }
+    }
+
+    return {
+      ...baseStats,
+      protocolVersion: 'V4',
+      poolId: v4PoolId || poolId,
+      feeTier: finalFeeTier, // 使用验证后的 feeTier，确保不是 null 或 NaN
+      hook: extractHookData(localPool.hook),
+      token0,
+      token1,
+    } as PoolStatsV4
+  }
+
+  return null
+}
+
+/**
+ * Transform pool to PoolStats with strict typing based on protocol version
+ * Supports both GraphQL resolver data and LocalPoolData from localPools.json
+ */
+function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V3Pool | V4Pool> | LocalPoolData, chain: Chain): PoolStats | PoolStatsV2 | PoolStatsV3 | PoolStatsV4 | null {
+  // Check if it's LocalPoolData (has chainId and direct protocolVersion)
+  if ('chainId' in pool && typeof pool.chainId === 'number' && 'protocolVersion' in pool && typeof pool.protocolVersion === 'string') {
+    return transformLocalPoolDataToPoolStats(pool as LocalPoolData, chain)
+  }
+
+  // Extract the actual pool data from wrapper objects using extractPoolFromWrapper
+  const extractedPool = extractPoolFromWrapper(pool as PoolQueryResult | LocalPoolData | V2Pair | V3Pool | V4Pool)
+  if (!extractedPool) {
+    logger.warn('transformPoolToPoolStats: Failed to extract pool from wrapper', { pool, chain })
+    return null
+  }
+
+  // Use type assertion to ensure poolData has all necessary fields
+  const poolData = extractedPool as PoolDataInput & (V2Pair | V3Pool | V4Pool)
+
+  // Extract totalLiquidity - handle both string and object formats
+  const totalLiquidity = parseFloat(
+    extractNumericValue((poolData as V2Pair | V3Pool | V4Pool).totalLiquidity) ||
+    extractNumericValue((poolData as V2Pair | V3Pool | V4Pool).totalValueLockedUSD) ||
+    extractNumericValue((poolData as V2Pair | V3Pool | V4Pool).reserveUSD) ||
+    '0'
+  )
+
+  // Extract volume24h - return undefined if not available (frontend expects undefined to show '-')
+  // Note: volumeUSD exists in PoolDataInput but not in V3Pool/V4Pool types
+  // Use PoolDataInput type to access volumeUSD field
+  const poolDataInput = poolData as PoolDataInput
+  const volume24hStr = extractNumericValue(poolDataInput.volumeUSD) ||
+    extractNumericValue(poolDataInput.volume24h) ||
+    extractNumericValue(poolDataInput.cumulativeVolume) ||
+    ''
+  const volume24h = volume24hStr ? parseFloat(volume24hStr) : NaN
+  const volume24hValid = (isNaN(volume24h) || !isFinite(volume24h) || volume24h === 0) ? undefined : volume24h
+
+  // Extract volume30d - calculate from 24h volume if not available
+  // Strategy: Use volumeUSD (24h) * 30 as an estimate for 30-day volume
+  // This is a reasonable approximation when historical data is not available
+  let volume30dValid: number | undefined = undefined
+
+  // First, try to get volume30d directly from data
+  const volume30dStr = extractNumericValue(poolDataInput.volume30d) || ''
+  if (volume30dStr) {
+    const volume30d = parseFloat(volume30dStr)
+    if (!isNaN(volume30d) && isFinite(volume30d) && volume30d > 0) {
+      volume30dValid = volume30d
+    }
+  }
+
+  // If volume30d is not available, estimate from 24h volume
+  if (volume30dValid === undefined && volume24hValid !== undefined && volume24hValid > 0) {
+    // Estimate 30-day volume = 24h volume * 30
+    // This assumes consistent daily volume, which is a reasonable approximation
+    const estimated30dVolume = volume24hValid * 30
+    // Only use estimate if it's reasonable (not NaN, finite, positive)
+    if (isFinite(estimated30dVolume) && estimated30dVolume > 0) {
+      volume30dValid = estimated30dVolume
+    }
+  }
+
+  // Extract and sanitize addresses - support both standard addresses (42 chars) and V4 hashes (64 chars)
+  const extractAddress = (addr: string | undefined | null, protocolVersion?: 'V2' | 'V3' | 'V4'): string | null => {
+    if (!addr) return null
+    // Remove chainId prefix if present (e.g., "1:0x..." -> "0x...")
+    const cleanAddr = addr.includes(':') ? addr.split(':').pop() || addr : addr
+    // Sanitize and validate address format (supports both V2/V3 42-char and V4 64-char addresses)
+    const sanitized = AddressValidator.sanitizePool(cleanAddr, protocolVersion) || AddressValidator.sanitize(cleanAddr)
+    return sanitized
+  }
+
+  // Determine protocol version for address validation
+  const protocolVersion = (poolData.protocolVersion || (pool as unknown as V2Pair | V3Pool | V4Pool).protocolVersion || (poolData.poolId ? 'V4' : poolData.feeTier ? 'V3' : 'V2')) as 'V2' | 'V3' | 'V4'
+
+  const poolIdRaw = poolData.id || poolData.address || poolData.poolId || ''
+  const poolAddressRaw = poolData.address || poolData.poolId || poolData.id || ''
+  const poolId = extractAddress(poolIdRaw, protocolVersion) || ''
+  const poolAddress = extractAddress(poolAddressRaw, protocolVersion) || ''
+
+  // Helper function to extract token data
+  const extractTokenData = (token: PoolTokenData | undefined): BasePoolStats['token0'] => {
+    if (!token) return null
+    const tokenId = extractAddress(token.id || token.address)
+    const tokenAddress = extractAddress(token.address || token.id)
+    if (!tokenId || !tokenAddress) {
+      return null
+    }
+    const originalLogoUrl = token.project?.logoUrl || token.project?.logo?.url || null
+    const logoUrl = originalLogoUrl ? getProxiedImageUrl(originalLogoUrl) : null
+
+    // ✅ 验证并规范化 decimals 字段（确保不是 NaN）
+    let decimals: number | undefined = undefined
+    if (token.decimals !== null && token.decimals !== undefined) {
+      const decValue = typeof token.decimals === 'number'
+        ? token.decimals
+        : (typeof token.decimals === 'string' ? parseInt(token.decimals, 10) : undefined)
+      // ✅ 严格验证：确保是有效的整数（0-255）
+      if (decValue !== undefined && typeof decValue === 'number' && !isNaN(decValue) && isFinite(decValue) && decValue >= 0 && decValue <= 255) {
+        decimals = Math.floor(decValue)
+      }
+    }
+
+    return {
+      id: tokenId,
+      address: tokenAddress,
+      symbol: token.symbol,
+      name: token.name,
+      decimals, // 现在保证是有效的整数或 undefined，不会是 NaN
+      logoUrl,
+    }
+  }
+
+  // Helper function to extract hook data (V4 only)
+  const extractHookData = (hook: V4Pool['hook']): PoolStatsV4['hook'] => {
+    if (!hook) return null
+    // Hook addresses are standard Ethereum addresses (42 chars), not V4 pool hashes (64 chars)
+    const hookId = extractAddress(hook.id || hook.address, 'V3') // Use V3 for standard address format
+    const hookAddress = extractAddress(hook.address || hook.id, 'V3') // Use V3 for standard address format
+    if (!hookId || !hookAddress) {
+      return null
+    }
+    return {
+      id: hookId,
+      address: hookAddress,
+    }
+  }
+
+  // Extract token data from GraphQL resolver data
+  const token0 = extractTokenData(poolData.token0)
+  const token1 = extractTokenData(poolData.token1)
+
+  // Base pool stats (common fields)
+  const baseStats: Omit<BasePoolStats, 'protocolVersion' | 'poolId' | 'feeTier' | 'hook' | 'token0' | 'token1' | 'boostedApr' | 'volume30Day' | 'volume1Day'> & { volume1Day?: { value: string } | undefined; volume30Day?: { value: string } | undefined } = {
+    id: poolId || AddressValidator.normalize(chain, NATIVE_ADDRESS_FOR_TRADING_API) || '',
+    chain: chain,
+    address: poolAddress || AddressValidator.normalize(chain, NATIVE_ADDRESS_FOR_TRADING_API) || '',
+    totalLiquidity: {
+      value: totalLiquidity.toString(),
+    },
+    volume1Day: volume24hValid !== undefined ? {
+      value: volume24hValid.toString(),
+    } : undefined,
+    volume30Day: volume30dValid !== undefined ? {
+      value: volume30dValid.toString(),
+    } : undefined,
+    txCount: poolData.txCount || 0,
+  }
+
+  // Ensure we have valid addresses
+  if (!poolId || !poolAddress) {
+    logger.warn('transformPoolToPoolStats: Invalid pool address', {
+      poolIdRaw,
+      poolAddressRaw,
+      poolId,
+      poolAddress,
+      chain,
+      protocolVersion,
+    })
+  }
+
+  // ✅ 根据协议版本返回严格的类型
+  if (protocolVersion === 'V2') {
+    return {
+      ...baseStats,
+      protocolVersion: 'V2',
+      token0,
+      token1,
+    } as PoolStatsV2
+  }
+
+  if (protocolVersion === 'V3') {
+    // ✅ 验证并规范化 feeTier 字段（确保不是 NaN 或 null）
+    // 前端期望整数用于 Percent 构造函数：new Percent(feeTier, BIPS_BASE * 100)
+    // Percent 构造函数需要整数（BigInt），不能是浮点数、NaN 或 null
+    let feeTier: number | null = null
+    if (poolData.feeTier !== null && poolData.feeTier !== undefined) {
+      const feeTierValue = typeof poolData.feeTier === 'number'
+        ? poolData.feeTier
+        : (typeof poolData.feeTier === 'string' ? parseFloat(poolData.feeTier) : NaN)
+
+      // ✅ 严格验证：确保是有效的数字（不是 NaN 或 Infinity）
+      if (!isNaN(feeTierValue) && isFinite(feeTierValue) && feeTierValue >= 0) {
+        // 如果值 < 1，说明已经是小数形式（如 0.0003），需要转换为整数（0.0003 * 10000 = 3）
+        // 如果值 >= 1，说明已经是整数形式（如 3000），直接返回
+        if (feeTierValue < 1) {
+          const result = feeTierValue * 10000
+          if (!isNaN(result) && isFinite(result)) {
+            feeTier = Math.round(result)
+          }
+        } else {
+          feeTier = Math.round(feeTierValue)
+        }
+      }
+    }
+
+    // ✅ 如果无法解析或无效，使用默认值而不是 null
+    // 前端需要整数用于 BigInt 转换，null 会导致错误
+    const finalFeeTier = feeTier !== null && !isNaN(feeTier) && isFinite(feeTier) ? feeTier : 3000 // 默认值 0.3%
+
+    return {
+      ...baseStats,
+      protocolVersion: 'V3',
+      feeTier: finalFeeTier,
+      token0,
+      token1,
+    } as PoolStatsV3
+  }
+
+  // V4
+  // ✅ 验证并规范化 feeTier 字段（确保不是 NaN 或 null）
+  // 前端期望整数用于 Percent 构造函数：new Percent(feeTier, BIPS_BASE * 100)
+  // Percent 构造函数需要整数（BigInt），不能是浮点数、NaN 或 null
+  let feeTier: number | null = null
+  if (poolData.feeTier !== null && poolData.feeTier !== undefined) {
+    const feeTierValue = typeof poolData.feeTier === 'number'
+      ? poolData.feeTier
+      : (typeof poolData.feeTier === 'string' ? parseFloat(poolData.feeTier) : NaN)
+
+    // ✅ 严格验证：确保是有效的数字（不是 NaN 或 Infinity）
+    if (!isNaN(feeTierValue) && isFinite(feeTierValue) && feeTierValue >= 0) {
+      // 如果值 < 1，说明已经是小数形式（如 0.0003），需要转换为整数（0.0003 * 10000 = 3）
+      // 如果值 >= 1，说明已经是整数形式（如 3000），直接返回
+      if (feeTierValue < 1) {
+        const result = feeTierValue * 10000
+        if (!isNaN(result) && isFinite(result)) {
+          feeTier = Math.round(result)
+        }
+      } else {
+        feeTier = Math.round(feeTierValue)
+      }
+    }
+  }
+
+
+  // V4 poolId is a 64-character hash (0x + 62 hex), not a standard 42-character address
+  const v4PoolId = poolData.poolId
+    ? extractAddress(poolData.poolId, 'V4')  // Pass 'V4' to support 64-char addresses
+    : (poolId || extractAddress(poolData.id || poolData.address, 'V4')) // Fallback with V4 protocol version
+
+  if (!v4PoolId) {
+    logger.warn('transformPoolToPoolStats: V4 pool missing poolId', {
+      poolData: {
+        id: poolData.id,
+        address: poolData.address,
+        poolId: poolData.poolId,
+        protocolVersion: protocolVersion,
+      },
+      chain,
+      extractedPoolId: poolId,
+      extractedAddress: poolAddress,
+    })
+    // Fallback: use address as poolId for V4 (but this should be a 64-char hash)
+  }
+  // Extract hook data - hook only exists in V4Pool, not in PoolDataInput
+  // Access hook from the original poolData which may be V4Pool
+  const v4Hook = extractHookData((poolData as unknown as V4Pool).hook)
+
+  const v4Stats: PoolStatsV4 = {
+    ...baseStats,
+    protocolVersion: 'V4',
+    poolId: v4PoolId || poolId, // V4 必须有 poolId (fallback to poolId if poolId is missing)
+    feeTier,
+    hook: v4Hook, // V4 必须有 hook (可以是 null)
+    token0,
+    token1,
+  } as PoolStatsV4
+  return v4Stats
+}
+
+/**
+ * Fetch explore stats for a specific chain or all chains
+ *
+ * @param chainId - Chain ID string or 'ALL_NETWORKS' for aggregated data
+ * @param config - Optional configuration override
+ * @returns ExploreStatsResponse with pool and token statistics
+ */
+export async function getExploreStats(
+  chainId?: string,
+  config: ExploreStatsConfig = DEFAULT_EXPLORE_STATS_CONFIG
+): Promise<ExploreStatsResponse | null> {
+  try {
+    const chainIdNorm = normalizeChainIdForRest(chainId)
+    // Check cache first using unified cache utility (if caching is enabled)
+    // Generate cache key with configuration parameters that affect the result
+    const cacheKey = CacheKeys.exploreStats({
+      chainId: chainIdNorm,
+      defaultPoolLimit: config.defaultPoolLimit,
+      defaultTokenLimit: config.defaultTokenLimit,
+      sortPoolsByTvl: config.sortPoolsByTvl,
+      sortTokensByVolume: config.sortTokensByVolume,
+      includeTokenStats: config.includeTokenStats,
+      includePoolStats: config.includePoolStats,
+      filterSpamTokens: config.filterSpamTokens,
+      includePriceHistory: isPriceHistoryEnabled(config),
+      includeBoostedApr: isBoostedAprIncluded(config),
+    })
+    if (config.enableCache) {
+      // Use hasCached to distinguish between cache miss and cached null value
+      const { hasCached } = await import('../graphql/utils/graphQLcache.js')
+      if (hasCached(cacheKey)) {
+        const cached = getCached<ExploreStatsResponse>(cacheKey)
+        // cached can be null if it was cached as null (negative cache)
+        // However, getExploreStats should never return null (it either returns a response or throws)
+        // This check is defensive programming to handle edge cases
+        if (cached !== null && cached !== undefined) {
+          if (config.enableDetailedLogging) {
+            logger.debug('getExploreStats: Cache HIT', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
+          }
+          return cached
+        } else {
+          // Cached null value (should not happen, but handle defensively)
+          logger.warn('getExploreStats: Cached null value detected (unexpected)', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
+          // Continue to fetch fresh data instead of returning null
+        }
+      }
+    }
+
+    const isAllNetworks = isAllNetworksRequest(chainIdNorm)
+    // ✅ 统一传 chainId（含 'ALL_NETWORKS'）给 localDataService，由 localDataService 返回全量或单链数据；未传时视为全部网络
+    const effectiveChainId = chainIdNorm
+    const localPools = getLocalPoolsByChainId(effectiveChainId) as LocalPoolData[]
+
+    logger.info('getExploreStats: Fetching stats from local data', {
+      chainId: chainIdNorm,
+      isAllNetworks,
+      totalPools: localPools.length,
+    })
+
+    const allPools: PoolStats[] = []
+    const poolsV2: PoolStatsV2[] = []
+    const poolsV3: PoolStatsV3[] = []
+    const poolsV4: PoolStatsV4[] = []
+
+    for (const localPool of localPools) {
+      if (!localPool.protocolVersion || !['V2', 'V3', 'V4'].includes(localPool.protocolVersion as string)) {
+        continue
+      }
+      const chain: Chain | null =
+        (localPool.chain as Chain) ??
+        (localPool.chainId != null ? getChainFromChainId(Number(localPool.chainId)) : null)
+      if (!chain) {
+        continue
+      }
+      const poolStat = transformPoolToPoolStats(localPool, chain)
+      if (!poolStat) {
+        continue
+      }
+      if ('protocolVersion' in poolStat) {
+        const pv = poolStat.protocolVersion
+        const pvStr = pv === 'V2' ? 'V2' : pv === 'V3' ? 'V3' : pv === 'V4' ? 'V4' : String(pv)
+        if (pvStr === 'V2') {
+          poolsV2.push(poolStat as PoolStatsV2)
+          allPools.push(poolStat as PoolStats)
+        } else if (pvStr === 'V3') {
+          poolsV3.push(poolStat as PoolStatsV3)
+          allPools.push(poolStat as PoolStats)
+        } else if (pvStr === 'V4') {
+          poolsV4.push(poolStat as PoolStatsV4)
+          allPools.push(poolStat as PoolStats)
+        } else {
+          allPools.push(poolStat as PoolStats)
+        }
+      } else {
+        allPools.push(poolStat as PoolStats)
+      }
+    }
+
+    // Sort all pools by TVL or volume (based on config) and limit to configured limit per version
+    const poolLimit = Math.min(config.defaultPoolLimit, config.maxPoolLimit)
+
+    if (config.sortPoolsByTvl) {
+      // Sort by TVL (descending)
+      poolsV2.sort((a: PoolStatsV2, b: PoolStatsV2) => {
+        const tvlA = parseFloat(a.totalLiquidity?.value || '0')
+        const tvlB = parseFloat(b.totalLiquidity?.value || '0')
+        return tvlB - tvlA
+      })
+      poolsV3.sort((a: PoolStatsV3, b: PoolStatsV3) => {
+        const tvlA = parseFloat(a.totalLiquidity?.value || '0')
+        const tvlB = parseFloat(b.totalLiquidity?.value || '0')
+        return tvlB - tvlA
+      })
+      poolsV4.sort((a: PoolStatsV4, b: PoolStatsV4) => {
+        const tvlA = parseFloat(a.totalLiquidity?.value || '0')
+        const tvlB = parseFloat(b.totalLiquidity?.value || '0')
+        return tvlB - tvlA
+      })
+    } else {
+      // Sort by volume (descending)
+      poolsV2.sort((a: PoolStatsV2, b: PoolStatsV2) => {
+        const volumeA = parseFloat(a.volume1Day?.value || '0')
+        const volumeB = parseFloat(b.volume1Day?.value || '0')
+        return volumeB - volumeA
+      })
+      poolsV3.sort((a: PoolStatsV3, b: PoolStatsV3) => {
+        const volumeA = parseFloat(a.volume1Day?.value || '0')
+        const volumeB = parseFloat(b.volume1Day?.value || '0')
+        return volumeB - volumeA
+      })
+      poolsV4.sort((a: PoolStatsV4, b: PoolStatsV4) => {
+        const volumeA = parseFloat(a.volume1Day?.value || '0')
+        const volumeB = parseFloat(b.volume1Day?.value || '0')
+        return volumeB - volumeA
+      })
+    }
+
+    const topV2Pools = poolsV2.slice(0, poolLimit)
+    const topV3Pools = poolsV3.slice(0, poolLimit)
+    const topV4Pools = poolsV4.slice(0, poolLimit)
+
+    // Rebuild allPools with top pools only, then sort
+    const topAllPools = [...topV2Pools, ...topV3Pools, ...topV4Pools] as PoolStats[]
+    topAllPools.sort((a: PoolStats, b: PoolStats) => {
+      const tvlA = parseFloat((a as PoolStatsV2 | PoolStatsV3 | PoolStatsV4).totalLiquidity?.value || '0')
+      const tvlB = parseFloat((b as PoolStatsV2 | PoolStatsV3 | PoolStatsV4).totalLiquidity?.value || '0')
+      return tvlB - tvlA
+    })
+    // Batch fetch token project data (logoUrl) for all tokens in pools
+    // Performance optimization: Collect tokens while processing pools to enable parallel prefetching
+    const tokenContracts = new Set<string>()
+    const tokenToPools = new Map<string, { pool: PoolStatsV2 | PoolStatsV3 | PoolStatsV4; tokenIndex: 'token0' | 'token1' }[]>()
+
+    for (const pool of topAllPools as PoolStatsV2[] | PoolStatsV3[] | PoolStatsV4[]) {
+      if ('token0' in pool && pool.token0 && 'address' in pool.token0 && pool.token0.address !== undefined) {
+        const key = `${(pool as PoolStatsV2 | PoolStatsV3 | PoolStatsV4).chain}:${pool.token0.address.toLowerCase()}`
+        tokenContracts.add(key)
+        if (!tokenToPools.has(key)) {
+          tokenToPools.set(key, [])
+        }
+        tokenToPools.get(key)!.push({ pool: pool as PoolStatsV2 | PoolStatsV3 | PoolStatsV4, tokenIndex: 'token0' })
+      }
+      if ('token1' in pool && pool.token1 && 'address' in pool.token1 && pool.token1.address !== undefined) {
+        const key = `${(pool as PoolStatsV2 | PoolStatsV3 | PoolStatsV4).chain}:${pool.token1.address.toLowerCase()}`
+        tokenContracts.add(key)
+        if (!tokenToPools.has(key)) {
+          tokenToPools.set(key, [])
+        }
+        tokenToPools.get(key)!.push({ pool: pool as PoolStatsV2 | PoolStatsV3 | PoolStatsV4, tokenIndex: 'token1' })
+      }
+    }
+
+    // Performance optimization: Fetch token stats and prepare token list for project data
+    // This allows us to merge the two getMultipleTokenProjectData calls into one
+    let tokenStats: LocalTokenData[] = []
+    let projectDataMap = new Map<string, TokenProjectData | null>() // Initialize empty map, will be populated below
+
+    try {
+      // ✅ 统一传 chainId（含 'ALL_NETWORKS'）给 localDataService；未传时视为全部网络
+      const effectiveChainIdForTokens = chainIdNorm
+      let filteredTokens = getLocalTokensByChainId(effectiveChainIdForTokens) as LocalTokenData[]
+      const localTokensCount = filteredTokens.length
+
+      // Helper function to extract volume from token
+      const getTokenVolume = (token: LocalTokenData): number => {
+        const volumeValue = extractNumericValue(
+          (token.market?.volume24H && typeof token.market.volume24H === 'object' && 'value' in token.market.volume24H
+            ? token.market.volume24H
+            : (token.market?.volume24H ?? null)) ||
+          (token.market?.volume && typeof token.market.volume === 'object' && 'value' in token.market.volume
+            ? token.market.volume
+            : (token.market?.volume ?? null)) ||
+          (token.market?.volumeUSD ?? null) ||
+          (token.volumeUSD ?? null) ||
+          null
+        )
+        return parseFloat(volumeValue)
+      }
+
+      // Helper function to extract TVL from token
+      const getTokenTVL = (token: LocalTokenData): number => {
+        const tvlValue = extractNumericValue(
+          (token.market?.totalValueLocked && typeof token.market.totalValueLocked === 'object' && 'value' in token.market.totalValueLocked
+            ? token.market.totalValueLocked
+            : (token.market?.totalValueLocked ?? null)) ||
+          (token.market?.tvl && typeof token.market.tvl === 'object' && 'value' in token.market.tvl
+            ? token.market.tvl
+            : (token.market?.tvl ?? null)) ||
+          (token.totalValueLocked && typeof token.totalValueLocked === 'object' && 'value' in token.totalValueLocked
+            ? token.totalValueLocked
+            : (token.totalValueLocked ?? null)) ||
+          (token.totalValueLockedUSD ?? null) ||
+          0
+        )
+        return parseFloat(tvlValue)
+      }
+
+      // ✅ 改进 1: 过滤无效 tokens（volume 为 0 或 NaN）
+      filteredTokens = filteredTokens.filter((token: LocalTokenData) => {
+        const volume = getTokenVolume(token)
+        return !isNaN(volume) && volume > 0
+      })
+
+      // ✅ 改进 2: 排序逻辑（主要：volume，次要：TVL，最终：symbol）
+      filteredTokens.sort((a: LocalTokenData, b: LocalTokenData) => {
+        const volumeA = getTokenVolume(a)
+        const volumeB = getTokenVolume(b)
+
+        // 主要排序：按 volume 降序
+        if (volumeB !== volumeA) {
+          return volumeB - volumeA
+        }
+
+        // 次要排序：按 TVL 降序（如果 volume 相同）
+        const tvlA = getTokenTVL(a)
+        const tvlB = getTokenTVL(b)
+        if (tvlB !== tvlA) {
+          return tvlB - tvlA
+        }
+
+        // 最终排序：按 symbol 字母顺序（确保稳定性）
+        const symbolA = (a.symbol || '').toLowerCase()
+        const symbolB = (b.symbol || '').toLowerCase()
+        return symbolA.localeCompare(symbolB)
+      })
+
+      // Filter spam tokens if configured
+      if (config.filterSpamTokens) {
+        filteredTokens = filteredTokens.filter((token: LocalTokenData) => {
+          const isSpam = token.project?.isSpam === true || token.project?.safetyLevel === 'BLOCKED'
+          return !isSpam
+        })
+      }
+
+      const tokenLimit = Math.min(config.defaultTokenLimit, config.maxTokenLimit)
+      const topTokens = filteredTokens.slice(0, tokenLimit)
+
+          // Transform tokens to TokenStats format
+          // TokenStats requires: chain, address, symbol, name, decimals, price, volume1Day, etc.
+          const tokenContractList = topTokens
+            .map((token: LocalTokenData) => {
+              const address = token.id?.includes(':') ? token.id.split(':')[1] : token.address || token.id
+
+              // Convert token.chain to Chain type if it's a string
+              let tokenChain: Chain | null = null
+              if (token.chain) {
+                if (typeof token.chain === 'string') {
+                  tokenChain = chainIdToChain(token.chain) || (token.chain.toUpperCase() as Chain)
+                  // Validate chain is in CHAIN_TO_CHAIN_ID
+                  if (tokenChain && !Object.keys(CHAIN_TO_CHAIN_ID).includes(tokenChain)) {
+                    return null
+                  }
+                } else {
+                  tokenChain = token.chain as Chain
+                }
+              }
+
+              if (!tokenChain || !address) {
+                return null
+              }
+
+              // Filter out mismatched chain+address (e.g. Solana with 0x address)
+              if (!AddressValidator.isValid(address, tokenChain)) {
+                return null
+              }
+
+              return {
+                chain: tokenChain,
+                address: address || '',
+              }
+            })
+            .filter((t): t is { chain: Chain; address: string } => t !== null)
+
+      // Batch fetch token project data for logoUrl
+      // Merge with pool tokens for unified fetching (performance optimization)
+      const allTokensForProjectData: Array<{ chain: Chain; address: string }> = []
+
+      // Tokens from pools
+      for (const key of tokenContracts) {
+        const [chainStr, address] = key.split(':')
+        const chain = chainIdToChain(chainStr) || (chainStr.toUpperCase() as Chain)
+        // Validate chain is in CHAIN_TO_CHAIN_ID
+        if (chain && Object.keys(CHAIN_TO_CHAIN_ID).includes(chain)) {
+          allTokensForProjectData.push({
+            chain: chain as Chain,
+            address,
+          })
+        }
+      }
+
+      // Tokens from token stats
+      for (const token of tokenContractList) {
+        if (token.address && token.chain) {
+          // Ensure chain is properly typed
+          let chain: Chain | null = null
+          if (typeof token.chain === 'string') {
+            chain = chainIdToChain(token.chain) || (token.chain.toUpperCase() as Chain)
+            // Validate chain is in CHAIN_TO_CHAIN_ID
+            if (chain && !Object.keys(CHAIN_TO_CHAIN_ID).includes(chain)) {
+              continue
+            }
+          } else {
+            chain = token.chain as Chain
+          }
+          if (chain && Object.keys(CHAIN_TO_CHAIN_ID).includes(chain)) {
+            allTokensForProjectData.push({
+              chain: chain as Chain,
+              address: token.address,
+            })
+          }
+        }
+      }
+
+      // Remove duplicates by creating a Map
+      const uniqueTokensMap = new Map<string, { chain: Chain; address: string }>()
+      for (const token of allTokensForProjectData) {
+        if (token.address && token.chain) {
+          const key = `${token.chain}:${token.address.toLowerCase()}`
+          if (!uniqueTokensMap.has(key)) {
+            uniqueTokensMap.set(key, token)
+          }
+        }
+      }
+
+      // Batch fetch token project data for all tokens (pools + token stats) in one call
+      // Performance optimization: Single batch call instead of two separate calls
+      projectDataMap = await getMultipleTokenProjectData(
+        Array.from(uniqueTokensMap.values())
+      )
+
+      // Fetch price history for all tokens in parallel (if enabled)
+      // This is done before mapping to avoid blocking the main transformation
+      const priceHistoryPromises = new Map<string, Promise<{
+        priceHistoryHour: PriceHistory | null
+        priceHistoryDay: PriceHistory | null
+        priceHistoryWeek: PriceHistory | null
+        priceHistoryMonth: PriceHistory | null
+        priceHistoryYear: PriceHistory | null
+      }>>()
+
+      if (isPriceHistoryEnabled(config)) {
+        for (const token of topTokens) {
+          const address = token.id?.includes(':') ? token.id.split(':')[1] : token.address || token.id || ''
+          const tokenChain = (token.chain as Chain) || chainIdToChain(chainIdNorm)
+          if (!address || !tokenChain) {
+            continue
+          }
+          const key = `${tokenChain}:${address.toLowerCase()}`
+
+          // Fetch price history for all durations in parallel
+          // HistoryDuration is a numeric enum: HOUR = 1/24, DAY = 1, WEEK = 7, MONTH = 30, YEAR = 365
+          // TypeScript enum allows accessing by numeric value or key name
+          priceHistoryPromises.set(key, Promise.all([
+            fetchPriceHistoryForToken(tokenChain, address, HistoryDurationType.Hour as HistoryDuration, config), // HOUR = 1/24
+            fetchPriceHistoryForToken(tokenChain, address, HistoryDurationType.Day as HistoryDuration, config), // DAY = 1
+            fetchPriceHistoryForToken(tokenChain, address, HistoryDurationType.Week as HistoryDuration, config), // WEEK = 7
+            fetchPriceHistoryForToken(tokenChain, address, HistoryDurationType.Month as HistoryDuration, config), // MONTH = 30
+            fetchPriceHistoryForToken(tokenChain, address, HistoryDurationType.Year as HistoryDuration, config), // YEAR = 365
+          ]).then(([hour, day, week, month, year]) => ({
+            priceHistoryHour: hour,
+            priceHistoryDay: day,
+            priceHistoryWeek: week,
+            priceHistoryMonth: month,
+            priceHistoryYear: year,
+          })))
+        }
+      }
+
+      // Wait for all price history promises to resolve
+      const priceHistoryMap = new Map<string, {
+        priceHistoryHour: PriceHistory | null
+        priceHistoryDay: PriceHistory | null
+        priceHistoryWeek: PriceHistory | null
+        priceHistoryMonth: PriceHistory | null
+        priceHistoryYear: PriceHistory | null
+      }>()
+
+      if (isPriceHistoryEnabled(config) && priceHistoryPromises.size > 0) {
+        const results = await Promise.allSettled(Array.from(priceHistoryPromises.entries()).map(async ([key, promise]) => {
+          const data = await promise
+          return [key, data] as const
+        }))
+
+        for (const result of results) {
+          if (result.status === 'fulfilled') {
+            const [key, data] = result.value
+            priceHistoryMap.set(key, data)
+          }
+        }
+      }
+
+      tokenStats = topTokens
+        .map((token: LocalTokenData): LocalTokenData | null => {
+        const address = token.id?.includes(':') ? token.id.split(':')[1] : token.address || token.id || ''
+        const tokenChain = (token.chain as Chain) || chainIdToChain(chainIdNorm)
+        if (!address || !tokenChain) {
+          return null
+        }
+        const key = `${tokenChain}:${address.toLowerCase()}`
+        const projectData = projectDataMap.get(key)
+        // Logo: projectData (tokenProjectService) > token.project (local) > token.logoURI (localTokens.json) > getLocalToken fallback
+        let rawLogoUrl: string | null =
+          projectData?.logo?.url ??
+          token.project?.logoUrl ??
+          token.project?.logo?.url ??
+          (token.project as { logoURI?: string } | undefined)?.logoURI ??
+          (token as { logoURI?: string }).logoURI ??
+          null
+        if (!rawLogoUrl) {
+          const localToken = AddressValidator.isChainOnlyForLookup(address) ? getLocalToken(tokenChain) : getLocalToken(tokenChain, address)
+          rawLogoUrl = (localToken?.project as { logoURI?: string } | undefined)?.logoURI ?? (localToken as { logoURI?: string } | null)?.logoURI ?? null
+        }
+        const proxiedLogoUrl = rawLogoUrl ? getProxiedImageUrl(rawLogoUrl) : null
+
+        // Get price history data (if enabled)
+        const priceHistory = priceHistoryMap.get(key) || {
+          priceHistoryHour: null,
+          priceHistoryDay: null,
+          priceHistoryWeek: null,
+          priceHistoryMonth: null,
+          priceHistoryYear: null,
+        }
+
+        // Extract volume and price data from token.market or token
+        // Use improved extractNumericValue that returns empty string for missing data
+        const volume24HStr = extractNumericValue(
+          (token.market?.volume24H && typeof token.market.volume24H === 'object' && 'value' in token.market.volume24H
+              ? token.market.volume24H
+            : (token.market?.volume24H ?? null)) ||
+          (token.market?.volume && typeof token.market.volume === 'object' && 'value' in token.market.volume
+              ? token.market.volume
+            : (token.market?.volume ?? null)) ||
+          (token.market?.volumeUSD ?? null) ||
+          (token.volumeUSD ?? null) ||
+          null
+        )
+        const volume24H = volume24HStr ? parseFloat(volume24HStr) : 0
+        const volume24HValid = isNaN(volume24H) || !isFinite(volume24H) ? 0 : volume24H
+
+        const priceStr = extractNumericValue(
+          (token.market?.price && typeof token.market.price === 'object' && 'value' in token.market.price
+              ? token.market.price
+            : (token.market?.price ?? null)) ||
+          (token.market?.priceUSD ?? null) ||
+          (token.price && typeof token.price === 'object' && 'value' in token.price
+              ? token.price
+            : (token.price ?? null)) ||
+          (token.priceUSD ?? null) ||
+          null
+        )
+        const price = priceStr ? parseFloat(priceStr) : 0
+        const priceValid = isNaN(price) || !isFinite(price) || price <= 0 ? 0 : price
+
+        const tvlStr = extractNumericValue(
+          (token.market?.totalValueLocked && typeof token.market.totalValueLocked === 'object' && 'value' in token.market.totalValueLocked
+              ? token.market.totalValueLocked
+            : (token.market?.totalValueLocked ?? null)) ||
+          (token.market?.tvl && typeof token.market.tvl === 'object' && 'value' in token.market.tvl
+              ? token.market.tvl
+            : (token.market?.tvl ?? null)) ||
+          (token.totalValueLocked && typeof token.totalValueLocked === 'object' && 'value' in token.totalValueLocked
+              ? token.totalValueLocked
+            : (token.totalValueLocked ?? null)) ||
+          (token.totalValueLockedUSD ?? null) ||
+          null
+          )
+        const tvl = tvlStr ? parseFloat(tvlStr) : 0
+        const priceChange1DayStr = extractNumericValue(
+          (token.market?.pricePercentChange24H && typeof token.market.pricePercentChange24H === 'object' && 'value' in token.market.pricePercentChange24H
+              ? token.market.pricePercentChange24H
+            : (token.market?.pricePercentChange24H ?? null)) ||
+          (token.market?.pricePercentChange && typeof token.market.pricePercentChange === 'object' && 'value' in token.market.pricePercentChange
+              ? token.market.pricePercentChange
+            : (token.market?.pricePercentChange ?? null)) ||
+          (token.pricePercentChange24H ?? null) ||
+          null
+          )
+        const priceChange1Day = priceChange1DayStr ? parseFloat(priceChange1DayStr) : 0
+        const priceChange1DayValid = isNaN(priceChange1Day) || !isFinite(priceChange1Day) ? 0 : priceChange1Day
+
+        // ✅ 验证并规范化 decimals 字段（确保不是 NaN）
+        // 前端可能会将 decimals 转换为 BigInt，所以必须是有效的整数
+        let decimals: number = 18 // 默认值
+        if (token.decimals !== null && token.decimals !== undefined) {
+          const decValue = typeof token.decimals === 'number'
+            ? token.decimals
+            : (typeof token.decimals === 'string' ? parseInt(token.decimals, 10) : 18)
+          // ✅ 严格验证：确保是有效的整数（0-255）
+          if (typeof decValue === 'number' && !isNaN(decValue) && isFinite(decValue) && decValue >= 0 && decValue <= 255) {
+            decimals = Math.floor(decValue)
+          }
+        }
+
+        return {
+          chain: tokenChain,
+          address: address,
+          symbol: token.symbol || '',
+          name: token.name || '',
+          decimals, // 现在保证是有效的整数，不会是 NaN
+          price: {
+            value: priceValid,
+            currency: 'USD',
+          },
+          volume1Day: {
+            value: volume24HValid,
+            currency: 'USD',
+          },
+          volume1Hour: isMultiPeriodVolumeIncluded(config) ? {
+            value: 0, // Not available from local data directly; returns 0 when data unavailable
+            currency: 'USD',
+          } : undefined,
+          volume1Week: isMultiPeriodVolumeIncluded(config) ? {
+            value: 0,
+            currency: 'USD',
+          } : undefined,
+          volume1Month: isMultiPeriodVolumeIncluded(config) ? {
+            value: 0,
+            currency: 'USD',
+          } : undefined,
+          volume1Year: isMultiPeriodVolumeIncluded(config) ? {
+            value: 0,
+            currency: 'USD',
+          } : undefined,
+          pricePercentChange1Hour: {
+            value: 0, // Not available from local data directly
+          },
+          pricePercentChange1Day: {
+            value: priceChange1DayValid,
+          },
+          fullyDilutedValuation: {
+            value: parseFloat(
+              extractNumericValue(
+                ((token.market?.fullyDilutedValuation && typeof token.market.fullyDilutedValuation === 'object' && 'value' in token.market.fullyDilutedValuation
+                  ? token.market.fullyDilutedValuation
+                  : (token.market?.fullyDilutedValuation ?? null)) ||
+                (token.fullyDilutedValuation && typeof token.fullyDilutedValuation === 'object' && 'value' in token.fullyDilutedValuation
+                  ? token.fullyDilutedValuation
+                  : (token.fullyDilutedValuation ?? null))) ??
+                null
+              )
+            ),
+            currency: 'USD',
+          },
+          totalValueLocked: {
+            value: tvl,
+            currency: 'USD',
+          },
+          logoUrl: proxiedLogoUrl || null,
+          project: projectData ? {
+            id: projectData.id,
+            name: projectData.name || null,
+            logoUrl: projectData.logo?.url || proxiedLogoUrl || null,
+            logo: projectData.logo || (proxiedLogoUrl ? { id: `${address}-logo`, url: proxiedLogoUrl } : null),
+            description: projectData.description || null,
+            homepageUrl: projectData.homepageUrl || null,
+            twitterName: projectData.twitterName || null,
+            isSpam: projectData.isSpam || false,
+            safetyLevel: (projectData.safetyLevel as SafetyLevel | null | undefined) || undefined,
+            spamCode: projectData.spamCode || null,
+            tokens: projectData.tokens ? (projectData.tokens.map(token => ({
+              ...token,
+              chain: token.chain as Chain | undefined
+            })) as PoolTokenData[]) : undefined,
+          } : null,
+          // Price history fields (frontend expects these for charts)
+          priceHistoryHour: priceHistory.priceHistoryHour,
+          priceHistoryDay: priceHistory.priceHistoryDay,
+          priceHistoryWeek: priceHistory.priceHistoryWeek,
+          priceHistoryMonth: priceHistory.priceHistoryMonth,
+          priceHistoryYear: priceHistory.priceHistoryYear,
+        }
+      })
+        .filter((token): token is LocalTokenData => token !== null) as LocalTokenData[]
+
+      logger.debug('getExploreStats: Token stats fetched successfully from localDataService', {
+        chainId: chainIdNorm,
+        totalTokens: tokenStats.length,
+        filteredFrom: localTokensCount,
+      })
+    } catch (error) {
+      logger.warn('getExploreStats: Failed to fetch token stats from localDataService', {
+        chainId: chainIdNorm,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      // Continue with empty tokenStats array if fetch fails
+    }
+
+    // Update pools with logoUrl from project data (proxied for CORS)
+    // This uses the same projectDataMap fetched above (performance optimization)
+    if (tokenContracts.size > 0) {
+      try {
+        for (const [key, pools] of tokenToPools.entries()) {
+          const projectData = projectDataMap.get(key)
+          const originalLogoUrl = projectData?.logo?.url || null
+
+          // Proxy the logo URL to avoid CORS issues
+          const logoUrl = originalLogoUrl ? getProxiedImageUrl(originalLogoUrl) : null
+
+          if (logoUrl) {
+            for (const { pool, tokenIndex } of pools) {
+              if (pool[tokenIndex]) {
+                pool[tokenIndex]!.logoUrl = logoUrl
+              }
+            }
+          }
+        }
+
+        logger.debug('getExploreStats: Token project data fetched and applied to pools', {
+          chainId: chainIdNorm,
+          totalTokens: tokenContracts.size,
+          tokensWithLogo: Array.from(tokenToPools.entries()).filter(([key]) => {
+            const projectData = projectDataMap.get(key)
+            return !!projectData?.logo?.url
+          }).length,
+        })
+      } catch (error) {
+        // If logo URL update fails, continue without logoUrl (non-critical)
+        logger.warn('getExploreStats: Failed to update pools with logoUrl', {
+          chainId: chainIdNorm,
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
+    }
+
+    logger.info('getExploreStats: Stats fetched successfully', {
+      chainId: chainIdNorm,
+      totalPools: allPools.length,
+      v2Pools: poolsV2.length,
+      v3Pools: poolsV3.length,
+      v4Pools: poolsV4.length,
+      totalTokens: tokenStats.length,
+      samplePool: (() => {
+        const firstPool = allPools[0]
+        if (!firstPool) return null
+
+        // Extract actual pool data from wrapper objects
+        let actualPool: PoolStatsV2 | PoolStatsV3 | PoolStatsV4 | null = null
+        if ('pair' in firstPool && firstPool.pair) {
+          // This shouldn't happen after transformation, but handle it safely
+          return null
+        } else if ('pool' in firstPool && firstPool.pool) {
+          // This shouldn't happen after transformation, but handle it safely
+          return null
+        } else {
+          actualPool = firstPool as PoolStatsV2 | PoolStatsV3 | PoolStatsV4
+        }
+
+        if (!actualPool) return null
+
+        return {
+          id: actualPool.id,
+          chain: actualPool.chain,
+          protocolVersion: actualPool.protocolVersion,
+          hasToken0: !!actualPool.token0,
+          hasToken1: !!actualPool.token1,
+        }
+      })(),
+      sampleToken: (() => {
+        const firstToken = tokenStats[0]
+        if (!firstToken || typeof firstToken !== 'object' || !('chain' in firstToken)) {
+          return null
+        }
+        const token = firstToken as LocalTokenData
+        // ✅ 验证并规范化 decimals 字段（确保不是 NaN）
+        let decimals: number | undefined = undefined
+        if (token.decimals !== null && token.decimals !== undefined) {
+          const decValue = typeof token.decimals === 'number'
+            ? token.decimals
+            : (typeof token.decimals === 'string' ? parseInt(token.decimals, 10) : undefined)
+          // ✅ 严格验证：确保是有效的整数（0-255）
+          if (decValue !== undefined && typeof decValue === 'number' && !isNaN(decValue) && isFinite(decValue) && decValue >= 0 && decValue <= 255) {
+            decimals = Math.floor(decValue)
+          }
+        }
+        return {
+          chain: token.chain,
+          address: token.address || '',
+          symbol: token.symbol || '',
+          decimals, // 现在保证是有效的整数或 undefined，不会是 NaN
+          hasPrice: !!token.price,
+        }
+      })(),
+    })
+
+    // Fetch boosted APR (Reward APR) for pools if enabled (may be slower; requires rewards per pool)
+    if (isBoostedAprIncluded(config) && config.includePoolStats) {
+      try {
+        const rewardsModule = await import('./getRewardsService.js')
+        const getRewardsDataByPool = (rewardsModule as any).getRewardsDataByPool
+        const { getChainId } = await import('../graphql/client.js')
+
+        // Batch fetch rewards for all pools in parallel (with concurrency limit)
+        const rewardsPromises = topAllPools.map(async (pool) => {
+          const poolChain = pool.chain
+          const chainId = getChainId(poolChain)
+          if (!chainId) return { pool, boostedApr: null }
+
+          // Use poolId for V4, address for V2/V3
+          const poolId = 'poolId' in pool && pool.poolId ? pool.poolId : pool.address
+
+          try {
+            const rewardsData = getRewardsDataByPool ? await getRewardsDataByPool(chainId, poolId) : null
+            const boostedApr = rewardsData?.boostedApr
+            return { pool, boostedApr: typeof boostedApr === 'number' && boostedApr > 0 ? boostedApr : null }
+          } catch (error) {
+            if (config.enableDetailedLogging) {
+              logger.debug('getExploreStats: Failed to fetch rewards for pool', {
+                chain: poolChain,
+                poolId,
+                error: error instanceof Error ? error.message : String(error),
+              })
+            }
+            return { pool, boostedApr: null }
+          }
+        })
+
+        // Wait for all rewards to be fetched (with timeout)
+        const rewardsResults = await Promise.allSettled(rewardsPromises)
+
+        // Update pools with boostedApr
+        const boostedAprMap = new Map<string, number | null>()
+        rewardsResults.forEach((result) => {
+          if (result.status === 'fulfilled') {
+            const { pool, boostedApr } = result.value
+            const poolKey = `${pool.chain}:${('poolId' in pool && pool.poolId) ? pool.poolId : pool.address}`
+            boostedAprMap.set(poolKey, boostedApr)
+          }
+        })
+
+        topV2Pools.forEach((pool, index) => {
+          const poolKey = `${pool.chain}:${pool.address}`
+          const boostedApr = boostedAprMap.get(poolKey)
+          if (boostedApr !== undefined) {
+            (topV2Pools[index] as PoolStatsV2 & { boostedApr?: number | null }).boostedApr = boostedApr
+          }
+        })
+
+        topV3Pools.forEach((pool, index) => {
+          const poolKey = `${pool.chain}:${pool.address}`
+          const boostedApr = boostedAprMap.get(poolKey)
+          if (boostedApr !== undefined) {
+            (topV3Pools[index] as PoolStatsV3 & { boostedApr?: number | null }).boostedApr = boostedApr
+          }
+        })
+
+        topV4Pools.forEach((pool, index) => {
+          const poolKey = `${pool.chain}:${pool.poolId}`
+          const boostedApr = boostedAprMap.get(poolKey)
+          if (boostedApr !== undefined) {
+            (topV4Pools[index] as PoolStatsV4 & { boostedApr?: number | null }).boostedApr = boostedApr
+          }
+        })
+
+        // Update topAllPools
+        topAllPools.forEach((pool, index) => {
+          const poolKey = `${pool.chain}:${('poolId' in pool && pool.poolId) ? pool.poolId : pool.address}`
+          const boostedApr = boostedAprMap.get(poolKey)
+          if (boostedApr !== undefined) {
+            (topAllPools[index] as PoolStats & { boostedApr?: number | null }).boostedApr = boostedApr
+          }
+        })
+
+        if (config.enableDetailedLogging) {
+          logger.debug('getExploreStats: Fetched boosted APR for pools', {
+            totalPools: topAllPools.length,
+            rewardsFetched: boostedAprMap.size,
+          })
+        }
+      } catch (error) {
+        logger.warn('getExploreStats: Failed to fetch boosted APR', {
+          error: error instanceof Error ? error.message : String(error),
+        })
+        // Continue without boosted APR
+      }
+    }
+
+    // ✅ 使用严格的类型声明，使用限制后的 top pools
+    const response: ExploreStatsResponse = {
+      stats: {
+        poolStats: config.includePoolStats ? topAllPools : [], // Union type: all versions combined
+        poolStatsV2: config.includePoolStats ? topV2Pools : [], // Strict V2 type
+        poolStatsV3: config.includePoolStats ? topV3Pools : [], // Strict V3 type
+        poolStatsV4: config.includePoolStats ? topV4Pools : [], // Strict V4 type
+        tokenStats: config.includeTokenStats ? (tokenStats || []) : [],
+        tokenStatsV2: [],
+        tokenStatsV3: [],
+        tokenStatsV4: [],
+      },
+    }
+
+    logger.info('getExploreStats: Returning response', {
+      chainId: chainIdNorm,
+      responseStats: {
+        poolStatsCount: response.stats.poolStats.length,
+        poolStatsV2Count: response.stats.poolStatsV2.length,
+        poolStatsV3Count: response.stats.poolStatsV3.length,
+        poolStatsV4Count: response.stats.poolStatsV4.length,
+        tokenStatsCount: response.stats.tokenStats?.length || 0,
+      },
+    })
+
+    // Validate response before returning (if validation is enabled)
+    if (config.enableValidation) {
+      const validation = validateExploreStatsResponseLightweight(response)
+      if (!validation.valid) {
+        logger.warn('getExploreStats: Response validation failed', {
+          chainId: chainIdNorm,
+          error: validation.error,
+        })
+      }
+    }
+
+    // Cache the response using unified cache utility (if caching is enabled)
+    if (config.enableCache) {
+      try {
+        // TTL：ALL_NETWORKS 使用更长 TTL，单链使用 config.cacheTTL
+        const ttlMs = getExploreStatsTTLMs(chainIdNorm)
+        setCached(cacheKey, response, ttlMs)
+        if (config.enableDetailedLogging) {
+          logger.debug('getExploreStats: Cached response', {
+            chainId: chainIdNorm,
+            cacheKey: CacheKeys.parse(cacheKey),
+            ttlMs,
+          })
+        }
+      } catch (cacheError) {
+        // Log cache error but don't fail the request
+        logger.warn('getExploreStats: Failed to cache response', {
+          chainId: chainIdNorm,
+          cacheKey,
+          error: cacheError instanceof Error ? cacheError.message : String(cacheError),
+        })
+      }
+    }
+
+    return response
+  } catch (error) {
+    logger.error('getExploreStats: Error fetching explore stats', {
+      chainId: typeof chainId !== 'undefined' ? chainId : 'undefined',
+      error: error instanceof Error ? error.message : String(error),
+    })
+    throw error
+  }
+}
+
+/**
+ * Clear explore stats cache for a specific chain or all chains
+ * Uses unified cache utility to clear specific cache keys
+ *
+ * @param chainId - Optional chain ID to clear cache for. If undefined, clears cache for ALL_NETWORKS only.
+ *                  To clear all caches (including all individual chains), pass 'ALL' as chainId
+ * @returns number - Number of cache keys cleared
+ *
+ * @example
+ * ```typescript
+ * // Clear cache for a specific chain
+ * clearExploreStatsCache('1') // Clear Ethereum cache
+ *
+ * // Clear cache for all networks (aggregated data)
+ * clearExploreStatsCache() // Clear ALL_NETWORKS cache
+ *
+ * // Clear all caches (all chains + ALL_NETWORKS)
+ * clearExploreStatsCache('ALL') // Clear all explore stats caches
+ * ```
+ */
+export async function clearExploreStatsCache(chainId?: string): Promise<number> {
+  let clearedCount = 0
+
+  // Import cache utilities
+  const { getAllCacheKeys, clearCacheKey } = await import('../graphql/utils/graphQLcache.js')
+
+  // If chainId is 'ALL', clear all exploreStats cache entries
+  if (chainId === 'ALL') {
+    const allKeys = getAllCacheKeys()
+    const pattern = 'exploreStats:*'
+    const regexPattern = pattern.replace(/\*/g, '.*')
+    const regex = new RegExp(`^${regexPattern}$`)
+
+    for (const key of allKeys) {
+      if (regex.test(key)) {
+        clearCacheKey(key)
+        clearedCount++
+      }
+    }
+
+    logger.info('getExploreStats: All caches cleared', {
+      clearedCount,
+      pattern,
+    })
+    return clearedCount
+  }
+
+  // Clear all cache entries for this chainId (including all configuration variants)
+  // Use pattern matching to clear all cache keys starting with exploreStats:chainId
+  const targetChainId = chainId === 'ALL' ? 'ALL' : normalizeChainIdForRest(chainId)
+  const pattern = `exploreStats:${targetChainId}*`
+
+  // Get all cache keys and clear those matching the pattern
+  const allKeys = getAllCacheKeys()
+  const regexPattern = pattern.replace(/\*/g, '.*')
+  const regex = new RegExp(`^${regexPattern}$`)
+
+  for (const key of allKeys) {
+    if (regex.test(key)) {
+      clearCacheKey(key)
+      clearedCount++
+    }
+  }
+
+  logger.info('getExploreStats: Cache cleared', {
+    chainId: targetChainId,
+    pattern,
+    clearedCount,
+    note: 'Cleared all cache entries matching the pattern (including all configuration variants)',
+  })
+
+  return clearedCount
+}
+
+/**
+ * Clear expired EXPLORE_STATS cache entries from unified cache (graphQLcache).
+ * Keys are cleared when age >= TTL (EXPLORE_STATS_CACHE_TTL, default 30min).
+ */
+export function cleanupExploreStatsCache(): void {
+  const { cleanupByCacheType } = require('../graphql/utils/CacheCleanupManager.js') as {
+    cleanupByCacheType: (cacheType: 'EXPLORE_STATS') => number
+  }
+  const cleared = cleanupByCacheType('EXPLORE_STATS')
+  const effectiveConfig = loadExploreStatsConfig()
+  if (effectiveConfig.enableDetailedLogging && cleared > 0) {
+    logger.debug('ExploreStats: Cleaned expired cache entries', { cleared })
+  }
+}
+
+// 使用统一的清理管理器（延迟初始化，避免循环依赖）
+let cleanupManagerInitialized = false
+export async function initializeExploreStatsCleanup(): Promise<void> {
+  if (!cleanupManagerInitialized && typeof setInterval !== 'undefined') {
+    const { cacheCleanupManager, getRecommendedCleanupInterval } = await import('../graphql/utils/CacheCleanupManager.js')
+
+    // 注册 Explore Stats 清理策略
+    // TTL: 30分钟（EXPLORE_STATS），前端轮询: 很少直接轮询，主要通过查询触发
+    // 清理间隔: 15分钟（TTL的1/2，确保及时清理过期数据）
+    cacheCleanupManager.registerStrategy('exploreStats', {
+      interval: getRecommendedCleanupInterval('EXPLORE_STATS', {
+        frontendPollingInterval: 5 * 60 * 1000, // 前端5分钟轮询（如果使用）
+      }),
+      cleanupFn: cleanupExploreStatsCache,
+      description: 'Explore Stats 缓存清理（15分钟间隔，TTL=30分钟，前端轮询很少）',
+    })
+
+    cleanupManagerInitialized = true
+  }
+}
+
+// 延迟初始化（在模块加载后初始化）
+if (typeof setInterval !== 'undefined') {
+  setTimeout(async () => {
+    await initializeExploreStatsCleanup()
+  }, 1000) // 延迟1秒初始化，确保 CacheCleanupManager 已加载
+}
+

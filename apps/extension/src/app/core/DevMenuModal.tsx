@@ -2,7 +2,7 @@ import { Suspense, lazy } from 'react'
 import { Flex } from 'ui/src'
 import { Flag } from 'ui/src/components/icons/Flag'
 import { Modal } from 'uniswap/src/components/modals/Modal'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useBooleanState } from 'utilities/src/react/useBooleanState'
 
 const DevMenuScreen = lazy(() =>

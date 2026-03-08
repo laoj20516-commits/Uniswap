@@ -1,4 +1,4 @@
-import { FeePoolSelectAction, LiquidityEventName } from '@uniswap/analytics-events'
+import { FeePoolSelectAction, LiquidityEventName } from 'uniswap/src/features/telemetry/events'
 import { Currency } from '@uniswap/sdk-core'
 import { FeeAmount } from '@uniswap/v3-sdk'
 import { OutlineCard } from 'components/Card/cards'

@@ -1,5 +1,5 @@
 /* eslint-disable max-lines */
-import { ApolloError, NetworkStatus } from '@apollo/client'
+import { ApolloError, InMemoryCache, NetworkStatus } from '@apollo/client'
 import { Token } from '@uniswap/sdk-core'
 import { setupSharedApolloCache } from 'uniswap/src/data/cache'
 import {
@@ -185,13 +185,13 @@ describe(usePortfolioValueModifiers, () => {
           tokenIncludeOverrides: [
             {
               chain: Chain.Ethereum,
-              address: SAMPLE_CURRENCY_ID_2.replace('1-', '').toLocaleLowerCase(),
+              address: SAMPLE_CURRENCY_ID_2.replace('1-', '').toLocaleLowerCase() as Address,
             },
           ],
           tokenExcludeOverrides: [
             {
               chain: Chain.Ethereum,
-              address: SAMPLE_CURRENCY_ID_1.replace('1-', '').toLocaleLowerCase(),
+              address: SAMPLE_CURRENCY_ID_1.replace('1-', '').toLocaleLowerCase() as Address,
             },
           ],
         },
@@ -201,13 +201,13 @@ describe(usePortfolioValueModifiers, () => {
           tokenIncludeOverrides: [
             {
               chain: Chain.Ethereum,
-              address: SAMPLE_CURRENCY_ID_2.replace('1-', '').toLocaleLowerCase(),
+              address: SAMPLE_CURRENCY_ID_2.replace('1-', '').toLocaleLowerCase() as Address,
             },
           ],
           tokenExcludeOverrides: [
             {
               chain: Chain.Ethereum,
-              address: SAMPLE_CURRENCY_ID_1.replace('1-', '').toLocaleLowerCase(),
+              address: SAMPLE_CURRENCY_ID_1.replace('1-', '').toLocaleLowerCase() as Address,
             },
           ],
         },
@@ -230,7 +230,7 @@ describe(usePortfolioBalances, () => {
   })
 
   it('returns loading set to true when data is being fetched', async () => {
-    const { result } = renderHook(() => usePortfolioBalances({ address: Portfolio.ownerAddress }), {
+    const { result } = renderHook(() => usePortfolioBalances({ address: Portfolio.ownerAddress as Address }), {
       resolvers: portfolioResolvers,
     })
 
@@ -253,7 +253,7 @@ describe(usePortfolioBalances, () => {
         throw new Error('test')
       },
     })
-    const { result } = renderHook(() => usePortfolioBalances({ address: Portfolio.ownerAddress }), {
+    const { result } = renderHook(() => usePortfolioBalances({ address: Portfolio.ownerAddress as Address }), {
       resolvers,
     })
 
@@ -272,7 +272,7 @@ describe(usePortfolioBalances, () => {
     const { resolvers } = queryResolvers({
       portfolios: () => [],
     })
-    const { result } = renderHook(() => usePortfolioBalances({ address: Portfolio.ownerAddress }), {
+    const { result } = renderHook(() => usePortfolioBalances({ address: Portfolio.ownerAddress as Address }), {
       resolvers,
     })
 
@@ -290,7 +290,7 @@ describe(usePortfolioBalances, () => {
   })
 
   it('returns balances grouped by currencyId', async () => {
-    const { result } = renderHook(() => usePortfolioBalances({ address: Portfolio.ownerAddress }), {
+    const { result } = renderHook(() => usePortfolioBalances({ address: Portfolio.ownerAddress as Address }), {
       resolvers: portfolioResolvers,
     })
 
@@ -310,7 +310,7 @@ describe(usePortfolioBalances, () => {
 
   it('calls onCompleted callback when query completes', async () => {
     const onCompleted = jest.fn()
-    const { result } = renderHook(() => usePortfolioBalances({ address: daiCurrencyId, onCompleted }), {
+    const { result } = renderHook(() => usePortfolioBalances({ address: daiCurrencyId as Address, onCompleted }), {
       resolvers: portfolioResolvers,
     })
 
@@ -338,7 +338,7 @@ describe(usePortfolioTotalValue, () => {
   })
 
   it('returns loading set to true when data is being fetched', async () => {
-    const { result } = renderHook(() => usePortfolioTotalValue({ address: Portfolio.ownerAddress }), {
+    const { result } = renderHook(() => usePortfolioTotalValue({ address: Portfolio.ownerAddress as Address }), {
       resolvers: portfolioResolvers,
     })
 
@@ -361,7 +361,7 @@ describe(usePortfolioTotalValue, () => {
         throw new Error('test')
       },
     })
-    const { result } = renderHook(() => usePortfolioTotalValue({ address: Portfolio.ownerAddress }), { resolvers })
+    const { result } = renderHook(() => usePortfolioTotalValue({ address: Portfolio.ownerAddress as Address }), { resolvers })
 
     await waitFor(() => {
       expect(result.current).toEqual({
@@ -378,7 +378,7 @@ describe(usePortfolioTotalValue, () => {
     const { resolvers } = queryResolvers({
       portfolios: () => [],
     })
-    const { result } = renderHook(() => usePortfolioTotalValue({ address: Portfolio.ownerAddress }), { resolvers })
+    const { result } = renderHook(() => usePortfolioTotalValue({ address: Portfolio.ownerAddress as Address }), { resolvers })
 
     expect(result.current.loading).toEqual(true)
 
@@ -394,7 +394,7 @@ describe(usePortfolioTotalValue, () => {
   })
 
   it('returns total value of all balances for the specified address', async () => {
-    const { result } = renderHook(() => usePortfolioTotalValue({ address: Portfolio.ownerAddress }), {
+    const { result } = renderHook(() => usePortfolioTotalValue({ address: Portfolio.ownerAddress as Address }), {
       resolvers: portfolioResolvers,
     })
 
@@ -490,7 +490,7 @@ describe(useTokenBalancesGroupedByVisibility, () => {
 
 describe(useSortedPortfolioBalances, () => {
   it('returns loading set to true when data is being fetched', () => {
-    const { result } = renderHook(() => useSortedPortfolioBalances({ address: Portfolio.ownerAddress }))
+    const { result } = renderHook(() => useSortedPortfolioBalances({ address: Portfolio.ownerAddress as Address }))
 
     expect(result.current).toEqual({
       data: {
@@ -504,7 +504,7 @@ describe(useSortedPortfolioBalances, () => {
   })
 
   it('returns balances grouped by visibility when data is fetched', async () => {
-    const { result } = renderHook(() => useSortedPortfolioBalances({ address: Portfolio.ownerAddress }), {
+    const { result } = renderHook(() => useSortedPortfolioBalances({ address: Portfolio.ownerAddress as Address }), {
       resolvers: portfolioResolvers,
     })
 
@@ -570,7 +570,7 @@ describe(sortPortfolioBalances, () => {
           isNative: false,
           isToken: true,
           name: 'USDT',
-          address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+          address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' as Address,
           symbol: 'USDT',
           decimals: 6,
           chainId: 1,
@@ -591,7 +591,7 @@ describe(sortPortfolioBalances, () => {
           isNative: false,
           isToken: true,
           name: 'USDC',
-          address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+          address: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' as Address,
           symbol: 'USDC',
           decimals: 6,
           chainId: 1,
@@ -672,7 +672,8 @@ describe(sortPortfolioBalances, () => {
 })
 
 describe(usePortfolioCacheUpdater, () => {
-  const cache = setupSharedApolloCache()
+  // Type cast to handle InMemoryCache type incompatibility between packages (uniswap vs wallet)
+  const cache = setupSharedApolloCache() as unknown as InMemoryCache
   const modifyMock = jest.spyOn(cache, 'modify')
   const balance = portfolioBalance()
 

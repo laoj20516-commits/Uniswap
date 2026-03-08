@@ -2,19 +2,29 @@ import { createColumnHelper } from '@tanstack/react-table'
 import { Table } from 'components/Table'
 import { Cell } from 'components/Table/Cell'
 import { Filter } from 'components/Table/Filter'
-import { FilterHeaderRow, TableText, TimestampCell } from 'components/Table/styled'
+import {
+  ClickableHeaderRow,
+  FilterHeaderRow,
+  HeaderArrow,
+  HeaderSortText,
+  TableText,
+  TimestampCell,
+} from 'components/Table/styled'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import {
+  DEFAULT_POOL_TX_SORT_STATE,
   PoolTableTransaction,
   PoolTableTransactionType,
+  PoolTxSortField,
+  PoolTxTableSortState,
   usePoolTransactions,
 } from 'graphql/data/pools/usePoolTransactions'
-import { supportedChainIdFromGQLChain } from 'graphql/data/util'
-import styled from 'lib/styled-components'
-import { useMemo, useReducer, useRef, useState } from 'react'
+import { OrderDirection, supportedChainIdFromGQLChain } from 'graphql/data/util'
+import styledComponents from 'lib/styled-components'
+import { useCallback, useMemo, useReducer, useRef, useState } from 'react'
 import { Trans } from 'react-i18next'
 import { ExternalLink } from 'theme/components/Links'
-import { Flex, Text, useMedia } from 'ui/src'
+import { Flex, Text, styled, useMedia } from 'ui/src'
 import { WRAPPED_NATIVE_CURRENCY } from 'uniswap/src/constants/tokens'
 import {
   ProtocolVersion,
@@ -27,14 +37,14 @@ import { shortenAddress } from 'utilities/src/addresses'
 import { useChainIdFromUrlParam } from 'utils/chainParams'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
-const StyledExternalLink = styled(ExternalLink)`
+const StyledExternalLink = styledComponents(ExternalLink)`
   color: ${({ theme }) => theme.neutral2};
   stroke: ${({ theme }) => theme.neutral2};
 `
 
-const TableWrapper = styled.div`
-  min-height: 256px;
-`
+const TableWrapper = styled(Flex, {
+  minHeight: 256,
+})
 
 enum PoolTransactionColumn {
   Timestamp = 0,
@@ -87,6 +97,16 @@ export function PoolDetailsTransactionsTable({
     PoolTableTransactionType.REMOVE,
     PoolTableTransactionType.ADD,
   ])
+  const [sortState, setSortState] = useState<PoolTxTableSortState>(DEFAULT_POOL_TX_SORT_STATE)
+
+  const handleSortColumn = useCallback((sortBy: PoolTxSortField) => {
+    setSortState((prev) => {
+      if (prev.sortBy === sortBy) {
+        return { ...prev, sortDirection: prev.sortDirection === OrderDirection.Asc ? OrderDirection.Desc : OrderDirection.Asc }
+      }
+      return { sortBy, sortDirection: OrderDirection.Desc }
+    })
+  }, [])
 
   const { transactions, loading, loadMore, error } = usePoolTransactions(
     poolAddress,
@@ -94,6 +114,8 @@ export function PoolDetailsTransactionsTable({
     filter,
     token0,
     protocolVersion,
+    undefined,
+    sortState,
   )
 
   const showLoadingSkeleton = loading || !!error
@@ -105,11 +127,16 @@ export function PoolDetailsTransactionsTable({
         size: PoolTransactionColumnWidth[PoolTransactionColumn.Timestamp],
         header: () => (
           <Cell justifyContent="flex-start">
-            <Flex row gap="4px">
-              <Text variant="body3" color="$neutral1">
+            <ClickableHeaderRow justifyContent="flex-start" onPress={() => handleSortColumn(PoolTxSortField.Timestamp)} group>
+              <HeaderArrow
+                orderDirection={sortState.sortDirection as 'asc' | 'desc'}
+                size={14}
+                opacity={sortState.sortBy === PoolTxSortField.Timestamp ? 1 : 0}
+              />
+              <HeaderSortText active={sortState.sortBy === PoolTxSortField.Timestamp} variant="body3">
                 <Trans i18nKey="common.time" />
-              </Text>
-            </Flex>
+              </HeaderSortText>
+            </ClickableHeaderRow>
           </Cell>
         ),
         cell: (row) => (
@@ -191,9 +218,16 @@ export function PoolDetailsTransactionsTable({
         maxSize: PoolTransactionColumnWidth[PoolTransactionColumn.FiatValue],
         header: () => (
           <Cell justifyContent="flex-end" grow>
-            <Text variant="body3" color="$neutral1">
-              {activeLocalCurrency}
-            </Text>
+            <ClickableHeaderRow onPress={() => handleSortColumn(PoolTxSortField.UsdValue)} group>
+              <HeaderArrow
+                orderDirection={sortState.sortDirection as 'asc' | 'desc'}
+                size={14}
+                opacity={sortState.sortBy === PoolTxSortField.UsdValue ? 1 : 0}
+              />
+              <HeaderSortText active={sortState.sortBy === PoolTxSortField.UsdValue} variant="body3">
+                {activeLocalCurrency}
+              </HeaderSortText>
+            </ClickableHeaderRow>
           </Cell>
         ),
         cell: (fiat) => (
@@ -209,9 +243,16 @@ export function PoolDetailsTransactionsTable({
           maxSize: PoolTransactionColumnWidth[PoolTransactionColumn.InputAmount],
           header: () => (
             <Cell loading={showLoadingSkeleton} justifyContent="flex-end" grow>
-              <Text variant="body3" color="$neutral1">
-                {token0?.symbol}
-              </Text>
+              <ClickableHeaderRow onPress={() => handleSortColumn(PoolTxSortField.Token0Quantity)} group>
+                <HeaderArrow
+                  orderDirection={sortState.sortDirection as 'asc' | 'desc'}
+                  size={14}
+                  opacity={sortState.sortBy === PoolTxSortField.Token0Quantity ? 1 : 0}
+                />
+                <HeaderSortText active={sortState.sortBy === PoolTxSortField.Token0Quantity} variant="body3">
+                  {token0?.symbol}
+                </HeaderSortText>
+              </ClickableHeaderRow>
             </Cell>
           ),
           cell: (inputTokenAmount) => (
@@ -233,9 +274,16 @@ export function PoolDetailsTransactionsTable({
           maxSize: PoolTransactionColumnWidth[PoolTransactionColumn.OutputAmount],
           header: () => (
             <Cell loading={showLoadingSkeleton} justifyContent="flex-end" grow>
-              <Text variant="body3" color="$neutral1">
-                {token1?.symbol}
-              </Text>
+              <ClickableHeaderRow onPress={() => handleSortColumn(PoolTxSortField.Token1Quantity)} group>
+                <HeaderArrow
+                  orderDirection={sortState.sortDirection as 'asc' | 'desc'}
+                  size={14}
+                  opacity={sortState.sortBy === PoolTxSortField.Token1Quantity ? 1 : 0}
+                />
+                <HeaderSortText active={sortState.sortBy === PoolTxSortField.Token1Quantity} variant="body3">
+                  {token1?.symbol}
+                </HeaderSortText>
+              </ClickableHeaderRow>
             </Cell>
           ),
           cell: (outputTokenAmount) => (
@@ -278,7 +326,9 @@ export function PoolDetailsTransactionsTable({
     filterModalIsOpen,
     formatFiatPrice,
     formatNumber,
+    handleSortColumn,
     showLoadingSkeleton,
+    sortState,
     token0,
     token1?.symbol,
   ])

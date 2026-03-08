@@ -16,7 +16,8 @@ describe(getValidAddress, () => {
     ${ADDRESS_NO_PREFIX}                    | ${`0x${ADDRESS_NO_PREFIX}`.toLowerCase()} | ${false} | ${'a valid address without a prefix'}
     ${INSAMPLE_SEED_ADDRESS_1_WRONG_LENGTH} | ${null}                                   | ${false} | ${'address of incorrect length'}
     ${INSAMPLE_SEED_ADDRESS_1_BAD_PREFIX}   | ${null}                                   | ${false} | ${'address with bad prefix (not 0x)'}
-    ${INSAMPLE_SEED_ADDRESS_1_NON_HEX}      | ${null}                                   | ${true}  | ${'non hex address'}
+    ${INSAMPLE_SEED_ADDRESS_1_NON_HEX}      | ${null}                                   | ${true}  | ${'non hex address (with checksum)'}
+    ${INSAMPLE_SEED_ADDRESS_1_NON_HEX}      | ${null}                                   | ${false} | ${'non hex address (without checksum)'}
     ${null}                                 | ${null}                                   | ${false} | ${'null address'}
     ${undefined}                            | ${null}                                   | ${false} | ${'undefined address'}
     ${{}}                                   | ${null}                                   | ${false} | ${'handles unexpected object'}

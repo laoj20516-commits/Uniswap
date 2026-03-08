@@ -28,7 +28,7 @@ echo.
 echo ✅ 子图服务启动完成！
 echo.
 echo 📊 服务地址：
-echo    GraphQL API: http://localhost:8000/subgraphs/name/laotl5342/uniswap-v3-local
+echo    GraphQL API: http://localhost:8000/subgraphs/name/uniswap/uniswap-v3
 echo    GraphiQL IDE: http://localhost:8001
 echo    IPFS Gateway: http://localhost:8080
 echo    PostgreSQL: localhost:5432
@@ -39,4 +39,4 @@ echo.
 echo 🛑 停止服务：
 echo    docker-compose -f docker-compose.subgraph.yml down
 echo.
-pause 
+pause

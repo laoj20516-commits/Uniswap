@@ -8,7 +8,7 @@ function getIndicesOf(searchStr: string, str: string): number[] {
     return []
   }
   var startIndex = 0,
-    index,
+    index: number,
     indices: number[] = []
   while ((index = str.indexOf(searchStr, startIndex)) > -1) {
     indices.push(index)

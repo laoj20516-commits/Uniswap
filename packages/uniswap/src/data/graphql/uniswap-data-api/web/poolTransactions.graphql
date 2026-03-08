@@ -14,10 +14,10 @@ fragment PoolTransactionToken on Token {
   }
 }
 
-query V4PoolTransactions($chain: Chain!, $poolId: String!, $first: Int!, $cursor: Int) {
+query V4PoolTransactions($chain: Chain!, $poolId: String!, $first: Int!, $cursor: Int, $orderBy: PoolTransactionSortableField, $asc: Boolean, $after: String) {
   v4Pool(chain: $chain, poolId: $poolId) {
     id
-    transactions(first: $first, timestampCursor: $cursor) {
+    transactions(first: $first, timestampCursor: $cursor, orderBy: $orderBy, asc: $asc, after: $after) {
       timestamp
       hash
       account
@@ -37,10 +37,10 @@ query V4PoolTransactions($chain: Chain!, $poolId: String!, $first: Int!, $cursor
   }
 }
 
-query V3PoolTransactions($chain: Chain!, $address: String!, $first: Int!, $cursor: Int) {
+query V3PoolTransactions($chain: Chain!, $address: String!, $first: Int!, $cursor: Int, $orderBy: PoolTransactionSortableField, $asc: Boolean, $after: String) {
   v3Pool(chain: $chain, address: $address) {
     id
-    transactions(first: $first, timestampCursor: $cursor) {
+    transactions(first: $first, timestampCursor: $cursor, orderBy: $orderBy, asc: $asc, after: $after) {
       timestamp
       hash
       account
@@ -60,10 +60,10 @@ query V3PoolTransactions($chain: Chain!, $address: String!, $first: Int!, $curso
   }
 }
 
-query V2PairTransactions($chain: Chain!, $address: String!, $first: Int!, $cursor: Int) {
+query V2PairTransactions($chain: Chain!, $address: String!, $first: Int!, $cursor: Int, $orderBy: PoolTransactionSortableField, $asc: Boolean, $after: String) {
   v2Pair(chain: $chain, address: $address) {
     id
-    transactions(first: $first, timestampCursor: $cursor) {
+    transactions(first: $first, timestampCursor: $cursor, orderBy: $orderBy, asc: $asc, after: $after) {
       timestamp
       hash
       account

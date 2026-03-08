@@ -1,20 +1,8 @@
 /// <reference types="react-scripts" />
+/// <reference path="types/global.d.ts" />
 
-interface Window {
-  GIT_COMMIT_HASH?: string
+// Window interface extensions are now defined in types/global.d.ts
   // TODO: Remove all references to window.ethereum once old injection process is fully deprecated
-  ethereum?: {
-    autoRefreshOnNetworkChange?: boolean
-
-    // Flags set by injected wallet extensions/browsers:
-    isMetaMask?: true // set by MetaMask (and by some non-MetaMask wallets that inject as MetaMask)
-    isCoinbaseWallet?: true
-    isBraveWallet?: true
-    isRabby?: true
-    isTrust?: true
-    isLedgerConnect?: true
-  }
-}
 
 declare module 'content-hash' {
   declare function decode(x: string): string

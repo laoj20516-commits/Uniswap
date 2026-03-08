@@ -1,38 +1,8 @@
-import { isBetaEnv, isProdEnv } from 'utilities/src/environment/env'
-
-function isAppUniswapOrg({ hostname }: { hostname: string }): boolean {
-  return hostname === 'app.uniswap.org'
-}
-
-function isAppUniswapStagingOrg({ hostname }: { hostname: string }): boolean {
-  return hostname === 'app.corn-staging.com'
-}
-
-export function isBrowserRouterEnabled(): boolean {
-  if (isProdEnv()) {
-    if (
-      isAppUniswapOrg(window.location) ||
-      isAppUniswapStagingOrg(window.location) ||
-      isLocalhost(window.location) // cypress tests
-    ) {
-      return true
-    }
-    return false // production builds *not* served through our domains or localhost, eg IPFS
-  }
-  return true // local dev builds
-}
-
-function isLocalhost({ hostname }: { hostname: string }): boolean {
-  return hostname === 'localhost'
-}
-
-export function isRemoteReportingEnabled(): boolean {
-  // Disable in e2e test environments
-  if (isBetaEnv() && !isAppUniswapStagingOrg(window.location)) {
-    return false
-  }
-  if (isProdEnv() && !isAppUniswapOrg(window.location)) {
-    return false
-  }
-  return process.env.REACT_APP_ANALYTICS_ENABLED === 'true'
-}
+// Re-export unified environment functions from utilities package
+// All environment configuration is centralized in packages/utilities/src/environment/env.ts
+//
+// isBrowserRouterEnabled() automatically detects the deployment environment:
+// - Uses Browser Router for server-based deployments (own server, Netlify, Vercel, etc.)
+// - Falls back to Hash Router for static hosting (IPFS, GitHub Pages, S3, etc.)
+// - Can be overridden via REACT_APP_USE_HASH_ROUTER or REACT_APP_USE_BROWSER_ROUTER env vars
+export { isBrowserRouterEnabled, isRemoteReportingEnabled } from 'utilities/src/environment/env'

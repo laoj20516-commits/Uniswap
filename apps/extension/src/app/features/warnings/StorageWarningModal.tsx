@@ -6,7 +6,7 @@ import { useExtensionNavigation } from 'src/app/navigation/utils'
 import { spacing } from 'ui/src/theme'
 import { WarningModal } from 'uniswap/src/components/modals/WarningModal/WarningModal'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 type StorageWarningModalProps = {
   isOnboarding: boolean

@@ -1,5 +1,6 @@
 /* eslint-disable max-lines */
-import { NetworkStatus, QueryHookOptions, Reference, useApolloClient, WatchQueryFetchPolicy } from '@apollo/client'
+import { ApolloQueryResult, NetworkStatus, OperationVariables, QueryHookOptions, Reference, useApolloClient, WatchQueryFetchPolicy } from '@apollo/client'
+import { Address } from 'viem'
 import isEqual from 'lodash/isEqual'
 import { useCallback, useMemo } from 'react'
 import { PollingInterval } from 'uniswap/src/constants/misc'
@@ -167,8 +168,16 @@ export function usePortfolioBalances({
   }, [balancesForAddress])
 
   const retry = useCallback(
-    () => refetch({ ownerAddress: address, valueModifiers }),
-    [address, valueModifiers, refetch],
+    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<Record<CurrencyId, PortfolioBalance>>> => {
+      await refetch({ ownerAddress: address, valueModifiers })
+      // Return a result that matches the expected type
+      return {
+        data: formattedData || {},
+        loading: false,
+        networkStatus: 7, // ready
+      } as ApolloQueryResult<Record<CurrencyId, PortfolioBalance>>
+    },
+    [address, valueModifiers, refetch, formattedData],
   )
 
   return {
@@ -246,8 +255,16 @@ export function usePortfolioTotalValue({
   }, [portfolioForAddress])
 
   const retry = useCallback(
-    () => refetch({ ownerAddress: address, valueModifiers }),
-    [address, valueModifiers, refetch],
+    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<PortfolioTotalValue>> => {
+      await refetch({ ownerAddress: address, valueModifiers })
+      // Return a result that matches the expected type
+      return {
+        data: formattedData || { balanceUSD: undefined, percentChange: undefined, absoluteChangeUSD: undefined },
+        loading: false,
+        networkStatus: 7, // ready
+      } as ApolloQueryResult<PortfolioTotalValue>
+    },
+    [address, valueModifiers, refetch, formattedData],
   )
 
   return {
@@ -418,6 +435,22 @@ export function useSortedPortfolioBalances({
 
   const { shownTokens, hiddenTokens } = useTokenBalancesGroupedByVisibility({ balancesById })
 
+  const retry = useCallback(
+    async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<SortedPortfolioBalances>> => {
+      await refetch?.(_variables)
+      // Return a result that matches the expected type
+      return {
+        data: {
+          balances: sortPortfolioBalances({ balances: shownTokens || [], isTestnetModeEnabled }),
+          hiddenBalances: sortPortfolioBalances({ balances: hiddenTokens || [], isTestnetModeEnabled }),
+        },
+        loading: false,
+        networkStatus: 7, // ready
+      } as ApolloQueryResult<SortedPortfolioBalances>
+    },
+    [refetch, shownTokens, hiddenTokens, isTestnetModeEnabled],
+  )
+
   return {
     data: {
       balances: sortPortfolioBalances({ balances: shownTokens || [], isTestnetModeEnabled }),
@@ -425,7 +458,7 @@ export function useSortedPortfolioBalances({
     },
     loading,
     networkStatus,
-    refetch,
+    refetch: retry,
   }
 }
 

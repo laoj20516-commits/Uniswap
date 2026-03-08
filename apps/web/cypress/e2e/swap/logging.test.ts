@@ -1,4 +1,4 @@
-import { SwapEventName } from '@uniswap/analytics-events'
+import { SwapEventName } from 'uniswap/src/features/telemetry/events'
 
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { getTestSelector } from '../../utils'

@@ -2,7 +2,7 @@ const { NODE_ENV } = process.env
 
 const inProduction = NODE_ENV === 'production'
 
-module.exports = function (api) {
+export default function (api) {
   api.cache.using(() => process.env.NODE_ENV)
 
   let plugins = inProduction ? ['transform-remove-console'] : []

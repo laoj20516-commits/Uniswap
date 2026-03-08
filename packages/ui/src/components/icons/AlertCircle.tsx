@@ -14,8 +14,20 @@ export const [AlertCircle, AnimatedAlertCircle] = createIcon({
         strokeLinecap="round"
         strokeLinejoin="round"
       />
-      <Path d="M11 7v4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-      <Path d="M11 15h0" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <Path
+        d="M11 7v4"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M11 15h0"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </Svg>
   ),
 })

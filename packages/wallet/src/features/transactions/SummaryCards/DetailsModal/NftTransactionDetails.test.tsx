@@ -1,4 +1,8 @@
-import { NFTMintTransactionInfo, TransactionDetails } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  NFTMintTransactionInfo,
+  TransactionDetails,
+  TransactionOriginType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { NftTransactionDetails } from 'wallet/src/features/transactions/SummaryCards/DetailsModal/NftTransactionDetails'
 import { ACCOUNT, preloadedWalletPackageState } from 'wallet/src/test/fixtures'
 import { render } from 'wallet/src/test/test-utils'
@@ -19,6 +23,7 @@ const mockTransaction = {
   chainId: 81457,
   routing: 'CLASSIC',
   from: '0xee814caea14f6cccfeae34fea11d9a2ca6aabb11',
+  transactionOriginType: TransactionOriginType.Internal,
   typeInfo: nftTypeInfo,
   status: 'confirmed',
   addedTime: 1719911758204,

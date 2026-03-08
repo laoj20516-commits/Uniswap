@@ -1,3 +1,4 @@
+import { Address } from 'viem'
 import { AuthData } from 'uniswap/src/data/types'
 
 export const objectToQueryString = (obj: Record<string, string | number | boolean>): string => {
@@ -10,7 +11,7 @@ export const objectToQueryString = (obj: Record<string, string | number | boolea
 export type SignMessageFunc = (message: string) => Promise<string>
 export type SignedRequestParams<T> = {
   data: T
-  address: string
+  address: Address
   signMessage: SignMessageFunc
 }
 
@@ -21,7 +22,7 @@ export async function createSignedRequestBody<T>({
 }: SignedRequestParams<T>): Promise<{ requestBody: T & AuthData; signature: string }> {
   const requestBody: T & AuthData = {
     ...data,
-    'x-uni-address': address,
+    'x-uni-address': address as Address,
     'x-uni-timestamp': Date.now(),
   }
   const message = JSON.stringify(requestBody)
@@ -36,7 +37,7 @@ export async function createSignedRequestParams<T>({
 }: SignedRequestParams<T>): Promise<{ requestParams: T & AuthData; signature: string }> {
   const requestParams: T & AuthData = {
     ...data,
-    'x-uni-address': address,
+    'x-uni-address': address as Address,
     'x-uni-timestamp': Date.now(),
   }
   const message = objectToQueryString(requestParams)

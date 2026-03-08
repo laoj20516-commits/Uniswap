@@ -41,14 +41,12 @@ export function useConnectorWithId(
   options?: { shouldThrow: true },
 ): Connector | undefined {
   const connection = useConnect()
-  const connectors = 'connectors' in connection ? connection.connectors : []
-  return useMemo(
-    () =>
-      options?.shouldThrow
-        ? getConnectorWithId(connectors, id, options)
-        : getConnectorWithId(connectors, id),
-    [connectors, id, options],
-  )
+  return useMemo(() => {
+    const connectors = 'connectors' in connection ? connection.connectors : []
+    return options?.shouldThrow
+      ? getConnectorWithId(connectors, id, options)
+      : getConnectorWithId(connectors, id)
+  }, [connection, id, options])
 }
 
 function getInjectedConnectors(
@@ -102,7 +100,6 @@ export function useOrderedConnections(options?: {
 }): InjectableConnector[] {
   const showSecondaryConnectors = options?.showSecondaryConnectors ?? false
   const connection = useConnect()
-  const connectionConnectors = 'connectors' in connection ? connection.connectors : []
   const recentConnectorId = useRecentConnectorId()
   const isEmbeddedWalletEnabled = useFeatureFlag(FeatureFlags.EmbeddedWallet)
 
@@ -120,6 +117,7 @@ export function useOrderedConnections(options?: {
   )
 
   return useMemo(() => {
+    const connectionConnectors = 'connectors' in connection ? connection.connectors : []
     const { injectedConnectors: injectedConnectorsBase, isCoinbaseWalletBrowser } =
       getInjectedConnectors(connectionConnectors, isEmbeddedWalletEnabled)
     const injectedConnectors = injectedConnectorsBase.map((c) => ({ ...c, isInjected: true }))
@@ -195,13 +193,7 @@ export function useOrderedConnections(options?: {
     // Place the most recent connector at the top of the list.
     orderedConnectors.sort(sortByRecent)
     return orderedConnectors
-  }, [
-    connectionConnectors,
-    isEmbeddedWalletEnabled,
-    recentConnectorId,
-    showSecondaryConnectors,
-    sortByRecent,
-  ])
+  }, [connection, isEmbeddedWalletEnabled, recentConnectorId, showSecondaryConnectors, sortByRecent])
 }
 
 export enum ExtensionRequestMethods {

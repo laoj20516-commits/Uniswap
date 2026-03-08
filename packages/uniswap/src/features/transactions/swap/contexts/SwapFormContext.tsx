@@ -59,7 +59,7 @@ type SwapFormContextState = {
 
 function getDefaultInputCurrency(chainId: UniverseChainId): TradeableAsset {
   return {
-    address: getNativeAddress(chainId),
+    address: getNativeAddress(chainId) as Address,
     chainId,
     type: AssetType.Currency,
   }

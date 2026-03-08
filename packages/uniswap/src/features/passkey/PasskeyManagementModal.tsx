@@ -5,7 +5,7 @@ import { Passkey } from 'ui/src/components/icons/Passkey'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementName, ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ElementName, ModalName } from 'uniswap/src/features/telemetry/events'
 import { openUri } from 'uniswap/src/utils/linking'
 import { isWeb } from 'utilities/src/platform'
 
@@ -29,7 +29,7 @@ export function PasskeyManagementModal({ isOpen, onClose, address }: PasskeyMana
 
   return (
     <Modal
-      backgroundColor={colors.surface1.val}
+      backgroundColor={colors.surface1?.val}
       isDismissible={true}
       isModalOpen={isOpen}
       name={ModalName.PasskeyManagement}

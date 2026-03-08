@@ -102,7 +102,7 @@ export default function Navbar() {
             <SearchBar maxHeight={NAV_SEARCH_MAX_HEIGHT} fullScreen={isSmallScreen} />
           )}
           {!isEmbeddedWalletEnabled && isLandingPage && !isSmallScreen && <NewUserCTAButton />}
-          {!account.isConnected && !account.isConnecting && <PreferenceMenu />}
+          <PreferenceMenu />
           {!hideChainSelector && <ChainSelector />}
           {isTestnetModeEnabled && <TestnetModeTooltip />}
           {isEmbeddedWalletEnabled && !account.address && <NewUserCTAButton />}

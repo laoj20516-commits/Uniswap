@@ -1,9 +1,7 @@
-import { TokenList } from '@uniswap/token-lists'
 import { PopupType } from 'components/Popups/types'
 import { CombinedState } from 'redux'
 import { ApplicationState, OpenModalParams } from 'state/application/reducer'
 import { FiatOnRampTransactionsState } from 'state/fiatOnRampTransactions/reducer'
-import { ListsState } from 'state/lists/types'
 import { LogsState } from 'state/logs/slice'
 import { Log } from 'state/logs/utils'
 import { Field } from 'state/mint/actions'
@@ -63,7 +61,6 @@ type ExpectedAppState = CombinedState<{
   readonly localWebTransactions: LocalWebTransactionState
   readonly signatures: SignatureState
   readonly fiatOnRampTransactions: FiatOnRampTransactionsState
-  readonly lists: ListsState
   readonly application: ApplicationState
   readonly wallets: ConnectedWalletsState
   readonly mint: MintState
@@ -112,26 +109,14 @@ interface ExpectedUserState {
 assert<Equals<UserState, ExpectedUserState>>()
 
 interface ExpectedTransactionState {
-  [chainId: number]: {
-    [txHash: string]: TransactionDetails
+  [account: string]: {
+    [chainId: number]: {
+      [txHash: string]: TransactionDetails
+    }
   }
 }
 
 assert<Equals<LocalWebTransactionState, ExpectedTransactionState>>()
-
-interface ExpectedListsState {
-  readonly byUrl: {
-    readonly [url: string]: {
-      readonly current: TokenList | null
-      readonly pendingUpdate: TokenList | null
-      readonly loadingRequestId: string | null
-      readonly error: string | null
-    }
-  }
-  readonly lastInitializedDefaultListOfLists?: string[]
-}
-
-assert<Equals<ListsState, ExpectedListsState>>()
 
 interface ExpectedApplicationState {
   readonly chainId: number | null

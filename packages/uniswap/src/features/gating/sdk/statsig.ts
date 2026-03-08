@@ -1,4 +1,5 @@
 import { StatsigClient } from '@statsig/react-bindings';
+import { config } from 'uniswap/src/config';
 import { LocalOverrideAdapterWrapper } from 'uniswap/src/features/gating/LocalOverrideAdapterWrapper';
 
 // Re‑export core bindings so downstream imports stay unchanged
@@ -25,12 +26,12 @@ export {
 } from '@statsig/react-bindings';
 
 /* -------------------------------------------------------------------------- */
-/*  Resolve API key                                                           */
+/*  Resolve API key (与 config.statsigApiKey 一致，含本地代理自动配置)       */
 /* -------------------------------------------------------------------------- */
 const statsigApiKey =
   process.env.NODE_ENV === 'test'
     ? 'dummy-test-key'
-    : process.env.REACT_APP_STATSIG_API_KEY ?? process.env.STATSIG_API_KEY;
+    : config.statsigApiKey;
 
 /* -------------------------------------------------------------------------- */
 /*  Production guard                                                          */

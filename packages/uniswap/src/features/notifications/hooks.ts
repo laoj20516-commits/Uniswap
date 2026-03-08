@@ -6,6 +6,7 @@ import {
 } from 'uniswap/src/features/notifications/selectors'
 import { AppNotification } from 'uniswap/src/features/notifications/types'
 import { UniswapState } from 'uniswap/src/state/uniswapReducer'
+import { Address } from 'viem'
 
 export function useSelectAddressHasNotifications(address: Address | null): boolean | undefined {
   const selectHasNotifications = useMemo(makeSelectHasNotifications, [])

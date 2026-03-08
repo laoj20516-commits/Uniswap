@@ -12,3 +12,6 @@ export interface ListsState {
   // this contains the default list of lists from the last time the updateVersion was called, i.e. the app was reloaded
   readonly lastInitializedDefaultListOfLists?: string[]
 }
+
+/** Empty lists state used by legacy migration when parsing old redux_localstorage_simple_lists. */
+export const EMPTY_LISTS_STATE: ListsState = { byUrl: {} }

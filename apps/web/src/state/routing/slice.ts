@@ -20,7 +20,7 @@ import {
 } from 'state/routing/types'
 import { isExactInput, transformQuoteToTrade } from 'state/routing/utils'
 import { trace } from 'tracing/trace'
-import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/constants'
+import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { logSwapQuoteFetch } from 'uniswap/src/features/transactions/swap/analytics'
 import { logger } from 'utilities/src/logger/logger'
@@ -36,6 +36,49 @@ const protocols: Protocol[] = [Protocol.V2, Protocol.V3, Protocol.MIXED]
 const DEFAULT_QUERY_PARAMS = {
   // this should be removed once BE fixes issue where enableUniversalRouter is required for fees to work
   enableUniversalRouter: true,
+}
+
+/**
+ * 验证响应是否为有效的 URAQuoteResponse
+ */
+function isValidURAQuoteResponse(data: unknown): data is URAQuoteResponse {
+  if (!data || typeof data !== 'object') {
+    return false
+  }
+
+  const response = data as Record<string, unknown>
+
+  // 检查顶层必需字段
+  if (!('routing' in response) || !('quote' in response) || !('allQuotes' in response)) {
+    return false
+  }
+
+  // 检查 quote 对象的基本结构
+  const quote = response.quote
+  if (!quote || typeof quote !== 'object') {
+    return false
+  }
+
+  const quoteObj = quote as Record<string, unknown>
+  // 只检查必需字段，可选字段不检查
+  return (
+    'blockNumber' in quoteObj &&
+    'amount' in quoteObj &&
+    'quote' in quoteObj &&
+    'route' in quoteObj
+  )
+}
+
+/**
+ * 检查响应是否为错误格式
+ */
+function isErrorResponse(data: unknown): data is { errorCode: string; detail?: string } {
+  return (
+    typeof data === 'object' &&
+    data !== null &&
+    'errorCode' in data &&
+    typeof (data as any).errorCode === 'string'
+  )
 }
 
 function getRoutingAPIConfig(args: GetQuoteArgs): RoutingConfig {
@@ -131,6 +174,8 @@ export const routingApi = createApi({
             sendPortionEnabled,
           } = args
 
+          // 构建 Unified Routing API 请求体
+          // 参考: https://github.com/Uniswap/routing-api/blob/main/lib/handlers/quote/schema/quote-schema.ts
           const requestBody = {
             tokenInChainId,
             tokenIn,
@@ -143,7 +188,7 @@ export const routingApi = createApi({
               args.routerPreference === INTERNAL_ROUTER_PREFERENCE_PRICE
                 ? QuoteIntent.Pricing
                 : QuoteIntent.Quote,
-            configs: getRoutingAPIConfig(args),
+            configs: getRoutingAPIConfig(args), // 路由配置数组，告诉后端需要哪些类型的报价
             useUniswapX: args.routerPreference === RouterPreference.X,
             swapper: args.account,
           }
@@ -155,19 +200,21 @@ export const routingApi = createApi({
                 url: `${UNISWAP_GATEWAY_DNS_URL}/quote`,
                 body: JSON.stringify(requestBody),
                 headers: {
+                  'Content-Type': 'application/json',
                   'x-request-source': 'uniswap-web',
                 },
               })
 
+              // 处理错误响应
               if (response.error) {
                 try {
-                  // cast as any here because we do a runtime check on it being an object before indexing into .errorCode
-                  const errorData = response.error.data as { errorCode?: string; detail?: string }
-                  // NO_ROUTE should be treated as a valid response to prevent retries.
+                  const errorData = response.error.data as { errorCode?: string; detail?: string } | undefined
+
+                  // NO_ROUTE 应该被视为有效响应，防止重试
                   if (
+                    errorData &&
                     typeof errorData === 'object' &&
-                    (errorData?.errorCode === 'NO_ROUTE' ||
-                      errorData?.detail === 'No quotes available')
+                    (errorData.errorCode === 'NO_ROUTE' || errorData.detail === 'No quotes available')
                   ) {
                     sendAnalyticsEvent(InterfaceEventNameLocal.NoQuoteReceivedFromRoutingAPI, {
                       requestBody,
@@ -178,8 +225,51 @@ export const routingApi = createApi({
                       data: { state: QuoteState.NOT_FOUND, latencyMs: trace.now() },
                     }
                   }
-                } catch {
+
+                  // 其他错误直接抛出
                   throw response.error
+                } catch (error) {
+                  // 如果处理错误时出错，抛出原始错误
+                  throw error instanceof Error ? error : response.error
+                }
+              }
+
+              // 检查响应数据是否存在且有效
+              if (!response.data) {
+                logger.warn('routing/slice', 'queryFn', 'No data in response', { response })
+                return {
+                  data: { state: QuoteState.NOT_FOUND, latencyMs: trace.now() },
+                }
+              }
+
+              // 检查响应数据是否是错误格式
+              if (isErrorResponse(response.data)) {
+                logger.warn('routing/slice', 'queryFn', 'Error response from server', {
+                  errorCode: response.data.errorCode,
+                  detail: response.data.detail,
+                })
+                return {
+                  error: {
+                    status: 400,
+                    data: response.data,
+                  },
+                }
+              }
+
+              // 验证 URAQuoteResponse 格式
+              if (!isValidURAQuoteResponse(response.data)) {
+                logger.warn('routing/slice', 'queryFn', 'Invalid URAQuoteResponse format', {
+                  responseDataType: typeof response.data,
+                  hasData: !!response.data,
+                })
+                return {
+                  error: {
+                    status: 500,
+                    data: {
+                      errorCode: 'InvalidResponseFormat',
+                      detail: 'Response does not match URAQuoteResponse schema',
+                    },
+                  },
                 }
               }
 
@@ -191,18 +281,28 @@ export const routingApi = createApi({
               )
               return { data: { ...tradeResult, latencyMs: trace.now() } }
             })
-          } catch (error: any) {
-            logger.warn(
-              'routing/slice',
-              'queryFn',
-              `GetQuote failed on Unified Routing API, falling back to client: ${
-                error?.message ?? error?.detail ?? error
-              }`,
-            )
-          }
+          } catch (error: unknown) {
+            const errorMessage =
+              error instanceof Error
+                ? error.message
+                : typeof error === 'object' && error !== null && 'detail' in error
+                  ? String((error as any).detail)
+                  : String(error)
 
-          return {
-            data: { state: QuoteState.NOT_FOUND, latencyMs: trace.now() },
+            logger.warn('routing/slice', 'queryFn', 'GetQuote failed on Unified Routing API', {
+              error: errorMessage,
+              chainId: args.tokenInChainId,
+              tokenIn: args.tokenInAddress,
+              tokenOut: args.tokenOutAddress,
+            })
+
+            // 返回错误而不是 NOT_FOUND，让调用方知道请求失败了
+            return {
+              error: {
+                status: 'CUSTOM_ERROR',
+                error: errorMessage,
+              },
+            }
           }
         })
       },

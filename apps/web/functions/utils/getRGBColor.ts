@@ -35,7 +35,8 @@ function getAverageColor(arrayBuffer: Uint8Array, type: string, checkDistance: b
       pixels = image.decode()
       break
     }
-    case 'image/jpeg' || 'image/jpg': {
+    case 'image/jpeg':
+    case 'image/jpg': {
       const jpeg = JPEG.decode(arrayBuffer, { useTArray: true })
       pixels = jpeg.data
       break

@@ -4,7 +4,7 @@ import { useAppSelector } from 'state/hooks'
 import { InterfaceState } from 'state/webReducer'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { Flex, Text, styled } from 'ui/src'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 
 const BannerWrapper = styled(Flex, {
   gap: '$gap8',

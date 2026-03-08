@@ -9,7 +9,7 @@ import {
   type Token as SearchToken,
 } from '@uniswap/client-search/dist/search/v1/api_pb'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
-import { uniswapPostTransport } from 'uniswap/src/data/rest/base'
+import { restQueryEnabled, uniswapPostTransport } from 'uniswap/src/data/rest/base'
 import { parseProtectionInfo, parseSafetyLevel } from 'uniswap/src/data/rest/utils'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { buildCurrency, buildCurrencyInfo, getCurrencySafetyInfo } from 'uniswap/src/features/dataApi/utils'
@@ -17,10 +17,11 @@ import { getValidAddress } from 'uniswap/src/utils/addresses'
 import { currencyId } from 'uniswap/src/utils/currencyId'
 
 /**
- * Wrapper around Tanstack useQuery for the Uniswap REST BE service SearchTokens
- * This includes data for token search
- * @param input - The search request parameters including search query, chain IDs, search type, page and size
- * @returns data, error, isPending, and refetch
+ * ConnectRPC SearchTokens: token search by query and chain.
+ * Backend: SearchService (e.g. /search.v1.SearchService/SearchTokens).
+ * @param input - SearchTokensRequest (query, chainIds, searchType, page, size, ...)
+ * @param enabled - whether the query is enabled (default true). Query runs only when restQueryEnabled(input, enabled)
+ * @returns UseQueryResult<SearchTokensResponse, ConnectError>
  */
 export function useSearchTokensQuery({
   input,
@@ -31,7 +32,7 @@ export function useSearchTokensQuery({
 }): UseQueryResult<SearchTokensResponse, ConnectError> {
   return useQuery(searchTokens, input, {
     transport: uniswapPostTransport,
-    enabled: !!input && enabled,
+    enabled: restQueryEnabled(input, enabled),
   })
 }
 
@@ -40,10 +41,16 @@ export function searchTokenToCurrencyInfo(token: SearchToken): CurrencyInfo | nu
   const safetyLevel = parseSafetyLevel(token.safetyLevel)
   const protectionInfo = parseProtectionInfo(token.protectionInfo)
 
+  if (!chainId || !symbol || !name) {
+    return null
+  }
+
+  // Backend may return native symbol (e.g. 'ETH'/'BNB') or invalid address for native tokens; resolve to chain native address
+  const resolvedAddress = getValidAddress(address) ?? getNativeAddress(chainId)
+
   const currency = buildCurrency({
     chainId,
-    // TODO: backend currently returns 'ETH'/'BNB'/etc for some native tokens, remove this check once BE fixes
-    address: getValidAddress(address) ?? getNativeAddress(chainId),
+    address: resolvedAddress,
     decimals,
     symbol,
     name,

@@ -46,7 +46,7 @@ export function WalletQRCode({ address }: { address: Address }): JSX.Element | n
       </Flex>
       <QRCodeDisplay
         color={addressColor}
-        containerBackgroundColor={colors.surface1.val}
+        containerBackgroundColor={colors.surface1?.val}
         encodedValue={address}
         size={QR_CODE_SIZE}
       >

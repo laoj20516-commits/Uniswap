@@ -1,5 +1,5 @@
 import { TransactionRequest } from '@ethersproject/abstract-provider'
-import { InterfaceEventName } from '@uniswap/analytics-events'
+import { InterfaceEventName } from 'uniswap/src/features/telemetry/events'
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { useAccount } from 'hooks/useAccount'
 import { useEthersProvider } from 'hooks/useEthersProvider'
@@ -7,9 +7,12 @@ import { useSwitchChain } from 'hooks/useSwitchChain'
 import { GasFeeResult } from 'hooks/useTransactionGasFee'
 import { useCallback, useRef } from 'react'
 import { useTransactionAdder } from 'state/transactions/hooks'
-import { SendTransactionInfo, TransactionType } from 'state/transactions/types'
+import { TransactionInfo } from 'state/transactions/types'
 import { trace } from 'tracing/trace'
+import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { useSupportedChainId } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
+import { AssetType } from 'uniswap/src/entities/assets'
+import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { currencyId } from 'utils/currencyId'
 import { UserRejectedRequestError, toReadableError } from 'utils/errors'
@@ -86,17 +89,22 @@ export function useSendCallback({
               }
             },
           )
-          const sendInfo: SendTransactionInfo = {
-            type: TransactionType.SEND,
-            currencyId: currencyId(currencyAmount.currency),
-            amount: currencyAmount.quotient.toString(),
+          const chainId = supportedTransactionChainId
+          const tokenAddress: string = currencyAmount.currency.isNative
+            ? getNativeAddress(chainId)
+            : (currencyAmount.currency as { address: string }).address
+          const sendInfo: TransactionInfo = {
+            type: TransactionType.Send,
+            assetType: AssetType.Currency,
             recipient,
+            tokenAddress,
+            currencyAmountRaw: currencyAmount.quotient.toString(),
           }
           addTransaction(response, sendInfo)
           sendAnalyticsEvent(InterfaceEventName.SEND_INITIATED, {
-            currencyId: sendInfo.currencyId,
-            amount: sendInfo.amount,
-            recipient: sendInfo.recipient,
+            currencyId: currencyId(currencyAmount.currency),
+            amount: currencyAmount.quotient.toString(),
+            recipient: recipient!,
           })
         } catch (error) {
           if (error instanceof UserRejectedRequestError) {

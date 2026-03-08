@@ -1,5 +1,5 @@
 import { atom, useAtom } from 'jotai'
-import { useAtomValue, useUpdateAtom } from 'jotai/utils'
+import { useAtomValue, useSetAtom } from 'jotai'
 import { useCallback, useMemo } from 'react'
 
 const accountDrawerOpenAtom = atom(false)
@@ -27,7 +27,7 @@ export function useAccountDrawer() {
 
 // Only show Moonpay text if the user opens the Account Drawer by clicking 'Buy'
 function useSetShowMoonpayText() {
-  const updateShowMoonpayText = useUpdateAtom(showMoonpayTextAtom)
+  const updateShowMoonpayText = useSetAtom(showMoonpayTextAtom)
   return useCallback(
     (newValue: boolean) => updateShowMoonpayText(newValue),
     [updateShowMoonpayText],

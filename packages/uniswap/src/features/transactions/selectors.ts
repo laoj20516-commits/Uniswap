@@ -1,6 +1,7 @@
 import { createSelector, Selector } from '@reduxjs/toolkit'
 import { useMemo } from 'react'
 import { useSelector } from 'react-redux'
+import { Address } from 'viem'
 import { SearchableRecipient } from 'uniswap/src/features/address/types'
 import { uniqueAddressesOnly } from 'uniswap/src/features/address/utils'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -24,7 +25,9 @@ export const selectTransactions = (state: UniswapState): TransactionsState => st
 
 export const selectSwapTransactionsCount = createSelector(selectTransactions, (transactions) => {
   let swapTransactionCount = 0
-  const txs = flattenObjectOfObjects(transactions)
+  const txs = flattenObjectOfObjects<Record<string, TransactionDetails>>(
+    transactions as Record<string, Record<string, Record<string, TransactionDetails>>>,
+  )
   for (const tx of txs) {
     for (const transaction of Object.values(tx)) {
       if (transaction.typeInfo.type === TransactionType.Swap) {
@@ -113,16 +116,19 @@ const makeSelectTokenVisibilityFromLocalTxs = (): Selector<UniswapState, Currenc
           return acc
         }
 
-        Object.values(flattenObjectOfObjects(addressTransactions)).forEach((tx) => {
-          if (tx.typeInfo.type === TransactionType.Send) {
-            acc[buildCurrencyId(tx.chainId, tx.typeInfo.tokenAddress.toLowerCase())] = {
-              isVisible: true,
+        Object.values(flattenObjectOfObjects(addressTransactions as Record<string, Record<string, unknown>>)).forEach(
+          (tx) => {
+            const txDetails = tx as TransactionDetails
+            if (txDetails.typeInfo.type === TransactionType.Send) {
+              acc[buildCurrencyId(txDetails.chainId, txDetails.typeInfo.tokenAddress.toLowerCase())] = {
+                isVisible: true,
+              }
+            } else if (txDetails.typeInfo.type === TransactionType.Swap) {
+              acc[txDetails.typeInfo.inputCurrencyId.toLowerCase()] = { isVisible: true }
+              acc[txDetails.typeInfo.outputCurrencyId.toLowerCase()] = { isVisible: true }
             }
-          } else if (tx.typeInfo.type === TransactionType.Swap) {
-            acc[tx.typeInfo.inputCurrencyId.toLowerCase()] = { isVisible: true }
-            acc[tx.typeInfo.outputCurrencyId.toLowerCase()] = { isVisible: true }
-          }
-        })
+          },
+        )
 
         return acc
       }, {}),
@@ -169,10 +175,13 @@ export const makeSelectUniswapXOrder = (): Selector<
     selectTransactions,
     (_: UniswapState, { orderHash }: MakeSelectOrderParams) => ({ orderHash }),
     (transactions, { orderHash }): UniswapXOrderDetails | undefined => {
-      for (const transactionsForChain of flattenObjectOfObjects(transactions)) {
+      const transactionsByChain = flattenObjectOfObjects<Record<string, TransactionDetails>>(
+        transactions as Record<string, Record<string, Record<string, TransactionDetails>>>,
+      )
+      for (const transactionsForChain of transactionsByChain) {
         for (const tx of Object.values(transactionsForChain)) {
           if (isUniswapX(tx) && tx.orderHash === orderHash) {
-            return tx
+            return tx as UniswapXOrderDetails
           }
         }
       }
@@ -182,7 +191,9 @@ export const makeSelectUniswapXOrder = (): Selector<
 // Returns a list of past recipients ordered from most to least recent
 // TODO: [MOB-232] either revert this to return addresses or keep but also return displayName so that it's searchable for RecipientSelect
 export const selectRecipientsByRecency = (state: UniswapState): SearchableRecipient[] => {
-  const transactionsByChainId = flattenObjectOfObjects(state.transactions)
+  const transactionsByChainId = flattenObjectOfObjects<Record<string, TransactionDetails>>(
+    state.transactions as Record<string, Record<string, Record<string, TransactionDetails>>>,
+  )
   const sendTransactions = transactionsByChainId.reduce<TransactionDetails[]>((accum, transactions) => {
     const sendTransactionsWithRecipients = Object.values(transactions).filter(
       (tx) => tx.typeInfo.type === TransactionType.Send && tx.typeInfo.recipient,
@@ -201,7 +212,9 @@ export const selectRecipientsByRecency = (state: UniswapState): SearchableRecipi
 }
 
 export const selectIncompleteTransactions = (state: UniswapState): TransactionDetails[] => {
-  const transactionsByChainId = flattenObjectOfObjects(state.transactions)
+  const transactionsByChainId = flattenObjectOfObjects<Record<string, TransactionDetails>>(
+    state.transactions as Record<string, Record<string, Record<string, TransactionDetails>>>,
+  )
   return transactionsByChainId.reduce<TransactionDetails[]>((accum, transactions) => {
     const pendingTxs = Object.values(transactions).filter((tx) => Boolean(!tx.receipt) && !isFinalizedTx(tx))
     return [...accum, ...pendingTxs]

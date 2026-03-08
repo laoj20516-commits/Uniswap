@@ -6,9 +6,9 @@
  * Be sure to keep it in sync! They should export the exact same set of constants
  * to avoid type mis-matches.
  *
- * Also - we need to check globals exist (document, navigator), because this
- * runs in a service worker for extension.
- *
+ * This file also runs in the extension's service worker, where document/navigator
+ * may be unavailable. We must check typeof document / typeof navigator (and
+ * typeof window where used) before accessing them.
  */
 // Platform
 export const isAndroid = false;
@@ -27,7 +27,7 @@ export const isWebIOS = typeof document !== 'undefined' &&
         (navigator.userAgent.includes('Mac') && 'ontouchend' in document));
 // via https://stackoverflow.com/questions/6031412/detect-android-phone-via-javascript-jquery
 export const isWebAndroid = typeof navigator !== 'undefined' && navigator.userAgent.toLowerCase().includes('android');
-// Capability
+// Capability (guard window/navigator for extension service worker)
 export const isTouchable = typeof window !== 'undefined' &&
     typeof navigator !== 'undefined' &&
     ('ontouchstart' in window || navigator.maxTouchPoints > 0);

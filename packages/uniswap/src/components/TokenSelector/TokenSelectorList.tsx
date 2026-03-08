@@ -37,14 +37,12 @@ const TokenOptionItem = memo(function _TokenOptionItem({
   index,
   showWarnings,
   showTokenAddress,
-  isKeyboardOpen,
 }: {
   tokenOption: TokenOption
   section: OnchainItemSection<TokenOption>
   index: number
   showWarnings: boolean
   showTokenAddress?: boolean
-  isKeyboardOpen?: boolean
   onSelectCurrency: OnSelectCurrency
 }): JSX.Element {
   const { currencyInfo } = tokenOption
@@ -88,7 +86,6 @@ const TokenOptionItem = memo(function _TokenOptionItem({
 
   const legacyTokenOptionItemProps = {
     balance: balanceText,
-    isKeyboardOpen,
     quantity: tokenOption.quantity,
     quantityFormatted: quantityText,
     showWarnings,
@@ -142,7 +139,6 @@ interface TokenSelectorListProps {
   emptyElement?: JSX.Element
   errorText?: string
   showTokenAddress?: boolean
-  isKeyboardOpen?: boolean
 }
 
 function _TokenSelectorList({
@@ -150,7 +146,6 @@ function _TokenSelectorList({
   sections,
   chainFilter,
   showTokenWarnings,
-  isKeyboardOpen,
   refetch,
   loading,
   hasError,
@@ -192,7 +187,6 @@ function _TokenSelectorList({
     return (
       <TokenOptionItem
         index={index}
-        isKeyboardOpen={isKeyboardOpen}
         section={section as OnchainItemSection<TokenOption>}
         showTokenAddress={showTokenAddress}
         showWarnings={showTokenWarnings}

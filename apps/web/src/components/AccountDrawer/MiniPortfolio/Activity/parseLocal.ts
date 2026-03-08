@@ -16,27 +16,21 @@ import { isOnChainOrder, useAllSignatures } from 'state/signatures/hooks'
 import { SignatureDetails, SignatureType } from 'state/signatures/types'
 import { useMultichainTransactions } from 'state/transactions/hooks'
 import {
-  AddLiquidityV2PoolTransactionInfo,
-  AddLiquidityV3PoolTransactionInfo,
-  ApproveTransactionInfo,
-  BridgeTransactionInfo,
-  CollectFeesTransactionInfo,
-  CreateV3PoolTransactionInfo,
-  DecreaseLiquidityTransactionInfo,
   ExactInputSwapTransactionInfo,
   ExactOutputSwapTransactionInfo,
-  IncreaseLiquidityTransactionInfo,
-  LpIncentivesClaimTransactionInfo,
-  MigrateV2LiquidityToV3TransactionInfo,
-  RemoveLiquidityV3TransactionInfo,
-  SendTransactionInfo,
   TransactionDetails,
-  TransactionType,
-  WrapTransactionInfo,
+  TransactionTypeInfo,
+  getWebTransactionType,
+  isBridgeTransactionInfo,
+  WebTransactionType,
 } from 'state/transactions/types'
 import { isConfirmedTx } from 'state/transactions/utils'
 import { nativeOnChain } from 'uniswap/src/constants/tokens'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  BridgeTransactionInfo,
+  TransactionType as UniswapTransactionType,
+} from 'uniswap/src/features/transactions/types/transactionDetails'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import i18n from 'uniswap/src/i18n'
@@ -84,8 +78,12 @@ function buildCurrencyDescriptor(
       })
 }
 
+type SwapInfoWithExtras = (ExactInputSwapTransactionInfo | ExactOutputSwapTransactionInfo) & {
+  settledOutputCurrencyAmountRaw?: string
+  isUniswapXOrder?: boolean
+}
 async function parseSwap(
-  swap: ExactInputSwapTransactionInfo | ExactOutputSwapTransactionInfo,
+  swap: SwapInfoWithExtras,
   chainId: UniverseChainId,
   formatNumber: FormatNumberFunctionType,
 ): Promise<Partial<Activity>> {
@@ -144,7 +142,7 @@ async function parseBridge(
 }
 
 function parseWrap(
-  wrap: WrapTransactionInfo,
+  wrap: TransactionTypeInfo & { unwrapped: boolean; currencyAmountRaw: string },
   chainId: UniverseChainId,
   status: TransactionStatus,
   formatNumber: FormatNumberFunctionType,
@@ -161,14 +159,14 @@ function parseWrap(
     formatNumber,
     true,
   )
-  const title = getActivityTitle(TransactionType.WRAP, status, wrap.unwrapped)
+  const title = getActivityTitle(WebTransactionType.WRAP, status, wrap.unwrapped)
   const currencies = wrap.unwrapped ? [wrapped, native] : [native, wrapped]
 
   return { title, descriptor, currencies }
 }
 
 async function parseApproval(
-  approval: ApproveTransactionInfo,
+  approval: TransactionTypeInfo & { tokenAddress: string; amount: string },
   chainId: UniverseChainId,
   status: TransactionStatus,
 ): Promise<Partial<Activity>> {
@@ -176,7 +174,7 @@ async function parseApproval(
   const descriptor = currency?.symbol ?? currency?.name ?? i18n.t('common.unknown')
   return {
     title: getActivityTitle(
-      TransactionType.APPROVAL,
+      WebTransactionType.APPROVAL,
       status,
       BigNumber.from(approval.amount).eq(0) /* use alternate if it's a revoke */,
     ),
@@ -185,12 +183,12 @@ async function parseApproval(
   }
 }
 
-type GenericLegacyLPInfo = Omit<
-  | AddLiquidityV3PoolTransactionInfo
-  | RemoveLiquidityV3TransactionInfo
-  | AddLiquidityV2PoolTransactionInfo,
-  'type'
->
+type GenericLegacyLPInfo = {
+  baseCurrencyId: string
+  quoteCurrencyId: string
+  expectedAmountBaseRaw: string
+  expectedAmountQuoteRaw: string
+}
 async function parseLegacyLP(
   lp: GenericLegacyLPInfo,
   chainId: UniverseChainId,
@@ -212,10 +210,12 @@ async function parseLegacyLP(
   return { descriptor, currencies: [baseCurrency, quoteCurrency] }
 }
 
-type GenericLiquidityInfo = Omit<
-  IncreaseLiquidityTransactionInfo | DecreaseLiquidityTransactionInfo,
-  'type'
->
+type GenericLiquidityInfo = {
+  token0CurrencyId: string
+  token1CurrencyId: string
+  token0CurrencyAmountRaw: string
+  token1CurrencyAmountRaw: string
+}
 async function parseLiquidity(
   lp: GenericLiquidityInfo,
   chainId: UniverseChainId,
@@ -238,26 +238,24 @@ async function parseLiquidity(
 }
 
 async function parseCollectFees(
-  collect: CollectFeesTransactionInfo,
+  collect: GenericLiquidityInfo,
   chainId: UniverseChainId,
   formatNumber: FormatNumberFunctionType,
 ): Promise<Partial<Activity>> {
-  // Adapts CollectFeesTransactionInfo to generic LP type
-  const {
-    token0CurrencyId: baseCurrencyId,
-    token1CurrencyId: quoteCurrencyId,
-    token0CurrencyAmountRaw: expectedAmountBaseRaw,
-    token1CurrencyAmountRaw: expectedAmountQuoteRaw,
-  } = collect
   return parseLegacyLP(
-    { baseCurrencyId, quoteCurrencyId, expectedAmountBaseRaw, expectedAmountQuoteRaw },
+    {
+      baseCurrencyId: collect.token0CurrencyId,
+      quoteCurrencyId: collect.token1CurrencyId,
+      expectedAmountBaseRaw: collect.token0CurrencyAmountRaw,
+      expectedAmountQuoteRaw: collect.token1CurrencyAmountRaw,
+    },
     chainId,
     formatNumber,
   )
 }
 
 async function parseMigrateCreateV3(
-  lp: MigrateV2LiquidityToV3TransactionInfo | CreateV3PoolTransactionInfo,
+  lp: { baseCurrencyId: string; quoteCurrencyId: string },
   chainId: UniverseChainId,
 ): Promise<Partial<Activity>> {
   const [baseCurrency, quoteCurrency] = await Promise.all([
@@ -275,32 +273,30 @@ async function parseMigrateCreateV3(
 }
 
 async function parseSend(
-  send: SendTransactionInfo,
+  send: TransactionTypeInfo & { tokenAddress: string; currencyAmountRaw?: string; recipient: string },
   chainId: UniverseChainId,
   formatNumber: FormatNumberFunctionType,
 ): Promise<Partial<Activity>> {
-  const { currencyId, amount, recipient } = send
-  const currency = await getCurrency(currencyId, chainId)
+  const amount = send.currencyAmountRaw ?? '0'
+  const currency = await getCurrency(send.tokenAddress, chainId)
   const formattedAmount = currency
     ? formatNumber({
-        input: parseFloat(CurrencyAmount.fromRawAmount(currency, amount).toSignificant()),
+        input: parseFloat(CurrencyAmount.fromRawAmount(currency, amount ?? '0').toSignificant()),
         type: NumberType.TokenNonTx,
       })
     : i18n.t('common.unknown')
-  const otherAccount = isAddress(recipient) || undefined
-
   return {
     descriptor: i18n.t('activity.transaction.send.descriptor', {
       amountWithSymbol: `${formattedAmount} ${currency?.symbol}`,
-      walletAddress: recipient,
+      walletAddress: send.recipient,
     }),
-    otherAccount,
+    otherAccount: isAddress(send.recipient) || undefined,
     currencies: [currency],
   }
 }
 
 async function parseLpIncentivesClaim(
-  info: LpIncentivesClaimTransactionInfo,
+  info: TransactionTypeInfo & { tokenAddress: string },
   chainId: UniverseChainId,
 ): Promise<Partial<Activity>> {
   const token = await getCurrency(info.tokenAddress, chainId)
@@ -323,7 +319,7 @@ export async function transactionToActivity(
     const defaultFields = {
       hash: details.hash,
       chainId,
-      title: getActivityTitle(details.info.type, details.status),
+      title: getActivityTitle(getWebTransactionType(details.info), details.status),
       status: details.status,
       timestamp: (isConfirmedTx(details) ? details.confirmedTime : details.addedTime) / 1000,
       from: details.from,
@@ -333,44 +329,76 @@ export async function transactionToActivity(
 
     let additionalFields: Partial<Activity> = {}
     const info = details.info
-    if (info.type === TransactionType.SWAP) {
-      additionalFields = await parseSwap(info, chainId, formatNumber)
-    } else if (info.type === TransactionType.BRIDGE) {
+    if (info.type === UniswapTransactionType.Swap) {
+      additionalFields = await parseSwap(info as SwapInfoWithExtras, chainId, formatNumber)
+    } else if (isBridgeTransactionInfo(info)) {
       additionalFields = await parseBridge(
         info,
         chainId,
         info.outputChainId ?? chainId,
         formatNumber,
       )
-    } else if (info.type === TransactionType.APPROVAL) {
-      additionalFields = await parseApproval(info, chainId, details.status)
-    } else if (info.type === TransactionType.WRAP) {
+    } else if (info.type === UniswapTransactionType.WebOnly && info.webType === WebTransactionType.APPROVAL && 'tokenAddress' in info && 'amount' in info) {
+      additionalFields = await parseApproval(info as TransactionTypeInfo & { tokenAddress: string; amount: string }, chainId, details.status)
+    } else if (info.type === UniswapTransactionType.Wrap) {
       additionalFields = parseWrap(info, chainId, details.status, formatNumber)
     } else if (
-      info.type === TransactionType.ADD_LIQUIDITY_V3_POOL ||
-      info.type === TransactionType.REMOVE_LIQUIDITY_V3 ||
-      info.type === TransactionType.ADD_LIQUIDITY_V2_POOL
+      (info.type === UniswapTransactionType.WebOnly || info.type === UniswapTransactionType.Liquidity) &&
+      [WebTransactionType.ADD_LIQUIDITY_V3_POOL, WebTransactionType.REMOVE_LIQUIDITY_V3, WebTransactionType.ADD_LIQUIDITY_V2_POOL].includes(
+        info.webType,
+      ) &&
+      ('baseCurrencyId' in info || 'token0CurrencyId' in info)
     ) {
-      additionalFields = await parseLegacyLP(info, chainId, formatNumber)
+      const raw = info as Record<string, unknown>
+      const lpInfo: GenericLegacyLPInfo = typeof raw.baseCurrencyId === 'string'
+        ? {
+            baseCurrencyId: raw.baseCurrencyId,
+            quoteCurrencyId: String(raw.quoteCurrencyId ?? ''),
+            expectedAmountBaseRaw: String(raw.expectedAmountBaseRaw ?? '0'),
+            expectedAmountQuoteRaw: String(raw.expectedAmountQuoteRaw ?? '0'),
+          }
+        : {
+            baseCurrencyId: String(raw.token0CurrencyId ?? raw.inputCurrencyId ?? ''),
+            quoteCurrencyId: String(raw.token1CurrencyId ?? raw.outputCurrencyId ?? ''),
+            expectedAmountBaseRaw: String(raw.token0CurrencyAmountRaw ?? '0'),
+            expectedAmountQuoteRaw: String(raw.token1CurrencyAmountRaw ?? '0'),
+          }
+      additionalFields = await parseLegacyLP(lpInfo, chainId, formatNumber)
     } else if (
-      info.type === TransactionType.INCREASE_LIQUIDITY ||
-      info.type === TransactionType.DECREASE_LIQUIDITY ||
-      info.type === TransactionType.CREATE_POSITION ||
-      info.type === TransactionType.MIGRATE_LIQUIDITY_V3_TO_V4
+      info.type === UniswapTransactionType.Liquidity &&
+      [WebTransactionType.INCREASE_LIQUIDITY, WebTransactionType.DECREASE_LIQUIDITY, WebTransactionType.CREATE_POSITION, WebTransactionType.MIGRATE_LIQUIDITY_V3_TO_V4].includes(
+        info.webType,
+      )
     ) {
-      additionalFields = await parseLiquidity(info, chainId, formatNumber)
-    } else if (info.type === TransactionType.COLLECT_FEES) {
-      additionalFields = await parseCollectFees(info, chainId, formatNumber)
+      const lpInfo: GenericLiquidityInfo = {
+        token0CurrencyId: String((info as { token0CurrencyId?: string; inputCurrencyId: string }).token0CurrencyId ?? info.inputCurrencyId),
+        token1CurrencyId: String((info as { token1CurrencyId?: string; outputCurrencyId: string }).token1CurrencyId ?? info.outputCurrencyId),
+        token0CurrencyAmountRaw: String((info as { token0CurrencyAmountRaw?: string }).token0CurrencyAmountRaw ?? '0'),
+        token1CurrencyAmountRaw: String((info as { token1CurrencyAmountRaw?: string }).token1CurrencyAmountRaw ?? '0'),
+      }
+      additionalFields = await parseLiquidity(lpInfo, chainId, formatNumber)
+    } else if (info.type === UniswapTransactionType.Liquidity && info.webType === WebTransactionType.COLLECT_FEES) {
+      const collectInfo: GenericLiquidityInfo = {
+        token0CurrencyId: String((info as { token0CurrencyId?: string }).token0CurrencyId ?? info.inputCurrencyId),
+        token1CurrencyId: String((info as { token1CurrencyId?: string }).token1CurrencyId ?? info.outputCurrencyId),
+        token0CurrencyAmountRaw: String((info as { token0CurrencyAmountRaw?: string }).token0CurrencyAmountRaw ?? '0'),
+        token1CurrencyAmountRaw: String((info as { token1CurrencyAmountRaw?: string }).token1CurrencyAmountRaw ?? '0'),
+      }
+      additionalFields = await parseCollectFees(collectInfo, chainId, formatNumber)
     } else if (
-      info.type === TransactionType.MIGRATE_LIQUIDITY_V2_TO_V3 ||
-      info.type === TransactionType.CREATE_V3_POOL
+      (info.type === UniswapTransactionType.Liquidity && info.webType === WebTransactionType.MIGRATE_LIQUIDITY_V2_TO_V3) ||
+      (info.type === UniswapTransactionType.WebOnly && info.webType === WebTransactionType.CREATE_V3_POOL)
     ) {
-      additionalFields = await parseMigrateCreateV3(info, chainId)
-    } else if (info.type === TransactionType.SEND) {
+      const raw = info as Record<string, unknown>
+      const migrateInfo = typeof raw.baseCurrencyId === 'string'
+        ? { baseCurrencyId: raw.baseCurrencyId, quoteCurrencyId: String(raw.quoteCurrencyId ?? '') }
+        : { baseCurrencyId: String(raw.inputCurrencyId ?? ''), quoteCurrencyId: String(raw.outputCurrencyId ?? '') }
+      additionalFields = await parseMigrateCreateV3(migrateInfo, chainId)
+    } else if (info.type === UniswapTransactionType.Send) {
       additionalFields = await parseSend(info, chainId, formatNumber)
-    } else if (info.type === TransactionType.LP_INCENTIVES_CLAIM_REWARDS) {
-      additionalFields = await parseLpIncentivesClaim(info, chainId)
-    } else if (info.type === TransactionType.PERMIT) {
+    } else if (info.type === UniswapTransactionType.WebOnly && info.webType === WebTransactionType.LP_INCENTIVES_CLAIM_REWARDS && 'tokenAddress' in info) {
+      additionalFields = await parseLpIncentivesClaim(info as TransactionTypeInfo & { tokenAddress: string }, chainId)
+    } else if (info.type === UniswapTransactionType.WebOnly && info.webType === WebTransactionType.PERMIT) {
       additionalFields = {
         title: i18n.t('common.permit'),
         descriptor: i18n.t('notification.transaction.unknown.success.short'),
@@ -381,7 +409,7 @@ export async function transactionToActivity(
     const activity = { ...defaultFields, ...additionalFields }
 
     if (details.cancelled) {
-      activity.title = CancelledTransactionTitleTable[details.info.type]
+      activity.title = CancelledTransactionTitleTable[getWebTransactionType(details.info)]
       activity.status = TransactionStatus.Confirmed
     }
 

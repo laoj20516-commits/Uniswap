@@ -10,6 +10,7 @@ import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
 import { currencyAddress as getCurrencyAddress } from 'uniswap/src/utils/currencyId'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
+import { Address } from 'viem'
 
 export type BalanceLookupParams = {
   currencyAddress?: Address
@@ -52,9 +53,9 @@ export function useOnChainCurrencyBalance(
     queryKey: [ReactQueryCacheKey.OnchainBalances, accountAddress, currency],
     queryFn:
       currency && accountAddress
-        ? async (): ReturnType<typeof getOnChainBalancesFetch> =>
+        ? async () =>
             await getOnChainBalancesFetch({
-              currencyAddress: getCurrencyAddress(currency),
+              currencyAddress: getCurrencyAddress(currency) as Address,
               chainId: currency.chainId,
               currencyIsNative: currency.isNative,
               accountAddress,

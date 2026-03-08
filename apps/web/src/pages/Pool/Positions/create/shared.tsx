@@ -7,7 +7,7 @@ import { Flex, GeneratedIcon, Text, styled } from 'ui/src'
 import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
 import { FormatNumberOrStringInput } from 'uniswap/src/features/language/formatter'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { ElementNameType } from 'uniswap/src/features/telemetry/constants'
+import { ElementNameType } from 'uniswap/src/features/telemetry/events'
 import { NumberType } from 'utilities/src/format/types'
 
 export const Container = styled(Flex, {

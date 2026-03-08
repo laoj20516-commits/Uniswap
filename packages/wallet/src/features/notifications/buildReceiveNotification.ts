@@ -45,7 +45,7 @@ export function buildReceiveNotification(
       assetType: typeInfo.assetType,
       tokenAddress: typeInfo.tokenAddress,
       currencyAmountRaw: typeInfo.currencyAmountRaw,
-      sender: typeInfo.sender,
+      sender: typeInfo.sender as Address,
     }
   }
 
@@ -58,7 +58,7 @@ export function buildReceiveNotification(
       assetType: typeInfo.assetType,
       tokenAddress: typeInfo.tokenAddress,
       tokenId: typeInfo.tokenId,
-      sender: typeInfo.sender,
+      sender: typeInfo.sender as Address,
     }
   }
 

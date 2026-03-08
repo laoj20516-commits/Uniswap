@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { Flex } from 'ui/src'
 import { Sparkle } from 'ui/src/components/icons/Sparkle'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
-import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { SmartWalletModal } from 'wallet/src/features/smartWallet/modals/SmartWalletModal'
 
 interface PostSwapSmartWalletNudgeProps {

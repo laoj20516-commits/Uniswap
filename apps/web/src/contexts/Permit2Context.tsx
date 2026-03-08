@@ -25,9 +25,9 @@ const STORAGE_KEY = 'permit2-nonces-v2'
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000
 
 export function Permit2Provider({ children }: { readonly children: React.ReactNode }) {
-  const { address, isConnected } = useAccount()
+  const account = useAccount()
   const chainId = useChainId()
-  const { data: walletClient } = useWalletClient({ account: address, chainId })
+  const { data: walletClient } = useWalletClient({ account: account.address, chainId })
   const publicClient = usePublicClient()
   const [nonces, setNonces] = useState<Map<Hash, bigint>>(new Map())
 
@@ -60,14 +60,14 @@ export function Permit2Provider({ children }: { readonly children: React.ReactNo
   )
 
   const assertReady = useCallback(() => {
-    if (!address) {
+    if (!account.address) {
       throw new Error('WALLET_NOT_CONNECTED')
     }
     if (!walletClient) {
       throw new Error('WALLET_NOT_READY')
     }
-    return { address, walletClient, publicClient }
-  }, [address, walletClient, publicClient])
+    return { address: account.address, walletClient, publicClient }
+  }, [account.address, walletClient, publicClient])
 
   useEffect(() => {
     const saved = localStorage.getItem(STORAGE_KEY)
@@ -96,9 +96,9 @@ export function Permit2Provider({ children }: { readonly children: React.ReactNo
 
   const value = useMemo<Permit2ContextShape>(
     () => ({
-      address: address ?? null,
+      address: account.address ?? null,
       chainId,
-      isConnected,
+      isConnected: account.isConnected,
       walletClient: walletClient ?? null,
       publicClient,
       nonces,
@@ -107,9 +107,9 @@ export function Permit2Provider({ children }: { readonly children: React.ReactNo
       assertReady,
     }),
     [
-      address,
+      account.address,
       chainId,
-      isConnected,
+      account.isConnected,
       walletClient,
       publicClient,
       nonces,

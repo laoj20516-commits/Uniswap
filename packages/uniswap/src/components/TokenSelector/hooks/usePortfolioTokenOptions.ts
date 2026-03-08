@@ -1,3 +1,4 @@
+import { ApolloQueryResult, OperationVariables } from '@apollo/client'
 import { useMemo } from 'react'
 import { filter } from 'uniswap/src/components/TokenSelector/filter'
 import { usePortfolioBalancesForAddressById } from 'uniswap/src/components/TokenSelector/hooks/usePortfolioBalancesForAddressById'
@@ -6,6 +7,7 @@ import { GqlResult } from 'uniswap/src/data/types'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { sortPortfolioBalances, useTokenBalancesGroupedByVisibility } from 'uniswap/src/features/dataApi/balances'
+import { Address } from 'viem'
 
 export function usePortfolioTokenOptions(
   address: Address | undefined,
@@ -35,10 +37,25 @@ export function usePortfolioTokenOptions(
     [chainFilter, portfolioBalances, searchFilter],
   )
 
+  const wrappedRefetch = useMemo(
+    () =>
+      refetch
+        ? async (_variables?: Partial<OperationVariables>): Promise<ApolloQueryResult<TokenOption[] | undefined>> => {
+            await refetch()
+            return {
+              data: filteredPortfolioBalances,
+              loading: false,
+              networkStatus: 7,
+            } as ApolloQueryResult<TokenOption[] | undefined>
+          }
+        : undefined,
+    [refetch, filteredPortfolioBalances],
+  )
+
   return {
     data: filteredPortfolioBalances,
     error,
-    refetch,
+    refetch: wrappedRefetch,
     loading,
   }
 }
