@@ -1,0 +1,38 @@
+{
+  "compilerOptions": {
+    "target": "es2020",
+    "module": "commonjs",
+    "lib": ["es2020"],
+    "outDir": "./dist",
+    "rootDir": "./",
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "moduleResolution": "node",
+    "resolveJsonModule": true,
+    "declaration": true,
+    "sourceMap": true,
+    "removeComments": false,
+    "noImplicitAny": false,
+    "noImplicitReturns": false,
+    "noFallthroughCasesInSwitch": true,
+    "composite": true,
+    "types": ["@graphprotocol/graph-ts"]
+  },
+  "include": [
+    "config/**/*",
+    "subgraphs/**/src/**/*",
+    "subgraphs/**/generated/**/*",
+    "packages/**/*",
+    "assemblyscript.d.ts",
+    "graph-ts.d.ts"
+  ],
+  "exclude": [
+    "node_modules",
+    "dist",
+    "build",
+    "**/*.template.ts",
+    "packages/constants/index.template.ts"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": {
+    "rootDir": ".",
+    "outDir": "../../dist/constants"
+  },
+  "include": ["*.ts", "../../assemblyscript.d.ts", "../../graph-ts.d.ts"],
+  "exclude": ["index.template.ts", "node_modules"]
+}
