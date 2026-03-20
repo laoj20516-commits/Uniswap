@@ -8,7 +8,7 @@
  * - bridgeInfoCore.ts：类型与纯逻辑（getBridgeInfoFromToken、getBridgedVariantsFromBridgeInfoMap 等）
  * - chainAddresses.js：链与地址解析
  *
- * Data source: 必须只从 server/src/web/tokenlist.json（同 swappableTokensSameChain 的 chainified list）。
+ * Data source: 必须只从 server/src/web/tokenlist.json（同 chainifiedTokenList 的 chainified list）。
  * 无 getLocalTokens / defaultTokenListService 回退。
  * bridgeInfo 约定与 packages/token-list-bridge-utils verify.ts 一致。
  */
@@ -59,7 +59,7 @@ export async function getBridgeInfo(tokenAddress: string, chainId: number): Prom
 
   const lookupAddress = resolveAddressForBridgeInfoLookup(tokenAddress, chainId)
   const { getTokenFromChainifiedListByAddress } = await import(
-    '../routes/tradingApi/services/swappableTokensSameChain.js'
+    '../routes/tradingApi/services/chainifiedTokenList.js'
   )
   const token = await getTokenFromChainifiedListByAddress(chainId, lookupAddress)
   return getBridgeInfoFromToken(token) ?? null

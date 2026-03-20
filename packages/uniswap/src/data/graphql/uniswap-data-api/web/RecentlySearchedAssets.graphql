@@ -64,7 +64,10 @@ query RecentlySearchedAssets(
     }
     project {
       id
-      logoUrl
+      logo {
+        id
+        url
+      }
       safetyLevel
     }
   }

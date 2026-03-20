@@ -6,12 +6,11 @@
  */
 
 import fs from 'fs'
-import path, { dirname } from 'path'
-import { fileURLToPath } from 'url'
+import path from 'path'
 import logger from '../../utils/logger.js'
 // ✅ 不再使用 batchQuery.ts，直接使用 tokensService.queryTokens
 import { getTokenProjectData } from '../services/tokenProjectService.js'
-import { getLocalLogoPath, getLocalToken } from '../services/localDataService.js'
+import { getLocalLogoPath, getLocalTokenForLookup } from '../services/localDataService.js'
 import { getTokenMarketData } from '../services/tokenMarketService.js'
 import { CACHE_TTL, getCached, setCached } from './graphQLcache.js'
 import { CacheKeys } from './CacheKeyBuilder.js'
@@ -30,10 +29,9 @@ import { validateAndNormalizeAddressForChain } from './multiChainQuery.js'
 import { AddressValidator, filterTokenPairsWithValidChainAddress } from '../utils/validation.js'
 // ✅ 导入 chainInfo 类型和函数，确保使用统一的链信息接口
 import { getBackendChainInfoFromChainId } from '../../types/chainInfo.types.js'
+import { getBackendWebDir } from '../../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-const WEB_DATA_DIR = path.resolve(__dirname, '../../web')
+const WEB_DATA_DIR = getBackendWebDir()
 
 /**
  * GraphQL Boolean type alias
@@ -441,7 +439,7 @@ async function prefetchImageContent(
         return
       }
     }
-    const localToken = AddressValidator.isChainOnlyForLookup(address) ? getLocalToken(chain) : getLocalToken(chain, address)
+    const localToken = getLocalTokenForLookup(chain, address)
     const logoUri = localToken?.project?.logoURI ?? localToken?.logoURI
     if (typeof logoUri === 'string' && logoUri.startsWith('/web/token-logos/')) {
       const localPath = path.join(WEB_DATA_DIR, logoUri.replace(/^\/web\//, ''))

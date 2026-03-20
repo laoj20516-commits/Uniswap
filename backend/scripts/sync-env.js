@@ -11,7 +11,7 @@ async function syncSubgraphEnv() {
   try {
     // 读取 .subgraph-env 文件
     const subgraphEnvPath = path.join(__dirname, '../../packages/uniswap-v3-subgraph/.subgraph-env');
-    const serverEnvPath = path.join(__dirname, '../.env');
+    const serverEnvPath = path.join(__dirname, '../../.env.defaults');
     const frontendEnvPath = path.join(__dirname, '../../apps/web/.env');
 
     if (!fs.existsSync(subgraphEnvPath)) {
@@ -94,11 +94,10 @@ async function syncBackendEnv(serverEnvPath, subgraphUrl, isProduction) {
     updateEnvVariable(envLines, 'NODE_ENV', 'development');
     }
 
-    // 写入 server/.env 文件
     const newEnvContent = envLines.join('\n');
     fs.writeFileSync(serverEnvPath, newEnvContent);
 
-  console.log('✅ 后端环境变量同步完成!');
+  console.log('✅ 后端环境变量同步完成（已写入 .env.defaults）!');
     console.log(`   文件: ${serverEnvPath}`);
     console.log(`   URL: ${subgraphUrl}`);
 }

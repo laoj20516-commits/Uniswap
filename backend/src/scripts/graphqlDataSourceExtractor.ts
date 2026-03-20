@@ -6,16 +6,12 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { parse, visit } from 'graphql'
 import type { SelectionSetNode, SelectionNode } from 'graphql'
+import { getPackagesDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-export const FRONTEND_GRAPHQL_DIR = path.resolve(__dirname, '../../../packages/uniswap/src/data/graphql/uniswap-data-api')
-const FRONTEND_SCHEMA_FILE = path.join(FRONTEND_GRAPHQL_DIR, 'schema.graphql')
+export const FRONTEND_GRAPHQL_DIR = path.join(getPackagesDir(), 'uniswap', 'src', 'data', 'graphql', 'uniswap-data-api')
+export const FRONTEND_SCHEMA_FILE = path.join(FRONTEND_GRAPHQL_DIR, 'schema.graphql')
 
 export interface SchemaFieldInfo {
   isRequired: boolean

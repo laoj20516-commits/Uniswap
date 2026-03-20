@@ -1,30 +1,25 @@
 /**
- * Generate DEFAULT_SUPPORTED_TOKENS for FOR (Fiat On-Ramp) API
+ * Generate FOR supported tokens JSON for backend/src/web/forSupportedTokens.json
  *
- * Reads tokenlist.json or tokenlist-with-bridgeinfo.json, filters by supported
- * chains and symbols, and outputs TypeScript/JSON for forService.ts.
+ * Reads tokenlist.json (or INPUT_PATH), filters by supported chains and symbols,
+ * and writes JSON. forService 仅读取该 JSON，不再使用 generated TS。
  *
  * FOR API chain names (cryptoCurrencyChain): use "Arbitrum One" etc., not chainInfo label.
  *
  * Usage:
- *   tsx src/scripts/generateForSupportedTokens.ts
- *   INPUT_PATH=./web/tokenlist.json tsx src/scripts/generateForSupportedTokens.ts
  *   yarn generate:for-supported-tokens
+ *   INPUT_PATH=./web/tokenlist.json yarn generate:for-supported-tokens
  *
  * Env:
- *   INPUT_PATH - Token list path (default: server/src/web/tokenlist.json)
- *   OUTPUT_TS   - Output TS path (default: server/src/routes/for/services/forSupportedTokens.generated.ts)
- *   OUTPUT_JSON - Output JSON path (optional, for inspection)
+ *   INPUT_PATH  - Token list path (default: backend/src/web/tokenlist.json)
+ *   OUTPUT_JSON  - Output JSON path (default: backend/src/web/forSupportedTokens.json)
+ *   OUTPUT_TS    - Optional; if set, also write a .ts file (e.g. for type reference)
  */
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { DEFAULT_NATIVE_ADDRESS } from '../constants/chainAddresses.js'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
+import { getBackendSrcDir, getBackendWebDir } from '../utils/runtimePaths.js'
 
 // ---------------------------------------------------------------------------
 // FOR API chain names (cryptoCurrencyChain) - use FOR/MoonPay convention
@@ -189,19 +184,17 @@ function writeJson(outputPath: string, tokens: ForSupportedToken[]): void {
 }
 
 async function main(): Promise<void> {
-  const serverSrc = path.resolve(__dirname, '..')
-  const webDir = path.join(serverSrc, 'web')
-  const forServicesDir = path.join(serverSrc, 'routes', 'for', 'services')
+  const serverSrc = getBackendSrcDir()
+  const webDir = getBackendWebDir()
 
-  const inputPath =
-    process.env.INPUT_PATH || path.join(webDir, 'tokenlist.json')
-  const outputTs = process.env.OUTPUT_TS || path.join(forServicesDir, 'forSupportedTokens.generated.ts')
-  const outputJson = process.env.OUTPUT_JSON
+  const inputPath = process.env.INPUT_PATH || path.join(webDir, 'tokenlist.json')
+  const outputJson = process.env.OUTPUT_JSON || path.join(webDir, 'forSupportedTokens.json')
+  const outputTs = process.env.OUTPUT_TS
 
   console.log('generateForSupportedTokens')
   console.log('  Input:', inputPath)
-  console.log('  Output TS:', outputTs)
-  if (outputJson) console.log('  Output JSON:', outputJson)
+  console.log('  Output JSON:', outputJson)
+  if (outputTs) console.log('  Output TS:', outputTs)
 
   if (!fs.existsSync(inputPath)) {
     throw new Error(`Token list not found: ${inputPath}`)
@@ -210,18 +203,15 @@ async function main(): Promise<void> {
   const tokenList = loadTokenList(inputPath)
   const tokens = generateSupportedTokens(tokenList)
 
-  const outputTsDir = path.dirname(outputTs)
-  if (!fs.existsSync(outputTsDir)) {
-    fs.mkdirSync(outputTsDir, { recursive: true })
-  }
+  const jsonDir = path.dirname(outputJson)
+  if (!fs.existsSync(jsonDir)) fs.mkdirSync(jsonDir, { recursive: true })
+  writeJson(outputJson, tokens)
+  console.log('  Generated', tokens.length, 'tokens ->', outputJson)
 
-  writeTypeScript(outputTs, tokens)
-  console.log('  Generated', tokens.length, 'tokens')
-
-  if (outputJson) {
-    const jsonDir = path.dirname(outputJson)
-    if (!fs.existsSync(jsonDir)) fs.mkdirSync(jsonDir, { recursive: true })
-    writeJson(outputJson, tokens)
+  if (outputTs) {
+    const outputTsDir = path.dirname(outputTs)
+    if (!fs.existsSync(outputTsDir)) fs.mkdirSync(outputTsDir, { recursive: true })
+    writeTypeScript(outputTs, tokens)
   }
 }
 

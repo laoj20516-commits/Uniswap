@@ -9,7 +9,7 @@ enum PoolType {
   TRICRYPTO_FACTORY
 }
 
-type Pool @entity {
+type Pool @entity(immutable: false) {
   """ Entity ID """
   id: ID!
   """ Pool contract address """
@@ -77,7 +77,7 @@ type Pool @entity {
 
 }
 
-type DailyPoolSnapshot @entity {
+type DailyPoolSnapshot @entity(immutable: true) {
   """ Entity ID """
   id: ID!
   """ Pool ID """
@@ -142,7 +142,7 @@ type DailyPoolSnapshot @entity {
   timestamp: BigInt!
 }
 
-type SwapVolumeSnapshot @entity {
+type SwapVolumeSnapshot @entity(immutable: false) {
   """ Entity ID """
   id: ID!
   """ Pool ID """
@@ -167,7 +167,7 @@ type SwapVolumeSnapshot @entity {
   timestamp: BigInt!
 }
 
-type DailyPlatformSnapshot @entity {
+type DailyPlatformSnapshot @entity(immutable: true) {
   """ Entity ID """
   id: ID!
   """ Total admin fees collected (in USD) """
@@ -180,7 +180,7 @@ type DailyPlatformSnapshot @entity {
   timestamp: BigInt!
 }
 
-type SwapEvent @entity {
+type SwapEvent @entity(immutable: true) {
   id: ID!
   """ Pool ID """
   pool: Pool!
@@ -210,7 +210,7 @@ type SwapEvent @entity {
   timestamp: BigInt!
 }
 
-type Candle @entity {
+type Candle @entity(immutable: false) {
   """ Entity ID (time + period + srcToken + dstToken) """
   id: ID!
   """ Pool ID """
@@ -242,7 +242,7 @@ type Candle @entity {
   high: BigDecimal!
 }
 
-type LiquidityVolumeSnapshot @entity {
+type LiquidityVolumeSnapshot @entity(immutable: false) {
   """ Entity ID """
   id: ID!
   """ Pool ID """
@@ -263,7 +263,7 @@ type LiquidityVolumeSnapshot @entity {
   timestamp: BigInt!
 }
 
-type PriceFeed @entity {
+type PriceFeed @entity(immutable: false) {
   """ Entity ID (pool + srcToken + dstToken) """
   id: ID!
   """ Pool ID """
@@ -286,7 +286,7 @@ type PriceFeed @entity {
   price: BigDecimal!
 }
 
-type TokenSnapshot @entity {
+type TokenSnapshot @entity(immutable: false) {
   """ Entity ID """
   id: ID!
   """ Token address """
@@ -297,7 +297,7 @@ type TokenSnapshot @entity {
   timestamp: BigInt!
 }
 
-type BasePool @entity {
+type BasePool @entity(immutable: false) {
   """ Entity ID """
   id: ID!
   """ Base pool coins """
@@ -305,7 +305,7 @@ type BasePool @entity {
   """ Base pool coin decimals """
   coinDecimals: [BigInt!]!
 }
-type Platform @entity {
+type Platform @entity(immutable: false) {
   """ Entity ID """
   id: ID!
   """ List of all pools """
@@ -316,12 +316,12 @@ type Platform @entity {
   latestPoolSnapshot: BigInt!
 }
 
-type Registry @entity {
+type Registry @entity(immutable: false) {
   """ Entity ID (Registry address) """
   id: ID!
 }
 
-type Factory @entity {
+type Factory @entity(immutable: false) {
   """ Entity ID (Factory address) """
   id: ID!
   """ Number of pools deployed by the Factory contract """

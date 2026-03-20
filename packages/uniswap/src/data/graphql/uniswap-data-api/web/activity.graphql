@@ -45,7 +45,6 @@ fragment TokenAssetParts on Token {
       url
     }
     safetyLevel
-    logoUrl
     isSpam
   }
 }
@@ -184,6 +183,40 @@ fragment OnRampTransactionDetailsParts on OnRampTransactionDetails {
   }
 }
 
+fragment OffRampTransferParts on OffRampTransfer {
+  id
+  token {
+    ...SimpleTokenDetails
+  }
+  tokenStandard
+  amount
+  destinationCurrency
+  destinationAmount
+  serviceProvider {
+    id
+    serviceProvider
+    name
+    url
+    logoLightUrl
+    logoDarkUrl
+    supportUrl
+  }
+  transactionReferenceId
+  externalSessionId
+  networkFee
+  transactionFee
+  totalFee
+}
+
+fragment OffRampTransactionDetailsParts on OffRampTransactionDetails {
+  id
+  status
+  senderAddress
+  offRampTransfer {
+    ...OffRampTransferParts
+  }
+}
+
 fragment SwapOrderDetailsParts on SwapOrderDetails {
   id
   offerer
@@ -217,13 +250,16 @@ fragment AssetActivityParts on AssetActivity {
     ... on OnRampTransactionDetails {
       ...OnRampTransactionDetailsParts
     }
+    ... on OffRampTransactionDetails {
+      ...OffRampTransactionDetailsParts
+    }
   }
 }
 
-query ActivityWeb($account: String!, $chains: [Chain!]!, $onRampTransactionIDs: [String!], $includeOffChain: Boolean!) {
+query ActivityWeb($account: String!, $chains: [Chain!]!, $onRampTransactionIDs: [String!], $offRampTransactionIDs: [String!], $includeOffChain: Boolean!) {
   portfolios(ownerAddresses: [$account], chains: $chains) {
     id
-    assetActivities(pageSize: 100, page: 1, includeOffChain: $includeOffChain, chains: $chains, onRampTransactionIDs: $onRampTransactionIDs, includeBridging: true) {
+    assetActivities(pageSize: 100, page: 1, includeOffChain: $includeOffChain, chains: $chains, onRampTransactionIDs: $onRampTransactionIDs, offRampTransactionIDs: $offRampTransactionIDs, includeBridging: true) {
       ...AssetActivityParts
     }
   }

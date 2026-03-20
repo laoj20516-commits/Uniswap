@@ -10,17 +10,14 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
 import { downloadTokenLogosMain } from './downloadTokenLogos.js'
 import logger from '../utils/logger.js'
+import { getBackendWebDir, getRepoRootDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const TOKEN_LOGOS_DIR = path.join(WEB_DATA_DIR, 'token-logos')
-const ETHEREUM_LOGO_SOURCE = path.resolve(__dirname, '../../../apps/web/src/assets/images/ethereum-logo.png')
+const ETHEREUM_LOGO_SOURCE = path.join(getRepoRootDir(), 'apps', 'web', 'src', 'assets', 'images', 'ethereum-logo.png')
 
 import { APPROVED_ERC20_LOGO_URLS } from './approvedTokensLogoUrls.js'
 

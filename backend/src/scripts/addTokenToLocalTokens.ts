@@ -20,18 +20,15 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { ethers } from 'ethers'
 import axios from 'axios'
 import { Chain } from '../types/chain.js'
 import { mapGraphqlChainToTradingApiChainId } from '../constants/chainAddresses.js'
+import { getTokenInfoFromRpcUrl } from '@laotl5342/token-list-bridge-utils'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const LOCAL_TOKENS_FILE = path.resolve(__dirname, '../web/localTokens.json')
-const BACKUP_FILE = path.resolve(__dirname, '../web/localTokens.backup.json')
+const LOCAL_TOKENS_FILE = path.join(getBackendWebDir(), 'localTokens.json')
+const BACKUP_FILE = path.join(getBackendWebDir(), 'localTokens.backup.json')
 
 /**
  * Get chain ID from chain name string
@@ -55,13 +52,6 @@ function getChainIdFromChainName(chainName: string): number | null {
 // ✅ 使用统一的 RPC provider 函数，而不是硬编码的 RPC URLs
 // Use unified RPC provider function instead of hardcoded RPC URLs
 // This ensures consistent error handling, rate limiting, and fallback RPC support
-
-// ERC20 ABI
-const ERC20_ABI = [
-  'function name() view returns (string)',
-  'function symbol() view returns (string)',
-  'function decimals() view returns (uint8)',
-]
 
 /**
  * 重试函数，支持指数退避
@@ -205,168 +195,27 @@ async function getTokenInfoFromChain(
       // Continue trying, might be RPC issue
     }
 
-    const tokenContract = new ethers.Contract(address, ERC20_ABI, provider)
+    // ✅ 统一使用 web3 + getTokenInfoFromRpcUrl（token-list-bridge-utils，同一份 ERC20 ABI）
+    const info = await retryWithBackoff(
+      async () => {
+        const result = await getTokenInfoFromRpcUrl(rpcUrl, address, 5000)
+        if (!result) throw new Error('getTokenInfoFromRpcUrl returned null')
+        return result
+      },
+      3,
+      1000,
+      ['EPROTO', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'SSL', 'TLS']
+    ).catch(() => null)
 
-    // ✅ 使用 try-catch 分别处理每个调用，提供更详细的错误信息
-    // Use try-catch for each call separately to provide more detailed error information
-    let name: string | null = null
-    let symbol: string | null = null
-    let decimals: number | null = null
-
-    // ✅ 使用重试机制获取 token 信息
-    // Use retry mechanism to fetch token info
-    try {
-      name = await retryWithBackoff(
-        () => tokenContract.name(),
-        3,
-        1000,
-        ['EPROTO', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'SSL', 'TLS']
-      )
-    } catch (error) {
-      // 尝试使用静态调用（如果合约没有实现 name()）
-      // Try static call if contract doesn't implement name()
-      try {
-        name = await retryWithBackoff(
-          () => tokenContract.name.staticCall(),
-          2, // 减少重试次数，因为这是备用方法
-          1000,
-          ['EPROTO', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'SSL', 'TLS']
-        )
-      } catch (staticError) {
-        const errorMsg = error instanceof Error ? error.message : String(error)
-        const errorCode = (error as any)?.code
-        const isCallException = errorCode === 'CALL_EXCEPTION' || errorMsg.includes('CALL_EXCEPTION')
-        const isSslError = errorMsg.includes('EPROTO') || errorMsg.includes('SSL') || errorMsg.includes('TLS')
-
-        if (isSslError) {
-          // SSL 错误静默处理（非关键）
-          // SSL errors handled silently (non-critical)
-          if (process.env.VERBOSE_LOGS === 'true') {
-            console.warn(`SSL/TLS error when fetching name() for ${address} on chainId ${chainId}`)
-          }
-        } else if (isCallException) {
-          if (process.env.VERBOSE_LOGS === 'true') {
-            console.warn(`CALL_EXCEPTION when fetching name() for ${address} on chainId ${chainId}:`, {
-              error: errorMsg,
-              reason: (error as any)?.reason,
-              code: errorCode,
-              suggestion: 'Contract may not implement name() function or address is not a valid ERC20 contract',
-            })
-          }
-        } else {
-          if (process.env.VERBOSE_LOGS === 'true') {
-            console.warn(`Failed to fetch name() for ${address} on chainId ${chainId}:`, errorMsg)
-          }
-        }
-      }
-    }
-
-    try {
-      symbol = await retryWithBackoff(
-        () => tokenContract.symbol(),
-        3,
-        1000,
-        ['EPROTO', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'SSL', 'TLS']
-      )
-    } catch (error) {
-      try {
-        symbol = await retryWithBackoff(
-          () => tokenContract.symbol.staticCall(),
-          2,
-          1000,
-          ['EPROTO', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'SSL', 'TLS']
-        )
-      } catch (staticError) {
-        const errorMsg = error instanceof Error ? error.message : String(error)
-        const errorCode = (error as any)?.code
-        const isCallException = errorCode === 'CALL_EXCEPTION' || errorMsg.includes('CALL_EXCEPTION')
-        const isSslError = errorMsg.includes('EPROTO') || errorMsg.includes('SSL') || errorMsg.includes('TLS')
-
-        if (isSslError) {
-          // SSL 错误静默处理（非关键）
-          // SSL errors handled silently (non-critical)
-          if (process.env.VERBOSE_LOGS === 'true') {
-            console.warn(`SSL/TLS error when fetching symbol() for ${address} on chainId ${chainId}`)
-          }
-        } else if (isCallException) {
-          if (process.env.VERBOSE_LOGS === 'true') {
-            console.warn(`CALL_EXCEPTION when fetching symbol() for ${address} on chainId ${chainId}:`, {
-              error: errorMsg,
-              reason: (error as any)?.reason,
-              code: errorCode,
-              suggestion: 'Contract may not implement symbol() function',
-            })
-          }
-        } else {
-          if (process.env.VERBOSE_LOGS === 'true') {
-            console.warn(`Failed to fetch symbol() for ${address} on chainId ${chainId}:`, errorMsg)
-          }
-        }
-      }
-    }
-
-    try {
-      const decimalsValue = await retryWithBackoff(
-        () => tokenContract.decimals(),
-        3,
-        1000,
-        ['EPROTO', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'SSL', 'TLS']
-      )
-      decimals = Number(decimalsValue)
-    } catch (error) {
-      try {
-        const decimalsValue = await retryWithBackoff(
-          () => tokenContract.decimals.staticCall(),
-          2,
-          1000,
-          ['EPROTO', 'ECONNRESET', 'ETIMEDOUT', 'ENOTFOUND', 'SSL', 'TLS']
-        )
-        decimals = Number(decimalsValue)
-      } catch (staticError) {
-        const errorMsg = error instanceof Error ? error.message : String(error)
-        const errorCode = (error as any)?.code
-        const isCallException = errorCode === 'CALL_EXCEPTION' || errorMsg.includes('CALL_EXCEPTION')
-        const isSslError = errorMsg.includes('EPROTO') || errorMsg.includes('SSL') || errorMsg.includes('TLS')
-
-        if (isSslError) {
-          // SSL 错误静默处理（非关键）
-          // SSL errors handled silently (non-critical)
-          if (process.env.VERBOSE_LOGS === 'true') {
-            console.warn(`SSL/TLS error when fetching decimals() for ${address} on chainId ${chainId}`)
-          }
-        } else if (isCallException) {
-          if (process.env.VERBOSE_LOGS === 'true') {
-            console.warn(`CALL_EXCEPTION when fetching decimals() for ${address} on chainId ${chainId}:`, {
-              error: errorMsg,
-              reason: (error as any)?.reason,
-              code: errorCode,
-              suggestion: 'Contract may not implement decimals() function, using default 18',
-            })
-          }
-        } else {
-          if (process.env.VERBOSE_LOGS === 'true') {
-            console.warn(`Failed to fetch decimals() for ${address} on chainId ${chainId}:`, errorMsg)
-          }
-        }
-        // 默认使用 18 位小数（大多数 ERC20 token 的标准）
-        // Default to 18 decimals (standard for most ERC20 tokens)
-        decimals = 18
-      }
-    }
-
-    // ✅ 如果至少有一个字段成功获取，返回结果
-    // If at least one field was successfully fetched, return result
-    if (name || symbol || decimals !== null) {
+    if (info) {
       return {
-        name: name || `Token ${address.slice(0, 8)}...`,
-        symbol: symbol || 'TOKEN',
-        decimals: decimals ?? 18,
+        name: info.name || `Token ${address.slice(0, 8)}...`,
+        symbol: info.symbol || 'TOKEN',
+        decimals: info.decimals ?? 18,
       }
     }
 
-    // 如果所有字段都失败，返回 null
-    // If all fields failed, return null
-    console.warn(`All ERC20 function calls failed for ${address} on chainId ${chainId}. This may not be a valid ERC20 contract.`)
+    console.warn(`getTokenInfoFromRpcUrl failed for ${address} on chainId ${chainId}. This may not be a valid ERC20 contract.`)
     return null
   } catch (error) {
     // ✅ 提供更详细的错误信息

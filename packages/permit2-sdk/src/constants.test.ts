@@ -1,5 +1,5 @@
 import { BigNumber } from '@ethersproject/bignumber'
-import { MaxUint48, MaxUint160, MaxUint256, InstantExpiration } from './constants'
+import { MaxUint48, MaxUint160, MaxUint256, InstantExpiration } from './constants.js'
 
 describe('Constants', () => {
   it('MaxUint256', () => {

@@ -2,10 +2,12 @@
 
 ## Local Development
 
-### Run Unit Tests
+## Run Unit Tests
+
 - `yarn test`
 
 ### Run Forge tests
+
 - `yarn build`
 - `yarn interop`
 - `(cd permit2 && forge build)`

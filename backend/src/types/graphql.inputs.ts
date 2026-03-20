@@ -11,7 +11,7 @@
  *
  * Or after updating GraphQL schema:
  *   cd packages/uniswap && yarn graphql:generate
- *   cd ../../server && yarn sync:graphql-types
+ *   cd ../../backend && yarn sync:graphql-types
  *
  * Note: Type-only imports are used for types (erased at compile time).
  * Most enums are defined here (copied from frontend); Chain is re-exported from frontend for consistency.

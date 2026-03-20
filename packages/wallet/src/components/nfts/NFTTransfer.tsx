@@ -1,9 +1,9 @@
 import { Flex, Text } from 'ui/src'
 import { iconSizes } from 'ui/src/theme'
-import { GQLNftAsset } from 'uniswap/src/features/nfts/types'
+import { NftDisplayAsset } from 'uniswap/src/features/nfts/types'
 import { NFTViewer } from 'wallet/src/features/images/NFTViewer'
 
-export function NFTTransfer({ asset, nftSize }: { asset: GQLNftAsset; nftSize?: number }): JSX.Element {
+export function NFTTransfer({ asset, nftSize }: { asset: NftDisplayAsset; nftSize?: number }): JSX.Element {
   return (
     <Flex centered gap="$spacing16">
       <Flex borderRadius="$rounded16" height={nftSize} overflow="hidden" width={nftSize}>

@@ -36,6 +36,10 @@
 !packages/uniswap-v2-subgraph/**
 !packages/uniswap-v3-subgraph/**
 !packages/token-list-bridge-utils/**
+#############################################
+# 5. subgraph-deployer 所需（Dockerfile.subgraph）
+#############################################
+!scripts/deploy-subgraph.sh
 !packages/default-token-list/**
 !packages/eslint-config/**
 

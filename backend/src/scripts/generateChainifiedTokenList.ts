@@ -14,31 +14,21 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { chainify } from '@laotl5342/token-list-bridge-utils'
 import type { TokenInfo } from '@laotl5342/token-lists'
+import { getBackendWebDir, resolveFirstExistingPath } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const DEFAULT_OUTPUT_FILE = path.resolve(__dirname, '../web/tokenlist.json')
+const DEFAULT_OUTPUT_FILE = path.join(getBackendWebDir(), 'tokenlist.json')
 
 function getDefaultTokenListPath(): string | null {
-  const cwd = process.cwd()
+  const webDir = getBackendWebDir()
   const candidates = [
-    path.join(cwd, 'packages', 'default-token-list', 'build', 'uniswap-default.tokenlist.json'),
-    path.join(cwd, '..', 'packages', 'default-token-list', 'build', 'uniswap-default.tokenlist.json'),
-    path.join(__dirname, '..', 'web', 'uniswap-default.tokenlist.json'),
-    path.join(cwd, 'node_modules', '@laotl5342', 'default-token-list', 'build', 'uniswap-default.tokenlist.json'),
+    path.join(process.cwd(), 'packages', 'default-token-list', 'build', 'uniswap-default.tokenlist.json'),
+    path.join(process.cwd(), '..', 'packages', 'default-token-list', 'build', 'uniswap-default.tokenlist.json'),
+    path.join(webDir, 'uniswap-default.tokenlist.json'),
+    path.join(process.cwd(), 'node_modules', '@laotl5342', 'default-token-list', 'build', 'uniswap-default.tokenlist.json'),
   ]
-  for (const p of candidates) {
-    const resolved = path.resolve(p)
-    if (fs.existsSync(resolved)) {
-      return resolved
-    }
-  }
-  return null
+  return resolveFirstExistingPath(candidates)
 }
 
 function getInput(): string {

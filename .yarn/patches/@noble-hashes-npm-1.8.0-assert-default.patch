@@ -1,0 +1,18 @@
+diff --git a/_assert.js b/_assert.js
+--- a/_assert.js
++++ b/_assert.js
+@@ -16,3 +16,5 @@
+ /** @deprecated Use import from `noble/hashes/utils` module */
+ exports.aoutput = utils_ts_1.aoutput;
++/** Default export for ESM/bundler interop */
++exports.default = { abytes: utils_ts_1.abytes, aexists: utils_ts_1.aexists, anumber: utils_ts_1.anumber, aoutput: utils_ts_1.aoutput };
+ //# sourceMappingURL=_assert.js.map
+diff --git a/esm/_assert.js b/esm/_assert.js
+--- a/esm/_assert.js
++++ b/esm/_assert.js
+@@ -13,3 +13,5 @@
+ /** @deprecated Use import from `noble/hashes/utils` module */
+ export const aoutput = ao;
++/** Default export for ESM/bundler interop */
++export default { abytes, aexists, anumber, aoutput };
+ //# sourceMappingURL=_assert.js.map

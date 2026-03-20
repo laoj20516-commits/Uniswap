@@ -2,29 +2,27 @@ import { Router, Request, Response } from 'express'
 import axios, { AxiosRequestConfig } from 'axios'
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import https from 'https'
 import http from 'http'
 import { HttpsProxyAgent } from 'https-proxy-agent'
 import { HttpProxyAgent } from 'http-proxy-agent'
 import { logger } from '../utils/logger.js'
-import { parseSafe } from '../types/index.js'
+import { parseSafe } from '../types/scalars.js'
 import { createDnsUtils, isDnsResolutionError } from '../utils/dnsUtils.js'
 import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
 import { CACHE_TTL } from '../graphql/utils/CacheTTL.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
-import { getLocalToken, getLocalLogoPath } from '../graphql/services/localDataService.js'
+import { getLocalLogoPath, getLocalTokenForLookup } from '../graphql/services/localDataService.js'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
-import { Chain, Chain as ChainEnum } from '../types/chain.js'
-import { ChainId} from '../types/tradingApi.js'
+import { Chain as ChainEnum } from '../types/chain.js'
+import { ChainId } from '../types/tradingApi.js'
 import type { TokenListDataSource } from '../types/dataSource.types.js'
-import { CHAIN_TO_CHAIN_ID } from '../graphql/client.js'
 import { currencyFromChainIdAndAddress, isNativeCurrency } from '../graphql/utils/currencyResolver.js'
 import { AddressValidator } from '../graphql/utils/validation.js'
-import { mapTradingApiChainIdToGraphqlChain } from '../constants/chainAddresses.js'
+import { getChainFromChainId as resolveChainFromChainId, mapTradingApiChainIdToGraphqlChain } from '../constants/chainAddresses.js'
 import { getChainIdFromChainName } from '../utils/tradingApi.js'
 import { getCurrentTimestamp, getCurrentISOString } from '../services/time-helpers/index.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
 // 统一使用 dnsUtils 做 DNS 解析（与 cacheWarmup 等共用，避免重复实现）
 const dnsUtils = createDnsUtils()
@@ -72,12 +70,8 @@ function createProxyAgent(url: string): http.Agent | https.Agent | undefined {
 
 const router = Router()
 
-// Get __dirname equivalent for ES modules
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
 // 本地图片目录路径（与 localDataService 统一使用 backend/src/web）
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const TOKEN_LOGOS_DIR = path.join(WEB_DATA_DIR, 'token-logos')
 const LANDING_ASSETS_DIR = path.join(WEB_DATA_DIR, 'landing-assets')
 const LANDING_SEADN_URL_TO_FILE_JSON = path.join(LANDING_ASSETS_DIR, 'url-to-file.json')
@@ -182,29 +176,6 @@ function findTokenByLogoURI(externalUrl: string): { chainId: number; address: st
 }
 
 /**
- * 将数字 chainId 转换为 Chain 枚举
- * 使用 CHAIN_TO_CHAIN_ID 的反向查找
- */
-function getChainFromChainId(chainId: number): Chain | null {
-  // 查找 CHAIN_TO_CHAIN_ID 中 chainId 值等于给定 chainId 的 Chain
-  const chainEntry = Object.entries(CHAIN_TO_CHAIN_ID).find(
-    ([_, id]) => Number(id) === chainId
-  ) as [Chain, ChainId] | undefined
-
-  if (!chainEntry) {
-    return null
-  }
-
-  const [chain] = chainEntry
-  // 跳过 UnknownChain（除非 chainId 确实是 1）
-  if (chain === ChainEnum.UnknownChain && chainId !== 1) {
-    return null
-  }
-
-  return chain
-}
-
-/**
  * 尝试从外部 URL 查找本地 token 图片
  * 通过匹配 localTokens.json 和 tokenlist.json 中的 logoURI
  */
@@ -214,8 +185,10 @@ function tryFindLocalLogoFromExternalUrl(externalUrl: string): { chainId: number
     const tokenInfo = findTokenByLogoURI(externalUrl)
     if (tokenInfo) {
       const { chainId, address } = tokenInfo
-      // 将数字 chainId 转换为 Chain 枚举
-      const chain = getChainFromChainId(chainId) || ChainEnum.Ethereum
+      const chain = resolveChainFromChainId(chainId)
+      if (!chain || chain === ChainEnum.UnknownChain) {
+        return null
+      }
       const localLogoPath = getLocalLogoPath(chain, address)
       if (localLogoPath && fs.existsSync(localLogoPath)) {
         if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
@@ -267,7 +240,10 @@ router.get('/token-logo', async (req: Request, res: Response) => {
     if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) {
       return res.status(400).json({ error: 'Missing or invalid address parameter (expected 0x + 40 hex chars)' })
     }
-    const chainId = chainIdRaw ? parseInt(chainIdRaw, 10) : 1
+    if (!chainIdRaw) {
+      return res.status(400).json({ error: 'Missing chainId parameter' })
+    }
+    const chainId = parseInt(chainIdRaw, 10)
     if (isNaN(chainId) || chainId <= 0) {
       return res.status(400).json({ error: 'Invalid chainId parameter' })
     }
@@ -742,7 +718,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
             // ✅ 如果本地文件不存在，尝试从 localTokens.json 获取 logoURI（支持原生代币地址变体）
             // If local file doesn't exist, try to get logoURI from localTokens.json (supports native token address variants)
             for (const addressToTry of addressesToTry) {
-              const localToken = AddressValidator.isChainOnlyForLookup(addressToTry) ? getLocalToken(chainFromId) : getLocalToken(chainFromId, addressToTry)
+              const localToken = getLocalTokenForLookup(chainFromId, addressToTry)
               if (localToken) {
                 // 优先使用 project.logoURI，然后是 token.logoURI
                 let logoUri = localToken.project?.logoURI || localToken.logoURI

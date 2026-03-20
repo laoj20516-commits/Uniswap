@@ -7,14 +7,10 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const LOCAL_TOKENS_PATH = path.resolve(__dirname, '../web/localTokens.json')
-const LOCAL_POOLS_PATH = path.resolve(__dirname, '../web/localPools.json')
+const LOCAL_TOKENS_PATH = path.join(getBackendWebDir(), 'localTokens.json')
+const LOCAL_POOLS_PATH = path.join(getBackendWebDir(), 'localPools.json')
 
 // Tokens that need TVL data (from logs - ARBITRUM chainId: 42161)
 const MISSING_TVL_TOKENS = [

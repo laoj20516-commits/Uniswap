@@ -55,10 +55,11 @@ export const apiCacheMiddleware = (ttl: number = config.cache.ttl) => {
   };
 };
 
-// 内存缓存（简单实现）
-const memoryCache = new Map<string, { data: any; timestamp: number; ttl: number }>();
+// 内存缓存（简单实现）。约定：ttl 参数为秒，内部存储为毫秒；getCurrentTimestamp() 为毫秒。
+const memoryCache = new Map<string, { data: any; timestamp: number; ttlMs: number }>();
 
-export const memoryCacheMiddleware = (ttl: number = config.cache.ttl) => {
+export const memoryCacheMiddleware = (ttlSeconds: number = config.cache.ttl) => {
+  const ttlMs = ttlSeconds * 1000;
   return (req: Request, res: Response, next: NextFunction) => {
     if (req.method !== 'GET') {
       return next();
@@ -67,21 +68,18 @@ export const memoryCacheMiddleware = (ttl: number = config.cache.ttl) => {
     const key = `${req.method}:${req.originalUrl}`;
     const cached = memoryCache.get(key);
 
-    if (cached && getCurrentTimestamp() - cached.timestamp < cached.ttl) {
-      // 返回缓存数据
+    if (cached && getCurrentTimestamp() - cached.timestamp < cached.ttlMs) {
       res.setHeader('X-Cache', 'HIT');
       return res.json(cached.data);
     }
 
-    // 缓存响应
     const originalSend = res.json;
     res.json = function(data: any) {
       memoryCache.set(key, {
         data,
         timestamp: getCurrentTimestamp(),
-        ttl: ttl * 1000,
+        ttlMs,
       });
-
       res.setHeader('X-Cache', 'MISS');
       return originalSend.call(this, data);
     };
@@ -90,18 +88,20 @@ export const memoryCacheMiddleware = (ttl: number = config.cache.ttl) => {
   };
 };
 
-// 清理过期缓存
+// 清理过期缓存（timestamp 与 ttlMs 均为毫秒）
 export const cleanupCache = () => {
   const now = getCurrentTimestamp();
   for (const [key, value] of memoryCache.entries()) {
-    if (now - value.timestamp > value.ttl) {
+    if (now - value.timestamp > value.ttlMs) {
       memoryCache.delete(key);
     }
   }
 };
 
-// 定期清理缓存（每小时）
-setInterval(cleanupCache, 60 * 60 * 1000);
+// 定期清理缓存（每小时）；测试环境不启动，避免 Jest worker 无法退出
+if (process.env.NODE_ENV !== 'test') {
+  setInterval(cleanupCache, 60 * 60 * 1000);
+}
 
 // 导出缓存大小
 export const getCacheSize = () => memoryCache.size;

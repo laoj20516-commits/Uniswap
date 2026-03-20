@@ -122,6 +122,7 @@ describe('ModalRegistry', () => {
     it('has all required modal configurations', () => {
       const requiredModals = [
         ModalName.AddressClaim,
+        ModalName.ActivityDetail,
         ModalName.BlockedAccount,
         ModalName.UniWalletConnect,
         ModalName.Banners,
@@ -148,6 +149,7 @@ describe('ModalRegistry', () => {
 
     it('has correct isAlwaysMounted flags', () => {
       const alwaysMountedModals = [
+        ModalName.ActivityDetail,
         ModalName.Banners,
         ModalName.OffchainActivity,
         ModalName.UkDisclaimer,

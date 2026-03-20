@@ -16,6 +16,7 @@ import {
   SubmittableTrade,
   TradeState,
 } from 'state/routing/types'
+import { isExactInput } from 'state/routing/utils'
 import { AVERAGE_L1_BLOCK_TIME_MS } from 'uniswap/src/features/transactions/hooks/usePollingIntervalByChain'
 import { logger } from 'utilities/src/logger/logger'
 
@@ -87,7 +88,7 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
 } {
   const [currencyIn, currencyOut]: [Currency | undefined, Currency | undefined] = useMemo(
     () =>
-      tradeType === TradeType.EXACT_INPUT
+      isExactInput(tradeType)
         ? [amountSpecified?.currency, otherCurrency]
         : [otherCurrency, amountSpecified?.currency],
     [amountSpecified, otherCurrency, tradeType],

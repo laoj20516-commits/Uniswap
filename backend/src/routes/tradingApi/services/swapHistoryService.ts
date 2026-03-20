@@ -11,14 +11,16 @@
 
 import { logger } from '../../../utils/logger.js'
 import { getRpcProviderByChainId } from '../../../utils/rpc.js'
-import { ChainId, Routing } from '../../../types/index.js'
+import { ChainId, Routing } from '../../../types/tradingApi.js'
 import { SwapStatus } from '../../../types/tradingApi.js'
 import type { GetSwapsResponse } from '../../../types/tradingApi.js'
 import { generateRequestId } from '../../../services/hash-helpers.js'
 import { MAX_TX_HASHES_PER_REQUEST, SWAPS_REQUEST_ID_PREFIX } from '../config/swapsConfig.js'
 
 /**
- * Get transaction status from chain
+ * Get transaction status from chain.
+ * Uses getTransactionReceipt; when receipt is null, uses getTransaction to distinguish
+ * "tx not on chain" (NOT_FOUND) from "tx pending" (PENDING).
  */
 async function getTransactionStatus(
   txHash: string,
@@ -35,18 +37,22 @@ async function getTransactionStatus(
     }
 
     const receipt = await provider.getTransactionReceipt(txHash)
-    if (!receipt) {
-      // Transaction not found or pending
+    if (receipt) {
+      if (receipt.status === 1) {
+        return SwapStatus.SUCCESS
+      }
+      if (receipt.status === 0) {
+        return SwapStatus.FAILED
+      }
       return SwapStatus.PENDING
     }
 
-    if (receipt.status === 1) {
-      return SwapStatus.SUCCESS
-    } else if (receipt.status === 0) {
-      return SwapStatus.FAILED
+    // No receipt: either tx not yet mined (PENDING) or not on chain (NOT_FOUND)
+    const tx = await provider.getTransaction(txHash)
+    if (tx) {
+      return SwapStatus.PENDING
     }
-
-    return SwapStatus.PENDING
+    return SwapStatus.NOT_FOUND
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
     logger.warn('swapHistoryService', 'getTransactionStatus', 'Failed to get transaction status', {

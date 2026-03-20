@@ -1,4 +1,10 @@
-query Collection($addresses: [String!]!) {
+query Collection(
+  $addresses: [String!]!
+  $assetsFirst: Int
+  $assetsAfter: String
+  $assetsOrderBy: NftAssetSortableField
+  $assetsAsc: Boolean
+) {
   nftCollections(filter: { addresses: $addresses }) {
     edges {
       cursor
@@ -18,6 +24,24 @@ query Collection($addresses: [String!]!) {
         name
         numAssets
         twitterName
+        assets(first: $assetsFirst, after: $assetsAfter, orderBy: $assetsOrderBy, asc: $assetsAsc) {
+          edges {
+            cursor
+            node {
+              id
+              name
+              tokenId
+              image { url }
+              smallImage { url }
+            }
+          }
+          pageInfo {
+            hasNextPage
+            hasPreviousPage
+            startCursor
+            endCursor
+          }
+        }
         nftContracts {
           address
           chain

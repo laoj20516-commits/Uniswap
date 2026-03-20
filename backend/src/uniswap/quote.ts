@@ -1,99 +1,60 @@
 import { Percent } from '@laotl5342/sdk-core'
-import { Currency, CurrencyAmount } from '@laotl5342/sdk-core'
 import { ChainId } from '@laotl5342/sdk-core'
 import apolloClient from '../graphql/client.js';
 import { gql } from '@apollo/client/core/index.js';
 import { getCurrentTimestamp } from '../services/time-helpers/index.js';
+import { getChainFromChainId } from '../constants/chainAddresses.js';
 
-// GraphQL 查询
+/** 与 backend schema 一致：v3PoolsForTokenPair(chain, token0, token1)，无 pools(where...) */
 const GET_POOLS_FOR_PAIR_QUERY = gql`
-  query GetPoolsForPair($token0: String!, $token1: String!, $first: Int!) {
-    pools(
-      where: {
-        and: [
-          { token0_in: [$token0, $token1] },
-          { token1_in: [$token0, $token1] }
-        ]
-      }
-      first: $first
-      orderBy: totalValueLockedUSD
-      orderDirection: desc
-    ) {
+  query GetPoolsForPair($chain: Chain!, $token0: String!, $token1: String!) {
+    v3PoolsForTokenPair(chain: $chain, token0: $token0, token1: $token1) {
       id
+      address
+      feeTier
+      totalLiquidity { value }
+      cumulativeVolume(duration: DAY) { value }
       token0 {
         id
+        address
         symbol
         name
         decimals
-        priceUSD
+        market(currency: USD) { price { value } }
       }
       token1 {
         id
+        address
         symbol
         name
         decimals
-        priceUSD
+        market(currency: USD) { price { value } }
       }
-      feeTier
-      liquidity
-      sqrtPrice
-      tick
-      token0Price
-      token1Price
-      volumeUSD
-      feesUSD
-      totalValueLockedUSD
-      txCount
     }
   }
 `;
 
+/** token(chain, address) + market(currency: USD) */
 const GET_TOKEN_PRICE_QUERY = gql`
-  query GetTokenPrice($tokenId: ID!) {
-    token(id: $tokenId) {
+  query GetTokenPrice($chain: Chain!, $address: String!) {
+    token(chain: $chain, address: $address) {
       id
       symbol
       name
       decimals
-      priceUSD
-      derivedETH
-      totalValueLockedUSD
-      volumeUSD
+      market(currency: USD) {
+        price { value }
+        totalValueLocked { value }
+        volume(duration: DAY) { value }
+      }
     }
   }
 `;
 
-const GET_POOL_DATA_QUERY = gql`
-  query GetPoolData($poolId: ID!) {
-    pool(id: $poolId) {
-      id
-      token0 {
-        id
-        symbol
-        name
-        decimals
-        priceUSD
-      }
-      token1 {
-        id
-        symbol
-        name
-        decimals
-        priceUSD
-      }
-      feeTier
-      liquidity
-      sqrtPrice
-      tick
-      token0Price
-      token1Price
-      volumeUSD
-      feesUSD
-      totalValueLockedUSD
-      txCount
-    }
-  }
-`;
+
+function chainIdToChain(chainId: number): string {
+  return getChainFromChainId(chainId) ?? 'ETHEREUM';
+}
 
 // Types extracted from the uniswap package
 export interface QuoteRequest {
@@ -211,25 +172,29 @@ export class QuoteService {
       const result = await apolloClient.query({
         query: GET_POOLS_FOR_PAIR_QUERY,
         variables: {
+          chain: chainIdToChain(request.tokenInChainId),
           token0: request.tokenIn.toLowerCase(),
           token1: request.tokenOut.toLowerCase(),
-          first: 10
-        }
+        },
       });
 
-      const pools = result.data.pools;
+      const pools = (result.data?.v3PoolsForTokenPair ?? []) as Array<{
+        id?: string;
+        feeTier?: number;
+        totalLiquidity?: { value?: number };
+        totalValueLockedUSD?: number;
+      }>;
       
       if (pools.length === 0) {
         throw new Error('No pools found for the specified token pair');
       }
 
-      // 选择最佳池子（基于流动性）
-      const bestPool = pools[0];
-      
-      // 获取代币价格
+      const bestPool = pools[0] as { id?: string; feeTier?: number; totalLiquidity?: { value?: number }; totalValueLockedUSD?: number };
+      const poolTVL = bestPool.totalValueLockedUSD ?? bestPool.totalLiquidity?.value ?? 0;
+
       const [tokenInPrice, tokenOutPrice] = await Promise.all([
-        this.getTokenPrice(request.tokenIn),
-        this.getTokenPrice(request.tokenOut)
+        this.getTokenPrice(request.tokenIn, request.tokenInChainId),
+        this.getTokenPrice(request.tokenOut, request.tokenOutChainId),
       ]);
 
       // 计算报价
@@ -238,10 +203,10 @@ export class QuoteService {
       const amountOut = amountInUSD / tokenOutPrice;
 
       // 计算价格影响
-      const priceImpact = this.calculatePriceImpact(amountInUSD, bestPool.totalValueLockedUSD);
+      const priceImpact = this.calculatePriceImpact(amountInUSD, String(poolTVL));
 
       // 估算 gas 费用
-      const gasEstimate = this.estimateGasCost(bestPool.feeTier, request.tokenInChainId);
+      const gasEstimate = this.estimateGasCost(bestPool.feeTier ?? 3000, request.tokenInChainId);
 
       // 构建经典报价响应
       const classicQuote: ClassicQuote = {
@@ -249,8 +214,8 @@ export class QuoteService {
           pool: bestPool.id,
           tokenIn: request.tokenIn,
           tokenOut: request.tokenOut,
-          feeTier: bestPool.feeTier,
-          liquidity: bestPool.liquidity
+          feeTier: bestPool.feeTier ?? 3000,
+          liquidity: String(bestPool.totalLiquidity?.value ?? 0),
         }],
         gasUseEstimate: gasEstimate.toString(),
         gasUseEstimateQuote: (gasEstimate * tokenInPrice).toString(),
@@ -286,20 +251,22 @@ export class QuoteService {
   /**
    * Get token price from GraphQL
    */
-  private async getTokenPrice(tokenAddress: string): Promise<number> {
+  private async getTokenPrice(tokenAddress: string, chainId: ChainId): Promise<number> {
     try {
+      const chain = chainIdToChain(chainId);
       const result = await apolloClient.query({
         query: GET_TOKEN_PRICE_QUERY,
         variables: {
-          tokenId: tokenAddress.toLowerCase()
-        }
+          chain,
+          address: tokenAddress.toLowerCase(),
+        },
       });
 
-      if (!result.data.token) {
+      const token = result.data?.token as { market?: { price?: { value?: number } } } | null;
+      if (!token) {
         throw new Error(`Token not found: ${tokenAddress}`);
       }
-
-      return parseFloat(result.data.token.priceUSD || '0');
+      return token.market?.price?.value ?? 0;
     } catch (error) {
       console.error('Error getting token price:', error);
       return 0;
@@ -343,7 +310,6 @@ export class QuoteService {
    * Calculate slippage tolerance based on chain and trade type
    */
   calculateSlippageTolerance(
-    chainId: ChainId,
     isL2: boolean,
     customSlippage?: number
   ): number {

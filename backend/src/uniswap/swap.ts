@@ -13,6 +13,7 @@ import apolloClient from '../graphql/client.js';
 import { gql } from '@apollo/client/core/index.js';
 import { getCurrentTimestamp } from '../services/time-helpers/index.js';
 import { NATIVE_ADDRESS_FOR_TRADING_API } from '../constants/chainAddresses.js';
+import { getChainFromChainId } from '../constants/chainAddresses.js';
 
 /** USDC token by chainId for estimatedGasUsedUSD (6 decimals) */
 const USDC_BY_CHAIN_ID: Partial<Record<number, Token>> = {
@@ -24,97 +25,86 @@ const USDC_BY_CHAIN_ID: Partial<Record<number, Token>> = {
   [ChainId.AVALANCHE]: new Token(43114, '0xB97EF9Ef8734C71904D8002F8B6Bc66Dd9c48a6E', 6, 'USDC', 'USD Coin'),
   [ChainId.BNB]: new Token(56, '0x8AC76a51cc950d9822D68b83fE1Ad97B32Cd580d', 18, 'USDC', 'USD Coin'),
   [ChainId.CELO]: new Token(42220, '0xef4229c8c3250c675f21bcefa42f58efbff6002a', 6, 'USDC', 'USD Coin'),
-}
+};
 
-// GraphQL 查询
+/** v3PoolsForTokenPair(chain, token0, token1) */
 const GET_POOLS_FOR_SWAP_QUERY = gql`
-  query GetPoolsForSwap($token0: String!, $token1: String!, $first: Int!) {
-    pools(
-      where: {
-        and: [
-          { token0_in: [$token0, $token1] },
-          { token1_in: [$token0, $token1] }
-        ]
-      }
-      first: $first
-      orderBy: totalValueLockedUSD
-      orderDirection: desc
-    ) {
+  query GetPoolsForSwap($chain: Chain!, $token0: String!, $token1: String!) {
+    v3PoolsForTokenPair(chain: $chain, token0: $token0, token1: $token1) {
       id
+      address
+      feeTier
+      totalLiquidity { value }
+      cumulativeVolume(duration: DAY) { value }
       token0 {
         id
+        address
         symbol
         name
         decimals
-        priceUSD
+        market(currency: USD) { price { value } }
       }
       token1 {
         id
+        address
         symbol
         name
         decimals
-        priceUSD
+        market(currency: USD) { price { value } }
       }
-      feeTier
-      liquidity
-      sqrtPrice
-      tick
-      token0Price
-      token1Price
-      volumeUSD
-      feesUSD
-      totalValueLockedUSD
-      txCount
     }
   }
 `;
 
+/** token(chain, address) + market(currency: USD) */
 const GET_TOKEN_PRICE_QUERY = gql`
-  query GetTokenPrice($tokenId: ID!) {
-    token(id: $tokenId) {
+  query GetTokenPrice($chain: Chain!, $address: String!) {
+    token(chain: $chain, address: $address) {
       id
       symbol
       name
       decimals
-      priceUSD
-      derivedETH
-      totalValueLockedUSD
-      volumeUSD
+      market(currency: USD) {
+        price { value }
+        totalValueLocked { value }
+        volume(duration: DAY) { value }
+      }
     }
   }
 `;
 
+/** v3Pool(chain, address) */
 const GET_POOL_BY_ADDRESS_QUERY = gql`
-  query GetPoolByAddress($poolId: ID!) {
-    pool(id: $poolId) {
+  query GetPoolByAddress($chain: Chain!, $address: String!) {
+    v3Pool(chain: $chain, address: $address) {
       id
+      address
+      feeTier
+      totalLiquidity { value }
+      cumulativeVolume(duration: DAY) { value }
       token0 {
         id
+        address
         symbol
         name
         decimals
-        priceUSD
+        market(currency: USD) { price { value } }
       }
       token1 {
         id
+        address
         symbol
         name
         decimals
-        priceUSD
+        market(currency: USD) { price { value } }
       }
-      feeTier
-      liquidity
-      sqrtPrice
-      tick
-      token0Price
-      token1Price
-      volumeUSD
-      feesUSD
-      totalValueLockedUSD
-      txCount
     }
   }
 `;
+
+function chainIdToChain(chainId: number): string {
+  return getChainFromChainId(chainId) ?? 'ETHEREUM';
+}
 
 // 定义 FeeAmount 枚举
 enum FeeAmount {
@@ -234,13 +224,20 @@ export class SwapService {
       const result = await apolloClient.query({
         query: GET_POOLS_FOR_SWAP_QUERY,
         variables: {
+          chain: chainIdToChain(chainId),
           token0: tokenIn.toLowerCase(),
           token1: tokenOut.toLowerCase(),
-          first: 10
-        }
+        },
       });
 
-      const pools = result.data.pools;
+      const pools = (result.data?.v3PoolsForTokenPair ?? []) as Array<{
+        id?: string;
+        feeTier?: number;
+        totalLiquidity?: { value?: number };
+        cumulativeVolume?: { value?: number };
+        token0?: { id?: string; symbol?: string; name?: string };
+        token1?: { id?: string; symbol?: string; name?: string };
+      }>;
 
       if (pools.length === 0) {
         throw new Error('No pools found for the specified token pair');
@@ -248,11 +245,11 @@ export class SwapService {
 
       // 选择最佳池子（基于流动性）
       const bestPool = pools[0];
+      const poolTVL = bestPool.totalLiquidity?.value ?? 0;
 
-      // 获取代币价格
       const [tokenInPrice, tokenOutPrice] = await Promise.all([
-        this.getTokenPrice(tokenIn),
-        this.getTokenPrice(tokenOut)
+        this.getTokenPrice(tokenIn, chainId),
+        this.getTokenPrice(tokenOut, chainId),
       ]);
 
       // 计算报价
@@ -261,10 +258,10 @@ export class SwapService {
       const amountOut = amountInUSD / tokenOutPrice;
 
       // 计算价格影响
-      const priceImpact = this.calculatePriceImpact(amountInUSD, bestPool.totalValueLockedUSD);
+      const priceImpact = this.calculatePriceImpact(amountInUSD, String(poolTVL));
 
       // 估算 gas 费用
-      const gasEstimate = this.estimateGasCost(bestPool.feeTier, chainId);
+      const gasEstimate = this.estimateGasCost(bestPool.feeTier ?? 3000, chainId);
 
       // 构建简化的路由信息
       const route = {
@@ -272,11 +269,11 @@ export class SwapService {
           id: bestPool.id,
           token0: bestPool.token0,
           token1: bestPool.token1,
-          feeTier: bestPool.feeTier,
-          liquidity: bestPool.liquidity
+          feeTier: bestPool.feeTier ?? 3000,
+          liquidity: String(bestPool.totalLiquidity?.value ?? 0),
         }],
         path: [tokenIn, tokenOut],
-        midPrice: bestPool.token0Price,
+        midPrice: null,
         input: amount,
         output: amountOut.toString()
       };
@@ -307,26 +304,28 @@ export class SwapService {
   async fetchNativeTokenPriceUsd(chainId: number): Promise<number> {
     const weth = WETH9[chainId];
     if (!weth) return 0;
-    return this.getTokenPrice(weth.address);
+    return this.getTokenPrice(weth.address, chainId as ChainId);
   }
 
   /**
    * 获取代币价格
    */
-  private async getTokenPrice(tokenAddress: string): Promise<number> {
+  private async getTokenPrice(tokenAddress: string, chainId: ChainId): Promise<number> {
     try {
+      const chain = chainIdToChain(chainId);
       const result = await apolloClient.query({
         query: GET_TOKEN_PRICE_QUERY,
         variables: {
-          tokenId: tokenAddress.toLowerCase()
-        }
+          chain,
+          address: tokenAddress.toLowerCase(),
+        },
       });
 
-      if (!result.data.token) {
+      const token = result.data?.token as { market?: { price?: { value?: number } } } | null;
+      if (!token) {
         throw new Error(`Token not found: ${tokenAddress}`);
       }
-
-      return parseFloat(result.data.token.priceUSD || '0');
+      return token.market?.price?.value ?? 0;
     } catch (error) {
       console.error('Error getting token price:', error);
       return 0;
@@ -432,27 +431,38 @@ export class SwapService {
       const result = await apolloClient.query({
         query: GET_POOL_BY_ADDRESS_QUERY,
         variables: {
-          poolId: poolAddress.toLowerCase()
-        }
+          chain: chainIdToChain(chainId),
+          address: poolAddress.toLowerCase(),
+        },
       });
 
-      if (!result.data.pool) {
+      const pool = result.data?.v3Pool as {
+        id?: string;
+        feeTier?: number;
+        totalLiquidity?: { value?: number };
+        cumulativeVolume?: { value?: number };
+        token0?: { id?: string };
+        token1?: { id?: string };
+      } | null;
+
+      if (!pool) {
         return null;
       }
 
-      const pool = result.data.pool;
+      const vol = pool.cumulativeVolume;
+      const volumeUSD = typeof vol === 'object' && vol !== null && 'value' in vol ? (vol as { value?: number }).value : undefined;
 
       return {
-        address: pool.id,
-        token0: pool.token0.id,
-        token1: pool.token1.id,
-        fee: pool.feeTier,
-        liquidity: pool.liquidity,
-        sqrtPriceX96: pool.sqrtPrice,
-        tick: pool.tick,
-        totalValueLockedUSD: pool.totalValueLockedUSD,
-        volumeUSD: pool.volumeUSD,
-        feesUSD: pool.feesUSD
+        address: pool.id ?? '',
+        token0: pool.token0?.id ?? '',
+        token1: pool.token1?.id ?? '',
+        fee: (pool.feeTier ?? 3000) as FeeAmount,
+        liquidity: String(pool.totalLiquidity?.value ?? '0'),
+        sqrtPriceX96: '',
+        tick: 0,
+        totalValueLockedUSD: String(pool.totalLiquidity?.value ?? '0'),
+        volumeUSD: String(volumeUSD ?? '0'),
+        feesUSD: '0',
       };
     } catch (error) {
       console.error('Failed to get pool info via GraphQL:', error);
@@ -521,18 +531,26 @@ export class SwapService {
       const result = await apolloClient.query({
         query: GET_POOLS_FOR_SWAP_QUERY,
         variables: {
+          chain: chainIdToChain(ChainId.MAINNET),
           token0: tokenIn.toLowerCase(),
           token1: tokenOut.toLowerCase(),
-          first: 5
-        }
+        },
       });
 
-      return result.data.pools.map((pool: any) => ({
+      const pools = (result.data?.v3PoolsForTokenPair ?? []) as Array<{
+        id?: string;
+        feeTier?: number;
+        totalLiquidity?: { value?: number };
+        cumulativeVolume?: { value?: number };
+        token0?: unknown;
+        token1?: unknown;
+      }>;
+      return pools.map((pool) => ({
         poolId: pool.id,
         feeTier: pool.feeTier,
-        liquidity: pool.liquidity,
-        volumeUSD: pool.volumeUSD,
-        totalValueLockedUSD: pool.totalValueLockedUSD,
+        liquidity: pool.totalLiquidity?.value,
+        volumeUSD: pool.cumulativeVolume?.value,
+        totalValueLockedUSD: pool.totalLiquidity?.value,
         token0: pool.token0,
         token1: pool.token1
       }));

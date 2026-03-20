@@ -1,19 +1,12 @@
-import cors from 'cors'
+// 1. 环境变量：必须在任何会读取 process.env 的 import 之前加载（仅依赖 dotenv、path、getRepoRootDir）
 import dotenv from 'dotenv'
-import path, { dirname } from 'path'
-import { fileURLToPath } from 'url'
+import path from 'path'
+import { getRepoRootDir } from './utils/runtimePaths.js'
+const repoRootDir = getRepoRootDir()
+dotenv.config({ path: path.join(repoRootDir, '.env.defaults'), override: false })
 
-// =============================================================================
-// 1. 环境变量（必须在其他 import 前加载，保证 process.env 可用）
-// =============================================================================
-// 加载顺序：.env.defaults（当前目录 → backend 目录 → monorepo 根目录）→ .env 覆盖
-const __dirnameServer = dirname(fileURLToPath(import.meta.url))
-const cwd = process.cwd()
-dotenv.config({ path: path.join(cwd, '.env.defaults'), override: false })
-dotenv.config({ path: path.join(__dirnameServer, '..', '.env.defaults'), override: false })
-dotenv.config({ path: path.join(cwd, '..', '.env.defaults'), override: false })
-dotenv.config({ path: path.join(__dirnameServer, '..', '..', '.env.defaults'), override: false })
-dotenv.config({ path: path.join(cwd, '.env'), override: true })
+import cors from 'cors'
+import { getAppsWebPublicDir, getTradingApiSchemaPath, getTradingApiSchemaFallbackPath } from './utils/runtimePaths.js'
 
 // =============================================================================
 // 2. 依赖与工具
@@ -32,34 +25,22 @@ import logger, { requestLogger, startupLogger } from './utils/logger.js'
 import { bootstrapLocalDataSourceApi } from './graphql/services/localDataService.js'
 import { generateQuote } from './services/quoteService.js'
 import type { ClassicQuoteData, QuoteRequest } from './services/quoteService.types.js'
-import type { Request, Response } from 'express'
+import type { Request, Response, NextFunction } from 'express'
 import { convertNativeAddressesInRoute } from './utils/convertNativeAddressInRoute.js'
 import { getCurrentTimestamp, formatInterval, formatTimestamp } from './services/time-helpers/index.js'
 import { getBackendChainInfoFromChainId } from './types/chainInfo.types.js'
-import { CHAIN_ID_TO_CHAIN, getNativeAddress } from './constants/chainAddresses.js'
+import { ALL_CHAIN_IDS, getNativeAddress } from './constants/chainAddresses.js'
 import { normalizeChainIdFromRequest } from './routes/rpcProxy.js'
+import { initializeRpcConfig } from './utils/rpc.js'
 import { currencyFromChainAndAddress, isNativeCurrency } from './graphql/utils/currencyResolver.js'
 import { AddressValidator } from './graphql/utils/validation.js'
-import { parseSafe } from './types/index.js'
+import { parseSafe } from './types/scalars.js'
 
 // =============================================================================
 // 3. 路径与配置辅助
 // =============================================================================
-function loadCSP() {
-  try {
-    const cspPath = path.resolve(__dirnameServer, '../public/csp.json')
-    const parsed = parseSafe(fs.readFileSync(cspPath, 'utf-8'))
-    const csp = parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : undefined
-    const domain = process.env.REACT_APP_DOMAIN || process.env.DOMAIN
-    if (csp && domain && Array.isArray(csp.connectSrc) && !csp.connectSrc.includes(domain)) {
-      csp.connectSrc.push(domain)
-    }
-    return csp
-  } catch (error) {
-    logger.warn('Failed to load CSP config, using defaults', error)
-    return undefined
-  }
-}
+// 在本地/开发环境下，我们不强制加载自定义 CSP 配置文件，避免缺失 csp.json 时产生噪声日志。
+// 如果你以后需要严格的 CSP，可以在此重新接入读取 backend/public/csp.json 的逻辑。
 
 if (process.env.NODE_ENV === 'production') {
   // eslint-disable-next-line no-console
@@ -103,19 +84,22 @@ async function main() {
 
   startupLogger()
 
+  // RPC 配置状态日志（QuickNode/fallback、各链 RPC 是否可用）；不阻塞启动，getRpcUrl/getRpcProviderByChainId 仍按需解析
+  try {
+    initializeRpcConfig()
+  } catch (error) {
+    logger.warn('RPC config initialization failed (non-critical)', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
+
   // ---------------------------------------------------------------------------
   // 4.2 应用创建与中间件（顺序：日志 → 安全 → 解析 → CORS）
   // ---------------------------------------------------------------------------
   const app = express()
   app.use(requestLogger)
-  const csp = loadCSP()
   app.use(
     helmet({
-      ...(csp && {
-        contentSecurityPolicy: {
-          directives: csp as Record<string, Iterable<string> | null>,
-        },
-      }),
       crossOriginOpenerPolicy: false, // 关闭 COOP，兼容 Coinbase Wallet SDK
     }),
   )
@@ -161,6 +145,55 @@ async function main() {
   // Trading API：报价由 quoteService.generateQuote 生成；当 configs 含 enableUniversalRouter 时返回 universalRouter(commands,inputs,deadline)；V3 单路径时返回 methodParameters(SwapRouter02 calldata)
   app.use('/api/trading', tradingApiRouter)
   logger.info('Trading API routes registered at /api/trading/v1/*')
+
+  // GET /v2/trade/api.json：返回 Trading API OpenAPI schema，供 packages/uniswap 下载脚本使用（TRADING_API_SCHEMA_URL=http://localhost:4000/v2/trade/api.json）
+  // 若 api.json 为空或非合法 OpenAPI，则回退到 api.schema.json，避免构建时报「下载内容无效」
+  const tradingApiSchemaPath = getTradingApiSchemaPath()
+  const tradingApiSchemaFallbackPath = getTradingApiSchemaFallbackPath()
+
+  function isValidOpenApiSchema(filePath: string): boolean {
+    if (!fs.existsSync(filePath)) return false
+    try {
+      const raw = fs.readFileSync(filePath, 'utf-8').trim()
+      if (!raw) return false
+      const obj = JSON.parse(raw)
+      return Boolean(obj && (obj.openapi || obj.swagger))
+    } catch {
+      return false
+    }
+  }
+
+  app.get('/v2/trade/api.json', (_req: Request, res: Response) => {
+    const pathToSend = isValidOpenApiSchema(tradingApiSchemaPath)
+      ? tradingApiSchemaPath
+      : isValidOpenApiSchema(tradingApiSchemaFallbackPath)
+        ? tradingApiSchemaFallbackPath
+        : null
+    if (!pathToSend) {
+      res.status(404).json({
+        error: 'Trading API schema not found',
+        path: tradingApiSchemaPath,
+        fallbackPath: tradingApiSchemaFallbackPath,
+      })
+      return
+    }
+    res.type('application/json')
+    res.sendFile(pathToSend)
+  })
+
+  // Alias: support /api/v2/* by rewriting to /v2/*
+  // Some frontends or proxies may prefix ConnectRPC paths with /api.
+  // This middleware rewrites /api/v2/... → /v2/... so that existing handlers are reused.
+  app.all('/api/v2/*', (req: Request, _res: Response, next: NextFunction) => {
+    const originalUrl = req.originalUrl
+    req.url = req.url.replace(/^\/api\/v2/, '/v2')
+    logger.info('Rewriting /api/v2 request to /v2', {
+      method: req.method,
+      originalUrl,
+      rewrittenUrl: req.url,
+    })
+    next()
+  })
 
   app.use('/v2', (req, _res, next) => {
     logger.info('Incoming /v2 request', {
@@ -271,7 +304,7 @@ async function main() {
       // 与前端/RPC 约定一致：空串/未传 视为 Mainnet(1)，见 packages/uniswap chainInfo getQuicknodeChainId(Mainnet)=>''
       const tokenInChainId = normalizeChainIdFromRequest(requestBody.tokenInChainId)
       const tokenOutChainId = normalizeChainIdFromRequest(requestBody.tokenOutChainId)
-      const supportedChainIds = Object.keys(CHAIN_ID_TO_CHAIN).map((id) => Number(id))
+      const supportedChainIds = [...ALL_CHAIN_IDS].map((id) => Number(id))
       const tokenInChainInfo = getBackendChainInfoFromChainId(tokenInChainId)
       const tokenOutChainInfo = getBackendChainInfoFromChainId(tokenOutChainId)
       if (!tokenInChainInfo?.chain) {
@@ -340,16 +373,21 @@ async function main() {
       }
 
       // 生成报价
-      const uraResponse = await generateQuote({
-        tokenIn,
-        tokenInChainId,
-        tokenOut,
-        tokenOutChainId,
-        amount: requestBody.amount,
-        type: requestBody.type,
-        intent: requestBody.intent || 'Quote',
-        configs: requestBody.configs,
-      });
+      const rawVersion = req.get('x-universal-router-version')?.trim()
+      const universalRouterVersion: '1.2' | '2.0' = rawVersion === '1.2' || rawVersion === '2.0' ? rawVersion : '2.0'
+      const uraResponse = await generateQuote(
+        {
+          tokenIn,
+          tokenInChainId,
+          tokenOut,
+          tokenOutChainId,
+          amount: requestBody.amount,
+          type: requestBody.type,
+          intent: requestBody.intent || 'Quote',
+          configs: requestBody.configs,
+        },
+        { universalRouterVersion }
+      );
 
       const duration = getCurrentTimestamp() - startTime;
       // 类型守卫：只有 ClassicQuoteData 有 route 和 quote 属性
@@ -383,12 +421,22 @@ async function main() {
         // Response is still returned; frontend treats empty route as QuoteState.NOT_FOUND.
       }
 
-      // ✅ 响应里 route 中原生代币（0x0000/DEFAULT_NATIVE_ADDRESS/ETH 等）统一替换为 WETH，前端 parseTokenApi 无法解析原生占位
+      // ✅ 响应里 route 中原生代币统一为该链原生占位（DEFAULT_NATIVE_ADDRESS 等）与 symbol/decimals，与请求语义一致
       if (isClassicQuote && classicQuote && Array.isArray(classicQuote.route) && classicQuote.route.length > 0) {
         ;(uraResponse.quote as ClassicQuoteData).route = convertNativeAddressesInRoute(
           classicQuote.route,
           tokenInChainId
         ) as unknown as ClassicQuoteData['route']
+        // 调试：限额页「1 ETH = X USDC」来自 route 的 tokenOut.decimals；若为 0 会显示 306591000，应为 6（USDC）
+        const firstPath = (uraResponse.quote as ClassicQuoteData).route[0]
+        if (firstPath?.length) {
+          const lastHop = firstPath[firstPath.length - 1]
+          const outDecimals = lastHop?.tokenOut?.decimals
+          logger.info('POST /api/quote', 'Response route tokenOut.decimals (for limit page marketPrice)', {
+            tokenOutDecimals: outDecimals,
+            tokenOutSymbol: lastHop?.tokenOut?.symbol,
+          })
+        }
       }
 
       res.status(200).json(uraResponse);
@@ -401,17 +449,26 @@ async function main() {
         stack: error instanceof Error ? error.stack : undefined,
       });
 
-      if (error instanceof Error) {
-        return res.status(500).json({
-          errorCode: 'InternalServerError',
-          detail: error.message,
-        });
-      }
-
-      res.status(500).json({
-        errorCode: 'InternalServerError',
-        detail: 'Unknown error',
-      });
+      // 不返回 500，改为返回 200 + 符合 URAQuoteResponse 的「无路由」响应，前端可解析为 NO_ROUTE_FOUND 而非 INVALID
+      const body = req.body as { amount?: string } | undefined
+      const amount = body && typeof body === 'object' && typeof body.amount === 'string' ? body.amount : '0'
+      const noRouteQuote: ClassicQuoteData = {
+        blockNumber: '0',
+        amount,
+        amountDecimals: '0',
+        quote: '0',
+        quoteDecimals: '0',
+        quoteGasAdjusted: '0',
+        quoteGasAdjustedDecimals: '0',
+        route: [],
+        routeString: '',
+      };
+      const fallbackResponse = {
+        routing: 'CLASSIC' as const,
+        quote: noRouteQuote,
+        allQuotes: [] as Array<{ routing: string; quote: ClassicQuoteData; allQuotes: unknown[] }>,
+      };
+      return res.status(200).json(fallbackResponse);
     }
   });
   logger.info('Unified Routing API route registered at /api/quote')
@@ -424,11 +481,15 @@ async function main() {
   app.use('/api/lists', listsRouter)
   logger.info('Lists API registered at GET /api/lists/default, POST/GET /api/lists/build')
 
+  const contractMetadataRouter = (await import('./routes/contractMetadata.js')).default
+  app.use('/api/contract-metadata', contractMetadataRouter)
+  logger.info('Contract metadata API registered at GET /api/contract-metadata')
+
   // --- functions（对齐 apps/web/functions，须在 /api 代理之前）---
   try {
     const functionsRouter = (await import('./routes/functions/index.js')).default
     app.use(functionsRouter)
-    logger.info('functions (对齐 apps/web/functions) registered: [[index]], explore/tokens, explore/pools, tokens, positions/v2, positions/v3, positions/v4, api/image')
+    logger.info('functions (对齐 apps/web/functions) registered: GET /api/meta, [[index]], explore/tokens, explore/pools, tokens, positions, api/image')
   } catch (error) {
     logger.error('Failed to register functions routes:', error)
   }
@@ -517,6 +578,13 @@ async function main() {
 
   app.get(['/health', '/healthz'], (_req, res) => res.json({ ok: true }))
 
+  // /web/ 静态资源：token-logos、raw.githubusercontent.com 等（与 apps/web/public/web 一致）
+  const webPublicPath = path.join(getAppsWebPublicDir(), 'web')
+  if (fs.existsSync(webPublicPath)) {
+    app.use('/web', express.static(webPublicPath))
+    logger.info('Static /web/ registered from apps/web/public/web')
+  }
+
   // ---------------------------------------------------------------------------
   // 4.4 404 与 SPA 兜底（/api 未匹配 → 404；非 API 且生产 → index.html）
   // ---------------------------------------------------------------------------
@@ -529,6 +597,7 @@ async function main() {
       '/proxy',        // Generic proxy
       '/image-proxy',  // Image proxy (复杂业务逻辑：本地文件、缓存、IPFS)
       '/image',        // Token/Pool OG 图 (本地 api/image 路由，TokenWeb + V3Pool+V2Pair)
+      '/meta',         // GET /api/meta?url=...（functionsRouter，由 metaApi 处理）
       '/unitags',      // Unitags API (通过 Cloudflare Gateway 代理)
       '/scantastic',   // Scantastic API (通过 Cloudflare Gateway 代理)
       '/for',          // FOR API (通过 Cloudflare Gateway 代理)
@@ -548,7 +617,7 @@ async function main() {
   })
 
   if (process.env.NODE_ENV === 'production') {
-    const webBuildPath = path.join(__dirnameServer, '../../apps/web/build')
+    const webBuildPath = path.join(repoRootDir, 'apps', 'web', 'build')
   app.get('*', (req, res) => {
       const originalUrl = req.originalUrl || req.url || ''
       // 双重检查，确保不会拦截 API 请求和静态资源路径
@@ -679,21 +748,12 @@ async function main() {
     })
   }
 
-  // Start server
+  // Start server：默认监听 0.0.0.0 确保本机 127.0.0.1/localhost 及同网段请求可达；可用 HOST=127.0.0.1 仅限本机
   const port = Number(process.env.PORT) || 4000
-  httpServer.listen(port, () => {
-    logger.info(`Server listening on http://localhost:${port}`)
+  const host = process.env.HOST ?? '0.0.0.0'
+  httpServer.listen(port, host, () => {
+    logger.info(`Server listening on http://${host}:${port}`)
   })
-
-  import('./utils/rpc.js')
-    .then(({ initializeRpcConfig }) => {
-      initializeRpcConfig()
-    })
-    .catch((error) => {
-      logger.warn('RPC config initialization failed (non-critical)', {
-        error: error instanceof Error ? error.message : String(error),
-      })
-    })
 
   // 可通过 SKIP_CACHE_WARMUP=true 或 DISABLE_CACHE=true 跳过启动时缓存预热（节省 C 盘空间时可开 DISABLE_CACHE）
   if (process.env.SKIP_CACHE_WARMUP === 'true' || process.env.DISABLE_CACHE === 'true') {

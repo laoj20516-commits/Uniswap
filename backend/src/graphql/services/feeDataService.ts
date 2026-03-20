@@ -20,6 +20,7 @@ import { CacheKeys } from '../utils/CacheKeyBuilder.js'
 import { safeParseFloat } from '../utils/cleanup.js'
 import { isSolanaChain } from './chainService.js'
 import { isValidAddress } from '../utils/validation.js'
+import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
 
 // ✅ 使用全局缓存系统，与 TokenResolver.feeData 共享缓存
 // 不再使用独立的 Map 缓存，避免缓存键不匹配问题
@@ -285,8 +286,9 @@ export async function getTokenFeeData(
 
   // 与整条数据流一致：原生/空/占位符 → ''，非原生按链规范化（Solana 保留原始大小写，EVM 小写）
   const trimmed = typeof tokenAddress === 'string' ? tokenAddress.trim() : ''
+  const currency = trimmed === '' ? null : currencyFromChainAndAddress(chain, trimmed)
   const addressForKey =
-    trimmed === '' || trimmed.toUpperCase() === 'NATIVE'
+    trimmed === '' || trimmed.toUpperCase() === 'NATIVE' || (currency !== null && isNativeCurrency(currency))
       ? ''
       : isSolanaChain(chain)
         ? trimmed

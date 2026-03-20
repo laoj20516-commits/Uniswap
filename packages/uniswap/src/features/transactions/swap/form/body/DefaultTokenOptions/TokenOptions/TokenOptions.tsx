@@ -21,11 +21,18 @@ const useCommonTokensOptionsInfo = (): {
 
   const { data: commonTokenOptions } = useCommonTokensOptionsWithFallback(account?.address, chainId)
 
-  const numberOfCommonTokenOptions = commonTokenOptions?.length ?? 0
-
   const allCurrencyInfos: CurrencyInfo[] = useMemo(() => {
-    return commonTokenOptions?.slice(0, MAX_NUMBER_OF_TOKENS).map(({ currencyInfo }) => currencyInfo) ?? []
+    const list = commonTokenOptions?.slice(0, MAX_NUMBER_OF_TOKENS).map(({ currencyInfo }) => currencyInfo) ?? []
+    const seen = new Set<string>()
+    return list.filter((info) => {
+      const key = createKey(info.currency)
+      if (seen.has(key)) return false
+      seen.add(key)
+      return true
+    })
   }, [commonTokenOptions])
+
+  const numberOfCommonTokenOptions = allCurrencyInfos.length
 
   return {
     allCurrencyInfos,

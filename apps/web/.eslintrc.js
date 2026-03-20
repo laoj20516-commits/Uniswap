@@ -126,6 +126,18 @@ module.exports = {
     {
       files: ['**/*.ts', '**/*.tsx'],
       rules: {
+        '@typescript-eslint/no-restricted-imports': [
+          'error',
+          {
+            paths: [
+              {
+                name: 'qs',
+                importNames: ['ParsedQs'],
+                message: 'Use QueryObject/QueryValue from `types/query` instead of ParsedQs.',
+              },
+            ],
+          },
+        ],
         'import/no-restricted-paths': [
           'error',
           {

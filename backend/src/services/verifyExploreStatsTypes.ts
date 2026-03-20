@@ -138,7 +138,11 @@ export async function runValidation(chainId?: string): Promise<void> {
 }
 
 // If run directly
-if (import.meta.url === `file://${process.argv[1]}`) {
+const invokedAsMainModule =
+  typeof process.argv[1] === 'string' &&
+  (process.argv[1].endsWith('verifyExploreStatsTypes.ts') || process.argv[1].endsWith('verifyExploreStatsTypes.js'))
+
+if (invokedAsMainModule) {
   const chainId = process.argv[2]
   runValidation(chainId).catch((error) => {
     logger.error('Validation failed', error)

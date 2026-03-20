@@ -15,7 +15,7 @@
   "files": [
     "restrictedImports.js",
     "base.js",
-    "react.js",
+    "interface.js",
     "native.js",
     "load.js"
   ],

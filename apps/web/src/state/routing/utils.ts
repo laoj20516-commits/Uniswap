@@ -1,6 +1,6 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { MixedRouteSDK } from '@uniswap/router-sdk'
-import { Currency, CurrencyAmount, Percent, Token, TradeType } from '@uniswap/sdk-core'
+import { Currency, CurrencyAmount, Percent, Token } from '@uniswap/sdk-core'
 import {
   DutchOrderInfo,
   DutchOrderInfoJSON,
@@ -275,6 +275,11 @@ function getTradeCurrencies(
   return [currencyIn.isNative ? currencyIn.wrapped : currencyIn, currencyOut]
 }
 
+/**
+ * Maps URA / Classic quote “portion” fields to {@link SwapFeeInfo}. Kept in sync with backend
+ * quote payloads (`portionBips`, `portionAmount`, `portionRecipient` — see
+ * `backend/src/services/quoteService.types.ts` and Trading API `POST /v1/quote`).
+ */
 function getSwapFee(
   data:
     | ClassicQuoteData
@@ -598,10 +603,7 @@ const parsePair = ({ reserve0, reserve1 }: V2PoolInRoute): Pair =>
     CurrencyAmount.fromRawAmount(parseToken(reserve1.token), reserve1.quotient),
   )
 
-// TODO(WEB-2050): Convert other instances of tradeType comparison to use this utility function
-export function isExactInput(tradeType: TradeType): boolean {
-  return tradeType === TradeType.EXACT_INPUT
-}
+export { isExactInput } from './tradeTypeUtils'
 
 export function currencyAddressForSwapQuote(currency: Currency): string {
   if (currency.isNative) {

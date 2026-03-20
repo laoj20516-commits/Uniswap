@@ -1,7 +1,9 @@
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks' // Replace with the actual import if this is incorrect
 
+import type { TimeBucketDef } from 'components/AccountDrawer/MiniPortfolio/Activity/activityTimeBuckets'
 import { Activity } from 'components/AccountDrawer/MiniPortfolio/Activity/types'
 import { createGroups } from 'components/AccountDrawer/MiniPortfolio/Activity/utils'
+import { getYear } from 'date-fns'
 
 describe('createGroups', () => {
   it('should return an empty array if activities is undefined', () => {
@@ -60,5 +62,40 @@ describe('createGroups', () => {
         ]),
       }),
     )
+
+    // Old activity falls into year bucket (2022)
+    const year = getYear(1650000000 * 1000)
+    expect(result).toContainEqual(
+      expect.objectContaining({
+        title: String(year),
+        transactions: expect.arrayContaining([
+          expect.objectContaining({ timestamp: 1650000000, status: TransactionStatus.Confirmed }),
+        ]),
+      }),
+    )
+  })
+
+  it('should use custom bucket config when provided', () => {
+    const now = Date.now()
+    const yesterdayMs = now - 86400000
+    const customBuckets: readonly TimeBucketDef[] = [
+      {
+        id: 'today',
+        labelKey: 'common.today',
+        test: (tsMs, nowMs) => tsMs >= nowMs - 86400000 && tsMs <= nowMs,
+      },
+      {
+        id: 'older',
+        labelKey: 'common.thisYear',
+        test: () => true,
+      },
+    ]
+    const mockActivities = [
+      { timestamp: yesterdayMs / 1000, status: TransactionStatus.Confirmed },
+    ] as Activity[]
+
+    const result = createGroups(mockActivities, false, customBuckets)
+    expect(result.some((g) => g.title === 'Today')).toBe(true)
+    expect(result.some((g) => g.transactions.some((a) => a.timestamp === yesterdayMs / 1000))).toBe(true)
   })
 })

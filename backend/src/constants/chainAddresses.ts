@@ -322,13 +322,13 @@ export enum NativeCurrencyName {
  * | Blast               | 81457  | DEFAULT_NATIVE_ADDRESS |
  * | Bnb                 | 56     | 0xb8c77482... (BNB)     |
  * | Celo                | 42220  | 0x471EcE37... (CELO)   |
- * | MonadTestnet        | 1301   | DEFAULT_NATIVE_ADDRESS |
+ * | MonadTestnet        | 10143  | DEFAULT_NATIVE_ADDRESS |
  * | Optimism            | 10     | DEFAULT_NATIVE_ADDRESS |
  * | Polygon             | 137    | 0x000...1010 (POL)      |
  * | Sepolia             | 11155111 | DEFAULT_NATIVE_ADDRESS |
  * | Soneium             | 1868   | DEFAULT_NATIVE_ADDRESS |
  * | Unichain            | 130    | DEFAULT_NATIVE_ADDRESS |
- * | UnichainSepolia     | 196    | DEFAULT_NATIVE_ADDRESS |
+ * | UnichainSepolia     | 1301   | DEFAULT_NATIVE_ADDRESS |
  * | WorldChain          | 480    | DEFAULT_NATIVE_ADDRESS |
  * | Zksync              | 324    | DEFAULT_NATIVE_ADDRESS |
  * | Zora                | 7777777 | DEFAULT_NATIVE_ADDRESS |
@@ -459,6 +459,9 @@ export const WRAPPED_NATIVE_CURRENCY_ADDRESSES: Partial<Record<Chain, string>> =
   // Frontend: '0x4200000000000000000000000000000000000006'
   [ChainEnum.Unichain]: '0x4200000000000000000000000000000000000006', // WETH
 
+  // ✅ X Layer (chainId 196) — OKX X Layer 主网；与 sdk-core ChainId.XLAYER、WETH9[196] 一致
+  [ChainEnum.XLayer]: '0x4200000000000000000000000000000000000006', // WETH
+
   // ✅ Solana - matches frontend: WRAPPED_NATIVE_CURRENCY[UniverseChainId.Solana]
   // Frontend: 'So11111111111111111111111111111111111111112' (Base58, case-sensitive)
   [ChainEnum.Solana]: 'So11111111111111111111111111111111111111112', // Wrapped SOL (WSOL)
@@ -483,13 +486,12 @@ export const WRAPPED_NATIVE_CURRENCY_ADDRESSES: Partial<Record<Chain, string>> =
   // Frontend: '0x760AfE86e5de5fa0Ee542fc7B7B713e1c5425701'
   [ChainEnum.MonadTestnet]: '0x760afe86e5de5fa0ee542fc7b7b713e1c5425701', // WMON (Monad Testnet)
 
+  // ✅ Unichain Sepolia（GraphQL ASTROCHAIN_SEPOLIA，chainId 1301）— 与 chainInfo[UnichainSepolia] 一致
+  [ChainEnum.AstrochainSepolia]: '0x4200000000000000000000000000000000000006', // WETH
+
   // 前端 GqlChainId 排除的链，后端仍支持（Trading API / Wormhole）
   [ChainEnum.EthereumGoerli]: '0xb4fbf271143f4fbf7b91a5ded31805e42b2208d6', // WETH (Goerli)
   [ChainEnum.UnknownChain]: '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2', // Wormhole 虚拟链占位用主网 WETH
-
-  // Note: UnichainSepolia exists in frontend (UniverseChainId.UnichainSepolia) but may not exist in backend Chain enum
-  // If it exists in Chain enum, it should be: '0x4200000000000000000000000000000000000006'
-  // Frontend: WRAPPED_NATIVE_CURRENCY[UniverseChainId.UnichainSepolia] = '0x4200000000000000000000000000000000000006'
 } as const
 
 /**
@@ -519,9 +521,10 @@ export const WRAPPED_NATIVE_CURRENCY_ADDRESS_BY_CHAIN_ID: Record<number, string>
   81457: '0x4300000000000000000000000000000000000004', // Blast WETH
   7777777: '0x4200000000000000000000000000000000000006', // Zora WETH
   101: 'So11111111111111111111111111111111111111112', // Solana WSOL
-  // Testnets
-  196: '0x4200000000000000000000000000000000000006', // Unichain Sepolia
-  1301: '0x760afe86e5de5fa0ee542fc7b7b713e1c5425701', // Monad Testnet
+  // Testnets / 扩展链（与 sdk-core：1301=UNICHAIN_SEPOLIA，10143=MONAD_TESTNET，196=XLAYER）
+  196: '0x4200000000000000000000000000000000000006', // X Layer (XLAYER) WETH
+  1301: '0x4200000000000000000000000000000000000006', // Unichain Sepolia (UNICHAIN_SEPOLIA) WETH
+  10143: '0x760afe86e5de5fa0ee542fc7b7b713e1c5425701', // Monad Testnet WMON
   84532: '0x4200000000000000000000000000000000000006', // Base Sepolia
   11155111: '0xfff9976782d46cc05630d1f6ebab18b2324d6b14', // Ethereum Sepolia
   421614: '0x4200000000000000000000000000000000000006', // Arbitrum Sepolia
@@ -540,6 +543,7 @@ export const WRAPPED_NATIVE_CURRENCY_SYMBOL_BY_CHAIN_ID: Record<number, string> 
   130: 'WETH',
   137: 'WPOL', // Frontend: chainInfo[Polygon].wrappedNativeCurrency.symbol
   196: 'WETH',
+  10143: 'WMON',
   324: 'WETH',
   480: 'WETH',
   1868: 'WETH',
@@ -554,7 +558,7 @@ export const WRAPPED_NATIVE_CURRENCY_SYMBOL_BY_CHAIN_ID: Record<number, string> 
   421614: 'WETH',
   5: 'WETH',
   143: 'WETH',
-  1301: 'WMON',
+  1301: 'WETH',
   101: 'WSOL', // Solana wrapped SOL
 }
 
@@ -591,7 +595,7 @@ export function getWeth9ForChainId(chainId: number): Weth9TokenInfo | null {
  * | 56        | BNB    | Binance Coin      | 18       |
  * | 130       | ETH    | Unichain ETH      | 18       |
  * | 137       | POL    | Polygon POL       | 18       |
- * | 196       | ETH    | Unichain Sepolia ETH | 18    |
+ * | 196       | ETH    | X Layer ETH（与 sdk-core XLAYER）| 18    |
  * | 324       | ETH    | ZKsync ETH        | 18       |
  * | 480       | ETH    | World Chain ETH   | 18       |
  * | 1868      | ETH    | Soneium ETH       | 18       |
@@ -602,7 +606,8 @@ export function getWeth9ForChainId(chainId: number): Weth9TokenInfo | null {
  * | 81457     | ETH    | Blast ETH         | 18       |
  * | 7777777   | ETH    | Zora ETH          | 18       |
  * | 101       | SOL    | Solana            | 9        |
- * | 1301      | MON    | Monad             | 18       |
+ * | 1301      | ETH    | Unichain Sepolia ETH | 18    |
+ * | 10143     | MON    | Monad Testnet     | 18       |
  * | 11155111  | ETH    | Ethereum          | 18       |
  */
 export const NATIVE_CURRENCY_BY_CHAIN_ID: Record<number, { symbol: string; name: string; decimals: number }> = {
@@ -611,7 +616,7 @@ export const NATIVE_CURRENCY_BY_CHAIN_ID: Record<number, { symbol: string; name:
   56: { symbol: NativeCurrencyName.BNB, name: 'Binance Coin', decimals: 18 },                       // chainInfo[Bnb]
   130: { symbol: NativeCurrencyName.ETHER, name: 'Unichain ETH', decimals: 18 },                    // chainInfo[Unichain]
   137: { symbol: 'POL', name: 'Polygon POL', decimals: 18 },                                       // chainInfo[Polygon]
-  196: { symbol: NativeCurrencyName.ETHER, name: 'Unichain Sepolia ETH', decimals: 18 },            // chainInfo[UnichainSepolia]
+  196: { symbol: NativeCurrencyName.ETHER, name: 'X Layer ETH', decimals: 18 },                     // sdk-core ChainId.XLAYER（勿与 Unichain Sepolia 混淆）
   324: { symbol: NativeCurrencyName.ETHER, name: 'ZKsync ETH', decimals: 18 },                     // chainInfo[Zksync]
   480: { symbol: NativeCurrencyName.ETHER, name: 'World Chain ETH', decimals: 18 },                // chainInfo[WorldChain]
   1868: { symbol: NativeCurrencyName.ETHER, name: 'Soneium ETH', decimals: 18 },                    // chainInfo[Soneium]
@@ -622,7 +627,8 @@ export const NATIVE_CURRENCY_BY_CHAIN_ID: Record<number, { symbol: string; name:
   81457: { symbol: NativeCurrencyName.ETHER, name: 'Blast ETH', decimals: 18 },                    // chainInfo[Blast]
   7777777: { symbol: NativeCurrencyName.ETHER, name: 'Zora ETH', decimals: 18 },                   // chainInfo[Zora]
   101: { symbol: NativeCurrencyName.SOL, name: 'Solana', decimals: 9 },                           // chainInfo[Solana]
-  1301: { symbol: 'MON', name: 'Monad', decimals: 18 },                                            // chainInfo[MonadTestnet]
+  1301: { symbol: NativeCurrencyName.ETHER, name: 'Unichain Sepolia ETH', decimals: 18 },            // chainInfo[UnichainSepolia]（UNICHAIN_SEPOLIA）
+  10143: { symbol: 'MON', name: 'Monad', decimals: 18 },                                           // chainInfo[MonadTestnet]（MONAD_TESTNET）
   84532: { symbol: NativeCurrencyName.ETHER, name: 'Base Sepolia ETH', decimals: 18 },             // 后端支持，无 chainInfo 主键
   11155111: { symbol: NativeCurrencyName.ETHER, name: 'Ethereum', decimals: 18 },                  // chainInfo[Sepolia]
   5: { symbol: NativeCurrencyName.ETHER, name: 'Goerli Ether', decimals: 18 },                       // 后端支持（已废弃）
@@ -675,7 +681,7 @@ export const UNISWAP_DELEGATION_ADDRESS: string =
 /**
  * 支持的链 ID 列表（与前端 UniverseChainId / SUPPORTED_CHAIN_IDS 完全一致）
  *
- * 🎯 Source of truth: packages/token-list-bridge-utils (universeChains.ts)，与前端 types.ts / chainInfo.ts 同步。
+ * 🎯 Source of truth: 主网顺序来自 @laotl5342/sdk-core SUPPORTED_MAINNET_CHAIN_IDS_ORDER；backend/src/constants/universeChains.ts 引用并 re-export，与前端 types.ts / chainInfo.ts 同步。
  *    增删链或改顺序时只需更新 token-list-bridge-utils，再同步本文件 CHAIN_ID_TO_CHAIN / mapGraphqlChainToTradingApiChainId。
  */
 export const SUPPORTED_CHAIN_IDS: readonly ChainId[] = SUPPORTED_CHAIN_IDS_UNIVERSE as readonly ChainId[]
@@ -734,8 +740,9 @@ export const CHAIN_ID_TO_CHAIN: Readonly<Record<number, Chain>> = {
   [ChainId._324]: ChainEnum.Zksync,
   [ChainId._101]: ChainEnum.Solana,
   [ChainId._11155111]: ChainEnum.EthereumSepolia,
-  [ChainId._196]: ChainEnum.AstrochainSepolia,
-  [ChainId._1301]: ChainEnum.MonadTestnet,
+  [ChainId._196]: ChainEnum.XLayer,
+  [ChainId._1301]: ChainEnum.AstrochainSepolia,
+  [ChainId._10143]: ChainEnum.MonadTestnet,
   // 前端 GqlChainId 排除的链，后端仍支持（Trading API / Wormhole 等）
   // Frontend GqlChainId excludes these; backend still supports them (Trading API, Wormhole, etc.)
   5: ChainEnum.EthereumGoerli, // Goerli (deprecated; no ChainId._5 in frontend)
@@ -743,6 +750,10 @@ export const CHAIN_ID_TO_CHAIN: Readonly<Record<number, Chain>> = {
   421614: ChainEnum.ArbitrumSepolia, // Arbitrum Sepolia (no ChainId._421614 in frontend)
   [ChainId._84532]: ChainEnum.BaseSepolia,
 } as const
+
+const CHAIN_ID_TO_CHAIN_MAP = new Map<number, Chain>(
+  Object.entries(CHAIN_ID_TO_CHAIN).map(([id, chain]) => [Number(id), chain as Chain])
+)
 
 /**
  * Convert 语义下：无 chain 时，Currency 符号 → 默认 Chain。
@@ -752,7 +763,10 @@ export const CHAIN_ID_TO_CHAIN: Readonly<Record<number, Chain>> = {
  * ✅ 单一数据源：由 CONVERT_DEFAULT_CHAIN_IDS + getNativeSymbolForChainId（CHAIN_ID_TO_NATIVE_SWAP_SYMBOL 同源）+ CHAIN_ID_TO_CHAIN 派生，无重复枚举。
  */
 export const CURRENCY_SYMBOL_TO_DEFAULT_CHAIN: Partial<Record<string, Chain>> = Object.fromEntries(
-  CONVERT_DEFAULT_CHAIN_IDS.map((chainId) => [getNativeSymbolForChainId(chainId), CHAIN_ID_TO_CHAIN[chainId]])
+  CONVERT_DEFAULT_CHAIN_IDS.flatMap((chainId) => {
+    const chain = getChainFromChainId(chainId)
+    return chain ? [[getNativeSymbolForChainId(chainId), chain] as const] : []
+  })
 ) as Partial<Record<string, Chain>>
 
 /**
@@ -764,11 +778,15 @@ export const CHAIN_TO_CHAIN_ID: Readonly<Record<Chain, number>> = Object.fromEnt
   Object.entries(CHAIN_ID_TO_CHAIN).map(([id, c]) => [c, Number(id)])
 ) as Readonly<Record<Chain, number>>
 
+const CHAIN_TO_CHAIN_ID_MAP = new Map<Chain, number>(
+  Object.entries(CHAIN_TO_CHAIN_ID) as Array<[Chain, number]>
+)
+
 /**
  * 按 Chain 返回 chainId（与 CHAIN_TO_CHAIN_ID 一致，供 graphql/client 再导出，全项目单一数据源）。
  */
 export function getChainId(chain: Chain): number {
-  const id = CHAIN_TO_CHAIN_ID[chain]
+  const id = CHAIN_TO_CHAIN_ID_MAP.get(chain)
   if (id === undefined) {
     throw new Error(`Unknown chain: ${chain}. Ensure chain is in CHAIN_ID_TO_CHAIN.`)
   }
@@ -787,7 +805,7 @@ export function mapTradingApiChainIdToGraphqlChain(chainId: number): Chain {
  * Chain → Trading API ChainId（GraphQL Chain 转 chainId，未知返回 null）。
  */
 export function mapGraphqlChainToTradingApiChainId(chain: Chain): ChainId | null {
-  const id = CHAIN_TO_CHAIN_ID[chain]
+  const id = CHAIN_TO_CHAIN_ID_MAP.get(chain)
   return id !== undefined ? (id as ChainId) : null
 }
 
@@ -804,7 +822,7 @@ export function mapBackendChainIdToFrontendChainId(backendChainId: number): numb
  * 供 validation、quote、GraphQL 等统一按「链 + 地址」处理时与 packages/sdk-core 一致。
  */
 export function getChainAddressInfo(chain: Chain): ChainAddressInfo | null {
-  const chainId = CHAIN_TO_CHAIN_ID[chain]
+  const chainId = CHAIN_TO_CHAIN_ID_MAP.get(chain)
   if (chainId === undefined) return null
   const nativeAddress = getNativeAddress(chain)
   const wrappedAddress = getWrappedNativeAddressByChain(chain)
@@ -885,14 +903,32 @@ export const VALID_CHAINS: readonly Chain[] = [...Object.values(CHAIN_ID_TO_CHAI
 export const SUPPORTED_CHAINS_FOR_LOCAL_DATA: readonly Chain[] = (
   SUPPORTED_CHAIN_IDS as readonly number[]
 )
-  .map((id) => CHAIN_ID_TO_CHAIN[id])
+  .map((id) => getChainFromChainId(id))
   .filter((chain): chain is Chain => chain != null && chain !== ChainEnum.Solana)
 
 /**
  * 从 chainId 解析为 Chain 枚举（以本文件 CHAIN_ID_TO_CHAIN 为唯一数据源，不引用其他文件）
  */
 export function getChainFromChainId(chainId: number): Chain | null {
-  return CHAIN_ID_TO_CHAIN[chainId] ?? null
+  return CHAIN_ID_TO_CHAIN_MAP.get(chainId) ?? null
+}
+
+/**
+ * generateLocalPoolsData 等脚本默认遍历的链（与前端 Universe 主网 + 支持测试网一致）：
+ * - 主网：{@link SUPPORTED_CHAINS_FOR_LOCAL_DATA}
+ * - 测试网：{@link SUPPORTED_TESTNET_CHAIN_IDS}（排除 Solana、UnknownChain）
+ */
+export function getChainsForLocalPoolGeneration(includeTestnets = true): Chain[] {
+  const set = new Set<Chain>(SUPPORTED_CHAINS_FOR_LOCAL_DATA)
+  if (includeTestnets) {
+    for (const chainId of SUPPORTED_TESTNET_CHAIN_IDS as readonly number[]) {
+      const c = getChainFromChainId(chainId)
+      if (c != null && c !== ChainEnum.Solana && c !== ChainEnum.UnknownChain) {
+        set.add(c)
+      }
+    }
+  }
+  return [...set]
 }
 
 /**
@@ -1484,6 +1520,7 @@ function getChainNameForStablecoin(chain: Chain): string | undefined {
     [ChainEnum.EthereumSepolia]: 'SEPOLIA',
     [ChainEnum.AstrochainSepolia]: 'UNICHAIN_SEPOLIA',
     [ChainEnum.MonadTestnet]: 'MONAD_TESTNET',
+    [ChainEnum.XLayer]: 'XLAYER',
   }
   return chainNameMap[chain]
 }
@@ -1701,11 +1738,13 @@ function getChainNetworkLayerMap(): Partial<Record<Chain, NetworkLayerType>> {
       [ChainEnum.Worldchain]: NetworkLayer.L2,
       [ChainEnum.Soneium]: NetworkLayer.L2,
       [ChainEnum.Unichain]: NetworkLayer.L2,
+      [ChainEnum.XLayer]: NetworkLayer.L2,
 
       // Testnets
       [ChainEnum.EthereumSepolia]: NetworkLayer.L1,
       [ChainEnum.ArbitrumSepolia]: NetworkLayer.L2,
       [ChainEnum.BaseSepolia]: NetworkLayer.L2,
+      [ChainEnum.AstrochainSepolia]: NetworkLayer.L2,
       [ChainEnum.MonadTestnet]: NetworkLayer.L1,
     } as const
   }

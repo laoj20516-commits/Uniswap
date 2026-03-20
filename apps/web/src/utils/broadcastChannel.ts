@@ -146,14 +146,18 @@ class SafeBroadcastChannel {
 
   private cleanup(): void {
     const CLEANUP_THRESHOLD = 100 // 提高阈值
-    requestIdleCallback(() => {
+    const run = () => {
       const toRemove = Object.keys(localStorage)
         .filter((k) => k.startsWith(this.channelName))
         .sort((a, b) => a.localeCompare(b))
         .slice(0, -CLEANUP_THRESHOLD)
-
       toRemove.forEach((key) => localStorage.removeItem(key))
-    })
+    }
+    if (typeof requestIdleCallback !== 'undefined') {
+      requestIdleCallback(run)
+    } else {
+      setTimeout(run, 0)
+    }
   }
 }
 

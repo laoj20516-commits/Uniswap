@@ -139,7 +139,8 @@
 - **路由类型**（与前端请求体字段名、取值一致）：
   - WRAP / UNWRAP：原生↔包装原生 → `routingType` WRAP/UNWRAP。
   - **BRIDGE**：仅当 `requestBody.tokenInChainId !== requestBody.tokenOutChainId` **且** `requestBody.routingPreference === 'BEST_PRICE'`（或未传）时设 `routingType = 'BRIDGE'`（与前端跨链时发送的 `routingPreference: 'BEST_PRICE'` 完全一致）。
-  - `requestBody.routingPreference === 'FASTEST'` → DUTCH_V2；`'UNISWAPX'` → DUTCH_V3；否则 CLASSIC。
+  - `requestBody.routingPreference === 'FASTEST'` → DUTCH_V2（UniswapX V2）；若 DUTCH_V2 失败（如链不支持、无路由）则自动回退到 CLASSIC，保证仍返回报价，可替代已弃用的 indicative_quote。
+  - `'UNISWAPX'` → DUTCH_V3；否则 CLASSIC。
 - **报价服务**：`generateQuote(quoteServiceRequest)` 返回 URA 风格结果，再按 `routing` 映射为 Trading API 的 `Quote` / `DutchQuoteV3` / `PriorityQuote` / `BridgeQuote`；CLASSIC 时对 `route` 做 `convertNativeAddressesInRouteUtil`。
 
 ### 4.2 Swappable Tokens 数据流与参数约定

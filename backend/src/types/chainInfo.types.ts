@@ -37,6 +37,8 @@ import { TokenKey } from '../constants/tokenKeys.js'
 import { getChainFromChainId as getChainFromChainIdFromChainAddresses } from '../constants/chainAddresses.js'
 // ✅ 使用 getChainId 函数来获取 chainId（Chain → chainId）
 import { getChainId } from '../graphql/client.js'
+// ✅ 与前端 chainInfo 一致：RPC 列表为 [QuickNode, fallback].filter(Boolean)，无空串
+import { getResolvedRpcUrlList } from '../utils/rpcConfig.js'
 
 // ============================================================================
 // Enums (matching frontend)
@@ -218,6 +220,7 @@ export const CHAIN_NETWORK_LAYER_BY_CHAIN: Partial<Record<ChainEnum, NetworkLaye
   [ChainEnum.Optimism]: NetworkLayer.L2,
   [ChainEnum.Soneium]: NetworkLayer.L2,
   [ChainEnum.Unichain]: NetworkLayer.L2,
+  [ChainEnum.XLayer]: NetworkLayer.L2,
   [ChainEnum.Worldchain]: NetworkLayer.L2,
   [ChainEnum.Zksync]: NetworkLayer.L2,
   [ChainEnum.Zora]: NetworkLayer.L2,
@@ -1282,6 +1285,7 @@ const NATIVE_CURRENCY_SYMBOLS: Record<Chain, string> = {
   [ChainEnum.Worldchain]: NativeCurrencyName.ETHER,
   [ChainEnum.Soneium]: NativeCurrencyName.ETHER,
   [ChainEnum.Unichain]: NativeCurrencyName.ETHER,
+  [ChainEnum.XLayer]: NativeCurrencyName.ETHER,
   [ChainEnum.Avalanche]: NativeCurrencyName.AVAX, // ✅ 完全匹配前端 chainInfo.ts nativeCurrency.symbol
   [ChainEnum.Polygon]: 'POL', // ✅ 完全匹配前端：Polygon 使用 POL 符号
   [ChainEnum.Bnb]: NativeCurrencyName.BNB,
@@ -1313,6 +1317,7 @@ const NATIVE_CURRENCY_NAMES: Record<Chain, string> = {
   [ChainEnum.Worldchain]: 'World Chain ETH',
   [ChainEnum.Soneium]: 'Soneium ETH',
   [ChainEnum.Unichain]: 'Unichain ETH',
+  [ChainEnum.XLayer]: 'X Layer ETH',
   [ChainEnum.Avalanche]: 'AVAX', // ✅ 完全匹配前端 chainInfo.ts nativeCurrency.name
   [ChainEnum.Polygon]: 'Polygon POL', // ✅ 完全匹配前端
   [ChainEnum.Bnb]: 'Binance Coin',
@@ -1322,7 +1327,7 @@ const NATIVE_CURRENCY_NAMES: Record<Chain, string> = {
   [ChainEnum.BaseSepolia]: 'Base Sepolia ETH',
   [ChainEnum.EthereumSepolia]: 'Ethereum Sepolia ETH',
   [ChainEnum.EthereumGoerli]: 'Ethereum Goerli ETH',
-  [ChainEnum.AstrochainSepolia]: 'Astrochain Sepolia ETH',
+  [ChainEnum.AstrochainSepolia]: 'Unichain Sepolia ETH',
   [ChainEnum.MonadTestnet]: 'Monad Testnet MON',
   [ChainEnum.UnknownChain]: 'Ethereum',
 } as const
@@ -1342,6 +1347,7 @@ const WRAPPED_NATIVE_CURRENCY_NAMES: Record<Chain, string> = {
   [ChainEnum.Worldchain]: 'Wrapped Ether',
   [ChainEnum.Soneium]: 'Wrapped Ether',
   [ChainEnum.Unichain]: 'Wrapped Ether',
+  [ChainEnum.XLayer]: 'Wrapped Ether',
   [ChainEnum.Avalanche]: 'Wrapped AVAX',
   [ChainEnum.Polygon]: 'Wrapped POL', // ✅ 完全匹配前端
   [ChainEnum.Bnb]: 'Wrapped BNB',
@@ -1352,7 +1358,7 @@ const WRAPPED_NATIVE_CURRENCY_NAMES: Record<Chain, string> = {
   [ChainEnum.EthereumSepolia]: 'Wrapped Ether',
   [ChainEnum.EthereumGoerli]: 'Wrapped Ether',
   [ChainEnum.AstrochainSepolia]: 'Wrapped Ether',
-  [ChainEnum.MonadTestnet]: 'Wrapped Ether',
+  [ChainEnum.MonadTestnet]: 'Wrapped Monad',
   [ChainEnum.UnknownChain]: 'Wrapped Ether',
 } as const
 
@@ -1371,6 +1377,7 @@ const WRAPPED_NATIVE_CURRENCY_SYMBOLS: Record<Chain, string> = {
   [ChainEnum.Worldchain]: 'WETH',
   [ChainEnum.Soneium]: 'WETH',
   [ChainEnum.Unichain]: 'WETH',
+  [ChainEnum.XLayer]: 'WETH',
   [ChainEnum.Avalanche]: 'WAVAX',
   [ChainEnum.Polygon]: 'WPOL', // ✅ 完全匹配前端
   [ChainEnum.Bnb]: 'WBNB',
@@ -1381,7 +1388,7 @@ const WRAPPED_NATIVE_CURRENCY_SYMBOLS: Record<Chain, string> = {
   [ChainEnum.EthereumSepolia]: 'WETH',
   [ChainEnum.EthereumGoerli]: 'WETH',
   [ChainEnum.AstrochainSepolia]: 'WETH',
-  [ChainEnum.MonadTestnet]: 'WETH',
+  [ChainEnum.MonadTestnet]: 'WMON',
   [ChainEnum.UnknownChain]: 'WETH',
 } as const
 
@@ -1479,8 +1486,12 @@ export function getBackendChainInfo(chain: Chain, chainId?: number): Partial<Uni
   const rpcConfig = CHAIN_RPC_URLS_BY_CHAIN[chain]
   const stablecoinConfig = CHAIN_STABLECOINS_BY_CHAIN[chain]
 
-  const defaultRpc: ChainRPCUrls = rpcConfig?.[RPCType.Default] ?? { http: [] }
-  const interfaceRpc: ChainRPCUrls = rpcConfig?.[RPCType.Interface] ?? { http: [] }
+  // ✅ 与前端 chainInfo 一致：Default/Interface 使用 [QuickNode, fallback].filter(Boolean)，避免空串
+  const resolvedList = getResolvedRpcUrlList(actualChainId)
+  const defaultRpc: ChainRPCUrls =
+    resolvedList.length > 0 ? { http: resolvedList } : (rpcConfig?.[RPCType.Default] ?? { http: [] })
+  const interfaceRpc: ChainRPCUrls =
+    resolvedList.length > 0 ? { http: resolvedList } : (rpcConfig?.[RPCType.Interface] ?? { http: [] })
 
   return {
     // WagmiChain fields

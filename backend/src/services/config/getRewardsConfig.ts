@@ -22,10 +22,8 @@ export interface GetRewardsConfig {
   enableDetailedLogging: boolean
   /** Filter out testnet chains */
   filterTestnets: boolean
-  /** Use external API as primary data source */
+  /** Enable rewards API fallback when V4 subgraph has no rewards data */
   useExternalAPI: boolean
-  /** Fallback to local data if API fails */
-  fallbackToLocalData: boolean
   /** Timeout for API requests (milliseconds) */
   apiTimeout: number
   /** Maximum retry attempts for API requests */
@@ -48,7 +46,6 @@ export const DEFAULT_GET_REWARDS_CONFIG: GetRewardsConfig = {
   enableDetailedLogging: false,
   filterTestnets: true,
   useExternalAPI: true,
-  fallbackToLocalData: true,
   apiTimeout: 10000, // 10 seconds
   maxRetries: 2,
   retryDelay: 1000, // 1 second
@@ -78,9 +75,6 @@ export function loadGetRewardsConfig(): GetRewardsConfig {
     useExternalAPI: process.env.GET_REWARDS_USE_EXTERNAL_API !== undefined
       ? process.env.GET_REWARDS_USE_EXTERNAL_API !== 'false'
       : DEFAULT_GET_REWARDS_CONFIG.useExternalAPI,
-    fallbackToLocalData: process.env.GET_REWARDS_FALLBACK_TO_LOCAL_DATA !== undefined
-      ? process.env.GET_REWARDS_FALLBACK_TO_LOCAL_DATA !== 'false'
-      : DEFAULT_GET_REWARDS_CONFIG.fallbackToLocalData,
     apiTimeout: process.env.GET_REWARDS_API_TIMEOUT
       ? parseInt(process.env.GET_REWARDS_API_TIMEOUT, 10)
       : process.env.REWARDS_API_TIMEOUT

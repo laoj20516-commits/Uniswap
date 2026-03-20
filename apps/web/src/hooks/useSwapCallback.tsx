@@ -10,7 +10,7 @@ import { useUniversalRouterSwapCallback } from 'hooks/useUniversalRouter'
 import { useCallback } from 'react'
 import { useMultichainContext } from 'state/multichain/useMultichainContext'
 import { InterfaceTrade, OffchainOrderType, TradeFillType } from 'state/routing/types'
-import { isClassicTrade, isUniswapXTrade } from 'state/routing/utils'
+import { isClassicTrade, isExactInput, isUniswapXTrade } from 'state/routing/utils'
 import { useAddOrder } from 'state/signatures/hooks'
 import { UniswapXOrderDetails } from 'state/signatures/types'
 import { useTransaction, useTransactionAdder } from 'state/transactions/hooks'
@@ -36,7 +36,7 @@ function getUniversalRouterFeeFields(trade?: InterfaceTrade): UniversalRouterFee
     return undefined
   }
 
-  if (trade.tradeType === TradeType.EXACT_INPUT) {
+  if (isExactInput(trade.tradeType)) {
     return { feeOptions: { fee: trade.swapFee.percent, recipient: trade.swapFee.recipient } }
   } else {
     return {
@@ -102,7 +102,7 @@ export function useSwapCallback(
       outputCurrencyId: currencyId(trade.outputAmount.currency),
       isUniswapXOrder:
         result.type === TradeFillType.UniswapX || result.type === TradeFillType.UniswapXv2,
-      ...(trade.tradeType === TradeType.EXACT_INPUT
+      ...(isExactInput(trade.tradeType)
         ? {
             tradeType: TradeType.EXACT_INPUT,
             inputCurrencyAmountRaw: trade.inputAmount.quotient.toString(),

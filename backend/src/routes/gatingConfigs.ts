@@ -7,7 +7,7 @@
  * Source: packages/uniswap/src/features/gating/configs.ts
  */
 
-import { parseSafe } from '../types/index.js'
+import { parseSafe } from '../types/scalars.js'
 
 /**
  * Dynamic config names enum

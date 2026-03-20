@@ -3,6 +3,7 @@ import { TransactionResponse } from '@ethersproject/abstract-provider'
 import { JsonRpcSigner, Web3Provider } from '@ethersproject/providers'
 import { TradeType } from '@uniswap/sdk-core'
 import { wagmiConfig } from 'components/Web3Provider/wagmiConfig'
+import { isExactInput } from 'state/routing/utils'
 import { clientToProvider } from 'hooks/useEthersProvider'
 import ms from 'ms'
 import { Action } from 'redux'
@@ -457,7 +458,7 @@ export function getSwapTransactionInfo(
     type: UniswapTransactionType.Swap as const,
     inputCurrencyId: currencyId(trade.inputAmount.currency),
     outputCurrencyId: currencyId(trade.outputAmount.currency),
-    ...(trade.tradeType === TradeType.EXACT_INPUT
+    ...(isExactInput(trade.tradeType)
       ? {
           tradeType: TradeType.EXACT_INPUT as const,
           inputCurrencyAmountRaw: trade.inputAmount.quotient.toString(),

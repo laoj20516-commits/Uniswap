@@ -54,15 +54,17 @@ const rateLimitStore = new Map<
   { count: number; resetTime: number; burstTokens: number }
 >()
 
-// Cleanup old entries periodically (every 5 minutes)
-setInterval(() => {
-  const now = getCurrentTimestamp()
-  for (const [key, value] of rateLimitStore.entries()) {
-    if (value.resetTime < now) {
-      rateLimitStore.delete(key)
+// Cleanup old entries periodically (every 5 minutes); skip in test to avoid Jest worker not exiting
+if (process.env.NODE_ENV !== 'test') {
+  setInterval(() => {
+    const now = getCurrentTimestamp()
+    for (const [key, value] of rateLimitStore.entries()) {
+      if (value.resetTime < now) {
+        rateLimitStore.delete(key)
+      }
     }
-  }
-}, 5 * 60 * 1000)
+  }, 5 * 60 * 1000)
+}
 
 /**
  * Check if a request should be rate limited

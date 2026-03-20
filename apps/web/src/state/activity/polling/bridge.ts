@@ -46,6 +46,8 @@ const SWAP_STATUS_TO_FINALIZED_STATUS: Partial<
   [SwapStatus.SUCCESS]: TransactionStatus.Confirmed,
   [SwapStatus.FAILED]: TransactionStatus.Failed,
   [SwapStatus.EXPIRED]: TransactionStatus.Failed,
+  /** Tx not on chain (e.g. invalid hash or not yet indexed); show as failed so activity stops polling */
+  [SwapStatus.NOT_FOUND]: TransactionStatus.Failed,
 }
 
 export function usePollPendingBridgeTransactions(onActivityUpdate: OnActivityUpdate) {

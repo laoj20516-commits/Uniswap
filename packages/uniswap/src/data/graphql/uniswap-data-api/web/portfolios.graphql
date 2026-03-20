@@ -39,7 +39,6 @@ fragment PortfolioTokenBalanceParts on TokenBalance {
         url
       }
       safetyLevel
-      logoUrl
       isSpam
     }
   }
@@ -51,7 +50,10 @@ fragment PortfolioTokenBalanceParts on TokenBalance {
     }
     tokenProject {
       id
-      logoUrl
+      logo {
+        id
+        url
+      }
       isSpam
     }
   }

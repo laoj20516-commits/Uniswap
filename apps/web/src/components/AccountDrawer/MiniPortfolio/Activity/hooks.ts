@@ -1,5 +1,5 @@
 import { useLocalActivities } from 'components/AccountDrawer/MiniPortfolio/Activity/parseLocal'
-import { parseRemoteActivities } from 'components/AccountDrawer/MiniPortfolio/Activity/parseRemote'
+import { parseRemoteActivities, useContractMetadata } from 'components/AccountDrawer/MiniPortfolio/Activity/parseRemote'
 import { Activity, ActivityMap } from 'components/AccountDrawer/MiniPortfolio/Activity/types'
 import { useCreateCancelTransactionRequest } from 'components/AccountDrawer/MiniPortfolio/Activity/utils'
 import { useAssetActivity } from 'graphql/data/apollo/AssetActivityProvider'
@@ -73,11 +73,12 @@ function combineActivities(
 export function useAllActivities(account: string) {
   const { formatNumberOrString } = useFormatter()
   const { activities, loading } = useAssetActivity()
+  const { contractMetadata } = useContractMetadata()
 
   const localMap = useLocalActivities(account)
   const remoteMap = useMemo(
-    () => parseRemoteActivities(activities, account, formatNumberOrString),
-    [account, activities, formatNumberOrString],
+    () => parseRemoteActivities(activities, account, formatNumberOrString, contractMetadata),
+    [account, activities, formatNumberOrString, contractMetadata],
   )
   const updateCancelledTx = useTransactionCanceller()
 

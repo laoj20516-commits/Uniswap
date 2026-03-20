@@ -18,8 +18,6 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { Chain } from '../types/chain.js'
 import { Currency, GraphQLTypename, TokenStandard } from '../types/graphql.js'
 import type { LocalTokenDataSource, TokenReference, FeeData, BlockaidFees } from '../types/dataSource.types.js'
@@ -27,6 +25,11 @@ import { getBackendChainInfo, getNativeCurrencyInfo } from '../types/chainInfo.t
 import { DEFAULT_NATIVE_ADDRESS } from '../constants/chainAddresses.js'
 import { getChainId } from '../graphql/client.js'
 import logger from '../utils/logger.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
+
+// File paths
+const WEB_DATA_DIR = getBackendWebDir()
+const LOCAL_TOKENS_PATH = path.join(WEB_DATA_DIR, 'localTokens.json')
 
 /**
  * Extended TokenReference that matches actual JSON data structure
@@ -42,14 +45,6 @@ interface ExtendedTokenReference extends TokenReference {
 interface ExtendedBlockaidFees extends BlockaidFees {
   id?: string
 }
-
-// Get __dirname equivalent for ES modules
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-// File paths
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
-const LOCAL_TOKENS_PATH = path.join(WEB_DATA_DIR, 'localTokens.json')
 
 // UNICHAIN chain configuration
 const UNICHAIN_CHAIN = Chain.Unichain

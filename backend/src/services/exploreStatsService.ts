@@ -2,8 +2,11 @@
  * Explore Stats Service
  *
  * Service for fetching explore statistics (top pools and tokens) for the REST API
- * This service directly reads from local JSON files (localPools.json and localTokens.json)
- * via localDataService, providing fast and reliable data access without GraphQL overhead
+ * while reusing shared GraphQL-layer helpers:
+ * - `graphql/services/localDataService` for pool/token snapshots
+ * - `graphql/services/tokenMarketService` for price history
+ * - `graphql/services/tokenProjectService` for token metadata
+ * - `graphql/utils/graphQLcache` for unified cache behavior
  */
 
 import logger from '../utils/logger.js'
@@ -29,12 +32,11 @@ import type {
   LocalPoolData,
   PriceHistory,
 } from './exploreStatsService.types.js'
-import { CHAIN_TO_CHAIN_ID } from '../graphql/client.js'
-import type { ChainId } from '@uniswap/sdk-core'
 import { AddressValidator } from '../graphql/utils/validation.js'
+import { validateChain } from '../graphql/utils/validation.js'
 import { getMultipleTokenProjectData, type TokenProjectData } from '../graphql/services/tokenProjectService.js'
 import { getProxiedImageUrl } from '../utils/getTokenProject.js'
-import { getLocalPoolsByChainId, getLocalTokensByChainId, getLocalToken } from '../graphql/services/localDataService.js'
+import { getLocalPoolsByChainId, getLocalTokensByChainId, getLocalTokenForLookup } from '../graphql/services/localDataService.js'
 import { getChainFromChainId } from '../constants/chainAddresses.js'
 import { validateExploreStatsResponseLightweight } from './exploreStatsValidation.js'
 import { getCached, setCached, hasCached } from '../graphql/utils/graphQLcache.js'
@@ -185,22 +187,25 @@ function chainIdToChain(chainId: string): Chain | null {
 
   const chainIdNum = parseInt(chainId, 10)
   if (isNaN(chainIdNum)) {
-    // Try to find chain by name
-    const chainName = chainId.toUpperCase() as Chain
-    if (Object.keys(CHAIN_TO_CHAIN_ID).includes(chainName)) {
-      return chainName
+    try {
+      return validateChain(chainId, 'chain')
+    } catch {
+      return null
     }
-    return null
   }
 
-  // Find chain by chainId
-  // ✅ ChainId enum values are numbers, so we can compare directly
-  // But we need to handle the case where CHAIN_TO_CHAIN_ID values are ChainId enum values
-  const chain = (Object.entries(CHAIN_TO_CHAIN_ID) as Array<[Chain, ChainId]>).find(
-    ([, id]) => Number(id) === chainIdNum
-  )?.[0]
+  return getChainFromChainId(chainIdNum)
+}
 
-  return chain || null
+function parseValidChain(value: string | Chain | null | undefined): Chain | null {
+  if (!value || typeof value !== 'string') {
+    return null
+  }
+  try {
+    return validateChain(value, 'chain')
+  } catch {
+    return null
+  }
 }
 
 
@@ -441,7 +446,7 @@ function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chai
         } else {
           // ✅ 优先级 2: 从本地数据源获取（回退）
           // Priority 2: Get from local data source (fallback)
-          const localToken = AddressValidator.isChainOnlyForLookup(tokenAddress) ? getLocalToken(chain) : getLocalToken(chain, tokenAddress)
+          const localToken = getLocalTokenForLookup(chain, tokenAddress)
           if (localToken) {
             // Priority: project.logoURI > token.logoURI
             originalLogoUrl = localToken.project?.logoURI || localToken.logoURI || null
@@ -1153,9 +1158,8 @@ export async function getExploreStats(
               let tokenChain: Chain | null = null
               if (token.chain) {
                 if (typeof token.chain === 'string') {
-                  tokenChain = chainIdToChain(token.chain) || (token.chain.toUpperCase() as Chain)
-                  // Validate chain is in CHAIN_TO_CHAIN_ID
-                  if (tokenChain && !Object.keys(CHAIN_TO_CHAIN_ID).includes(tokenChain)) {
+                  tokenChain = chainIdToChain(token.chain) ?? parseValidChain(token.chain)
+                  if (!tokenChain) {
                     return null
                   }
                 } else {
@@ -1186,11 +1190,10 @@ export async function getExploreStats(
       // Tokens from pools
       for (const key of tokenContracts) {
         const [chainStr, address] = key.split(':')
-        const chain = chainIdToChain(chainStr) || (chainStr.toUpperCase() as Chain)
-        // Validate chain is in CHAIN_TO_CHAIN_ID
-        if (chain && Object.keys(CHAIN_TO_CHAIN_ID).includes(chain)) {
+        const chain = chainIdToChain(chainStr) ?? parseValidChain(chainStr)
+        if (chain) {
           allTokensForProjectData.push({
-            chain: chain as Chain,
+            chain,
             address,
           })
         }
@@ -1202,17 +1205,16 @@ export async function getExploreStats(
           // Ensure chain is properly typed
           let chain: Chain | null = null
           if (typeof token.chain === 'string') {
-            chain = chainIdToChain(token.chain) || (token.chain.toUpperCase() as Chain)
-            // Validate chain is in CHAIN_TO_CHAIN_ID
-            if (chain && !Object.keys(CHAIN_TO_CHAIN_ID).includes(chain)) {
+            chain = chainIdToChain(token.chain) ?? parseValidChain(token.chain)
+            if (!chain) {
               continue
             }
           } else {
             chain = token.chain as Chain
           }
-          if (chain && Object.keys(CHAIN_TO_CHAIN_ID).includes(chain)) {
+          if (chain) {
             allTokensForProjectData.push({
-              chain: chain as Chain,
+              chain,
               address: token.address,
             })
           }
@@ -1315,7 +1317,7 @@ export async function getExploreStats(
           (token as { logoURI?: string }).logoURI ??
           null
         if (!rawLogoUrl) {
-          const localToken = AddressValidator.isChainOnlyForLookup(address) ? getLocalToken(tokenChain) : getLocalToken(tokenChain, address)
+          const localToken = getLocalTokenForLookup(tokenChain, address)
           rawLogoUrl = (localToken?.project as { logoURI?: string } | undefined)?.logoURI ?? (localToken as { logoURI?: string } | null)?.logoURI ?? null
         }
         const proxiedLogoUrl = rawLogoUrl ? getProxiedImageUrl(rawLogoUrl) : null

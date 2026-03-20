@@ -1,34 +1,25 @@
 import { StreamResponse, Transport, UnaryResponse } from '@connectrpc/connect'
 import { ConnectTransportOptions, createConnectTransport } from '@connectrpc/connect-web'
-import { uniswapUrls } from 'uniswap/src/constants/urls'
+import { config } from 'uniswap/src/config'
 import { BASE_UNISWAP_HEADERS } from 'uniswap/src/data/apiClients/createApiClient'
 import { isMobileApp } from 'utilities/src/platform'
 
 /**
  * 获取 ConnectRPC baseUrl
- * 在开发环境下，使用完整的本地 URL http://localhost:3000/v2，通过 setupProxy.js 代理到 http://localhost:4000
- * 生产环境使用完整的 Cloudflare Gateway URL
- * 注意：实际的端点过滤在 setupProxy.js 中通过精确路径匹配实现
- *
- * 为什么使用完整 URL 而不是相对路径？
- * ConnectRPC 的 createConnectTransport 在处理相对路径 baseUrl 时可能存在问题，
- * 使用完整 URL 可以确保路径拼接正确。
+ * 只认本地：不请求 interface.gateway.uniswap.org。
+ * - 有 apiBaseUrlV2Override 时用 override（REACT_APP_BACKEND_BASE_URL 或 API_BASE_URL_V2_OVERRIDE）
+ * - 否则本地开发用 http://localhost:${port}/v2（由 setupProxy 代理到后端）
+ * - 其余情况用相对路径 /v2（同源后端）
  */
 function getConnectRpcBaseUrl(): string {
-  // ConnectRPC 生成的服务路径格式：/{package}.{version}.{Service}/{Method}
-  // 例如：/pools.v1.PoolsService/ListPositions
-  // 但是我们的后端路由需要 /v2 前缀：/v2/pools.v1.PoolsService/ListPositions
-  // 所以 baseUrl 需要包含 /v2 前缀
+  if (config.apiBaseUrlV2Override) {
+    return config.apiBaseUrlV2Override.replace(/\/$/, '')
+  }
   if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
     const port = window.location.port || '3000'
-    // 开发环境：baseUrl 包含 /v2，通过 setupProxy.js 代理到后端
-    // 最终路径：http://localhost:3000/v2 + /pools.v1.PoolsService/ListPositions
     return `http://localhost:${port}/v2`
   }
-  // 生产环境：使用完整的 Cloudflare Gateway URL（包含 /v2）
-  // uniswapUrls.apiBaseUrlV2 已经包含 /v2
-  // 最终路径：https://interface.gateway.uniswap.org/v2 + /pools.v1.PoolsService/ListPositions
-  return uniswapUrls.apiBaseUrlV2
+  return '/v2'
 }
 
 export function createConnectTransportWithDefaults(

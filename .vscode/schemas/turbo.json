@@ -1,0 +1,112 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "TurboJson",
+  "description": "Configuration schema for turbo.json.\n\nDocumentation: https://turborepo.dev/docs/reference/configuration",
+  "type": "object",
+  "properties": {
+    "$schema": { "anyOf": [{ "$ref": "#/definitions/String" }, { "type": "null" }] },
+    "boundaries": { "anyOf": [{ "$ref": "#/definitions/BoundariesConfig" }, { "type": "null" }] },
+    "cacheDir": { "anyOf": [{ "$ref": "#/definitions/String" }, { "type": "null" }] },
+    "concurrency": { "anyOf": [{ "$ref": "#/definitions/String" }, { "type": "null" }] },
+    "daemon": { "anyOf": [{ "$ref": "#/definitions/Boolean" }, { "type": "null" }] },
+    "dangerouslyDisablePackageManagerCheck": { "anyOf": [{ "$ref": "#/definitions/Boolean" }, { "type": "null" }] },
+    "envMode": { "anyOf": [{ "$ref": "#/definitions/EnvMode" }, { "type": "null" }] },
+    "extends": { "anyOf": [{ "$ref": "#/definitions/Array_of_String" }, { "type": "null" }] },
+    "futureFlags": { "anyOf": [{ "$ref": "#/definitions/FutureFlags" }, { "type": "null" }] },
+    "globalDependencies": { "type": ["array", "null"], "items": { "$ref": "#/definitions/String" } },
+    "globalEnv": { "type": ["array", "null"], "items": { "$ref": "#/definitions/String" } },
+    "globalPassThroughEnv": { "type": ["array", "null"], "items": { "$ref": "#/definitions/String" } },
+    "noUpdateNotifier": { "anyOf": [{ "$ref": "#/definitions/Boolean" }, { "type": "null" }] },
+    "remoteCache": { "anyOf": [{ "$ref": "#/definitions/RemoteCache" }, { "type": "null" }] },
+    "tags": { "anyOf": [{ "$ref": "#/definitions/Array_of_String" }, { "type": "null" }] },
+    "tasks": {
+      "type": ["object", "null"],
+      "additionalProperties": { "$ref": "#/definitions/Pipeline" }
+    },
+    "ui": { "anyOf": [{ "$ref": "#/definitions/UI" }, { "type": "null" }] }
+  },
+  "allowComments": true,
+  "allowTrailingCommas": true,
+  "definitions": {
+    "Array_of_String": { "type": "array", "items": { "$ref": "#/definitions/String" } },
+    "Boolean": { "type": "boolean" },
+    "BoundariesConfig": {
+      "type": "object",
+      "properties": {
+        "dependencies": { "anyOf": [{ "$ref": "#/definitions/Permissions" }, { "type": "null" }] },
+        "dependents": { "anyOf": [{ "$ref": "#/definitions/Permissions" }, { "type": "null" }] },
+        "implicitDependencies": { "anyOf": [{ "$ref": "#/definitions/Array_of_String" }, { "type": "null" }] },
+        "tags": { "anyOf": [{ "$ref": "#/definitions/Map_of_TagRules" }, { "type": "null" }] }
+      }
+    },
+    "EnvMode": { "oneOf": [{ "type": "string", "enum": ["loose"] }, { "type": "string", "enum": ["strict"] }] },
+    "FutureFlags": {
+      "type": "object",
+      "properties": {
+        "errorsOnlyShowHash": { "default": false, "type": "boolean" },
+        "experimentalObservability": { "default": false, "type": "boolean" },
+        "longerSignatureKey": { "default": false, "type": "boolean" }
+      }
+    },
+    "Map_of_TagRules": { "type": "object", "additionalProperties": { "$ref": "#/definitions/TagRules" } },
+    "OutputLogs": { "oneOf": [
+      { "type": "string", "enum": ["full"] },
+      { "type": "string", "enum": ["none"] },
+      { "type": "string", "enum": ["hash-only"] },
+      { "type": "string", "enum": ["new-only"] },
+      { "type": "string", "enum": ["errors-only"] }
+    ]},
+    "Permissions": {
+      "type": "object",
+      "properties": {
+        "allow": { "anyOf": [{ "$ref": "#/definitions/Array_of_String" }, { "type": "null" }] },
+        "deny": { "anyOf": [{ "$ref": "#/definitions/Array_of_String" }, { "type": "null" }] }
+      }
+    },
+    "Pipeline": {
+      "type": "object",
+      "properties": {
+        "cache": { "anyOf": [{ "$ref": "#/definitions/Boolean" }, { "type": "null" }] },
+        "dependsOn": { "anyOf": [{ "$ref": "#/definitions/Array_of_String" }, { "type": "null" }] },
+        "description": { "anyOf": [{ "$ref": "#/definitions/String" }, { "type": "null" }] },
+        "env": { "type": ["array", "null"], "items": { "$ref": "#/definitions/String" } },
+        "inputs": { "type": ["array", "null"], "items": { "$ref": "#/definitions/String" } },
+        "interactive": { "anyOf": [{ "$ref": "#/definitions/Boolean" }, { "type": "null" }] },
+        "interruptible": { "anyOf": [{ "$ref": "#/definitions/Boolean" }, { "type": "null" }] },
+        "outputLogs": { "anyOf": [{ "$ref": "#/definitions/OutputLogs" }, { "type": "null" }] },
+        "outputs": { "type": ["array", "null"], "items": { "$ref": "#/definitions/String" } },
+        "passThroughEnv": { "type": ["array", "null"], "items": { "$ref": "#/definitions/String" } },
+        "persistent": { "anyOf": [{ "$ref": "#/definitions/Boolean" }, { "type": "null" }] },
+        "with": { "type": ["array", "null"], "items": { "$ref": "#/definitions/String" } }
+      }
+    },
+    "RemoteCache": {
+      "type": "object",
+      "properties": {
+        "apiUrl": { "anyOf": [{ "$ref": "#/definitions/String" }, { "type": "null" }] },
+        "enabled": { "anyOf": [{ "$ref": "#/definitions/Boolean" }, { "type": "null" }] },
+        "loginUrl": { "anyOf": [{ "$ref": "#/definitions/String" }, { "type": "null" }] },
+        "preflight": { "anyOf": [{ "$ref": "#/definitions/Boolean" }, { "type": "null" }] },
+        "signature": { "anyOf": [{ "$ref": "#/definitions/Boolean" }, { "type": "null" }] },
+        "teamId": { "anyOf": [{ "$ref": "#/definitions/String" }, { "type": "null" }] },
+        "teamSlug": { "anyOf": [{ "$ref": "#/definitions/String" }, { "type": "null" }] },
+        "timeout": { "anyOf": [{ "$ref": "#/definitions/uint64" }, { "type": "null" }] },
+        "uploadTimeout": { "anyOf": [{ "$ref": "#/definitions/uint64" }, { "type": "null" }] }
+      }
+    },
+    "String": { "type": "string" },
+    "TagRules": {
+      "type": "object",
+      "properties": {
+        "dependencies": { "anyOf": [{ "$ref": "#/definitions/Permissions" }, { "type": "null" }] },
+        "dependents": { "anyOf": [{ "$ref": "#/definitions/Permissions" }, { "type": "null" }] }
+      }
+    },
+    "UI": { "oneOf": [
+      { "type": "string", "enum": ["tui"] },
+      { "type": "string", "enum": ["stream"] },
+      { "type": "string", "enum": ["stream-with-experimental-timestamps"] }
+    ]},
+    "uint64": { "type": "integer", "format": "uint64", "minimum": 0 }
+  }
+}

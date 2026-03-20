@@ -1,0 +1,10 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://uniswap.org/object-string-values.schema.json",
+  "title": "Object with string values",
+  "description": "JSON object whose keys are arbitrary and values are strings (e.g. address → URI mapping)",
+  "type": "object",
+  "additionalProperties": {
+    "type": "string"
+  }
+}

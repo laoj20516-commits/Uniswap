@@ -29,9 +29,9 @@ export function LimitDetailActivityRow({
 }: LimitDetailActivityRowProps) {
   const colors = useSporeColors()
   const media = useMedia()
-  const { logos, currencies, offchainOrderDetails } = order
-  const inputCurrencyInfo = useCurrencyInfo(currencies?.[0])
-  const outputCurrencyInfo = useCurrencyInfo(currencies?.[1])
+  const { logos, currencyInfos, offchainOrderDetails } = order
+  const inputCurrencyInfo = useCurrencyInfo(currencyInfos?.[0]?.currency)
+  const outputCurrencyInfo = useCurrencyInfo(currencyInfos?.[1]?.currency)
   const openOffchainActivityModal = useOpenOffchainActivityModal()
   const { formatReviewSwapCurrencyAmount } = useFormatter()
   const [hovered, setHovered] = useState(false)

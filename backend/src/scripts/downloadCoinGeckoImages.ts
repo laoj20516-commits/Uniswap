@@ -16,17 +16,13 @@
 import fs from 'fs'
 import path from 'path'
 import axios from 'axios'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { HttpsProxyAgent } from 'https-proxy-agent'
 import logger from '../utils/logger.js'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
-import { parseSafe } from '../types/index.js'
+import { parseSafe } from '../types/scalars.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const WEB_DIR = path.resolve(__dirname, '../web')
+const WEB_DIR = getBackendWebDir()
 const UNIFIED_PATH = path.join(WEB_DIR, 'unifiedDataSource.json')
 
 const COINGECKO_IMAGE_HOST = 'coin-images.coingecko.com'

@@ -7,36 +7,17 @@
  */
 // server/src/config/graphql.ts
 import dotenv from 'dotenv';
-import { fileURLToPath } from 'url';
-import { dirname, resolve } from 'path';
+import { resolve } from 'path';
 import fs from 'fs';
+import { getRepoRootDir } from '../utils/runtimePaths.js';
 
-// 获取当前文件的目录（ESM 模块）
-// 注意：在 Jest 环境中，__filename 可能已经被声明，所以使用不同的变量名
-const currentFilename = fileURLToPath(import.meta.url);
-const currentDirname = dirname(currentFilename);
+const repoRootDir = getRepoRootDir();
 
-// 统一加载环境变量（与 env.ts 保持一致）
-// 优先级：process.env > .env > .env.defaults
-// 1. 首先从 .env.defaults 加载（项目根目录）
-// 注意：env.ts 在 server/src/config/，使用 ../../.env.defaults
-// graphql.ts 也在 server/src/config/，所以路径相同
-const defaultsPath = resolve(currentDirname, '../../.env.defaults');
+// 统一只从 repo 根目录 .env.defaults 加载（与 index.ts、env.ts 一致）
+const defaultsPath = resolve(repoRootDir, '.env.defaults');
 if (fs.existsSync(defaultsPath)) {
   dotenv.config({ path: defaultsPath, override: false });
   console.log('[GraphQL Config] Loaded .env.defaults from:', defaultsPath);
-}
-
-// 2. 然后从 .env 加载（如果存在，会覆盖 .env.defaults 的值）
-// dotenv 默认不会覆盖已存在的环境变量，所以 .env 中的值会覆盖 .env.defaults
-// graphql.ts 在 server/src/config/，.env 在 server/，所以路径是 ../../.env
-const envPath = resolve(currentDirname, '../../.env');
-if (fs.existsSync(envPath)) {
-  dotenv.config({ path: envPath, override: false });
-  console.log('[GraphQL Config] Loaded .env from:', envPath);
-  console.log('[GraphQL Config] UNISWAP_V3_SUBGRAPH_URL:', process.env.UNISWAP_V3_SUBGRAPH_URL ? '✅ Set (from env)' : '⚠️ Using default');
-  console.log('[GraphQL Config] UNISWAP_V2_SUBGRAPH_URL:', process.env.UNISWAP_V2_SUBGRAPH_URL ? '✅ Set (from env)' : '⚠️ Using default');
-  console.log('[GraphQL Config] UNISWAP_V4_SUBGRAPH_URL:', process.env.UNISWAP_V4_SUBGRAPH_URL ? '✅ Set (from env)' : '⚠️ Using default (Ethereum V4 subgraph)');
 }
 
 export interface GraphQLConfig {
@@ -58,6 +39,8 @@ export interface GraphQLConfig {
   MAINNET_SUBGRAPH_ID?: string;
   // Volume Mainnet 子图 URL（pools + dailyPoolSnapshots，用于 volume/TVL 等）
   VOLUME_MAINNET_SUBGRAPH_URL?: string;
+  // crvUSD Mainnet 子图 URL（volume/crvusd-mainnet，用于 crvUSD 相关数据）
+  CRVUSD_MAINNET_SUBGRAPH_URL?: string;
 }
 
 /**
@@ -128,7 +111,7 @@ function buildSubgraphUrlWithApiKey(baseUrl: string, apiKey?: string): string {
 //
 // ⚠️ 不能直接使用本地目录路径（如 packages/uniswap-v2-subgraph）。配置项必须是「运行中子图的 HTTP URL」：
 //    - 先用 packages/uniswap-v2-subgraph、uniswap-v3-subgraph、uniswap-v4-subgraph 构建并部署到 graph-node；
-//    - 再在 .env 中设置对应 URL，例如本地开发：
+//    - 再在 .env.defaults 中设置对应 URL，例如本地开发：
 //        UNISWAP_V2_SUBGRAPH_URL=http://localhost:8000/subgraphs/name/uniswap/uniswap-v2
 //        UNISWAP_V3_SUBGRAPH_URL=http://localhost:8000/subgraphs/name/uniswap/uniswap-v3
 //        UNISWAP_V4_SUBGRAPH_URL=http://localhost:8000/subgraphs/name/uniswap/uniswap-v4
@@ -239,6 +222,9 @@ export const SUBGRAPH_URLS = {
   worldchain: {
     mainnet: process.env.WORLDCHAIN_SUBGRAPH_URL || '',
   },
+  xlayer: {
+    mainnet: process.env.XLAYER_SUBGRAPH_URL || '',
+  },
   // 测试网和特殊链
   testnets: {
     astrochainSepolia: process.env.ASTROCHAIN_SEPOLIA_SUBGRAPH_URL || '',
@@ -253,6 +239,8 @@ export const SUBGRAPH_URLS = {
     (process.env.THEGRAPH_API_KEY
       ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/6NkLKJQbjtpYir45Pvj61gvTkLeunEeEBFXGwisC35TB`
       : 'https://gateway.thegraph.com/api/subgraphs/id/6NkLKJQbjtpYir45Pvj61gvTkLeunEeEBFXGwisC35TB'),
+  // crvUSD Mainnet subgraph (volume/crvusd-mainnet)
+  crvusdMainnet: process.env.CRVUSD_MAINNET_SUBGRAPH_URL || 'http://localhost:8000/subgraphs/name/volume/crvusd-mainnet',
   // Uniswap V2 Subgraph URLs (按链配置)
   // 格式：https://gateway.thegraph.com/api/[api-key]/subgraphs/id/[subgraph-id]
   v2: {
@@ -385,6 +373,10 @@ export function getGraphQLConfig(): GraphQLConfig {
         process.env.VOLUME_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.volumeMainnet,
         apiKey
       ),
+      CRVUSD_MAINNET_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
+        process.env.CRVUSD_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.crvusdMainnet,
+        apiKey
+      ),
     };
     return config;
   }
@@ -429,6 +421,10 @@ export function getGraphQLConfig(): GraphQLConfig {
         process.env.VOLUME_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.volumeMainnet,
         apiKey
       ),
+      CRVUSD_MAINNET_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
+        process.env.CRVUSD_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.crvusdMainnet,
+        apiKey
+      ),
     };
     return config;
   }
@@ -460,6 +456,10 @@ export function getGraphQLConfig(): GraphQLConfig {
     MAINNET_SUBGRAPH_ID: process.env.MAINNET_SUBGRAPH_ID || '',
     VOLUME_MAINNET_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
       process.env.VOLUME_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.volumeMainnet,
+      apiKey
+    ),
+    CRVUSD_MAINNET_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
+      process.env.CRVUSD_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.crvusdMainnet,
       apiKey
     ),
   };
@@ -495,6 +495,8 @@ try {
     v3Url: graphQLConfig.UNISWAP_V3_SUBGRAPH_URL,
     v2Url: graphQLConfig.UNISWAP_V2_SUBGRAPH_URL || 'Not configured',
     v4Url: graphQLConfig.UNISWAP_V4_SUBGRAPH_URL || 'Not configured',
+    volumeMainnetUrl: graphQLConfig.VOLUME_MAINNET_SUBGRAPH_URL || 'Not configured',
+    crvusdMainnetUrl: graphQLConfig.CRVUSD_MAINNET_SUBGRAPH_URL || 'Not configured',
     hasApiKey: hasApiKey,
     apiKeySource: graphQLConfig.THEGRAPH_API_KEY ? 'environment' : (urlHasApiKey ? 'url' : 'none'),
     fallback: graphQLConfig.FALLBACK_SUBGRAPH_URL,

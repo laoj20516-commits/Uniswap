@@ -12,6 +12,7 @@ import {
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import {
+  NFTTradeTransactionInfo,
   NFTTradeType,
   TransactionListQueryResponse,
   TransactionType,
@@ -37,7 +38,7 @@ const TEST_HASH = '0x00'
 const ERC20_ASSET_ADDRESS = DAI.address
 const WRAPPED_NATIVE_ADDRESS = getWrappedNativeAddress(UniverseChainId.Mainnet)
 
-const RESPONSE_BASE = {
+const RESPONSE_BASE: TransactionListQueryResponse = {
   id: 'base_id',
   chain: Chain.Ethereum,
   timestamp: 1,
@@ -45,7 +46,7 @@ const RESPONSE_BASE = {
     __typename: 'TransactionDetails' as const,
     id: 'base_tranaction_id',
     hash: TEST_HASH,
-    status: TransactionStatus.Confirmed,
+    transactionStatus: TransactionStatus.Confirmed,
     to: TO_ADDRESS,
     from: FROM_ADDRESS,
     assetChanges: [], // override per test
@@ -147,6 +148,34 @@ const ERC721_TRANSFER_OUT_ASSET_CHANGE = {
   direction: TransactionDirection.Out,
 }
 
+/** Second NFT for NFT↔NFT swap (MOB-236) */
+const ERC721_B_TRANSFER_IN_ASSET_CHANGE = {
+  id: 'asset_change_b_id',
+  asset: {
+    id: 'asset_b_id',
+    name: 'asset_b_name',
+    isSpam: false,
+    nftContract: {
+      id: 'nft_contract_b_id',
+      chain: Chain.Ethereum,
+      address: 'nft_contract_b_address',
+    },
+    tokenId: 'token_id_b',
+    image: {
+      id: 'nft_image_b_id',
+      url: 'image_url_b',
+    },
+    collection: {
+      id: 'collection_b_id',
+      name: 'collection_b_name',
+    },
+  },
+  nftStandard: NftStandard.Erc721,
+  sender: TO_ADDRESS,
+  recipient: FROM_ADDRESS,
+  direction: TransactionDirection.In,
+}
+
 const ONRAMP_TRANSFER_ASSET_CHANGE = {
   __typename: 'OnRampTransfer' as const,
   id: ASSET_CHANGE_ID,
@@ -183,21 +212,21 @@ const ONRAMP_PURCHASE_ASSET_CHANGE = {
 
 /** ERC20 Approve */
 
-const MOCK_ERC20_APPROVE: TransactionListQueryResponse = {
+const MOCK_ERC20_APPROVE = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
     type: RemoteTransactionType.Approve,
     assetChanges: [{ ...ERC20_APPROVE_ASSET_CHANGE, __typename: 'TokenApproval' }],
   },
-}
+} as TransactionListQueryResponse
 
 describe(parseApproveTransaction, () => {
   it('ERC20 approve: handle empty asset changes', () => {
     expect(parseApproveTransaction(RESPONSE_BASE)).toBeUndefined()
   })
   it('ERC20 approve: parse valid approval', () => {
-    expect(parseApproveTransaction(MOCK_ERC20_APPROVE)).toEqual({
+    expect(parseApproveTransaction(MOCK_ERC20_APPROVE)!).toEqual({
       type: TransactionType.Approve,
       tokenAddress: ERC20_ASSET_ADDRESS,
       spender: 'approved_address',
@@ -208,7 +237,7 @@ describe(parseApproveTransaction, () => {
 
 /** ERC721 Mint  */
 
-const MOCK_721_MINT: TransactionListQueryResponse = {
+const MOCK_721_MINT = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
@@ -218,9 +247,9 @@ const MOCK_721_MINT: TransactionListQueryResponse = {
       { ...ERC20_TRANSFER_OUT_ASSET_CHANGE, __typename: 'TokenTransfer' },
     ],
   },
-}
+} as TransactionListQueryResponse
 
-const MOCK_721_MINT_WTIH_NATIVE: TransactionListQueryResponse = {
+const MOCK_721_MINT_WTIH_NATIVE = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
@@ -230,14 +259,14 @@ const MOCK_721_MINT_WTIH_NATIVE: TransactionListQueryResponse = {
       { ...NATIVE_TRANSFER_OUT_ASSET_CHANGE, __typename: 'TokenTransfer' },
     ],
   },
-}
+} as TransactionListQueryResponse
 
 describe(parseNFTMintTransaction, () => {
   it('NFT Mint: handle empty asset changes', () => {
     expect(parseNFTMintTransaction(RESPONSE_BASE)).toBeUndefined()
   })
   it('NFT Mint: parse 721 mint purchased with ERC20', () => {
-    expect(parseNFTMintTransaction(MOCK_721_MINT)).toEqual({
+    expect(parseNFTMintTransaction(MOCK_721_MINT)!).toEqual({
       type: TransactionType.NFTMint,
       nftSummaryInfo: {
         name: 'asset_name',
@@ -272,16 +301,16 @@ describe(parseNFTMintTransaction, () => {
 
 /** Receive */
 
-const MOCK_ERC20_RECEIVE: TransactionListQueryResponse = {
+const MOCK_ERC20_RECEIVE = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
     type: RemoteTransactionType.Receive,
     assetChanges: [{ ...ERC20_TRANSFER_IN_ASSET_CHANGE, __typename: 'TokenTransfer' }],
   },
-}
+} as TransactionListQueryResponse
 
-const MOCK_ERC20_RECEIVE_SPAM: TransactionListQueryResponse = {
+const MOCK_ERC20_RECEIVE_SPAM = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
@@ -297,23 +326,23 @@ const MOCK_ERC20_RECEIVE_SPAM: TransactionListQueryResponse = {
       },
     ],
   },
-}
+} as TransactionListQueryResponse
 
-const MOCK_ERC721_RECEIVE: TransactionListQueryResponse = {
+const MOCK_ERC721_RECEIVE = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
     type: RemoteTransactionType.Receive,
     assetChanges: [{ ...ERC721_TRANSFER_IN_ASSET_CHANGE, __typename: 'NftTransfer' }],
   },
-}
+} as TransactionListQueryResponse
 
 describe(parseReceiveTransaction, () => {
   it('Receive : handle empty asset changes', () => {
     expect(parseReceiveTransaction(RESPONSE_BASE)).toBeUndefined()
   })
   it('Receive: parse ERC20 receive', () => {
-    expect(parseReceiveTransaction(MOCK_ERC20_RECEIVE)).toEqual({
+    expect(parseReceiveTransaction(MOCK_ERC20_RECEIVE)!).toEqual({
       type: TransactionType.Receive,
       assetType: 'currency',
       tokenAddress: ERC20_ASSET_ADDRESS,
@@ -324,7 +353,7 @@ describe(parseReceiveTransaction, () => {
     })
   })
   it('Receive: parse spam ERC20 receive', () => {
-    expect(parseReceiveTransaction({ ...MOCK_ERC20_RECEIVE_SPAM })).toEqual({
+    expect(parseReceiveTransaction({ ...MOCK_ERC20_RECEIVE_SPAM } as TransactionListQueryResponse)!).toEqual({
       type: TransactionType.Receive,
       assetType: 'currency',
       tokenAddress: ERC20_ASSET_ADDRESS,
@@ -335,7 +364,7 @@ describe(parseReceiveTransaction, () => {
     })
   })
   it('Receive: parse ERC721 receive', () => {
-    expect(parseReceiveTransaction(MOCK_ERC721_RECEIVE)).toEqual({
+    expect(parseReceiveTransaction(MOCK_ERC721_RECEIVE)!).toEqual({
       type: TransactionType.Receive,
       assetType: 'erc-721',
       tokenAddress: 'nft_contract_address',
@@ -354,30 +383,30 @@ describe(parseReceiveTransaction, () => {
 
 /** Send */
 
-const MOCK_ERC20_SEND: TransactionListQueryResponse = {
+const MOCK_ERC20_SEND = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
     type: RemoteTransactionType.Send,
     assetChanges: [{ ...ERC20_TRANSFER_OUT_ASSET_CHANGE, __typename: 'TokenTransfer' }],
   },
-}
+} as TransactionListQueryResponse
 
-const MOCK_ERC721_SEND: TransactionListQueryResponse = {
+const MOCK_ERC721_SEND = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
     type: RemoteTransactionType.Send,
     assetChanges: [{ ...ERC721_TRANSFER_OUT_ASSET_CHANGE, __typename: 'NftTransfer' }],
   },
-}
+} as TransactionListQueryResponse
 
 describe(parseSendTransaction, () => {
   it('Send : handle empty asset changes', () => {
     expect(parseSendTransaction(RESPONSE_BASE)).toBeUndefined()
   })
   it('Send: parse ERC20 send', () => {
-    expect(parseSendTransaction(MOCK_ERC20_SEND)).toEqual({
+    expect(parseSendTransaction(MOCK_ERC20_SEND)!).toEqual({
       type: TransactionType.Send,
       assetType: 'currency',
       tokenAddress: ERC20_ASSET_ADDRESS,
@@ -388,7 +417,7 @@ describe(parseSendTransaction, () => {
     })
   })
   it('Send: parse ERC721 send', () => {
-    expect(parseSendTransaction(MOCK_ERC721_SEND)).toEqual({
+    expect(parseSendTransaction(MOCK_ERC721_SEND)!).toEqual({
       type: TransactionType.Send,
       assetType: 'erc-721',
       isSpam: false,
@@ -407,7 +436,7 @@ describe(parseSendTransaction, () => {
 
 /** Swaps */
 
-const MOCK_ERC20_SWAP: TransactionListQueryResponse = {
+const MOCK_ERC20_SWAP = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
@@ -417,9 +446,9 @@ const MOCK_ERC20_SWAP: TransactionListQueryResponse = {
       { ...ERC20_TRANSFER_IN_ASSET_CHANGE, __typename: 'TokenTransfer' },
     ],
   },
-}
+} as TransactionListQueryResponse
 
-const MOCK_NATIVE_SWAP: TransactionListQueryResponse = {
+const MOCK_NATIVE_SWAP = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
@@ -429,11 +458,11 @@ const MOCK_NATIVE_SWAP: TransactionListQueryResponse = {
       { ...ERC20_TRANSFER_IN_ASSET_CHANGE, __typename: 'TokenTransfer' },
     ],
   },
-}
+} as TransactionListQueryResponse
 
 /** NFT Purchase and Sell */
 
-const MOCK_NFT_BUY: TransactionListQueryResponse = {
+const MOCK_NFT_BUY = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
@@ -443,8 +472,8 @@ const MOCK_NFT_BUY: TransactionListQueryResponse = {
       { ...ERC20_TRANSFER_OUT_ASSET_CHANGE, __typename: 'TokenTransfer' },
     ],
   },
-}
-const MOCK_NFT_SELL: TransactionListQueryResponse = {
+} as TransactionListQueryResponse
+const MOCK_NFT_SELL = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
@@ -454,9 +483,9 @@ const MOCK_NFT_SELL: TransactionListQueryResponse = {
       { ...ERC20_TRANSFER_IN_ASSET_CHANGE, __typename: 'TokenTransfer' },
     ],
   },
-}
+} as TransactionListQueryResponse
 
-const MOCK_NATIVE_WRAP: TransactionListQueryResponse = {
+const MOCK_NATIVE_WRAP = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
@@ -466,14 +495,27 @@ const MOCK_NATIVE_WRAP: TransactionListQueryResponse = {
       { ...ERC20_WRAPPED_TRANSFER_IN_ASSET_CHANGE, __typename: 'TokenTransfer' },
     ],
   },
-}
+} as TransactionListQueryResponse
+
+/** NFT↔NFT swap (MOB-236): no token side */
+const MOCK_NFT_ONLY_SWAP = {
+  ...RESPONSE_BASE,
+  details: {
+    ...RESPONSE_BASE.details,
+    type: RemoteTransactionType.Swap,
+    assetChanges: [
+      { ...ERC721_TRANSFER_OUT_ASSET_CHANGE, __typename: 'NftTransfer' },
+      { ...ERC721_B_TRANSFER_IN_ASSET_CHANGE, __typename: 'NftTransfer' },
+    ],
+  },
+} as TransactionListQueryResponse
 
 describe(parseTradeTransaction, () => {
   it('Swap : handle empty asset changes', () => {
     expect(parseTradeTransaction(RESPONSE_BASE)).toBeUndefined()
   })
   it('Swap: parse token swap', () => {
-    expect(parseTradeTransaction(MOCK_ERC20_SWAP)).toEqual({
+    expect(parseTradeTransaction(MOCK_ERC20_SWAP)!).toEqual({
       type: TransactionType.Swap,
       inputCurrencyId: `1-${ERC20_ASSET_ADDRESS}`,
       outputCurrencyId: `1-${ERC20_ASSET_ADDRESS}`,
@@ -483,7 +525,7 @@ describe(parseTradeTransaction, () => {
     })
   })
   it('Swap: parse native swap', () => {
-    expect(parseTradeTransaction(MOCK_NATIVE_SWAP)).toEqual({
+    expect(parseTradeTransaction(MOCK_NATIVE_SWAP)!).toEqual({
       type: TransactionType.Swap,
       inputCurrencyId: `1-${getNativeAddress(UniverseChainId.Mainnet)}`,
       outputCurrencyId: `1-${ERC20_ASSET_ADDRESS}`,
@@ -493,14 +535,14 @@ describe(parseTradeTransaction, () => {
     })
   })
   it('Swap: parse wrap', () => {
-    expect(parseTradeTransaction(MOCK_NATIVE_WRAP)).toEqual({
+    expect(parseTradeTransaction(MOCK_NATIVE_WRAP)!).toEqual({
       type: TransactionType.Wrap,
       unwrapped: false,
       currencyAmountRaw: '1000000000000000000',
     })
   })
   it('Swap: parse NFT buy', () => {
-    expect(parseTradeTransaction(MOCK_NFT_BUY)).toEqual({
+    expect(parseTradeTransaction(MOCK_NFT_BUY)!).toEqual({
       type: TransactionType.NFTTrade,
       tradeType: NFTTradeType.BUY,
       nftSummaryInfo: {
@@ -516,7 +558,7 @@ describe(parseTradeTransaction, () => {
     })
   })
   it('Swap: parse NFT sell', () => {
-    expect(parseTradeTransaction(MOCK_NFT_SELL)).toEqual({
+    expect(parseTradeTransaction(MOCK_NFT_SELL)!).toEqual({
       type: TransactionType.NFTTrade,
       tradeType: NFTTradeType.SELL,
       nftSummaryInfo: {
@@ -531,27 +573,49 @@ describe(parseTradeTransaction, () => {
       transactedUSDValue: 1,
     })
   })
+  it('Swap: parse NFT-only swap (MOB-236)', () => {
+    const result = parseTradeTransaction(MOCK_NFT_ONLY_SWAP) as NFTTradeTransactionInfo | undefined
+    expect(result).toBeDefined()
+    expect(result!.type).toEqual(TransactionType.NFTTrade)
+    expect(result!.tradeType).toEqual(NFTTradeType.BUY)
+    expect(result!.nftSummaryInfo).toEqual({
+      name: 'asset_b_name',
+      collectionName: 'collection_b_name',
+      imageURL: 'image_url_b',
+      tokenId: 'token_id_b',
+      address: 'nft_contract_b_address',
+    })
+    expect(result!.nftOnlyCounterpartySummary).toEqual({
+      name: 'asset_name',
+      collectionName: 'collection_name',
+      imageURL: 'image_url',
+      tokenId: 'token_id',
+      address: 'nft_contract_address',
+    })
+    expect(result!.purchaseCurrencyId).toBeUndefined()
+    expect(result!.purchaseCurrencyAmountRaw).toBeUndefined()
+  })
 })
 
 /** On-ramp transfers */
 
-const MOCK_ONRAMP_TRANSFER: TransactionListQueryResponse = {
+const MOCK_ONRAMP_TRANSFER = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
     type: RemoteTransactionType.OnRamp,
     assetChanges: [ONRAMP_TRANSFER_ASSET_CHANGE],
   },
-}
+} as TransactionListQueryResponse
 
-const MOCK_ONRAMP_PURCHASE: TransactionListQueryResponse = {
+const MOCK_ONRAMP_PURCHASE = {
   ...RESPONSE_BASE,
   details: {
     ...RESPONSE_BASE.details,
     type: RemoteTransactionType.OnRamp,
     assetChanges: [ONRAMP_PURCHASE_ASSET_CHANGE],
   },
-}
+} as TransactionListQueryResponse
 
 // TODO: WALL-5532 - Add equivalent tests for offramp transactions
 describe(parseOnRampTransaction, () => {
@@ -579,7 +643,7 @@ describe(parseOnRampTransaction, () => {
     })
   })
   it('OnRampTransfer: parse purchase', () => {
-    expect(parseOnRampTransaction(MOCK_ONRAMP_PURCHASE)).toEqual({
+    expect(parseOnRampTransaction(MOCK_ONRAMP_PURCHASE)!).toEqual({
       type: TransactionType.OnRampPurchase,
       destinationTokenAddress: '0x6B175474E89094C44Da98b954EedeAC495271d0F',
       destinationTokenAmount: 1,

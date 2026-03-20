@@ -226,9 +226,20 @@ export interface PoolInfo {
   totalValueLockedUSD: string
 }
 
-// ============================================================================
-// GraphQL 查询返回的数据结构
-// ============================================================================
+/** v4 池子数据（与 v4-core PoolKey + 状态对应，用于路由与报价） */
+export interface V4PoolInfo {
+  poolId?: string
+  currency0: string
+  currency1: string
+  fee: number
+  tickSpacing: number
+  hooks: string
+  sqrtPriceX96?: string
+  liquidity?: string
+  tickCurrent?: string
+  token0: TokenInfo
+  token1: TokenInfo
+}
 
 /**
  * GraphQL 查询返回的 V3 池子数据结构。
@@ -317,6 +328,38 @@ export interface V3PoolInRoute {
   zeroForOne?: boolean
 }
 
+/** v4 池子标识（与 v4-core PoolKey 对应：currency0 < currency1） */
+export interface V4PoolKey {
+  currency0: string
+  currency1: string
+  fee: number
+  tickSpacing: number
+  hooks: string
+}
+
+/** 路由中的 V4 一跳；与 V4Router SWAP_EXACT_IN_SINGLE 参数一致 */
+export interface V4PoolInRoute {
+  type: 'v4-pool'
+  tokenIn: {
+    address: string
+    chainId: number
+    symbol: string
+    decimals: number
+  }
+  tokenOut: {
+    address: string
+    chainId: number
+    symbol: string
+    decimals: number
+  }
+  poolKey: V4PoolKey
+  zeroForOne: boolean
+  fee: string
+  tickSpacing: number
+  amountIn?: string
+  amountOut?: string
+}
+
 /** 路由中的 V2 一跳；tokenIn/tokenOut 表示该跳的进出代币（交易方向）。 */
 export interface V2PoolInRoute {
   type: 'v2-pool'
@@ -380,6 +423,19 @@ export interface ClassicOutputData {
   recipient?: string
 }
 
+export interface ClassicMarketPriceTokenData {
+  chainId: number
+  address: string
+  decimals: number
+}
+
+export interface ClassicMarketPriceData {
+  baseToken: ClassicMarketPriceTokenData
+  quoteToken: ClassicMarketPriceTokenData
+  /** quote raw amount for 1 base token unit (10^baseDecimals). */
+  pricePerBaseUnitRaw: string
+}
+
 export interface ClassicQuoteData {
   requestId?: string
   quoteId?: string
@@ -390,7 +446,7 @@ export interface ClassicQuoteData {
   quoteDecimals: string
   quoteGasAdjusted: string
   quoteGasAdjustedDecimals: string
-  route: Array<(V3PoolInRoute | V2PoolInRoute)[]>
+  route: Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]>
   routeString: string
   gasUseEstimate?: string
   gasUseEstimateUSD?: string
@@ -398,6 +454,12 @@ export interface ClassicQuoteData {
   gasUseEstimateQuote?: string
   gasUseEstimateQuoteDecimals?: string
   methodParameters?: { calldata: string; value: string }
+  /**
+   * Optional service fee on output (Trading API / URA “portion” fields). Frontend maps these to
+   * `SwapFeeInfo` in `apps/web/src/state/routing/utils.ts` (`getSwapFee`): `portionBips` → percent,
+   * `portionAmount` → raw output amount string, `portionRecipient` → recipient. Same semantics as
+   * `ClassicQuoteData` in `apps/web/src/state/routing/types.ts`.
+   */
   portionBips?: number
   portionRecipient?: string
   portionAmount?: string
@@ -405,6 +467,8 @@ export interface ClassicQuoteData {
   quoteGasAndPortionAdjusted?: string
   quoteGasAndPortionAdjustedDecimals?: string
   midPriceFormatted?: string
+  /** Canonical market price descriptor for downstream consumers (tokenIn -> tokenOut). */
+  marketPrice?: ClassicMarketPriceData
   /** 与前端 ClassicQuote 对齐 */
   input?: ClassicInputData
   output?: ClassicOutputData
@@ -422,7 +486,11 @@ export interface ClassicQuoteData {
   priceImpact?: number
   aggregatedOutputs?: Array<{ token?: string; amount?: string; recipient?: string }>
   /** 当 configs 中 enableUniversalRouter 为 true 时，由 backend 填充；供前端调用 UniversalRouter.execute */
-  universalRouter?: { commands: string; inputs: string[]; deadline: number }
+  universalRouter?: { commands: string; inputs: string[]; deadline: number; routerAddress?: string | null }
+  /** 报价来源：v2/v3 用 SwapRouter02 或 UniversalRouter；v4 用 V4RouterWithNative.unlock */
+  quoteSource?: 'v2' | 'v3' | 'v4'
+  /** v4 专用：供前端调用 V4RouterWithNative.unlock(unlockData) 的 calldata 与 value */
+  v4Router?: { calldata: string; value: string; routerAddress: string }
 }
 
 // ============================================================================

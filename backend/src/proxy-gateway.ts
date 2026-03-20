@@ -1,13 +1,13 @@
 import { Router, type Request, type Response, NextFunction } from 'express';
 import { createProxyMiddleware } from 'http-proxy-middleware';
 import http from 'http';
+import type { DocumentNode } from 'graphql';
 import tradingApiRouter from './routes/tradingApi/index.js';
 import fetch from 'node-fetch';
 import { graphQLConfig } from './config/graphql.js';
 import apolloClient from './graphql/client.js';
-import { gql } from '@apollo/client/core/index.js';
 
-// 可通过 .env 定制
+// 可通过 .env.defaults 定制
 const UNISWAP_API_BASE = process.env.UNISWAP_API_BASE || 'https://interface.gateway.uniswap.org';
 const UNISWAP_API_KEY  = (process.env.UNISWAP_API_KEY || '').trim();
 const DOMAIN = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://127.0.0.1:3000';
@@ -65,17 +65,10 @@ async function checkLocalSubgraph(): Promise<boolean> {
 
     for (let attempt = 1; attempt <= maxRetries; attempt++) {
       try {
+        // 子图健康检查：_meta 为 subgraph API 字段，后端 schema 无此字段，故用字符串避免 IDE 按后端 schema 校验
         result = await Promise.race([
           apolloClient.query({
-            query: gql`
-              query HealthCheck {
-                _meta {
-                  block {
-                    number
-                  }
-                }
-              }
-            `,
+            query: '{ _meta { block { number } } }' as unknown as DocumentNode,
             fetchPolicy: 'network-only',
             errorPolicy: 'all',
           }),
@@ -239,7 +232,7 @@ export async function createGatewayProxy(): Promise<Router> {
       // 404 可能是正常的（端点不存在），但其他错误可能表示需要 API Key
       console.warn(`[proxy-gateway] Upstream API returned ${res.status}, but continuing...`);
       if (!UNISWAP_API_KEY && (res.status >= 400 && res.status < 500)) {
-        console.warn('[proxy-gateway] Consider setting UNISWAP_API_KEY in .env if issues persist, or use local subgraph');
+        console.warn('[proxy-gateway] Consider setting UNISWAP_API_KEY in .env.defaults if issues persist, or use local subgraph');
       }
     }
   } catch (e: unknown) {

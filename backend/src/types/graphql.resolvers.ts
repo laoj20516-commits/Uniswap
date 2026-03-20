@@ -11,7 +11,7 @@
  *
  * Or after updating GraphQL schema:
  *   cd packages/uniswap && yarn graphql:generate
- *   cd ../../server && yarn sync:graphql-types
+ *   cd ../../backend && yarn sync:graphql-types
  *
  * Note: Type-only imports are used for types (erased at compile time).
  * Most enums are defined here (copied from frontend); Chain is re-exported from frontend for consistency.
@@ -71,6 +71,7 @@ import type { NftApproveForAllResolvers } from '../../../packages/uniswap/src/da
 import type { NftAssetResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { NftAssetConnectionResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { NftAssetEdgeResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { NftAssetOwnerResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { NftAssetRarityResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { NftAssetTraitResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { NftBalanceResolvers } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
@@ -190,6 +191,7 @@ export type { NftApproveForAllResolvers };
 export type { NftAssetResolvers };
 export type { NftAssetConnectionResolvers };
 export type { NftAssetEdgeResolvers };
+export type { NftAssetOwnerResolvers };
 export type { NftAssetRarityResolvers };
 export type { NftAssetTraitResolvers };
 export type { NftBalanceResolvers };

@@ -83,6 +83,16 @@ yarn deploy:mainnet
 
 **Note**: You may need to update the `package.json` file in `subgraphs/volume` to change the graph's deployment address.
 
+#### 本地部署到 Graph Node (Local deploy)
+
+在本仓库中可使用 `yarn deploy:local` 将 volume 子图部署到本地 Graph Node。Graph Node / IPFS 地址**统一由仓库根目录的环境配置文件**提供，无需每次传参：
+
+- 在仓库根目录的 `.env.defaults`、`.env` 或 `.env.local` 中设置（后者覆盖前者）：
+  - `GRAPH_NODE_LOCAL_URL`：Graph Node 查询 URL（默认 `http://localhost:8000`）
+  - `IPFS_LOCAL_URL`：IPFS API URL（默认 `http://localhost:5001`）
+- 也可使用 `GRAPH_NODE_URL` / `IPFS_URL`；若同时存在则 `*_LOCAL_*` 优先。
+- 临时覆盖仍可使用命令行：`node deploy-local.mjs --graph-node-url=... --ipfs-url=...`
+
 ### Known limitations and configuration (constants)
 
 The subgraphs are dependent on the address provider and registries for information about the pools, so the data will require both to be up to date.

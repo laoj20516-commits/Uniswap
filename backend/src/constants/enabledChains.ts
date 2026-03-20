@@ -25,8 +25,8 @@
  * 见本文件 NETWORK_LAYER_BY_CHAIN_ID、getNetworkLayerByChainId。
  *
  * 当前端 types.ts / chainInfo.ts 增删链、改顺序或改 testnet 时，需同步：
- * 1. packages/token-list-bridge-utils/src/constants/universeChains.ts（UNIVERSE_CHAIN_CONFIG_ENTRIES）
- * 2. backend/src/constants/chainAddresses.ts 仅从该包导入，无需改常量
+ * 1. backend/src/constants/universeChains.ts（主网顺序来自 @laotl5342/sdk-core SUPPORTED_MAINNET_CHAIN_IDS_ORDER）
+ * 2. backend/src/constants/chainAddresses.ts 仅从 universeChains 导入，无需改常量
  * 3. 若涉及新链或 Chain 枚举：backend/src/constants/chainAddresses.ts 的 CHAIN_ID_TO_CHAIN / mapGraphqlChainToTradingApiChainId
  */
 

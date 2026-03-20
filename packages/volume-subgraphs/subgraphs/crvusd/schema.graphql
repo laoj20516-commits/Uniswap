@@ -1,4 +1,4 @@
-type Market @entity {
+type Market @entity(immutable: false) {
   """ Entity ID """
   id: Bytes!
   """ The address of the collateral token used in this market """
@@ -192,7 +192,7 @@ type Burn @entity(immutable: true) {
   transactionHash: Bytes!
 }
 
-type Amm @entity {
+type Amm @entity(immutable: false) {
   """ Entity ID """
   id: Bytes!
   """ Market/Controller the Llamma is associated with """
@@ -229,7 +229,7 @@ type Amm @entity {
   deposits: [LlammaDeposit!] @derivedFrom(field: "llamma")
 }
 
-type VolumeSnapshot @entity {
+type VolumeSnapshot @entity(immutable: false) {
   """ Entity ID """
   id: ID!
   """ Llamma the snapshot is for """
@@ -355,7 +355,7 @@ type TokenExchange @entity(immutable: true) {
   transactionHash: Bytes!
 }
 
-type MonetaryPolicy @entity {
+type MonetaryPolicy @entity(immutable: false) {
   """ Entity ID """
   id: Bytes!
   """ Address of price oracle used by the policy """
@@ -373,7 +373,7 @@ type MonetaryPolicy @entity {
 }
 
 
-type PolicyPegKeeper @entity {
+type PolicyPegKeeper @entity(immutable: false) {
   """ Entity ID (Policy ID + PegKeeper ID)"""
   id: Bytes!
   """ PegKeeper used for many to many relationship """
@@ -428,7 +428,7 @@ type PolicyRate @entity(immutable: true) {
   transactionHash: Bytes!
 }
 
-type PegKeeper @entity {
+type PegKeeper @entity(immutable: false) {
   """ Entity ID """
   id: Bytes!
   """ Monetary policies associated with the keeper """
@@ -624,7 +624,7 @@ type UserState @entity(immutable: true) {
   transactionHash: Bytes!
 }
 
-type UserStateSnapshot @entity {
+type UserStateSnapshot @entity(immutable: true) {
   """ Entity ID """
   id: String!
   """ The user whose state is being represented """
@@ -660,7 +660,7 @@ type UserStateSnapshot @entity {
 
 }
 
-type DepositedCollateral @entity {
+type DepositedCollateral @entity(immutable: false) {
   """ Entity ID """
   id: String!
   """ The user whose collateral we track """
@@ -671,7 +671,7 @@ type DepositedCollateral @entity {
   depositedCollateral: BigInt!
 }
 
-type User @entity {
+type User @entity(immutable: false) {
   """ Entity ID """
   id: Bytes!
   """ Total amount of collateral deposited by the user """
@@ -696,7 +696,7 @@ type User @entity {
   leverages: [Leverage!]  @derivedFrom(field: "user")
 }
 
-type Leverage @entity {
+type Leverage @entity(immutable: true) {
   """ Entity ID """
   id: Bytes!
   """ The user who used leverage """
@@ -717,7 +717,7 @@ type Leverage @entity {
   transactionHash: Bytes!
 }
 
-type Platform @entity {
+type Platform @entity(immutable: false) {
   """ Platform ID """
   id: ID!
   """ List of amm addresses for internal use """

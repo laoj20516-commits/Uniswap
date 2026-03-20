@@ -1,17 +1,22 @@
 {
-  "i18n-ally.localesPaths": [
-    "apps/web/src/i18n",
-    "packages/ui/src/i18n",
-    "packages/uniswap/src/i18n",
-    "packages/uniswap/src/features/language",
-    "packages/uniswap/src/i18n/locales",
-    "packages/wallet/src/components/settings/language"
-  ],
+  "editor.formatOnSave": false,
+  "editor.codeActionsOnSave": {
+    "source.fixAll.eslint": "explicit"
+  },
   "json.schemas": [
     { "fileMatch": [".vscode/settings.json"], "url": "./.vscode/schemas/vscode-settings.json" },
-    { "fileMatch": ["package.json"], "url": "https://json.schemastore.org/package.json" },
-    { "fileMatch": ["tsconfig.json"], "url": "https://json.schemastore.org/tsconfig" },
-    { "fileMatch": ["turbo.json"], "url": "https://turbo.build/schema.json" }
+    { "fileMatch": ["package.json"], "url": "./.vscode/schemas/package.json" },
+    { "fileMatch": ["tsconfig.json"], "url": "./.vscode/schemas/tsconfig.json" },
+    { "fileMatch": ["turbo.json"], "url": "./.vscode/schemas/turbo.json" },
+    { "fileMatch": ["**/*schema*.json", "**/*.schema.json"], "url": "./.vscode/schemas/json-schema-draft-07-meta.json" },
+    { "fileMatch": ["packages/uniswap/src/data/tradingApi/api.json"], "url": "https://raw.githubusercontent.com/OAI/OpenAPI-Specification/main/schemas/v3.0/schema.json" },
+    { "fileMatch": ["**/INPUT_URL/**/*.tokenlist.json", "**/INPUT_URL/**/tokenlist.json"], "url": "./apps/web/public/external-tokenlist.schema.json" },
+    { "fileMatch": ["**/tokenlist.json", "**/*.tokenlist.json", "**/tokens.uniswap.json", "**/arbed_uniswap_labs.json", "**/*native_token_list.json"], "url": "./apps/web/public/tokenlist.schema.json" },
+    { "fileMatch": ["packages/default-token-list/src/tokens/*.json"], "url": "./apps/web/public/token-array.schema.json" },
+    { "fileMatch": ["**/rpcs.json"], "url": "./apps/web/public/rpcs.schema.json" },
+    { "fileMatch": ["**/token_list.json"], "url": "./apps/web/public/token_list_bridge.schema.json" },
+    { "fileMatch": ["**/orbitChainsData.json"], "url": "./apps/web/public/orbit-chains-data.schema.json" },
+    { "fileMatch": ["**/coingecko_uris.json", "**/logo_uris.json"], "url": "./apps/web/public/object-string-values.schema.json" }
   ],
   "json.validate.enable": true,
   "files.associations": {

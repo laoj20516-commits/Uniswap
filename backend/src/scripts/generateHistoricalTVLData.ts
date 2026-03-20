@@ -18,7 +18,6 @@
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
-import { dirname } from 'path'
 import { ApolloClient, NormalizedCacheObject, ApolloQueryResult } from '@apollo/client'
 import { createChainApolloClient } from '../graphql/client.js'
 import { GET_TOKEN_DAY_DATA_QUERY, GET_TOKEN_DAY_DATA_SIMPLE_QUERY, GET_TOKEN_TVL_QUERY, GET_TOKEN_EXISTS_QUERY } from '../graphql/queries/tokenQueries.js'
@@ -39,6 +38,7 @@ import logger from '../utils/logger.js'
 import { getLocalTokens } from '../graphql/services/localDataService.js'
 import { isNativeTokenAddress, getPriceFetchAddress, getNativeAddress } from '../graphql/utils/validation.js'
 import { normalizeTimestampToUnix, getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
+import { getBackendWebDir, getBackendScriptsDir } from '../utils/runtimePaths.js'
 
 // Try to import cli-progress, fallback to simple logging if not available
 let cliProgress: typeof import('cli-progress') | null = null
@@ -84,16 +84,10 @@ function setSubgraphSchemaCache(chain: Chain, supportsPriceUSD: boolean, support
   subgraphSchemaCache.set(chain, { supportsPriceUSD, supportsPriceUSDInDayData })
 }
 
-// Get __dirname equivalent for ES modules
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
 // File paths
-// Note: Script is in backend/src/scripts, so ../web points to backend/src/web
-// This matches the path used in localDataService.ts
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const HISTORICAL_TVL_PATH = path.join(WEB_DATA_DIR, 'historicalTVL.json')
-const CONFIG_PATH = path.join(__dirname, 'generateHistoricalTVLData.config.json')
+const CONFIG_PATH = path.join(getBackendScriptsDir(), 'generateHistoricalTVLData.config.json')
 
 // Constants
 const SECONDS_PER_DAY = 86400

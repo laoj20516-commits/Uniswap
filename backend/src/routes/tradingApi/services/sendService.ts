@@ -3,6 +3,7 @@
  *
  * Service for creating send transactions.
  * Handles transaction building, gas estimation, and gas fee USD calculation.
+ * Supports optional gasStrategies (same as Approval/Swap) and returns gasEstimates when provided.
  */
 
 import { logger } from '../../../utils/logger.js'
@@ -17,6 +18,12 @@ import type {
   gasFee,
   gasFeeUSD,
 } from '../../../types/tradingApi.js'
+import {
+  generateGasEstimates,
+  DEFAULT_GAS_STRATEGY,
+  type GasStrategy,
+  type GasEstimate,
+} from './swapService.js'
 // ✅ 从 TransactionRequest 类型中提取 ChainId 类型（确保类型匹配）
 // Extract ChainId type from TransactionRequest type (ensures type matching)
 type FrontendChainId = TransactionRequest['chainId']
@@ -24,12 +31,7 @@ import { loadSendServiceConfig } from '../config/sendServiceConfig.js'
 import { generateRequestId } from '../../../services/hash-helpers.js'
 import { convertCurrency } from '../../../graphql/services/currencyService.js'
 import { Currency } from '../../../types/graphql.js'
-
-// ERC20 ABI (用于获取代币 decimals 和编码 transfer)
-const ERC20_ABI = [
-  'function decimals() external view returns (uint8)',
-  'function transfer(address to, uint256 amount) external returns (bool)',
-]
+import { ERC20_TRANSFER_ABI } from '../../../constants/abis.js'
 
 /**
  * Convert number to FrontendChainId type
@@ -63,7 +65,7 @@ async function getTokenDecimals(
       return null
     }
 
-    const tokenContract = new Contract(tokenAddress, ERC20_ABI, provider)
+    const tokenContract = new Contract(tokenAddress, ERC20_TRANSFER_ABI, provider)
     const decimals = await tokenContract.decimals()
     return decimals
   } catch (error) {
@@ -162,14 +164,14 @@ async function calculateGasFeeUSD(
 /**
  * Create send transaction
  *
- * @param request - CreateSendRequest containing sender, recipient, token, amount
+ * @param request - CreateSendRequest containing sender, recipient, token, amount; optional gasStrategies (frontend patch)
  * @param config - Optional configuration override
- * @returns CreateSendResponse with transaction request and gas fees
+ * @returns CreateSendResponse with transaction request, gas fees, and optional gasEstimates when gasStrategies provided
  */
 export async function createSendService(
-  request: CreateSendRequest,
+  request: CreateSendRequest & { gasStrategies?: GasStrategy[] },
   config?: Partial<ReturnType<typeof loadSendServiceConfig>>
-): Promise<CreateSendResponse> {
+): Promise<CreateSendResponse & { gasEstimates?: GasEstimate[] }> {
   const finalConfig = { ...loadSendServiceConfig(), ...config }
   const requestId = generateRequestId('req')
 
@@ -198,7 +200,7 @@ export async function createSendService(
       throw new Error(`RPC provider not configured for chainId ${chainId}`)
     }
 
-    const tokenContract = new Contract(request.token, ERC20_ABI, provider)
+    const tokenContract = new Contract(request.token, ERC20_TRANSFER_ABI, provider)
 
     // ERC20 transfer(address to, uint256 amount)
     const transferData = tokenContract.interface.encodeFunctionData('transfer', [
@@ -245,11 +247,33 @@ export async function createSendService(
     // Calculate gas fee USD
     const gasFeeUSD = await calculateGasFeeUSD(gasFee, chainId, finalConfig)
 
-    const response: CreateSendResponse = {
+    // Gas estimates for multiple strategies (same shape as Approval/Swap; frontend sends gasStrategies, expects gasEstimates)
+    let gasEstimates: GasEstimate[] = []
+    const effectiveGasStrategies: GasStrategy[] =
+      request.gasStrategies && request.gasStrategies.length > 0
+        ? request.gasStrategies
+        : [DEFAULT_GAS_STRATEGY]
+    try {
+      gasEstimates = await generateGasEstimates(
+        sendTransaction,
+        request.sender,
+        chainId,
+        effectiveGasStrategies
+      )
+    } catch (gasEstError) {
+      logger.warn('sendService', 'createSendService', 'Failed to generate gas estimates', {
+        requestId,
+        chainId,
+        error: gasEstError instanceof Error ? gasEstError.message : String(gasEstError),
+      })
+    }
+
+    const response: CreateSendResponse & { gasEstimates?: GasEstimate[] } = {
       requestId,
       send: sendTransaction,
       ...(gasFee && { gasFee }),
       ...(gasFeeUSD && { gasFeeUSD }),
+      ...(gasEstimates.length > 0 && { gasEstimates }),
     }
 
     // Format gas fee for logging

@@ -88,7 +88,7 @@ const Balance = ({
       <PortfolioLogo
         currencies={currencies}
         chainId={chainId}
-        images={[gqlBalance?.token?.project?.logoUrl]}
+        images={[gqlBalance?.token?.project?.logo?.url]}
         size={32}
       />
       <BalanceAmountsContainer $alignLeft={alignLeft}>

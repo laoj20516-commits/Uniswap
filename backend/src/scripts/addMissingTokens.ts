@@ -9,18 +9,14 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { createTokenEntry } from './addTokenToLocalTokens.js'
 import { getTokenInfoFromCoinGecko, getTokenInfoFromChain } from './addTokenToLocalTokens.js'
 import { Chain } from '../types/chain.js'
 import { mapGraphqlChainToTradingApiChainId } from '../constants/chainAddresses.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const LOCAL_TOKENS_FILE = path.resolve(__dirname, '../web/localTokens.json')
-const BACKUP_FILE = path.resolve(__dirname, '../web/localTokens.backup.json')
+const LOCAL_TOKENS_FILE = path.join(getBackendWebDir(), 'localTokens.json')
+const BACKUP_FILE = path.join(getBackendWebDir(), 'localTokens.backup.json')
 
 /**
  * Get chain ID from chain name string

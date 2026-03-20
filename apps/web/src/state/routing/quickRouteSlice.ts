@@ -11,11 +11,9 @@ import { trace } from 'tracing/trace'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { logSwapQuoteFetch } from 'uniswap/src/features/transactions/swap/analytics'
+import { getUniswapGatewayDnsUrl } from 'utilities/src/environment/gateway'
 
-const UNISWAP_GATEWAY_DNS_URL = process.env.REACT_APP_UNISWAP_GATEWAY_DNS
-if (UNISWAP_GATEWAY_DNS_URL === undefined) {
-  throw new Error(`UNISWAP_GATEWAY_DNS_URL must be a defined environment variable`)
-}
+const UNISWAP_GATEWAY_DNS_URL = getUniswapGatewayDnsUrl()
 
 export const quickRouteApi = createApi({
   reducerPath: 'quickRouteApi',

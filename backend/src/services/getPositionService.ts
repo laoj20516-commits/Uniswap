@@ -6,6 +6,11 @@
  *
  * 链/测试网逻辑统一：getChainFromChainId、isTestnetChainId 均来自 constants/chainAddresses.js，
  * 与 getPairService、listPoolsService、listPositionsService、getRewardsService 一致，单一数据源。
+ *
+ * Shared backend implementation:
+ * - subgraph fetch via `graphql/services/getPositionService.subgraph`
+ * - local fallback via `graphql/services/localDataService`
+ * - unified caching via `graphql/utils/graphQLcache`
  */
 
 import logger from '../utils/logger.js'
@@ -14,15 +19,14 @@ import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
 import { getGetPositionTTLMs } from './routeCacheTTL.js'
 import { Chain } from '../types/chain.js'
-import { ProtocolVersion as ProtocolVersionEnum } from '../types/graphql.js'
 import type { GetPositionRequest } from '../types/connectrpc.js'
 import { GetPositionResponse } from '@uniswap/client-pools/dist/pools/v1/api_pb.js'
 import { Position, ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
-import { createChainApolloClient } from '../graphql/client.js'
 import { getChainFromChainId, isTestnetChainId } from '../constants/chainAddresses.js'
-import { AddressValidator } from '../graphql/utils/validation.js'
-import { GET_V2_POSITION_QUERY, GET_V3_POSITION_QUERY, GET_V4_POSITION_QUERY } from '../graphql/queries/poolQueries.js'
 import { getLocalPool } from '../graphql/services/localDataService.js'
+import { fetchPositionFromSubgraph } from '../graphql/services/getPositionService.subgraph.js'
+import { buildV2PositionProto } from '../graphql/services/positionProtoBuilders.js'
+import { resolveTokenDisplayInfo } from '../graphql/services/tokenDisplayResolver.js'
 import axios from 'axios'
 import { retryWithBackoff } from '../graphql/utils/retry.js'
 
@@ -467,609 +471,6 @@ async function fetchPositionFromAPI(
 }
 
 /**
- * Subgraph V2 position data structure
- */
-interface SubgraphV2PositionData {
-  pair: {
-    id: string
-    token0: {
-      id: string
-      symbol?: string | null
-      name?: string | null
-      decimals?: string | number | null
-      totalSupply?: string | null
-      priceUSD?: string | null
-      derivedETH?: string | null
-    } | null
-    token1: {
-      id: string
-      symbol?: string | null
-      name?: string | null
-      decimals?: string | number | null
-      totalSupply?: string | null
-      priceUSD?: string | null
-      derivedETH?: string | null
-    } | null
-    reserve0?: string | null
-    reserve1?: string | null
-    reserveUSD?: string | null
-    reserveETH?: string | null
-    totalSupply?: string | null
-    createdAtTimestamp?: string | number | null
-    createdAtBlockNumber?: string | number | null
-  } | null
-}
-
-/**
- * Subgraph V3 position data structure
- */
-interface SubgraphV3PositionData {
-  position: {
-    id: string
-    tokenId: string
-    owner: string
-    pool: {
-      id: string
-      token0: {
-        id: string
-        symbol?: string | null
-        name?: string | null
-        decimals?: string | number | null
-        totalSupply?: string | null
-        priceUSD?: string | null
-        derivedETH?: string | null
-      } | null
-      token1: {
-        id: string
-        symbol?: string | null
-        name?: string | null
-        decimals?: string | number | null
-        totalSupply?: string | null
-        priceUSD?: string | null
-        derivedETH?: string | null
-      } | null
-      feeTier?: string | number | null
-      liquidity?: string | null
-      sqrtPrice?: string | null
-      tick?: string | number | null
-      token0Price?: string | null
-      token1Price?: string | null
-      totalValueLockedToken0?: string | null
-      totalValueLockedToken1?: string | null
-      totalValueLockedUSD?: string | null
-    } | null
-    tickLower?: string | number | null
-    tickUpper?: string | number | null
-    liquidity?: string | null
-    depositedToken0?: string | null
-    depositedToken1?: string | null
-    withdrawnToken0?: string | null
-    withdrawnToken1?: string | null
-    collectedFeesToken0?: string | null
-    collectedFeesToken1?: string | null
-    transaction?: {
-      id: string
-      timestamp?: string | number | null
-    } | null
-  } | null
-}
-
-/**
- * Subgraph V4 position data structure
- */
-interface SubgraphV4PositionData {
-  position: {
-    id: string
-    tokenId: string
-    owner: string
-    origin?: string | null
-    createdAtTimestamp?: string | number | null
-  } | null
-}
-
-/**
- * Fetch position from subgraph
- * Supports V2 (by pairAddress), V3 (by tokenId), and V4 (by tokenId)
- * clientOptions: optional request-level options (e.g. queryTimeout from variables.subgraphQueryTimeout).
- */
-async function fetchPositionFromSubgraph(
-  owner: string,
-  chainId: number,
-  protocolVersion: ProtocolVersion | undefined,
-  tokenId: string | undefined,
-  pairAddress: string | undefined,
-  config: GetPositionConfig,
-  clientOptions?: import('../graphql/client.js').ChainApolloClientOptions
-): Promise<Position | null> {
-  const chain = getChainFromChainId(chainId)
-
-  if (!config.useSubgraph) {
-    if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: Subgraph disabled', {
-        chainId,
-        chain,
-        owner,
-        tokenId,
-        pairAddress,
-      })
-    }
-    return null
-  }
-
-  if (!chain) {
-    if (config.enableDetailedLogging) {
-      logger.warn('GetPosition: Unsupported chainId for subgraph query', {
-        chainId,
-        owner,
-        tokenId,
-        pairAddress,
-      })
-    }
-    return null
-  }
-
-  try {
-    const validatedChain = AddressValidator.validateChain(chain, 'chain')
-    let position: Position | null = null
-
-    // V2: Query by pairAddress
-    if (pairAddress && (!protocolVersion || protocolVersion === ProtocolVersion.V2)) {
-      const chainClient = createChainApolloClient(validatedChain, ProtocolVersionEnum.V2, clientOptions)
-
-      const result = await retryWithBackoff(
-        async () => {
-          return await Promise.race([
-            chainClient.query<SubgraphV2PositionData>({
-              query: GET_V2_POSITION_QUERY,
-              variables: {
-                pairId: pairAddress.toLowerCase(),
-              },
-              fetchPolicy: 'network-only',
-            }),
-            new Promise<never>((_, reject) =>
-              setTimeout(() => reject(new Error('Subgraph query timeout')), config.subgraphTimeout)
-            ),
-          ])
-        },
-        {
-          maxAttempts: config.maxRetries,
-          initialDelay: config.retryDelay,
-          maxDelay: config.retryDelay * 5,
-        }
-      ).catch((error) => {
-        if (config.enableDetailedLogging) {
-          logger.debug('GetPosition: V2 subgraph query failed', {
-            chainId,
-            chain,
-            owner,
-            pairAddress,
-            error: error instanceof Error ? error.message : String(error),
-          })
-        }
-        return null
-      })
-
-      if (result?.data?.pair) {
-        position = convertV2SubgraphToPosition(result.data.pair, chainId, owner, pairAddress, config)
-      }
-    }
-    // V3: Query by tokenId
-    else if (tokenId && (!protocolVersion || protocolVersion === ProtocolVersion.V3)) {
-      const chainClient = createChainApolloClient(validatedChain, ProtocolVersionEnum.V3, clientOptions)
-
-      const result = await retryWithBackoff(
-        async () => {
-          return await Promise.race([
-            chainClient.query<SubgraphV3PositionData>({
-              query: GET_V3_POSITION_QUERY,
-              variables: {
-                tokenId: tokenId,
-              },
-              fetchPolicy: 'network-only',
-            }),
-            new Promise<never>((_, reject) =>
-              setTimeout(() => reject(new Error('Subgraph query timeout')), config.subgraphTimeout)
-            ),
-          ])
-        },
-        {
-          maxAttempts: config.maxRetries,
-          initialDelay: config.retryDelay,
-          maxDelay: config.retryDelay * 5,
-        }
-      ).catch((error) => {
-        if (config.enableDetailedLogging) {
-          logger.debug('GetPosition: V3 subgraph query failed', {
-            chainId,
-            chain,
-            owner,
-            tokenId,
-            error: error instanceof Error ? error.message : String(error),
-          })
-        }
-        return null
-      })
-
-      if (result?.data?.position) {
-        // Validate owner matches
-        if (result.data.position.owner.toLowerCase() !== owner.toLowerCase()) {
-          if (config.enableDetailedLogging) {
-            logger.debug('GetPosition: Subgraph position owner mismatch', {
-              chainId,
-              chain,
-              owner,
-              positionOwner: result.data.position.owner,
-              tokenId,
-            })
-          }
-          return null
-        }
-        position = convertV3SubgraphToPosition(result.data.position, chainId, owner, tokenId, config)
-      }
-    }
-    // V4: Query by tokenId
-    else if (tokenId && (!protocolVersion || protocolVersion === ProtocolVersion.V4)) {
-      const chainClient = createChainApolloClient(validatedChain, ProtocolVersionEnum.V4, clientOptions)
-
-      const result = await retryWithBackoff(
-        async () => {
-          return await Promise.race([
-            chainClient.query<SubgraphV4PositionData>({
-              query: GET_V4_POSITION_QUERY,
-              variables: {
-                tokenId: tokenId,
-              },
-              fetchPolicy: 'network-only',
-            }),
-            new Promise<never>((_, reject) =>
-              setTimeout(() => reject(new Error('Subgraph query timeout')), config.subgraphTimeout)
-            ),
-          ])
-        },
-        {
-          maxAttempts: config.maxRetries,
-          initialDelay: config.retryDelay,
-          maxDelay: config.retryDelay * 5,
-        }
-      ).catch((error) => {
-        if (config.enableDetailedLogging) {
-          logger.debug('GetPosition: V4 subgraph query failed', {
-            chainId,
-            chain,
-            owner,
-            tokenId,
-            error: error instanceof Error ? error.message : String(error),
-          })
-        }
-        return null
-      })
-
-      if (result?.data?.position) {
-        // Validate owner matches
-        if (result.data.position.owner.toLowerCase() !== owner.toLowerCase()) {
-          if (config.enableDetailedLogging) {
-            logger.debug('GetPosition: Subgraph position owner mismatch', {
-              chainId,
-              chain,
-              owner,
-              positionOwner: result.data.position.owner,
-              tokenId,
-            })
-          }
-          return null
-        }
-        position = convertV4SubgraphToPosition(result.data.position, chainId, owner, tokenId, config)
-      }
-    }
-
-    if (position && config.enableDetailedLogging) {
-      logger.debug('GetPosition: Successfully fetched position from subgraph', {
-        chainId,
-        chain,
-        owner,
-        protocolVersion: protocolVersion !== undefined ? ProtocolVersion[protocolVersion] : undefined,
-        tokenId,
-        pairAddress,
-      })
-    }
-
-    return position
-  } catch (error) {
-    if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: Subgraph query error', {
-        chainId,
-        chain,
-        owner,
-        protocolVersion: protocolVersion !== undefined ? ProtocolVersion[protocolVersion] : undefined,
-        tokenId,
-        pairAddress,
-        error: error instanceof Error ? error.message : String(error),
-      })
-    }
-    return null
-  }
-}
-
-/**
- * Convert V2 subgraph pair data to Position protobuf
- */
-function convertV2SubgraphToPosition(
-  pair: SubgraphV2PositionData['pair'],
-  chainId: number,
-  owner: string,
-  pairAddress: string,
-  config: GetPositionConfig
-): Position | null {
-  if (!pair) {
-    if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: V2 subgraph pair data is null', {
-        chainId,
-        owner,
-        pairAddress,
-      })
-    }
-    return null
-  }
-
-  const chain = getChainFromChainId(chainId)
-
-  // Validate required fields
-  if (!pair.token0 || !pair.token1) {
-    if (config.enableDetailedLogging) {
-      logger.warn('GetPosition: V2 subgraph pair missing token0 or token1', {
-        chainId,
-        chain,
-        owner,
-        pairAddress,
-        hasToken0: !!pair.token0,
-        hasToken1: !!pair.token1,
-      })
-    }
-    return null
-  }
-
-  const position = new Position()
-  const positionAny = position as unknown as Record<string, unknown>
-
-  // Set basic fields
-  positionAny.chainId = chainId
-  positionAny.protocolVersion = ProtocolVersion.V2
-  positionAny.owner = owner
-  positionAny.pairAddress = pairAddress
-
-  // Set V2 position data
-  positionAny.v2Position = {
-    pair: {
-      id: pair.id,
-      token0: {
-        id: pair.token0.id,
-        symbol: pair.token0.symbol || '',
-        name: pair.token0.name || '',
-        decimals: typeof pair.token0.decimals === 'string' ? parseInt(pair.token0.decimals, 10) : pair.token0.decimals || 18,
-      },
-      token1: {
-        id: pair.token1.id,
-        symbol: pair.token1.symbol || '',
-        name: pair.token1.name || '',
-        decimals: typeof pair.token1.decimals === 'string' ? parseInt(pair.token1.decimals, 10) : pair.token1.decimals || 18,
-      },
-      reserve0: pair.reserve0 || '0',
-      reserve1: pair.reserve1 || '0',
-      reserveUSD: pair.reserveUSD || '0',
-      reserveETH: pair.reserveETH || '0',
-      totalSupply: pair.totalSupply || '0',
-      createdAtTimestamp: pair.createdAtTimestamp ? String(pair.createdAtTimestamp) : undefined,
-      createdAtBlockNumber: pair.createdAtBlockNumber ? String(pair.createdAtBlockNumber) : undefined,
-    },
-  }
-
-  if (config.enableDetailedLogging) {
-    logger.debug('GetPosition: Converted V2 subgraph pair to Position', {
-      chainId,
-      chain,
-      owner,
-      pairAddress,
-      pairId: pair.id,
-      token0: pair.token0.id,
-      token1: pair.token1.id,
-      reserveUSD: pair.reserveUSD,
-      reserveETH: pair.reserveETH,
-    })
-  }
-
-  return position
-}
-
-/**
- * Convert V3 subgraph position data to Position protobuf
- */
-function convertV3SubgraphToPosition(
-  positionData: SubgraphV3PositionData['position'],
-  chainId: number,
-  owner: string,
-  tokenId: string,
-  config: GetPositionConfig
-): Position | null {
-  if (!positionData) {
-    if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: V3 subgraph position data is null', {
-        chainId,
-        owner,
-        tokenId,
-      })
-    }
-    return null
-  }
-
-  if (!positionData.pool) {
-    if (config.enableDetailedLogging) {
-      logger.warn('GetPosition: V3 subgraph position missing pool data', {
-        chainId,
-        owner,
-        tokenId,
-        positionId: positionData.id,
-      })
-    }
-    return null
-  }
-
-  const chain = getChainFromChainId(chainId)
-
-  // Validate required fields
-  if (!positionData.pool.token0 || !positionData.pool.token1) {
-    if (config.enableDetailedLogging) {
-      logger.warn('GetPosition: V3 subgraph pool missing token0 or token1', {
-        chainId,
-        chain,
-        owner,
-        tokenId,
-        poolId: positionData.pool.id,
-        hasToken0: !!positionData.pool.token0,
-        hasToken1: !!positionData.pool.token1,
-      })
-    }
-    return null
-  }
-
-  const position = new Position()
-  const positionAny = position as unknown as Record<string, unknown>
-
-  // Set basic fields
-  positionAny.chainId = chainId
-  positionAny.protocolVersion = ProtocolVersion.V3
-  positionAny.owner = owner
-  positionAny.tokenId = tokenId
-
-  // Set V3 position data
-  positionAny.v3Position = {
-    tokenId: tokenId,
-    pool: {
-      id: positionData.pool.id,
-      token0: {
-        id: positionData.pool.token0.id,
-        symbol: positionData.pool.token0.symbol || '',
-        name: positionData.pool.token0.name || '',
-        decimals: typeof positionData.pool.token0.decimals === 'string' ? parseInt(positionData.pool.token0.decimals, 10) : positionData.pool.token0.decimals || 18,
-      },
-      token1: {
-        id: positionData.pool.token1.id,
-        symbol: positionData.pool.token1.symbol || '',
-        name: positionData.pool.token1.name || '',
-        decimals: typeof positionData.pool.token1.decimals === 'string' ? parseInt(positionData.pool.token1.decimals, 10) : positionData.pool.token1.decimals || 18,
-      },
-      feeTier: (() => {
-        // ✅ 确保 feeTier 返回整数（如 3000），而不是浮点数（如 0.0003）
-        // 前端期望整数用于 Percent 构造函数：new Percent(feeTier, BIPS_BASE * 100)
-        // Percent 构造函数需要整数（BigInt），不能是浮点数
-        if (!positionData.pool.feeTier) return undefined
-        const feeTierValue = typeof positionData.pool.feeTier === 'number'
-          ? positionData.pool.feeTier
-          : parseFloat(String(positionData.pool.feeTier))
-        if (isNaN(feeTierValue)) return undefined
-        // 如果值 < 1，说明已经是小数形式（如 0.0003），需要转换为整数（0.0003 * 10000 = 3）
-        // 如果值 >= 1，说明已经是整数形式（如 3000），直接返回
-        if (feeTierValue < 1) {
-          const result = feeTierValue * 10000
-          return isNaN(result) ? undefined : String(Math.round(result))
-        } else {
-          return String(Math.round(feeTierValue))
-        }
-      })(),
-      liquidity: positionData.pool.liquidity || '0',
-      sqrtPrice: positionData.pool.sqrtPrice || '0',
-      tick: positionData.pool.tick ? String(positionData.pool.tick) : undefined,
-      token0Price: positionData.pool.token0Price || '0',
-      token1Price: positionData.pool.token1Price || '0',
-      totalValueLockedToken0: positionData.pool.totalValueLockedToken0 || '0',
-      totalValueLockedToken1: positionData.pool.totalValueLockedToken1 || '0',
-      totalValueLockedUSD: positionData.pool.totalValueLockedUSD || '0',
-    },
-    tickLower: positionData.tickLower ? String(positionData.tickLower) : undefined,
-    tickUpper: positionData.tickUpper ? String(positionData.tickUpper) : undefined,
-    liquidity: positionData.liquidity || '0',
-    depositedToken0: positionData.depositedToken0 || '0',
-    depositedToken1: positionData.depositedToken1 || '0',
-    withdrawnToken0: positionData.withdrawnToken0 || '0',
-    withdrawnToken1: positionData.withdrawnToken1 || '0',
-    collectedFeesToken0: positionData.collectedFeesToken0 || '0',
-    collectedFeesToken1: positionData.collectedFeesToken1 || '0',
-  }
-
-  if (config.enableDetailedLogging) {
-    logger.debug('GetPosition: Converted V3 subgraph position to Position', {
-      chainId,
-      chain,
-      owner,
-      tokenId,
-      positionId: positionData.id,
-      poolId: positionData.pool.id,
-      token0: positionData.pool.token0.id,
-      token1: positionData.pool.token1.id,
-      tickLower: positionData.tickLower,
-      tickUpper: positionData.tickUpper,
-      liquidity: positionData.liquidity,
-    })
-  }
-
-  return position
-}
-
-/**
- * Convert V4 subgraph position data to Position protobuf
- */
-function convertV4SubgraphToPosition(
-  positionData: SubgraphV4PositionData['position'],
-  chainId: number,
-  owner: string,
-  tokenId: string,
-  config: GetPositionConfig
-): Position | null {
-  if (!positionData) {
-    if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: V4 subgraph position data is null', {
-        chainId,
-        owner,
-        tokenId,
-      })
-    }
-    return null
-  }
-
-  const position = new Position()
-  const positionAny = position as unknown as Record<string, unknown>
-
-  // Set basic fields
-  positionAny.chainId = chainId
-  positionAny.protocolVersion = ProtocolVersion.V4
-  positionAny.owner = owner
-  positionAny.tokenId = tokenId
-
-  // Set V4 position data (minimal structure from subgraph)
-  positionAny.v4Position = {
-    tokenId: tokenId,
-    owner: owner,
-    origin: positionData.origin || owner,
-    createdAtTimestamp: positionData.createdAtTimestamp ? String(positionData.createdAtTimestamp) : undefined,
-  }
-
-  const chain = getChainFromChainId(chainId)
-
-  if (config.enableDetailedLogging) {
-    logger.debug('GetPosition: Converted V4 subgraph position to Position', {
-      chainId,
-      chain,
-      owner,
-      tokenId,
-      positionId: positionData.id,
-      origin: positionData.origin || owner,
-      createdAtTimestamp: positionData.createdAtTimestamp,
-    })
-  }
-
-  return position
-}
-
-/**
  * Fetch position from local data (fallback)
  * For V2: Uses local pool data to construct position
  * For V3/V4: Returns null (positions are NFT-based and not stored locally)
@@ -1123,30 +524,36 @@ async function fetchPositionFromLocalData(
           })
         }
 
-        const position = new Position()
-        const positionAny = position as unknown as Record<string, unknown>
-
-        // Set basic fields
-        positionAny.chainId = chainId
-        positionAny.protocolVersion = ProtocolVersion.V2
-        positionAny.owner = owner
-        positionAny.pairAddress = pairAddress
-
-        // Set V2 position data from local pool
         if (localPool.token0 && localPool.token1) {
-          positionAny.v2Position = {
+          const token0Display = resolveTokenDisplayInfo(
+            localPool.token0.address,
+            localPool.token0.symbol,
+            localPool.token0.name,
+            chainId
+          )
+          const token1Display = resolveTokenDisplayInfo(
+            localPool.token1.address,
+            localPool.token1.symbol,
+            localPool.token1.name,
+            chainId
+          )
+
+          return buildV2PositionProto({
+            chainId,
+            owner,
+            pairAddress,
             pair: {
               id: pairAddress,
               token0: {
                 id: localPool.token0.address,
-                symbol: localPool.token0.symbol || '',
-                name: localPool.token0.name || '',
+                symbol: token0Display.symbol,
+                name: token0Display.name,
                 decimals: localPool.token0.decimals || 18,
               },
               token1: {
                 id: localPool.token1.address,
-                symbol: localPool.token1.symbol || '',
-                name: localPool.token1.name || '',
+                symbol: token1Display.symbol,
+                name: token1Display.name,
                 decimals: localPool.token1.decimals || 18,
               },
               reserve0: localPool.token0Supply || '0',
@@ -1156,15 +563,17 @@ async function fetchPositionFromLocalData(
                 ? typeof localPool.totalValueLockedETH === 'object' && 'value' in localPool.totalValueLockedETH
                   ? String(localPool.totalValueLockedETH.value)
                   : String(localPool.totalValueLockedETH)
-                : '0', // Calculate from reserveUSD if ETH price available, otherwise use 0
-              totalSupply: localPool.totalLiquidityAmount?.value ? String(localPool.totalLiquidityAmount.value) : (typeof localPool.totalLiquidity === 'string' ? localPool.totalLiquidity : '0'),
+                : '0',
+              totalSupply: localPool.totalLiquidityAmount?.value
+                ? String(localPool.totalLiquidityAmount.value)
+                : typeof localPool.totalLiquidity === 'string'
+                  ? localPool.totalLiquidity
+                  : '0',
               createdAtTimestamp: localPool.createdAtTimestamp ? String(localPool.createdAtTimestamp) : undefined,
               createdAtBlockNumber: localPool.createdAtBlockNumber ? String(localPool.createdAtBlockNumber) : undefined,
             },
-          }
+          })
         }
-
-        return position
       }
     }
 

@@ -50,21 +50,46 @@ const EMPTY_WALLET_CONTENT: { [key in EmptyWalletContentType]: EmptyWalletConten
   },
 }
 
+/** Optional overrides for token empty state: e.g. primary = Buy crypto (/buy), secondary = Explore tokens (/tokens). */
+/* eslint-disable-next-line import/no-unused-modules -- type used by EmptyWalletContentProps and callers */
+type TokenEmptyActions = {
+  primary: { label: React.ReactNode; path: string }
+  secondary: { label: React.ReactNode; path: string }
+}
+
 interface EmptyWalletContentProps {
   type?: EmptyWalletContentType
   onNavigateClick?: () => void
+  /** When type="token", show Buy + Explore actions (launch MoonPay/buy flow + explore tokens) instead of single CTA. */
+  tokenEmptyActions?: TokenEmptyActions
 }
 
-export const EmptyWalletModule = ({ type = 'nft', onNavigateClick }: EmptyWalletContentProps) => {
+export const EmptyWalletModule = ({
+  type = 'nft',
+  onNavigateClick,
+  tokenEmptyActions,
+}: EmptyWalletContentProps) => {
   const navigate = useNavigate()
   const content = EMPTY_WALLET_CONTENT[type]
 
-  const actionButtonClick = useCallback(() => {
-    if (content.urlPath) {
+  const actionButtonClick = useCallback(
+    (path: string) => {
       onNavigateClick?.()
-      navigate(content.urlPath)
-    }
-  }, [content.urlPath, navigate, onNavigateClick])
+      navigate(path)
+    },
+    [navigate, onNavigateClick],
+  )
+
+  const showTokenActions =
+    type === 'token' && tokenEmptyActions != null
+  const primaryClick = useCallback(
+    () => actionButtonClick(showTokenActions ? tokenEmptyActions!.primary.path : content.urlPath ?? ''),
+    [showTokenActions, tokenEmptyActions, content.urlPath, actionButtonClick],
+  )
+  const secondaryClick = useCallback(
+    () => (showTokenActions ? actionButtonClick(tokenEmptyActions!.secondary.path) : undefined),
+    [showTokenActions, tokenEmptyActions, actionButtonClick],
+  )
 
   return (
     <Flex
@@ -82,15 +107,36 @@ export const EmptyWalletModule = ({ type = 'nft', onNavigateClick }: EmptyWallet
       <Text variant="body3" textAlign="center" mt="$spacing8" color="$neutral2">
         {content.subtitle}
       </Text>
-      {content.actionText && (
-        <Flex mt="$spacing20">
-          <Button
-            data-testid="nft-explore-nfts-button"
-            variant="branded"
-            onPress={actionButtonClick}
-          >
-            {content.actionText}
-          </Button>
+      {(content.actionText || showTokenActions) && (
+        <Flex mt="$spacing20" gap="$spacing12" flexDirection="column" alignItems="stretch">
+          {showTokenActions ? (
+            <>
+              <Button
+                data-testid="empty-wallet-buy-crypto-button"
+                variant="branded"
+                onPress={primaryClick}
+              >
+                {tokenEmptyActions.primary.label}
+              </Button>
+              <Button
+                data-testid="empty-wallet-explore-tokens-button"
+                emphasis="secondary"
+                onPress={secondaryClick}
+              >
+                {tokenEmptyActions.secondary.label}
+              </Button>
+            </>
+          ) : (
+            content.urlPath && (
+              <Button
+                data-testid="nft-explore-nfts-button"
+                variant="branded"
+                onPress={primaryClick}
+              >
+                {content.actionText}
+              </Button>
+            )
+          )}
         </Flex>
       )}
     </Flex>

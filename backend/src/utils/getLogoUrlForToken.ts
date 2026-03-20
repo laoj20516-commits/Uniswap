@@ -20,18 +20,15 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import type { Maybe } from '../constants/chainAddresses.js'
 import { getChainFromChainId } from '../constants/chainAddresses.js'
 import { currencyFromChainIdAndAddress, isNativeCurrency, isToken } from '../graphql/utils/currencyResolver.js'
 import { AddressValidator } from '../graphql/utils/validation.js'
 import { getLocalLogoPath } from '../graphql/services/localDataService.js'
 import { getAbsoluteLogoUrl } from './logoUrl.js'
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
+import { getBackendWebDir } from './runtimePaths.js'
 
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const TOKEN_LOGOS_DIR = path.join(WEB_DATA_DIR, 'token-logos')
 
 /**
@@ -59,7 +56,7 @@ const CHAIN_ID_TO_ASSET_REPO_NETWORK: Record<number, string> = {
   11155111: 'ethereum',
   421614: 'arbitrum',
   84532: 'base',
-  196: 'ethereum',  // Unichain Sepolia (AstrochainSepolia)，assetRepoNetworkName 为 undefined
+  196: 'ethereum',  // X Layer（XLAYER）；资产仓库暂无专用名时用 ethereum 占位
   1301: 'ethereum', // Monad Testnet，assetRepoNetworkName 为 undefined
 }
 

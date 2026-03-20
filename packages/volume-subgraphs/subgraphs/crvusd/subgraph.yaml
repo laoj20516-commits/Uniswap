@@ -1,3 +1,4 @@
+# 主网只同步最近一两周（startBlock 21400000）；需更多历史见 networks.json
 specVersion: 0.0.5
 schema:
   file: ./schema.graphql
@@ -8,7 +9,7 @@ dataSources:
     source:
       address: "0xC9332fdCB1C491Dcc683bAe86Fe3cb70360738BC"
       abi: crvUSDControllerFactory
-      startBlock: 17257955
+      startBlock: 24661102
     mapping:
       kind: ethereum/events
       apiVersion: 0.0.7

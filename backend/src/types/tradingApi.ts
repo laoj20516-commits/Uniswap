@@ -277,6 +277,32 @@ export type { WrapUnwrapQuote };
 export type { DutchQuoteV2 };
 export type { DutchQuoteV3 };
 export type { PriorityQuote };
+
+/**
+ * Backend-local extension for `/v1/quote` response.
+ * Keeps generated `QuoteResponse` untouched while exposing backward-compatible
+ * classic market price fields added by backend runtime.
+ */
+export type MarketPriceTokenDescriptor = {
+  chainId: number
+  address: string
+  decimals: number
+}
+
+export type MarketPriceDescriptor = {
+  baseToken: MarketPriceTokenDescriptor
+  quoteToken: MarketPriceTokenDescriptor
+  /** quote raw amount for 1 base token unit (10^baseDecimals). */
+  pricePerBaseUnitRaw: string
+}
+
+export type ExtendedQuoteResponse = QuoteResponse & {
+  /** Legacy compatibility field for LIMIT UI consumers. */
+  marketPricePerBaseUnitQuoteRaw?: string
+  /** Canonical market price descriptor (base/quote explicit). */
+  marketPrice?: MarketPriceDescriptor
+}
+
 export { BackendOrderStatus };
 export { SafetyLevel };
 export { ChainId };
@@ -308,13 +334,13 @@ const CHAIN_ID_TO_NATIVE_SWAP_SYMBOL: Record<ChainId, string> = {
   [ChainId._1868]: 'ETH',
   [ChainId._8453]: 'ETH',
   [ChainId._101]: 'SOL',
-  [ChainId._10143]: 'SOL',
+  [ChainId._10143]: 'MON',
   [ChainId._42161]: 'ETH',
   [ChainId._42220]: 'CELO',
   [ChainId._43114]: 'AVAX',
   [ChainId._81457]: 'ETH',
   [ChainId._7777777]: 'ETH',
-  [ChainId._1301]: 'MON',
+  [ChainId._1301]: 'ETH',
   [ChainId._84532]: 'ETH',
   [ChainId._11155111]: 'ETH',
   [ChainId._143]: 'ETH',

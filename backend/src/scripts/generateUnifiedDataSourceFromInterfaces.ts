@@ -20,14 +20,10 @@
 
 import { spawnSync } from 'child_process'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { consolidateDataSource } from './consolidateDataSource.js'
+import { getBackendRootDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const SERVER_ROOT = path.resolve(__dirname, '../..')
+const SERVER_ROOT = getBackendRootDir()
 
 async function main() {
   const skipInterfaces = process.argv.includes('--skip-interfaces')

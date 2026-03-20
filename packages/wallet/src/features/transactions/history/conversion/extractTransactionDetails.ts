@@ -2,12 +2,11 @@ import { TransactionType as RemoteTransactionType } from 'uniswap/src/data/graph
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
 import { SpamCode } from 'uniswap/src/data/types'
 import { DEFAULT_NATIVE_ADDRESS } from 'uniswap/src/features/chains/chainInfo'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import {
   TransactionDetails,
   TransactionDetailsType,
-  TransactionListQueryResponse,
+  TransactionListQueryActivityItem,
   TransactionOriginType,
   TransactionType,
   TransactionTypeInfo,
@@ -29,9 +28,9 @@ import { remoteTxStatusToLocalTxStatus } from 'wallet/src/features/transactions/
  * @returns Formatted TransactionDetails object.
  */
 export default function extractTransactionDetails(
-  transaction: TransactionListQueryResponse,
+  transaction: TransactionListQueryActivityItem,
 ): TransactionDetails | null {
-  if (transaction?.details.__typename !== TransactionDetailsType.Transaction) {
+  if (!transaction || transaction?.details.__typename !== TransactionDetailsType.Transaction) {
     return null
   }
 
@@ -92,6 +91,9 @@ export default function extractTransactionDetails(
   }
 
   const chainId = fromGraphQLChain(transaction.chain)
+  if (chainId == null) {
+    return null
+  }
 
   const networkFee =
     chainId && transaction.details.networkFee?.quantity && transaction.details.networkFee?.tokenSymbol
@@ -107,12 +109,10 @@ export default function extractTransactionDetails(
   return {
     routing: transaction.details.type === RemoteTransactionType.SwapOrder ? Routing.DUTCH_V2 : Routing.CLASSIC,
     id: transaction.details.hash,
-    // TODO: WALL-4919: Remove hardcoded Mainnet
-    // fallback to mainnet, although this should never happen
-    chainId: chainId ?? UniverseChainId.Mainnet,
+    chainId,
     hash: transaction.details.hash,
     addedTime: transaction.timestamp * 1000, // convert to ms
-    status: remoteTxStatusToLocalTxStatus(transaction.details.type, transaction.details.status),
+    status: remoteTxStatusToLocalTxStatus(transaction.details.type, transaction.details.transactionStatus),
     from: transaction.details.from as Address,
     typeInfo,
     options: { request: {} }, // Empty request is okay, gate re-submissions on txn type and status.

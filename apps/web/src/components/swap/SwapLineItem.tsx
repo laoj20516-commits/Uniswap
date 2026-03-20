@@ -1,4 +1,4 @@
-import { Currency, CurrencyAmount, Percent, TradeType } from '@uniswap/sdk-core'
+import { Currency, CurrencyAmount, Percent } from '@uniswap/sdk-core'
 import { formatTimestamp } from 'components/AccountDrawer/MiniPortfolio/formatTimestamp'
 import { LoadingRow } from 'components/Loader/styled'
 import RouterLabel from 'components/RouterLabel'
@@ -9,13 +9,14 @@ import { GasBreakdownTooltip, UniswapXDescription } from 'components/swap/GasBre
 import GasEstimateTooltip from 'components/swap/GasEstimateTooltip'
 import { RoutingTooltip, SwapRoute } from 'components/swap/SwapRoute'
 import TradePrice from 'components/swap/TradePrice'
-import { useUSDPrice } from 'hooks/useUSDPrice'
+import { useCurrencyAmountFiatValue } from 'hooks/useUSDPrice'
 import { TFunction } from 'i18next'
 import styled, { DefaultTheme } from 'lib/styled-components'
 import React, { ReactNode, useEffect, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { InterfaceTrade, SubmittableTrade, TradeFillType } from 'state/routing/types'
+import { InterfaceTrade, SwapFeeInfo, TradeFillType } from 'state/routing/types'
 import {
+  isExactInput,
   isLimitTrade,
   isPreviewTrade,
   isUniswapXTrade,
@@ -78,7 +79,7 @@ export function FOTTooltipContent() {
   )
 }
 
-function SwapFeeTooltipContent({ hasFee }: { hasFee: boolean }) {
+export function SwapFeeTooltipContent({ hasFee }: { hasFee: boolean }) {
   const message = hasFee ? (
     <Trans i18nKey="swap.fees.experience" />
   ) : (
@@ -132,14 +133,23 @@ function CurrencyAmountRow({ amount }: { amount: CurrencyAmount<Currency> }) {
   return <>{`${formattedAmount} ${amount.currency.symbol}`}</>
 }
 
-function FeeRow({ trade: { swapFee, outputAmount } }: { trade: SubmittableTrade }) {
+export function FeeRow({
+  swapFee,
+  outputAmount,
+}: {
+  swapFee?: SwapFeeInfo
+  outputAmount: CurrencyAmount<Currency>
+}) {
   const { formatNumber } = useFormatter()
 
   const feeCurrencyAmount = CurrencyAmount.fromRawAmount(
     outputAmount.currency,
     swapFee?.amount ?? 0,
   )
-  const { data: outputFeeFiatValue } = useUSDPrice(feeCurrencyAmount, feeCurrencyAmount?.currency)
+  const { data: outputFeeFiatValue } = useCurrencyAmountFiatValue(
+    feeCurrencyAmount,
+    feeCurrencyAmount?.currency,
+  )
 
   // Fallback to displaying token amount if fiat value is not available
   if (outputFeeFiatValue === undefined) {
@@ -152,7 +162,7 @@ function FeeRow({ trade: { swapFee, outputAmount } }: { trade: SubmittableTrade 
 // eslint-disable-next-line consistent-return
 function useLineItem(props: SwapLineItemProps): LineItemData | undefined {
   const { t } = useTranslation()
-  const { trade, syncing, allowedSlippage, type, priceImpact } = props
+  const { trade, syncing, allowedSlippage, type, priceImpact, displaySwapFee } = props
   const { formatPercent } = useFormatter()
   const isAutoSlippage = useUserSlippageTolerance()[0] === SlippageTolerance.Auto
 
@@ -224,19 +234,20 @@ function useLineItem(props: SwapLineItemProps): LineItemData | undefined {
       if (isPreview) {
         return { Label: () => <Trans i18nKey="common.fee" />, Value: () => <Loading /> }
       }
+      const feeForDisplay = displaySwapFee ?? trade.swapFee
       return {
         Label: () => (
           <>
             <Trans i18nKey="common.fee" />{' '}
-            {trade.swapFee && `(${formatPercent(trade.swapFee.percent)})`}
+            {feeForDisplay && `(${formatPercent(feeForDisplay.percent)})`}
           </>
         ),
-        TooltipBody: () => <SwapFeeTooltipContent hasFee={Boolean(trade.swapFee)} />,
-        Value: () => <FeeRow trade={trade} />,
+        TooltipBody: () => <SwapFeeTooltipContent hasFee={Boolean(feeForDisplay)} />,
+        Value: () => <FeeRow swapFee={feeForDisplay} outputAmount={trade.outputAmount} />,
       }
     }
     case SwapLineItemType.MAXIMUM_INPUT:
-      if (trade.tradeType === TradeType.EXACT_INPUT) {
+      if (isExactInput(trade.tradeType)) {
         return undefined
       }
       return {
@@ -324,6 +335,8 @@ interface SwapLineItemProps {
   priceImpact?: Percent
   visible?: boolean
   animationDelay?: number
+  /** When set (e.g. Limit flow from `derivedLimitInfo.fee`), overrides `trade.swapFee` for fee row display. */
+  displaySwapFee?: SwapFeeInfo
 }
 
 function SwapLineItem(props: SwapLineItemProps) {

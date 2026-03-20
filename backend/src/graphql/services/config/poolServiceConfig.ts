@@ -5,7 +5,7 @@
  * timeout, retry, and caching options.
  */
 
-import { parseSafe } from '../../../types/index.js'
+import { parseSafe } from '../../../types/scalars.js'
 import { getTTLByKeySync } from '../../utils/CacheTTL.js'
 import { CacheKeys } from '../../utils/CacheKeyBuilder.js'
 import { Chain } from '../../../types/chain.js'

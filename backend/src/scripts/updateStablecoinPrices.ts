@@ -17,17 +17,13 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import axios from 'axios'
 import type { LocalTokenDataSource } from '../types/dataSource.types.js'
 import { TokenKey } from '../constants/tokenKeys.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const STABLECOINS_FILE = path.resolve(__dirname, '../web/stablecoins.json')
-const BACKUP_FILE = path.resolve(__dirname, '../web/stablecoins.json.backup')
+const STABLECOINS_FILE = path.join(getBackendWebDir(), 'stablecoins.json')
+const BACKUP_FILE = path.join(getBackendWebDir(), 'stablecoins.json.backup')
 
 // CoinGecko platform mapping (chainId -> platform id)
 const PLATFORM_MAP: Record<number, string> = {
@@ -44,11 +40,11 @@ const PLATFORM_MAP: Record<number, string> = {
   324: 'zksync',
   7777777: 'base',
   101: 'solana',
-  196: 'ethereum',   // Astrochain Sepolia
+  196: 'ethereum',   // X Layer (XLAYER)
   480: 'ethereum',  // World Chain
   1868: 'ethereum', // Soneium
   130: 'ethereum',  // Unichain
-  1301: 'ethereum', // Monad Testnet
+  1301: 'ethereum', // Unichain Sepolia (UNICHAIN_SEPOLIA)
 }
 
 // DeFiLlama chain mapping (chainId -> chain id for coins.llama.fi)
@@ -66,11 +62,11 @@ const DEFILLAMA_CHAIN_MAP: Record<number, string> = {
   324: 'zksync',
   7777777: 'zora',
   101: 'solana',
-  1301: 'ethereum', // Monad testnet - try mainnet addrs
+  1301: 'ethereum', // Unichain Sepolia
   1868: 'ethereum', // Soneium
   130: 'ethereum',  // Unichain
   480: 'ethereum',  // Worldchain
-  196: 'ethereum',  // Unichain Sepolia
+  196: 'ethereum',  // X Layer
 }
 
 /** Known stablecoins - use 1.0 USD pegged price instead of CoinGecko */

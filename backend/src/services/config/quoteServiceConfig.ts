@@ -14,12 +14,18 @@
  * - QUOTE_SERVICE_DEFAULT_GAS_PRICE_WEI_<chainId>  非负整数串
  * - QUOTE_SERVICE_DEFAULT_BLOCK_NUMBER_<chainId>    非负整数
  * - QUOTE_SERVICE_GAS_PRICE_MULTIPLIER_<chainId>    数值，限制在 [0.1, 10]
+ *
+ * Integrator 手续费（CLASSIC 报价 `portion` 字段，与前端 `SwapFeeInfo` 一致）：
+ * - QUOTE_SERVICE_INTEGRATOR_PORTION_ENABLED — `true`/`1`（默认）允许应用；`false`/`0`/`no` 关闭
+ * - QUOTE_SERVICE_INTEGRATOR_PORTION_BIPS — 0–10000，从 quoted output raw 按 bps 切分
+ * - QUOTE_SERVICE_INTEGRATOR_PORTION_RECIPIENT — 0x…40 收款地址；BIPS>0 时必填
+ * - QUOTE_SERVICE_INTEGRATOR_PORTION_STRICT_VALIDATION — `true` 时启动校验失败则进程退出（见 `quoteService.portion.ts`）
  * 配置加载结果进程内缓存，测试可调 clearQuoteServiceConfigCache() 后重载。
  *
  * 缓存 TTL 与 graphql/utils/CacheTTL.ts 统一；超时/延迟与 services/time-helpers TIME_INTERVALS 统一，env 可覆盖。
  */
 
-import { parseSafe } from '../../types/index.js'
+import { parseSafe } from '../../types/scalars.js'
 import { ALL_CHAIN_IDS, ChainId } from '../../constants/chainAddresses.js'
 import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
 import { TIME_INTERVALS } from '../time-helpers/index.js'
@@ -132,6 +138,7 @@ const CHAIN_QUOTE_DEFAULTS: Partial<Record<number, ChainQuoteDefaults>> = {
   },
   [ChainId._196]: { gasPriceMultiplier: 1.0, defaultBlockNumber: 1500000, defaultGasPriceWei: '100000' },
   [ChainId._1301]: { gasPriceMultiplier: 1.0, defaultBlockNumber: 2000000, defaultGasPriceWei: '100000' },
+  [ChainId._10143]: { gasPriceMultiplier: 1.0, defaultBlockNumber: 2000000, defaultGasPriceWei: '100000' },
 }
 
 const ALL_CHAIN_IDS_SET = new Set(CHAIN_IDS_FOR_QUOTE_CONFIG)

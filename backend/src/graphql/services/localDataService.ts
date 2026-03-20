@@ -7,6 +7,7 @@
  * ✅ 与后端系统完全实现匹配：
  * - 数据源优先级：unifiedDataSource.json → localTokens.json / localPools.json → stablecoins.json / tokenlist.json；
  *   getLocalTokens 合并上述 token 源并过滤无效链/地址；getLocalPools 优先 unifiedDataSource.pools。
+ *   不再合并 pools-*.json（已弃用）；各链池子请由 generateLocalPoolsData 写入 localPools.json / unifiedDataSource。
  * - 原生/空地址：getLocalToken、getLocalHistoricalPrice 仅按实际请求参数查（null/空 → ''），不做 getNativeAddress 等约定转换；数据源由调用方按实际请求修正。
  * - 调用方：quoteService.blockchain（getCurrentBlockNumber）、quoteService.multihop（getLocalPoolsForTokenPair）、poolService（getPoolsFromLocalData）、
  *   GraphQL resolvers（token、pools、transactions 等）均从本模块读取本地数据。
@@ -22,13 +23,11 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
-import { parseSafe } from '../../types/index.js'
+import { parseSafe } from '../../types/scalars.js'
 import logger from '../../utils/logger.js'
 import { Chain, Chain as ChainEnum } from '../../types/chain.js'
 import { GraphQLTypename } from '../../types/graphql.js'
-import { getChainId, isValidChainId, CHAIN_ID_TO_CHAIN } from '../client.js'
+import { getChainId, isValidChainId } from '../client.js'
 import { AddressValidator, SUPPORTED_CHAINS_FOR_LOCAL_DATA, normalizeChain, filterTokensWithValidChainAddress } from '../utils/validation.js'
 import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
 // ✅ 使用 chainAddresses 作为 chainId ↔ Chain 的唯一数据源（与 quote、validation 等一致）
@@ -52,7 +51,6 @@ import type {
   TokenListDataSource,
   LocalTransactionDataSource,
   FeeData,
-  RewardsCampaignData,
   LocalPortfolioDataSource,
   NFTCollectionDataSourceStructure,
   NFTAssetDataSourceStructure,
@@ -76,23 +74,17 @@ import type {
 import type { TokenData, PoolData } from '../../routes/functions/types.js'
 import type { ProtocolVersion } from '../../types/graphql.js'
 import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
+import { normalizeLocalPoolsV3V4TicksInPlace } from '../../services/quoteService.calculations.js'
 import {
   getDefaultListTokensAsLocal,
   clearListCache,
 } from '../../services/listsStore.js'
 import { resolveLogoUrlFromJson } from '../../utils/tokenLogoResolver.js'
 import { urlToLocalPath } from '../../utils/urlPathUtils.js'
-// Get __dirname equivalent for ES modules
-// 注意：在 Jest + ts-jest 的测试环境中，ts 编译选项可能不是 ESM 模块，
-// 会对 `import.meta` 报 TS1343 错误。这里通过 ts-ignore 避免类型检查错误，
-// 实际运行时在 Node ESM 环境中仍然可以正常使用 import.meta.url。
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore -- 允许在非 ESM 编译配置下通过类型检查（主要针对测试环境）
-const currentFilename = fileURLToPath(import.meta.url)
-const currentDirname = dirname(currentFilename)
+import { getBackendWebDir } from '../../utils/runtimePaths.js'
 
 // File paths
-const WEB_DATA_DIR = path.resolve(currentDirname, '../../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const TOKEN_LOGOS_DIR = path.join(WEB_DATA_DIR, 'token-logos')
 const UNIFIED_DATA_SOURCE_PATH = path.join(WEB_DATA_DIR, 'unifiedDataSource.json')
 
@@ -126,18 +118,11 @@ function getResolvedUnifiedDataSourcePath(): string {
 const LOCAL_TOKENS_PATH = path.join(WEB_DATA_DIR, 'localTokens.json')
 const TOKENLIST_PATH = path.join(WEB_DATA_DIR, 'tokenlist.json')
 const LOCAL_POOLS_PATH = path.join(WEB_DATA_DIR, 'localPools.json')
-/**
- * Optional per-chain pool file for Unichain Sepolia (chainId 196).
- * When present, merged into getLocalPools(). Format: JSON array of pool objects, or { pools: [...] }.
- * Each pool must have chainId 196 (or chain: 'ASTROCHAIN_SEPOLIA') so getLocalPoolsByChainId(196) returns them.
- */
-const POOLS_196_PATH = path.join(WEB_DATA_DIR, 'pools-196.json')
 /** 已打过「按 chainId 过滤后剩余池数量」或「No pools found」的 chainId，同一进程内每个 chainId 只打一次 */
 const loggedGetLocalPoolsByChainIdChainIds = new Set<number>()
 const LOCAL_TRANSACTIONS_PATH = path.join(WEB_DATA_DIR, 'localTransactions.json')
 const LOCAL_FEEDATA_PATH = path.join(WEB_DATA_DIR, 'localFeeData.json')
 const LOCAL_NFTS_PATH = path.join(WEB_DATA_DIR, 'localNfts.json')
-const LOCAL_REWARDS_PATH = path.join(WEB_DATA_DIR, 'localRewards.json')
 const STABLECOINS_PATH = path.join(WEB_DATA_DIR, 'stablecoins.json')
 const HISTORICAL_TVL_PATH = path.join(WEB_DATA_DIR, 'historicalTVL.json')
 const HISTORICAL_PRICE_PATH = path.join(WEB_DATA_DIR, 'historicalPrice.json')
@@ -172,7 +157,6 @@ let poolsCache: CacheEntry<LocalPoolDataSource[]> | null = null
 let transactionsCache: CacheEntry<LocalTransactionDataSource[]> | null = null
 let feeDataCache: CacheEntry<LocalFeeDataSource[]> | null = null
 let nftsCache: CacheEntry<{ data: NFTAssetDataSourceStructure[] } | NFTAssetDataSourceStructure[]> | null = null
-let rewardsCache: CacheEntry<Record<string, Record<string, RewardsCampaignData>>> | null = null
 // Historical data caches use nested Record structures matching the JSON file format
 // Format: { "chainId": { "tokenAddress": [HistoricalTVLDataPoint[]] } }
 let historicalTVLCache: CacheEntry<Record<string, Record<string, Array<HistoricalTVLDataPointStructure>>>> | null = null
@@ -393,9 +377,9 @@ function buildProjectIdToTokensIndex(tokens: LocalTokenDataSource[]): Map<string
     if (!projectId || typeof projectId !== 'string') continue
     let chain: Chain | undefined = token.chain as Chain | undefined
     if (!chain && token.chainId != null) {
-      chain = (CHAIN_ID_TO_CHAIN as Record<number, Chain>)[Number(token.chainId)]
+      chain = getChainFromChainId(Number(token.chainId)) ?? undefined
     }
-    if (!chain) chain = ChainEnum.Ethereum as Chain
+    if (!chain) continue
     const address = token.address ?? (typeof token.id === 'string' ? token.id.split(':')[1] : '') ?? ''
     if (!address) continue
     const key = projectId.toLowerCase().trim()
@@ -1036,12 +1020,28 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
  * @returns 本地 token 的 market 对象，未找到或无 market 时返回 null
  */
 export function getLocalMarket(chain: Chain, address?: Maybe<string>): TokenMarket | null {
-  const token = AddressValidator.isChainOnlyForLookup(address) ? getLocalToken(chain) : getLocalToken(chain, address)
+  const token = getLocalTokenForLookup(chain, address)
   const market = token?.market
   if (!market || typeof market !== 'object') {
     return null
   }
   return market as TokenMarket
+}
+
+/**
+ * 统一的本地 token lookup:
+ * - chain-only / native placeholder / native address -> getLocalToken(chain)
+ * - 其他 token address -> getLocalToken(chain, address)
+ */
+export function getLocalTokenForLookup(
+  chain: Chain,
+  address?: Maybe<string>,
+  context?: Record<string, unknown>
+): LocalTokenDataSource | null {
+  const currency = currencyFromChainAndAddress(chain, address ?? undefined)
+  return AddressValidator.isChainOnlyForLookup(address) || (currency !== null && isNativeCurrency(currency))
+    ? getLocalToken(chain, undefined, context)
+    : getLocalToken(chain, address, context)
 }
 
 /**
@@ -1101,6 +1101,7 @@ export function getLocalLogoPath(chain: Chain, address: string): string | null {
       return null
     }
     const localAddress = address.toLowerCase()
+    const currency = currencyFromChainAndAddress(chain, address)
 
     // 1) 优先：从 chain_logo_uris / logo_uris / coingecko_uris 解析 URL，检查 URL 结构目录
     const logoUrl = resolveLogoUrlFromJson(chainIdNumber, address)
@@ -1116,7 +1117,7 @@ export function getLocalLogoPath(chain: Chain, address: string): string | null {
 
     // 3) 回退：按 symbol 查找（usdt.png、eth.png 等）
     const symbol =
-      getLocalToken(chain, address)?.symbol?.trim() ||
+      getLocalTokenForLookup(chain, address)?.symbol?.trim() ||
       KNOWN_ADDRESS_TO_SYMBOL[localAddress]
     if (symbol) {
       const symbolBase = symbol.toLowerCase().trim()
@@ -1177,8 +1178,11 @@ export function batchGetLocalLogoPaths(
 }
 
 /**
- * Get all pools from unifiedDataSource.json or localPools.json.
- * Optionally merges Unichain Sepolia (chainId 196) pools from pools-196.json when the file exists.
+ * Get all pools from unifiedDataSource.json or localPools.json。
+ * 各链池数据请通过 `yarn generate:local-pools-data`（generateLocalPoolsData.ts）写入上述文件；不再读取 pools-*.json。
+ *
+ * ✅ V3/V4：返回前就地规范化每条池子的 `tick`，使其与由 sqrtPrice / 价格推导的 sqrtRatioX96 满足 v3-sdk PRICE_BOUNDS，
+ * 与链上 slot0 语义一致；不改写磁盘 JSON，仅统一内存中的本地数据源供 GraphQL / quote / 多跳共用。
  */
 export function getLocalPools(): LocalPoolDataSource[] {
   let pools: LocalPoolDataSource[] = []
@@ -1196,29 +1200,7 @@ export function getLocalPools(): LocalPoolDataSource[] {
     }
   }
 
-  // Merge Unichain Sepolia (196) pools from optional pools-196.json when present
-  if (fs.existsSync(POOLS_196_PATH)) {
-    try {
-      const raw = fs.readFileSync(POOLS_196_PATH, 'utf-8')
-      const parsed = parseSafe(raw)
-      if (parsed === null) throw new Error('Invalid JSON')
-      const data = parsed as { pools?: LocalPoolDataSource[] } | LocalPoolDataSource[]
-      const extra = Array.isArray(data) ? data : (data?.pools ?? [])
-      if (extra.length > 0) {
-        pools = [...pools, ...extra]
-        logger.debug('localDataService.getLocalPools: Merged Unichain Sepolia (196) pools', {
-          from: 'pools-196.json',
-          count: extra.length,
-          totalPools: pools.length,
-        })
-      }
-    } catch (e) {
-      logger.warn('localDataService.getLocalPools: Failed to load pools-196.json', {
-        error: e instanceof Error ? e.message : String(e),
-      })
-    }
-  }
-
+  normalizeLocalPoolsV3V4TicksInPlace(pools)
   return pools
 }
 
@@ -1469,7 +1451,12 @@ export function getLocalPool(chainId: number, poolAddress: string): LocalPoolDat
 
   const pool = pools.find((p: LocalPoolDataSource) => {
     const poolId = p.id?.toLowerCase()
-    return poolId === lowerAddress || poolId === `${chainId.toString()}:${lowerAddress}`
+    const poolAddr = p.address?.toLowerCase()
+    return (
+      poolId === lowerAddress ||
+      poolId === `${chainId.toString()}:${lowerAddress}` ||
+      poolAddr === lowerAddress
+    )
   })
 
   // Only log when pool is found (to reduce log noise)
@@ -2174,96 +2161,6 @@ export function getLocalNftCollection(chain: Chain, collectionId: string): NFTCo
 }
 
 /**
- * Get rewards data from localRewards.json
- * Format: { chainId: { poolId: { rewardData } } }
- */
-export function getLocalRewards(): Record<string, Record<string, RewardsCampaignData>> {
-  const entry = readJsonFile<Record<string, Record<string, RewardsCampaignData>>>(LOCAL_REWARDS_PATH, rewardsCache, ChainEnum.Ethereum, NATIVE_ADDRESS_FOR_TRADING_API)
-  if (entry) {
-    rewardsCache = entry
-    return entry.data || {}
-  }
-  return {}
-}
-
-/**
- * Get rewards for a specific pool from localRewards.json
- * @param chainId - Chain ID (number)
- * @param poolId - Pool address (lowercase)
- */
-/**
- * Helper function to normalize chainId to string key
- * Supports both number and string chainId, converts to multiple formats for lookup
- */
-function normalizeChainIdKey(chainId: number | string): string[] {
-  if (typeof chainId === 'number') {
-    return [
-      `0x${chainId.toString(16)}`, // Hex format: "0x1"
-      chainId.toString(), // Decimal string: "1"
-    ]
-  }
-  return [chainId] // Already a string
-}
-
-export function getLocalReward(chainId: number | string, poolId: string): RewardsCampaignData | null {
-  const rewards = getLocalRewards()
-  if (!rewards || typeof rewards !== 'object') {
-    return null
-  }
-
-  const chainIdKeys = normalizeChainIdKey(chainId)
-  const lowerPoolId = poolId.toLowerCase()
-
-  /**
-   * Type guard to check if value is Record<string, RewardsCampaignData>
-   */
-  function isRewardsCampaignDataRecord(value: unknown): value is Record<string, RewardsCampaignData> {
-    return (
-      typeof value === 'object' &&
-      value !== null &&
-      !Array.isArray(value) &&
-      Object.values(value).every((v) => typeof v === 'object' && v !== null)
-    )
-  }
-
-  // Try all possible chainId key formats
-  let chainRewards: Record<string, RewardsCampaignData> | undefined
-  for (const key of chainIdKeys) {
-    const candidate = rewards[key]
-    if (isRewardsCampaignDataRecord(candidate)) {
-      chainRewards = candidate
-      break
-    }
-  }
-  if (!chainRewards || typeof chainRewards !== 'object') {
-    return null
-  }
-
-  // Find reward data for this pool
-  // The structure might be poolId -> rewardData or we need to search by poolAddress
-  const poolReward = chainRewards[lowerPoolId] || chainRewards[poolId]
-  if (poolReward) {
-    return poolReward
-  }
-
-  // If not found by poolId, search by poolAddress field
-  for (const key in chainRewards) {
-    const reward = chainRewards[key]
-      if (reward && typeof reward === 'object' && typeof reward.poolAddress === 'string') {
-        const rewardPoolAddress = reward.poolAddress.toLowerCase()
-        if (rewardPoolAddress === lowerPoolId) {
-          if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-            logger.debug(`localDataService.getLocalReward: Found reward in local data: chainId ${String(chainId)}, poolId ${poolId}`)
-          }
-          return reward
-        }
-      }
-  }
-
-  return null
-}
-
-/**
  * Get historical TVL data for a token from historicalTVL.json
  */
 export function getLocalHistoricalTVL(chain: Chain, tokenAddress: string): Array<HistoricalTVLDataPointStructure> | null {
@@ -2329,7 +2226,6 @@ export function clearCaches(): void {
   transactionsCache = null
   feeDataCache = null
   nftsCache = null
-  rewardsCache = null
   historicalTVLCache = null
   historicalPriceCache = null
   historicalVolumeCache = null
@@ -2646,7 +2542,7 @@ export function getLocalPortfoliosByOwnerAddresses(ownerAddresses: string[], cha
  * @param address - Token 地址，原生代币可传空
  */
 export function getLocalTokenDataForMeta(chain: Chain, address?: Maybe<string>): TokenData | null {
-  const token = getLocalToken(chain, address)
+  const token = getLocalTokenForLookup(chain, address)
   if (!token) return null
   const symbol = token.symbol ?? 'UNK'
   return { symbol }
@@ -2675,17 +2571,19 @@ export function getLocalPoolDataForMeta(chain: Chain, poolAddress: string): Pool
 
   const protocolVersion: ProtocolVersion = (pool.protocolVersion ?? 'V3') as ProtocolVersion
 
-  // token0Image/token1Image: 从 token.project.logoUrl 读取（需 JSON 预置），无则 undefined，caller 自行兜底
-  const token0Project = (pool.token0 as { project?: { logoUrl?: string } }).project
-  const token1Project = (pool.token1 as { project?: { logoUrl?: string } }).project
+  // token0Image/token1Image: 从 token.project.logoUrl 或 project.logo.url 读取（与 schema 一致），无则 undefined
+  const token0Project = pool.token0 as { project?: { logoUrl?: string; logo?: { url?: string } } } | undefined
+  const token1Project = pool.token1 as { project?: { logoUrl?: string; logo?: { url?: string } } } | undefined
+  const token0Image = token0Project?.project?.logoUrl ?? token0Project?.project?.logo?.url
+  const token1Image = token1Project?.project?.logoUrl ?? token1Project?.project?.logo?.url
 
   return {
     token0Symbol: token0Symbol ?? undefined,
     token1Symbol: token1Symbol ?? undefined,
     feeTier,
     protocolVersion,
-    token0Image: token0Project?.logoUrl,
-    token1Image: token1Project?.logoUrl,
+    token0Image,
+    token1Image,
   }
 }
 

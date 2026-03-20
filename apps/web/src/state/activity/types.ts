@@ -27,3 +27,21 @@ export interface OrderUpdate extends BaseUpdate<SignatureDetails> {
 
 export type ActivityUpdate = TransactionUpdate | OrderUpdate
 export type OnActivityUpdate = (update: ActivityUpdate) => void
+
+/**
+ * Transaction update where the original transaction is part of an atomic batch (EIP-5792).
+ * Used to make batch handling explicit in the activity updater.
+ */
+export type BatchTransactionUpdate = ActivityUpdate & {
+  type: 'transaction'
+  original: TransactionDetails & {
+    batchInfo: { batchId: string; chainId: UniverseChainId; connectorId?: string }
+  }
+}
+
+/** Type guard: activity is a transaction update whose original tx is part of a batch. */
+export function isBatchTransactionUpdate(
+  activity: ActivityUpdate,
+): activity is BatchTransactionUpdate {
+  return activity.type === 'transaction' && Boolean(activity.original?.batchInfo)
+}

@@ -18,7 +18,7 @@ import {
   serializeValue,
   validateAndNormalizeTTL,
 } from './rediscache.js'
-import { parseSafe } from '../../types/index.js'
+import { parseSafe } from '../../types/scalars.js'
 import { CACHE_TYPE_TO_KEY_PREFIX } from './CacheKeyBuilder.js'
 import type { Cluster } from 'ioredis'
 // ✅ 延迟加载 FeatureFlags，避免模块加载时的循环依赖问题

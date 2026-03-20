@@ -3,11 +3,11 @@
  * 供 quote 等运行时优先读取此文件，避免每次请求都调 RPC。
  *
  * 数据源（合并去重后逐条 RPC）：chainified token list、ERC20_ADDRESSES、localTokens、localPools、
- * unifiedDataSource、stablecoins、forSupportedTokens、v2-ethereum-subgraph-data、pools-196、rpcs.json（nativeCurrency）
+ * unifiedDataSource、stablecoins、forSupportedTokens、v2-ethereum-subgraph-data、localPools/unified 中 chain 196（X Layer）池、rpcs.json（nativeCurrency）
  * → tokenInfoFromRpc.json。运行时 getTokenInfo 优先读此文件，再回退到实时 RPC / chainified list。
  *
  * Usage:
- *   cd backend && npx dotenv -e .env -- tsx src/scripts/generateTokenInfoFromRpc.ts
+ *   cd backend && npx dotenv -e ../.env.defaults -- tsx src/scripts/generateTokenInfoFromRpc.ts
  *   yarn generate:token-info-from-rpc   (需在 backend 目录或 root 且已配置 RPC_URL_*)
  *
  * Env: RPC_URL_1, RPC_URL_10, ... 或 RPC_URL、MAINNET_RPC_URL；
@@ -20,7 +20,6 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
 import { Contract } from '@ethersproject/contracts'
 import type { TokenList } from '@laotl5342/token-lists'
 import { getRpcProviderByChainId } from '../utils/rpc.js'
@@ -28,9 +27,7 @@ import { ERC20_ABI } from '../constants/abis.js'
 import { ERC20_ADDRESSES, DEFAULT_NATIVE_ADDRESS, NATIVE_ADDRESS_FOR_TRADING_API } from '../constants/chainAddresses.js'
 import { mapGraphqlChainToTradingApiChainId } from '../constants/chainAddresses.js'
 import type { Chain } from '../types/chain.js'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
+import { getBackendWebDir, resolveFirstExistingPath } from '../utils/runtimePaths.js'
 
 const DEFAULT_CONCURRENCY = 8
 const CONCURRENCY = Math.min(
@@ -38,7 +35,7 @@ const CONCURRENCY = Math.min(
   Math.max(1, parseInt(process.env.TOKEN_INFO_FROM_RPC_CONCURRENCY ?? String(DEFAULT_CONCURRENCY), 10) || DEFAULT_CONCURRENCY)
 )
 const DELAY_MS_BETWEEN_BATCHES = 100
-const DEFAULT_OUTPUT_FILE = path.resolve(__dirname, '../web/tokenInfoFromRpc.json')
+const DEFAULT_OUTPUT_FILE = path.join(getBackendWebDir(), 'tokenInfoFromRpc.json')
 
 /** 从本地路径读取 token list JSON，不依赖 token-list-bridge-utils/axios，避免加载 Node 内置 punycode。 */
 function readTokenListFromPath(listPath: string): Promise<TokenList> {
@@ -51,22 +48,18 @@ function readTokenListFromPath(listPath: string): Promise<TokenList> {
 }
 
 function getTokenListPath(): string | null {
-  const cwd = process.cwd()
+  const webDir = getBackendWebDir()
   const candidates = [
-    path.join(cwd, 'src', 'web', 'tokenlist.json'),
-    path.join(cwd, 'src', 'web', 'uniswap-default-chainified.tokenlist.json'),
-    path.join(cwd, 'web', 'tokenlist.json'),
-    path.join(cwd, 'server', 'src', 'web', 'tokenlist.json'),
-    path.join(cwd, 'server', 'src', 'web', 'uniswap-default-chainified.tokenlist.json'),
-    path.join(cwd, 'packages', 'default-token-list', 'build', 'uniswap-default.tokenlist.json'),
-    path.join(__dirname, '../web/tokenlist.json'),
-    path.join(__dirname, '../web/uniswap-default-chainified.tokenlist.json'),
+    path.join(process.cwd(), 'src', 'web', 'tokenlist.json'),
+    path.join(process.cwd(), 'src', 'web', 'uniswap-default-chainified.tokenlist.json'),
+    path.join(process.cwd(), 'web', 'tokenlist.json'),
+    path.join(process.cwd(), 'server', 'src', 'web', 'tokenlist.json'),
+    path.join(process.cwd(), 'server', 'src', 'web', 'uniswap-default-chainified.tokenlist.json'),
+    path.join(process.cwd(), 'packages', 'default-token-list', 'build', 'uniswap-default.tokenlist.json'),
+    path.join(webDir, 'tokenlist.json'),
+    path.join(webDir, 'uniswap-default-chainified.tokenlist.json'),
   ]
-  for (const p of candidates) {
-    const resolved = path.resolve(p)
-    if (fs.existsSync(resolved)) return resolved
-  }
-  return null
+  return resolveFirstExistingPath(candidates)
 }
 
 function toKey(chainId: number, address: string): string {
@@ -92,7 +85,7 @@ function collectFromChainAddresses(): { chainId: number; address: string }[] {
   return entries
 }
 
-const WEB_DIR = path.resolve(__dirname, '../web')
+const WEB_DIR = getBackendWebDir()
 const zeroLower = (NATIVE_ADDRESS_FOR_TRADING_API ?? '').toLowerCase()
 const nativeLower = (DEFAULT_NATIVE_ADDRESS ?? '').toLowerCase()
 
@@ -269,24 +262,59 @@ function collectFromRpcsJson(): Record<string, { decimals: number; symbol: strin
   return result
 }
 
-/** 从 pools-196.json 的 token0/token1 收集 (chainId=196, address)。 */
+/** OKX X Layer 主网（与 sdk-core ChainId.XLAYER 一致）。Unichain Sepolia 为 1301，勿混用。 */
+const XLAYER_CHAIN_ID = 196
+
+/** localPools / unified / 遗留 pools-196.json 中 chain 196（X Layer）池的 token 引用 */
+function listWebPoolSourcesForChain196(): { pools: any[]; defaultChainId?: number }[] {
+  const sources: { pools: any[]; defaultChainId?: number }[] = []
+  const localPath = path.join(WEB_DIR, 'localPools.json')
+  if (fs.existsSync(localPath)) {
+    try {
+      const raw = JSON.parse(fs.readFileSync(localPath, 'utf-8'))
+      if (Array.isArray(raw)) sources.push({ pools: raw })
+    } catch {
+      // ignore
+    }
+  }
+  const unifiedPath = path.join(WEB_DIR, 'unifiedDataSource.json')
+  if (fs.existsSync(unifiedPath)) {
+    try {
+      const data = JSON.parse(fs.readFileSync(unifiedPath, 'utf-8')) as { pools?: any[] }
+      if (Array.isArray(data.pools)) sources.push({ pools: data.pools })
+    } catch {
+      // ignore
+    }
+  }
+  const legacy196 = path.join(WEB_DIR, 'pools-196.json')
+  if (fs.existsSync(legacy196)) {
+    try {
+      const data = JSON.parse(fs.readFileSync(legacy196, 'utf-8')) as { pools?: any[] } | any[]
+      const arr = Array.isArray(data) ? data : data?.pools
+      if (Array.isArray(arr) && arr.length > 0) sources.push({ pools: arr, defaultChainId: XLAYER_CHAIN_ID })
+    } catch {
+      // ignore
+    }
+  }
+  return sources
+}
+
+function poolBelongsToXLayer196(p: { chainId?: number; chain?: string }, defaultChainId?: number): boolean {
+  if (typeof p?.chainId === 'number') return p.chainId === XLAYER_CHAIN_ID
+  const c = String(p?.chain ?? '')
+    .toUpperCase()
+    .replace(/-/g, '_')
+  if (c === 'X_LAYER' || c === 'XLAYER') return true
+  return defaultChainId === XLAYER_CHAIN_ID
+}
+
+/** 从 localPools.json、unifiedDataSource.json（及遗留 pools-196.json）的 X Layer（196）池收集 (chainId, address)。 */
 function collectFromPools196(): { chainId: number; address: string }[] {
   const entries: { chainId: number; address: string }[] = []
-  const filePath = path.join(WEB_DIR, 'pools-196.json')
-  if (!fs.existsSync(filePath)) return entries
-  try {
-    const raw = fs.readFileSync(filePath, 'utf-8')
-    const data = JSON.parse(raw) as {
-      pools?: Array<{
-        chainId?: number
-        token0?: { address?: string; standard?: string }
-        token1?: { address?: string; standard?: string }
-      }>
-    }
-    const arr = data?.pools
-    if (!Array.isArray(arr)) return entries
-    const chainId = 196
-    for (const p of arr) {
+  const chainId = XLAYER_CHAIN_ID
+  for (const src of listWebPoolSourcesForChain196()) {
+    for (const p of src.pools) {
+      if (!poolBelongsToXLayer196(p, src.defaultChainId)) continue
       for (const token of [p.token0, p.token1]) {
         if (!token || token.standard === 'NATIVE') continue
         const address = (token.address ?? '').trim().toLowerCase()
@@ -295,10 +323,33 @@ function collectFromPools196(): { chainId: number; address: string }[] {
         entries.push({ chainId, address })
       }
     }
-  } catch {
-    // ignore
   }
   return entries
+}
+
+/** 将 localPools / unified / 遗留 pools-196 中 X Layer（196）池的 token 元数据合并进 result（不覆盖已有 key）。 */
+function mergeChain196WebPoolTokensIntoResult(
+  result: Record<string, { decimals: number; symbol: string; name: string }>
+): void {
+  const chainId = XLAYER_CHAIN_ID
+  for (const src of listWebPoolSourcesForChain196()) {
+    for (const p of src.pools) {
+      if (!poolBelongsToXLayer196(p, src.defaultChainId)) continue
+      for (const token of [p.token0, p.token1]) {
+        if (!token || token.standard === 'NATIVE') continue
+        const address = (token.address ?? '').trim().toLowerCase()
+        if (!address || address === zeroLower || address === nativeLower) continue
+        if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
+        const key = toKey(chainId, address)
+        if (result[key]) continue
+        result[key] = {
+          decimals: typeof token.decimals === 'number' ? token.decimals : 18,
+          symbol: (token.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
+          name: (token.name ?? 'Unknown Token').toString().trim() || 'Unknown Token',
+        }
+      }
+    }
+  }
 }
 
 function getErrorMessage(err: unknown): string {
@@ -439,7 +490,9 @@ async function reportMissing(): Promise<void> {
     byChain.set(e.chainId, (byChain.get(e.chainId) ?? 0) + 1)
   }
 
-  console.log('📋 tokenInfoFromRpc.json 缺失报告（数据源：list + ERC20 + localTokens + localPools + unifiedDataSource + stablecoins + forSupportedTokens + v2-subgraph + pools-196 + rpcs.json）\n')
+  console.log(
+    '📋 tokenInfoFromRpc.json 缺失报告（数据源：list + ERC20 + localTokens + localPools + unifiedDataSource + stablecoins + forSupportedTokens + v2-subgraph + web 池 chain196（含遗留 pools-196） + rpcs.json）\n'
+  )
   console.log(`   当前文件条目数: ${currentKeys.size}`)
   console.log(`   数据源应有条目数: ${expectedEntries.length}`)
   console.log(`   缺失条目数: ${missing.length}\n`)
@@ -655,41 +708,8 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
       // ignore
     }
   }
-  // pools-196.json 的 token0/token1（chainId=196）
-  const pools196Path = path.join(WEB_DIR, 'pools-196.json')
-  if (fs.existsSync(pools196Path)) {
-    try {
-      const raw = fs.readFileSync(pools196Path, 'utf-8')
-      const data = JSON.parse(raw) as {
-        pools?: Array<{
-          chainId?: number
-          token0?: { address?: string; symbol?: string; name?: string; decimals?: number; standard?: string }
-          token1?: { address?: string; symbol?: string; name?: string; decimals?: number; standard?: string }
-        }>
-      }
-      const arr = data?.pools
-      if (Array.isArray(arr)) {
-        const chainId = 196
-        for (const p of arr) {
-          for (const token of [p.token0, p.token1]) {
-            if (!token || token.standard === 'NATIVE') continue
-            const address = (token.address ?? '').trim().toLowerCase()
-            if (!address || address === zeroLower || address === nativeLower) continue
-            if (!/^0x[a-f0-9]{40}$/i.test(address)) continue
-            const key = toKey(chainId, address)
-            if (result[key]) continue
-            result[key] = {
-              decimals: typeof token.decimals === 'number' ? token.decimals : 18,
-              symbol: (token.symbol ?? 'UNKNOWN').toString().trim() || 'UNKNOWN',
-              name: (token.name ?? 'Unknown Token').toString().trim() || 'Unknown Token',
-            }
-          }
-        }
-      }
-    } catch {
-      // ignore
-    }
-  }
+  // chain 196：localPools / unified / 遗留 pools-196.json 中池的 token0/token1（与 collectFromPools196 同源）
+  mergeChain196WebPoolTokensIntoResult(result)
   // rpcs.json 的 nativeCurrency（chainId + 0x0000 占位地址）
   const rpcsData = collectFromRpcsJson()
   for (const [key, info] of Object.entries(rpcsData)) {
@@ -698,7 +718,7 @@ async function getListOnlyData(): Promise<Record<string, { decimals: number; sym
   return result
 }
 
-/** 仅从 list + ERC20 + localTokens + localPools + unifiedDataSource + stablecoins + forSupportedTokens + v2-subgraph + pools-196 生成 tokenInfoFromRpc.json，不调 RPC。 */
+/** 仅从 list + ERC20 + localTokens + localPools + unifiedDataSource + stablecoins + forSupportedTokens + v2-subgraph + web 池 chain196 生成 tokenInfoFromRpc.json，不调 RPC。 */
 async function generateFromListOnly(): Promise<void> {
   const listPath = getTokenListPath()
   if (!listPath || !fs.existsSync(listPath)) {

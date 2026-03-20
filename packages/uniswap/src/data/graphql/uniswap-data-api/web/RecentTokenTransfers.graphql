@@ -19,7 +19,7 @@ query RecentTokenTransfers($address: String!, $chains: [Chain!]) {
           type
           hash
           from
-          status
+          transactionStatus
           assetChanges {
             __typename
             ... on TokenTransfer {

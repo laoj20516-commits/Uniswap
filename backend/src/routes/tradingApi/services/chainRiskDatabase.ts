@@ -6,7 +6,7 @@
  */
 
 import { logger } from '../../../utils/logger.js'
-import { parseSafe } from '../../../types/index.js'
+import { parseSafe } from '../../../types/scalars.js'
 import { readFile, writeFile, stat } from 'fs/promises'
 import { existsSync } from 'fs'
 import { join } from 'path'

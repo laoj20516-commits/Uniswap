@@ -74,13 +74,13 @@ function convertSafetyLevelForTokenProject(safetyLevel?: SafetyLevel): SafetyLev
 }
 
 // Lazy import to avoid circular dependencies
-let getLocalToken: ((chain: Chain, address?: Maybe<string>) => LocalTokenDataSource | null) | null = null
+let getLocalTokenForLookup: ((chain: Chain, address?: Maybe<string>) => LocalTokenDataSource | null) | null = null
 async function getLocalTokenLazy(chain: Chain, address?: Maybe<string>): Promise<LocalTokenDataSource | null> {
-  if (!getLocalToken) {
-    const { getLocalToken: fn } = await import('./localDataService.js')
-    getLocalToken = fn
+  if (!getLocalTokenForLookup) {
+    const { getLocalTokenForLookup: fn } = await import('./localDataService.js')
+    getLocalTokenForLookup = fn
   }
-  return AddressValidator.isChainOnlyForLookup(address) ? getLocalToken(chain) : getLocalToken(chain, address)
+  return getLocalTokenForLookup(chain, address)
 }
 
 // Chain to CoinGecko platform ID mapping

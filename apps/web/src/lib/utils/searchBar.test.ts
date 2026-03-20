@@ -43,7 +43,7 @@ describe('searchBar', () => {
             chainId: UniverseChainId.Mainnet,
             // @ts-ignore
             project: {
-              logoUrl: 'eth-logo.png',
+              logo: { id: 'eth-logo', url: 'eth-logo.png' },
               safetyLevel: SafetyLevel.Verified,
             },
             feeData: undefined,
@@ -65,7 +65,7 @@ describe('searchBar', () => {
             chainId: UniverseChainId.Polygon,
             // @ts-ignore
             project: {
-              logoUrl: 'matic-logo.png',
+              logo: { id: 'matic-logo', url: 'matic-logo.png' },
               safetyLevel: SafetyLevel.Verified,
             },
             feeData: undefined,
@@ -118,7 +118,7 @@ describe('searchBar', () => {
             chainId: 1,
             // @ts-ignore
             project: {
-              logoUrl: 'token-logo.png',
+              logo: { id: 'token-logo', url: 'token-logo.png' },
               safetyLevel: SafetyLevel.Verified,
             },
             feeData: undefined,

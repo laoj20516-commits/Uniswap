@@ -15,17 +15,13 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { ApolloClient, InMemoryCache, createHttpLink, NormalizedCacheObject } from '@apollo/client/core/index.js'
 import { graphQLConfig } from '../config/graphql.js'
 import { GET_CHAINS_AND_DID_MAPPINGS_QUERY } from '../graphql/queries/chainQueries.js'
 import type { GetChainsAndDidMappingsQuery } from '../graphql/types.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const OUTPUT_FILE = path.resolve(__dirname, '../web/chains-and-did-mappings.json')
+const OUTPUT_FILE = path.join(getBackendWebDir(), 'chains-and-did-mappings.json')
 const QUERY_TIMEOUT_MS = 20000
 const DEFAULT_FIRST_CHAINS = 100
 const DEFAULT_FIRST_DID_MAPPINGS = 500
@@ -61,7 +57,7 @@ async function generateChainsDidMappingsDataSource(): Promise<void> {
 
   const url = getMainnetSubgraphUrl()
   if (!url) {
-    console.error('❌ Mainnet subgraph URL not set. Set MAINNET_API_URL or MAINNET_SUBGRAPH_ID + THEGRAPH_API_KEY in .env')
+    console.error('❌ Mainnet subgraph URL not set. Set MAINNET_API_URL or MAINNET_SUBGRAPH_ID + THEGRAPH_API_KEY in .env.defaults')
     process.exit(1)
   }
 

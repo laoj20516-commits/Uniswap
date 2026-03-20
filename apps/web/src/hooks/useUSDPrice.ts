@@ -118,8 +118,11 @@ function useStablecoinPrice(currency?: Currency): {
   return { price: lastPrice.current, state }
 }
 
-/** @deprecated this should only be used in the legacy swap flow  */
-export function useUSDPrice(
+/**
+ * Returns USD (fiat) value for a currency amount. Use for Limit, modals, and any flow that needs
+ * fiat value of a currency amount. Same shape as useUSDPrice for compatibility with FiatValue UI.
+ */
+export function useCurrencyAmountFiatValue(
   currencyAmount?: CurrencyAmount<Currency>,
   prefetchCurrency?: Currency,
 ): {
@@ -131,10 +134,7 @@ export function useUSDPrice(
   const { defaultChainId } = useEnabledChains()
   const chain = toGraphQLChain(chainId ?? defaultChainId)
 
-  // skip all pricing requests if the window is not focused
   const isWindowVisible = useIsWindowVisible()
-
-  // Use ETH-based pricing if available.
   const { data: tokenEthPrice, isLoading: isTokenEthPriceLoading } = useETHPrice(currency)
   const isTokenEthPriced = Boolean(tokenEthPrice || isTokenEthPriceLoading)
   const { data, networkStatus } = useTokenSpotPriceQuery({
@@ -148,31 +148,28 @@ export function useUSDPrice(
     fetchPolicy: 'cache-first',
   })
 
-  // Use USDC-based pricing for chains not yet supported by backend (for ETH-based pricing).
   const { price: stablecoinPrice } = useStablecoinPrice(isTokenEthPriced ? undefined : currency)
 
   return useMemo(() => {
     if (!currencyAmount) {
       return { data: undefined, isLoading: false }
-    } else if (stablecoinPrice) {
+    }
+    if (stablecoinPrice) {
       return {
         data: parseFloat(stablecoinPrice.quote(currencyAmount).toSignificant()),
         isLoading: false,
       }
-    } else {
-      // Otherwise, get the price of the token in ETH, and then multiply by the price of ETH.
-      const ethUSDPrice = data?.token?.project?.markets?.[0]?.price?.value
-      if (ethUSDPrice && tokenEthPrice) {
-        return {
-          data: parseFloat(tokenEthPrice.quote(currencyAmount).toExact()) * ethUSDPrice,
-          isLoading: false,
-        }
-      } else {
-        return {
-          data: undefined,
-          isLoading: isTokenEthPriceLoading || networkStatus === NetworkStatus.loading,
-        }
+    }
+    const ethUSDPrice = data?.token?.project?.markets?.[0]?.price?.value
+    if (ethUSDPrice && tokenEthPrice) {
+      return {
+        data: parseFloat(tokenEthPrice.quote(currencyAmount).toExact()) * ethUSDPrice,
+        isLoading: false,
       }
+    }
+    return {
+      data: undefined,
+      isLoading: isTokenEthPriceLoading || networkStatus === NetworkStatus.loading,
     }
   }, [
     currencyAmount,
@@ -182,4 +179,15 @@ export function useUSDPrice(
     networkStatus,
     stablecoinPrice,
   ])
+}
+
+/** @deprecated this should only be used in the legacy swap flow; use useCurrencyAmountFiatValue for Limit, modals, etc. */
+export function useUSDPrice(
+  currencyAmount?: CurrencyAmount<Currency>,
+  prefetchCurrency?: Currency,
+): {
+  data?: number
+  isLoading: boolean
+} {
+  return useCurrencyAmountFiatValue(currencyAmount, prefetchCurrency)
 }

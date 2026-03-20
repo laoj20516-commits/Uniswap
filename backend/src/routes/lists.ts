@@ -16,7 +16,7 @@ import { Router, Request, Response } from 'express'
 import rateLimit from 'express-rate-limit'
 import { chainify } from '@laotl5342/token-list-bridge-utils'
 import { getList, clearListCache } from '../services/listsStore.js'
-import { clearChainifiedTokenListCache } from '../routes/tradingApi/services/swappableTokensSameChain.js'
+import { clearChainifiedTokenListCache } from '../routes/tradingApi/services/chainifiedTokenList.js'
 import logger from '../utils/logger.js'
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../utils/validateRequestBody.js'
 

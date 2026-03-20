@@ -10,12 +10,8 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { ALL_CHAIN_IDS } from '../constants/universeChains.js'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
+import { getAppsWebPublicDir } from '../utils/runtimePaths.js'
 
 /** tokenlist 使用的 chainId → 系统 chainId（universeChains） */
 const TOKENLIST_CHAINID_TO_SYSTEM: Record<number, number> = {
@@ -61,9 +57,9 @@ function main() {
   const tokenlistArg = args.find((a) => a.startsWith('--tokenlist='))
   const tokenlistPath = tokenlistArg
     ? tokenlistArg.split('=')[1]
-    : path.resolve(__dirname, '../../../apps/web/public/web/tokenlist.json')
+    : path.join(getAppsWebPublicDir(), 'web/tokenlist.json')
 
-  const outDir = path.resolve(__dirname, '../../../apps/web/public/web')
+  const outDir = path.join(getAppsWebPublicDir(), 'web')
   const outPath = path.join(outDir, 'chain_logo_uris.json')
 
   if (!fs.existsSync(tokenlistPath)) {

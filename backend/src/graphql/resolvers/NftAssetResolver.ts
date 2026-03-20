@@ -434,5 +434,19 @@ export const NftAssetResolvers = {
      */
     mediaType: (parent: ResolversParentTypes['NftAsset']) =>
       resolveNftAssetMediaType(parent as NftAssetParent),
+
+    /**
+     * Resolve NftAsset.ownerAddresses (ERC-1155: multiple; ERC-721: single).
+     * Derives from ownerAddress when not already set.
+     */
+    ownerAddresses: (parent: ResolversParentTypes['NftAsset'] & { ownerAddress?: string; owner?: string; ownerAddresses?: string[] }) =>
+      (parent.ownerAddresses != null ? parent.ownerAddresses : (parent.ownerAddress || parent.owner) ? [parent.ownerAddress || (parent as { owner?: string }).owner || ''] : []) as string[],
+
+    /**
+     * Resolve NftAsset.owners (address + quantity for ERC-1155).
+     * Derives from ownerAddress when not already set.
+     */
+    owners: (parent: ResolversParentTypes['NftAsset'] & { ownerAddress?: string; owner?: string; owners?: Array<{ address: string; quantity: number }> }) =>
+      (parent.owners != null ? parent.owners : (parent.ownerAddress || (parent as { owner?: string }).owner) ? [{ address: parent.ownerAddress || (parent as { owner?: string }).owner || '', quantity: 1 }] : []) as Array<{ address: string; quantity: number }>,
   },
 }

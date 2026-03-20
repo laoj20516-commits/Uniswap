@@ -51,6 +51,17 @@ describe(getCurrencyAmount, () => {
     ).toEqual(ONE_DAI)
   })
 
+  it('parse raw amount when value is numeric 0', () => {
+    expect(
+      getCurrencyAmount({
+        // Cast to bypass TS; runtime value may be number 0.
+        value: 0 as unknown as string,
+        valueType: ValueType.Raw,
+        currency: DAI,
+      }),
+    ).toEqual(ZERO_DAI)
+  })
+
   it('parse decimal float amount', () => {
     expect(getCurrencyAmount({ value: '0.5', valueType: ValueType.Exact, currency: DAI })).toEqual(HALF_DAI)
   })

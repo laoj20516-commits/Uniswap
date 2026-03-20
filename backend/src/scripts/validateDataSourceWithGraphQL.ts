@@ -7,18 +7,14 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { parse, visit, print, SelectionSetNode } from 'graphql'
 import type { LocalTokenDataSource, LocalPoolDataSource, LocalPortfolioDataSource } from '../types/dataSource.types.js'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
+import { getPackagesDir, getBackendWebDir } from '../utils/runtimePaths.js'
 
 // 路径配置
-const FRONTEND_GRAPHQL_DIR = path.resolve(__dirname, '../../../packages/uniswap/src/data/graphql/uniswap-data-api')
+const FRONTEND_GRAPHQL_DIR = path.join(getPackagesDir(), 'uniswap', 'src', 'data', 'graphql', 'uniswap-data-api')
 const FRONTEND_SCHEMA_FILE = path.join(FRONTEND_GRAPHQL_DIR, 'schema.graphql')
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const UNIFIED_DATA_SOURCE_PATH = path.join(WEB_DATA_DIR, 'unifiedDataSource.json')
 const LOCAL_TOKENS_PATH = path.join(WEB_DATA_DIR, 'localTokens.json')
 const LOCAL_POOLS_PATH = path.join(WEB_DATA_DIR, 'localPools.json')

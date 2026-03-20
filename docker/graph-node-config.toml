@@ -1,0 +1,32 @@
+# Graph Node 配置（由 scripts/generate-graph-node-config.mjs 从 .env.defaults 生成，请勿手改）
+# 用于 docker-compose 挂载，graph-node 以 --config 启动，支持 mainnet + base（V4 子图）
+# 文档: https://github.com/graphprotocol/graph-node/blob/master/docs/config.md
+#
+# 与“部署脚本”配置的关系：
+# - 本文件：Graph Node 服务端（链 RPC、postgres、indexer）。改链或数据库请改 .env.defaults 后重新运行生成脚本并重启 graph-node。
+# - 仓库根 .env.defaults：部署脚本用的 Graph Node / IPFS 地址（GRAPH_NODE_LOCAL_URL、IPFS_LOCAL_URL）。
+
+[store]
+[store.primary]
+connection = "postgresql://postgres:Wa%26168168168@postgres/graph_node"
+pool_size = 10
+
+[chains]
+ingestor = "block_ingestor"
+# mainnet/base 需 features = ["archive"]，否则 V3/Volume/crvUSD 子图报 NodeCapabilities { archive: true } not found
+# 主网配两个 provider 时，403/503 会尝试 fallback
+[chains.mainnet]
+shard = "primary"
+provider = [
+  { label = "mainnet", url = "https://thrumming-sparkling-sanctuary.quiknode.pro/099f131c387207122818dd175f402a28e5a34ad5", features = ["archive"] },
+  { label = "mainnet2", url = "https://mainnet.infura.io/v3/1ef405fbce2a4e45b29d751b879efe16", features = ["archive"] }
+]
+[chains.base]
+shard = "primary"
+provider = [
+  { label = "base", url = "https://base-mainnet.infura.io/v3/1ef405fbce2a4e45b29d751b879efe16", features = ["archive"] }
+]
+
+[deployment]
+[[deployment.rule]]
+indexers = ["index_node_0"]

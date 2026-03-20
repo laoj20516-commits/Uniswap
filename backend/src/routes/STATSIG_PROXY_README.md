@@ -20,7 +20,7 @@ Statsig Local Implementation 是一个完全本地的 Statsig API 实现，不�
 2. **setupProxy.js**: 将 `/v1/statsig-proxy` 代理到 `http://localhost:4000/v1/statsig-proxy`
 3. **本地后端** (`localhost:4000`): `server/src/routes/statsig.ts` 实现 Statsig 兼容 API
 
-**推荐配置**（`.env` 或 `.env.defaults`）:
+**推荐配置**（`.env.defaults`）:
 
 ```env
 # 使用相对路径，由 setupProxy.js 代理（推荐）
@@ -62,7 +62,7 @@ REACT_APP_STATSIG_PROXY_URL_OVERRIDE=/v1/statsig-proxy
 
 ### 前端配置
 
-在 `.env` 或 `.env.defaults` 中设置：
+在 `.env.defaults` 中设置：
 
 ```env
 # Statsig Proxy URL - 本地开发使用相对路径（由 setupProxy 代理到本地后端）

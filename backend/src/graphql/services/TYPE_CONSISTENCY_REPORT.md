@@ -7,32 +7,40 @@
 ## Schema 定义
 
 ### 1. `token(chain: Chain!, address: String): Token`
+
 ```graphql
 token(chain: Chain!, address: String): Token
 ```
+
 - **输入**: `chain: Chain!` (必需), `address: String` (可选)
 - **输出**: `Token` (没有 `!`，所以可以是 null)
 
 ### 2. `tokens(contracts: [ContractInput!]!): [Token]`
+
 ```graphql
 tokens(contracts: [ContractInput!]!): [Token]
 ```
+
 - **输入**: `contracts: [ContractInput!]!` (必需的非空数组，元素不能为 null)
 - **输出**: `[Token]` (数组元素可以是 null)
 
 ### 3. `tokenProjects(contracts: [ContractInput!]!): [TokenProject]`
+
 ```graphql
 tokenProjects(contracts: [ContractInput!]!): [TokenProject]
 ```
+
 - **输入**: `contracts: [ContractInput!]!` (必需的非空数组，元素不能为 null)
 - **输出**: `[TokenProject]` (数组元素可以是 null)
 
 ### 4. `Token.project: TokenProject`
+
 ```graphql
 type Token {
   project: TokenProject  # 没有 !，所以可以是 null/undefined
 }
 ```
+
 - **输入**: Token 信息 (chain + address)
 - **输出**: `TokenProject` (可选，即 `Maybe<TokenProject>`)
 
@@ -47,6 +55,7 @@ type Token {
 **调用方**: QueryResolver.token（主要）、tokensService（内部批量实现）、quoteService.blockchain、batchQuery.ts
 
 **类型定义**:
+
 ```typescript
 interface TokenQueryInput {
   chain: Chain        // ✅ 匹配 schema: chain: Chain!
@@ -74,6 +83,7 @@ interface TokenBatchResult {
 **调用方**: QueryResolver.tokens（主要）、prefetch.ts、cacheWarmup.ts、batchQuery.ts
 
 **类型定义**:
+
 ```typescript
 queryTokens(
   contracts: ContractInput[]  // ✅ 匹配 schema: [ContractInput!]!
@@ -93,6 +103,7 @@ queryTokens(
 **Schema 对应**: `tokenProjects(contracts: [ContractInput!]!): [TokenProject]`
 
 **类型定义**:
+
 ```typescript
 queryTokenProjects(
   contracts: ContractInput[]  // ✅ 匹配 schema: [ContractInput!]!
@@ -101,7 +112,8 @@ queryTokenProjects(
 
 **返回类型**: `Promise<Array<TokenProject | null>>` ✅
 
-**说明**: 
+**说明**:
+
 - Schema 定义 `[TokenProject]` 允许数组元素为 null（生成的类型: `Maybe<Array<Maybe<TokenProject>>>`）
 - 实现现在允许并返回 null 元素，与 schema 完全一致
 - 如果某个 contract 查询失败，返回 null 而不是过滤掉，保持与输入顺序一致
@@ -117,6 +129,7 @@ queryTokenProjects(
 **Schema 对应**: `Token.project: TokenProject`
 
 **类型定义**:
+
 ```typescript
 interface TokenProjectBatchResult {
   project: Maybe<TokenProject>  // ✅ 匹配 schema: TokenProject (可选)
@@ -132,6 +145,7 @@ interface TokenProjectBatchResult {
 ## Token 类型字段检查
 
 ### Schema 定义 (schema.ts:942-957)
+
 ```graphql
 type Token implements IContract {
   id: ID!                                    # 必需 ✅
@@ -150,6 +164,7 @@ type Token implements IContract {
 ### 服务实现检查
 
 **tokenBatchService.ts** (querySingleToken 返回):
+
 ```typescript
 const token: ResolversParentTypes['Token'] = {
   ...cleanedToken,
@@ -164,6 +179,7 @@ const token: ResolversParentTypes['Token'] = {
 ```
 
 **tokensService.ts** (fallback 本地回退，与 tokenBatchService 一致):
+
 ```typescript
 const isNative = AddressValidator.isNative(contract.address, chain)
 contractToTokenMap.set(contractKey, {
@@ -182,6 +198,7 @@ contractToTokenMap.set(contractKey, {
 ## TokenProject 类型字段检查
 
 ### Schema 定义 (schema.ts:1001-1016)
+
 ```graphql
 type TokenProject {
   id: ID!                                    # 必需 ✅
@@ -204,11 +221,13 @@ type TokenProject {
 ### 服务实现检查
 
 **tokenProjectsService.ts** (第 196-202 行):
+
 - 使用 `normalizeTokenProjectDataForGraphQL` 规范化数据 ✅
 - 确保所有必需字段存在 ✅
 - 过滤 null 值 ✅
 
 **tokenProjectBatchService.ts** (第 339-356 行, 413-429 行):
+
 ```typescript
 const projectResult = {
   id: normalizedProjectId,                   // ✅ 必需字段
@@ -236,7 +255,6 @@ const projectResult = {
 ### ✅ 所有服务文件类型一致性状态
 
 | 服务文件 | Schema 对应 | 输入类型 | 输出类型 | 状态 |
-|---------|------------|---------|---------|------|
 | `tokenBatchService.ts` | `token(...): Token` | `chain: Chain!, address: String` | `Token \| null` | ✅ 一致 |
 | `tokensService.ts` | `tokens(...): [Token]` | `[ContractInput!]!` | `Array<Token \| null>` | ✅ 一致 |
 | `tokenProjectsService.ts` | `tokenProjects(...): [TokenProject]` | `[ContractInput!]!` | `Array<TokenProject \| null>` | ✅ 一致 |
@@ -255,4 +273,3 @@ const projectResult = {
 **所有四个服务文件的类型定义都与 `server/src/graphql/schema.ts` 中的实际定义完全一致。**
 
 所有类型检查通过，代码可以安全使用。
-

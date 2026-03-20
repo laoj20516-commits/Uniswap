@@ -19,5 +19,9 @@
     "uniswap",
     "periphery",
     "v4"
-  ]
+  ],
+  "scripts": {
+    "build": "node scripts/forge-build.js",
+    "test": "node scripts/forge-test.js"
+  }
 }

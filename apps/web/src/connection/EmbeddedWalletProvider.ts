@@ -1,3 +1,4 @@
+import { getRpcProxyUrl } from 'constants/rpcProxy'
 import { getEmbeddedWalletState, setChainId } from 'state/embeddedWallet/store'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -7,7 +8,7 @@ import {
   signTypedDataWithPasskey,
 } from 'uniswap/src/features/passkey/embeddedWallet'
 import { logger } from 'utilities/src/logger/logger'
-import { Account, Hash, SignableMessage, createPublicClient, fallback, http } from 'viem'
+import { Account, Hash, SignableMessage, createPublicClient, http } from 'viem'
 
 export type Listener = (payload: any) => void
 
@@ -51,15 +52,10 @@ export class EmbeddedWalletProvider {
   private getPublicClient(chainId: UniverseChainId) {
     if (!this.publicClient || this.publicClient.chain !== getChainInfo(chainId)) {
       const chainInfo = getChainInfo(this.chainId)
-      const rpcUrls = chainInfo.rpcUrls
-      const fallbackTransports = rpcUrls.fallback?.http.map((url) => http(url)) ?? []
+      const rpcUrl = getRpcProxyUrl(chainId)
       this.publicClient = createPublicClient({
         chain: chainInfo,
-        transport: fallback([
-          http(rpcUrls.public?.http?.[0]), // generally quicknode
-          http(rpcUrls.default.http?.[0]), // options here and below are usually public endpoints
-          ...fallbackTransports,
-        ]),
+        transport: http(rpcUrl),
       })
     }
     return this.publicClient

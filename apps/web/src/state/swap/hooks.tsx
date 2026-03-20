@@ -1,7 +1,6 @@
 import { Currency } from '@uniswap/sdk-core'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { useCurrency } from 'hooks/Tokens'
-import { ParsedQs } from 'qs'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useSelector } from 'react-redux'
 import { useMultichainContext } from 'state/multichain/useMultichainContext'
@@ -15,6 +14,7 @@ import { useSupportedChainId } from 'uniswap/src/features/chains/hooks/useSuppor
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { selectFilteredChainIds } from 'uniswap/src/features/transactions/swap/contexts/selectors'
 import { CurrencyField } from 'uniswap/src/types/currency'
+import type { QueryObject, QueryValue } from 'types/query'
 import { isAddress } from 'utilities/src/addresses'
 import { getParsedChainId } from 'utils/chainParams'
 
@@ -61,14 +61,14 @@ export function useSwapActionHandlers(): {
   }
 }
 
-function parseFromURLParameter(urlParam: ParsedQs[string]): string | undefined {
+function parseFromURLParameter(urlParam: QueryValue): string | undefined {
   if (typeof urlParam === 'string') {
     return urlParam
   }
   return undefined
 }
 
-export function parseCurrencyFromURLParameter(urlParam: ParsedQs[string]): string | undefined {
+export function parseCurrencyFromURLParameter(urlParam: QueryValue): string | undefined {
   if (typeof urlParam === 'string') {
     const valid = isAddress(urlParam)
     if (valid) {
@@ -193,7 +193,7 @@ export function serializeSwapAddressesToURLParameters({
   )
 }
 
-export function queryParametersToCurrencyState(parsedQs: ParsedQs): SerializedCurrencyState {
+export function queryParametersToCurrencyState(parsedQs: QueryObject): SerializedCurrencyState {
   const chainId = getParsedChainId(parsedQs)
   const outputChainId = getParsedChainId(parsedQs, CurrencyField.OUTPUT)
   const inputCurrencyId = parseCurrencyFromURLParameter(

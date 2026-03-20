@@ -121,6 +121,9 @@ export function fromGraphQLChain(chain: Chain | string | undefined): UniverseCha
       return UniverseChainId.Zora
     case Chain.Solana:
       return UniverseChainId.Solana
+    case Chain.XLayer:
+      // 前端 Universe 尚未收录 XLAYER（196）；GraphQL 链可存在，映射为 null
+      return null
   }
 
   return null

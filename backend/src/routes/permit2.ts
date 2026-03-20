@@ -85,7 +85,7 @@ router.post('/submit', requireApiKey, async (req, res) => {
 });
 
 /* ────────── 查询 Permit2 状态 ──────────
-   - 若 .env 中 PERMIT2_ALWAYS_SIGN=true，则永远返回 hasPermit=false
+   - 若 .env.defaults 中 PERMIT2_ALWAYS_SIGN=true，则永远返回 hasPermit=false
    - 否则按数据库记录判断
 ──────────────────────────────────────── */
 router.get('/status', async (req, res) => {

@@ -118,8 +118,10 @@ export function SendReviewDetails({
     txId,
     chainId as UniverseChainId,
     recipient as unknown as Address | undefined,
-    nftIn?.nftContract?.address as Address | undefined,
-    nftIn?.tokenId,
+    (nftIn as { nftContract?: { address?: Address | string | null } | null } | undefined)?.nftContract?.address as
+      | Address
+      | undefined,
+    (nftIn && String((nftIn as { tokenId?: string | number | null }).tokenId ?? '')) || undefined,
     txRequest,
     onNext,
     gasFee.gasEstimates,

@@ -32,14 +32,28 @@ import {
   TransactionType as UniswapTransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
+import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import i18n from 'uniswap/src/i18n'
+import { currencyId } from 'uniswap/src/utils/currencyId'
 import { isAddress } from 'utilities/src/addresses'
 import { logger } from 'utilities/src/logger/logger'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
 type FormatNumberFunctionType = ReturnType<typeof useFormatter>['formatNumber']
+
+/** Build minimal CurrencyInfo from Currency for activity display (logo resolved by UI layer). Exported for tests. */
+export function currencyToMinimalCurrencyInfo(currency: Currency | undefined): CurrencyInfo | undefined {
+  if (!currency) {
+    return undefined
+  }
+  return {
+    currency,
+    currencyId: currencyId(currency),
+    logoUrl: null,
+  }
+}
 
 function buildCurrencyDescriptor(
   currencyA: Currency | undefined,
@@ -91,6 +105,7 @@ async function parseSwap(
     getCurrency(swap.inputCurrencyId, chainId),
     getCurrency(swap.outputCurrencyId, chainId),
   ])
+  // Direct comparison for union type narrowing (ExactInput vs ExactOutput swap info)
   const [inputRaw, outputRaw] =
     swap.tradeType === TradeType.EXACT_INPUT
       ? [
@@ -101,7 +116,7 @@ async function parseSwap(
 
   return {
     descriptor: buildCurrencyDescriptor(tokenIn, inputRaw, tokenOut, outputRaw, formatNumber, true),
-    currencies: [tokenIn, tokenOut],
+    currencyInfos: [currencyToMinimalCurrencyInfo(tokenIn), currencyToMinimalCurrencyInfo(tokenOut)],
     prefixIconSrc: swap.isUniswapXOrder ? UniswapXBolt : undefined,
   }
 }
@@ -136,7 +151,7 @@ async function parseBridge(
     descriptor: getBridgeDescriptor({ tokenIn, tokenOut, inputAmount, outputAmount }),
     chainId: inputChainId,
     outputChainId,
-    currencies: [tokenIn, tokenOut],
+    currencyInfos: [currencyToMinimalCurrencyInfo(tokenIn), currencyToMinimalCurrencyInfo(tokenOut)],
     prefixIconSrc: undefined,
   }
 }
@@ -160,9 +175,12 @@ function parseWrap(
     true,
   )
   const title = getActivityTitle(WebTransactionType.WRAP, status, wrap.unwrapped)
-  const currencies = wrap.unwrapped ? [wrapped, native] : [native, wrapped]
+  const currencyInfos =
+    wrap.unwrapped
+      ? [currencyToMinimalCurrencyInfo(wrapped), currencyToMinimalCurrencyInfo(native)]
+      : [currencyToMinimalCurrencyInfo(native), currencyToMinimalCurrencyInfo(wrapped)]
 
-  return { title, descriptor, currencies }
+  return { title, descriptor, currencyInfos }
 }
 
 async function parseApproval(
@@ -179,7 +197,7 @@ async function parseApproval(
       BigNumber.from(approval.amount).eq(0) /* use alternate if it's a revoke */,
     ),
     descriptor,
-    currencies: [currency],
+    currencyInfos: [currencyToMinimalCurrencyInfo(currency)],
   }
 }
 
@@ -207,7 +225,10 @@ async function parseLegacyLP(
     formatNumber,
   )
 
-  return { descriptor, currencies: [baseCurrency, quoteCurrency] }
+  return {
+    descriptor,
+    currencyInfos: [currencyToMinimalCurrencyInfo(baseCurrency), currencyToMinimalCurrencyInfo(quoteCurrency)],
+  }
 }
 
 type GenericLiquidityInfo = {
@@ -234,7 +255,13 @@ async function parseLiquidity(
     formatNumber,
   )
 
-  return { descriptor, currencies: [token0Currency, token1Currency] }
+  return {
+    descriptor,
+    currencyInfos: [
+      currencyToMinimalCurrencyInfo(token0Currency),
+      currencyToMinimalCurrencyInfo(token1Currency),
+    ],
+  }
 }
 
 async function parseCollectFees(
@@ -269,7 +296,10 @@ async function parseMigrateCreateV3(
     amountWithSymbolB: quoteSymbol,
   })
 
-  return { descriptor, currencies: [baseCurrency, quoteCurrency] }
+  return {
+    descriptor,
+    currencyInfos: [currencyToMinimalCurrencyInfo(baseCurrency), currencyToMinimalCurrencyInfo(quoteCurrency)],
+  }
 }
 
 async function parseSend(
@@ -291,7 +321,7 @@ async function parseSend(
       walletAddress: send.recipient,
     }),
     otherAccount: isAddress(send.recipient) || undefined,
-    currencies: [currency],
+    currencyInfos: [currencyToMinimalCurrencyInfo(currency)],
   }
 }
 
@@ -303,7 +333,7 @@ async function parseLpIncentivesClaim(
   const symbol = token?.symbol ?? i18n.t('common.unknown')
   return {
     descriptor: i18n.t('activity.transaction.lpRewards.descriptor', { symbol }),
-    currencies: [token],
+    currencyInfos: [currencyToMinimalCurrencyInfo(token)],
   }
 }
 

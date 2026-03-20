@@ -116,16 +116,19 @@ const unifiedFormat = winston.format.combine(
   })
 );
 
+// 测试环境不创建任何 File transport，避免依赖 fs（mkdirSync/stat 等），便于单测且不污染全局
+const isTestEnv = config.NODE_ENV === 'test';
+
 // 创建企业级 logger 实例
-const transports = [];
-if (config.IS_DEVELOPMENT) {
+const transports: winston.transport[] = [];
+if (config.IS_DEVELOPMENT || isTestEnv) {
   transports.push(
     new winston.transports.Console({
       format: winston.format.combine(
         winston.format.colorize({ all: true }),
         unifiedFormat
       ),
-      level: 'debug'
+      level: isTestEnv ? 'silent' : 'debug'
     })
   );
 }
@@ -142,19 +145,23 @@ const logger = winston.createLogger({
     pid: process.pid
   },
   transports,
-  // 企业级异常处理
-  exceptionHandlers: [
-    new winston.transports.File({
-      filename: 'logs/exceptions.log',
-      format: winston.format.json()
-    })
-  ],
-  rejectionHandlers: [
-    new winston.transports.File({
-      filename: 'logs/rejections.log',
-      format: winston.format.json()
-    })
-  ]
+  // 企业级异常处理：仅非测试环境注册 File，避免测试时依赖 fs
+  ...(isTestEnv
+    ? {}
+    : {
+        exceptionHandlers: [
+          new winston.transports.File({
+            filename: 'logs/exceptions.log',
+            format: winston.format.json()
+          })
+        ],
+        rejectionHandlers: [
+          new winston.transports.File({
+            filename: 'logs/rejections.log',
+            format: winston.format.json()
+          })
+        ]
+      })
 });
 
 // 生产环境企业级文件日志配置

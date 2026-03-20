@@ -6,15 +6,11 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
-import { parseSafe } from '../types/index.js'
+import { parseSafe } from '../types/scalars.js'
 import logger from '../utils/logger.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const currentFilename = fileURLToPath(import.meta.url)
-const currentDirname = dirname(currentFilename)
-
-const WEB_DATA_DIR = path.resolve(currentDirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const TOKENLIST_PATH = path.join(WEB_DATA_DIR, 'tokenlist.json')
 
 /** TokenList-compatible shape (name, timestamp, version, tokens) for frontend @uniswap/token-lists */

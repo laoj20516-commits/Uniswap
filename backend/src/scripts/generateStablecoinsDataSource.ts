@@ -12,17 +12,13 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { Chain } from '../types/chain.js'
-import { ERC20_ADDRESSES, DEFAULT_NATIVE_ADDRESS, getChainId, CHAIN_TO_CHAIN_ID } from '../constants/chainAddresses.js'
+import { ERC20_ADDRESSES, DEFAULT_NATIVE_ADDRESS, getChainId } from '../constants/chainAddresses.js'
 import { createTokenEntry } from './addTokenToLocalTokens.js'
 import { getTokenMetadata, deriveSymbolFromKey } from './erc20TokenMetadata.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const STABLECOINS_DATA_SOURCE_FILE = path.resolve(__dirname, '../web/stablecoins.json')
+const STABLECOINS_DATA_SOURCE_FILE = path.join(getBackendWebDir(), 'stablecoins.json')
 
 const NATIVE_PLACEHOLDER_LOWER = DEFAULT_NATIVE_ADDRESS.toLowerCase()
 
@@ -62,8 +58,10 @@ function generateStablecoinsDataSource(): void {
     if (!tokens || typeof tokens !== 'object') continue
 
     const chainEnum = chain as Chain
-    const chainId = CHAIN_TO_CHAIN_ID[chainEnum]
-    if (chainId == null) {
+    let chainId: number
+    try {
+      chainId = getChainId(chainEnum)
+    } catch {
       errors.push({ chain: chainEnum, tokenKey: '', address: '', reason: `No chainId for ${chain}` })
       continue
     }

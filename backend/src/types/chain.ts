@@ -29,6 +29,7 @@ export enum Chain {
   Unichain = 'UNICHAIN',
   UnknownChain = 'UNKNOWN_CHAIN',
   Worldchain = 'WORLDCHAIN',
+  XLayer = 'X_LAYER',
   Zksync = 'ZKSYNC',
   Zora = 'ZORA'
 }

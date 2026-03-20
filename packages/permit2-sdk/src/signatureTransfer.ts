@@ -1,9 +1,9 @@
-import invariant from 'tiny-invariant'
+import { invariant } from './utils/invariant.js'
 import { TypedDataDomain, TypedDataField } from '@ethersproject/abstract-signer'
 import { BigNumberish } from '@ethersproject/bignumber'
 import { _TypedDataEncoder } from '@ethersproject/hash'
-import { permit2Domain } from './domain'
-import { MaxSigDeadline, MaxUnorderedNonce, MaxSignatureTransferAmount } from './constants'
+import { permit2Domain } from './domain.js'
+import { MaxSigDeadline, MaxUnorderedNonce, MaxSignatureTransferAmount } from './constants.js'
 
 export interface Witness {
   witness: any

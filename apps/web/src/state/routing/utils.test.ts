@@ -6,7 +6,7 @@ import {
   TokenInRoute,
   URAQuoteType,
 } from 'state/routing/types'
-import { computeRoutes } from 'state/routing/utils'
+import { computeRoutes, isExactInput } from 'state/routing/utils'
 import { nativeOnChain } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
@@ -735,5 +735,15 @@ describe('#useRoute X v2', () => {
       expect(result?.[0].routev2?.path).toStrictEqual([USDC, WETH])
       expect(result?.[0].outputAmount.toSignificant()).toBe('1')
     })
+  })
+})
+
+describe('isExactInput (re-export from tradeTypeUtils)', () => {
+  it('returns true for TradeType.EXACT_INPUT', () => {
+    expect(isExactInput(TradeType.EXACT_INPUT)).toBe(true)
+  })
+
+  it('returns false for TradeType.EXACT_OUTPUT', () => {
+    expect(isExactInput(TradeType.EXACT_OUTPUT)).toBe(false)
   })
 })

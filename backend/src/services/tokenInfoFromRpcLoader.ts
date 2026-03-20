@@ -12,12 +12,9 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
 import { logger } from '../utils/logger.js'
-import { parseSafe } from '../types/index.js'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = path.dirname(__filename)
+import { parseSafe } from '../types/scalars.js'
+import { getBackendWebDir, resolveFirstExistingPath } from '../utils/runtimePaths.js'
 
 export type TokenInfoFromRpc = { decimals: number; symbol: string; name: string }
 
@@ -25,17 +22,12 @@ let cachedMap: Record<string, TokenInfoFromRpc> | null = null
 
 function getTokenInfoFromRpcFilePath(): string | null {
   const cwd = process.cwd()
-  const candidates = [
-    path.join(__dirname, '../web/tokenInfoFromRpc.json'),
+  return resolveFirstExistingPath([
+    path.join(getBackendWebDir(), 'tokenInfoFromRpc.json'),
     path.join(cwd, 'src', 'web', 'tokenInfoFromRpc.json'),
     path.join(cwd, 'web', 'tokenInfoFromRpc.json'),
     path.join(cwd, 'server', 'src', 'web', 'tokenInfoFromRpc.json'),
-  ]
-  for (const p of candidates) {
-    const resolved = path.resolve(p)
-    if (fs.existsSync(resolved)) return resolved
-  }
-  return null
+  ])
 }
 
 function loadMap(): Record<string, TokenInfoFromRpc> {

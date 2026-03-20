@@ -183,7 +183,7 @@ export function SuggestionRow({
             token={suggestion}
             symbol={suggestion.symbol}
             size={36}
-            primaryImg={suggestion.project?.logoUrl}
+            primaryImg={suggestion.project?.logo?.url}
           />
         ) : brokenCollectionImage ? (
           <BrokenCollectionImage />

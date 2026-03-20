@@ -3,7 +3,7 @@ import { useCreateTDPChartState } from 'components/Tokens/TokenDetails/ChartSect
 import { TokenDetailsPageSkeleton } from 'components/Tokens/TokenDetails/Skeleton'
 import { NATIVE_CHAIN_ID, UNKNOWN_TOKEN_SYMBOL } from 'constants/tokens'
 import { useTokenBalancesQuery } from 'graphql/data/apollo/AdaptiveTokenBalancesProvider'
-import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
+import { gqlTokenToCurrencyInfo, GqlTokenLike } from 'graphql/data/types'
 import { useCurrency } from 'hooks/Tokens'
 import { useAccount } from 'hooks/useAccount'
 import { useSrcColor } from 'hooks/useColor'
@@ -61,7 +61,7 @@ function useTDPCurrency(
       return nativeOnChain(currencyChainId)
     }
     if (tokenQuery.data?.token) {
-      return gqlTokenToCurrencyInfo(tokenQuery.data.token)?.currency
+      return gqlTokenToCurrencyInfo(tokenQuery.data.token as GqlTokenLike)?.currency
     }
     return undefined
   }, [isNative, currencyChainId, tokenQuery.data?.token])
@@ -133,7 +133,7 @@ function useCreateTDPContext(): PendingTDPContext | LoadedTDPContext {
   // Extract color for page usage
   const colors = useSporeColors()
   const { preloadedLogoSrc } = (useLocation().state as { preloadedLogoSrc?: string }) ?? {}
-  const extractedColorSrc = tokenQuery.data?.token?.project?.logoUrl ?? preloadedLogoSrc
+  const extractedColorSrc = tokenQuery.data?.token?.project?.logo?.url ?? preloadedLogoSrc
   const tokenColor =
     useSrcColor(
       extractedColorSrc,

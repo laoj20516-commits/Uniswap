@@ -13,7 +13,7 @@ import styled from 'lib/styled-components'
 import ms from 'ms'
 import { ReactNode, useMemo, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { InterfaceTrade, LimitOrderTrade, RouterPreference } from 'state/routing/types'
+import { InterfaceTrade, LimitOrderTrade, RouterPreference, SwapFeeInfo } from 'state/routing/types'
 import { isClassicTrade, isLimitTrade } from 'state/routing/utils'
 import { useRouterPreference, useUserSlippageTolerance } from 'state/user/hooks'
 import { ThemedText } from 'theme/components'
@@ -103,6 +103,8 @@ export function SwapDetails({
   onAcceptChanges,
   isLoading,
   priceImpact,
+  /** Limit: fee from `useDerivedLimitInfo` / LimitContext (same source as `useMarketPriceAndFee`). */
+  derivedLimitSwapFee,
 }: {
   trade: InterfaceTrade
   inputCurrency?: Currency
@@ -118,6 +120,7 @@ export function SwapDetails({
   onAcceptChanges?: () => void
   isLoading: boolean
   priceImpact?: Percent
+  derivedLimitSwapFee?: SwapFeeInfo
 }) {
   const { t } = useTranslation()
   const isAutoSlippage = useUserSlippageTolerance()[0] === 'auto'
@@ -155,7 +158,7 @@ export function SwapDetails({
         {isLimitTrade(trade) ? (
           <>
             <Separator />
-            <LimitLineItems trade={trade} />
+            <LimitLineItems trade={trade} derivedLimitSwapFee={derivedLimitSwapFee} />
           </>
         ) : (
           <>
@@ -324,12 +327,22 @@ function ExpandableLineItems(props: {
   )
 }
 
-function LimitLineItems({ trade }: { trade: LimitOrderTrade }) {
+function LimitLineItems({
+  trade,
+  derivedLimitSwapFee,
+}: {
+  trade: LimitOrderTrade
+  derivedLimitSwapFee?: SwapFeeInfo
+}) {
   return (
     <>
       <SwapLineItem trade={trade} type={SwapLineItemType.EXCHANGE_RATE} />
       <SwapLineItem trade={trade} type={SwapLineItemType.EXPIRY} />
-      <SwapLineItem trade={trade} type={SwapLineItemType.SWAP_FEE} />
+      <SwapLineItem
+        trade={trade}
+        type={SwapLineItemType.SWAP_FEE}
+        displaySwapFee={derivedLimitSwapFee}
+      />
       <SwapLineItem trade={trade} type={SwapLineItemType.NETWORK_COST} />
       <LimitDisclaimer />
     </>

@@ -3,6 +3,7 @@ import { MMKV } from 'react-native-mmkv'
 import { Storage, persistReducer, persistStore } from 'redux-persist'
 import { MOBILE_STATE_VERSION, migrations } from 'src/app/migrations'
 import { MobileState, mobilePersistedStateList, mobileReducer } from 'src/app/mobileReducer'
+import { transactionsPersistTransform } from 'wallet/src/state/transactionsPersistTransform'
 import { rootMobileSaga } from 'src/app/saga'
 import { fiatOnRampAggregatorApi } from 'uniswap/src/features/fiatOnRamp/api'
 import { delegationListenerMiddleware } from 'uniswap/src/features/smartWallet/delegation/slice'
@@ -34,6 +35,7 @@ export const persistConfig = {
   whitelist: mobilePersistedStateList,
   version: MOBILE_STATE_VERSION,
   migrate: createMigrate(migrations),
+  transforms: [transactionsPersistTransform],
 }
 
 export const persistedReducer = persistReducer(persistConfig, mobileReducer)

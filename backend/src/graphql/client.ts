@@ -17,20 +17,28 @@ import { Chain } from '../types/chain.js'
 import { ProtocolVersion } from '../types/graphql.js'
 import { ProtocolVersion as ProtocolVersionEnum } from '../types/graphql.js'
 // ✅ chainId / Chain 映射与 getChainId 统一使用 chainAddresses（单一数据源），client 仅再导出
-import { CHAIN_ID_TO_CHAIN, CHAIN_TO_CHAIN_ID, getChainId, MAINNET_CHAIN_ID } from '../constants/chainAddresses.js'
+import { ALL_CHAIN_IDS, CHAIN_ID_TO_CHAIN, CHAIN_TO_CHAIN_ID, getChainId, MAINNET_CHAIN_ID } from '../constants/chainAddresses.js'
 
 /**
  * Check if chain ID is valid (exists in chainAddresses mapping and matches the chain)
  */
 function isValidChainId(chainId: number, chain?: Chain): boolean {
-  const validChainIds = Object.values(CHAIN_TO_CHAIN_ID)
-  if (!validChainIds.includes(chainId)) {
-    return false
+  // 与 CHAIN_ID_TO_CHAIN 对齐的链（含 X Layer 196、Goerli、Arbitrum Sepolia 等）即使不在前端 Universe ALL_CHAIN_IDS 也视为合法
+  if (chainId in CHAIN_ID_TO_CHAIN) {
+    // fall through to optional chain consistency check below
+  } else {
+    const validChainIds = ALL_CHAIN_IDS as readonly number[]
+    if (!validChainIds.includes(chainId)) {
+      return false
+    }
   }
 
   if (chain) {
-    const mappedId = CHAIN_TO_CHAIN_ID[chain]
-    if (mappedId === undefined || mappedId !== chainId) {
+    try {
+      if (getChainId(chain) !== chainId) {
+        return false
+      }
+    } catch {
       return false
     }
   }
@@ -71,7 +79,8 @@ export function isTestnetChainId(chainId: number): boolean {
     ChainId._11155111, // EthereumSepolia
     421614, // ArbitrumSepolia
     ChainId._84532, // BaseSepolia
-    ChainId._1301, // MonadTestnet
+    ChainId._1301, // Unichain Sepolia (UNICHAIN_SEPOLIA / ASTROCHAIN_SEPOLIA)
+    ChainId._10143, // Monad Testnet
   ];
   if (knownTestnets.includes(chainId)) {
     return true;
@@ -222,12 +231,17 @@ const CHAIN_TO_SUBGRAPH_CONFIG: Partial<Record<Chain, ChainSubgraphConfig>> = {
     required: false,
   },
 
-  // Unichain Sepolia (chainId 196) - subgraph via ASTROCHAIN_SEPOLIA_SUBGRAPH_URL
+  // Unichain Sepolia（chainId 1301）— subgraph via ASTROCHAIN_SEPOLIA_SUBGRAPH_URL
   [Chain.AstrochainSepolia]: {
     key: 'testnets',
     subKey: 'astrochainSepolia',
     required: false,
     isTestnetNamespace: true,
+  },
+  [Chain.XLayer]: {
+    key: 'xlayer',
+    subKey: 'mainnet',
+    required: false,
   },
   // 其他测试网已移除: EthereumGoerli, EthereumSepolia, ArbitrumSepolia, BaseSepolia, MonadTestnet
 };

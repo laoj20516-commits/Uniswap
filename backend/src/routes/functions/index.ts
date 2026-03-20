@@ -17,6 +17,7 @@
  */
 
 import express from 'express'
+import metaApiRouter from './metaApi.js'
 import defaultMetaRouter from './defaultMeta.js'
 import exploreTokensRouter from './explore/tokens.js'
 import explorePoolsRouter from './explore/pools.js'
@@ -27,6 +28,8 @@ import { API_IMAGE_PATH } from './utils/keys.js'
 
 const router = express.Router()
 
+// GET /api/meta?url=... 返回 Data JSON，供前端 functions 用；优先于页面路由
+router.use(metaApiRouter)
 // 具体路由优先（与 Cloudflare 文件路由顺序一致）
 router.use(exploreTokensRouter)
 router.use(explorePoolsRouter)

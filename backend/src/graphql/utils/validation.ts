@@ -39,7 +39,7 @@
 // ============================================================================
 
 import logger from '../../utils/logger.js'
-import { getChainId, isValidChainId, isTestnetChain, CHAIN_ID_TO_CHAIN } from '../client.js'
+import { getChainId, isValidChainId, isTestnetChain } from '../client.js'
 import type { ContractInput } from '../../types/graphql.inputs.js'
 import type { Chain } from '../../types/chain.js'
 import { Chain as ChainEnum } from '../../types/chain.js'
@@ -74,6 +74,7 @@ import {
   isNativePlaceholder,
   isUnknownTokenSymbol,
   mapAddressToChainByNetworkLayer,
+  ALL_CHAIN_IDS,
   VALID_CHAINS,
   SUPPORTED_CHAINS_FOR_LOCAL_DATA,
 } from '../../constants/chainAddresses.js'
@@ -662,7 +663,7 @@ export function nativeAssetSymbolToAddress(chain: Chain, symbol: string): string
     [NativeCurrencyName.ETHER]: [
       ChainEnum.Ethereum, ChainEnum.Arbitrum, ChainEnum.Optimism, ChainEnum.Base,
       ChainEnum.Blast, ChainEnum.Zora, ChainEnum.Zksync, ChainEnum.Worldchain,
-      ChainEnum.Soneium, ChainEnum.Unichain, ChainEnum.Avalanche, // Avalanche also uses ETH symbol
+      ChainEnum.Soneium, ChainEnum.Unichain, ChainEnum.XLayer, ChainEnum.Avalanche, // Avalanche also uses ETH symbol
       ChainEnum.EthereumGoerli, ChainEnum.EthereumSepolia, ChainEnum.ArbitrumSepolia,
       ChainEnum.BaseSepolia, ChainEnum.AstrochainSepolia,
     ],
@@ -1265,7 +1266,7 @@ export function validateChainFromChainId(chainId: Maybe<number | string>, fieldN
     throw new ValidationError(
       fieldName,
       chainId,
-      `Unsupported chain ID: ${chainIdNumber}. Supported chain IDs: ${Object.keys(CHAIN_ID_TO_CHAIN).join(', ')}`
+      `Unsupported chain ID: ${chainIdNumber}. Supported chain IDs: ${ALL_CHAIN_IDS.join(', ')}`
     )
   }
 

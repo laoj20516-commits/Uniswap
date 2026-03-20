@@ -1,8 +1,9 @@
 import { Protocol } from '@uniswap/router-sdk'
-import { Percent, TradeType } from '@uniswap/sdk-core'
+import { Percent } from '@uniswap/sdk-core'
 import { Pair } from '@uniswap/v2-sdk'
 import { Pool as V3Pool } from '@uniswap/v3-sdk'
 import { ClassicTrade } from 'state/routing/types'
+import { isExactInput } from 'state/routing/utils'
 import { RoutingDiagramEntry } from 'uniswap/src/utils/getRoutingDiagramEntries'
 
 const V2_DEFAULT_FEE_TIER = 3000
@@ -13,10 +14,9 @@ const V2_DEFAULT_FEE_TIER = 3000
 export default function getRoutingDiagramEntries(trade: ClassicTrade): RoutingDiagramEntry[] {
   return trade.swaps.map(
     ({ route: { path: tokenPath, pools, protocol }, inputAmount, outputAmount }) => {
-      const portion =
-        trade.tradeType === TradeType.EXACT_INPUT
-          ? inputAmount.divide(trade.inputAmount)
-          : outputAmount.divide(trade.outputAmount)
+      const portion = isExactInput(trade.tradeType)
+        ? inputAmount.divide(trade.inputAmount)
+        : outputAmount.divide(trade.outputAmount)
       const percent = new Percent(portion.numerator, portion.denominator)
       const path: RoutingDiagramEntry['path'] = []
       for (let i = 0; i < pools.length; i++) {

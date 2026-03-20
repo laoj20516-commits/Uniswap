@@ -27,7 +27,7 @@ export default function QueryTokenLogo(
     : undefined
 
   const logoUrl =
-    !!props.token && 'id' in props.token ? props.token?.project?.logoUrl : props.token?.logo
+    !!props.token && 'id' in props.token ? props.token?.project?.logo?.url : props.token?.logo
 
   const currencies = useMemo(
     () => (isTokenStat && !isNative ? undefined : [currency]),

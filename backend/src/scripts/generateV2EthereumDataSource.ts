@@ -5,7 +5,7 @@
  * (https://gateway.thegraph.com/api/subgraphs/id/A3Np3RQbaBA6oKJgiwDJeo5T3zrYfGHPWFYayMwtNDum)
  * and writes to server/src/web/v2-ethereum-subgraph-data.json.
  *
- * Requires THEGRAPH_API_KEY in .env (The Graph gateway returns "auth error: missing authorization header" without it).
+ * Requires THEGRAPH_API_KEY in .env.defaults (The Graph gateway returns "auth error: missing authorization header" without it).
  * Alternatively, set UNISWAP_V2_SUBGRAPH_URL with the API key embedded in the path, e.g.
  * https://gateway.thegraph.com/api/{api-key}/subgraphs/id/A3Np3RQbaBA6oKJgiwDJeo5T3zrYfGHPWFYayMwtNDum
  *
@@ -20,8 +20,6 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { createChainApolloClient } from '../graphql/client.js'
 import { Chain } from '../types/chain.js'
 import { ProtocolVersion } from '../types/graphql.js'
@@ -30,11 +28,9 @@ import {
   GET_V2_UNISWAP_FACTORIES_AND_BUNDLES_ETH_QUERY,
 } from '../graphql/queries/protocolQueries.js'
 import { GET_TOP_V2_PAIRS_SIMPLE_QUERY } from '../graphql/queries/poolQueries.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const OUTPUT_FILE = path.resolve(__dirname, '../web/v2-ethereum-subgraph-data.json')
+const OUTPUT_FILE = path.join(getBackendWebDir(), 'v2-ethereum-subgraph-data.json')
 /** Subgraph query timeout (ms). Pairs query can be slow; override via SUBGRAPH_QUERY_TIMEOUT env. */
 const QUERY_TIMEOUT_MS = typeof process.env.SUBGRAPH_QUERY_TIMEOUT !== 'undefined'
   ? parseInt(process.env.SUBGRAPH_QUERY_TIMEOUT, 10) || 90000
@@ -115,7 +111,7 @@ async function generateV2EthereumDataSource(): Promise<void> {
   } catch (error) {
     console.error('❌ Failed to fetch V2 Ethereum subgraph:', error instanceof Error ? error.message : String(error))
     if (String(error).includes('auth error') || String(error).includes('authorization')) {
-      console.error('   Tip: Set THEGRAPH_API_KEY in .env, or UNISWAP_V2_SUBGRAPH_URL with API key in path.')
+      console.error('   Tip: Set THEGRAPH_API_KEY in .env.defaults, or UNISWAP_V2_SUBGRAPH_URL with API key in path.')
     }
     process.exit(1)
   }

@@ -1,5 +1,6 @@
 import { getCapabilities as wagmi_getCapabilities } from '@wagmi/core/experimental'
 import {
+  getAtomicSupportedChainIds,
   handleGetCapabilities,
   isAtomicBatchingSupportedByChainId,
 } from 'state/walletCapabilities/lib/handleGetCapabilities'
@@ -87,6 +88,26 @@ describe('walletCapabilities', () => {
       expect(isAtomicBatchingSupportedByChainId(unsupportedCapabilities, 1)).toBe(false)
 
       expect(isAtomicBatchingSupportedByChainId(mockCapabilities, 2)).toBe(false)
+    })
+  })
+
+  describe('getAtomicSupportedChainIds', () => {
+    it('returns empty array for null', () => {
+      expect(getAtomicSupportedChainIds(null)).toEqual([])
+    })
+
+    it('returns empty array for empty result', () => {
+      expect(getAtomicSupportedChainIds({})).toEqual([])
+    })
+
+    it('returns only chain IDs that support atomic batching', () => {
+      const capabilities: GetCapabilitiesResult = {
+        '0x1': { atomic: { status: 'supported' } },
+        '0x2': { atomic: { status: 'ready' } },
+        '0x3': { atomic: { status: 'unsupported' } },
+        '0x4': { other: { feature: true } },
+      }
+      expect(getAtomicSupportedChainIds(capabilities)).toEqual([1, 2])
     })
   })
 })

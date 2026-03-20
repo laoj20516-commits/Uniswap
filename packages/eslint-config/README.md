@@ -11,11 +11,11 @@ In most cases, a [core](https://eslint.org/docs/latest/rules/) or community rule
 1. Ensure there is no available rule that sufficiently covers your use case
 2. Create two files in `plugins/`: `<your-lint-name>.js` and `<your-lint-name>.test.js`
    - align naming with [ESLint core naming conventions](https://eslint.org/docs/latest/contribute/core-rules#rule-naming-conventions)
-3. Create your lint rule using steps 2-4 [here](https://eslint.org/docs/latest/extend/custom-rule-tutorial#step-2-stub-out-the-rule-file)
+3. Create your lint rule using steps 2-4 in the [ESLint custom rule tutorial](https://eslint.org/docs/latest/extend/custom-rule-tutorial#step-2-stub-out-the-rule-file)
    - it's much easier to find the node names (eg, JSXText, JSXExpressionContainer) for the visitor methods using [this explorer](https://astexplorer.net/)
 4. [Add tests](https://eslint.org/docs/latest/extend/custom-rule-tutorial#step-6-write-the-test)
 5. Import new rule to [`universe/eslint-local-rules`](../../eslint-local-rules.js)
-6. Add your shiny new rule to [`native.js`](./native.js), [`base.js`](./base.js), and – if it's a react lint rule - [`react.js`](./react.js)
+6. Add your shiny new rule to [`native.js`](./native.js), [`base.js`](./base.js), and - if it's a web React lint rule - [`interface.js`](./interface.js)
 7. **Test, test, test**; cover all your bases
    - remember that this rule will checked against nearly every single LOC in the codebase
 8. Profile with `TIMING=1 yarn g:lint` and ensure your rule is **performant**

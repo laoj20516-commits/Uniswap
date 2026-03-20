@@ -9,7 +9,7 @@
  */
 
 import logger from '../utils/logger.js'
-import { parseSafe } from '../types/index.js'
+import { parseSafe } from '../types/scalars.js'
 import { ConversionProxyConfig, loadConversionProxyConfig } from './config/conversionProxyConfig.js'
 import type { ProxyRequest } from '../types/connectrpc.js'
 import { Currency } from '../types/graphql.js'

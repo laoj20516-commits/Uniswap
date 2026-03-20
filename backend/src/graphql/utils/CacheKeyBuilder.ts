@@ -76,7 +76,6 @@ import type {
   QueryPortfoliosArgs,
   QuerySearchTokensArgs,
   QueryTokenArgs,
-  TokenQueryVariables,
   QueryTokenProjectsArgs,
   QueryTokensArgs,
   QueryTopCollectionsArgs,

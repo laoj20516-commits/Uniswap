@@ -106,6 +106,7 @@ enum ActivityType {
     SONEIUM
     ASTROCHAIN_SEPOLIA
     WORLDCHAIN
+    X_LAYER
     MONAD_TESTNET
     ARBITRUM_SEPOLIA
     BASE_SEPOLIA
@@ -507,6 +508,12 @@ interface IAmount {
     approved: Boolean!
   }
 
+    """ One owner of an NFT asset; for ERC-721 length is 1, for ERC-1155 may be multiple (address + quantity). """
+type NftAssetOwner {
+    address: String!
+    quantity: Int!
+  }
+
   type NftAsset {
     id: ID!
     collection: NftCollection
@@ -521,7 +528,9 @@ interface IAmount {
     originalImage: Image
     name: String
     nftContract: NftContract
-    ownerAddress: String
+    ownerAddress: String @deprecated(reason: "Use owners[0].address or ownerAddresses[0]; owners supports ERC-1155 quantities.")
+    ownerAddresses: [String!]
+    owners: [NftAssetOwner!]
     tokenId: String!
     traits: [NftAssetTrait!]
     rarities: [NftAssetRarity!]
@@ -583,6 +592,7 @@ interface IAmount {
   type NftCollection {
     id: ID!
     collectionId: String!
+    assets(chain: Chain, orderBy: NftAssetSortableField, asc: Boolean, filter: NftAssetsFilterInput, after: String, first: Int, before: String, last: Int): NftAssetConnection
     bannerImageUrl: String
     bannerImage: Image
     description: String
@@ -844,8 +854,8 @@ interface IAmount {
     tokensTotalDenominatedValue: Amount
     tokensTotalDenominatedValueChange(duration: HistoryDuration): AmountChange
     tokenBalances: [TokenBalance]
-    nftBalances: [NftBalance]
-    assetActivities(page: Int, pageSize: Int, includeOffChain: Boolean, onRampTransactionsAuth: OnRampTransactionsAuth, onRampTransactionIDs: [String!], chains: [Chain!], includeBridging: Boolean, _fs: AssetActivitySwitch): [AssetActivity]
+    nftBalances(chain: Chain, filter: NftBalancesFilterInput, after: String, first: Int, before: String, last: Int): NftBalanceConnection
+    assetActivities(page: Int, pageSize: Int, includeOffChain: Boolean, onRampTransactionsAuth: OnRampTransactionsAuth, onRampTransactionIDs: [String!], offRampTransactionIDs: [String!], chains: [Chain!], includeBridging: Boolean, _fs: AssetActivitySwitch): [AssetActivity]
   }
 
   type ProtectionInfo {
@@ -892,6 +902,7 @@ interface IAmount {
     nftActivity(chain: Chain, filter: NftActivityFilterInput, after: String, first: Int): NftActivityConnection
     nftCollectionBalances(chain: Chain, ownerAddress: String!, after: String, first: Int, before: String, last: Int): NftCollectionBalanceConnection
     transactionNotification(chain: Chain!, address: String!, transactionHash: String!, isBridging: Boolean): TransactionNotification
+    subgraphDataSources: AWSJSON
   }
 
   type RewardsCampaign {

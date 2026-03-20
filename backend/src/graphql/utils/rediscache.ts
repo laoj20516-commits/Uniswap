@@ -30,7 +30,7 @@
  */
 
 import { logDebug, logError, logWarn } from '../../utils/logger.js'
-import { parseSafe } from '../../types/index.js'
+import { parseSafe } from '../../types/scalars.js'
 import { getTTLByKeySync, msToSeconds, TTL_PRESETS } from './CacheTTL.js'
 import { getCurrentTimestamp, TIME_INTERVALS } from '../../services/time-helpers/index.js'
 import { TTL_60_SEC_MS } from './LocalinMemoryCache.js'
@@ -80,8 +80,8 @@ function cleanupThrottle(): void {
   }
 }
 
-// 每5分钟清理一次过期的限流记录
-if (typeof setInterval !== 'undefined') {
+// 每5分钟清理一次过期的限流记录；测试环境不启动，避免 Jest worker 无法退出
+if (typeof setInterval !== 'undefined' && process.env.NODE_ENV !== 'test') {
   setInterval(cleanupThrottle, TIME_INTERVALS.MINUTE * 5)
 }
 

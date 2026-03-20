@@ -206,7 +206,11 @@ export function computeRoutes(
         routev2: isOnlyV2 ? new V2Route(route.map(parseV2PairApi), parsedCurrencyIn, parsedCurrencyOut) : null,
         mixedRoute:
           !isOnlyV3 && !isOnlyV2 && !isOnlyV4
-            ? new MixedRouteSDK(route.map(parseMixedRouteApi), parsedCurrencyIn, parsedCurrencyOut)
+            ? new MixedRouteSDK(
+                route.map(parseMixedRouteApi) as ConstructorParameters<typeof MixedRouteSDK>[0],
+                parsedCurrencyIn,
+                parsedCurrencyOut,
+              )
             : null,
         inputAmount,
         outputAmount,
@@ -220,6 +224,12 @@ export function computeRoutes(
         output: parsedCurrencyOut.address,
         inputChainId: parsedCurrencyIn.chainId,
         outputChainId: parsedCurrencyOut.chainId,
+        // Debug: surface the exact quote.route shape that triggered invariant(INPUT)
+        // so we can pinpoint which token/pool field violates SDK assumptions.
+        firstRoute: quote.route?.[0],
+        firstHop: quote.route?.[0]?.[0],
+        lastHop:
+          quote.route?.[0]?.[quote.route?.[0]?.length - 1],
       },
     })
     return undefined

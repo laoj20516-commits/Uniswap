@@ -223,6 +223,7 @@ export const routes: RouteDefinition[] = [
     getElement: () => <Navigate to="/limit" replace />,
     getTitle: () => i18n.t('title.placeLimit'),
   }),
+  // Swap page renders tab by path: /limit -> Limit tab, /swap -> Swap tab (see Swap index pathToTab).
   createRouteDefinition({
     path: '/limit',
     getElement: () => <Swap />,

@@ -17,17 +17,13 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
 import { downloadTokenLogosMain } from './downloadTokenLogos.js'
 import { APPROVED_ERC20_LOGO_URLS } from './approvedTokensLogoUrls.js'
 import logger from '../utils/logger.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 
 /** chainId -> Uniswap assets repo 的 blockchains 目录名（与 chainInfo.assetRepoNetworkName 对应） */
 const CHAIN_TO_NETWORK: Record<number, string> = {

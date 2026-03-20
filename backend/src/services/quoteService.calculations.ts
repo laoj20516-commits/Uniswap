@@ -3,17 +3,24 @@
  *
  * Calculation utilities for quote service
  * Handles V3/V2 output calculations, single-hop quote, sqrtPrice derivation, Dutch auction amounts, priority fees, and gas costs
+ * V2 常量与公式与 @laotl5342/v2-sdk 一致（_997、_1000、BASIS_POINTS；可选使用 Pair.getOutputAmount/getInputAmount）
  */
 
 import { BigNumber } from '@ethersproject/bignumber'
 import { formatUnits } from '@ethersproject/units'
 import JSBI from 'jsbi'
+import { CurrencyAmount, Token } from '@laotl5342/sdk-core'
+import { Pair, _997, _1000, BASIS_POINTS as V2_BASIS_POINTS } from '@laotl5342/v2-sdk'
 import { FeeAmount, SwapMath, TickMath } from '@laotl5342/v3-sdk'
 import { logger } from '../utils/logger.js'
 import { safeToNumber } from './math-helpers/index.js'
 import { getErrorMessage } from './error-helpers.js'
 import { getChainFromChainId, getNativeAddress, getWrappedNativeAddressByChainIdSync } from '../constants/chainAddresses.js'
+import type { LocalPoolDataSource } from '../types/dataSource.types.js'
 import type { PoolInfo, V2PairFromSubgraph } from './quoteService.types.js'
+
+/** 基点数量（与 v2-sdk BASIS_POINTS 一致），用于 Dutch 等需 10000 基点的计算 */
+const BASIS_POINTS_NUM = Number(V2_BASIS_POINTS.toString())
 
 /** 池内代币地址是否等价（native DEFAULT_NATIVE_ADDRESS 与 wrapped WETH 视为同一代币，与 quoteService.multihop 一致） */
 function poolAddressesEqual(a: string, b: string, chainId: number): boolean {
@@ -27,10 +34,6 @@ function poolAddressesEqual(a: string, b: string, chainId: number): boolean {
   return (la === nativeAddr && lb === wrappedAddr) || (la === wrappedAddr && lb === nativeAddr)
 }
 
-// 常量定义
-const BASIS_POINTS = 10000 // 基点：1% = 100 bps
-const V2_FEE_NUMERATOR = 997 // Uniswap V2 手续费分子（0.3% 手续费）
-const V2_FEE_DENOMINATOR = 1000 // Uniswap V2 手续费分母
 const Q96 = BigNumber.from(2).pow(96) // Uniswap V3 sqrtPriceX96 常量
 const ETH_DECIMALS = 18
 const MILLION_SCALAR = 6 // 百万单位换算（10^6）
@@ -181,6 +184,92 @@ export function stringToJSBIForTickMath(s: string): Parameters<typeof TickMath.g
 }
 
 /**
+ * 从 sqrtRatioX96 推导与 v3-sdk `Pool` 构造函数一致的 tickCurrent，满足 PRICE_BOUNDS：
+ * `getSqrtRatioAtTick(tick) <= sqrtRatioX96 <= getSqrtRatioAtTick(tick + 1)`。
+ *
+ * 不要使用本地 JSON / subgraph / 路由响应里与 sqrt 脱节的 `tick` 字段直接 `new Pool`，否则会
+ * `Invariant failed: PRICE_BOUNDS`。链上 slot0 中二者本为一体，应以 sqrt 为准用 TickMath 反推 tick。
+ */
+export function getTickAtSqrtRatioX96Safe(sqrtRatioX96: string): number | null {
+  if (!isValidSqrtPriceX96(sqrtRatioX96)) return null
+  try {
+    return TickMath.getTickAtSqrtRatio(stringToJSBIForTickMath(sqrtRatioX96.trim()))
+  } catch {
+    return null
+  }
+}
+
+/** 读取本地池 JSON 字段（number / string / Amount.value）为数值字符串，与 quoteService.multihop extractNumericValue 一致 */
+function localPoolFieldNumericString(value: unknown): string {
+  if (value === null || value === undefined || value === '') {
+    return '0'
+  }
+  if (typeof value === 'number') {
+    return value.toString()
+  }
+  if (typeof value === 'string') {
+    return value
+  }
+  if (typeof value === 'object' && value !== null && 'value' in value) {
+    return localPoolFieldNumericString((value as { value: unknown }).value)
+  }
+  return '0'
+}
+
+/**
+ * 从本地池数据源推导 V3 风格 sqrtPriceX96（Q64.96 整数字符串）。
+ * 与链上 slot0.sqrtPriceX96 及 v3-sdk Pool 一致；供 multihop 与 getLocalPools tick 规范化共用（单一数据源）。
+ */
+export function deriveV3SqrtRatioX96FromLocalPoolData(localPool: LocalPoolDataSource): string {
+  try {
+    const fromPool = localPoolFieldNumericString(localPool.sqrtPrice || '0')
+    if (isValidSqrtPriceX96(fromPool)) return fromPool
+
+    const token0PriceStr = localPoolFieldNumericString(localPool.token0Price)
+    const fromToken0 = deriveSqrtPriceX96FromToken0Price(token0PriceStr)
+    if (isValidSqrtPriceX96(fromToken0)) return fromToken0
+
+    const token1PriceStr = localPoolFieldNumericString(localPool.token1Price)
+    const fromToken1 = deriveSqrtPriceX96FromToken1Price(token1PriceStr)
+    if (isValidSqrtPriceX96(fromToken1)) return fromToken1
+
+    const supply0 = localPoolFieldNumericString(localPool.token0Supply)
+    const supply1 = localPoolFieldNumericString(localPool.token1Supply)
+    if (supply0 && supply1 && parseFloat(supply0) > 0 && parseFloat(supply1) > 0) {
+      const ratio = parseFloat(supply1) / parseFloat(supply0)
+      if (Number.isFinite(ratio) && ratio > 0) {
+        const derived = deriveSqrtPriceX96FromToken0Price(String(ratio))
+        if (isValidSqrtPriceX96(derived)) return derived
+      }
+    }
+  } catch {
+    return '0'
+  }
+
+  return '0'
+}
+
+/**
+ * 就地修正单条本地 V3/V4 池的 `tick`，使其与由 sqrt/价格推导出的 sqrtRatioX96 满足 v3-sdk PRICE_BOUNDS。
+ * 不修改磁盘上的 JSON；凡经 `getLocalPools()` 合并返回的内存对象，tick 与 sqrt 语义统一，GraphQL/报价/多跳共用。
+ */
+export function normalizeLocalPoolV3V4TickInPlace(pool: LocalPoolDataSource): void {
+  const pv = String(pool.protocolVersion ?? '').toUpperCase()
+  if (pv !== 'V3' && pv !== 'V4') return
+  const sqrt = deriveV3SqrtRatioX96FromLocalPoolData(pool)
+  const tick = getTickAtSqrtRatioX96Safe(sqrt)
+  if (tick === null) return
+  pool.tick = tick
+}
+
+/** 批量就地规范化 V3/V4 池 tick（见 normalizeLocalPoolV3V4TickInPlace） */
+export function normalizeLocalPoolsV3V4TicksInPlace(pools: LocalPoolDataSource[]): void {
+  for (const pool of pools) {
+    normalizeLocalPoolV3V4TickInPlace(pool)
+  }
+}
+
+/**
  * 使用 v3-sdk SwapMath.computeSwapStep 基于 liquidity 计算一步 swap（与 packages/v3-sdk Pool.swap 一致）。
  * sqrtPriceLimit 使用 MIN_SQRT_RATIO+1 / MAX_SQRT_RATIO-1，与 v3-sdk entities/pool.ts 一致，避免 RATIO_CURRENT 等 invariant。
  */
@@ -316,7 +405,7 @@ export function calculateV3Output(
       : BigNumber.from(1)
 
     const feeBps = BigNumber.from(feeBpsStr)
-    const basisPoints = BigNumber.from(BASIS_POINTS)
+    const basisPoints = BigNumber.from(BASIS_POINTS_NUM)
 
     try {
       if (isExactInput) {
@@ -349,18 +438,30 @@ export function calculateV3Output(
 }
 
 // ============================================================================
-// V2 输出计算
+// V2 输出计算（与 @laotl5342/v2-sdk Pair.getOutputAmount/getInputAmount 一致；可选走 Pair 路径）
 // ============================================================================
+
+/** 可选：传入时使用 v2-sdk Pair 计算，与 v2-sdk 逻辑完全一致（含 FOT 由 calculateFotFees 控制） */
+export interface V2PairOptions {
+  chainId: number
+  tokenInAddress: string
+  tokenInDecimals: number
+  tokenOutAddress: string
+  tokenOutDecimals: number
+}
 
 /**
  * 使用恒定乘积公式计算 V2 池子的输出金额(EXACT_INPUT)时，需要使用正向计算公式计算输出金额然后扣除手续费再反向计算输入金额
  * 使用恒定乘积公式计算 V2 池子的输入金额(EXACT_OUTPUT)时，需要使用反向计算公式计算输入金额，然后需要加上手续费再正向计算输出金额再扣除手续费
+ * 当 v2PairOptions 传入时使用 v2-sdk Pair.getOutputAmount/getInputAmount，否则使用与 v2-sdk 一致的 997/1000 公式。
  */
 export function calculateV2Output(
   amountIn: BigNumber,
   reserveIn: BigNumber,
   reserveOut: BigNumber,
-  isExactInput: boolean
+  isExactInput: boolean,
+  v2PairOptions?: V2PairOptions,
+  calculateFotFees: boolean = false
 ): BigNumber {
   try {
     // 输入验证
@@ -379,12 +480,41 @@ export function calculateV2Output(
       return BigNumber.from(0)
     }
 
+    if (v2PairOptions) {
+      try {
+        const { chainId, tokenInAddress, tokenInDecimals, tokenOutAddress, tokenOutDecimals } = v2PairOptions
+        const tokenIn = new Token(chainId, tokenInAddress, tokenInDecimals)
+        const tokenOut = new Token(chainId, tokenOutAddress, tokenOutDecimals)
+        const [token0, token1] = tokenIn.sortsBefore(tokenOut) ? [tokenIn, tokenOut] : [tokenOut, tokenIn]
+        const reserve0 = tokenIn.sortsBefore(tokenOut) ? reserveIn : reserveOut
+        const reserve1 = tokenIn.sortsBefore(tokenOut) ? reserveOut : reserveIn
+        const reserve0Amount = CurrencyAmount.fromRawAmount(token0, reserve0.toString())
+        const reserve1Amount = CurrencyAmount.fromRawAmount(token1, reserve1.toString())
+        const pair = new Pair(reserve0Amount, reserve1Amount)
+        if (isExactInput) {
+          const inputAmount = CurrencyAmount.fromRawAmount(tokenIn, amountIn.toString())
+          const [outputAmount] = pair.getOutputAmount(inputAmount, calculateFotFees)
+          return BigNumber.from(outputAmount.quotient.toString())
+        } else {
+          const amountOut = amountIn
+          const outputAmount = CurrencyAmount.fromRawAmount(tokenOut, amountOut.toString())
+          const [inputAmount] = pair.getInputAmount(outputAmount, calculateFotFees)
+          return BigNumber.from(inputAmount.quotient.toString())
+        }
+      } catch (pairErr) {
+        logger.warn('quoteService.calculations', 'calculateV2Output', 'Pair path failed, falling back to formula', {
+          error: getErrorMessage(pairErr),
+        })
+      }
+    }
+
+    const feeNum = BigNumber.from(_997.toString())
+    const feeDen = BigNumber.from(_1000.toString())
+
     if (isExactInput) {
-      // EXACT_INPUT: 使用恒定乘积公式
-      // amountOut = (reserveOut * amountIn * 997) / (reserveIn * 1000 + amountIn * 997)
-      const amountInWithFee = amountIn.mul(V2_FEE_NUMERATOR)
+      const amountInWithFee = amountIn.mul(feeNum)
       const numerator = reserveOut.mul(amountInWithFee)
-      const denominator = reserveIn.mul(V2_FEE_DENOMINATOR).add(amountInWithFee)
+      const denominator = reserveIn.mul(feeDen).add(amountInWithFee)
 
       if (denominator.eq(0)) {
         logger.warn('quoteService.calculations', 'calculateV2Output', 'Denominator is zero in EXACT_INPUT calculation')
@@ -394,24 +524,17 @@ export function calculateV2Output(
       const result = numerator.div(denominator)
       return isPositive(result) ? result : BigNumber.from(0)
     } else {
-      // EXACT_OUTPUT: 使用反向计算公式计算需要的输入金额
-      // 公式: amountIn = (reserveIn * amountOut * 1000) / ((reserveOut - amountOut) * 997) + 1
-      // 对应 UniswapV2 源码逻辑: https://github.com/Uniswap/v2-periphery/blob/master/contracts/libraries/UniswapV2Library.sol#L43
-      // 注意：在 EXACT_OUTPUT 模式下，amountIn 参数实际上是期望的输出金额（amountOut）
-      const amountOut = amountIn // 在 EXACT_OUTPUT 模式下，amountIn 参数表示期望的输出金额
-
-      // 注意 amountOut 必须 < reserveOut
+      const amountOut = amountIn
       if (!amountOut || amountOut.gte(reserveOut)) {
         return BigNumber.from(0)
       }
 
-      const numerator = reserveIn.mul(amountOut).mul(V2_FEE_DENOMINATOR)
-      const denominator = reserveOut.sub(amountOut).mul(V2_FEE_NUMERATOR)
+      const numerator = reserveIn.mul(amountOut).mul(feeDen)
+      const denominator = reserveOut.sub(amountOut).mul(feeNum)
       if (denominator.isZero()) {
         return BigNumber.from(0)
       }
-      const amountInRequired = numerator.div(denominator).add(1) // +1 向上取整
-
+      const amountInRequired = numerator.div(denominator).add(1)
       return isPositive(amountInRequired) ? amountInRequired : BigNumber.from(0)
     }
   } catch (error) {
@@ -607,6 +730,9 @@ export function calculateSingleHopQuote(
     ? safeToNumber(v2Pair.token0.decimals, 18)
     : safeToNumber(v2Pair.token1.decimals, 18)
 
+  const actualTokenInDecimals = isValidRequestDecimals(tokenInDecimals) ? tokenInDecimals : poolTokenInDecimals
+  const actualTokenOutDecimals = isValidRequestDecimals(tokenOutDecimals) ? tokenOutDecimals : poolTokenOutDecimals
+
   if (process.env.NODE_ENV === 'development' &&
       (tokenInDecimals !== poolTokenInDecimals || tokenOutDecimals !== poolTokenOutDecimals)) {
     logger.debug('quoteService.calculations', 'calculateSingleHopQuote', 'V2: request vs pool decimals', {
@@ -619,7 +745,13 @@ export function calculateSingleHopQuote(
     })
   }
 
-  return calculateV2Output(amountIn, reserveIn, reserveOut, isExactInput)
+  return calculateV2Output(amountIn, reserveIn, reserveOut, isExactInput, {
+    chainId,
+    tokenInAddress: lowerTokenIn,
+    tokenInDecimals: actualTokenInDecimals,
+    tokenOutAddress: lowerTokenOut,
+    tokenOutDecimals: actualTokenOutDecimals,
+  })
 }
 
 /**
@@ -642,10 +774,10 @@ export function calculateDutchAuctionAmounts(
   const slippageBps = Math.floor(slippagePercent * 100) // 将百分比转换为基点
 
   // 验证滑点范围（应该在 0-100% 之间）
-  const validSlippageBps = Math.max(0, Math.min(slippageBps, BASIS_POINTS))
+  const validSlippageBps = Math.max(0, Math.min(slippageBps, BASIS_POINTS_NUM))
 
-  const slippageMultiplier = BigNumber.from(BASIS_POINTS - validSlippageBps)
-  const endAmount = startAmount.mul(slippageMultiplier).div(BigNumber.from(BASIS_POINTS))
+  const slippageMultiplier = BigNumber.from(BASIS_POINTS_NUM - validSlippageBps)
+  const endAmount = startAmount.mul(slippageMultiplier).div(BigNumber.from(BASIS_POINTS_NUM))
 
   return {
     startAmount,

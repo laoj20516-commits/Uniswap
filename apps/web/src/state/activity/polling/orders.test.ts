@@ -7,13 +7,17 @@ import {
   QUICK_POLL_MEDIUM_INTERVAL,
   QUICK_POLL_MEDIUM_PHASE,
   getQuickPollingInterval,
+  updateOrders,
   usePollPendingOrders,
 } from 'state/activity/polling/orders'
 import * as hooks from 'state/signatures/hooks'
 import { SignatureType, UniswapXOrderDetails } from 'state/signatures/types'
 import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import { renderHook as renderHookMinimal } from '@testing-library/react-hooks'
+import React from 'react'
 import { act, renderHook } from 'test-utils/render'
-import { UniswapXOrderStatus } from 'types/uniswapx'
+import { OffchainOrderType } from 'state/routing/types'
+import { UniswapXBackendOrder, UniswapXOrderStatus } from 'types/uniswapx'
 
 jest.mock('state/signatures/hooks', () => ({
   ...jest.requireActual('state/signatures/hooks'),
@@ -57,6 +61,57 @@ const mockL1Order: UniswapXOrderDetails = {
 const mockL2Order: UniswapXOrderDetails = {
   ...mockL1Order,
   chainId: 10,
+}
+
+const mockL1ExactOutputOrder: UniswapXOrderDetails = {
+  ...mockL1Order,
+  orderHash: '0xbbcc6f05ad6d6c79bee654c31ede4d0d2392862711be0f3bc4a9124af24a6a20',
+  id: '2',
+  swapInfo: {
+    isUniswapXOrder: true,
+    type: TransactionType.Swap,
+    outputCurrencyAmountRaw: '91371770080538616664',
+    expectedInputCurrencyAmountRaw: '100000000',
+    maximumInputCurrencyAmountRaw: '101000000',
+    inputCurrencyId: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+    outputCurrencyId: '0x6B175474E89094C44Da98b954EedeAC495271d0F',
+    tradeType: TradeType.EXACT_OUTPUT,
+  },
+}
+
+/** Builds a type-safe FilledUniswapXBackendOrder for tests (avoids as unknown as). */
+function createFilledBackendOrder(
+  orderHash: string,
+  chainId: number,
+  txHash: string,
+  settledAmounts: { tokenIn: string; amountIn: string; tokenOut: string; amountOut: string }[],
+): UniswapXBackendOrder {
+  const [settled] = settledAmounts
+  return {
+    type: OffchainOrderType.DUTCH_AUCTION,
+    encodedOrder: '0xencoded',
+    signature: '0xsig',
+    nonce: '0',
+    orderHash,
+    orderStatus: UniswapXOrderStatus.FILLED,
+    chainId,
+    swapper: '0xswapper',
+    reactor: '0xreactor',
+    decayStartTime: 0,
+    decayEndTime: 0,
+    deadline: 0,
+    input: { token: settled?.tokenIn ?? '', startAmount: settled?.amountIn, endAmount: settled?.amountIn },
+    outputs: [
+      {
+        recipient: '0xrecipient',
+        startAmount: settled?.amountOut ?? '0',
+        endAmount: settled?.amountOut ?? '0',
+        token: settled?.tokenOut ?? '',
+      },
+    ],
+    txHash,
+    settledAmounts: settledAmounts.length > 0 ? [settledAmounts[0]] : undefined,
+  }
 }
 
 describe('getQuickPollingInterval', () => {
@@ -216,6 +271,101 @@ describe('useStandardPolling', () => {
       jest.advanceTimersByTime(4500)
     })
     expect(global.fetch).toHaveBeenCalledTimes(2)
+  })
+
+  it('updateOrders sets settledInputCurrencyAmountRaw when EXACT_OUTPUT order is filled', () => {
+    const onActivityUpdate = jest.fn()
+    const settledAmountIn = '987654321000000000'
+    const pendingOrders = [mockL1ExactOutputOrder]
+    const filledBackendOrder = createFilledBackendOrder(
+      mockL1ExactOutputOrder.orderHash,
+      mockL1ExactOutputOrder.chainId,
+      '0xfilled123',
+      [
+        {
+          tokenIn: mockL1ExactOutputOrder.swapInfo.inputCurrencyId,
+          amountIn: settledAmountIn,
+          tokenOut: mockL1ExactOutputOrder.swapInfo.outputCurrencyId,
+          amountOut: mockL1ExactOutputOrder.swapInfo.outputCurrencyAmountRaw ?? '',
+        },
+      ],
+    )
+    const statuses: UniswapXBackendOrder[] = [filledBackendOrder]
+    updateOrders(pendingOrders, statuses, onActivityUpdate)
+    expect(onActivityUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'signature',
+        chainId: mockL1ExactOutputOrder.chainId,
+        original: mockL1ExactOutputOrder,
+        update: expect.objectContaining({
+          status: UniswapXOrderStatus.FILLED,
+          txHash: '0xfilled123',
+          swapInfo: expect.objectContaining({
+            tradeType: TradeType.EXACT_OUTPUT,
+            settledInputCurrencyAmountRaw: settledAmountIn,
+          }),
+        }),
+      }),
+    )
+  })
+
+  it('should set settledInputCurrencyAmountRaw when EXACT_OUTPUT order is filled (integration)', async () => {
+    const onActivityUpdate = jest.fn()
+    const settledAmountIn = '987654321000000000'
+    jest.spyOn(hooks, 'usePendingOrders').mockReturnValue([mockL1ExactOutputOrder])
+    ;(global.fetch as jest.Mock).mockImplementation(() =>
+      Promise.resolve({
+        json: () =>
+          Promise.resolve({
+            orders: [
+              createFilledBackendOrder(
+                mockL1ExactOutputOrder.orderHash,
+                mockL1ExactOutputOrder.chainId,
+                '0xfilled123',
+                [
+                  {
+                    tokenIn: mockL1ExactOutputOrder.swapInfo.inputCurrencyId,
+                    amountIn: settledAmountIn,
+                    tokenOut: mockL1ExactOutputOrder.swapInfo.outputCurrencyId,
+                    amountOut: mockL1ExactOutputOrder.swapInfo.outputCurrencyAmountRaw ?? '',
+                  },
+                ],
+              ),
+            ],
+          }),
+      }),
+    )
+
+    // 真实应用：ActivityStateUpdater 在 index.tsx 的 Updaters 中挂载，effect 会正常执行并轮询。
+    // 测试环境：用完整 WithProviders 时 effect 在 Jest 同步 act 下可能尚未执行即断言，导致 setTimeout 未注册。
+    // 此处用最小 wrapper 复现与生产一致的行为（仅挂载 hook，无多余 Provider），验证完整轮询链路。
+    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate), {
+      wrapper: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
+    })
+
+    await act(async () => {
+      jest.advanceTimersByTime(2000)
+    })
+    await act(async () => {
+      for (let i = 0; i < 10; i++) await Promise.resolve()
+    })
+
+    expect(global.fetch).toHaveBeenCalled()
+    expect(onActivityUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'signature',
+        chainId: mockL1ExactOutputOrder.chainId,
+        original: mockL1ExactOutputOrder,
+        update: expect.objectContaining({
+          status: UniswapXOrderStatus.FILLED,
+          txHash: '0xfilled123',
+          swapInfo: expect.objectContaining({
+            tradeType: TradeType.EXACT_OUTPUT,
+            settledInputCurrencyAmountRaw: settledAmountIn,
+          }),
+        }),
+      }),
+    )
   })
 })
 

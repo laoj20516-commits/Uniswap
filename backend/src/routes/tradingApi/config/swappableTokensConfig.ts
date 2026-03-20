@@ -23,7 +23,7 @@
  * ```
  */
 
-import { Ether, WETH9 } from '@laotl5342/sdk-core'
+import { Ether, WETH9, SUPPORTED_MAINNET_CHAIN_IDS_ORDER } from '@laotl5342/sdk-core'
 import { getBridgedChainIdsForToken, getBridgedVariantsFromBridgeInfo } from '../../../utils/bridgeInfo.js'
 import { ChainId } from '../../../types/tradingApi.js'
 import { Chain } from '../../../types/chain.js'
@@ -38,7 +38,6 @@ import {
   NATIVE_ADDRESS_FOR_TRADING_API,
   NATIVE_CURRENCY_BY_CHAIN_ID,
   NativeCurrencyName,
-  SUPPORTED_CHAIN_IDS,
 } from '../../../constants/chainAddresses.js'
 import type { NativeCurrencyInfo } from '../../../types/chainInfo.types.js'
 import { getNativeCurrencyInfo } from '../../../types/chainInfo.types.js'
@@ -265,22 +264,22 @@ const CONFIGURED_SUBGRAPH_CHAIN_IDS_ENV = 'CONFIGURED_SUBGRAPH_CHAIN_IDS'
 
 /**
  * 从环境变量解析 CONFIGURED_SUBGRAPH_CHAIN_IDS（逗号分隔的 chainId）。
- * 仅接受出现在 SUPPORTED_CHAIN_IDS 且非测试网的 chainId。
+ * 仅接受出现在 SUPPORTED_MAINNET_CHAIN_IDS_ORDER 且非测试网的 chainId；顺序保留，去重。
  */
 function getConfiguredSubgraphChainIdsFromEnv(): ChainId[] | null {
   const raw = process.env[CONFIGURED_SUBGRAPH_CHAIN_IDS_ENV]?.trim()
   if (!raw) return null
   const parts = raw.split(',').map((s) => s.trim()).filter(Boolean)
   if (parts.length === 0) return null
-  const supportedSet = new Set(
-    (SUPPORTED_CHAIN_IDS as readonly ChainId[]).map((id) => String(id as unknown as number))
-  )
+  const supportedSet = new Set(SUPPORTED_MAINNET_CHAIN_IDS_ORDER.map((id) => String(id)))
+  const seen = new Set<number>()
   const result: ChainId[] = []
   for (const part of parts) {
     const num = parseInt(part, 10)
-    if (Number.isNaN(num) || num <= 0 || !supportedSet.has(String(num))) continue
+    if (Number.isNaN(num) || num <= 0 || !supportedSet.has(String(num)) || seen.has(num)) continue
     const chain = mapTradingApiChainIdToGraphqlChain(num as unknown as ChainId)
     if (!chain || isTestnetChain(chain)) continue
+    seen.add(num)
     result.push(num as unknown as ChainId)
   }
   return result.length > 0 ? result : null
@@ -288,13 +287,10 @@ function getConfiguredSubgraphChainIdsFromEnv(): ChainId[] | null {
 
 /**
  * Get configured cross-chain bridging chain IDs.
- * 与前端主网 SUPPORTED_CHAIN_IDS 必须一致：无 env 时直接使用 universeChains.SUPPORTED_CHAIN_IDS，不做额外过滤。
+ * 与前端主网 SUPPORTED_CHAIN_IDS 必须一致：无 env 时使用 @laotl5342/sdk-core 的规范顺序。
  *
- * 前端来源：packages/uniswap/src/features/chains/types.ts SUPPORTED_CHAIN_IDS
- * 后端来源：server/src/constants/universeChains.ts SUPPORTED_CHAIN_IDS（主网顺序与 types.ts 一致）
- *
- * 1. 若设置环境变量 CONFIGURED_SUBGRAPH_CHAIN_IDS（逗号分隔 chainId），则使用该列表（生产可覆盖）。
- * 2. 否则：直接返回 SUPPORTED_CHAIN_IDS，保证与前端主网列表顺序与集合完全一致。
+ * 1. 若设置环境变量 CONFIGURED_SUBGRAPH_CHAIN_IDS（逗号分隔 chainId），则使用该列表（生产可覆盖，已去重）。
+ * 2. 否则：使用 @laotl5342/sdk-core SUPPORTED_MAINNET_CHAIN_IDS_ORDER，与前端主网顺序一致。
  */
 function getConfiguredCrossChainBridgingChainIds(): ChainId[] {
   const fromEnv = getConfiguredSubgraphChainIdsFromEnv()
@@ -305,8 +301,7 @@ function getConfiguredCrossChainBridgingChainIds(): ChainId[] {
     })
     return fromEnv
   }
-  // 与前端 types.ts SUPPORTED_CHAIN_IDS 严格一致：直接使用 universeChains 主网列表，不做过滤
-  return Array.from(SUPPORTED_CHAIN_IDS) as ChainId[]
+  return Array.from(SUPPORTED_MAINNET_CHAIN_IDS_ORDER) as ChainId[]
 }
 
 // ✅ 直接从统一数据源获取链列表（同步）；返回 ChainId[]，无链时为空数组（与 rpc.ts 一致）

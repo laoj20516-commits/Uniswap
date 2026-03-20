@@ -136,9 +136,16 @@ export function tryValidateTokenAddress(address: Maybe<string>): Nullable<string
  * @returns Wrapped native address (lowercase for EVM), or null if not found
  */
 export function getWrappedNativeAddress(chainOrChainId: Chain | number): string | null {
-  const chainId = typeof chainOrChainId === 'number'
-    ? chainOrChainId
-    : CHAIN_TO_CHAIN_ID[chainOrChainId]
+  const chainId = (() => {
+    if (typeof chainOrChainId === 'number') {
+      return chainOrChainId
+    }
+    try {
+      return getChainIdFromChain(chainOrChainId)
+    } catch {
+      return undefined
+    }
+  })()
 
   if (chainId === undefined) return null
 

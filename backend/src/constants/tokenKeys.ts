@@ -160,6 +160,48 @@ export const STABLECOIN_KEYS = new Set<string>([
 ])
 
 /**
+ * 稳定币 decimals 按 TokenKey 映射（与 packages/uniswap/src/constants/tokens.ts 一致）。
+ * 用于 route 中 decimals 为 0 时的修正：先通过 getStablecoinSymbolByChain(chain, address) 得到 key，再取此处 decimals。
+ */
+export const STABLECOIN_DECIMALS_BY_KEY: Readonly<Record<string, number>> = {
+  [TokenKey.USDC]: 6,
+  [TokenKey.USDT]: 6,
+  [TokenKey.DAI]: 18,
+  [TokenKey.USDC_ARBITRUM]: 6,
+  [TokenKey.USDT_ARBITRUM_ONE]: 6,
+  [TokenKey.DAI_ARBITRUM_ONE]: 18,
+  [TokenKey.USDC_BASE]: 6,
+  [TokenKey.USDC_OPTIMISM]: 6,
+  [TokenKey.USDT_OPTIMISM]: 6,
+  [TokenKey.DAI_OPTIMISM]: 18,
+  [TokenKey.USDC_POLYGON]: 6,
+  [TokenKey.USDT_POLYGON]: 6,
+  [TokenKey.DAI_POLYGON]: 18,
+  [TokenKey.USDC_BNB]: 18,
+  [TokenKey.USDT_BNB]: 18,
+  [TokenKey.BUSD_BSC]: 18,
+  [TokenKey.DAI_BSC]: 18,
+  [TokenKey.USDC_AVALANCHE]: 6,
+  [TokenKey.USDT_AVALANCHE]: 6,
+  [TokenKey.DAI_AVALANCHE]: 18,
+  [TokenKey.USDC_CELO]: 6,
+  [TokenKey.CUSD_CELO]: 18,
+  [TokenKey.USDC_ZKSYNC]: 6,
+  [TokenKey.USDC_ZORA]: 6,
+  [TokenKey.USDC_WORLD_CHAIN]: 6,
+  [TokenKey.USDC_SONEIUM]: 6,
+  [TokenKey.USDC_UNICHAIN]: 6,
+  [TokenKey.USDC_SOLANA]: 6,
+  [TokenKey.USDB_BLAST]: 18,
+  [TokenKey.USDC_SEPOLIA]: 6,
+  [TokenKey.USDT_MONAD_TESTNET]: 6,
+  [TokenKey.USDC_UNICHAIN_SEPOLIA]: 6,
+} as const
+
+/** ERC20 常规默认小数位（非稳定币或未知 key 时使用，与 token-lists/sdk-core 语义一致） */
+export const DEFAULT_ERC20_DECIMALS = 18
+
+/**
  * 可扩展对象类型，用于 route 中 token / pool 等允许额外字段的形状。
  * 与 [key: string]: unknown 等价，集中定义便于复用（如 convertNativeAddressInRoute、quoteService.types 等）。
  *

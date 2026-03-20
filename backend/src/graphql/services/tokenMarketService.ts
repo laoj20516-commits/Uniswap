@@ -30,7 +30,6 @@ import axios from 'axios'
 import logger from '../../utils/logger.js'
 import { getChainId, isValidChainId, isTestnetChainId } from '../client.js'
 import { currencyFromChainIdAndAddress, currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
-import { AddressValidator } from '../utils/validation.js'
 // Import types from frontend generated types (auto-generated from GraphQL schema)
 import type {
   Chain,
@@ -453,7 +452,7 @@ async function fetchPriceHistoryFromLocalData(
   localTokenPreloaded?: LocalTokenDataSource | null
 ): Promise<Array<HistoricalPriceDataPointStructure> | null> {
   try {
-    const { getLocalHistoricalPrice, getLocalToken } = await import('./localDataService.js')
+    const { getLocalHistoricalPrice, getLocalTokenForLookup } = await import('./localDataService.js')
     const chainId = getChainId(chain)
 
     // Solana: local historical price or generate from current price
@@ -476,7 +475,7 @@ async function fetchPriceHistoryFromLocalData(
         price = typeof p === 'number' && isFinite(p) && p > 0 ? p : null
       }
       if (price == null) {
-        const localToken = localTokenPreloaded ?? getLocalToken(chain, tokenAddress)
+        const localToken = localTokenPreloaded ?? getLocalTokenForLookup(chain, tokenAddress)
         const p = localToken?.market?.price?.value ?? localToken?.price
         price = typeof p === 'number' && isFinite(p) && p > 0 ? p : null
       }
@@ -566,7 +565,7 @@ async function fetchPriceHistoryFromLocalData(
     ]
     if (supportedDurationsForCurrentPriceFallback.includes(duration)) {
       // Use pre-loaded token when provided to avoid getLocalToken (~1s); else resolve from chain/address
-      const localToken = localTokenPreloaded ?? (AddressValidator.isChainOnlyForLookup(tokenAddress) ? getLocalToken(chain) : getLocalToken(chain, tokenAddress))
+      const localToken = localTokenPreloaded ?? getLocalTokenForLookup(chain, tokenAddress)
 
       // Try to get current price from local data source
       // Check multiple possible field paths in priority order using optional chaining and logical OR:
@@ -765,8 +764,8 @@ async function getLocalTokenWithVariants(
   tokenAddress: string,
   _context: string = 'data'
 ): Promise<LocalTokenDataSource | null> {
-  const { getLocalToken } = await import('./localDataService.js')
-  return (AddressValidator.isChainOnlyForLookup(tokenAddress) ? getLocalToken(chain) : getLocalToken(chain, tokenAddress)) as LocalTokenDataSource | null
+  const { getLocalTokenForLookup } = await import('./localDataService.js')
+  return getLocalTokenForLookup(chain, tokenAddress) as LocalTokenDataSource | null
 }
 
 /**
@@ -2142,8 +2141,8 @@ export async function getTokenPriceHighLow(
 
     // Solana: use same path as EVM (fetchPriceHistoryFromLocalData supports Solana)
     // Priority 1: Use local token market.priceHigh52W / priceLow52W (reuse pre-loaded token when provided to avoid getLocalToken)
-    const { getLocalToken } = await import('./localDataService.js')
-    const localToken = options?.localToken ?? (AddressValidator.isChainOnlyForLookup(tokenAddress) ? getLocalToken(chain) : getLocalToken(chain, tokenAddress))
+    const { getLocalTokenForLookup } = await import('./localDataService.js')
+    const localToken = options?.localToken ?? getLocalTokenForLookup(chain, tokenAddress)
     const market = localToken?.market
     const highVal = market?.priceHigh52W?.value
     const lowVal = market?.priceLow52W?.value
@@ -2222,8 +2221,8 @@ export async function getTokenMarketCap(
     // ✅ Priority 1: Check local data source first (from localTokens.json)
     // This avoids hitting CoinGecko API rate limits and improves performance
     try {
-      const { getLocalToken } = await import('../services/localDataService.js')
-      const localToken = AddressValidator.isChainOnlyForLookup(tokenAddress) ? getLocalToken(chain) : getLocalToken(chain, tokenAddress)
+      const { getLocalTokenForLookup } = await import('../services/localDataService.js')
+      const localToken = getLocalTokenForLookup(chain, tokenAddress)
       if (localToken?.market?.marketCap) {
         const marketCap = localToken.market.marketCap
         const numValue = typeof marketCap.value === 'number' ? marketCap.value : safeParseFloat(String(marketCap.value || 0))
@@ -2313,8 +2312,8 @@ export async function getTokenFullyDilutedValuation(
     // Priority 1: Check local data source first (from localTokens.json)
     // This avoids hitting CoinGecko API rate limits
     try {
-      const { getLocalToken } = await import('../services/localDataService.js')
-      const localToken = AddressValidator.isChainOnlyForLookup(tokenAddress) ? getLocalToken(chain) : getLocalToken(chain, tokenAddress)
+      const { getLocalTokenForLookup } = await import('../services/localDataService.js')
+      const localToken = getLocalTokenForLookup(chain, tokenAddress)
       if (localToken?.market?.fullyDilutedValuation) {
         const fdv = localToken.market.fullyDilutedValuation
         const numValue = typeof fdv.value === 'number' ? fdv.value : safeParseFloat(String(fdv.value || 0))

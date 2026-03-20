@@ -161,6 +161,10 @@ export async function queryTokenWeb(networkName: string, tokenAddress: string, u
     if (!asset) {
       return undefined;
     }
+    // 仅当有真实数据（symbol 或 name）时才返回 meta，避免 GraphQL 返回的「basic token」占位导致错误注入
+    if (!asset.symbol && !asset.name) {
+      return undefined;
+    }
 
     // 获取 token 图标，带兜底
     const tokenImage = await getImageWithFallback(

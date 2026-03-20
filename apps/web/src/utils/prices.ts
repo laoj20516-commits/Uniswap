@@ -85,25 +85,45 @@ const IMPACT_TIERS = [
   ALLOWED_PRICE_IMPACT_LOW,
 ]
 
-type WarningSeverity = 0 | 1 | 2 | 3 | 4
-export function warningSeverity(priceImpact: Percent | undefined): WarningSeverity {
-  if (!priceImpact) {
+export type WarningSeverity = 0 | 1 | 2 | 3 | 4
+
+/**
+ * Kind of impact for severity calculation.
+ * - priceImpact: swap slippage; positive = unfavorable (loss), negative = favorable → no warning (0).
+ * - usdValueChange: USD value delta; negative = loss (unfavorable), positive = gain (favorable) → no warning (0).
+ */
+export type ImpactKind = 'priceImpact' | 'usdValueChange'
+
+/**
+ * Returns warning severity 0–4 for UI (colors, blocking).
+ * - priceImpact (default): positive % = unfavorable (e.g. slippage loss); negative → 0.
+ * - usdValueChange: negative % = loss (unfavorable); positive = gain → 0. Caller should pass loss as negative.
+ */
+export function warningSeverity(
+  impact: Percent | undefined,
+  kind: ImpactKind = 'priceImpact',
+): WarningSeverity {
+  if (!impact) {
     return 0
   }
-  // This function is used to calculate the Severity level for % changes in USD value and Price Impact.
-  // Price Impact is always an absolute value (conceptually always negative, but represented in code with a positive value)
-  // The USD value change can be positive or negative, and it follows the same standard as Price Impact (positive value is the typical case of a loss due to slippage).
-  // We don't want to return a warning level for a favorable/profitable change, so when the USD value change is negative we return 0.
-  // TODO (WEB-1833): Disambiguate Price Impact and USD value change, and flip the sign of USD Value change.
-  if (priceImpact.lessThan(0)) {
-    return 0
-  }
-  let impact: WarningSeverity = IMPACT_TIERS.length as WarningSeverity
-  for (const impactLevel of IMPACT_TIERS) {
-    if (impactLevel.lessThan(priceImpact)) {
-      return impact
+  if (kind === 'usdValueChange') {
+    // Negative = loss → severity from magnitude; positive = gain → no warning
+    if (impact.greaterThan(0)) {
+      return 0
     }
-    impact--
+    impact = impact.multiply(-1)
+  } else {
+    // priceImpact: positive = unfavorable; negative = favorable → no warning
+    if (impact.lessThan(0)) {
+      return 0
+    }
+  }
+  let severity: WarningSeverity = IMPACT_TIERS.length as WarningSeverity
+  for (const tier of IMPACT_TIERS) {
+    if (tier.lessThan(impact)) {
+      return severity
+    }
+    severity--
   }
   return 0
 }

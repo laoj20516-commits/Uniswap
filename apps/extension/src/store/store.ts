@@ -7,22 +7,27 @@ import { PERSIST_KEY } from 'src/store/constants'
 import { enhancePersistReducer } from 'src/store/enhancePersistReducer'
 import { ExtensionState, extensionPersistedStateList, extensionReducer } from 'src/store/extensionReducer'
 import { EXTENSION_STATE_VERSION, migrations } from 'src/store/migrations'
+import { transactionsPersistTransform } from 'wallet/src/state/transactionsPersistTransform'
 import {
   deleteDeprecatedReduxedChromeStorage,
   readDeprecatedReduxedChromeStorage,
 } from 'src/store/reduxedChromeStorageToReduxPersistMigration'
+import type { PersistedState } from 'redux-persist'
 import { fiatOnRampAggregatorApi } from 'uniswap/src/features/fiatOnRamp/api'
 import { delegationListenerMiddleware } from 'uniswap/src/features/smartWallet/delegation/slice'
 import { createDatadogReduxEnhancer } from 'utilities/src/logger/datadog/Datadog'
 import { createStore } from 'wallet/src/state'
 import { createMigrate } from 'wallet/src/state/createMigrate'
 
+const migrate = createMigrate(migrations)
+
 const persistConfig = {
   key: PERSIST_KEY,
   storage: localStorage,
   whitelist: extensionPersistedStateList,
   version: EXTENSION_STATE_VERSION,
-  migrate: createMigrate(migrations),
+  migrate,
+  transforms: [transactionsPersistTransform],
 }
 
 const persistedReducer = enhancePersistReducer(persistReducer(persistConfig, extensionReducer))
@@ -48,15 +53,27 @@ const setupStore = (preloadedState?: PreloadedState<ExtensionState>): ReturnType
 let store: ReturnType<typeof setupStore> | undefined
 let persistor: ReturnType<typeof persistStore> | undefined
 
+/** Version to use for state read from deprecated reduxed storage (no version = run all migrations from 0). */
+const REDUXED_INBOUND_VERSION = -1
+
 export async function initializeReduxStore(args?: { readOnly?: boolean }): Promise<{
   store: ReturnType<typeof setupStore>
   persistor: ReturnType<typeof persistStore>
 }> {
   // Migrate the old `reduxed-chrome-storage` persisted state to `redux-persist`.
-  // TODO(EXT-985): we might need to pass the old store through `createMigrations` when we implement migrations.
-  const oldStore = await readDeprecatedReduxedChromeStorage()
+  // Run it through the same migration chain as redux-persist so state shape matches current version (EXT-985).
+  const rawOldStore = await readDeprecatedReduxedChromeStorage()
+  const preloadedState: PreloadedState<ExtensionState> | undefined = rawOldStore
+    ? ((await migrate(
+        {
+          ...rawOldStore,
+          _persist: { version: REDUXED_INBOUND_VERSION, rehydrated: false },
+        } as PersistedState,
+        EXTENSION_STATE_VERSION,
+      )) ?? undefined)
+    : undefined
 
-  store = setupStore(oldStore)
+  store = setupStore(preloadedState)
   persistor = persistStore(store)
 
   if (args?.readOnly) {
@@ -67,7 +84,7 @@ export async function initializeReduxStore(args?: { readOnly?: boolean }): Promi
 
   // We wait a few seconds to make sure the store is fully initialized and persisted before deleting the old storage.
   // This is needed because otherwise the background script might think the user is not onboarded if it reads the storage while it's being migrated.
-  if (oldStore) {
+  if (rawOldStore) {
     setTimeout(deleteDeprecatedReduxedChromeStorage, 5000)
   }
 

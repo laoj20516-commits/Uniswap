@@ -6,7 +6,12 @@ import { usePollPendingBatchTransactions } from 'state/activity/polling/batch'
 import { usePollPendingBridgeTransactions } from 'state/activity/polling/bridge'
 import { usePollPendingOrders } from 'state/activity/polling/orders'
 import { usePollPendingTransactions } from 'state/activity/polling/transactions'
-import { ActivityUpdate, OnActivityUpdate } from 'state/activity/types'
+import {
+  ActivityUpdate,
+  BatchTransactionUpdate,
+  isBatchTransactionUpdate,
+  OnActivityUpdate,
+} from 'state/activity/types'
 import { useAppDispatch } from 'state/hooks'
 import { updateSignature } from 'state/signatures/reducer'
 import { SignatureType } from 'state/signatures/types'
@@ -41,6 +46,25 @@ function PollingActivityStateUpdater({ onActivityUpdate }: { onActivityUpdate: O
   return null
 }
 
+/**
+ * Applies the chain tx hash to the batch record when a batched transaction is confirmed.
+ * Only runs when the activity is a batch transaction update and update includes a hash.
+ */
+function handleBatchTransactionUpdate(
+  activity: BatchTransactionUpdate,
+  updateHash: string,
+  dispatch: ReturnType<typeof useAppDispatch>,
+): void {
+  dispatch(
+    applyTransactionHashToBatch({
+      account: activity.original.from,
+      batchId: activity.original.batchInfo.batchId,
+      chainId: activity.chainId,
+      hash: updateHash,
+    }),
+  )
+}
+
 function useOnActivityUpdate(): OnActivityUpdate {
   const dispatch = useAppDispatch()
   const analyticsContext = useTrace()
@@ -53,16 +77,9 @@ function useOnActivityUpdate(): OnActivityUpdate {
       if (activity.type === 'transaction') {
         const { chainId, original, update } = activity
 
-        // TODO(WEB-7631): Make batch handling explicit
-        if (activity.original.batchInfo && update.hash) {
-          dispatch(
-            applyTransactionHashToBatch({
-              account: activity.original.from,
-              batchId: activity.original.batchInfo.batchId,
-              chainId,
-              hash: update.hash,
-            }),
-          )
+        // Batch: apply chain hash to batch record when we get the confirmed hash (WEB-7631)
+        if (isBatchTransactionUpdate(activity) && update.hash) {
+          handleBatchTransactionUpdate(activity, update.hash, dispatch)
         }
 
         const hash = update.hash ?? original.hash

@@ -75,9 +75,21 @@ export function createStore({
       getDefaultMiddleware({
         // required for rtk-query
         thunk: true,
-        // turn off since it slows down for dev and also doesn't run in prod
-        // TODO: [MOB-641] figure out why this is slow
-        serializableCheck: false,
+        // Re-enabled for redux-persist and debugging; limit overhead with warnAfter and known exceptions (MOB-641).
+        serializableCheck: {
+          warnAfter: 128,
+          ignoredActions: [
+            'persist/PERSIST',
+            'persist/REHYDRATE',
+            'persist/FLUSH',
+            'persist/PAUSE',
+            'persist/PURGE',
+          ],
+          // RTK Query: meta.arg / meta.baseQueryMeta can hold request instances, timestamps (fiatOnRamp + any future API)
+          ignoredActionPaths: ['meta.arg', 'meta.baseQueryMeta'],
+          // _persist: redux-persist metadata; fiatOnRampAggregatorApi: RTK Query cache (extension/mobile via uniswapReducers)
+          ignoredPaths: ['_persist', 'fiatOnRampAggregatorApi-uniswap'],
+        },
         invariantCheck: {
           warnAfter: 256,
         },

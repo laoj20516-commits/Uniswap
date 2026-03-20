@@ -385,6 +385,12 @@ export const CACHE_TTL = {
   ROUTE_CACHE_LIVE: 15 * TIME_INTERVALS.SECOND, // 15秒
 
   /**
+   * Graph Pool 缓存（quoteService.multihop 按 chainId 缓存的本地图池 TTL，毫秒）
+   * 用于 getLocalGraphPoolsForChain 与 getCachedBlockNumberForChain，与 routeCacheTTL.getGraphPoolCacheTTLMs 统一。
+   */
+  GRAPH_POOL: TTL_PRESETS.THIRTY_SECONDS, // 30秒
+
+  /**
    * Get Pair 缓存（CacheLayer.LAYER2）
    * 格式: getPair:chainId:pairAddress 或 getPair:chainId:token0Address:token1Address
    */

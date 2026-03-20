@@ -7,14 +7,11 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
 import { APPROVED_ERC20_LOGO_URLS } from './approvedTokensLogoUrls.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 
 const ERC20_SYMBOLS = ['USDC','DAI','WBTC','EUROC','USDP','MANA','POL','MCO2','OP','UNI','AAVE','LINK','SHIB','PEPE','APE','MKR','USDT','BLUR','COMP','CRV','ENS']
 

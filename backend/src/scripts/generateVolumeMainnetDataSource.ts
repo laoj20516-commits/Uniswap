@@ -7,8 +7,8 @@
  *
  * Schema: pools (id, address, platform { id }, name) + dailyPoolSnapshots (virtualPrice, lpPriceUSD).
  *
- * Requires THEGRAPH_API_KEY in .env (The Graph gateway returns "auth error" without it).
- * Override via VOLUME_MAINNET_SUBGRAPH_URL in .env.
+ * Requires THEGRAPH_API_KEY in .env.defaults (The Graph gateway returns "auth error" without it).
+ * Override via VOLUME_MAINNET_SUBGRAPH_URL in .env.defaults.
  *
  * Usage:
  *   npx tsx server/src/scripts/generateVolumeMainnetDataSource.ts
@@ -17,17 +17,13 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { ApolloClient, InMemoryCache, createHttpLink, NormalizedCacheObject } from '@apollo/client/core/index.js'
 import { setContext } from '@apollo/client/link/context/index.js'
 import { graphQLConfig } from '../config/graphql.js'
 import { GET_VOLUME_MAINNET_POOLS_AND_SNAPSHOTS_QUERY } from '../graphql/queries/protocolQueries.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const OUTPUT_FILE = path.resolve(__dirname, '../web/volume-mainnet-subgraph-data.json')
+const OUTPUT_FILE = path.join(getBackendWebDir(), 'volume-mainnet-subgraph-data.json')
 const QUERY_TIMEOUT_MS = 30000
 const DEFAULT_FIRST_POOLS = 200
 const DEFAULT_FIRST_SNAPSHOTS = 500
@@ -37,7 +33,7 @@ async function generateVolumeMainnetDataSource(): Promise<void> {
 
   const url = graphQLConfig.VOLUME_MAINNET_SUBGRAPH_URL
   if (!url) {
-    console.error('❌ VOLUME_MAINNET_SUBGRAPH_URL not configured. Set THEGRAPH_API_KEY or VOLUME_MAINNET_SUBGRAPH_URL in .env')
+    console.error('❌ VOLUME_MAINNET_SUBGRAPH_URL not configured. Set THEGRAPH_API_KEY or VOLUME_MAINNET_SUBGRAPH_URL in .env.defaults')
     process.exit(1)
   }
 
@@ -99,7 +95,7 @@ async function generateVolumeMainnetDataSource(): Promise<void> {
     console.error('❌ Failed to fetch Volume Mainnet subgraph:', msg)
     if (cause) console.error('   Cause:', cause)
     if (msg.includes('auth error') || msg.includes('authorization')) {
-      console.error('   Tip: Set THEGRAPH_API_KEY in .env, or VOLUME_MAINNET_SUBGRAPH_URL with API key in path.')
+      console.error('   Tip: Set THEGRAPH_API_KEY in .env.defaults, or VOLUME_MAINNET_SUBGRAPH_URL with API key in path.')
     } else if (msg.includes('fetch failed') || msg.includes('Failed to fetch')) {
       console.error('   Tip: Check network/proxy, or try VOLUME_MAINNET_SUBGRAPH_URL with API key in URL.')
     }

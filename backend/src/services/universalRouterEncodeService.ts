@@ -15,8 +15,8 @@ import {
   ADDRESS_THIS,
   SOURCE_MSG_SENDER,
 } from '@laotl5342/universal-router/constants'
-import { getWrappedNativeAddress } from './quoteService.addresses.js'
-import type { ClassicQuoteData, V3PoolInRoute, V2PoolInRoute } from './quoteService.types.js'
+import { getWrappedNativeAddress, getUniversalRouterAddress, type UniversalRouterVersion } from './quoteService.addresses.js'
+import type { ClassicQuoteData, V3PoolInRoute, V2PoolInRoute, V4PoolInRoute } from './quoteService.types.js'
 import { logger } from '../utils/logger.js'
 
 /** 是否为原生代币占位地址（0x0000... 或 0xeee...，与 Trading API 约定一致） */
@@ -31,7 +31,7 @@ function isNativePlaceholder(addr: string): boolean {
 
 /** 将 Classic 报价中的一条 path 编码为 V3 的 bytes path（address, fee, address, ...） */
 function encodeV3PathFromRoute(
-  path: (V3PoolInRoute | V2PoolInRoute)[],
+  path: (V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[],
   exactOutput: boolean
 ): string | null {
   const v3Only = path.every((p) => p.type === 'v3-pool') ? (path as V3PoolInRoute[]) : null
@@ -56,7 +56,7 @@ function encodeV3PathFromRoute(
 }
 
 /** 将 Classic 报价中的一条 path 编码为 V2 的 address[] */
-function getV2PathAddresses(path: (V3PoolInRoute | V2PoolInRoute)[]): string[] | null {
+function getV2PathAddresses(path: (V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]): string[] | null {
   const v2Only = path.every((p) => p.type === 'v2-pool') ? (path as V2PoolInRoute[]) : null
   if (!v2Only || v2Only.length === 0) return null
   const addresses: string[] = [v2Only[0].tokenIn.address]
@@ -73,12 +73,16 @@ export interface UniversalRouterEncodeOptions {
   slippageTolerance?: number
   /** 截止时间（Unix 秒）；不传则用默认 2000000000 */
   deadline?: number
+  /** Universal Router 版本（与 x-universal-router-version 一致），默认 '2.0' */
+  universalRouterVersion?: UniversalRouterVersion
 }
 
 export interface UniversalRouterEncoded {
   commands: string
   inputs: string[]
   deadline: number
+  /** 该版本 Universal Router 合约地址（供前端/swap 调用的 to）；链未配置时为 null */
+  routerAddress: string | null
 }
 
 const DEFAULT_DEADLINE = 2000000000
@@ -182,9 +186,13 @@ export async function encodeUniversalRouterFromClassicQuote(
     planner.addCommand(CommandType.UNWRAP_WETH, [recipient, minAmountOut.toString()])
   }
 
+  const version = options.universalRouterVersion ?? '2.0'
+  const routerAddress = getUniversalRouterAddress(chainId, version)
+
   return {
     commands: planner.commands,
     inputs: planner.inputs,
     deadline,
+    routerAddress,
   }
 }

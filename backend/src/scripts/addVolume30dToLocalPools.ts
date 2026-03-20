@@ -10,16 +10,11 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import logger from '../utils/logger.js'
-
-// Get __dirname equivalent for ES modules
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
 // File paths
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const LOCAL_POOLS_PATH = path.join(WEB_DATA_DIR, 'localPools.json')
 const BACKUP_PATH = path.join(WEB_DATA_DIR, 'localPools.json.backup')
 

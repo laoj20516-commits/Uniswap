@@ -27,6 +27,7 @@ import { deadlineFromNowUnixSec } from '../../../services/time-helpers/index.js'
 import { DEFAULT_LP_DEADLINE_MINUTES } from '../../../constants/transactions.js'
 import { LPNotImplementedError } from './lpService.js'
 import { getTokenInfo } from '../../../services/quoteService.blockchain.js'
+import { getTickAtSqrtRatioX96Safe } from '../../../services/quoteService.calculations.js'
 import {
   getWrappedNativeAddressByChainIdSync,
   NATIVE_ADDRESS_FOR_TRADING_API,
@@ -34,6 +35,18 @@ import {
 import { currencyFromChainIdAndAddress, isNativeCurrency } from '../../../graphql/utils/currencyResolver.js'
 
 const DEFAULT_DECIMALS = 18
+
+/** V3 Pool 要求 tick 与 sqrtRatioX96 满足 PRICE_BOUNDS；一律从 sqrt 推导，忽略请求里可能过期的 currentTick。 */
+function requireTickCurrentFromSqrtRatioX96(sqrtRatioX96: string): number {
+  const tick = getTickAtSqrtRatioX96Safe(sqrtRatioX96)
+  if (tick === null) {
+    throw new LPNotImplementedError(
+      'INVALID_REQUEST',
+      'Invalid sqrtRatioX96: cannot derive tick for V3 Pool (must satisfy v3-sdk PRICE_BOUNDS)'
+    )
+  }
+  return tick
+}
 
 /** Resolve pool token address: native → WETH for V3 pools. 先解析为 Currency，再按 isNativeCurrency 精准分支。 */
 function resolvePoolTokenAddress(chainId: number, address: string): string {
@@ -142,7 +155,7 @@ export async function createLPPositionV3(
     ? String(request.sqrtRatioX96)
     : '79228162514264337593543950336' // 1:1 approx
   const liquidity = request.poolLiquidity ? String(request.poolLiquidity) : '0'
-  const tickCurrent = request.currentTick ?? 0
+  const tickCurrent = requireTickCurrentFromSqrtRatioX96(sqrtRatioX96)
 
   const v3Pool = new Pool(
     token0,
@@ -246,7 +259,7 @@ export async function increaseLPPositionV3(
 
   const sqrtRatioX96 = request.sqrtRatioX96 ? String(request.sqrtRatioX96) : '79228162514264337593543950336'
   const liquidity = request.poolLiquidity ? String(request.poolLiquidity) : '0'
-  const tickCurrent = request.currentTick ?? 0
+  const tickCurrent = requireTickCurrentFromSqrtRatioX96(sqrtRatioX96)
 
   const v3Pool = new Pool(token0, token1, feeAmount, sqrtRatioX96, liquidity, tickCurrent)
   const v3Position = Position.fromAmounts({
@@ -338,7 +351,7 @@ export async function decreaseLPPositionV3(
 
   const sqrtRatioX96 = request.sqrtRatioX96 ? String(request.sqrtRatioX96) : '79228162514264337593543950336'
   const liquidity = request.poolLiquidity ? String(request.poolLiquidity) : '0'
-  const tickCurrent = request.currentTick ?? 0
+  const tickCurrent = requireTickCurrentFromSqrtRatioX96(sqrtRatioX96)
 
   const v3Pool = new Pool(token0, token1, feeAmount, sqrtRatioX96, liquidity, tickCurrent)
   const v3Position = new Position({

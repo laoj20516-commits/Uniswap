@@ -14,10 +14,8 @@
  *   cd ../../backend && yarn sync:graphql-types
  *
  * Note: Type-only imports are used for types (erased at compile time).
- * Chain is imported from chain.ts (canonical backend definition) to avoid loading @apollo/client.
+ * Most enums are defined here (copied from frontend); Chain is re-exported from frontend for consistency.
  */
-
-import { Chain } from './chain.js';
 
 // Type-only imports from generated GraphQL types
 import type { PortfolioValueModifier } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
@@ -83,6 +81,7 @@ import type { NftActivityConnection } from '../../../packages/uniswap/src/data/g
 import type { NftActivityEdge } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { NftAssetConnection } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { NftAssetEdge } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { NftAssetOwner } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { NftAssetRarity } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { NftAssetTrait } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { NftBalanceConnection } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
@@ -167,6 +166,9 @@ import type { TokensQueryVariables } from '../../../packages/uniswap/src/data/gr
 import type { TokensQuery } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { ConvertQueryVariables } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { ConvertQuery } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { SubgraphDataSourcesQueryVariables } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { SubgraphDataSourcesQuery } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { NftBalanceLookupFragment } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { HistoricalProtocolVolumeQueryVariables } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { HistoricalProtocolVolumeQuery } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { DailyProtocolTvlQueryVariables } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
@@ -191,6 +193,8 @@ import type { NftApproveForAllPartsFragment } from '../../../packages/uniswap/sr
 import type { TransactionPartsFragment } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { TransactionDetailsPartsFragment } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { OnRampTransactionDetailsPartsFragment } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { OffRampTransferPartsFragment } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { OffRampTransactionDetailsPartsFragment } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { SwapOrderDetailsPartsFragment } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { AssetActivityPartsFragment } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { ActivityWebQueryVariables } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
@@ -364,6 +368,9 @@ import type { TokensQueryResult } from '../../../packages/uniswap/src/data/graph
 import type { ConvertQueryHookResult } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { ConvertLazyQueryHookResult } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { ConvertQueryResult } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { SubgraphDataSourcesQueryHookResult } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { SubgraphDataSourcesLazyQueryHookResult } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { SubgraphDataSourcesQueryResult } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { HistoricalProtocolVolumeQueryHookResult } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { HistoricalProtocolVolumeLazyQueryHookResult } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { HistoricalProtocolVolumeQueryResult } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
@@ -517,7 +524,33 @@ import type { TypeResolveFn } from '../../../packages/uniswap/src/data/graphql/u
 
 
 // Enum definitions (extracted from frontend, but defined independently in backend)
-// Chain imported from chain.ts above; others defined locally to avoid loading types-and-hooks
+// Server 内本地定义，避免运行时加载前端 types-and-hooks（含 @apollo/client）
+enum Chain {
+  Arbitrum = 'ARBITRUM',
+  ArbitrumSepolia = 'ARBITRUM_SEPOLIA',
+  AstrochainSepolia = 'ASTROCHAIN_SEPOLIA',
+  Avalanche = 'AVALANCHE',
+  Base = 'BASE',
+  BaseSepolia = 'BASE_SEPOLIA',
+  Blast = 'BLAST',
+  Bnb = 'BNB',
+  Celo = 'CELO',
+  Ethereum = 'ETHEREUM',
+  EthereumGoerli = 'ETHEREUM_GOERLI',
+  EthereumSepolia = 'ETHEREUM_SEPOLIA',
+  MonadTestnet = 'MONAD_TESTNET',
+  Optimism = 'OPTIMISM',
+  Polygon = 'POLYGON',
+  Solana = 'SOLANA',
+  Soneium = 'SONEIUM',
+  Unichain = 'UNICHAIN',
+  UnknownChain = 'UNKNOWN_CHAIN',
+  Worldchain = 'WORLDCHAIN',
+  XLayer = 'X_LAYER',
+  Zksync = 'ZKSYNC',
+  Zora = 'ZORA'
+}
+
 enum Currency {
   Ars = 'ARS',
   Aud = 'AUD',
@@ -844,6 +877,7 @@ export type { NftActivityConnection };
 export type { NftActivityEdge };
 export type { NftAssetConnection };
 export type { NftAssetEdge };
+export type { NftAssetOwner };
 export type { NftAssetRarity };
 export type { NftAssetTrait };
 export type { NftBalanceConnection };
@@ -928,6 +962,9 @@ export type { TokensQueryVariables };
 export type { TokensQuery };
 export type { ConvertQueryVariables };
 export type { ConvertQuery };
+export type { SubgraphDataSourcesQueryVariables };
+export type { SubgraphDataSourcesQuery };
+export type { NftBalanceLookupFragment };
 export type { HistoricalProtocolVolumeQueryVariables };
 export type { HistoricalProtocolVolumeQuery };
 export type { DailyProtocolTvlQueryVariables };
@@ -952,6 +989,8 @@ export type { NftApproveForAllPartsFragment };
 export type { TransactionPartsFragment };
 export type { TransactionDetailsPartsFragment };
 export type { OnRampTransactionDetailsPartsFragment };
+export type { OffRampTransferPartsFragment };
+export type { OffRampTransactionDetailsPartsFragment };
 export type { SwapOrderDetailsPartsFragment };
 export type { AssetActivityPartsFragment };
 export type { ActivityWebQueryVariables };
@@ -1125,6 +1164,9 @@ export type { TokensQueryResult };
 export type { ConvertQueryHookResult };
 export type { ConvertLazyQueryHookResult };
 export type { ConvertQueryResult };
+export type { SubgraphDataSourcesQueryHookResult };
+export type { SubgraphDataSourcesLazyQueryHookResult };
+export type { SubgraphDataSourcesQueryResult };
 export type { HistoricalProtocolVolumeQueryHookResult };
 export type { HistoricalProtocolVolumeLazyQueryHookResult };
 export type { HistoricalProtocolVolumeQueryResult };

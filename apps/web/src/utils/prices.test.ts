@@ -110,23 +110,46 @@ describe('prices', () => {
   })
 
   describe('#warningSeverity', () => {
-    it('0 for undefined', () => {
-      expect(warningSeverity(undefined)).toEqual(0)
+    describe('priceImpact (default): positive = unfavorable, negative = no warning', () => {
+      it('returns 0 for undefined', () => {
+        expect(warningSeverity(undefined)).toEqual(0)
+      })
+      it('returns 0 for negative (favorable)', () => {
+        expect(warningSeverity(new Percent(-1))).toEqual(0)
+      })
+      it('returns 0 for zero', () => {
+        expect(warningSeverity(new Percent(0))).toEqual(0)
+      })
+      it('returns 0 for 0.5%', () => {
+        expect(warningSeverity(new Percent(5, 1000))).toEqual(0)
+      })
+      it('returns 2 for 5%', () => {
+        expect(warningSeverity(new Percent(5, 100))).toEqual(2)
+      })
+      it('returns 4 for 50%', () => {
+        expect(warningSeverity(new Percent(5, 10))).toEqual(4)
+      })
     })
-    it('0 for negative', () => {
-      expect(warningSeverity(new Percent(-1))).toEqual(0)
-    })
-    it('correct for 0', () => {
-      expect(warningSeverity(new Percent(0))).toEqual(0)
-    })
-    it('correct for 0.5', () => {
-      expect(warningSeverity(new Percent(5, 1000))).toEqual(0)
-    })
-    it('correct for 5', () => {
-      expect(warningSeverity(new Percent(5, 100))).toEqual(2)
-    })
-    it('correct for 50', () => {
-      expect(warningSeverity(new Percent(5, 10))).toEqual(4)
+
+    describe('usdValueChange: negative = loss (unfavorable), positive = gain (no warning)', () => {
+      it('returns 0 for undefined', () => {
+        expect(warningSeverity(undefined, 'usdValueChange')).toEqual(0)
+      })
+      it('returns 0 for positive (gain)', () => {
+        expect(warningSeverity(new Percent(5, 100), 'usdValueChange')).toEqual(0)
+      })
+      it('returns 0 for zero', () => {
+        expect(warningSeverity(new Percent(0), 'usdValueChange')).toEqual(0)
+      })
+      it('returns 2 for -5% (5% loss)', () => {
+        expect(warningSeverity(new Percent(-5, 100), 'usdValueChange')).toEqual(2)
+      })
+      it('returns 4 for -50% (50% loss)', () => {
+        expect(warningSeverity(new Percent(-5, 10), 'usdValueChange')).toEqual(4)
+      })
+      it('returns 0 for -0.5% (small loss, below lowest tier)', () => {
+        expect(warningSeverity(new Percent(-5, 1000), 'usdValueChange')).toEqual(0)
+      })
     })
   })
 })

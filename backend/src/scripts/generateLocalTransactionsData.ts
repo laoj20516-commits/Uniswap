@@ -20,8 +20,6 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { ApolloClient, NormalizedCacheObject } from '@apollo/client'
 import { createChainApolloClient, getChainId, CHAIN_ID_TO_CHAIN } from '../graphql/client.js'
 import {
@@ -66,6 +64,7 @@ import type { LocalTransactionDataSource } from '../types/dataSource.types.js'
 import logger from '../utils/logger.js'
 import { normalizeTimestampToUnix } from '../services/time-helpers/index.js'
 import { isNativeTokenAddress, getNativeAddress } from '../graphql/utils/validation.js'
+import { getBackendWebDir, getBackendScriptsDir } from '../utils/runtimePaths.js'
 
 // Try to import cli-progress, fallback to simple logging if not available
 let cliProgress: typeof import('cli-progress') | null = null
@@ -75,14 +74,10 @@ try {
   // cli-progress not installed, will use simple logging
 }
 
-// Get __dirname equivalent for ES modules
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
 // File paths
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const LOCAL_TRANSACTIONS_PATH = path.join(WEB_DATA_DIR, 'localTransactions.json')
-const CONFIG_PATH = path.join(__dirname, 'generateLocalTransactionsData.config.json')
+const CONFIG_PATH = path.join(getBackendScriptsDir(), 'generateLocalTransactionsData.config.json')
 
 // Constants
 const SECONDS_PER_DAY = 86400

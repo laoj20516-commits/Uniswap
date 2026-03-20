@@ -23,8 +23,6 @@
 import { gql } from 'graphql-tag'
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { createChainApolloClient } from '../graphql/client.js'
 import { getTokenMarketData } from '../graphql/services/tokenMarketService.js'
 import { getTokenProjectData } from '../graphql/services/tokenProjectService.js'
@@ -33,12 +31,10 @@ import logger from '../utils/logger.js'
 import { Chain } from '../types/chain.js'
 import { Currency, GraphQLTypename } from '../types/graphql.js'
 import { getChainId } from '../graphql/client.js'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
 // 路径配置
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const OUTPUT_FILE = path.join(WEB_DATA_DIR, 'unifiedDataSource.json')
 const CHECKPOINT_DIR = path.join(WEB_DATA_DIR, '.sync-checkpoints')
 const CHECKPOINT_FILE = path.join(CHECKPOINT_DIR, 'checkpoint.json')

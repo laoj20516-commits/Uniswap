@@ -1765,8 +1765,8 @@ export const V4PoolResolvers = {
 
     /**
      * Get rewards campaign (if available)
-     * Note: V4 subgraph does not include RewardsCampaign entity
-     * Attempts to fetch from external rewards service with graceful degradation
+     * Rewards campaign data is fetched from V4 subgraph first,
+     * then external rewards service with graceful degradation.
      */
     rewardsCampaign: async (parent: ResolversParentTypes['V4Pool'], _: unknown, graphQLContext: GraphQLContext) => {
       const poolParent = parent as V4PoolParent
@@ -1838,7 +1838,7 @@ export const V4PoolResolvers = {
             logger.debug('V4Pool.rewardsCampaign: No rewards data available', {
               poolId: poolIdLower,
               chain: validatedChain,
-              note: 'V4 subgraph does not include RewardsCampaign entity',
+              note: 'No active rewards campaign found in V4 subgraph or fallback rewards API',
             })
           }
           return null

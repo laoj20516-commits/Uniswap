@@ -58,8 +58,8 @@ import {
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { extractBaseUrl } from 'utilities/src/format/urls'
 import { logger } from 'utilities/src/logger/logger'
-import { getCallsStatusHelper } from 'wallet/src/features/batchedTransactions/eip5792Utils'
-import { addBatchedTransaction } from 'wallet/src/features/batchedTransactions/slice'
+import { getCallsStatusHelper, isBatchStatusFinalized } from 'wallet/src/features/batchedTransactions/eip5792Utils'
+import { addBatchedTransaction, removeBatchedTransaction } from 'wallet/src/features/batchedTransactions/slice'
 import { generateBatchId } from 'wallet/src/features/batchedTransactions/utils'
 import { Call } from 'wallet/src/features/dappRequests/types'
 import {
@@ -148,7 +148,14 @@ function* handleRequest(requestParams: DappRequestNoDappInfo) {
       yield* put(confirmRequestNoDappInfo(requestParams))
     } else if (!ACCOUNT_REQUEST_TYPES.includes(requestParams.dappRequest.type)) {
       // Otherwise, only allows for accounts requests to be handled until connection is confirmed
-      // TODO(EXT-359): show a warning when the active account is different.
+      // EXT-359: surface a visible warning instead of silently failing.
+      yield* put(
+        pushNotification({
+          type: AppNotificationType.Error,
+          errorMessage: 'Active account is not connected to this dapp. Please connect before continuing.',
+        }),
+      )
+
       const response: DappRequestRejectParams = {
         errorResponse: {
           type: DappResponseType.ErrorResponse,
@@ -362,18 +369,26 @@ export function* handleSendTransaction(
   yield* call(dappResponseMessageChannel.sendMessageToTab, id, response)
 }
 
-// TODO(EXT-976): Fix chrome notifications to work when the sidepanel is asleep.
+// EXT-976: Fire a lightweight Chrome notification when the tx is mined.
 async function onTransactionSentToChain(transactionResponse: TransactionResponse, provider: Provider): Promise<void> {
-  // Listen for transaction receipt
-  const receipt = await provider.waitForTransaction(transactionResponse.hash, 1)
+  try {
+    // Listen for transaction receipt (1 confirmation)
+    const receipt = await provider.waitForTransaction(transactionResponse.hash, 1)
 
-  if (receipt.status === 100) {
-    // Send chrome notification that transaction was successful
-    chrome.notifications.create({
-      type: 'basic',
-      iconUrl: '',
-      title: 'Transaction successful',
-      message: `Transaction ${transactionResponse.hash} was successful`,
+    // EVM receipts use 1 for success, 0 for failure
+    if (receipt.status === 1 && chrome?.notifications?.create) {
+      chrome.notifications.create({
+        type: 'basic',
+        // Fallback to default extension icon; Chrome will resolve this relative to the extension root.
+        iconUrl: 'icons/icon-128.png',
+        title: 'Transaction successful',
+        message: `Transaction ${transactionResponse.hash} was successful`,
+      })
+    }
+  } catch (error) {
+    logger.error(error, {
+      tags: { file: 'dappRequestSaga', function: 'onTransactionSentToChain' },
+      extra: { hash: transactionResponse.hash },
     })
   }
 }
@@ -493,15 +508,43 @@ export function* handleUniswapOpenSidebarRequest(request: UniswapOpenSidebarRequ
  * This method returns the capabilities supported by the wallet for specific chains
  */
 export function* handleGetCapabilities(request: GetCapabilitiesRequest, senderTabInfo: SenderTabInfo) {
+  const activeAccount = yield* select(selectActiveAccount)
+
+  // Wallet address required and must match the active account; otherwise, return empty capabilities.
+  const requestedAddress: string | undefined = (request as unknown as { address?: string }).address
+  if (!activeAccount || !requestedAddress || requestedAddress.toLowerCase() !== activeAccount.address.toLowerCase()) {
+    const emptyResponse: GetCapabilitiesResponse = {
+      type: DappResponseType.GetCapabilitiesResponse,
+      requestId: request.requestId,
+      response: {},
+    }
+    yield* call(dappResponseMessageChannel.sendMessageToTab, senderTabInfo.id, emptyResponse)
+    return
+  }
+
+  // Derive requested chain IDs from the original WalletGetCapabilitiesRequest shape (if present).
+  const rawChainIds: readonly string[] | undefined = (request as unknown as { chainIds?: string[] }).chainIds
+  const parsedChainIds =
+    rawChainIds?.map((id) => toSupportedChainId(id)).filter((c): c is UniverseChainId => Boolean(c)) ?? undefined
+
+  // If caller specified chain IDs, only return capabilities for those; otherwise default to known supported chains.
+  const chains: UniverseChainId[] =
+    parsedChainIds && parsedChainIds.length > 0
+      ? parsedChainIds
+      : [UniverseChainId.Sepolia, UniverseChainId.UnichainSepolia]
+
+  const capabilitiesByChain: GetCapabilitiesResponse['response'] = {}
+  for (const chainId of chains) {
+    const hexChainId = `0x${chainId.toString(16)}`
+    capabilitiesByChain[hexChainId] = {
+      atomic: { status: 'supported', optional: false },
+    }
+  }
+
   const response: GetCapabilitiesResponse = {
     type: DappResponseType.GetCapabilitiesResponse,
     requestId: request.requestId,
-    // TODO: Implement this
-    // https://linear.app/uniswap/issue/WALL-6679/implement-getcapabilities-on-extensionwc-instead-of-hardcoded-values
-    response: {
-      [`0x${UniverseChainId.Sepolia.toString(16)}`]: { atomic: { status: 'supported' } },
-      [`0x${UniverseChainId.UnichainSepolia.toString(16)}`]: { atomic: { status: 'supported' } },
-    },
+    response: capabilitiesByChain,
   }
   yield* call(dappResponseMessageChannel.sendMessageToTab, senderTabInfo.id, response)
 }
@@ -640,10 +683,17 @@ export function* handleGetCallsStatus(request: GetCallsStatusRequest, { id }: Se
   const response: GetCallsStatusResponse = {
     type: DappResponseType.GetCallsStatusResponse,
     requestId: request.requestId,
-    response: data,
+    // `data` already validated against GetCallsStatusResultSchema in the wallet layer.
+    // Cast here to satisfy the extension-side type, which is derived from the same schema.
+    response: data as GetCallsStatusResponse['response'],
   }
 
   yield* call(dappResponseMessageChannel.sendMessageToTab, id, response)
+
+  // Remove batch from state when finalized so store does not grow unbounded
+  if (isBatchStatusFinalized(data.status)) {
+    yield* put(removeBatchedTransaction(request.batchId))
+  }
 }
 
 function* isRequestConfirming(requestId: string) {

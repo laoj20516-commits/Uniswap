@@ -20,6 +20,7 @@ export const LimitContext = createContext<LimitContextType>({
   derivedLimitInfo: {
     currencyBalances: {},
     parsedAmounts: {},
+    fee: undefined,
   },
 })
 

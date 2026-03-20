@@ -29,6 +29,7 @@ import { Route as V2Route } from '@uniswap/v2-sdk'
 import { Route as V3Route } from '@uniswap/v3-sdk'
 import { ZERO_PERCENT } from 'constants/misc'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { isExactInput } from 'state/routing/tradeTypeUtils'
 
 export enum TradeState {
   LOADING = 'loading',
@@ -297,10 +298,27 @@ export type ApproveInfo =
   | { needsApprove: false }
 export type WrapInfo = { needsWrap: true; wrapGasEstimateUSD: number } | { needsWrap: false }
 
+/**
+ * Interface / API “swap fee” (optional service fee on output), normalized from routing quotes.
+ *
+ * **Source of truth (web):** `getSwapFee` in `state/routing/utils.ts` maps URA quote fields
+ * `portionBips`, `portionAmount`, `portionRecipient` on {@link ClassicQuoteData} (and related
+ * quote shapes) into this object. Same mapping drives {@link ClassicTrade.swapFee} and limit
+ * flows that read `trade.swapFee` / `derivedLimitInfo.fee`.
+ *
+ * **Backend alignment:** Trading API quote responses surface the same portion fields; see
+ * `backend/src/services/quoteService.types.ts` (e.g. `portionBips`, `portionAmount`,
+ * `portionRecipient`) and `POST /v1/quote` docs in `backend/src/routes/tradingApi/index.ts`.
+ * Fee semantics: typically taken from output token; amounts live in `portion*` fields rather than
+ * being netted into quoted `amount` for EXACT_IN / EXACT_OUT (see API comment block there).
+ */
 export type SwapFeeInfo = {
+  /** `portionRecipient` from quote — collector address. */
   recipient: string
+  /** `portionBips` over basis points (see `getSwapFee` / `BIPS_BASE`). */
   percent: Percent
-  amount: string /* raw amount of output token */
+  /** `portionAmount` — raw string amount in output token (wei/smallest unit). */
+  amount: string
 }
 
 export class ClassicTrade extends Trade<Currency, Currency, TradeType> {
@@ -359,7 +377,7 @@ export class ClassicTrade extends Trade<Currency, Currency, TradeType> {
   }
 
   public get executionPrice(): Price<Currency, Currency> {
-    if (this.tradeType === TradeType.EXACT_INPUT || !this.swapFee) {
+    if (isExactInput(this.tradeType) || !this.swapFee) {
       return super.executionPrice
     }
 
@@ -369,7 +387,7 @@ export class ClassicTrade extends Trade<Currency, Currency, TradeType> {
 
   public get postSwapFeeOutputAmount(): CurrencyAmount<Currency> {
     // Routing api already applies the swap fee to the output amount for exact-in
-    if (this.tradeType === TradeType.EXACT_INPUT) {
+    if (isExactInput(this.tradeType)) {
       return this.outputAmount
     }
 
@@ -757,7 +775,7 @@ export class PreviewTrade {
     slippageTolerance: Percent,
     amountIn = this.inputAmount,
   ): CurrencyAmount<Currency> {
-    if (this.tradeType === TradeType.EXACT_INPUT) {
+    if (isExactInput(this.tradeType)) {
       return amountIn
     } else {
       const slippageAdjustedAmountIn = new Fraction(ONE)

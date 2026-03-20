@@ -1,7 +1,6 @@
 #!/usr/bin/env node
 
 const fs = require('fs');
-const path = require('path');
 
 // 加载配置
 const config = JSON.parse(fs.readFileSync('./scripts/dependency-config.json', 'utf8'));

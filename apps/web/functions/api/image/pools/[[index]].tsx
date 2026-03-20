@@ -2,6 +2,10 @@
 import { ImageResponse } from '@vercel/og'
 
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  getBackendMetaApiOrigin,
+  getDataFromBackend,
+} from '../../../utils/getDataFromBackend'
 import getPool from 'utils/getPool'
 import { getWatermarkUrl } from '../../../constants'
 import { ensurePngImageUrl } from '../../../utils/ensurePngImageUrl'
@@ -103,9 +107,13 @@ export const onRequest: PagesFunction = async ({ params, request, env }) => {
     const poolAddress = String(index[1])
 
     const cacheUrl = origin + '/pools/' + networkName + '/' + poolAddress
+    const backendOrigin = getBackendMetaApiOrigin(env as Record<string, unknown>)
+    const getData = backendOrigin
+      ? () => getDataFromBackend(request.url, backendOrigin)
+      : () => getPool(networkName, poolAddress, cacheUrl, env)
     const data = await getRequest(
       cacheUrl,
-      () => getPool(networkName, poolAddress, cacheUrl, env),
+      getData,
       (data): data is NonNullable<Awaited<ReturnType<typeof getPool>>> => Boolean(data.title),
     )
 

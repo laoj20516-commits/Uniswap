@@ -215,7 +215,7 @@ export function useBridgingTokensOptions({
           projectCount: tokenProjectsData.tokenProjects.length,
           projects: tokenProjectsData.tokenProjects.map((p) => ({
             id: p?.id,
-            logoUrl: p?.logoUrl,
+            logoUrl: p?.logo?.url,
             tokenCount: p?.tokens?.length || 0,
           })),
           currencyIdsCount: currencyIds.length,
@@ -233,7 +233,7 @@ export function useBridgingTokensOptions({
       return map
     }
     tokenProjectsData.tokenProjects.forEach((project) => {
-      const logoUrl = project?.logoUrl
+      const logoUrl = project?.logo?.url
       if (!logoUrl) {
         return
       }

@@ -10,6 +10,7 @@ import { getRpcProviderByChainId } from '../../../utils/rpc.js'
 import { BigNumber } from '@ethersproject/bignumber'
 import { formatUnits, parseUnits } from '@ethersproject/units'
 import { Contract } from '@ethersproject/contracts'
+import { defaultAbiCoder, Interface } from '@ethersproject/abi'
 import { AddressValidator } from '../../../graphql/utils/validation.js'
 import type {
   CreateSwapRequest,
@@ -31,9 +32,8 @@ import { NATIVE_ADDRESS_FOR_TRADING_API, UNCONNECTED_ADDRESS } from '../../../co
 import { getChainAddresses, getActualChainIdForWormholeToken } from '../../../services/quoteService.addresses.js'
 import { generateRequestId } from '../../../services/hash-helpers.js'
 
-// Import gas-related types from the frontend package
-// These types are used for gas estimation with multiple strategies
-type GasStrategy = {
+// Gas-related types and helpers: shared with approvalService and sendService (frontend sends gasStrategies, expects gasEstimates)
+export type GasStrategy = {
   limitInflationFactor: number
   displayLimitInflationFactor: number
   priceInflationFactor: number
@@ -46,8 +46,7 @@ type GasStrategy = {
   maxPriorityFeeGwei?: number | null
 }
 
-// Default "Urgent" gas strategy matching frontend DEFAULT_GAS_STRATEGY
-const DEFAULT_GAS_STRATEGY: GasStrategy = {
+export const DEFAULT_GAS_STRATEGY: GasStrategy = {
   limitInflationFactor: 1.15,
   displayLimitInflationFactor: 1,
   priceInflationFactor: 1.5,
@@ -82,13 +81,115 @@ type GasEstimateEip1559 = {
   gasFee: string
 }
 
-type GasEstimate = GasEstimateLegacy | GasEstimateEip1559
+export type GasEstimate = GasEstimateLegacy | GasEstimateEip1559
 
 // WETH ABI (仅包含 deposit 和 withdraw 函数)
 const WETH_ABI = [
   'function deposit() public payable',
   'function withdraw(uint256 amount) public',
 ]
+
+/** Universal Router execute(bytes,bytes[],uint256) 用于用 quote.universalRouter 构建交易 */
+const UNIVERSAL_ROUTER_EXECUTE_ABI = [
+  'function execute(bytes calldata commands, bytes[] calldata inputs, uint256 deadline) external payable',
+]
+
+// Best-effort revert decoding: universal-router custom errors (and standard Error/Panic)
+// Only used for logging; does not affect business logic.
+const UNIVERSAL_ROUTER_ERROR_FRAGMENTS = [
+  // IUniversalRouter.sol
+  'error ExecutionFailed(uint256 commandIndex, bytes message)',
+  'error ETHNotAccepted()',
+  'error TransactionDeadlinePassed()',
+  'error LengthMismatch()',
+  'error InvalidEthSender()',
+
+  // Dispatcher/Modules (subset; enough for selector->name mapping)
+  'error InvalidCommandType(uint256 commandType)',
+  'error BalanceTooLow()',
+  'error ContractLocked()',
+
+  // Payments
+  'error InsufficientToken()',
+  'error InsufficientETH()',
+  'error FromAddressIsNotOwner()',
+
+  // V2 Swap Router / libraries
+  'error V2TooLittleReceived()',
+  'error V2TooMuchRequested()',
+  'error V2InvalidPath()',
+  'error InvalidReserves()',
+  'error InvalidPath()',
+
+  // V3 Swap Router / modules
+  'error V3InvalidSwap()',
+  'error V3TooLittleReceived()',
+  'error V3TooMuchRequested()',
+  'error V3InvalidAmountOut()',
+  'error V3InvalidCaller()',
+
+  // V3 BytesLib
+  'error SliceOutOfBounds()',
+
+  // Misc modules
+  'error NotAllowedReenter()',
+  'error InvalidSignature()',
+  'error UnsafeCast()',
+  'error UnsupportedProtocolError()',
+  // ignore test-only errors; harmless if interface doesn't know selector
+  'error CauseRevert()',
+]
+
+const universalRouterErrorInterface = new Interface(UNIVERSAL_ROUTER_ERROR_FRAGMENTS)
+
+function extractRevertData(error: unknown): string | undefined {
+  const anyErr = error as any
+  const data: unknown =
+    anyErr?.error?.data ??
+    anyErr?.data ??
+    anyErr?.error?.body?.data
+  if (typeof data === 'string' && data.startsWith('0x')) return data
+  return undefined
+}
+
+function decodeRevertData(
+  revertData: string | undefined
+): { selector?: string; errorName?: string; decodedArgs?: string[]; kind: string } | null {
+  if (!revertData || !revertData.startsWith('0x')) return null
+  if (revertData.length < 10) return null
+
+  const selector = revertData.slice(0, 10)
+
+  // Try custom errors (including Error/Panic) via known ABI fragments.
+  try {
+    const parsed = universalRouterErrorInterface.parseError(revertData)
+    return {
+      kind: 'custom-or-standard-error',
+      selector,
+      errorName: parsed.name,
+      decodedArgs: parsed.args.map((a: any) => (typeof a === 'string' ? a : a?.toString?.() ?? String(a))),
+    }
+  } catch {
+    // ignore; fallthrough to basic decoding checks
+  }
+
+  // Fallback: attempt Error(string) / Panic(uint256) decoding.
+  // Error(string): selector 0x08c379a0, Panic(uint256): selector 0x4e487b71
+  try {
+    if (selector === '0x08c379a0') {
+      const [msg] = defaultAbiCoder.decode(['string'], '0x' + revertData.slice(10))
+      return { kind: 'Error(string)', selector, errorName: 'Error(string)', decodedArgs: [String(msg)] }
+    }
+    if (selector === '0x4e487b71') {
+      const [code] = defaultAbiCoder.decode(['uint256'], '0x' + revertData.slice(10))
+      return { kind: 'Panic(uint256)', selector, errorName: 'Panic(uint256)', decodedArgs: [String(code)] }
+    }
+  } catch {
+    // ignore decode errors
+  }
+
+  return { kind: 'unknown', selector }
+}
 
 /**
  * Convert number to FrontendChainId type
@@ -139,6 +240,74 @@ async function buildTransactionFromClassicQuote(
   const executionChainId = await resolveExecutionChainId(quote)
   const swapper = quote.swapper || UNCONNECTED_ADDRESS
 
+  const quoteWithV4 = quote as ClassicQuote & { v4Router?: { calldata: string; value: string; routerAddress: string }; methodParameters?: { calldata: string; value: string } }
+  if (quoteWithV4.v4Router && quoteWithV4.v4Router.routerAddress && quoteWithV4.v4Router.calldata) {
+    const gasPriceWei = config.enableGasPriceRefresh
+      ? await getGasPrice(executionChainId)
+      : quote.gasPrice
+        ? BigNumber.from(quote.gasPrice)
+        : await getGasPrice(executionChainId)
+    const adjustedGasPrice = gasPriceWei.mul(Math.floor(config.gasPriceMultiplier * 100)).div(100)
+    const gasLimit = quote.gasUseEstimate ? BigNumber.from(quote.gasUseEstimate) : BigNumber.from(config.maxGasLimit)
+    return {
+      to: quoteWithV4.v4Router.routerAddress as TransactionRequest['to'],
+      from: swapper as TransactionRequest['from'],
+      data: quoteWithV4.v4Router.calldata,
+      value: quoteWithV4.v4Router.value || '0',
+      chainId: toFrontendChainId(executionChainId),
+      gasLimit: gasLimit.toString() as TransactionRequest['gasLimit'],
+      gasPrice: adjustedGasPrice.toString() as TransactionRequest['gasPrice'],
+    }
+  }
+
+  // Universal Router 分支：当报价含 universalRouter 且 routerAddress 有效时，直接对 Universal Router 建交易
+  const quoteWithUR = quote as ClassicQuote & {
+    universalRouter?: { commands: string; inputs: string[]; deadline: number; routerAddress?: string | null }
+  }
+  if (
+    quoteWithUR.universalRouter?.routerAddress &&
+    quoteWithUR.universalRouter.commands &&
+    Array.isArray(quoteWithUR.universalRouter.inputs)
+  ) {
+    const ur = quoteWithUR.universalRouter
+    const iface = new Interface(UNIVERSAL_ROUTER_EXECUTE_ABI)
+    const calldata = iface.encodeFunctionData('execute', [
+      ur.commands,
+      ur.inputs,
+      BigNumber.from(ur.deadline),
+    ])
+    const gasPriceWei = config.enableGasPriceRefresh
+      ? await getGasPrice(executionChainId)
+      : quote.gasPrice
+        ? BigNumber.from(quote.gasPrice)
+        : await getGasPrice(executionChainId)
+    const adjustedGasPrice = gasPriceWei.mul(Math.floor(config.gasPriceMultiplier * 100)).div(100)
+    const gasLimit = quote.gasUseEstimate ? BigNumber.from(quote.gasUseEstimate) : BigNumber.from(config.maxGasLimit)
+    const inputToken = quote.input?.token || ''
+    const { currencyFromChainIdAndAddress, isNativeCurrency } = await import('../../../graphql/utils/currencyResolver.js')
+    const currencyIn = currencyFromChainIdAndAddress(executionChainId, inputToken)
+    const isNativeInput =
+      (currencyIn !== null && isNativeCurrency(currencyIn)) ||
+      AddressValidator.isNativePlaceholder(inputToken) ||
+      AddressValidator.isNativeAssetSymbol(inputToken)
+    const value = isNativeInput && quote.input?.amount ? quote.input.amount : '0'
+    logger.debug('swapService', 'buildTransactionFromClassicQuote', 'Using Universal Router transaction', {
+      routerAddress: ur.routerAddress,
+      chainId: executionChainId,
+      isNativeInput,
+      value,
+    })
+    return {
+      to: ur.routerAddress as TransactionRequest['to'],
+      from: swapper as TransactionRequest['from'],
+      data: calldata,
+      value,
+      chainId: toFrontendChainId(executionChainId),
+      gasLimit: gasLimit.toString() as TransactionRequest['gasLimit'],
+      gasPrice: adjustedGasPrice.toString() as TransactionRequest['gasPrice'],
+    }
+  }
+
   // Get Reactor address for the chain (Universal Router uses Reactor for swaps)
   const chainAddresses = await getChainAddresses(executionChainId)
   const reactor = chainAddresses?.reactor
@@ -146,9 +315,8 @@ async function buildTransactionFromClassicQuote(
     throw new Error(`Reactor not configured for chainId ${executionChainId}`)
   }
 
-  // Build transaction data (simplified - in production would encode actual swap calldata)
-  // This is a placeholder - actual implementation would encode the swap parameters
-  const transactionData = '0x' // Placeholder - would contain encoded swap calldata
+  const transactionData = quoteWithV4.methodParameters?.calldata ?? '0x'
+  const transactionValue = quoteWithV4.methodParameters?.value ?? '0'
 
   // Get gas price (refresh if requested)
   let gasPriceWei: BigNumber
@@ -182,7 +350,7 @@ async function buildTransactionFromClassicQuote(
     to: reactor as TransactionRequest['to'],
     from: swapper as TransactionRequest['from'],
     data: transactionData,
-    value: isNativeInput && quote.input ? (quote.input.amount || '0') : '0',
+    value: isNativeInput && quote.input ? (quote.input.amount || '0') : transactionValue,
     chainId: toFrontendChainId(executionChainId),
     gasLimit: gasLimit.toString() as TransactionRequest['gasLimit'],
     gasPrice: adjustedGasPrice.toString() as TransactionRequest['gasPrice'],
@@ -579,7 +747,8 @@ async function generateGasEstimateForStrategy(
 }
 
 /**
- * Generate gas estimates for multiple gas strategies
+ * Generate gas estimates for multiple gas strategies.
+ * Exported for use by sendService and approvalService (same request/response shape as swap).
  *
  * @param transaction - Transaction request
  * @param fromAddress - From address
@@ -587,7 +756,7 @@ async function generateGasEstimateForStrategy(
  * @param gasStrategies - Array of gas strategies
  * @returns Array of gas estimates, one for each strategy
  */
-async function generateGasEstimates(
+export async function generateGasEstimates(
   transaction: TransactionRequest,
   fromAddress: string,
   chainId: number,
@@ -609,6 +778,9 @@ async function generateGasEstimates(
       to: transaction.to,
       data: transaction.data,
       from: fromAddress,
+      // If the router expects native ETH, omitting `value` will make estimateGas simulate with 0 wei
+      // and can deterministically revert with Universal Router `InsufficientETH()`.
+      value: transaction.value ?? '0',
     })
 
     const baseGasLimit = BigNumber.from(baseGasEstimate)
@@ -633,9 +805,50 @@ async function generateGasEstimates(
     // Filter out null estimates
     return estimates.filter((estimate): estimate is GasEstimate => estimate !== null)
   } catch (error) {
-    logger.warn('swapService', 'generateGasEstimates', 'Failed to generate gas estimates', {
-      transaction,
+    const errorMessage = error instanceof Error ? error.message : String(error)
+    const revertData = extractRevertData(error)
+    const decodedRevert = decodeRevertData(revertData)
+    // 常见原因：provider.estimateGas 模拟执行 revert（余额/授权不足、报价过期、滑点）、RPC 超时/限流、链不支持
+    logger.warn('swapService', 'generateGasEstimates', `Failed to generate gas estimates: ${errorMessage}`, {
+      transaction: {
+        to: transaction.to,
+        from: transaction.from,
+        value: transaction.value,
+        dataPrefix: transaction.data ? transaction.data.substring(0, 10) : undefined,
+      },
       fromAddress,
+      chainId,
+      error: errorMessage,
+      revertData,
+      decodedRevert,
+    })
+    return []
+  }
+}
+
+/**
+ * Build a synthetic transaction from a ClassicQuote and return gas estimates for the given strategies.
+ * Used by POST /v1/quote to attach gasEstimates to the quote response when request includes gasStrategies.
+ *
+ * @param quote - ClassicQuote (same shape as in QuoteResponse)
+ * @param sender - From address (e.g. requestBody.swapper or quote.swapper)
+ * @param chainId - Execution chain ID (number)
+ * @param gasStrategies - Strategies to estimate (use DEFAULT_GAS_STRATEGY if not provided by client)
+ * @returns Array of GasEstimate, or [] on build/estimate failure
+ */
+export async function getGasEstimatesForClassicQuote(
+  quote: ClassicQuote,
+  sender: string,
+  chainId: number,
+  gasStrategies: GasStrategy[]
+): Promise<GasEstimate[]> {
+  if (!gasStrategies?.length) return []
+  try {
+    const config = loadSwapServiceConfig()
+    const transaction = await buildTransactionFromClassicQuote(quote, config)
+    return await generateGasEstimates(transaction, sender, chainId, gasStrategies)
+  } catch (error) {
+    logger.warn('swapService', 'getGasEstimatesForClassicQuote', 'Failed to build tx or generate gas estimates', {
       chainId,
       error: error instanceof Error ? error.message : String(error),
     })

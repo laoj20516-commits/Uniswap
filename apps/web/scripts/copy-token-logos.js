@@ -5,14 +5,47 @@
  *
  * 运行时机：yarn start / yarn build 前自动执行（见 package.json prestart / prebuild）。
  * 也可手动执行：yarn copy-token-logos
+ *
+ * 使用 CJS + process.cwd() 推导路径，与 scripts/utils/repoPaths 逻辑一致（不依赖 ESM，无需包级 type: module）。
  */
 
 const fs = require('fs');
 const path = require('path');
 
-const APP_WEB_DIR = path.resolve(__dirname, '..');
-const BACKEND_WEB_DIR = path.join(APP_WEB_DIR, '../../backend/src/web');
-const PUBLIC_WEB_DIR = path.join(APP_WEB_DIR, 'public/web');
+function isRepoRoot(dir) {
+  const p = path.resolve(dir);
+  return (
+    fs.existsSync(path.join(p, 'packages')) &&
+    (fs.existsSync(path.join(p, 'apps')) || fs.existsSync(path.join(p, 'backend')))
+  );
+}
+function getRepoRootDir() {
+  let dir = process.cwd();
+  for (let i = 0; i < 10; i++) {
+    if (isRepoRoot(dir)) return dir;
+    const parent = path.dirname(dir);
+    if (parent === dir) break;
+    dir = parent;
+  }
+  return path.resolve(process.cwd());
+}
+function isAppsWebRoot(dir) {
+  const p = path.resolve(dir);
+  return (
+    fs.existsSync(path.join(p, 'package.json')) &&
+    fs.existsSync(path.join(p, 'public')) &&
+    fs.existsSync(path.join(p, 'src'))
+  );
+}
+function getAppsWebRoot() {
+  const cwd = path.resolve(process.cwd());
+  if (isAppsWebRoot(cwd)) return cwd;
+  return path.join(getRepoRootDir(), 'apps', 'web');
+}
+
+const APP_WEB_DIR = getAppsWebRoot();
+const BACKEND_WEB_DIR = path.join(getRepoRootDir(), 'backend', 'src', 'web');
+const PUBLIC_WEB_DIR = path.join(APP_WEB_DIR, 'public', 'web');
 
 function copyRecursive(src, dest) {
   if (!fs.existsSync(src)) {

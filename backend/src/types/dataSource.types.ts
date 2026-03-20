@@ -25,7 +25,6 @@ import type {
   V4Pool,
   GraphQLTypename,
   Amount as GraphQLAmount,
-  ProtocolVersion,
 } from '../types/graphql.js'
 // Re-export enums for convenience
 export { Chain, Currency, GraphQLTypename }
@@ -1027,7 +1026,7 @@ export interface LocalTransactionDataSource {
 /**
  * 奖励活动数据
  *
- * 用于 localRewards.json 文件和 RewardsCampaign GraphQL 类型
+ * 用于 RewardsCampaign GraphQL 类型，以及兼容旧本地 rewards 数据结构
  * 对应 V4 Pool 的奖励活动数据
  *
  * 基于 GraphQL schema: RewardsCampaign
@@ -1697,6 +1696,8 @@ export interface UnifiedDataSourceStructure {
   v2EthereumSubgraphData?: Record<string, unknown>
   /** Volume Mainnet 子图数据（可选）- pools, dailyPoolSnapshots */
   volumeMainnetSubgraphData?: Record<string, unknown>
+  /** crvUSD Mainnet 子图数据（可选）- markets, snapshots */
+  crvusdMainnetSubgraphData?: Record<string, unknown>
 }
 
 /**

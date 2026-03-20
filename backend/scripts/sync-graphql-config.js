@@ -105,17 +105,17 @@ function getConfig(environment) {
 }
 
 function syncBackendConfig(config, isProduction) {
-  console.log('📁 同步后端 GraphQL 配置...');
+  console.log('📁 同步后端 GraphQL 配置到 .env.defaults...');
 
-  const serverEnvPath = path.join(__dirname, '../.env');
+  const serverEnvPath = path.join(__dirname, '../../.env.defaults');
 
-  // 读取现有的 server/.env 文件
+  // 读取现有的 .env.defaults（repo 根目录，后端统一只从此文件获取）
   let serverEnvContent = '';
   if (fs.existsSync(serverEnvPath)) {
     serverEnvContent = fs.readFileSync(serverEnvPath, 'utf8');
-    console.log('📁 找到现有的 server/.env 文件');
+    console.log('📁 找到现有的 .env.defaults 文件');
   } else {
-    console.log('📁 创建新的 server/.env 文件');
+    console.log('📁 创建新的 .env.defaults 文件');
   }
 
   // 更新或添加环境变量
@@ -137,11 +137,11 @@ function syncBackendConfig(config, isProduction) {
     updateEnvVariable(envLines, 'NODE_ENV', 'development');
   }
 
-  // 写入 server/.env 文件
+  // 写入 .env.defaults（repo 根目录）
   const newEnvContent = envLines.join('\n');
   fs.writeFileSync(serverEnvPath, newEnvContent);
 
-  console.log('✅ 后端配置同步完成!');
+  console.log('✅ 后端配置同步完成（已写入 .env.defaults）!');
   console.log(`   文件: ${serverEnvPath}`);
   console.log(`   URL: ${config.subgraphUrl}`);
 }

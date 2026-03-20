@@ -80,7 +80,12 @@ export const SWAP_STATUS_TO_TX_STATUS: { [key in SwapStatus]: TransactionStatus 
   [SwapStatus.EXPIRED]: TransactionStatus.Expired,
 }
 
-const FINALIZED_BRIDGE_SWAP_STATUS = [SwapStatus.SUCCESS, SwapStatus.FAILED, SwapStatus.EXPIRED]
+const FINALIZED_BRIDGE_SWAP_STATUS = [
+  SwapStatus.SUCCESS,
+  SwapStatus.FAILED,
+  SwapStatus.EXPIRED,
+  SwapStatus.NOT_FOUND, // tx not on chain; stop polling and show Unknown
+]
 const MIN_BRIDGE_WAIT_TIME = ONE_SECOND_MS * 3
 
 export function* transactionWatcher({ apolloClient }: { apolloClient: ApolloClient<NormalizedCacheObject> }) {

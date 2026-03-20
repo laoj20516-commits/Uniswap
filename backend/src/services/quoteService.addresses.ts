@@ -5,6 +5,7 @@
  * Provides Permit2, Reactor, and Cosigner addresses for different chains and versions
  *
  * ✅ 与前端交易地址完全一致，统一管理链地址
+ * ✅ 数据来源：Permit2/Reactor 来自 @laotl5342/uniswapx-sdk；Universal Router 来自 @laotl5342/universal-router/deploy-addresses
  * ✅ 原生/0x0000：本文件提供 getWrappedNativeAddress(chainId)、NATIVE_TOKEN_ADDRESS（DEFAULT_NATIVE_ADDRESS）；
  *    池子查池时 0x0000...→WETH 由 currencyForPools.resolveCurrencyForPoolLookup 统一处理（见 quoteService.ts）。
  * 事实来源（前端）：
@@ -27,6 +28,24 @@ import {
   isUniverseChainId,
 } from '../constants/chainAddresses.js'
 import { getBridgeTokenAddressByChain } from './chainInfoService.js'
+import { getPermit2, getReactor, OrderType } from '@laotl5342/uniswapx-sdk'
+import {
+  PERMIT2_ADDRESS as PERMIT2_ADDRESS_FALLBACK,
+  getUniversalRouterAddress as getUniversalRouterAddressFromPackage,
+  type UniversalRouterVersion,
+} from '@laotl5342/universal-router'
+
+// Re-export for consumers (universalRouterEncodeService, tradingApi, etc.)
+export type { UniversalRouterVersion }
+export const getUniversalRouterAddress = getUniversalRouterAddressFromPackage
+
+/** Cosigner 地址（V2）；@laotl5342/uniswapx-sdk 未导出，保留为常量 */
+const COSIGNER_ADDRESS = '0x4449Cd34d1eb1FEDCF02A1Be3834FfDe8E6A6180'
+
+/** SDK 未配置时的 Reactor V1/V3 回退地址（mainnet Dutch） */
+const REACTOR_V1_FALLBACK = '0x6000da47483062A0D734Ba3dc7576Ce6A0B645C4'
+/** SDK 未配置时的 Reactor V2 回退地址（mainnet Dutch_V2） */
+const REACTOR_V2_FALLBACK = '0x3867393cC6EA7b0414C2c3e1D9fe7cEa987Fd066'
 
 /**
  * 获取 Wormhole 桥接代币的实际链 ID（从 chainified list 的 bridgeInfo 解析）
@@ -123,33 +142,8 @@ export const BRIDGE_TOKEN_ADDRESS = getBridgeTokenAddressByChain(ChainId._143, '
 export const NATIVE_TOKEN_ADDRESS = DEFAULT_NATIVE_ADDRESS
 
 // ============================================================================
-// 常量定义
+// 常量定义（仅保留无包来源或回退用）
 // ============================================================================
-
-/**
- * Permit2 地址（在所有链上都是相同的）
- */
-const PERMIT2_ADDRESS = '0x000000000022D473030F116dDEE9F6B43aC78BA3'
-
-/**
- * Reactor V1 地址
- */
-const REACTOR_V1_ADDRESS = '0x6000da47483062A0D734Ba3dc7576Ce6A0B645C4'
-
-/**
- * Reactor V2 地址
- */
-const REACTOR_V2_ADDRESS = '0x3867393cC6EA7b0414C2c3e1D9fe7cEa987Fd066'
-
-/**
- * Reactor V3 地址（与 V1 相同，但可能有不同的配置）
- */
-const REACTOR_V3_ADDRESS = '0x6000da47483062A0D734Ba3dc7576Ce6A0B645C4'
-
-/**
- * Cosigner 地址（用于 V2）
- */
-const COSIGNER_ADDRESS = '0x4449Cd34d1eb1FEDCF02A1Be3834FfDe8E6A6180'
 
 /**
  * 支持的链 ID 列表（与前端 UniverseChainId / chainAddresses.ALL_CHAIN_IDS 一致 + Wormhole 143）
@@ -233,7 +227,7 @@ function isValidChainId(chainId: number | ChainId): boolean {
     return false
   }
   // 与 chainAddresses.isUniverseChainId 一致，或为 Wormhole 虚拟链 143
-  return isUniverseChainId(id) || id === ChainId._143
+  return isUniverseChainId(id) || id === ChainId._143 || id === ChainId._196
 }
 
 /**
@@ -293,13 +287,22 @@ async function normalizeTradingApiChainId(
 }
 
 /**
- * 创建 V1 地址配置（公共函数）
+ * 创建 V1 地址配置（Permit2 + Reactor Dutch，来自 @laotl5342/uniswapx-sdk，未配置链回退到 mainnet 常量）
  */
-function createV1Addresses(): ChainAddressesV1 {
-  return {
-    permit2Address: PERMIT2_ADDRESS,
-    reactor: REACTOR_V1_ADDRESS,
+function createV1Addresses(chainId: number): ChainAddressesV1 {
+  let permit2Address: string
+  let reactor: string
+  try {
+    permit2Address = getPermit2(chainId)
+  } catch {
+    permit2Address = PERMIT2_ADDRESS_FALLBACK
   }
+  try {
+    reactor = getReactor(chainId, OrderType.Dutch)
+  } catch {
+    reactor = REACTOR_V1_FALLBACK
+  }
+  return { permit2Address, reactor }
 }
 
 /**
@@ -337,7 +340,7 @@ export async function getChainAddresses(chainId: number | ChainId, tokenAddress?
     throw new Error(`Unsupported chain ID: ${chainIdEnum}`)
   }
 
-  const result = createV1Addresses()
+  const result = createV1Addresses(actualChainId as unknown as number)
   // 验证地址格式
   validateAndLogAddress('getChainAddresses', actualChainId as unknown as number, 'permit2Address', result.permit2Address)
   validateAndLogAddress('getChainAddresses', actualChainId as unknown as number, 'reactor', result.reactor)
@@ -346,12 +349,24 @@ export async function getChainAddresses(chainId: number | ChainId, tokenAddress?
 }
 
 /**
- * 创建 V2 地址配置（公共函数）
+ * 创建 V2 地址配置（Permit2 + Reactor Dutch_V2 + Cosigner，Reactor 来自 @laotl5342/uniswapx-sdk）
  */
-function createV2Addresses(): ChainAddressesV2 {
+function createV2Addresses(chainId: number): ChainAddressesV2 {
+  let permit2Address: string
+  let reactor: string
+  try {
+    permit2Address = getPermit2(chainId)
+  } catch {
+    permit2Address = PERMIT2_ADDRESS_FALLBACK
+  }
+  try {
+    reactor = getReactor(chainId, OrderType.Dutch_V2)
+  } catch {
+    reactor = REACTOR_V2_FALLBACK
+  }
   return {
-    permit2Address: PERMIT2_ADDRESS,
-    reactor: REACTOR_V2_ADDRESS,
+    permit2Address,
+    reactor,
     cosigner: COSIGNER_ADDRESS,
   }
 }
@@ -392,7 +407,7 @@ export async function getChainAddressesV2(chainId: number | ChainId, tokenAddres
     throw new Error(`Unsupported chain ID: ${chainIdEnum}`)
   }
 
-  const result = createV2Addresses()
+  const result = createV2Addresses(actualChainId as unknown as number)
 
   // 验证地址格式
   validateAndLogAddress('getChainAddressesV2', actualChainId as unknown as number, 'permit2Address', result.permit2Address)
@@ -403,13 +418,11 @@ export async function getChainAddressesV2(chainId: number | ChainId, tokenAddres
 }
 
 /**
- * 创建 V3 地址配置（公共函数）
+ * 创建 V3 地址配置（Permit2 + Reactor Dutch，与 V1 相同来源）
  */
-function createV3Addresses(): ChainAddressesV3 {
-  return {
-    permit2Address: PERMIT2_ADDRESS,
-    reactor: REACTOR_V3_ADDRESS,
-  }
+function createV3Addresses(chainId: number): ChainAddressesV3 {
+  const v1 = createV1Addresses(chainId)
+  return { permit2Address: v1.permit2Address, reactor: v1.reactor }
 }
 
 /**
@@ -447,7 +460,7 @@ export async function getChainAddressesV3(chainId: number | ChainId, tokenAddres
     })
     throw new Error(`Unsupported chain ID: ${chainIdEnum}`)
   }
-  const result = createV3Addresses()
+  const result = createV3Addresses(actualChainId as unknown as number)
 
   // 验证地址格式
   validateAndLogAddress('getChainAddressesV3', actualChainId as unknown as number, 'permit2Address', result.permit2Address)
@@ -607,3 +620,55 @@ export async function getWrappedNativeAddress(chainId: number | ChainId, tokenAd
   return address
 }
 
+// ============================================================================
+// Uniswap v4 地址（V4RouterWithNative、V4Quoter、PoolManager）
+// ============================================================================
+
+export interface V4ChainConfig {
+  poolManager: string
+  weth9: string
+  routerWithNative?: string
+  quoter?: string
+}
+
+const V4_CHAIN_CONFIG: Record<number, V4ChainConfig> = {
+  8453: { poolManager: '0x498581fF718922c3f8e6A244956aF099B2652b2b', weth9: '0x4200000000000000000000000000000000000006' },
+  84532: { poolManager: '0x05E73354cFDd6745C338b50BcFDfA3Aa6fA03408', weth9: '0x4200000000000000000000000000000000000006' },
+  11155111: { poolManager: '0xE03A1074c86CFeDd5C142C4F04F1a1536e203543', weth9: '0xfFf9976782d46CC05630D1f6eBAb18b2324d6B14' },
+  42161: { poolManager: '0x360E68faCcca8cA495c1B759Fd9EEe466db9FB32', weth9: '0x82aF49447D8a07e3bd95BD0d56f35241523fBab1' },
+  1: { poolManager: '0x000000000004444c5dc75cB358380D2e3dE08A90', weth9: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2' },
+}
+
+function getV4EnvKey(chainId: number, key: string): string | undefined {
+  const envKey = `V4_${chainId}_${key}`.toUpperCase().replace(/-/g, '_')
+  const val = process.env[envKey]
+  if (val && typeof val === 'string' && val.startsWith('0x')) return val
+  return process.env[`V4_${key}`] as string | undefined
+}
+
+export function getV4ChainConfig(chainId: number): V4ChainConfig | null {
+  const base = V4_CHAIN_CONFIG[chainId]
+  if (!base) return null
+  return {
+    poolManager: getV4EnvKey(chainId, 'POOL_MANAGER') ?? base.poolManager,
+    weth9: getV4EnvKey(chainId, 'WETH9') ?? base.weth9,
+    routerWithNative: getV4EnvKey(chainId, 'ROUTER_WITH_NATIVE') ?? base.routerWithNative,
+    quoter: getV4EnvKey(chainId, 'QUOTER') ?? base.quoter,
+  }
+}
+
+export function getV4RouterWithNativeAddress(chainId: number): string | null {
+  return getV4ChainConfig(chainId)?.routerWithNative ?? null
+}
+
+export function getV4QuoterAddress(chainId: number): string | null {
+  return getV4ChainConfig(chainId)?.quoter ?? null
+}
+
+export function getV4PoolManagerAddress(chainId: number): string | null {
+  return getV4ChainConfig(chainId)?.poolManager ?? null
+}
+
+export function isV4RouterConfigured(chainId: number): boolean {
+  return !!getV4RouterWithNativeAddress(chainId)
+}

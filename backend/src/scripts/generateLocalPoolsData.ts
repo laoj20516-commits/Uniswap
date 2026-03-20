@@ -1,8 +1,10 @@
 /**
  * Script to generate local pools data from subgraph
  *
- * This script fetches pool data (V2 pairs, V3 pools, V4 pools) from subgraph for all configured chains
- * and saves it to localPools.json for use as a local data source.
+ * This script fetches pool data (V2 pairs, V3 pools, V4 pools) from subgraph for configured chains
+ * and saves to localPools.json (multi-chain single file). Default chain set = frontend Universe
+ * (getChainsForLocalPoolGeneration: mainnets + optional testnets); useAllValidChains uses every
+ * VALID_CHAINS entry except Solana/UnknownChain (e.g. includes Goerli if enabled in config).
  *
  * Features:
  * - Progress bar display
@@ -10,6 +12,8 @@
  * - Configurable batch size, delays, and other settings
  * - Supports V2, V3, and V4 protocol versions
  * - Multi-chain support
+ * - V3/V4：子图若返回 sqrtPrice（及 liquidity），会写入本地池；并调用 normalizeLocalPoolV3V4TickInPlace
+ *   统一 tick 与 sqrt（v3-sdk PRICE_BOUNDS）。GET_TOP_POOLS_SIMPLE 无 sqrt 时仍可由 TVL/价格推导 tick。
  *
  * Usage:
  *   npm run generate-local-pools
@@ -19,11 +23,10 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath, pathToFileURL } from 'url'
-import { dirname } from 'path'
+import { pathToFileURL } from 'url'
 import { createChainApolloClient, getChainId } from '../graphql/client.js'
 import type { Maybe, Nullable } from '../constants/chainAddresses.js'
-import { VALID_CHAINS } from '../constants/chainAddresses.js'
+import { VALID_CHAINS, getChainsForLocalPoolGeneration } from '../constants/chainAddresses.js'
 import {
   GET_TOP_V2_PAIRS_QUERY,
   GET_TOP_V2_PAIRS_SIMPLE_QUERY,
@@ -50,6 +53,8 @@ import { isNativeTokenAddress, getNativeAddress } from '../graphql/utils/validat
 import { normalizeTimestampToUnix } from '../services/time-helpers/index.js'
 import { cleanFeeTier } from '../graphql/utils/cleanup.js'
 import { sanitizeAddress } from '../graphql/utils/validation.js'
+import { getBackendWebDir, getBackendScriptsDir } from '../utils/runtimePaths.js'
+import { normalizeLocalPoolV3V4TickInPlace } from '../services/quoteService.calculations.js'
 
 // Try to import cli-progress, fallback to simple logging if not available
 let cliProgress: typeof import('cli-progress') | null = null
@@ -59,15 +64,11 @@ try {
   // cli-progress not installed, will use simple logging
 }
 
-// Get __dirname equivalent for ES modules
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
 // File paths
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const LOCAL_POOLS_PATH = path.join(WEB_DATA_DIR, 'localPools.json')
 const UNIFIED_DATA_SOURCE_PATH = path.join(WEB_DATA_DIR, 'unifiedDataSource.json')
-const CONFIG_PATH = path.join(__dirname, 'generateLocalPoolsData.config.json')
+const CONFIG_PATH = path.join(getBackendScriptsDir(), 'generateLocalPoolsData.config.json')
 
 /**
  * Configuration interface for the local pools data generation script
@@ -80,6 +81,15 @@ interface Config {
   progressBar: boolean
   /** 是否将生成的池子合并进 unifiedDataSource.json 的 pools 数组（报价服务优先读该文件） */
   mergeIntoUnifiedDataSource?: boolean
+  /**
+   * 是否包含 SUPPORTED_TESTNET_CHAIN_IDS（与前端一致）。false 时仅主网 SUPPORTED_CHAIN_IDS。
+   * @default true
+   */
+  includeTestnets?: boolean
+  /**
+   * true 时遍历 VALID_CHAINS 中除 Solana/UnknownChain 外的所有链（含 Goerli 等）；false（默认）时用 getChainsForLocalPoolGeneration。
+   */
+  useAllValidChains?: boolean
   chains?: Record<string, boolean | { enabled: boolean; priority?: number }>
   protocolVersions?: {
     V2?: boolean
@@ -95,6 +105,8 @@ const DEFAULT_CONFIG: Config = {
   incrementalUpdate: true,
   progressBar: true,
   mergeIntoUnifiedDataSource: true,
+  includeTestnets: true,
+  useAllValidChains: false,
   protocolVersions: {
     V2: true,
     V3: true,
@@ -107,6 +119,16 @@ const DEFAULT_CONFIG: Config = {
  * This ensures type consistency with the actual data structure
  */
 type LocalPool = LocalPoolDataSource
+
+/** 子图 pool 上的 sqrtPrice / liquidity 拷入 LocalPool（字符串），供 tick 规范化与报价使用 */
+function assignV3V4SqrtLiquidityFromSubgraph(subgraphPool: any, target: LocalPoolDataSource): void {
+  if (subgraphPool.sqrtPrice != null && String(subgraphPool.sqrtPrice).trim() !== '') {
+    target.sqrtPrice = String(subgraphPool.sqrtPrice)
+  }
+  if (subgraphPool.liquidity != null && String(subgraphPool.liquidity).trim() !== '') {
+    target.liquidity = String(subgraphPool.liquidity)
+  }
+}
 
 /**
  * Load configuration from file or use defaults
@@ -393,7 +415,7 @@ function transformV3Pool(pool: any, chain: Chain, chainId: number): LocalPool | 
   // Clean feeTier to ensure it's a valid integer in basis points
   const feeTier = cleanFeeTier(pool.feeTier)
 
-  return {
+  const result: LocalPool = {
     context: {},
     id: poolAddress,
     address: poolAddress, // V2/V3 pools use address field
@@ -439,6 +461,9 @@ function transformV3Pool(pool: any, chain: Chain, chainId: number): LocalPool | 
     createdAtTimestamp: normalizeTimestamp(pool.createdAtTimestamp),
     updatedAt: getCurrentUnixTimestamp(),
   }
+  assignV3V4SqrtLiquidityFromSubgraph(pool, result)
+  normalizeLocalPoolV3V4TickInPlace(result)
+  return result
 }
 
 /**
@@ -516,7 +541,7 @@ function transformV4Pool(pool: any, chain: Chain, chainId: number): LocalPool | 
     }
   }
 
-  return {
+  const result: LocalPool = {
     context: {},
     id: poolAddress,
     poolId, // V4 pools use poolId field
@@ -563,6 +588,9 @@ function transformV4Pool(pool: any, chain: Chain, chainId: number): LocalPool | 
     createdAtTimestamp: normalizeTimestamp(pool.createdAtTimestamp),
     updatedAt: getCurrentUnixTimestamp(),
   }
+  assignV3V4SqrtLiquidityFromSubgraph(pool, result)
+  normalizeLocalPoolV3V4TickInPlace(result)
+  return result
 }
 
 /**
@@ -934,11 +962,12 @@ async function generateLocalPoolsData(): Promise<void> {
   // In incremental mode, start with existing pools; otherwise start fresh
   const localPools: LocalPool[] = config.incrementalUpdate ? [...existingPools] : []
 
-  // Get all supported chains from chainAddresses (single source of truth)
-  // Exclude SOLANA and UNKNOWN_CHAIN as they don't use Uniswap pools
-  const allChains: Chain[] = ([...VALID_CHAINS] as Chain[]).filter(
-    (chain) => chain !== 'SOLANA' && chain !== 'UNKNOWN_CHAIN'
-  )
+  // 默认：与前端 Universe 一致的主网 + 测试网（含 ASTROCHAIN_SEPOLIA 等）；可选拉满 VALID_CHAINS
+  const includeTestnets = config.includeTestnets !== false
+  const allChains: Chain[] =
+    config.useAllValidChains === true
+      ? ([...VALID_CHAINS] as Chain[]).filter((chain) => chain !== 'SOLANA' && chain !== 'UNKNOWN_CHAIN')
+      : getChainsForLocalPoolGeneration(includeTestnets)
 
   // Filter chains based on config
   const enabledChains = allChains.filter((chain) => {
@@ -972,6 +1001,9 @@ async function generateLocalPoolsData(): Promise<void> {
   })
 
   logger.info(`Processing ${sortedChains.length} chains: ${sortedChains.join(', ')}`)
+  logger.info(
+    `Chain universe: ${config.useAllValidChains ? 'useAllValidChains (VALID_CHAINS − Solana/Unknown)' : `getChainsForLocalPoolGeneration(includeTestnets=${includeTestnets})`}`
+  )
 
   // Get protocol versions to fetch
   const protocolVersions: Array<'V2' | 'V3' | 'V4'> = []

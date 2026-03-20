@@ -13,8 +13,8 @@
 
 import { BigNumber } from '@ethersproject/bignumber'
 import { keccak256 } from '@ethersproject/keccak256'
-import { defaultAbiCoder } from '@ethersproject/abi'
 import { AddressZero } from '@ethersproject/constants'
+import { defaultAbiCoder, _TypedDataEncoder } from '@laotl5342/ethers-lib-utils'
 import { getCurrentTimestamp } from './time-helpers/index.js'
 import { safeToNumber } from './math-helpers/index.js'
 import {
@@ -57,11 +57,11 @@ import { validateQuoteRequest } from '../utils/validateTradingApiResponse.js'
 
 /**
  * 生成随机 nonce（用于订单唯一性）
+ * 返回 hex 字符串，避免 Number 超出安全整数后 .toString() 变成科学计数法导致 BigNumber 报错
  */
-export function generateNonceNumber(): number {
-  // 生成一个大的整数（256位无符号整数范围：0 - 2^256-1），用来生成 nonce，确保订单唯一性，避免碰撞，确保符合EIP-712规范，避免限制随机数范围
+export function generateNonceNumber(): string {
   const randomBytes = Array.from({ length: 32 }, () => Math.floor(Math.random() * 256))
-  return Number('0x' + randomBytes.map(b => b.toString(16).padStart(2, '0')).join(''))
+  return '0x' + randomBytes.map(b => b.toString(16).padStart(2, '0')).join('')
 }
 
 /**
@@ -145,8 +145,6 @@ export function generateOrderHash(orderInfo: DutchOrderInfoJSON): string {
     })),
   }
 
-  // 使用 ethers v5 的 TypedDataEncoder
-  const { _TypedDataEncoder } = require('ethers/lib/utils')
   return _TypedDataEncoder.from(DUTCH_ORDER_TYPES).hash(witnessInfo)
 }
 
@@ -172,9 +170,7 @@ const DUTCH_ORDER_ABI = [
  * 使用 uniswapx-sdk 的 ABI 编码方法
  */
 export function generateEncodedOrder(orderInfo: DutchOrderInfoJSON): string {
-  const { AbiCoder } = require('ethers/lib/utils')
-  const abiCoder = new AbiCoder()
-  return abiCoder.encode(DUTCH_ORDER_ABI, [
+  return defaultAbiCoder.encode(DUTCH_ORDER_ABI, [
     [
       [
         orderInfo.reactor,
@@ -257,8 +253,6 @@ export function generateOrderHashV2(orderInfo: UnsignedV2DutchOrderInfoJSON): st
     })),
   }
 
-  // 使用 ethers v5 的 TypedDataEncoder
-  const { _TypedDataEncoder } = require('ethers/lib/utils')
   return _TypedDataEncoder.from(V2_DUTCH_ORDER_TYPES).hash(witnessInfo)
 }
 
@@ -283,9 +277,7 @@ const V2_DUTCH_ORDER_ABI = [
  * 使用 uniswapx-sdk 的 ABI 编码方法
  */
 export function generateEncodedOrderV2(orderInfo: UnsignedV2DutchOrderInfoJSON): string {
-  const { AbiCoder } = require('ethers/lib/utils')
-  const abiCoder = new AbiCoder()
-  return abiCoder.encode(V2_DUTCH_ORDER_ABI, [
+  return defaultAbiCoder.encode(V2_DUTCH_ORDER_ABI, [
     [
       [
         orderInfo.reactor,
@@ -354,9 +346,7 @@ export function generateOrderHashV3(
  * V3 订单的序列化在 uniswapx-sdk 中未完全实现，使用ABI编码的方式实现序列化，符合uniswapx-sdk的ABI编码规范，用于计算订单哈希
  */
 export function generateEncodedOrderV3(orderInfo: UnsignedV3DutchOrderInfoJSON): string {
-  const { AbiCoder } = require('ethers/lib/utils')
-  const abiCoder = new AbiCoder()
-  return abiCoder.encode(
+  return defaultAbiCoder.encode(
     [
       'tuple(address reactor, address swapper, uint256 deadline, uint256 nonce, tuple(uint256 startAmount, uint256 maxAmount, uint256 adjustmentPerGweiBaseFee, tuple(uint256[] relativeBlocks, uint256[] relativeAmounts) curve) input, tuple(address token, uint256 startAmount, uint256 minAmount, uint256 adjustmentPerGweiBaseFee, tuple(uint256[] relativeBlocks, uint256[] relativeAmounts) curve, address recipient)[] outputs, address exclusiveFiller, uint256 exclusivityOverrideBps, bytes permit2Signature, address additionalValidationContract, bytes additionalValidationData)',
     ],

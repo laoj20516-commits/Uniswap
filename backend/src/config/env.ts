@@ -1,32 +1,16 @@
 import Joi from 'joi';
 import dotenv from 'dotenv';
-import { fileURLToPath } from 'url';
-import { dirname, resolve } from 'path';
+import { resolve } from 'path';
 import fs from 'fs';
+import { getRepoRootDir } from '../utils/runtimePaths.js';
+import { validateIntegratorPortionEnvForStartup } from '../services/quoteService.portion.js';
 
-// 获取当前文件的目录（ESM 模块）
-// 注意：在 Jest + ts-jest 的测试环境中，ts-jest 的编译选项可能不是 ESM 模块，
-// 会对 `import.meta` 报 TS1343 错误。这里通过 ts-ignore 避免类型检查错误，
-// 实际运行时在 Node ESM 环境中仍然可以正常使用 import.meta.url。
-// 另外，在 Jest 环境中，__filename 可能已经被声明，所以使用不同的变量名。
-// eslint-disable-next-line @typescript-eslint/ban-ts-comment
-// @ts-ignore -- 允许在非 ESM 编译配置下通过类型检查（主要针对测试环境）
-const currentFilename = fileURLToPath(import.meta.url);
-const currentDirname = dirname(currentFilename);
+const repoRootDir = getRepoRootDir();
 
-// 统一加载环境变量
-// 优先级：process.env > .env > .env.defaults
-// 1. 首先从 .env.defaults 加载（项目根目录）
-const defaultsPath = resolve(currentDirname, '../../.env.defaults');
+// 统一只从 repo 根目录 .env.defaults 加载（与 index.ts、graphql.ts 一致）
+const defaultsPath = resolve(repoRootDir, '.env.defaults');
 if (fs.existsSync(defaultsPath)) {
   dotenv.config({ path: defaultsPath, override: false });
-}
-
-// 2. 然后从 .env 加载（如果存在，会覆盖 .env.defaults 的值）
-// dotenv 默认不会覆盖已存在的环境变量，所以 .env 中的值会覆盖 .env.defaults
-const envPath = resolve(currentDirname, '../.env');
-if (fs.existsSync(envPath)) {
-  dotenv.config({ path: envPath, override: false });
 }
 
 // 环境配置验证模式
@@ -153,8 +137,18 @@ const { error, value: envVars } = envSchema.validate(process.env);
 
 if (error) {
   console.error('❌ 环境配置验证失败:', error.message);
-  console.error('💡 请检查 .env.defaults 或 .env 文件配置');
+  console.error('💡 请检查 .env.defaults 文件配置');
   process.exit(1);
+}
+
+// CLASSIC 报价 integrator portion（QUOTE_SERVICE_*）；STRICT 模式下配置非法则拒绝启动
+const integratorPortionValidation = validateIntegratorPortionEnvForStartup();
+if (!integratorPortionValidation.ok) {
+  console.error('❌ QUOTE_SERVICE integrator portion 配置无效:', integratorPortionValidation.errors.join('\n'));
+  process.exit(1);
+}
+for (const w of integratorPortionValidation.warnings) {
+  console.warn('⚠️ quoteService integrator portion:', w);
 }
 
 // 导出验证后的环境变量

@@ -4,8 +4,7 @@
  * Used by ConnectRPC ExploreStats, TokenRankings, SearchTokens, ProtocolStats, Pools, Positions, etc.
  */
 
-import { CHAIN_TO_CHAIN_ID } from '../constants/chainAddresses.js'
-import type { Chain } from '../types/chain.js'
+import { getChainId, validateChain } from '../graphql/services/chainService.js'
 import { getBackendChainInfoFromChainId } from '../types/chainInfo.types.js'
 
 /**
@@ -25,10 +24,10 @@ export function getChainDisplayNameFromChain(chain: string): string {
   if (!chain || typeof chain !== 'string') {
     return 'Unknown'
   }
-  const chainUpper = chain.toUpperCase() as Chain
-  const chainId = CHAIN_TO_CHAIN_ID[chainUpper]
-  if (chainId !== undefined) {
+  try {
+    const chainId = getChainId(validateChain(chain, 'chain'))
     return getChainDisplayName(chainId)
+  } catch {
+    return `Chain ${chain}`
   }
-  return `Chain ${chain}`
 }

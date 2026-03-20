@@ -11,6 +11,7 @@ import { useAccount } from 'hooks/useAccount'
 import { useTokenContextMenu } from 'hooks/useTokenContextMenu'
 import { EmptyWalletModule } from 'nft/components/profile/view/EmptyWalletContent'
 import { useCallback, useState } from 'react'
+import { Trans } from 'react-i18next'
 import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { ThemedText } from 'theme/components'
@@ -48,8 +49,16 @@ export default function Tokens() {
   }
 
   if (hiddenBalances.length === 0 && visibleBalances.length === 0) {
-    // TODO: consider launching moonpay here instead of just closing the drawer
-    return <EmptyWalletModule type="token" onNavigateClick={accountDrawer.close} />
+    return (
+      <EmptyWalletModule
+        type="token"
+        onNavigateClick={accountDrawer.close}
+        tokenEmptyActions={{
+          primary: { label: <Trans i18nKey="tokens.selector.empty.buy.title" />, path: '/buy' },
+          secondary: { label: <Trans i18nKey="common.exploreTokens" />, path: '/tokens' },
+        }}
+      />
+    )
   }
 
   const toggleHiddenTokens = () => setShowHiddenTokens((showHiddenTokens) => !showHiddenTokens)

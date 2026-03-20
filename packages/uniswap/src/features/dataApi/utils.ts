@@ -58,7 +58,8 @@ export function tokenProjectToCurrencyInfos(
   return tokenProjects
     ?.flatMap((project) =>
       project?.tokens.map((token) => {
-        const { logoUrl, safetyLevel } = project ?? {}
+        const logoUrl = project?.logo?.url
+        const { safetyLevel } = project ?? {}
         const { name, chain, address, decimals, symbol, feeData, protectionInfo } = token ?? {}
         const chainId = fromGraphQLChain(chain)
 

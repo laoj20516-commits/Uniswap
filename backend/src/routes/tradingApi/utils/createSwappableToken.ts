@@ -1,19 +1,18 @@
 /**
  * Factory for SwappableToken (Trading API response token shape).
- * Single place for token object construction; used by swappableTokensService and swappableTokensSameChain.
+ * Single place for token object construction; used by swappableTokensService.
  * Matches GetSwappableTokensResponse['tokens'][number].
  *
  * 数据约定：
  * - 主网同链代币已完整配置于 packages/default-token-list/src/tokens/mainnet.json，经 build 产出
  *   packages/default-token-list/build/uniswap-default.tokenlist.json（chainified list，同链/跨链 bridgeInfo 同源）。
  * - Token 原始数据（address, chainId, symbol, name, decimals）来自该 tokenlist 或 backend 复制的 tokenlist。
- * - 调用方（swappableTokensSameChain、swappableTokensService）从该 tokenlist 读取后传入本工厂。
+ * - 调用方（swappableTokensService）从 chainifiedTokenList 读取后传入本工厂。
  * - chainId 统一经 swappableTokensConfig.getChainIdForSwappableTokenResponse 替换后写入响应。
  */
 
-import type { SwappableToken } from '../../../types/index.js'
+import type { SwappableToken, SafetyLevel } from '../../../types/tradingApi.js'
 import type { Image } from '../../../types/dataSource.types.js'
-import type { SafetyLevel } from '../../../types/index.js'
 import { UNKNOWN_TOKEN_SYMBOL } from '../../../constants/chainAddresses.js'
 import { getChainIdForSwappableTokenResponse } from '../config/swappableTokensConfig.js'
 

@@ -4,7 +4,6 @@ import {
   TokenStandard,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import {
   ConfirmedSwapTransactionInfo,
@@ -24,18 +23,21 @@ export function extractUniswapXOrderDetails(transaction: TransactionListQueryRes
   }
 
   const typeInfo = parseUniswapXOrderTransaction(transaction)
-  const routing = transaction.details.swapOrderType === SwapOrderType.Limit ? Routing.DUTCH_LIMIT : Routing.DUTCH_V2
-
-  // TODO (MOB-3609): Parse and show pending limit orders in Activity feed
-  if (!typeInfo || transaction.details.swapOrderType === SwapOrderType.Limit) {
+  if (!typeInfo) {
     return null
   }
+
+  const chainId = fromGraphQLChain(transaction.chain)
+  if (chainId == null) {
+    return null
+  }
+
+  const routing = transaction.details.swapOrderType === SwapOrderType.Limit ? Routing.DUTCH_LIMIT : Routing.DUTCH_V2
 
   return {
     routing,
     id: transaction.details.id,
-    // TODO: WALL-4919: Remove hardcoded Mainnet
-    chainId: fromGraphQLChain(transaction.chain) ?? UniverseChainId.Mainnet,
+    chainId,
     addedTime: transaction.timestamp * 1000, // convert to ms,
     status: remoteOrderStatusToLocalTxStatus(transaction.details.orderStatus),
     from: transaction.details.offerer as Address, // This transaction is not on-chain, so use the offerer address as the from address

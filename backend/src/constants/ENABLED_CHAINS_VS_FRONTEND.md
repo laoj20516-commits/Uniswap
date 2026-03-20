@@ -9,7 +9,7 @@
 
 | 项目 | 前端 | 后端 | 是否一致 |
 |------|------|------|----------|
-| **链 ID 列表的 Source of truth** | `types.ts`: `SUPPORTED_CHAIN_IDS` / `SUPPORTED_TESTNET_CHAIN_IDS` / `ALL_CHAIN_IDS` | `packages/token-list-bridge-utils`（universeChains.ts）→ `chainAddresses.ts` 导入并 re-export | ✅ 单一数据源 |
+| **链 ID 列表的 Source of truth** | `types.ts`: `SUPPORTED_CHAIN_IDS` / `SUPPORTED_TESTNET_CHAIN_IDS` / `ALL_CHAIN_IDS` | `@laotl5342/sdk-core`（主网顺序 `SUPPORTED_MAINNET_CHAIN_IDS_ORDER`）→ `backend/src/constants/universeChains.ts` → `chainAddresses.ts` 导入并 re-export | ✅ 单一数据源 |
 | **GQL Chain 列表** | `chainInfo.ts`: `GQL_MAINNET_CHAINS` / `GQL_TESTNET_CHAINS` 由 `UNIVERSE_CHAIN_INFO` 按 testnet/isSecondaryChain 过滤 | `enabledChains.ts`: 由 token-list-bridge-utils 的 `GQL_MAINNET_CHAIN_IDS` / `GQL_TESTNET_CHAIN_IDS` + `getGqlChainName` 映射到 Chain | ✅ 完全一致 |
 | **「全部网络」参数** | `rest/base.ts`: `ALL_NETWORKS_ARG = 'ALL_NETWORKS'` | `enabledChains.ts`: `ALL_NETWORKS_ARG = 'ALL_NETWORKS'` | ✅ 一致 |
 
@@ -108,18 +108,21 @@ ExploreStats / ProtocolStats / TokenRankings 等 REST 的「全部网络」语�
 
 当 **前端** 在 `packages/uniswap/src/features/chains/types.ts` 或 `chainInfo.ts` 中 **增删链、改顺序或改 testnet/isSecondaryChain** 时，按下列顺序同步：
 
-1. **packages/token-list-bridge-utils/src/constants/universeChains.ts**
-   - 更新 `UNIVERSE_CHAIN_CONFIG_ENTRIES`：增删/调整顺序，并同步每条的 `chainId`、`testnet`、`isSecondaryChain`、`networkLayer`、`gqlChainName`。
+1. **@laotl5342/sdk-core**（`packages/sdk-core/src/chains.ts`）
+   - 若主网顺序变更：更新 `SUPPORTED_MAINNET_CHAIN_IDS_ORDER` 数组，与前端 `packages/uniswap/src/constants/supportedChainIds.ts` 保持一致。
+
+2. **backend/src/constants/universeChains.ts**
+   - 主网顺序来自 sdk-core；若有新链或 testnet 变更，更新 `CHAIN_ID_TO_GQL_NAME`、测试网条目，及 `UNIVERSE_CHAIN_CONFIG_ENTRIES` 的派生逻辑。
    - `SUPPORTED_CHAIN_IDS` / `SUPPORTED_TESTNET_CHAIN_IDS` 由上述 config 派生；若前端 testnet 列表为手写（如含 Solana），则保持与前端 `types.ts` 的数组一致。
 
-2. **server/src/constants/chainAddresses.ts**
-   - 无需改内容：已从 token-list-bridge-utils 导入 `SUPPORTED_CHAIN_IDS`、`SUPPORTED_TESTNET_CHAIN_IDS`、`ALL_CHAIN_IDS`，会随包更新自动一致。
+3. **backend/src/constants/chainAddresses.ts**
+   - 无需改内容：已从 universeChains 导入 `SUPPORTED_CHAIN_IDS`、`SUPPORTED_TESTNET_CHAIN_IDS`、`ALL_CHAIN_IDS`，会随 universeChains/sdk-core 更新自动一致。
 
-3. **server/src/constants/chainAddresses.ts**（Chain ↔ chainId：mapTradingApiChainIdToGraphqlChain / mapGraphqlChainToTradingApiChainId）
+4. **backend/src/constants/chainAddresses.ts**（Chain ↔ chainId：mapTradingApiChainIdToGraphqlChain / mapGraphqlChainToTradingApiChainId）
    - 若有 **新链** 或 **Chain 枚举变更**：在本文件 `CHAIN_ID_TO_CHAIN`（及派生的 `CHAIN_TO_CHAIN_ID`）中增删/修改对应 chainId ↔ `Chain` 的映射。
-   - 若前端新增 GQL Chain 名，需确认 `server/src/types/graphql.ts` 的 `Chain` 枚举已同步（或由 codegen 生成）。
+   - 若前端新增 GQL Chain 名，需确认 `backend/src/types/graphql.ts` 的 `Chain` 枚举已同步（或由 codegen 生成）。
 
-4. **server/src/types/graphql.ts**（若使用手写 Chain 枚举）
+5. **backend/src/types/graphql.ts**（若使用手写 Chain 枚举）
    - 新增链时在 `Chain` 枚举中增加对应项，保证与前端 GQL 的 Chain 一致。
 
 按此清单操作后，后端链列表、GQL 主网/测试网列表及 Trading API 映射与前端保持完全一致。

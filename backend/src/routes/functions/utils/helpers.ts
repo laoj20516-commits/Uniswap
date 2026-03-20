@@ -7,11 +7,9 @@ import express from 'express'
 import axios from 'axios'
 import path from 'path'
 import fs from 'fs'
-import { fileURLToPath } from 'url'
 import type { Data } from '../types.js'
 import logger from '../../../utils/logger.js'
-
-const __dirnameFunctions = path.dirname(path.dirname(fileURLToPath(import.meta.url)))
+import { getRepoRootDir } from '../../../utils/runtimePaths.js'
 
 export function getBaseUrl(): string {
   const url = process.env.META_PAGE_BASE_URL || process.env.REACT_APP_DOMAIN || process.env.DOMAIN
@@ -20,6 +18,11 @@ export function getBaseUrl(): string {
 }
 
 export async function fetchIndexHtml(): Promise<string> {
+  const webBuildPath = path.join(getRepoRootDir(), 'apps', 'web', 'build', 'index.html')
+  // 开发环境优先读本地 build，避免依赖前端服务导致 "Failed to fetch index.html"
+  if (process.env.NODE_ENV !== 'production' && fs.existsSync(webBuildPath)) {
+    return fs.readFileSync(webBuildPath, 'utf-8')
+  }
   const baseUrl = getBaseUrl()
   if (baseUrl) {
     try {
@@ -30,13 +33,12 @@ export async function fetchIndexHtml(): Promise<string> {
       })
       if (res.status === 200 && typeof res.data === 'string') return res.data
     } catch (e) {
-      logger.warn('[functions] Failed to fetch index.html from base URL', {
+      logger.debug('[functions] Failed to fetch index.html from base URL (using fallback)', {
         baseUrl,
         error: e instanceof Error ? e.message : String(e),
       })
     }
   }
-  const webBuildPath = path.join(__dirnameFunctions, '../../../../apps/web/build/index.html')
   if (fs.existsSync(webBuildPath)) {
     return fs.readFileSync(webBuildPath, 'utf-8')
   }

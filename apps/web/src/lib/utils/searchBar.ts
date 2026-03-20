@@ -15,7 +15,7 @@ export const searchTokenToTokenSearchResult = (
     symbol: searchToken.symbol ?? '',
     address: rawAddress ? getAddress(rawAddress) : null,
     name: searchToken.name ?? null,
-    logoUrl: searchToken.project?.logoUrl ?? null,
+    logoUrl: searchToken.project?.logo?.url ?? null,
     safetyInfo: getCurrencySafetyInfo(searchToken.project?.safetyLevel, searchToken.protectionInfo),
     feeData: searchToken.feeData ?? null,
   }

@@ -13,9 +13,13 @@
 
 import { BigNumber } from '@ethersproject/bignumber'
 import { parseUnits } from '@ethersproject/units'
-import { TickMath } from '@laotl5342/v3-sdk'
+import { CurrencyAmount, Token, TradeType, type Currency } from '@laotl5342/sdk-core'
+import { LocalGraphRouteProvider, type LocalGraphPool, type MixedRouteTrade } from '@laotl5342/router-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
+import { FeeAmount, Pool, TICK_SPACINGS, TickMath, nearestUsableTick } from '@laotl5342/v3-sdk'
+import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import { logger } from '../utils/logger.js'
-import { getLocalPoolsForTokenPair } from '../graphql/services/localDataService.js'
+import { getLocalPoolsByChainId, getLocalPoolsForTokenPair } from '../graphql/services/localDataService.js'
 import {
   getWrappedNativeAddressByChainIdSync,
   getWrappedNativeAddressByChainId,
@@ -37,6 +41,8 @@ import {
   isPositive,
   isValidSqrtPriceX96,
   stringToJSBIForTickMath,
+  getTickAtSqrtRatioX96Safe,
+  deriveV3SqrtRatioX96FromLocalPoolData,
   toBigIntSafeString,
   deriveSqrtPriceX96FromToken0Price,
   deriveSqrtPriceX96FromToken1Price,
@@ -46,6 +52,9 @@ import {
 import { safeToNumber } from './math-helpers/index.js'
 import { getErrorMessage } from './error-helpers.js'
 import { getCurrentTimestamp } from './time-helpers/index.js'
+import { getGraphPoolCacheTTLMs, getQuoteBlockTTLMs } from './routeCacheTTL.js'
+import { setCached } from '../graphql/utils/graphQLcache.js'
+import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 /** 与前端 SDK 一致：多跳最大跳数上限（v3-sdk/v2-sdk 默认 maxHops=3） */
 const MAX_HOPS_CAP = 5
 const MIN_MAX_HOPS = 1
@@ -418,6 +427,450 @@ function reserveToWeiString(value: string, decimals: number): string {
   }
 }
 
+const graphPoolCache = new Map<
+  number,
+  { loadedAt: number; pools: LocalGraphPool[]; maxBlockNumber?: string }
+>()
+
+export function clearLocalGraphPoolCache(): void {
+  graphPoolCache.clear()
+}
+
+/**
+ * 返回当前链在 graphPoolCache 中已缓存的区块号（来自本地池 createdAtBlockNumber 最大值）。
+ * 供 quoteService.blockchain.getCurrentBlockNumber 优先使用，避免重复调用 getLocalPoolsByChainId。
+ * TTL 与 routeCacheTTL.getGraphPoolCacheTTLMs / CACHE_TTL.GRAPH_POOL 统一。
+ * @returns { hit: true, blockNumber: string } 命中且池子有区块号；{ hit: true } 命中但无区块号（调用方用 config 默认）；{ hit: false } 未命中
+ */
+export function getCachedBlockNumberForChain(chainId: number): {
+  hit: boolean
+  blockNumber?: string
+} {
+  const cached = graphPoolCache.get(chainId)
+  const ttlMs = getGraphPoolCacheTTLMs()
+  if (!cached || getCurrentTimestamp() - cached.loadedAt >= ttlMs) {
+    return { hit: false }
+  }
+  if (cached.maxBlockNumber != null && cached.maxBlockNumber !== '') {
+    return { hit: true, blockNumber: cached.maxBlockNumber }
+  }
+  return { hit: true }
+}
+
+/**
+ * 确保该链的 graphPoolCache 已加载（供 getCurrentBlockNumber 在 cache miss 时调用，与 findMultiHopRoute 共用同一数据源，保证单次 quote 只调 1 次 getLocalPoolsByChainId）。
+ */
+export function ensureGraphPoolsLoadedForChain(chainId: number): void {
+  getLocalGraphPoolsForChain(chainId)
+}
+
+function extractNumericValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') {
+    return '0'
+  }
+  if (typeof value === 'number') {
+    return value.toString()
+  }
+  if (typeof value === 'string') {
+    return value
+  }
+  if (typeof value === 'object' && value !== null && 'value' in value) {
+    return extractNumericValue((value as { value: unknown }).value)
+  }
+  return '0'
+}
+
+function getChainNativeAndWrappedAddresses(chainId: number): { nativeAddress: string; wrappedAddress: string } | null {
+  const chain = getChainFromChainId(chainId)
+  if (!chain) return null
+  const chainInfo = AddressValidator.getChainAddressInfo(chain)
+  return {
+    nativeAddress: (chainInfo?.nativeAddress ?? AddressValidator.getNativeAddress(chain)).toLowerCase(),
+    wrappedAddress: getWrappedNativeAddressByChainIdSync(chainId).toLowerCase(),
+  }
+}
+
+function normalizeAddressForSdkToken(chainId: number, address: string): string {
+  const normalized = address.toLowerCase()
+  const addresses = getChainNativeAndWrappedAddresses(chainId)
+  if (!addresses) return normalized
+  if (normalized === addresses.nativeAddress || normalized === addresses.wrappedAddress) {
+    return addresses.wrappedAddress
+  }
+  return normalized
+}
+
+function createGraphCurrency(
+  chainId: number,
+  address: string,
+  decimals: number,
+  symbol: string,
+  name?: string
+): Currency {
+  const normalized = address.toLowerCase()
+  const addresses = getChainNativeAndWrappedAddresses(chainId)
+  // ✅ 图中池子均由 createLocalGraphToken 用 normalizeAddressForSdkToken 转为 Token(wrapped)；
+  // 若此处对 native 返回 Ether，则 provider.getRoute 时图中无 Ether 节点，会找不到路径或抛错。
+  // 因此 native 也统一用 Token(wrapped) 与图一致，保证 LocalGraphRouteProvider 能正确寻路。
+  if (addresses && normalized === addresses.nativeAddress) {
+    return new Token(chainId, addresses.wrappedAddress, decimals, symbol || 'WETH', name || symbol || 'Wrapped Ether')
+  }
+  return new Token(chainId, normalizeAddressForSdkToken(chainId, normalized), decimals, symbol || 'UNKNOWN', name || symbol || 'Unknown Token')
+}
+
+function createLocalGraphToken(
+  chainId: number,
+  token: LocalPoolDataSource['token0'] | undefined
+): Token | null {
+  const address = getPoolTokenAddressForTransform(token)
+  if (!address) return null
+  const decimals = typeof token?.decimals === 'number'
+    ? token.decimals
+    : (typeof token?.decimals === 'string' ? parseInt(token.decimals, 10) || 18 : 18)
+  return new Token(
+    chainId,
+    normalizeAddressForSdkToken(chainId, address),
+    decimals,
+    token?.symbol || 'UNKNOWN',
+    token?.name || token?.symbol || 'Unknown Token'
+  )
+}
+
+function normalizeV3FeeAmount(feeTier: unknown): FeeAmount | null {
+  const fee = Math.round(Number.parseFloat(String(feeTier ?? '3000')) || 3000)
+  switch (fee) {
+    case FeeAmount.LOWEST:
+    case FeeAmount.LOW:
+    case FeeAmount.MEDIUM:
+    case FeeAmount.HIGH:
+      return fee
+    default:
+      return fee < FeeAmount.LOW ? FeeAmount.LOW : FeeAmount.MEDIUM
+  }
+}
+
+function createSyntheticFullRangeTicks(fee: FeeAmount, liquidity: string) {
+  const tickSpacing = TICK_SPACINGS[fee]
+  const activeLiquidity = liquidity !== '0' ? liquidity : '1'
+  return [
+    {
+      index: nearestUsableTick(TickMath.MIN_TICK, tickSpacing),
+      liquidityGross: activeLiquidity,
+      liquidityNet: activeLiquidity,
+    },
+    {
+      index: nearestUsableTick(TickMath.MAX_TICK, tickSpacing),
+      liquidityGross: activeLiquidity,
+      liquidityNet: `-${activeLiquidity}`,
+    },
+  ]
+}
+
+function transformLocalPoolToGraphPool(localPool: LocalPoolDataSource, chainId: number): LocalGraphPool | null {
+  const poolHint =
+    (typeof localPool.id === 'string' && localPool.id) ||
+    `${localPool.protocolVersion ?? 'V3'}:${getPoolTokenAddressForTransform(localPool.token0)}-${getPoolTokenAddressForTransform(localPool.token1)}`
+
+  try {
+    const token0 = createLocalGraphToken(chainId, localPool.token0)
+    const token1 = createLocalGraphToken(chainId, localPool.token1)
+    if (!token0 || !token1 || token0.equals(token1)) {
+      return null
+    }
+
+    const protocolVersion = String(localPool.protocolVersion ?? 'V3').toUpperCase()
+    if (protocolVersion === 'V2') {
+      const reserve0 = reserveToWeiString(
+        extractNumericValue(localPool.reserve0 || localPool.token0Supply),
+        token0.decimals
+      )
+      const reserve1 = reserveToWeiString(
+        extractNumericValue(localPool.reserve1 || localPool.token1Supply),
+        token1.decimals
+      )
+      if (reserve0 === '0' || reserve1 === '0') {
+        return null
+      }
+      return new Pair(
+        CurrencyAmount.fromRawAmount(token0, reserve0),
+        CurrencyAmount.fromRawAmount(token1, reserve1)
+      )
+    }
+
+    if (protocolVersion !== 'V3') {
+      return null
+    }
+
+    const fee = normalizeV3FeeAmount(localPool.feeTier)
+    const liquidity = extractNumericValue(localPool.liquidity || localPool.totalLiquidity || '0')
+    const sqrtPriceX96 = deriveV3SqrtRatioX96FromLocalPoolData(localPool)
+    if (!fee || liquidity === '0' || !isValidSqrtPriceX96(sqrtPriceX96)) {
+      return null
+    }
+
+    // getLocalPools() 已就地统一本地 tick；此处仍从 sqrt 推导，双保险满足 v3-sdk Pool 的 PRICE_BOUNDS。
+    const tickCurrent = getTickAtSqrtRatioX96Safe(sqrtPriceX96)
+    if (tickCurrent === null) {
+      return null
+    }
+
+    // 单池 tick/sqrt 仍可能与其它字段组合失败时由外层 try/catch 跳过该池。
+    return new Pool(
+      token0,
+      token1,
+      fee,
+      sqrtPriceX96,
+      liquidity,
+      tickCurrent,
+      createSyntheticFullRangeTicks(fee, liquidity)
+    )
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error)
+    logger.debug('quoteService.multihop', 'transformLocalPoolToGraphPool', 'Skipping pool (graph transform failed)', {
+      chainId,
+      pool: poolHint,
+      error: msg,
+    })
+    return null
+  }
+}
+
+function getLocalGraphPoolsForChain(chainId: number): LocalGraphPool[] {
+  const now = getCurrentTimestamp()
+  const cached = graphPoolCache.get(chainId)
+  if (cached && now - cached.loadedAt < getGraphPoolCacheTTLMs()) {
+    return cached.pools
+  }
+
+  const rawPools = getLocalPoolsByChainId(chainId)
+  // 与 quoteService.blockchain.getCurrentBlockNumber 一致：从本地池 createdAtBlockNumber 取最大值，供 getCachedBlockNumberForChain 复用
+  const blockNumbers = rawPools
+    .map((pool: LocalPoolDataSource) => pool.createdAtBlockNumber ?? null)
+    .filter((bn): bn is number => typeof bn === 'number' && bn > 0)
+  const maxBlockNumber =
+    blockNumbers.length > 0 ? String(Math.max(...blockNumbers)) : undefined
+
+  const pools = rawPools
+    .map((pool) => transformLocalPoolToGraphPool(pool, chainId))
+    .filter((pool): pool is LocalGraphPool => pool !== null)
+
+  graphPoolCache.set(chainId, { loadedAt: now, pools, maxBlockNumber })
+  // 同步写入 blockInfo 缓存，使 getCurrentBlockNumber(chainId) 直接命中，避免再调 getLocalPoolsByChainId（并行/后续调用只触发 1 次 getLocalPoolsByChainId）
+  const blockStr = maxBlockNumber ?? '0'
+  setCached(CacheKeys.blockInfo(chainId), blockStr, getQuoteBlockTTLMs())
+  return pools
+}
+
+function buildRouteHopFromGraphPool(
+  pool: LocalGraphPool,
+  tokenInAddress: string,
+  tokenInDecimals: number,
+  tokenInSymbol: string,
+  tokenOutAddress: string,
+  tokenOutDecimals: number,
+  tokenOutSymbol: string,
+  amountIn: string,
+  amountOut: string,
+  chainId: number
+): V3PoolInRoute | V2PoolInRoute {
+  if (pool instanceof Pool) {
+    const zeroForOne = pool.token0.address.toLowerCase() === normalizeAddressForSdkToken(chainId, tokenInAddress)
+    return {
+      type: 'v3-pool',
+      tokenIn: {
+        address: tokenInAddress,
+        chainId,
+        symbol: tokenInSymbol,
+        decimals: tokenInDecimals,
+      },
+      tokenOut: {
+        address: tokenOutAddress,
+        chainId,
+        symbol: tokenOutSymbol,
+        decimals: tokenOutDecimals,
+      },
+      sqrtRatioX96: pool.sqrtRatioX96.toString(),
+      liquidity: pool.liquidity.toString(),
+      tickCurrent: String(pool.tickCurrent),
+      fee: String(pool.fee),
+      amountIn,
+      amountOut,
+      zeroForOne,
+    }
+  }
+
+  return {
+    type: 'v2-pool',
+    tokenIn: {
+      address: tokenInAddress,
+      chainId,
+      symbol: tokenInSymbol,
+      decimals: tokenInDecimals,
+    },
+    tokenOut: {
+      address: tokenOutAddress,
+      chainId,
+      symbol: tokenOutSymbol,
+      decimals: tokenOutDecimals,
+    },
+    reserve0: {
+      token: {
+        address: pool.token0.address,
+        chainId,
+        symbol: pool.token0.symbol ?? 'UNKNOWN',
+        decimals: pool.token0.decimals,
+      },
+      quotient: pool.reserve0.quotient.toString(),
+    },
+    reserve1: {
+      token: {
+        address: pool.token1.address,
+        chainId,
+        symbol: pool.token1.symbol ?? 'UNKNOWN',
+        decimals: pool.token1.decimals,
+      },
+      quotient: pool.reserve1.quotient.toString(),
+    },
+    amountIn,
+    amountOut,
+  }
+}
+
+async function buildLegacyRouteFromTrade(
+  trade: MixedRouteTrade<Currency, Currency, TradeType>,
+  tokenInAddress: string,
+  tokenInDecimals: number,
+  tokenInSymbol: string,
+  tokenOutAddress: string,
+  tokenOutDecimals: number,
+  tokenOutSymbol: string,
+  chainId: number
+): Promise<Array<V3PoolInRoute | V2PoolInRoute>> {
+  const swap = trade.swaps[0]
+  // 本 legacy 路径构造只支持 v2/v3 池。
+  // 一旦混入 v4 pool，这条 trade 的计算/编码语义不再等价于 classic（SwapRouter02/AlphaRouter）路径，
+  // 因此直接放弃该 legacy 路径（返回空，让上层 fallback 到其它路由策略）。
+  const pools: LocalGraphPool[] = []
+  for (const pool of swap.route.pools) {
+    if (pool instanceof V4Pool) {
+      logger.debug('quoteService.multihop', 'buildLegacyRouteFromTrade', 'V4 pool detected; skipping legacy route', {
+        chainId,
+      })
+      return []
+    }
+    pools.push(pool)
+  }
+  if (pools.length === 0) {
+    return []
+  }
+
+  const amounts: CurrencyAmount<Token>[] = new Array(pools.length + 1)
+  if (trade.tradeType === TradeType.EXACT_INPUT) {
+    amounts[0] = trade.inputAmount.wrapped
+    for (let i = 0; i < pools.length; i++) {
+      const [nextOutput] = await pools[i].getOutputAmount(amounts[i])
+      amounts[i + 1] = nextOutput
+    }
+  } else {
+    amounts[amounts.length - 1] = trade.outputAmount.wrapped
+    for (let i = pools.length - 1; i >= 0; i--) {
+      const [nextInput] = await pools[i].getInputAmount(amounts[i + 1])
+      amounts[i] = nextInput
+    }
+  }
+
+  return pools.map((pool, index) => {
+    const hopInput = amounts[index]
+    const hopOutput = amounts[index + 1]
+    const hopInputToken = hopInput.currency
+    const hopOutputToken = hopOutput.currency
+    return buildRouteHopFromGraphPool(
+      pool,
+      index === 0 ? tokenInAddress : hopInputToken.address,
+      index === 0 ? tokenInDecimals : hopInputToken.decimals,
+      index === 0 ? tokenInSymbol : (hopInputToken.symbol ?? 'UNKNOWN'),
+      index === pools.length - 1 ? tokenOutAddress : hopOutputToken.address,
+      index === pools.length - 1 ? tokenOutDecimals : hopOutputToken.decimals,
+      index === pools.length - 1 ? tokenOutSymbol : (hopOutputToken.symbol ?? 'UNKNOWN'),
+      hopInput.quotient.toString(),
+      hopOutput.quotient.toString(),
+      chainId
+    )
+  })
+}
+
+async function findMultiHopRouteWithProvider(
+  chainId: number,
+  tokenIn: string,
+  tokenInDecimals: number,
+  tokenInSymbol: string,
+  tokenOut: string,
+  tokenOutDecimals: number,
+  tokenOutSymbol: string,
+  amount: string,
+  isExactInput: boolean,
+  maxHops: number
+): Promise<{
+  route: Array<Array<V3PoolInRoute | V2PoolInRoute>>
+  quote: string
+  quoteDecimals: string
+} | null> {
+  const pools = getLocalGraphPoolsForChain(chainId)
+  if (pools.length === 0) {
+    return null
+  }
+
+  const amountCurrency = isExactInput
+    ? CurrencyAmount.fromRawAmount(
+      createGraphCurrency(chainId, tokenIn, tokenInDecimals, tokenInSymbol),
+      amount
+    )
+    : CurrencyAmount.fromRawAmount(
+      createGraphCurrency(chainId, tokenOut, tokenOutDecimals, tokenOutSymbol),
+      amount
+    )
+
+  const quoteCurrency = isExactInput
+    ? createGraphCurrency(chainId, tokenOut, tokenOutDecimals, tokenOutSymbol)
+    : createGraphCurrency(chainId, tokenIn, tokenInDecimals, tokenInSymbol)
+
+  const provider = new LocalGraphRouteProvider({
+    chainId,
+    pools,
+    maxHops,
+    maxNumResults: 1,
+  })
+
+  const trade = await provider.getRoute(
+    amountCurrency,
+    quoteCurrency,
+    isExactInput ? TradeType.EXACT_INPUT : TradeType.EXACT_OUTPUT
+  )
+  if (!trade) {
+    return null
+  }
+
+  const route = await buildLegacyRouteFromTrade(
+    trade,
+    tokenIn,
+    tokenInDecimals,
+    tokenInSymbol,
+    tokenOut,
+    tokenOutDecimals,
+    tokenOutSymbol,
+    chainId
+  )
+  if (route.length === 0) {
+    return null
+  }
+
+  return {
+    route: [route],
+    quote: (isExactInput ? trade.outputAmount : trade.inputAmount).quotient.toString(),
+    quoteDecimals: String(isExactInput ? tokenOutDecimals : tokenInDecimals),
+  }
+}
+
 /**
  * 将本地池数据转换为 V2PairFromSubgraph 格式
  * ✅ 使用 poolTokenAddressMatches 使 native 与 wrapped 等价
@@ -757,6 +1210,9 @@ interface BackwardRouteNode {
  * 使用广度优先搜索（BFS）：EXACT_INPUT 正向、EXACT_OUTPUT 反向；支持 3+ 跳
  * 请求的 tokenIn/tokenOut decimals 在合法时优先用于计算与 quoteDecimals，与前端逻辑一致
  */
+/**
+ * @param initialDirectPools - 调用方已取得的 (tokenIn, tokenOut) 直连池，传入则 legacy BFS 不再对该对调用 getLocalPoolsForTokenPair，避免与 getPoolsFromLocalData 重复
+ */
 export async function findMultiHopRoute(
   chainId: number,
   tokenIn: string,
@@ -767,7 +1223,8 @@ export async function findMultiHopRoute(
   tokenOutSymbol: string,
   amount: string,
   isExactInput: boolean,
-  maxHops: number = 3
+  maxHops: number = 3,
+  initialDirectPools?: { v3Pools: PoolInfo[]; v2Pools: V2PairFromSubgraph[] }
 ): Promise<{
   route: Array<Array<V3PoolInRoute | V2PoolInRoute>>
   quote: string
@@ -828,6 +1285,42 @@ export async function findMultiHopRoute(
     }
   }
 
+  try {
+    const providerResult = await findMultiHopRouteWithProvider(
+      chainId,
+      tokenIn,
+      tokenInDecimals,
+      tokenInSymbol,
+      tokenOut,
+      tokenOutDecimals,
+      tokenOutSymbol,
+      amountBN.toString(),
+      isExactInput,
+      maxHopsClamped
+    )
+    if (providerResult && providerResult.route.length > 0 && providerResult.quote !== '0') {
+      logger.info('quoteService.multihop', 'findMultiHopRoute', 'provider_route_found', {
+        chainId,
+        tokenIn: lowerTokenIn,
+        tokenOut: lowerTokenOut,
+        type: tradeType,
+        hops: providerResult.route[0]?.length ?? 0,
+        quote: providerResult.quote,
+      })
+      return providerResult
+    }
+  } catch (error) {
+    const graphPoolCount = getLocalGraphPoolsForChain(chainId).length
+    logger.warn('quoteService.multihop', 'findMultiHopRoute', 'LocalGraphRouteProvider failed, falling back to legacy BFS', {
+      chainId,
+      tokenIn: lowerTokenIn,
+      tokenOut: lowerTokenOut,
+      type: tradeType,
+      graphPoolCount,
+      error: getErrorMessage(error),
+    })
+  }
+
   // 单次多跳搜索内按代币对缓存池子；key 与 CacheKeyBuilder 一致用 tokenSortsBefore 规范 token0 < token1
   const poolCache = new Map<string, { v3Pools: PoolInfo[]; v2Pools: V2PairFromSubgraph[] }>()
   const poolCacheKey = (a: string, b: string) => {
@@ -835,6 +1328,11 @@ export async function findMultiHopRoute(
     const y = b.toLowerCase().trim()
     const [t0, t1] = AddressValidator.tokenSortsBefore(chainId, x, chainId, y) ? [x, y] : [y, x]
     return `${chainId}:${t0}:${t1}`
+  }
+
+  // 复用调用方已取得的直连池，避免对同一 (tokenIn,tokenOut) 再调 getLocalPoolsForTokenPair（与 getPoolsFromLocalData 同源）
+  if (initialDirectPools != null) {
+    poolCache.set(poolCacheKey(tokenIn, tokenOut), initialDirectPools)
   }
 
   const getPoolsCached = async (

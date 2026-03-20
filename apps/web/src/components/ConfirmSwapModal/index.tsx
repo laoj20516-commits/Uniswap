@@ -15,7 +15,7 @@ import { SwapResult, useSwapTransactionStatus } from 'hooks/useSwapCallback'
 import styled from 'lib/styled-components'
 import { useCallback, useEffect, useMemo } from 'react'
 import { useSuppressPopups } from 'state/application/hooks'
-import { InterfaceTrade } from 'state/routing/types'
+import { InterfaceTrade, SwapFeeInfo } from 'state/routing/types'
 import { isLimitTrade, isPreviewTrade, isUniswapXTradeType } from 'state/routing/utils'
 import { useOrder } from 'state/signatures/hooks'
 import { ThemeProvider } from 'theme'
@@ -61,6 +61,7 @@ export function ConfirmSwapModal({
   onCurrencySelection,
   onDismiss,
   onXV2RetryWithClassic,
+  derivedLimitSwapFee,
 }: {
   trade: InterfaceTrade
   originalTrade?: InterfaceTrade
@@ -82,6 +83,8 @@ export function ConfirmSwapModal({
   ) => void
   onDismiss: () => void
   onXV2RetryWithClassic?: () => void
+  /** Limit orders: `derivedLimitInfo.fee` from LimitContext / `useDerivedLimitInfo`. */
+  derivedLimitSwapFee?: SwapFeeInfo
 }) {
   const {
     confirmModalState,
@@ -277,6 +280,7 @@ export function ConfirmSwapModal({
                   onAcceptChanges={onAcceptChanges}
                   swapErrorMessage={swapFailed ? swapError?.message : undefined}
                   priceImpact={priceImpact}
+                  derivedLimitSwapFee={derivedLimitSwapFee}
                 />
               </AutoColumn>
             </FadePresence>

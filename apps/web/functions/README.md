@@ -131,6 +131,15 @@ functions/
 - **职责**：带缓存的请求封装
 - **流程**：先查 cache → 命中则返回 → 未命中则调用 `getData()` → 写入 cache → 返回
 
+### 后端驱动 Meta（GET /api/meta）
+
+当配置 `BACKEND_META_API_URL` 时，前端 functions 可改为只传 URL，由后端解析 URL、查 pool/token、拼好 `Data` 并返回，前端仅做 `Cache.match(url)` / `Cache.put(data, url)`：
+
+- **接口**：`GET /api/meta?url=...`（后端提供）
+- **返回**：与 `cache.ts` 的 `Data` 一致（`title`、`image`、`url`、`poolData?`、`tokenData?`）
+- **后端缓存**：Redis key `meta:url:${normalizedUrl}`，TTL 1 周，与前端 Cache API 形态一致
+- **前端**：`getDataFromBackend(requestUrl, backendOrigin)` 请求该接口；explore/tokens、explore/pools、api/image 在存在 `BACKEND_META_API_URL` 时优先使用此后端数据源
+
 ### `getRGBColor(imageUrl, checkDistance?)`
 
 - **职责**：根据图片 URL 计算主色（PNG/JPEG）
@@ -187,9 +196,19 @@ cp .dev.vars.example .dev.vars
 GRAPHQL_URL_OVERRIDE=http://localhost:4000/v1/graphql
 ```
 
+### 可选：后端 Meta API（`BACKEND_META_API_URL`）
+
+若后端提供 `GET /api/meta?url=...`，可在 `.dev.vars` 或 Cloudflare 环境变量中配置：
+
+```bash
+BACKEND_META_API_URL=https://your-backend.example.com
+```
+
+配置后，Token/Pool meta 与分享图将优先从该接口拉取 `Data`，再写入前端 Cache，实现前后端共享同一 meta 形态与缓存约定（后端 Redis key：`meta:url:${url}`，TTL 1 周）。
+
 ### 生产：Cloudflare 控制台
 
-Pages 项目 → Settings → Environment variables，添加 `GRAPHQL_URL_OVERRIDE` 等。
+Pages 项目 → Settings → Environment variables，添加 `GRAPHQL_URL_OVERRIDE`、`BACKEND_META_API_URL` 等。
 
 ---
 

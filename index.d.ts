@@ -1,8 +1,6 @@
-// Module declarations for packages without @types
-declare module 'toformat' {
-  function toFormat(ctor: unknown): unknown
-  export default toFormat
-}
+// Module declarations for packages without @types are in the packages that use them
+// (e.g. packages/sdk-core/src/declarations.d.ts for 'toformat') to avoid
+// TS2665 "cannot augment untyped module" when the package resolves from node_modules.
 
 // Global type definitions for import.meta (ES2020 module metadata)
 // Used for compatibility with Vite and other build tools that use import.meta.env

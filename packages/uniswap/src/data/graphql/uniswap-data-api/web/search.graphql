@@ -56,7 +56,6 @@ query SearchTokensWeb($searchQuery: String!, $chains: [Chain!], $tokenSearchV2En
         url
       }
       safetyLevel
-      logoUrl
       isSpam
     }
   }

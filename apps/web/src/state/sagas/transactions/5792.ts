@@ -82,9 +82,10 @@ export function* handleAtomicSendCalls(
 }
 
 /**
- * MetaMask incorrectly returns -32603 (Internal Error) instead of 5750 when user rejects wallet_sendCalls.
- * This detects that case: user rejection semantics (via message/reason) + -32603 code.
- * TODO(WEB-7784): Remove once MetaMask fixes their error -32603 response code.
+ * MetaMask used to return -32603 (Internal Error) instead of 5750 when user rejected wallet_sendCalls
+ * (e.g. rejecting the upgrade to Smart Contract Account). Fixed in MetaMask 12.19.0 (issue #32956, PR #32957).
+ * We still treat -32603 + user-rejection semantics as rejection for backward compatibility with MetaMask < 12.19.0.
+ * See: https://github.com/MetaMask/metamask-extension/issues/32956
  */
 function isMetaMaskNonTypicalRejection(error: unknown): boolean {
   return didUserReject(error) && (error as { code?: number }).code === -32603

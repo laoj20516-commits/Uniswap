@@ -3,7 +3,10 @@ fragment SimpleTokenDetails on Token {
   project {
     id
     isSpam
-    logoUrl
+    logo {
+      id
+      url
+    }
     name
     safetyLevel
   }

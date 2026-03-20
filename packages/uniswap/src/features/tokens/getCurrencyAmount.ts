@@ -27,16 +27,19 @@ export function getCurrencyAmount<T extends Currency>({
   valueType = ValueType.Raw,
   currency,
 }: {
-  value?: string
+  // Runtime may pass number/BigNumber-like values; we normalize below.
+  value?: string | number | null | undefined
   valueType: ValueType
   currency?: T | null
 }): CurrencyAmount<T> | null | undefined {
-  if (!value || !currency) {
+  // Treat 0 as a valid amount (especially for Raw uint256), so we must not use `!value` check.
+  if (value === undefined || value === null || value === '' || !currency) {
     return undefined
   }
 
   try {
-    let parsedValue = sanitizeTokenAmount({ value, valueType })
+    const normalizedValue = typeof value === 'string' ? value : String(value)
+    let parsedValue = sanitizeTokenAmount({ value: normalizedValue, valueType })
 
     if (valueType === ValueType.Exact) {
       parsedValue = parseUnits(parsedValue, currency.decimals).toString()

@@ -7,6 +7,7 @@
 import logger from '../../utils/logger.js'
 import { cleanUrl } from '../utils/cleanup.js'
 import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
+import { createEmptyConnection } from '../utils/pagination.js'
 import type {
   NftCollectionMarketsArgs,
 } from '../../types/graphql.queries.js'
@@ -293,6 +294,41 @@ export const NftCollectionResolvers = {
           error: error instanceof Error ? error.message : String(error),
         })
         return []
+      }
+    },
+
+    /**
+     * Resolve NftCollection.assets: paginated, sortable assets in this collection.
+     * Delegates to Query.nftAssets using this collection's first contract address when available.
+     */
+    assets: async (
+      parent: ResolversParentTypes['NftCollection'] & { nftContracts?: Array<{ address?: string }>; collectionId?: string },
+      args: { chain?: unknown; orderBy?: unknown; asc?: boolean; filter?: unknown; after?: string; first?: number; before?: string; last?: number },
+      context: { cacheDataSource?: unknown; requestId?: string },
+      info?: import('graphql').GraphQLResolveInfo
+    ): Promise<ResolversParentTypes['NftAssetConnection']> => {
+      const address =
+        (parent.nftContracts && parent.nftContracts[0] && parent.nftContracts[0].address) ||
+        (parent.collectionId as string | undefined)
+      if (!address || !context || !info) {
+        return createEmptyConnection() as ResolversParentTypes['NftAssetConnection']
+      }
+      try {
+        const { QueryResolvers } = await import('./QueryResolver.js')
+        const queryParent = null as unknown as ResolversParentTypes['Query']
+        return (await (QueryResolvers.Query as { nftAssets: (q: unknown, a: unknown, c: unknown, i?: unknown) => Promise<ResolversParentTypes['NftAssetConnection']> }).nftAssets(
+          queryParent,
+          { ...args, address },
+          context,
+          info
+        )) as ResolversParentTypes['NftAssetConnection']
+      } catch (err) {
+        logger.debug('NftCollection.assets: delegate to nftAssets failed', {
+          collectionId: parent.collectionId,
+          address,
+          error: err instanceof Error ? err.message : String(err),
+        })
+        return createEmptyConnection() as ResolversParentTypes['NftAssetConnection']
       }
     },
   },

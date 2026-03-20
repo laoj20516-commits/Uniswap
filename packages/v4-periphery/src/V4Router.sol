@@ -50,6 +50,12 @@ abstract contract V4Router is IV4Router, BaseActionsRouter, DeltaResolver {
                 IV4Router.ExactOutputSingleParams calldata swapParams = params.decodeSwapExactOutSingleParams();
                 _swapExactOutputSingle(swapParams);
                 return;
+            } else if (action == Actions.DONATE) {
+                (PoolKey calldata keyCalldata, uint256 amount0, uint256 amount1, bytes calldata hookData) =
+                    params.decodeDonateParams();
+                PoolKey memory key = keyCalldata;
+                poolManager.donate(key, amount0, amount1, hookData);
+                return;
             }
         } else {
             if (action == Actions.SETTLE_ALL) {
@@ -76,9 +82,65 @@ abstract contract V4Router is IV4Router, BaseActionsRouter, DeltaResolver {
                 (Currency currency, address recipient, uint256 bips) = params.decodeCurrencyAddressAndUint256();
                 _take(currency, _mapRecipient(recipient), _getFullCredit(currency).calculatePortion(bips));
                 return;
+            } else if (action == Actions.SETTLE_PAIR) {
+                (Currency currency0, Currency currency1) = params.decodeCurrencyPair();
+                _settle(currency0, msgSender(), _getFullDebt(currency0));
+                _settle(currency1, msgSender(), _getFullDebt(currency1));
+                return;
+            } else if (action == Actions.TAKE_PAIR) {
+                (Currency currency0, Currency currency1, address recipient) = params.decodeCurrencyPairAndAddress();
+                _take(currency0, _mapRecipient(recipient), _getFullCredit(currency0));
+                _take(currency1, _mapRecipient(recipient), _getFullCredit(currency1));
+                return;
+            } else if (action == Actions.CLOSE_CURRENCY) {
+                (Currency currency, uint256 amount) = params.decodeCurrencyAndUint256();
+                poolManager.clear(currency, amount);
+                return;
+            } else if (action == Actions.SWEEP) {
+                (Currency currency, address to) = params.decodeCurrencyAndAddress();
+                _take(currency, _mapRecipient(to), _getFullCredit(currency));
+                return;
+            } else if (action == Actions.CLEAR_OR_TAKE) {
+                (Currency currency, uint256 amountMax) = params.decodeCurrencyAndUint256();
+                uint256 delta = _getFullCredit(currency);
+                if (delta == 0) return;
+                if (delta <= amountMax) {
+                    poolManager.clear(currency, delta);
+                } else {
+                    _take(currency, msgSender(), delta);
+                }
+                return;
+            } else if (action == Actions.MINT_6909) {
+                (address to, uint256 id, uint256 amount) = params.decodeMint6909Params();
+                poolManager.mint(to, id, amount);
+                return;
+            } else if (action == Actions.BURN_6909) {
+                (address from, uint256 id, uint256 amount) = params.decodeBurn6909Params();
+                poolManager.burn(from, id, amount);
+                return;
+            } else if (action == Actions.WRAP) {
+                _handleWrap(params);
+                return;
+            } else if (action == Actions.UNWRAP) {
+                _handleUnwrap(params);
+                return;
             }
         }
         revert UnsupportedAction(action);
+    }
+
+    /// @notice Override in a contract that inherits NativeWrapper to support wrapping native to WETH and settling.
+    /// @param params abi-encoded (uint256 amount) where amount can be CONTRACT_BALANCE, OPEN_DELTA, or explicit.
+    function _handleWrap(bytes calldata params) internal virtual {
+        params;
+        revert UnsupportedAction(Actions.WRAP);
+    }
+
+    /// @notice Override in a contract that inherits NativeWrapper to support unwrapping WETH to native and settling.
+    /// @param params abi-encoded (uint256 amount).
+    function _handleUnwrap(bytes calldata params) internal virtual {
+        params;
+        revert UnsupportedAction(Actions.UNWRAP);
     }
 
     function _swapExactInputSingle(IV4Router.ExactInputSingleParams calldata params) private {

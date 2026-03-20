@@ -8,7 +8,9 @@
  *   useLivePoolState 时 key 带 ":live"、TTL=getRouteTTLMsLive（15s）；否则 TTL=getRouteTTLMs（60s）。
  * - ExploreStats: getExploreStatsTTLMs() → exploreStatsService。
  * - Rewards (v4): getV4RewardsCampaignTTLMs() → graphql/services/rewardsService。
- * - Quote 管道: getQuoteBlockTTLMs / getQuoteGasPriceTTLMs / getQuoteTokenFallbackTTLMs / getTTLMsByKey → quoteService.blockchain。
+ * - Quote 管道: getQuoteBlockTTLMs / getQuoteGasPriceTTLMs / getQuoteTokenFallbackTTLMs / getTTLMsByKey → quoteService.blockchain；
+ *   getGraphPoolCacheTTLMs → quoteService.multihop（graphPoolCache）；
+ *   getInfuraGasCacheTTLMs / getInfuraGasBackoffMs → infuraGasService（Infura Gas API 缓存与限流退避）。
  * - 独立业务（与各 config.cacheTTL 或 CacheTTL 一致，env 可覆盖）：getListPoolsTTLMs / getListPositionsTTLMs / getProtocolStatsTTLMs /
  *   getTokenRankingsTTLMs / getSearchTokensTTLMs / getSwappableTokensTTLMs / getGetPositionTTLMs / getGetPairTTLMs / getGetRewardsTTLMs → 对应 service。
  *
@@ -71,9 +73,25 @@ export function getQuoteBlockTTLMs(): number {
   return Math.max(MIN_TTL_MS, CACHE_TTL.BLOCK_INFO)
 }
 
+/** 多跳图池缓存 TTL（ms），供 quoteService.multihop graphPoolCache 使用，与 CACHE_TTL.GRAPH_POOL 统一。 */
+export function getGraphPoolCacheTTLMs(): number {
+  return Math.max(MIN_TTL_MS, CACHE_TTL.GRAPH_POOL)
+}
+
 /** Quote 管道：Gas 价格缓存 TTL（ms），供 quoteService.blockchain 使用。 */
 export function getQuoteGasPriceTTLMs(): number {
   return Math.max(MIN_TTL_MS, CACHE_TTL.GAS_PRICE)
+}
+
+/** Infura Gas API 内存缓存 TTL（ms），与 quote 管道 gas 价格一致，供 infuraGasService 使用。 */
+export function getInfuraGasCacheTTLMs(): number {
+  return getQuoteGasPriceTTLMs()
+}
+
+/** Infura Gas API 收到 429/503 后的退避时长（ms），供 infuraGasService 使用。 */
+const INFURA_GAS_BACKOFF_MS = 5 * 1000
+export function getInfuraGasBackoffMs(): number {
+  return INFURA_GAS_BACKOFF_MS
 }
 
 /** Quote 管道：Token 回退缓存 TTL（ms），供 quoteService.blockchain getTokenInfo 失败回退使用。 */

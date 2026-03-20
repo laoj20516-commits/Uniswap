@@ -17,8 +17,6 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { ApolloClient, NormalizedCacheObject } from '@apollo/client'
 import { createChainApolloClient, getChainId } from '../graphql/client.js'
 import { TokenKey } from '../constants/tokenKeys.js'
@@ -64,12 +62,10 @@ const GET_LATEST_TOKEN_DAY_DATA_QUERY: DocumentNode = gql`
 import type { Chain } from '../types/chain.js'
 import type { LocalTokenDataSource } from '../types/dataSource.types.js'
 import logger from '../utils/logger.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const STABLECOINS_FILE = path.resolve(__dirname, '../web/stablecoins.json')
-const BACKUP_FILE = path.resolve(__dirname, '../web/stablecoins.json.backup')
+const STABLECOINS_FILE = path.join(getBackendWebDir(), 'stablecoins.json')
+const BACKUP_FILE = path.join(getBackendWebDir(), 'stablecoins.json.backup')
 
 /** Cache for V2 subgraph probe (per chain). If false, skip heavy queries for that chain. */
 const v2ProbeCache = new Map<Chain, boolean>()

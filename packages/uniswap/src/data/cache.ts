@@ -49,6 +49,12 @@ export function setupSharedApolloCache(): InMemoryCache {
           },
         },
       },
+      Portfolio: {
+        fields: {
+          /** Paginated; owner from context, key by chain/filter for cache. */
+          nftBalances: relayStylePagination(['chain', 'filter']),
+        },
+      },
       Token: {
         /**
          * Key by `[chain, address]` so that when querying by `Token(chain, address)` we can read from cache.

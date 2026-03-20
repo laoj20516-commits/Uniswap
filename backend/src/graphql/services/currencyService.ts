@@ -18,7 +18,7 @@ import { getTTLByKeySync } from '../utils/CacheTTL.js'
 import { getCached, setCached } from '../utils/graphQLcache.js'
 import { CurrencyServiceConfig, loadCurrencyServiceConfig } from '../../services/config/currencyServiceConfig.js'
 import { Chain as ChainEnum } from '../../types/chain.js'
-import { getChainId, getWrappedNativeAddressByChain } from '../../constants/chainAddresses.js'
+import { getChainId, getWrappedNativeAddressByChain, STABLECOIN_ADDRESSES } from '../../constants/chainAddresses.js'
 import { getNativeSymbolForChainId } from '../../types/tradingApi.js'
 import { AddressValidator } from '../utils/validation.js'
 import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
@@ -180,20 +180,67 @@ export async function getBundle(): Promise<{ ethPriceUSD: string } | null> {
  * @param address - Optional; undefined / '' / 0x0000... 均视为该链原生货币
  * @returns Price in USD per unit, or null if not found (non-native with no price)
  */
+const NATIVE_PRICE_USD_MIN = 1
+const NATIVE_PRICE_USD_MAX = 100_000
+const STABLECOIN_PRICE_USD_MIN = 0.5
+const STABLECOIN_PRICE_USD_MAX = 2
+
+function isNativePriceInReasonableRange(price: number): boolean {
+  return Number.isFinite(price) && price >= NATIVE_PRICE_USD_MIN && price <= NATIVE_PRICE_USD_MAX
+}
+
+function isStablecoinPriceInReasonableRange(price: number): boolean {
+  return Number.isFinite(price) && price >= STABLECOIN_PRICE_USD_MIN && price <= STABLECOIN_PRICE_USD_MAX
+}
+
+function isStablecoinAddress(chain: ChainEnum, address: string | undefined | null): boolean {
+  if (!address || typeof address !== 'string') return false
+  const addrs = STABLECOIN_ADDRESSES[chain]
+  if (!addrs) return false
+  const lower = address.toLowerCase()
+  return Object.values(addrs).some((a) => a?.toLowerCase() === lower)
+}
+
 export async function getPriceInUsdFromChainAndAddress(
   chain: ChainEnum,
   address?: string | null
 ): Promise<number | null> {
   try {
-    const { getLocalToken } = await import('./localDataService.js')
+    const { getLocalTokenForLookup } = await import('./localDataService.js')
     const { AddressValidator } = await import('../utils/validation.js')
     // ✅ 仅 chain 时只传 chain；有 address 时传 (chain, address)
-    const localToken = AddressValidator.isChainOnlyForLookup(address) ? getLocalToken(chain) : getLocalToken(chain, address ?? undefined)
+    const localToken = getLocalTokenForLookup(chain, address ?? undefined)
     if (localToken) {
       const priceValue = localToken.market?.price?.value ?? localToken.price
       if (priceValue !== null && priceValue !== undefined) {
         const price = typeof priceValue === 'number' ? priceValue : parseFloat(String(priceValue))
-        if (Number.isFinite(price) && price > 0) return price
+        if (Number.isFinite(price) && price > 0) {
+          // ✅ 原生币：本地价格若明显不合理（如 ETH 被写成 306 而非 3060），不采用，回退到外部 API
+          if (AddressValidator.isChainOnlyForLookup(address)) {
+            if (!isNativePriceInReasonableRange(price)) {
+              logger.debug(`Currency: Rejecting local native price (out of range), will try fallback`, {
+                chain,
+                price,
+              })
+              // 不 return，继续走下方 getExchangeRate 回退
+            } else {
+              return price
+            }
+          } else if (isStablecoinAddress(chain, address ?? undefined)) {
+            // ✅ 稳定币：超出 0.5–2 USD 视为错误数据，不使用
+            if (!isStablecoinPriceInReasonableRange(price)) {
+              logger.debug(`Currency: Rejecting local stablecoin price (out of range)`, {
+                chain,
+                address: address ?? '',
+                price,
+              })
+              return null
+            }
+            return price
+          } else {
+            return price
+          }
+        }
       }
     } else {
       // 按实际查询参数记录：只传 chain 时为 undefined，不写成 null
@@ -202,7 +249,7 @@ export async function getPriceInUsdFromChainAndAddress(
       logger.debug(`Currency: Local token not found for chain=${chain} address=${addressLabel}`)
     }
 
-    // ✅ 市场环境自动回退：当请求为原生币且本地无价格时，使用 getExchangeRate（CoinGecko）实时市场价
+    // ✅ 市场环境自动回退：当请求为原生币且本地无价格（或本地价格被拒）时，使用 getExchangeRate（CoinGecko）实时市场价
     // 支持多链：按链原生符号映射到 Currency（ETH 链 → Currency.Eth，POL 链 → Currency.Matic），L2 的 ETH 与主网同价
     if (AddressValidator.isChainOnlyForLookup(address)) {
       let currency: Currency | null = null
@@ -1178,8 +1225,10 @@ export function clearCurrencyCache(): void {
 }
 
 // 使用统一的清理管理器（延迟初始化，避免循环依赖）
+// 测试环境下跳过，避免 Jest 中动态 import 触发 ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG
 let cleanupManagerInitialized = false
 export async function initializeCurrencyCleanup(): Promise<void> {
+  if (typeof process !== 'undefined' && process.env.NODE_ENV === 'test') return
   if (!cleanupManagerInitialized && typeof setInterval !== 'undefined') {
     const { cacheCleanupManager } = await import('../utils/CacheCleanupManager.js')
 
@@ -1195,8 +1244,8 @@ export async function initializeCurrencyCleanup(): Promise<void> {
   }
 }
 
-// 延迟初始化（使用 config.cleanupInitialDelayMs）
-if (typeof setInterval !== 'undefined') {
+// 延迟初始化（使用 config.cleanupInitialDelayMs）；测试环境不调度，避免 Jest 无法退出
+if (typeof setInterval !== 'undefined' && typeof process !== 'undefined' && process.env.NODE_ENV !== 'test') {
   setTimeout(initializeCurrencyCleanup, config.cleanupInitialDelayMs)
 }
 

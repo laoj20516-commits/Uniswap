@@ -2,133 +2,135 @@ import express from 'express';
 import { ChainId } from '@laotl5342/sdk-core';
 import apolloClient from '../graphql/client.js';
 import { gql } from '@apollo/client/core/index.js';
+import { getChainFromChainId } from '../constants/chainAddresses.js';
 
 const router = express.Router();
 
-// GraphQL 查询
+/** 与 backend GraphQL schema 一致：topTokens(chain, pageSize, orderBy)，Token 用 market(currency: USD) */
 const GET_TOKENS_QUERY = gql`
-  query GetTokens($first: Int!, $skip: Int!) {
-    tokens(first: $first, skip: $skip, orderBy: totalValueLockedUSD, orderDirection: desc) {
+  query GetTokens($chain: Chain!, $pageSize: Int!) {
+    topTokens(chain: $chain, pageSize: $pageSize, orderBy: TOTAL_VALUE_LOCKED) {
       id
+      chain
+      address
       symbol
       name
       decimals
-      totalSupply
-      volume
-      volumeUSD
-      untrackedVolumeUSD
-      feesUSD
-      txCount
-      poolCount
-      totalValueLocked
-      totalValueLockedUSD
-      priceUSD
-      derivedETH
-      whitelistPools {
-        id
-        token0Price
-        token1Price
+      market(currency: USD) {
+        price { value }
+        totalValueLocked { value }
+        volume(duration: DAY) { value }
       }
     }
   }
 `;
 
+/** searchTokens(searchQuery, chains) */
 const SEARCH_TOKENS_QUERY = gql`
-  query SearchTokens($query: String!, $first: Int!) {
-    tokens(
-      where: {
-        or: [
-          { symbol_contains_nocase: $query },
-          { name_contains_nocase: $query },
-          { id_contains_nocase: $query }
-        ]
+  query SearchTokens($query: String!, $chains: [Chain!]) {
+    searchTokens(searchQuery: $query, chains: $chains) {
+      id
+      chain
+      address
+      symbol
+      name
+      decimals
+      market(currency: USD) {
+        price { value }
+        totalValueLocked { value }
+        volume(duration: DAY) { value }
       }
-      first: $first
-      orderBy: totalValueLockedUSD
-      orderDirection: desc
-    ) {
-      id
-      symbol
-      name
-      decimals
-      totalValueLockedUSD
-      priceUSD
-      volumeUSD
     }
   }
 `;
 
+/** token(chain, address) + market(currency: USD) */
 const GET_TOKEN_PRICE_QUERY = gql`
-  query GetTokenPrice($tokenId: ID!) {
-    token(id: $tokenId) {
+  query GetTokenPrice($chain: Chain!, $address: String!) {
+    token(chain: $chain, address: $address) {
       id
       symbol
       name
       decimals
-      priceUSD
-      derivedETH
-      totalValueLockedUSD
-      volumeUSD
-      feesUSD
+      market(currency: USD) {
+        price { value }
+        totalValueLocked { value }
+        volume(duration: DAY) { value }
+      }
     }
   }
 `;
 
+/** v3Pool(chain, address)，Token 价格用 market(currency: USD) */
 const GET_POOL_DATA_QUERY = gql`
-  query GetPoolData($poolId: ID!) {
-    pool(id: $poolId) {
+  query GetPoolData($chain: Chain!, $address: String!) {
+    v3Pool(chain: $chain, address: $address) {
       id
+      address
+      feeTier
+      totalLiquidity { value }
+      cumulativeVolume(duration: DAY) { value }
       token0 {
         id
+        address
         symbol
         name
         decimals
-        priceUSD
+        market(currency: USD) { price { value } }
       }
       token1 {
         id
+        address
         symbol
         name
         decimals
-        priceUSD
+        market(currency: USD) { price { value } }
       }
-      feeTier
-      liquidity
-      sqrtPrice
-      tick
-      token0Price
-      token1Price
-      volumeUSD
-      feesUSD
-      totalValueLockedUSD
     }
   }
 `;
+
+function chainIdToChain(chainId: number): string {
+  return getChainFromChainId(chainId) ?? 'ETHEREUM';
+}
 
 // 获取代币列表
 router.get('/tokens', async (req: any, res) => {
   try {
     const { chainId = ChainId.MAINNET, first = 100, skip = 0 } = req.query;
+    const chain = chainIdToChain(Number(chainId));
+    const pageSize = Math.min(Number(first) || 100, 100);
 
-    // 使用 GraphQL 客户端获取代币数据
     const result = await apolloClient.query({
       query: GET_TOKENS_QUERY,
       variables: {
-        first: Number(first),
-        skip: Number(skip)
-      }
+        chain,
+        pageSize,
+      },
     });
 
-    const tokens = result.data.tokens.map((token: any) => ({
-      address: token.id,
+    const rawTokens = (result.data?.topTokens ?? []) as Array<{
+      id?: string;
+      address?: string;
+      decimals?: number;
+      symbol?: string;
+      name?: string;
+      market?: {
+        price?: { value?: number };
+        totalValueLocked?: { value?: number };
+        volume?: { value?: number };
+      };
+    }>;
+    const tokens = rawTokens.slice(Number(skip) || 0).map((token) => ({
+      address: token.id ?? token.address,
       chainId: Number(chainId),
       decimals: token.decimals,
       symbol: token.symbol,
       name: token.name,
-      priceUSD: token.priceUSD,
-      totalValueLockedUSD: token.totalValueLockedUSD,
-      volumeUSD: token.volumeUSD,
-      feesUSD: token.feesUSD
+      priceUSD: token.market?.price?.value ?? null,
+      totalValueLockedUSD: token.market?.totalValueLocked?.value ?? null,
+      volumeUSD: token.market?.volume?.value ?? null,
+      feesUSD: null,
     }));
 
     res.json({ success: true, data: tokens });
@@ -145,25 +147,37 @@ router.get('/tokens/search', async (req: any, res) => {
     if (!query) {
       return res.status(400).json({ success: false, error: 'Query parameter is required' });
     }
+    const chain = chainIdToChain(Number(chainId));
 
-    // 使用 GraphQL 客户端搜索代币
     const result = await apolloClient.query({
       query: SEARCH_TOKENS_QUERY,
       variables: {
-      query: String(query),
-        first: Number(first)
-      }
+        query: String(query),
+        chains: [chain],
+      },
     });
 
-    const tokens = result.data.tokens.map((token: any) => ({
-      address: token.id,
+    const rawTokens = (result.data?.searchTokens ?? []) as Array<{
+      id?: string;
+      address?: string;
+      decimals?: number;
+      symbol?: string;
+      name?: string;
+      market?: {
+        price?: { value?: number };
+        totalValueLocked?: { value?: number };
+        volume?: { value?: number };
+      };
+    }>;
+    const tokens = rawTokens.slice(0, Number(first) || 20).map((token) => ({
+      address: token.id ?? token.address,
       chainId: Number(chainId),
       decimals: token.decimals,
       symbol: token.symbol,
       name: token.name,
-      priceUSD: token.priceUSD,
-      totalValueLockedUSD: token.totalValueLockedUSD,
-      volumeUSD: token.volumeUSD
+      priceUSD: token.market?.price?.value ?? null,
+      totalValueLockedUSD: token.market?.totalValueLocked?.value ?? null,
+      volumeUSD: token.market?.volume?.value ?? null,
     }));
 
     res.json({ success: true, data: tokens });
@@ -366,20 +380,31 @@ router.get('/tokens/:address/price', async (req: any, res) => {
   try {
     const { address } = req.params;
     const { chainId = ChainId.MAINNET } = req.query;
+    const chain = chainIdToChain(Number(chainId));
 
-    // 使用 GraphQL 客户端获取代币价格
     const result = await apolloClient.query({
       query: GET_TOKEN_PRICE_QUERY,
       variables: {
-        tokenId: address.toLowerCase()
-      }
+        chain,
+        address: (address as string).toLowerCase(),
+      },
     });
 
-    if (!result.data.token) {
+    const token = result.data?.token as {
+      id?: string;
+      symbol?: string;
+      name?: string;
+      market?: {
+        price?: { value?: number };
+        totalValueLocked?: { value?: number };
+        volume?: { value?: number };
+      };
+    } | null;
+
+    if (!token) {
       return res.status(404).json({ success: false, error: 'Token not found' });
     }
 
-    const token = result.data.token;
     res.json({
       success: true,
       data: {
@@ -387,12 +412,12 @@ router.get('/tokens/:address/price', async (req: any, res) => {
         chainId: Number(chainId),
         symbol: token.symbol,
         name: token.name,
-        priceUSD: token.priceUSD,
-        derivedETH: token.derivedETH,
-        totalValueLockedUSD: token.totalValueLockedUSD,
-        volumeUSD: token.volumeUSD,
-        feesUSD: token.feesUSD
-      }
+        priceUSD: token.market?.price?.value ?? null,
+        derivedETH: null,
+        totalValueLockedUSD: token.market?.totalValueLocked?.value ?? null,
+        volumeUSD: token.market?.volume?.value ?? null,
+        feesUSD: null,
+      },
     });
   } catch (error) {
     req.logger?.error('Error fetching token price via GraphQL', error);
@@ -405,47 +430,60 @@ router.get('/pools/:poolId', async (req: any, res) => {
   try {
     const { poolId } = req.params;
     const { chainId = ChainId.MAINNET } = req.query;
+    const chain = chainIdToChain(Number(chainId));
 
-    // 使用 GraphQL 客户端获取池子数据
     const result = await apolloClient.query({
       query: GET_POOL_DATA_QUERY,
       variables: {
-        poolId: poolId.toLowerCase()
-      }
+        chain,
+        address: (poolId as string).toLowerCase(),
+      },
     });
 
-    if (!result.data.pool) {
+    const pool = result.data?.v3Pool as {
+      id?: string;
+      address?: string;
+      feeTier?: number;
+      totalLiquidity?: { value?: number };
+      cumulativeVolume?: (d: { duration: string }) => { value?: number };
+      token0?: { id?: string; address?: string; symbol?: string; name?: string; decimals?: number; market?: { price?: { value?: number } } };
+      token1?: { id?: string; address?: string; symbol?: string; name?: string; decimals?: number; market?: { price?: { value?: number } } };
+    } | null;
+
+    if (!pool) {
       return res.status(404).json({ success: false, error: 'Pool not found' });
     }
 
-    const pool = result.data.pool;
+    const vol = pool.cumulativeVolume;
+    const volumeUSD = typeof vol === 'object' && vol !== null && 'value' in vol ? (vol as { value?: number }).value : null;
+
     res.json({
       success: true,
       data: {
         id: pool.id,
         chainId: Number(chainId),
         token0: {
-          address: pool.token0.id,
-          symbol: pool.token0.symbol,
-          name: pool.token0.name,
-          decimals: pool.token0.decimals,
-          priceUSD: pool.token0.priceUSD
+          address: pool.token0?.id ?? pool.token0?.address,
+          symbol: pool.token0?.symbol,
+          name: pool.token0?.name,
+          decimals: pool.token0?.decimals,
+          priceUSD: pool.token0?.market?.price?.value ?? null,
         },
         token1: {
-          address: pool.token1.id,
-          symbol: pool.token1.symbol,
-          name: pool.token1.name,
-          decimals: pool.token1.decimals,
-          priceUSD: pool.token1.priceUSD
+          address: pool.token1?.id ?? pool.token1?.address,
+          symbol: pool.token1?.symbol,
+          name: pool.token1?.name,
+          decimals: pool.token1?.decimals,
+          priceUSD: pool.token1?.market?.price?.value ?? null,
         },
         feeTier: pool.feeTier,
-        liquidity: pool.liquidity,
-        token0Price: pool.token0Price,
-        token1Price: pool.token1Price,
-        volumeUSD: pool.volumeUSD,
-        feesUSD: pool.feesUSD,
-        totalValueLockedUSD: pool.totalValueLockedUSD
-      }
+        liquidity: pool.totalLiquidity?.value ?? null,
+        token0Price: null,
+        token1Price: null,
+        volumeUSD: volumeUSD ?? null,
+        feesUSD: null,
+        totalValueLockedUSD: pool.totalLiquidity?.value ?? null,
+      },
     });
   } catch (error) {
     req.logger?.error('Error fetching pool data via GraphQL', error);

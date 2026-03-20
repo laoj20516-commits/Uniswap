@@ -13,25 +13,21 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import logger from '../utils/logger.js'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
 import { downloadTokenLogosMain, downloadFromAlternativeSource } from './downloadTokenLogos.js'
-import { parseSafe } from '../types/index.js'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
+import { parseSafe } from '../types/scalars.js'
+import { getBackendWebDir, getAppsWebPublicDir } from '../utils/runtimePaths.js'
 
 const ETHEREUM_CHAIN_ID = 1 // logo_uris / coingecko_uris 仅含以太坊主网地址
 // 与 localDataService、imageProxy 统一：backend/src/web
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const TOKEN_LOGOS_DIR = path.join(WEB_DATA_DIR, 'token-logos')
 
 /** 候选 JSON 路径 */
 const JSON_CANDIDATES = [
-  path.resolve(__dirname, '../../../apps/web/public/web'),
-  path.resolve(WEB_DATA_DIR),
+  path.join(getAppsWebPublicDir(), 'web'),
+  WEB_DATA_DIR,
   path.resolve(process.cwd(), 'apps', 'web', 'public', 'web'),
 ]
 
@@ -118,7 +114,7 @@ function getUniswapAssetsLogoUrl(chainId: number, address: string): string | nul
     100: 'gnosis',
     130: 'unichain',
     137: 'polygon',
-    196: 'astarchain-sepolia',
+    196: 'xlayer',
     324: 'zksync',
     480: 'worldchain',
     8453: 'base',

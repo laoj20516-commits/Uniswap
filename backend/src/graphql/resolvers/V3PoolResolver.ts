@@ -1342,9 +1342,12 @@ export const V3PoolResolvers = {
               ? safeParseFloatWithDefault(typeof day.token1Price === 'number' ? day.token1Price : parseFloat(day.token1Price.toString()), 0)
               : 0
             return {
+              id: `poolPrice:${poolIdLower}:${isNaN(timestamp) ? 0 : timestamp}`,
               timestamp: isNaN(timestamp) ? 0 : timestamp,
               token0Price: isNaN(token0Price) ? 0 : token0Price,
               token1Price: isNaN(token1Price) ? 0 : token1Price,
+              poolId: poolIdLower,
+              __typename: GraphQLTypename.TimestampedPoolPrice,
             }
           })
       } catch (error) {

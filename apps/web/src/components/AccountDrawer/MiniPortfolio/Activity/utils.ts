@@ -8,8 +8,12 @@ import {
   DutchOrder,
   getCancelMultipleParams,
 } from '@uniswap/uniswapx-sdk'
+import {
+  DEFAULT_ACTIVITY_TIME_BUCKETS,
+  type ActivityTimeBucketConfig,
+} from 'components/AccountDrawer/MiniPortfolio/Activity/activityTimeBuckets'
 import { Activity } from 'components/AccountDrawer/MiniPortfolio/Activity/types'
-import { getYear, isSameDay, isSameMonth, isSameWeek, isSameYear } from 'date-fns'
+import { getYear } from 'date-fns'
 import { ContractTransaction } from 'ethers/lib/ethers'
 import { useAccount } from 'hooks/useAccount'
 import { useContract } from 'hooks/useContract'
@@ -40,63 +44,74 @@ interface ActivityGroup {
 
 const sortActivities = (a: Activity, b: Activity) => b.timestamp - a.timestamp
 
-export const createGroups = (activities: Array<Activity> = [], hideSpam = false) => {
+/**
+ * Groups activities by configurable time buckets (e.g. Today, Yesterday, Last 7 days).
+ * Pass a custom bucket config to change labels, boundaries (calendar vs rolling), or add/merge buckets.
+ */
+export const createGroups = (
+  activities: Array<Activity> = [],
+  hideSpam = false,
+  bucketConfig: ActivityTimeBucketConfig = DEFAULT_ACTIVITY_TIME_BUCKETS,
+) => {
   if (activities.length === 0) {
     return []
   }
   const now = Date.now()
 
   const pending: Array<Activity> = []
-  const today: Array<Activity> = []
-  const currentWeek: Array<Activity> = []
-  const last30Days: Array<Activity> = []
-  const currentYear: Array<Activity> = []
-  const yearMap: { [key: string]: Array<Activity> } = {}
+  const byBucketId: Record<string, Array<Activity>> = {}
+  const yearMap: Record<number, Array<Activity>> = {}
 
-  // TODO(cartcrom): create different time bucket system for activities to fall in based on design wants
   activities.forEach((activity) => {
     if (hideSpam && activity.isSpam) {
       return
     }
 
-    const addedTime = activity.timestamp * 1000
     if (activity.status === TransactionStatus.Pending) {
       switch (activity.offchainOrderDetails?.type) {
         case SignatureType.SIGN_LIMIT:
-          // limit orders are only displayed in their own pane
           break
         default:
           pending.push(activity)
       }
-    } else if (isSameDay(now, addedTime)) {
-      today.push(activity)
-    } else if (isSameWeek(addedTime, now)) {
-      currentWeek.push(activity)
-    } else if (isSameMonth(addedTime, now)) {
-      last30Days.push(activity)
-    } else if (isSameYear(addedTime, now)) {
-      currentYear.push(activity)
-    } else {
-      const year = getYear(addedTime)
+      return
+    }
 
-      if (!yearMap[year]) {
-        yearMap[year] = [activity]
-      } else {
-        yearMap[year].push(activity)
+    const tsMs = activity.timestamp * 1000
+    const bucket = bucketConfig.find((b) => b.test(tsMs, now))
+    if (!bucket) {
+      return
+    }
+
+    if (bucket.id === 'year') {
+      const y = getYear(tsMs)
+      if (!yearMap[y]) {
+        yearMap[y] = []
       }
+      yearMap[y].push(activity)
+    } else {
+      if (!byBucketId[bucket.id]) {
+        byBucketId[bucket.id] = []
+      }
+      byBucketId[bucket.id].push(activity)
     }
   })
-  const sortedYears = Object.keys(yearMap)
-    .sort((a, b) => parseInt(b) - parseInt(a))
-    .map((year) => ({ title: year, transactions: yearMap[year] }))
 
   const transactionGroups: Array<ActivityGroup> = [
     { title: i18n.t('common.pending'), transactions: pending.sort(sortActivities) },
-    { title: i18n.t('common.today'), transactions: today.sort(sortActivities) },
-    { title: i18n.t('common.thisWeek'), transactions: currentWeek.sort(sortActivities) },
-    { title: i18n.t('common.thisMonth'), transactions: last30Days.sort(sortActivities) },
-    { title: i18n.t('common.thisYear'), transactions: currentYear.sort(sortActivities) },
-    ...sortedYears,
+    ...bucketConfig
+      .filter((b) => b.id !== 'year' && byBucketId[b.id]?.length)
+      .map((b) => ({
+        title: b.labelKey ? i18n.t(b.labelKey) : '',
+        transactions: byBucketId[b.id].sort(sortActivities),
+      })),
+    ...Object.keys(yearMap)
+      .map(Number)
+      .sort((a, b) => b - a)
+      .map((year) => ({
+        title: String(year),
+        transactions: yearMap[year].sort(sortActivities),
+      })),
   ]
 
   return transactionGroups.filter(({ transactions }) => transactions.length > 0)

@@ -2,63 +2,56 @@ import { ChainId } from '@laotl5342/sdk-core'
 import apolloClient from '../graphql/client.js';
 import { gql } from '@apollo/client/core/index.js';
 import { getCurrentTimestamp } from '../services/time-helpers/index.js';
+import { getChainFromChainId } from '../constants/chainAddresses.js';
 
-// GraphQL 查询
-const GET_TOKEN_DAY_DATA_QUERY = gql`
-  query GetTokenDayData($tokenId: ID!, $first: Int!) {
-    tokenDayDatas(
-      where: { token: $tokenId }
-      first: $first
-      orderBy: date
-      orderDirection: desc
-    ) {
-      date
-      priceUSD
-      volumeUSD
-      feesUSD
-      totalValueLockedUSD
-      high
-      low
-      open
-      close
+/** 与 backend schema 一致：无 tokenDayDatas，用 token(chain, address) { market { priceHistory(duration) } } */
+const GET_TOKEN_PRICE_HISTORY_QUERY = gql`
+  query GetTokenPriceHistory($chain: Chain!, $address: String!, $duration: HistoryDuration!) {
+    token(chain: $chain, address: $address) {
+      id
+      market(currency: USD) {
+        priceHistory(duration: $duration) {
+          timestamp
+          value
+        }
+      }
     }
   }
 `;
 
-const GET_POOL_DAY_DATA_QUERY = gql`
-  query GetPoolDayData($poolId: ID!, $first: Int!) {
-    poolDayDatas(
-      where: { pool: $poolId }
-      first: $first
-      orderBy: date
-      orderDirection: desc
-    ) {
-      date
-      volumeUSD
-      feesUSD
-      totalValueLockedUSD
-      high
-      low
-      open
-      close
+/** 无 poolDayDatas，用 v3Pool(chain, address) { historicalVolume(duration) } */
+const GET_POOL_VOLUME_QUERY = gql`
+  query GetPoolVolume($chain: Chain!, $address: String!, $duration: HistoryDuration!) {
+    v3Pool(chain: $chain, address: $address) {
+      id
+      historicalVolume(duration: $duration) {
+        timestamp
+        value
+      }
     }
   }
 `;
 
+/** token(chain, address) + market(currency: USD).price */
 const GET_TOKEN_PRICE_QUERY = gql`
-  query GetTokenPrice($tokenId: ID!) {
-    token(id: $tokenId) {
+  query GetTokenPrice($chain: Chain!, $address: String!) {
+    token(chain: $chain, address: $address) {
       id
       symbol
       name
       decimals
-      priceUSD
-      derivedETH
-      totalValueLockedUSD
-      volumeUSD
+      market(currency: USD) {
+        price { value }
+        totalValueLocked { value }
+        volume(duration: DAY) { value }
+      }
     }
   }
 `;
+
+function chainIdToChain(chainId: ChainId | number): string {
+  return getChainFromChainId(Number(chainId)) ?? 'ETHEREUM';
+}
 
 // Types for chart data
 export interface ChartDataPoint {
@@ -141,25 +134,28 @@ export class ChartService {
     }
 
     try {
-      // 使用 GraphQL 获取代币日数据
+      const chain = chainIdToChain(chainId);
       const result = await apolloClient.query({
-        query: GET_TOKEN_DAY_DATA_QUERY,
+        query: GET_TOKEN_PRICE_HISTORY_QUERY,
         variables: {
-          tokenId: tokenAddress.toLowerCase(),
-          first: config.limit || 100
-        }
+          chain,
+          address: tokenAddress.toLowerCase(),
+          duration: 'DAY',
+        },
       });
 
-      const dayData = result.data.tokenDayDatas;
+      const token = result.data?.token as {
+        market?: { priceHistory?: Array<{ timestamp?: number; value?: number }> };
+      } | null;
+      const dayData = token?.market?.priceHistory ?? [];
 
-      // 转换为图表数据格式
-      const chartData: ChartDataPoint[] = dayData.map((day: any) => ({
-        time: parseInt(day.date),
-        open: parseFloat(day.open || day.priceUSD),
-        high: parseFloat(day.high || day.priceUSD),
-        low: parseFloat(day.low || day.priceUSD),
-        close: parseFloat(day.close || day.priceUSD),
-        volume: parseFloat(day.volumeUSD || '0')
+      const chartData: ChartDataPoint[] = (Array.isArray(dayData) ? dayData : []).map((day: { timestamp?: number; value?: number }) => ({
+        time: day.timestamp ?? 0,
+        open: day.value ?? 0,
+        high: day.value ?? 0,
+        low: day.value ?? 0,
+        close: day.value ?? 0,
+        volume: 0,
       }));
 
       // Cache the result
@@ -224,25 +220,28 @@ export class ChartService {
     }
 
     try {
-      // 使用 GraphQL 获取池子日数据
+      const chain = chainIdToChain(chainId);
       const result = await apolloClient.query({
-        query: GET_POOL_DAY_DATA_QUERY,
+        query: GET_POOL_VOLUME_QUERY,
         variables: {
-          poolId: poolAddress.toLowerCase(),
-          first: config.limit || 100
-        }
+          chain,
+          address: poolAddress.toLowerCase(),
+          duration: 'DAY',
+        },
       });
 
-      const dayData = result.data.poolDayDatas;
+      const pool = result.data?.v3Pool as {
+        historicalVolume?: Array<{ timestamp?: number; value?: number }>;
+      } | null;
+      const dayData = pool?.historicalVolume ?? [];
 
-      // 转换为图表数据格式
-      const chartData: ChartDataPoint[] = dayData.map((day: any) => ({
-        time: parseInt(day.date),
-        open: parseFloat(day.open || '0'),
-        high: parseFloat(day.high || '0'),
-        low: parseFloat(day.low || '0'),
-        close: parseFloat(day.close || '0'),
-        volume: parseFloat(day.volumeUSD || '0')
+      const chartData: ChartDataPoint[] = (Array.isArray(dayData) ? dayData : []).map((day: { timestamp?: number; value?: number }) => ({
+        time: day.timestamp ?? 0,
+        open: day.value ?? 0,
+        high: day.value ?? 0,
+        low: day.value ?? 0,
+        close: day.value ?? 0,
+        volume: day.value ?? 0,
       }));
 
       // Cache the result
@@ -260,18 +259,20 @@ export class ChartService {
    */
   async getTokenPrice(tokenAddress: string, chainId: ChainId): Promise<number> {
     try {
+      const chain = chainIdToChain(chainId);
       const result = await apolloClient.query({
         query: GET_TOKEN_PRICE_QUERY,
         variables: {
-          tokenId: tokenAddress.toLowerCase()
-        }
+          chain,
+          address: tokenAddress.toLowerCase(),
+        },
       });
 
-      if (!result.data.token) {
+      const token = result.data?.token as { market?: { price?: { value?: number } } } | null;
+      if (!token) {
         throw new Error('Token not found');
       }
-
-      return parseFloat(result.data.token.priceUSD || '0');
+      return token.market?.price?.value ?? 0;
     } catch (error) {
       console.error('Error getting token price via GraphQL:', error);
       throw error;

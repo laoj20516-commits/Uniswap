@@ -1,11 +1,11 @@
-import { Currency, Percent, TradeType } from '@uniswap/sdk-core'
+import { Currency, Percent } from '@uniswap/sdk-core'
 import Column, { AutoColumn } from 'components/deprecated/Column'
 import { SwapModalHeaderAmount } from 'components/swap/SwapModalHeaderAmount'
-import { useUSDPrice } from 'hooks/useUSDPrice'
+import { useCurrencyAmountFiatValue } from 'hooks/useUSDPrice'
 import styled from 'lib/styled-components'
 import { Trans } from 'react-i18next'
 import { InterfaceTrade } from 'state/routing/types'
-import { isPreviewTrade } from 'state/routing/utils'
+import { isExactInput, isPreviewTrade } from 'state/routing/utils'
 import { ThemedText } from 'theme/components'
 import { CurrencyField } from 'uniswap/src/types/currency'
 
@@ -22,8 +22,8 @@ export function SwapPreview({
   inputCurrency?: Currency
   allowedSlippage: Percent
 }) {
-  const fiatValueInput = useUSDPrice(trade.inputAmount)
-  const fiatValueOutput = useUSDPrice(trade.outputAmount)
+  const fiatValueInput = useCurrencyAmountFiatValue(trade.inputAmount)
+  const fiatValueOutput = useCurrencyAmountFiatValue(trade.outputAmount)
 
   return (
     <HeaderContainer gap="sm">
@@ -34,7 +34,7 @@ export function SwapPreview({
           amount={trade.inputAmount}
           currency={inputCurrency ?? trade.inputAmount.currency}
           usdAmount={fiatValueInput.data}
-          isLoading={isPreviewTrade(trade) && trade.tradeType === TradeType.EXACT_OUTPUT}
+          isLoading={isPreviewTrade(trade) && !isExactInput(trade.tradeType)}
         />
         <SwapModalHeaderAmount
           field={CurrencyField.OUTPUT}
@@ -42,9 +42,9 @@ export function SwapPreview({
           amount={trade.outputAmount}
           currency={trade.outputAmount.currency}
           usdAmount={fiatValueOutput.data}
-          isLoading={isPreviewTrade(trade) && trade.tradeType === TradeType.EXACT_INPUT}
+          isLoading={isPreviewTrade(trade) && isExactInput(trade.tradeType)}
           tooltipText={
-            trade.tradeType === TradeType.EXACT_INPUT ? (
+            isExactInput(trade.tradeType) ? (
               <ThemedText.Caption>
                 <Trans
                   i18nKey="swap.outputEstimated.atLeast"

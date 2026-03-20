@@ -12,8 +12,12 @@ declare const expect: (value: any) => {
   toBeGreaterThanOrEqual: (n: number) => void
   not: { toThrow: () => void }
 }
-declare const jest: { fn: () => any; unstable_mockModule: (moduleName: string, factory: () => any) => void }
+declare const jest: { fn: () => any; mock: (moduleName: string, factory: () => any) => void; Mock: new (...args: any[]) => any }
 declare const beforeEach: (fn: () => void | Promise<void>) => void
+
+jest.mock('./services/swappableTokensService.js', () => ({
+  getSwappableTokensService: jest.fn(),
+}))
 
 import express from 'express'
 import request from 'supertest'
@@ -21,15 +25,11 @@ import type { Express } from 'express'
 
 import { validateGetSwappableTokensResponse } from '../../utils/validateTradingApiResponse.js'
 import type { GetSwappableTokensResponse } from '../../types/tradingApi.js'
-import { SafetyLevel } from '../../types/index.js'
-
-const mockGetSwappableTokensService = jest.fn()
-
-jest.unstable_mockModule('./services/swappableTokensService.js', () => ({
-  getSwappableTokensService: mockGetSwappableTokensService,
-}))
-
+import { SafetyLevel } from '../../types/tradingApi.js'
+import { getSwappableTokensService } from './services/swappableTokensService.js'
 import tradingApiRouter from './index.js'
+
+const mockGetSwappableTokensService = getSwappableTokensService as jest.Mock
 
 function createTestApp(): Express {
   const app = express()
@@ -64,9 +64,9 @@ function token(
 describe('GET /v1/swappable_tokens integration', () => {
   let app: Express
 
-  beforeEach(async () => {
+  beforeEach(() => {
+    mockGetSwappableTokensService.mockReset()
     app = createTestApp()
-    if (mockGetSwappableTokensService.mockReset) mockGetSwappableTokensService.mockReset()
   })
 
   it('returns 200 with requestId and tokens matching GetSwappableTokensResponse schema', async () => {

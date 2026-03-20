@@ -48,6 +48,14 @@ export function walletSearchResultsToWalletOptions(
     if (r.type === SearchResultType.Unitag) {
       return { type: OnchainItemListOptionType.Unitag, address, unitag }
     }
-    return { type: OnchainItemListOptionType.WalletByAddress, address }
+    // WEB-6283: Pass batch-hydrated ENS/unitag so UI can show names without per-address lookups
+    const hydratedEns = ensMap[key] ?? null
+    const hydratedUnitag = unitagMap[key]?.username ?? null
+    return {
+      type: OnchainItemListOptionType.WalletByAddress,
+      address,
+      ...(hydratedEns != null && { ensName: hydratedEns }),
+      ...(hydratedUnitag != null && { unitag: hydratedUnitag }),
+    }
   })
 }

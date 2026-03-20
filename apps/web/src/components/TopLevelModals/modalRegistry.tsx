@@ -9,6 +9,11 @@ const UniwalletModal = lazy(() => import('components/AccountDrawer/UniwalletModa
 const Banners = lazy(() =>
   import('components/Banner/shared/Banners').then((module) => ({ default: module.Banners })),
 )
+const ActivityDetailModal = lazy(() =>
+  import('components/AccountDrawer/MiniPortfolio/Activity/ActivityDetailModal').then((module) => ({
+    default: module.ActivityDetailModal,
+  })),
+)
 const OffchainActivityModal = lazy(() =>
   import('components/AccountDrawer/MiniPortfolio/Activity/OffchainActivityModal').then(
     (module) => ({
@@ -99,6 +104,10 @@ export const modalRegistry: ModalRegistry = {
   },
   [ModalName.Banners]: {
     component: Banners,
+    shouldMount: () => true,
+  },
+  [ModalName.ActivityDetail]: {
+    component: ActivityDetailModal,
     shouldMount: () => true,
   },
   [ModalName.OffchainActivity]: {

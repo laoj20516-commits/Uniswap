@@ -123,7 +123,8 @@ export function usePortfolioBalances({
       }
 
       const { name, address: tokenAddress, chain, decimals, symbol, project, feeData, protectionInfo } = token
-      const { logoUrl, isSpam, safetyLevel, spamCode } = project || {}
+      const logoUrl = project?.logo?.url
+      const { isSpam, safetyLevel, spamCode } = project || {}
       const chainId = fromGraphQLChain(chain)
 
       const currency = buildCurrency({

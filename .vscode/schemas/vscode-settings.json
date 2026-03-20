@@ -3,10 +3,21 @@
   "title": "VS Code Workspace Settings",
   "type": "object",
   "properties": {
-    "i18n-ally.localesPaths": {
+    "json.schemas": {
       "type": "array",
-      "items": { "type": "string" },
-      "description": "i18n-ally: Locales directory paths (requires i18n-ally extension)"
+      "description": "JSON schema associations for validation and IntelliSense"
+    },
+    "json.validate.enable": {
+      "type": "boolean",
+      "description": "Enable JSON validation"
+    },
+    "files.associations": {
+      "type": "object",
+      "description": "File path glob patterns to language id"
+    },
+    "files.exclude": {
+      "type": "object",
+      "description": "File path glob patterns to hide from explorer"
     }
   },
   "additionalProperties": true

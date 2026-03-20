@@ -22,7 +22,7 @@
 
 import type { Request } from 'express'
 import { z } from 'zod'
-import { parseSafe } from '../types/index.js'
+import { parseSafe } from '../types/scalars.js'
 import { parseConnectMessage, type ConnectRpcRequestType } from './validateConnectRpc.js'
 import {
   parseRequestBody as parseTradingRequestBody,

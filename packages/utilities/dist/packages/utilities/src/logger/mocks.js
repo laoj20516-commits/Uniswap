@@ -6,4 +6,11 @@ jest.mock('@datadog/browser-logs', () => ({
         logger: {},
     },
 }));
+// mock browser-rum so Datadog.web.ts does not run real RUM init in Node/Jest (avoids warn/init errors)
+jest.mock('@datadog/browser-rum', () => ({
+    datadogRum: {
+        init: jest.fn(),
+        getInternalContext: jest.fn(() => undefined),
+    },
+}));
 //# sourceMappingURL=mocks.js.map

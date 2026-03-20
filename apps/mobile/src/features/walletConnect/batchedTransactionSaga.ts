@@ -2,12 +2,16 @@ import { getInternalError, getSdkError } from '@walletconnect/utils'
 import { wcWeb3Wallet } from 'src/features/walletConnect/walletConnectClient'
 import { WalletSendCallsRequest, addRequest } from 'src/features/walletConnect/walletConnectSlice'
 import { call, put } from 'typed-redux-saga'
+import type { Address } from 'viem'
 import { UNISWAP_DELEGATION_ADDRESS } from 'uniswap/src/constants/addresses'
 import { fetchWalletEncoding7702 } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
+import type { WalletEncode7702RequestBody } from 'uniswap/src/data/tradingApi/__generated__'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { getFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { logger } from 'utilities/src/logger/logger'
-import { getCallsStatusHelper } from 'wallet/src/features/batchedTransactions/eip5792Utils'
+import { getCallsStatusHelper, isBatchStatusFinalized } from 'wallet/src/features/batchedTransactions/eip5792Utils'
+import { CapabilitySchema } from 'wallet/src/features/dappRequests/types'
+import { removeBatchedTransaction } from 'wallet/src/features/batchedTransactions/slice'
 import { transformCallsToTransactionRequests } from 'wallet/src/features/batchedTransactions/utils'
 
 /**
@@ -65,6 +69,10 @@ export function* handleGetCallsStatus(topic: string, requestId: number, batchId:
       result: data,
     },
   })
+
+  if (isBatchStatusFinalized(data.status)) {
+    yield* put(removeBatchedTransaction(batchId))
+  }
 }
 
 /**
@@ -82,11 +90,20 @@ export function* handleSendCalls(topic: string, requestId: number, request: Wall
   }
 
   try {
-    const { requestId: encodedRequestId, encoded: encodedTransaction } = yield* call(fetchWalletEncoding7702, {
-      calls: transformCallsToTransactionRequests(request.calls, request.chainId, request.account),
-      smartContractDelegationAddress: UNISWAP_DELEGATION_ADDRESS,
-      walletAddress: request.account,
-    })
+    const { requestId: encodedRequestId, encoded: encodedTransaction } = yield* call(
+      fetchWalletEncoding7702,
+      {
+        calls: transformCallsToTransactionRequests(
+          request.calls,
+          request.chainId,
+          request.account as Address,
+        ),
+        smartContractDelegationAddress: UNISWAP_DELEGATION_ADDRESS,
+        // WalletEncode7702RequestBody.walletAddress is typed as `0x${string}`; `request.account`
+        // is already a checksummed address string, so we assert the more specific type here.
+        walletAddress: request.account as WalletEncode7702RequestBody['walletAddress'],
+      } as WalletEncode7702RequestBody,
+    )
 
     const requestWithEncodedTransaction = {
       ...request,
@@ -128,13 +145,26 @@ export function* handleGetCapabilities(
     return
   }
 
+  // Mirror extension behavior: report atomic support as a capability on all chains in the session.
+  const session = wcWeb3Wallet.getActiveSessions()[topic]
+  const allChains: string[] = Object.values(session?.namespaces ?? {})
+    .flatMap((ns) => ns.chains ?? [])
+    .map((id) => id && id.split(':')[1])
+    // Narrow away undefined to satisfy the index type.
+    .filter((id): id is string => typeof id === 'string' && id.length > 0)
+
+  const capabilities: Record<string, ReturnType<typeof CapabilitySchema.parse>> = {}
+  for (const chainId of allChains) {
+    // WalletConnect chain ids are already hex (e.g. "eip155:0x1"); here we keep the chain id string as-is.
+    capabilities[chainId] = CapabilitySchema.parse({ status: 'supported', optional: false })
+  }
+
   yield* call([wcWeb3Wallet, wcWeb3Wallet.respondSessionRequest], {
     topic,
     response: {
       id: requestId,
       jsonrpc: '2.0',
-      // TODO: This would be where we add any changes in capabilities object (when decided)
-      result: {},
+      result: capabilities,
     },
   })
 }

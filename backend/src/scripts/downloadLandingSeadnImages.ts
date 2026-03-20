@@ -17,16 +17,12 @@
 import fs from 'fs'
 import path from 'path'
 import axios from 'axios'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { HttpsProxyAgent } from 'https-proxy-agent'
 import logger from '../utils/logger.js'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const WEB_DIR = path.resolve(__dirname, '../web')
+const WEB_DIR = getBackendWebDir()
 
 /** 与 approvedTokens.ts approvedERC721 的 logoUrl 完全一致（11 条 seadn + 1 条 coingecko） */
 const LANDING_NFT_URLS = [

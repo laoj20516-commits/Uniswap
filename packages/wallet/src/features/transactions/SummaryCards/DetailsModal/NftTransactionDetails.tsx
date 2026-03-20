@@ -10,6 +10,7 @@ import {
   ReceiveTokenTransactionInfo,
   SendTokenTransactionInfo,
   TransactionDetails,
+  TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import type { Address } from 'viem'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
@@ -35,12 +36,36 @@ export function NftTransactionDetails({
     return <></>
   }
 
+  const isNftTrade = typeInfo.type === TransactionType.NFTTrade
+  const counterparty =
+    isNftTrade && 'nftOnlyCounterpartySummary' in typeInfo
+      ? (typeInfo as NFTTradeTransactionInfo).nftOnlyCounterpartySummary
+      : undefined
+
   return (
-    <NftTransactionContent
-      chainId={transactionDetails.chainId}
-      nftSummaryInfo={typeInfo.nftSummaryInfo}
-      onClose={onClose}
-    />
+    <Flex gap="$spacing12">
+      <NftTransactionContent
+        chainId={transactionDetails.chainId}
+        nftSummaryInfo={typeInfo.nftSummaryInfo}
+        onClose={onClose}
+      />
+      {counterparty && (
+        <Flex
+          borderColor="$surface3"
+          borderRadius="$rounded12"
+          borderWidth="$spacing1"
+          p="$spacing12"
+        >
+          <Text color="$neutral2" variant="body3">
+            Traded for:
+          </Text>
+          <Text variant="subheading2">{counterparty.name}</Text>
+          <Text color="$neutral2" numberOfLines={1} variant="body3">
+            {counterparty.collectionName}
+          </Text>
+        </Flex>
+      )}
+    </Flex>
   )
 }
 

@@ -1,0 +1,40 @@
+diff --git a/dist/url-state-machine.js b/dist/url-state-machine.js
+index 2d4bd111..9c884ccd 100644
+--- a/dist/url-state-machine.js
++++ b/dist/url-state-machine.js
+@@ -1156,6 +1156,23 @@ function serializeOrigin(tuple) {
+ 
+ module.exports.serializeURL = serializeURL;
+ 
++// Path-only serialization for jsdom Location.pathname (jsdom expects this API; removed in whatwg-url v9+).
++function serializePath(url) {
++  if (url.cannotBeABaseURL) {
++    return url.path[0];
++  }
++  let output = "";
++  if (url.host === null && url.path.length > 1 && url.path[0] === "") {
++    output = "/.";
++  }
++  for (const segment of url.path) {
++    output += `/${segment}`;
++  }
++  return output;
++}
++
++module.exports.serializePath = serializePath;
++
+ module.exports.serializeURLOrigin = function (url) {
+   // https://url.spec.whatwg.org/#concept-url-origin
+   switch (url.scheme) {
+diff --git a/index.js b/index.js
+index e6f3a2b1..9b5718c6 100644
+--- a/index.js
++++ b/index.js
+@@ -14,6 +14,7 @@ exports.URLSearchParams = sharedGlobalObject.URLSearchParams;
+ exports.parseURL = urlStateMachine.parseURL;
+ exports.basicURLParse = urlStateMachine.basicURLParse;
+ exports.serializeURL = urlStateMachine.serializeURL;
++exports.serializePath = urlStateMachine.serializePath;
+ exports.serializeHost = urlStateMachine.serializeHost;
+ exports.serializeInteger = urlStateMachine.serializeInteger;
+ exports.serializeURLOrigin = urlStateMachine.serializeURLOrigin;

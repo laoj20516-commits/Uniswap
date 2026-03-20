@@ -9,7 +9,7 @@ const pagination = document.getElementById('pagination');
 const connectWalletBtn = document.getElementById('connectWalletBtn');
 const walletAddressSpan = document.getElementById('walletAddress');
 
-// 管理员账号和 bcrypt 密码哈希（与 .env 保持一致）
+// 管理员账号和 bcrypt 密码哈希（与 .env.defaults 保持一致）
 const ADMIN_USER = 'admin';
 const ADMIN_PASS_BCRYPT = '$2b$10$pTcncB6/jZNPpP7YnytISuCGZEejknoYCduNA73BjIPtRSxBEvERK';
 

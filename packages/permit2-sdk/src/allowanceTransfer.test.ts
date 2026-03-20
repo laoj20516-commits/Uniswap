@@ -1,5 +1,5 @@
-import { AllowanceTransfer } from './allowanceTransfer'
-import { MaxOrderedNonce, MaxAllowanceTransferAmount, MaxAllowanceExpiration, MaxSigDeadline } from './constants'
+import { AllowanceTransfer } from './allowanceTransfer.js'
+import { MaxOrderedNonce, MaxAllowanceTransferAmount, MaxAllowanceExpiration, MaxSigDeadline } from './constants.js'
 
 describe('AllowanceTransfer', () => {
   describe('Max values', () => {

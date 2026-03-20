@@ -24,6 +24,11 @@ export function getCurrenciesWithExpectedUpdates(transaction: TransactionDetails
     case TransactionType.Wrap:
       currenciesWithBalToUpdate.add(buildWrappedNativeCurrencyId(txChainId))
       break
+    case TransactionType.LocalOnRamp:
+    case TransactionType.LocalOffRamp:
+      // Local on/off-ramp placeholders only affect gas; we already added native currency above.
+      // No additional currency ids to track, but treat as handled to avoid noisy \"Unhandled transaction type\" logs.
+      break
     case TransactionType.OnRampPurchase:
     case TransactionType.OnRampTransfer:
     case TransactionType.OffRampSale:

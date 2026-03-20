@@ -1,9 +1,9 @@
-import invariant from 'tiny-invariant'
+import { invariant } from './utils/invariant.js'
 import { TypedDataDomain, TypedDataField } from '@ethersproject/abstract-signer'
 import { BigNumberish } from '@ethersproject/bignumber'
 import { _TypedDataEncoder } from '@ethersproject/hash'
-import { MaxSigDeadline, MaxOrderedNonce, MaxAllowanceTransferAmount, MaxAllowanceExpiration } from './constants'
-import { permit2Domain } from './domain'
+import { MaxSigDeadline, MaxOrderedNonce, MaxAllowanceTransferAmount, MaxAllowanceExpiration } from './constants.js'
+import { permit2Domain } from './domain.js'
 
 export interface PermitDetails {
   token: string

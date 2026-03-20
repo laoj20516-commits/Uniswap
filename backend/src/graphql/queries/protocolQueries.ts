@@ -15,8 +15,8 @@ export const GET_V2_PROTOCOL_VOLUME_QUERY: DocumentNode = gql`
   query GetV2ProtocolVolume($days: Int!) {
     uniswapDayDatas(
       first: $days
-      orderBy: date
-      orderDirection: desc
+      orderBy: "date"
+      orderDirection: "desc"
     ) {
       date
       dailyVolumeUSD
@@ -32,8 +32,8 @@ export const GET_V3_PROTOCOL_VOLUME_QUERY: DocumentNode = gql`
   query GetV3ProtocolVolume($days: Int!) {
     uniswapDayDatas(
       first: $days
-      orderBy: date
-      orderDirection: desc
+      orderBy: "date"
+      orderDirection: "desc"
     ) {
       date
       volumeUSD
@@ -50,8 +50,8 @@ export const GET_V4_PROTOCOL_VOLUME_QUERY: DocumentNode = gql`
   query GetV4ProtocolVolume($days: Int!) {
     uniswapDayDatas(
       first: $days
-      orderBy: date
-      orderDirection: desc
+      orderBy: "date"
+      orderDirection: "desc"
     ) {
       date
       volumeUSD
@@ -67,8 +67,8 @@ export const GET_V2_PROTOCOL_STATS_QUERY: DocumentNode = gql`
   query GetV2ProtocolStats($days: Int!) {
     uniswapDayDatas(
       first: $days
-      orderBy: date
-      orderDirection: desc
+      orderBy: "date"
+      orderDirection: "desc"
     ) {
       date
       dailyVolumeUSD
@@ -85,8 +85,8 @@ export const GET_V3_PROTOCOL_STATS_QUERY: DocumentNode = gql`
   query GetV3ProtocolStats($days: Int!) {
     uniswapDayDatas(
       first: $days
-      orderBy: date
-      orderDirection: desc
+      orderBy: "date"
+      orderDirection: "desc"
     ) {
       date
       volumeUSD
@@ -103,8 +103,8 @@ export const GET_V4_PROTOCOL_STATS_QUERY: DocumentNode = gql`
   query GetV4ProtocolStats($days: Int!) {
     uniswapDayDatas(
       first: $days
-      orderBy: date
-      orderDirection: desc
+      orderBy: "date"
+      orderDirection: "desc"
     ) {
       date
       volumeUSD
@@ -122,12 +122,12 @@ export const GET_V3_V4_PROTOCOL_VOLUME_QUERY: DocumentNode = GET_V3_PROTOCOL_VOL
 /**
  * V2 Subgraph: factories + bundles (native token price)
  * Use for health check or protocol stats. Bundle price field varies by subgraph:
- * - ethPriceUSD: Ethereum, Unichain Sepolia (196), most EVM chains
+ * - ethPriceUSD: Ethereum, Unichain Sepolia (1301 / ASTROCHAIN_SEPOLIA), most EVM chains
  * - nativePriceUSD: generic
  * - maticPriceUSD: Polygon (137)
  */
 
-/** factories + bundles with ethPriceUSD (Ethereum / Unichain Sepolia / most EVM) */
+/** factories + bundles with ethPriceUSD (Ethereum / Unichain Sepolia 1301 / most EVM) */
 export const GET_V2_FACTORIES_AND_BUNDLES_ETH_QUERY: DocumentNode = gql`
   query GetV2FactoriesAndBundlesEth($first: Int!) {
     factories(first: $first) {
@@ -335,4 +335,3 @@ export const GET_VOLUME_MAINNET_POOLS_AND_SNAPSHOTS_QUERY: DocumentNode = gql`
     }
   }
 `
-

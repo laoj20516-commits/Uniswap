@@ -1,13 +1,14 @@
 /**
  * Protocol Stats Service
  *
- * Service for aggregating protocol-level statistics (TVL, volume, etc.)
- * from local pools data
+ * Shared protocol-level aggregation service reused by the GraphQL layer and REST/ConnectRPC
+ * flows, built on `graphql/services/localDataService` historical/current snapshots and
+ * `graphql/utils/graphQLcache`.
  */
 
 import logger from '../utils/logger.js'
 import { TimestampedAmount } from '../types/graphql.js'
-import { CHAIN_ID_TO_CHAIN, getChainId } from '../graphql/client.js'
+import { getChainFromChainId, getChainId } from '../graphql/services/chainService.js'
 import type { LocalPoolData } from './exploreStatsService.types.js'
 import { getLocalPoolsByChainId, getHistoricalProtocolStats } from '../graphql/services/localDataService.js'
 import { ProtocolStatsConfig, DEFAULT_PROTOCOL_STATS_CONFIG } from './config/protocolStatsConfig.js'
@@ -15,8 +16,6 @@ import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached, hasCached } from '../graphql/utils/graphQLcache.js'
 import { getProtocolStatsTTLMs } from './routeCacheTTL.js'
 import type { HistoricalProtocolStatsDataPointStructure } from '../types/dataSource.types.js'
-import { Chain as ChainEnumType } from '../types/chain.js'
-import { ChainId } from '@uniswap/sdk-core'
 import {
   ALL_NETWORKS_AGGREGATION_CHAINS,
   isAllNetworksRequest,
@@ -35,14 +34,6 @@ import {
  * This reduces payload size and matches frontend expectations exactly
  */
 type ProtocolStatsTimestampedAmount = Pick<TimestampedAmount, 'timestamp' | 'value'>
-
-/**
- * Helper function to safely get Chain from ChainId
- */
-function getChainFromChainId(chainIdNum: number): ChainEnumType | null {
-  const chainIdAsChainId = chainIdNum as ChainId
-  return (CHAIN_ID_TO_CHAIN as Partial<Record<ChainId, ChainEnumType>>)[chainIdAsChainId] || null
-}
 
 /**
  * Validate and filter historical protocol stats data point

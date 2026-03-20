@@ -10,15 +10,10 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 import { getCurrentTimestamp } from '../services/time-helpers/index.js'
 
-const LOCAL_POOLS_PATH = path.resolve(__dirname, '../web/localPools.json')
+const LOCAL_POOLS_PATH = path.join(getBackendWebDir(), 'localPools.json')
 
 /**
  * Address mapping: old address -> new real address

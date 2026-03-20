@@ -10,13 +10,9 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const CONVERTED_FILE = path.resolve(__dirname, '../web/localTransactions.converted.json')
+const CONVERTED_FILE = path.join(getBackendWebDir(), 'localTransactions.converted.json')
 
 interface ConvertedTransaction {
   id: string

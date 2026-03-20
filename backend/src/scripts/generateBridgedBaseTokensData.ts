@@ -18,8 +18,6 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { BRIDGED_BASE_CONST, getBridgedBaseAddressesFlat } from '../services/chainInfoService.js'
 import { config } from '../config/env.js'
 import { Chain } from '../types/chain.js'
@@ -28,6 +26,11 @@ import type { LocalTokenDataSource, TokenReference, FeeData, BlockaidFees } from
 import { getBackendChainInfo } from '../types/chainInfo.types.js'
 import logger from '../utils/logger.js'
 import { getAbsoluteLogoUrl } from '../utils/logoUrl.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
+
+// File paths
+const WEB_DATA_DIR = getBackendWebDir()
+const LOCAL_TOKENS_PATH = path.join(WEB_DATA_DIR, 'localTokens.json')
 
 /**
  * Extended TokenReference that matches actual JSON data structure
@@ -45,14 +48,6 @@ interface ExtendedTokenReference extends TokenReference {
 interface ExtendedBlockaidFees extends BlockaidFees {
   id?: string
 }
-
-// Get __dirname equivalent for ES modules
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-// File paths
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
-const LOCAL_TOKENS_PATH = path.join(WEB_DATA_DIR, 'localTokens.json')
 
 // Ethereum mainnet chainId
 const ETHEREUM_CHAIN_ID = 1

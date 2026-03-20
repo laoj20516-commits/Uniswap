@@ -90,7 +90,7 @@ import {
   createStructuredError,
 } from '../utils/errorHandler.js'
 import { getCachedWithTier, setCachedWithTier, prefetchRelated } from '../utils/tieredCache.js'
-import { getLocalPoolsByChainId, getLocalToken, getLocalFeeData } from '../services/localDataService.js'
+import { getLocalPoolsByChainId, getLocalTokenForLookup, getLocalFeeData } from '../services/localDataService.js'
 import type { Chain } from '../../types/chain.js'
 import { Chain as ChainEnum } from '../../types/chain.js'
 import type { HistoryDuration, PoolTransaction, V2Pair, V3Pool, V4Pool } from '../../types/graphql.js'
@@ -2462,10 +2462,18 @@ export const QueryResolvers = {
         try {
           // ✅ Validate inputs: chain 走 chainService，address 走 AddressValidator
           const validatedChain = validateChainWithWarning(chain, 'token')
-          // ✅ GraphQL 专用：仅解析 chain + address，与前端 currencyIdToGraphQLAddress 一致（native → null，不传 DEFAULT_NATIVE_ADDRESS）
+          // ✅ GraphQL 专用：仅解析 chain + address，与前端 currencyIdToGraphQLAddress 一致（native → null/0x0，resolveGraphQLTokenAddress 会转为链原生地址用于查询）
           const resolved = AddressValidator.resolveGraphQLTokenAddress(validatedChain, address ?? undefined)
           const isNativeToken = resolved.isNative
           const frontendAddress = resolved.addressForLookup
+
+          // ✅ 0x0/空 已由 resolveGraphQLTokenAddress 解析为原生币，用 addressForLookup 继续查询；仅拒绝既非 NATIVE 又非 42 位 hex 的非法地址
+          const addrTrim = (address ?? '').trim()
+          if (addrTrim !== '' && addrTrim !== '0x0' && addrTrim !== '0x0000000000000000000000000000000000000000' &&
+              addrTrim !== 'NATIVE' && addrTrim !== 'native' && !/^0x[a-fA-F0-9]{40}$/.test(addrTrim)) {
+            logger.debug('token: Invalid address (not NATIVE and not 42-char hex), returning null', { ...requestContext, address: addrTrim })
+            return null
+          }
 
           // ✅ 优先级 0: 从 GraphQLContext.unifiedDataSourceStructure 中获取数据
           // 使用 hasRequestedField 检查是否请求了 token 字段，如果请求了，则从 GraphQLContext.unifiedDataSourceStructure 中获取数据
@@ -2539,7 +2547,6 @@ export const QueryResolvers = {
 
           // ✅ 使用 tokenBatchService 进行批量查询（frontendAddress 由 resolveGraphQLTokenAddress 收拢）
           const { batchQueryTokensSimple } = await import('../services/tokenBatchService.js')
-          const { getLocalToken } = await import('../services/localDataService.js')
           const chainId = getChainId(validatedChain)
 
           // ✅ 缓存键镜像请求参数（真实内容），不转换为 DEFAULT_NATIVE_ADDRESS
@@ -2608,9 +2615,14 @@ export const QueryResolvers = {
             }
           )
 
-          // If batch query found the token, return it
+          // If batch query found the token, return it only when it has real data (not placeholder UNKNOWN/basic token)
           const batchResult = tokenResults[0]
-          if (batchResult) {
+          const isPlaceholderToken = (t: { symbol?: string | null; name?: string | null }) => {
+            const sym = (t.symbol ?? '').trim()
+            const nm = (t.name ?? '').trim()
+            return sym === 'UNKNOWN' || sym === 'Unknown' || (sym === '' && nm === '')
+          }
+          if (batchResult && !isPlaceholderToken(batchResult)) {
             // ✅ tokenBatchService 已经处理了缓存、地址规范化
             // Token 数据现在从 context.tokenIndex 读取，不需要 _localData
             // 只需要进行 prefetch 和返回结果
@@ -2894,6 +2906,9 @@ export const QueryResolvers = {
                   finalName = `Token ${lowerAddress.slice(0, 6)}...${lowerAddress.slice(-4)}`
                 }
 
+                // ✅ 与 metaApi 一致：不返回占位 symbol（UNKNOWN、ETH2POS 等），避免前端注入错误 meta
+                const symTrim = (finalSymbol ?? '').trim()
+                if (symTrim !== 'UNKNOWN' && symTrim !== 'Unknown' && symTrim !== 'ETH2POS') {
                 // ✅ Transform pool token data to match GraphQL schema exactly
                 // Schema: type Token implements IContract {
                 //   id: ID!
@@ -2938,6 +2953,8 @@ export const QueryResolvers = {
 
                 logger.debug('token cached from pool data fallback', { ...requestContext, cacheKey: poolFallbackTokenCacheKey, tokenSymbol: finalSymbol })
                 return token
+                }
+                logger.debug('token: Pool fallback had placeholder symbol (UNKNOWN/ETH2POS), returning null', { ...requestContext, symbol: symTrim })
               }
 
           // ✅ 如果 querySingleToken 和 pool data fallback 都失败，但 chain 和 address 有效
@@ -2963,7 +2980,7 @@ export const QueryResolvers = {
           const addressForCacheKeyBasic = address ?? undefined
           const tokenId = addressForCacheKeyBasic != null && addressForCacheKeyBasic !== '' ? `${chainId}:${addressForCacheKeyBasic}` : `${chainId}:native`
 
-          const localTokenForResolver = AddressValidator.isChainOnlyForLookup(address) ? getLocalToken(validatedChain) : getLocalToken(validatedChain, address ?? undefined)
+          const localTokenForResolver = getLocalTokenForLookup(validatedChain, frontendAddress || undefined)
 
           const basicToken: ResolversParentTypes['Token'] = {
             __typename: GraphQLTypename.Token as const,
@@ -2988,15 +3005,15 @@ export const QueryResolvers = {
             context.cacheDataSource.setCached(basicTokenCacheKey, basicToken, context.cacheDataSource.TTL_PRESETS.SHORT) // 15 minutes
           }
 
-          logger.debug('token: Returning basic token object (data may be incomplete)', {
+          // ✅ 与 metaApi 一致：无真实数据时不返回 basic token，避免前端对无效/未知地址注入错误 meta（如 "Get UNKNOWN on Uniswap"）
+          logger.debug('token: No real token data (batch/pool fallback failed), returning null', {
             ...requestContext,
             tokenId: basicToken.id,
             cacheKey: basicTokenCacheKey,
             hasLocalData: !!localTokenForResolver,
-            note: 'Token object returned with minimal data. Additional fields (symbol, name, decimals) may be resolved by TokenResolver if data becomes available.',
           })
 
-          return basicToken
+          return null
         } catch (error) {
           // ✅ 请求级别的错误处理：handleRequest 会统一处理错误
           // 对于 ValidationError，返回 null（符合 GraphQL schema）
@@ -3630,7 +3647,8 @@ export const QueryResolvers = {
               }
 
               // Enrich with protectionInfo when available (avoids TokenResolver returning null for topTokens)
-              const localToken = AddressValidator.isChainOnlyForLookup(address) ? getLocalToken(chain) : getLocalToken(chain, address)
+              const resolvedForLocalToken = AddressValidator.resolveGraphQLTokenAddress(chain, address)
+              const localToken = getLocalTokenForLookup(chain, resolvedForLocalToken.addressForLookup || undefined)
               if (localToken?.protectionInfo) {
                 const pi = localToken.protectionInfo
                 baseToken.protectionInfo = {
@@ -9043,6 +9061,16 @@ export const QueryResolvers = {
         logErrorWithContext('transactionNotification', error, { ...requestContext, requestId: context.requestId || (`req_${getCurrentTimestamp().toString()}`) as string, operation: 'transactionNotification' as const })
         return null
       })
+    },
+
+    /** 子图数据合并返回：volumeMainnetSubgraphData + crvusdMainnetSubgraphData（统一数据源） */
+    subgraphDataSources: (_: unknown, __: unknown, context: GraphQLContext): Record<string, unknown> | null => {
+      const u = context.unifiedDataSourceStructure
+      if (!u?.volumeMainnetSubgraphData && !u?.crvusdMainnetSubgraphData) return null
+      return {
+        volumeMainnetSubgraphData: u.volumeMainnetSubgraphData ?? null,
+        crvusdMainnetSubgraphData: u.crvusdMainnetSubgraphData ?? null,
+      }
     },
 
     // Quote service pool queries (uses GET_POOLS_FOR_PAIR_QUERY and GET_V2_PAIRS_FOR_PAIR_QUERY)

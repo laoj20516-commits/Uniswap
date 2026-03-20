@@ -1,22 +1,16 @@
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { dirname } from 'path';
 import { logger } from './logger.js';
 import { AddressValidator, isNativeTokenAddress } from '../graphql/utils/validation.js';
 import { currencyFromChainIdAndAddress, isNativeCurrency } from '../graphql/utils/currencyResolver.js';
 import type { Chain } from '../types/chain.js';
 import type { SafetyLevel, Image } from '../types/graphql.js';
-import { ChainId } from '../types/tradingApi.js';
 import { Chain as ChainEnum } from '../types/chain.js';
 import { SafetyLevel as SafetyLevelEnum, GraphQLTypename } from '../types/graphql.js';
 import type { LocalTokenDataSource } from '../types/dataSource.types.js';
 import type { Maybe, Nullable } from '../constants/chainAddresses.js'
-import { getNativeAddress } from '../constants/chainAddresses.js';
+import { getChainFromChainId as resolveChainFromChainId, getNativeAddress } from '../constants/chainAddresses.js';
 import { getLogoUrlForToken } from './getLogoUrlForToken.js'
 import { getAbsoluteLogoUrl } from './logoUrl.js'
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = dirname(__filename);
 
 /** Default public IPFS HTTP gateway when IPFS_GATEWAY_URL is not set */
 const DEFAULT_IPFS_GATEWAY = 'https://ipfs.io';
@@ -222,35 +216,6 @@ export interface TokenProject {
 }
 
 // 本地 token-logos 目录路径
-const LOCAL_TOKEN_LOGOS_DIR = path.resolve(__dirname, '../web/token-logos');
-
-// Map chainId to Chain enum
-// ✅ 使用与 Trading API / GraphQL 一致的 chainId 数值，避免分叉
-const CHAIN_ID_TO_CHAIN: Record<number, Chain> = {
-  [ChainId._1]: ChainEnum.Ethereum,
-  [ChainId._11155111]: ChainEnum.EthereumSepolia,
-  [ChainId._137]: ChainEnum.Polygon,
-  [ChainId._42161]: ChainEnum.Arbitrum,
-  [ChainId._10]: ChainEnum.Optimism,
-  [ChainId._8453]: ChainEnum.Base,
-  [ChainId._43114]: ChainEnum.Avalanche,
-  [ChainId._42220]: ChainEnum.Celo,
-  [ChainId._56]: ChainEnum.Bnb,
-  [ChainId._81457]: ChainEnum.Blast,
-  [ChainId._7777777]: ChainEnum.Zora,
-  [ChainId._324]: ChainEnum.Zksync,
-  [ChainId._130]: ChainEnum.Unichain,
-  [ChainId._1868]: ChainEnum.Soneium,
-  [ChainId._196]: ChainEnum.AstrochainSepolia,
-  [ChainId._480]: ChainEnum.Worldchain,
-  [ChainId._1301]: ChainEnum.MonadTestnet,
-  [ChainId._84532]: ChainEnum.BaseSepolia,
-  [ChainId._101]: ChainEnum.Solana,
-};
-
-function getChainFromChainId(chainId: number): Chain | null {
-  return CHAIN_ID_TO_CHAIN[chainId] || null;
-}
 
 // Lazy import to avoid circular dependencies
 let getLocalTokenFn: ((chain: Chain, address?: Maybe<string>) => LocalTokenDataSource | null) | null = null;
@@ -265,7 +230,7 @@ export async function getLocalTokenFromService(chainId: number, tokenAddress?: M
       getLocalTokenFn = localDataService.getLocalToken;
     }
 
-    const chain = getChainFromChainId(chainId);
+    const chain = resolveChainFromChainId(chainId);
     if (!chain || !getLocalTokenFn) {
       return null;
     }
@@ -539,7 +504,7 @@ export async function getTokenProject(
 
   // ✅ 处理无效的 address：根据 chainId 获取对应的原生代币地址
   if (!address || typeof address !== 'string') {
-    const chain = getChainFromChainId(chainId);
+    const chain = resolveChainFromChainId(chainId);
     // fallback should use the chain's native address, and "defaultChain" was not defined above,
     // so we should fallback to Ethereum as default
     const defaultChain = ChainEnum.Ethereum;
@@ -555,7 +520,7 @@ export async function getTokenProject(
   }
 
   const lowerAddress = address.toLowerCase();
-  const chain = getChainFromChainId(chainId);
+  const chain = resolveChainFromChainId(chainId);
 
   // ✅ 优先从 localDataService 获取所有数据（包括原生代币和普通代币）
   // 原生/代币判断：getLocalTokenFromService 内部按 isChainOnlyForLookup/isNativeTokenAddress 做 chain-only 查询

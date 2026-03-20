@@ -3,6 +3,11 @@
  *
  * Service for fetching and listing user positions across V2, V3, and V4 protocols
  * with pagination, filtering, and caching support.
+ *
+ * Shared backend implementation:
+ * - local data via `graphql/services/localDataService`
+ * - subgraph fetch via `graphql/services/listPositionsService.subgraph`
+ * - unified caching via `graphql/utils/graphQLcache`
  */
 
 import logger from '../utils/logger.js'
@@ -13,15 +18,15 @@ import { getListPositionsTTLMs } from './routeCacheTTL.js'
 import type { ListPositionsRequest } from '../types/connectrpc.js'
 import { ListPositionsResponse } from '@uniswap/client-pools/dist/pools/v1/api_pb.js'
 import { Position, ProtocolVersion, PositionStatus } from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
-import type { Maybe } from '../constants/chainAddresses.js'
 import { getChainFromChainId, isTestnetChainId } from '../constants/chainAddresses.js'
-import { AddressValidator } from '../graphql/utils/validation.js'
-import { getLocalPoolsByChainId, getLocalToken } from '../graphql/services/localDataService.js'
+import { getLocalPoolsByChainId } from '../graphql/services/localDataService.js'
 import {
   fetchPositionsFromSubgraph,
   getPositionStatus,
   isPositionHidden,
 } from '../graphql/services/listPositionsService.subgraph.js'
+import { buildV2PositionProto } from '../graphql/services/positionProtoBuilders.js'
+import { resolveTokenDisplayInfo } from '../graphql/services/tokenDisplayResolver.js'
 import { generateTimestamp } from './time-helpers/index.js'
 
 /**
@@ -106,109 +111,6 @@ function validateRequest(
     includeHidden,
   }
 }
-
-/**
- * Helper function to ensure token has valid display name/symbol
- * Priority: 1. GraphQL token cache 2. Local data source 3. Subgraph data 4. Address suffix fallback
- */
-function ensureTokenDisplayInfo(
-  tokenId: string,
-  symbol: Maybe<string>,
-  name: Maybe<string>,
-  chainId: number
-): { symbol: string; name: string } {
-  const chain = getChainFromChainId(chainId)
-  if (chain) {
-    // ✅ 优先级 1: 检查 GraphQL token 缓存（复用 GraphQL 的 token 缓存）
-    // Priority 1: Check GraphQL token cache (reuse GraphQL's token cache)
-    try {
-      // 透传实际参数：tokenId 格式为 chainId:address 时取 address 部分做缓存键
-      const addressPart = typeof tokenId === 'string' && tokenId.includes(':') ? tokenId.split(':')[1] : tokenId
-      const addressForGraphQLCache: string | undefined = addressPart ?? tokenId
-
-      // 构建 GraphQL token 缓存键
-      const graphQLCacheKey = CacheKeys.token({chain, address: addressForGraphQLCache })
-
-      if (hasCached(graphQLCacheKey)) {
-        const cachedToken = getCached<any>(graphQLCacheKey)
-        if (cachedToken && typeof cachedToken === 'object') {
-          // 从缓存的 Token 对象中提取 symbol 和 name
-          const cachedSymbol = cachedToken.symbol?.trim() || ''
-          const cachedName = cachedToken.name?.trim() || ''
-
-          // 如果缓存数据有有效的 symbol 或 name，使用它
-          if (cachedSymbol || cachedName) {
-            return {
-              symbol: cachedSymbol || cachedName || symbol?.trim() || '',
-              name: cachedName || cachedSymbol || name?.trim() || '',
-            }
-          }
-        }
-      }
-    } catch (graphQLCacheError) {
-      // GraphQL 缓存检查失败，继续使用原有逻辑
-      if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('ensureTokenDisplayInfo: GraphQL cache check failed, using fallback', {
-          chain,
-          tokenId,
-          error: graphQLCacheError instanceof Error ? graphQLCacheError.message : String(graphQLCacheError),
-        })
-      }
-    }
-
-    // ✅ 优先级 2: 从本地数据源获取（回退）；仅 chain 时只传 chain，否则传 (chain, tokenId)
-    // isChainOnlyForLookup(addressPart)：避免把空/native 占位当真实地址查 getLocalToken(chain, address)
-    const addressPart = typeof tokenId === 'string' && tokenId.includes(':') ? tokenId.split(':')[1] : tokenId
-    const localToken = AddressValidator.isChainOnlyForLookup(addressPart) ? getLocalToken(chain) : getLocalToken(chain, addressPart)
-    if (localToken) {
-      const localSymbol = localToken.symbol?.trim() || ''
-      const localName = localToken.name?.trim() || ''
-
-      // If local data has valid symbol or name, use it
-      if (localSymbol || localName) {
-        return {
-          symbol: localSymbol || localName || symbol?.trim() || '',
-          name: localName || localSymbol || name?.trim() || '',
-        }
-      }
-    }
-  }
-
-  // Fallback to subgraph data
-  const symbolValue = symbol?.trim() || ''
-  const nameValue = name?.trim() || ''
-
-  // If both are empty, use address suffix as fallback
-  if (!symbolValue && !nameValue) {
-    const addressSuffix = tokenId.slice(-6).toUpperCase()
-    return {
-      symbol: addressSuffix,
-      name: `Token ${addressSuffix}`,
-    }
-  }
-
-  // If symbol is empty but name exists, use name as symbol
-  if (!symbolValue && nameValue) {
-    return {
-      symbol: nameValue,
-      name: nameValue,
-    }
-  }
-
-  // If name is empty but symbol exists, use symbol as name
-  if (symbolValue && !nameValue) {
-    return {
-      symbol: symbolValue,
-      name: symbolValue,
-    }
-  }
-
-  return {
-    symbol: symbolValue,
-    name: nameValue,
-  }
-}
-
 
 /**
  * Fetch positions from local data (primary data source)
@@ -303,54 +205,56 @@ async function fetchPositionsFromLocalData(
             continue
           }
 
-          const position = new Position()
-          const positionAny = position as unknown as Record<string, unknown>
+          const token0Display = resolveTokenDisplayInfo(
+            pool.token0.address.toLowerCase(),
+            pool.token0.symbol,
+            pool.token0.name,
+            chainId
+          )
+          const token1Display = resolveTokenDisplayInfo(
+            pool.token1.address.toLowerCase(),
+            pool.token1.symbol,
+            pool.token1.name,
+            chainId
+          )
 
-          // Set basic fields
-          positionAny.chainId = chainId
-          positionAny.protocolVersion = ProtocolVersion.V2
-          positionAny.owner = owner
-          positionAny.pairAddress = pool.id.toLowerCase()
-
-          // Ensure token display info (symbol/name) is valid, prioritizing local data source
-          const token0Display = ensureTokenDisplayInfo(pool.token0.address.toLowerCase(), pool.token0.symbol, pool.token0.name, chainId)
-          const token1Display = ensureTokenDisplayInfo(pool.token1.address.toLowerCase(), pool.token1.symbol, pool.token1.name, chainId)
-
-          // Set V2 position data from local pool
-          positionAny.v2Position = {
-            pair: {
-              id: pool.id.toLowerCase(),
-              token0: {
-                id: pool.token0.address.toLowerCase(),
-                symbol: token0Display.symbol,
-                name: token0Display.name,
-                decimals: pool.token0.decimals || 18,
-              },
-              token1: {
-                id: pool.token1.address.toLowerCase(),
-                symbol: token1Display.symbol,
-                name: token1Display.name,
-                decimals: pool.token1.decimals || 18,
-              },
-              reserve0: pool.token0Supply || '0',
-              reserve1: pool.token1Supply || '0',
-              reserveUSD: pool.totalValueLockedUSD?.value ? String(pool.totalValueLockedUSD.value) : '0',
-              reserveETH: pool.totalValueLockedETH
-                ? typeof pool.totalValueLockedETH === 'object' && 'value' in pool.totalValueLockedETH
-                  ? String(pool.totalValueLockedETH.value)
-                  : String(pool.totalValueLockedETH)
-                : '0',
-              totalSupply: pool.totalLiquidityAmount?.value
-                ? String(pool.totalLiquidityAmount.value)
-                : typeof pool.totalLiquidity === 'string'
-                  ? pool.totalLiquidity
+          allPositions.push(
+            buildV2PositionProto({
+              chainId,
+              owner,
+              pairAddress: pool.id.toLowerCase(),
+              pair: {
+                id: pool.id.toLowerCase(),
+                token0: {
+                  id: pool.token0.address.toLowerCase(),
+                  symbol: token0Display.symbol,
+                  name: token0Display.name,
+                  decimals: pool.token0.decimals || 18,
+                },
+                token1: {
+                  id: pool.token1.address.toLowerCase(),
+                  symbol: token1Display.symbol,
+                  name: token1Display.name,
+                  decimals: pool.token1.decimals || 18,
+                },
+                reserve0: pool.token0Supply || '0',
+                reserve1: pool.token1Supply || '0',
+                reserveUSD: pool.totalValueLockedUSD?.value ? String(pool.totalValueLockedUSD.value) : '0',
+                reserveETH: pool.totalValueLockedETH
+                  ? typeof pool.totalValueLockedETH === 'object' && 'value' in pool.totalValueLockedETH
+                    ? String(pool.totalValueLockedETH.value)
+                    : String(pool.totalValueLockedETH)
                   : '0',
-              createdAtTimestamp: pool.createdAtTimestamp ? String(pool.createdAtTimestamp) : undefined,
-              createdAtBlockNumber: pool.createdAtBlockNumber ? String(pool.createdAtBlockNumber) : undefined,
-            },
-          }
-
-          allPositions.push(position)
+                totalSupply: pool.totalLiquidityAmount?.value
+                  ? String(pool.totalLiquidityAmount.value)
+                  : typeof pool.totalLiquidity === 'string'
+                    ? pool.totalLiquidity
+                    : '0',
+                createdAtTimestamp: pool.createdAtTimestamp ? String(pool.createdAtTimestamp) : undefined,
+                createdAtBlockNumber: pool.createdAtBlockNumber ? String(pool.createdAtBlockNumber) : undefined,
+              },
+            })
+          )
         }
       } catch (error) {
         if (config.enableDetailedLogging) {

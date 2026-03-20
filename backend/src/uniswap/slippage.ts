@@ -4,39 +4,38 @@ import { ChainId } from '@laotl5342/sdk-core'
 import { isL2ChainId } from '../constants/enabledChains.js'
 import apolloClient from '../graphql/client.js';
 import { gql } from '@apollo/client/core/index.js';
+import { getChainFromChainId } from '../constants/chainAddresses.js';
 
-// GraphQL 查询
+/** v3Pool(chain, address) */
 const GET_POOL_LIQUIDITY_QUERY = gql`
-  query GetPoolLiquidity($poolId: ID!) {
-    pool(id: $poolId) {
+  query GetPoolLiquidity($chain: Chain!, $address: String!) {
+    v3Pool(chain: $chain, address: $address) {
       id
-      liquidity
-      totalValueLockedUSD
-      volumeUSD
-      feesUSD
-      token0Price
-      token1Price
+      totalLiquidity { value }
+      cumulativeVolume(duration: DAY) { value }
       feeTier
     }
   }
 `;
 
+/** 无 tokenDayDatas，用 token(chain, address) { market { priceHistory(duration) } } */
 const GET_TOKEN_VOLATILITY_QUERY = gql`
-  query GetTokenVolatility($tokenId: ID!, $first: Int!) {
-    tokenDayDatas(
-      where: { token: $tokenId }
-      first: $first
-      orderBy: date
-      orderDirection: desc
-    ) {
-      date
-      priceUSD
-      volumeUSD
-      high
-      low
+  query GetTokenVolatility($chain: Chain!, $address: String!, $duration: HistoryDuration!) {
+    token(chain: $chain, address: $address) {
+      id
+      market(currency: USD) {
+        priceHistory(duration: $duration) {
+          timestamp
+          value
+        }
+      }
     }
   }
 `;
+
+function chainIdToChain(chainId: ChainId | number): string {
+  return getChainFromChainId(Number(chainId)) ?? 'ETHEREUM';
+}
 
 // Constants extracted from the uniswap package
 export const SLIPPAGE_CRITICAL_TOLERANCE = 10 // 10%
@@ -107,22 +106,27 @@ export class SlippageService {
   async calculateDynamicSlippage(params: DynamicSlippageParams): Promise<number> {
     try {
       const { poolId, amountIn, tokenIn, tokenOut, chainId } = params;
+      const chain = chainIdToChain(chainId);
 
-      // 获取池子流动性数据
       const poolResult = await apolloClient.query({
         query: GET_POOL_LIQUIDITY_QUERY,
         variables: {
-          poolId: poolId.toLowerCase()
-        }
+          chain,
+          address: poolId.toLowerCase(),
+        },
       });
 
-      if (!poolResult.data.pool) {
+      const pool = poolResult.data?.v3Pool as {
+        totalLiquidity?: { value?: number };
+        cumulativeVolume?: { value?: number };
+      } | null;
+
+      if (!pool) {
         return this.getRecommendedSlippage(chainId, this.isL2Chain(chainId));
       }
 
-      const pool = poolResult.data.pool;
-      const poolTVL = parseFloat(pool.totalValueLockedUSD || '0');
-      const amountInUSD = parseFloat(amountIn) * await this.getTokenPrice(tokenIn);
+      const poolTVL = pool.totalLiquidity?.value ?? 0;
+      const amountInUSD = parseFloat(amountIn) * await this.getTokenPrice(tokenIn, chainId);
 
       // 基于池子流动性计算基础滑点
       let baseSlippage = this.config.defaultSlippageTolerance!;
@@ -135,7 +139,7 @@ export class SlippageService {
       }
 
       // 获取代币波动性数据
-      const volatility = await this.calculateTokenVolatility(tokenIn);
+      const volatility = await this.calculateTokenVolatility(tokenIn, chainId);
       
       // 根据波动性调整滑点
       if (volatility > 0.1) { // 高波动性
@@ -152,22 +156,25 @@ export class SlippageService {
   /**
    * Get token price from GraphQL
    */
-  private async getTokenPrice(tokenAddress: string): Promise<number> {
+  private async getTokenPrice(tokenAddress: string, chainId: ChainId): Promise<number> {
     try {
+      const chain = chainIdToChain(chainId);
       const result = await apolloClient.query({
         query: gql`
-          query GetTokenPrice($tokenId: ID!) {
-            token(id: $tokenId) {
-              priceUSD
+          query GetTokenPrice($chain: Chain!, $address: String!) {
+            token(chain: $chain, address: $address) {
+              market(currency: USD) { price { value } }
             }
           }
         `,
         variables: {
-          tokenId: tokenAddress.toLowerCase()
-        }
+          chain,
+          address: tokenAddress.toLowerCase(),
+        },
       });
 
-      return parseFloat(result.data.token?.priceUSD || '0');
+      const token = result.data?.token as { market?: { price?: { value?: number } } } | null;
+      return token?.market?.price?.value ?? 0;
     } catch (error) {
       console.error('Error getting token price:', error);
       return 0;
@@ -177,34 +184,36 @@ export class SlippageService {
   /**
    * Calculate token volatility based on price history
    */
-  private async calculateTokenVolatility(tokenAddress: string): Promise<number> {
+  private async calculateTokenVolatility(tokenAddress: string, chainId: ChainId): Promise<number> {
     try {
+      const chain = chainIdToChain(chainId);
       const result = await apolloClient.query({
         query: GET_TOKEN_VOLATILITY_QUERY,
         variables: {
-          tokenId: tokenAddress.toLowerCase(),
-          first: 7 // 7 days
-        }
+          chain,
+          address: tokenAddress.toLowerCase(),
+          duration: 'DAY',
+        },
       });
 
-      const dayData = result.data.tokenDayDatas;
+      const token = result.data?.token as {
+        market?: { priceHistory?: Array<{ value?: number }> };
+      } | null;
+      const dayData = token?.market?.priceHistory ?? [];
       if (dayData.length < 2) return 0;
 
-      // 计算价格变化率
       const priceChanges: number[] = [];
       for (let i = 1; i < dayData.length; i++) {
-        const currentPrice = parseFloat(dayData[i].priceUSD || '0');
-        const previousPrice = parseFloat(dayData[i - 1].priceUSD || '0');
+        const currentPrice = dayData[i].value ?? 0;
+        const previousPrice = dayData[i - 1].value ?? 0;
         if (previousPrice > 0) {
           priceChanges.push(Math.abs((currentPrice - previousPrice) / previousPrice));
         }
       }
 
-      // 计算平均波动性
       if (priceChanges.length > 0) {
         return priceChanges.reduce((sum, change) => sum + change, 0) / priceChanges.length;
       }
-
       return 0;
     } catch (error) {
       console.error('Error calculating token volatility:', error);
@@ -394,7 +403,7 @@ export class SlippageService {
   /**
    * Get recommended slippage for a chain
    */
-  getRecommendedSlippage(chainId: ChainId, isL2: boolean): number {
+  getRecommendedSlippage(_chainId: ChainId, isL2: boolean): number {
     if (isL2) {
       return this.config.l2SlippageTolerance!
     }

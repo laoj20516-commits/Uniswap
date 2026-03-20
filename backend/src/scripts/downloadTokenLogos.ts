@@ -15,9 +15,8 @@
 import fs from 'fs'
 import path from 'path'
 import axios from 'axios'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import logger from '../utils/logger.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 import { ipfsToFetchUrl } from '../utils/urlPathUtils.js'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
 import { getLocalTokens, getTokensFromTokenList, getUnifiedDataSource } from '../graphql/services/localDataService.js'
@@ -26,11 +25,8 @@ import { getChainId } from '../graphql/client.js'
 import type { LocalTokenDataSource, UnifiedDataSourceStructure } from '../types/dataSource.types.js'
 import type { AxiosError } from 'axios'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
 // 路径配置（与 localDataService、imageProxy 统一使用 backend/src/web）
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const TOKEN_LOGOS_DIR = path.join(WEB_DATA_DIR, 'token-logos')
 
 // 确保目录存在

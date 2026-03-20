@@ -1,0 +1,635 @@
+# Subgraph/Gateway API schema for backend/src/graphql/queries/*.ts
+# Used only for IDE (GraphQL extension) validation. Not for codegen.
+# These queries are sent to external subgraphs and mainnet gateway, not to backend API.
+
+scalar Bytes
+scalar BigInt
+scalar BigDecimal
+
+enum OrderDirection {
+  asc
+  desc
+}
+
+# ---------- Gateway ----------
+type Chain {
+  id: ID!
+  chainName: String
+  didToNonEvmAddress: DidToNonEvmAddress
+  nonEvmAddressToDid: NonEvmAddressToDid
+}
+
+type DidToNonEvmAddress {
+  id: ID!
+}
+
+type NonEvmAddressToDid {
+  id: ID!
+}
+
+type DidToNonEvmAddressItem {
+  id: ID!
+  did: String
+  nonEvmAddress: String
+  chain: Chain
+}
+
+# ---------- Token ----------
+type Token {
+  id: ID!
+  symbol: String!
+  name: String!
+  decimals: BigInt!
+  totalSupply: BigInt
+  priceUSD: BigDecimal
+  derivedETH: BigDecimal
+  totalValueLockedUSD: BigDecimal
+  totalValueLocked: BigDecimal
+  volumeUSD: BigDecimal
+  feesUSD: BigDecimal
+  txCount: BigInt
+}
+
+# ---------- Pair (V2) ----------
+type Pair {
+  id: ID!
+  token0: Token!
+  token1: Token!
+  reserve0: BigDecimal!
+  reserve1: BigDecimal!
+  reserveUSD: BigDecimal
+  reserveETH: BigDecimal
+  totalSupply: BigDecimal
+  volumeUSD: BigDecimal!
+  txCount: BigInt!
+  token0Price: BigDecimal!
+  token1Price: BigDecimal!
+  createdAtTimestamp: BigInt!
+  createdAtBlockNumber: BigInt!
+}
+
+# ---------- Pool (V3/V4) ----------
+type Pool {
+  id: ID!
+  poolId: BigInt
+  createdAtTimestamp: BigInt!
+  createdAtBlockNumber: BigInt!
+  token0: Token!
+  token1: Token!
+  feeTier: BigInt!
+  tickSpacing: Int
+  liquidity: BigInt
+  sqrtPrice: BigInt
+  tick: BigInt
+  token0Price: BigDecimal!
+  token1Price: BigDecimal!
+  totalValueLockedToken0: BigDecimal
+  totalValueLockedToken1: BigDecimal
+  totalValueLockedUSD: BigDecimal!
+  totalValueLockedETH: BigDecimal
+  volumeUSD: BigDecimal!
+  feesUSD: BigDecimal
+  txCount: BigInt!
+  address: Bytes
+  hooks: Bytes
+  name: String
+  platform: Platform
+  activeRewardsCampaign: RewardsCampaign
+  rewardsCampaigns(
+    first: Int
+    where: RewardsCampaign_filter
+    orderBy: String
+    orderDirection: String
+  ): [RewardsCampaign!]!
+}
+
+type RewardsCampaign {
+  id: ID!
+  boostedApr: BigDecimal
+  startTimestamp: BigInt
+  endTimestamp: BigInt
+  totalRewardAllocation: BigDecimal
+  distributedRewards: BigDecimal
+  status: String
+  rewardToken: Bytes
+}
+
+input RewardsCampaign_filter {
+  status: String
+}
+
+type Platform {
+  id: ID!
+}
+
+# ---------- PairDayData / PoolDayData / PoolHourData ----------
+type PairDayData {
+  id: ID!
+  date: Int!
+  pairAddress: Bytes
+  pair: Pair
+  reserveUSD: BigDecimal
+  dailyVolumeUSD: BigDecimal
+  token0Price: BigDecimal
+  token1Price: BigDecimal
+}
+
+type PoolDayData {
+  id: ID!
+  date: Int!
+  pool: Pool
+  volumeUSD: BigDecimal!
+  tvlUSD: BigDecimal!
+  token0Price: BigDecimal!
+  token1Price: BigDecimal!
+}
+
+type PoolHourData {
+  id: ID!
+  periodStartUnix: Int!
+  pool: Pool
+  volumeUSD: BigDecimal!
+  tvlUSD: BigDecimal!
+  token0Price: BigDecimal!
+  token1Price: BigDecimal!
+}
+
+# ---------- TokenDayData / UniswapDayData ----------
+type TokenDayData {
+  id: ID!
+  date: Int!
+  token: Token
+  volumeUSD: BigDecimal!
+  priceUSD: BigDecimal
+  totalValueLockedUSD: BigDecimal
+}
+
+type UniswapDayData {
+  id: ID!
+  date: Int!
+  dailyVolumeUSD: BigDecimal
+  volumeUSD: BigDecimal
+  tvlUSD: BigDecimal
+}
+
+# ---------- Transaction ----------
+type Transaction {
+  id: ID!
+  blockNumber: BigInt
+  timestamp: BigInt!
+}
+
+# ---------- Swap / Mint / Burn (V3/V4) ----------
+type Swap {
+  id: ID!
+  transaction: Transaction!
+  timestamp: BigInt!
+  pool: Pool
+  pair: Pair
+  token0: Token!
+  token1: Token!
+  amount0: BigDecimal!
+  amount1: BigDecimal!
+  amount0In: BigDecimal
+  amount1In: BigDecimal
+  amount0Out: BigDecimal
+  amount1Out: BigDecimal
+  amountUSD: BigDecimal
+  sender: Bytes
+  from: Bytes
+  to: Bytes
+  origin: Bytes
+}
+
+type Mint {
+  id: ID!
+  transaction: Transaction!
+  timestamp: BigInt!
+  pool: Pool
+  pair: Pair
+  token0: Token!
+  token1: Token!
+  amount0: BigDecimal
+  amount1: BigDecimal
+  amountUSD: BigDecimal
+  owner: Bytes
+  sender: Bytes
+  to: Bytes
+  origin: Bytes
+}
+
+type Burn {
+  id: ID!
+  transaction: Transaction!
+  timestamp: BigInt!
+  pool: Pool
+  pair: Pair
+  token0: Token!
+  token1: Token!
+  amount0: BigDecimal
+  amount1: BigDecimal
+  amountUSD: BigDecimal
+  owner: Bytes
+  sender: Bytes
+  to: Bytes
+  origin: Bytes
+}
+
+# ---------- V2 Swap/Mint/Burn (pair-based) ----------
+type SwapPair {
+  id: ID!
+  pair: Pair
+  token0: Token
+  token1: Token
+}
+
+type MintPair {
+  id: ID!
+  pair: Pair
+  token0: Token
+  token1: Token
+}
+
+type BurnPair {
+  id: ID!
+  pair: Pair
+  token0: Token
+  token1: Token
+}
+
+# ---------- Tick ----------
+type Tick {
+  id: ID!
+  poolAddress: Bytes
+  pool: Pool
+  tickIdx: BigInt!
+  liquidityGross: BigInt!
+  liquidityNet: BigInt!
+  price0: BigDecimal!
+  price1: BigDecimal!
+}
+
+# ---------- ModifyLiquidity (V4) ----------
+type ModifyLiquidity {
+  id: ID!
+  transaction: Transaction!
+  timestamp: BigInt!
+  pool: Pool!
+  token0: Token!
+  token1: Token!
+  amount0: BigDecimal
+  amount1: BigDecimal
+  amountUSD: BigDecimal
+  amount: BigInt
+  sender: Bytes
+  origin: Bytes
+  tickLower: BigInt
+  tickUpper: BigInt
+}
+
+# ---------- Position (V3/V4) ----------
+type TickInfo {
+  tickIdx: BigInt!
+}
+
+type Position {
+  id: ID!
+  tokenId: BigInt!
+  owner: String!
+  origin: String
+  createdAtTimestamp: BigInt
+  pool: Pool
+  token0: Token
+  token1: Token
+  tickLower: TickInfo
+  tickUpper: TickInfo
+  liquidity: BigInt
+  depositedToken0: BigDecimal
+  depositedToken1: BigDecimal
+  withdrawnToken0: BigDecimal
+  withdrawnToken1: BigDecimal
+  collectedFeesToken0: BigDecimal
+  collectedFeesToken1: BigDecimal
+  transaction: Transaction
+}
+
+# ---------- Factory / Bundle / PoolManager / LaunchedToken ----------
+type Factory {
+  id: ID!
+  poolCount: BigInt!
+  txCount: BigInt!
+  totalVolumeUSD: BigDecimal!
+}
+
+type UniswapFactory {
+  id: ID!
+  pairCount: Int!
+  totalVolumeUSD: BigDecimal!
+  totalVolumeETH: BigDecimal!
+  globalMinuteDataCount: Int
+  globalTransferCount: Int
+  globalAgentTokenCount: Int
+}
+
+type Bundle {
+  id: ID!
+  ethPriceUSD: BigDecimal
+  nativePriceUSD: BigDecimal
+  maticPriceUSD: BigDecimal
+}
+
+type PoolManager {
+  id: ID!
+  poolCount: BigInt!
+  txCount: BigInt!
+  totalVolumeUSD: BigDecimal!
+}
+
+type LaunchedToken {
+  id: ID!
+  token: String
+  pair: String
+  creator: String
+}
+
+# ---------- DailyPoolSnapshot ----------
+type DailyPoolSnapshot {
+  id: ID!
+  pool: Pool
+  virtualPrice: BigDecimal!
+  lpPriceUSD: BigDecimal!
+}
+
+# ---------- FeeData ----------
+type FeeData {
+  id: ID!
+  sellFeeBps: BigInt
+  buyFeeBps: BigInt
+  feeTakenOnTransfer: Boolean
+  externalTransferFailed: Boolean
+  sellReverted: Boolean
+}
+
+# ---------- _Meta ----------
+type _Meta_Block {
+  number: Int!
+  timestamp: Int
+}
+
+type _Meta {
+  block: _Meta_Block!
+}
+
+# ---------- Filter inputs ----------
+input Pair_filter {
+  id: ID
+  pairAddress: ID
+  token0: Bytes
+  token1: Bytes
+  reserveUSD_gt: BigDecimal
+  or: [Pair_filter!]
+}
+
+input Pool_filter {
+  id: ID
+  token0: Bytes
+  token1: Bytes
+  totalValueLockedUSD_gt: BigDecimal
+  or: [Pool_filter!]
+}
+
+input Token_filter {
+  id: ID
+  totalValueLockedUSD_gt: BigDecimal
+  volumeUSD_gt: BigDecimal
+}
+
+input TokenDayData_filter {
+  token: ID
+}
+
+input UniswapDayData_filter {
+  id: ID
+}
+
+input PoolDayData_filter {
+  pool: ID
+}
+
+input PoolHourData_filter {
+  pool: ID
+}
+
+input Swap_filter {
+  pool: ID
+  pair: ID
+  pair_in: [ID!]
+  token0: ID
+  token1: ID
+  timestamp_lt: Int
+  timestamp_gt: Int
+}
+
+input Mint_filter {
+  pool: ID
+  pair: ID
+  pair_in: [ID!]
+  token0: ID
+  token1: ID
+  timestamp_lt: Int
+  timestamp_gt: Int
+}
+
+input Burn_filter {
+  pool: ID
+  pair: ID
+  pair_in: [ID!]
+  token0: ID
+  token1: ID
+  timestamp_lt: Int
+  timestamp_gt: Int
+}
+
+input Tick_filter {
+  poolAddress: ID
+  pool: ID
+}
+
+input ModifyLiquidity_filter {
+  pool: ID
+  token0: ID
+  token1: ID
+  timestamp_lt: Int
+  timestamp_gt: Int
+}
+
+input Position_filter {
+  owner: String
+  pool: ID
+}
+
+# ---------- OrderBy enums ----------
+enum Pool_orderBy {
+  id
+  totalValueLockedUSD
+  timestamp
+  date
+  periodStartUnix
+}
+
+enum Pair_orderBy {
+  id
+  reserveUSD
+  timestamp
+  date
+}
+
+enum Token_orderBy {
+  id
+  totalValueLockedUSD
+}
+
+enum Swap_orderBy {
+  id
+  timestamp
+}
+
+enum Mint_orderBy {
+  id
+  timestamp
+}
+
+enum Burn_orderBy {
+  id
+  timestamp
+}
+
+enum Tick_orderBy {
+  id
+  tickIdx
+}
+
+enum Position_orderBy {
+  id
+}
+
+# ---------- Query ----------
+type Query {
+  chains(first: Int!): [Chain!]!
+  didToNonEvmAddresses(first: Int!): [DidToNonEvmAddressItem!]!
+
+  pair(id: ID!): Pair
+  pairs(
+    first: Int
+    skip: Int
+    where: Pair_filter
+    orderBy: String
+    orderDirection: String
+  ): [Pair!]!
+  pairDayDatas(
+    first: Int
+    skip: Int
+    where: Pair_filter
+    orderBy: String
+    orderDirection: String
+  ): [PairDayData!]!
+
+  pool(id: ID!): Pool
+  pools(
+    first: Int
+    skip: Int
+    where: Pool_filter
+    orderBy: String
+    orderDirection: String
+  ): [Pool!]!
+  poolDayDatas(
+    first: Int
+    skip: Int
+    where: PoolDayData_filter
+    orderBy: String
+    orderDirection: String
+  ): [PoolDayData!]!
+  poolHourDatas(
+    first: Int
+    skip: Int
+    where: PoolHourData_filter
+    orderBy: String
+    orderDirection: String
+  ): [PoolHourData!]!
+  swaps(
+    first: Int
+    skip: Int
+    where: Swap_filter
+    orderBy: String
+    orderDirection: String
+  ): [Swap!]!
+  mints(
+    first: Int
+    skip: Int
+    where: Mint_filter
+    orderBy: String
+    orderDirection: String
+  ): [Mint!]!
+  burns(
+    first: Int
+    skip: Int
+    where: Burn_filter
+    orderBy: String
+    orderDirection: String
+  ): [Burn!]!
+  ticks(
+    first: Int
+    skip: Int
+    where: Tick_filter
+    orderBy: String
+    orderDirection: String
+  ): [Tick!]!
+  modifyLiquiditys(
+    first: Int
+    skip: Int
+    where: ModifyLiquidity_filter
+    orderBy: String
+    orderDirection: String
+  ): [ModifyLiquidity!]!
+  position(id: BigInt!): Position
+  positions(
+    first: Int
+    skip: Int
+    where: Position_filter
+    orderBy: String
+    orderDirection: String
+  ): [Position!]!
+
+  token(id: ID!): Token
+  tokens(
+    first: Int
+    skip: Int
+    where: Token_filter
+    orderBy: String
+    orderDirection: String
+  ): [Token!]!
+  tokenDayDatas(
+    first: Int
+    skip: Int
+    where: TokenDayData_filter
+    orderBy: String
+    orderDirection: String
+  ): [TokenDayData!]!
+
+  uniswapDayDatas(
+    first: Int
+    skip: Int
+    where: UniswapDayData_filter
+    orderBy: String
+    orderDirection: String
+  ): [UniswapDayData!]!
+  factories(first: Int!): [Factory!]!
+  uniswapFactories(first: Int!): [UniswapFactory!]!
+  bundles(first: Int!): [Bundle!]!
+  poolManagers(first: Int!): [PoolManager!]!
+  launchedTokens(first: Int!): [LaunchedToken!]!
+  dailyPoolSnapshots(first: Int!): [DailyPoolSnapshot!]!
+
+  _meta: _Meta
+  feeData(id: ID!): FeeData
+}

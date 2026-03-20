@@ -4,10 +4,11 @@
  * 智能合约 ABI 定义集合
  *
  * ✅ 统一从 monorepo packages 导入 ABI，避免重复定义；无包可引的保留本地定义。
- * ABIs are imported from packages (uniswap-v2-subgraph, uniswap-v3-subgraph) where available.
+ * ABIs are imported from packages (uniswap-v2-subgraph, uniswap-v3-subgraph, token-list-bridge-utils) where available.
  *
  * 数据源 / Sources:
  * - ERC20: packages/uniswap-v3-subgraph/abis/ERC20.json
+ * - ERC20（链上 symbol/decimals/name 等 token 元数据）: packages/token-list-bridge-utils ERC20_ABI，与 quote/route 等共用同一份
  * - V3 Pool: packages/uniswap-v3-subgraph/abis/pool.json
  * - V2 Pair: packages/uniswap-v2-subgraph/abis/pair.json
  * - DELEGATION_REGISTRY: 无包定义，本地保留 (Gnosis DelegateRegistry / ERC-7484)
@@ -15,6 +16,8 @@
  */
 
 // 从各包直接导入（包已配置 type: module 与 exports 的 ABI 路径）
+import type { ContractInterface } from '@ethersproject/contracts'
+import { ERC20_ABI as ERC20_ABI_TOKEN_LIST_BRIDGE } from '@laotl5342/token-list-bridge-utils'
 import erc20Json from 'uniswap-v3-subgraph/abis/ERC20.json' with { type: 'json' }
 import poolJson from 'uniswap-v3-subgraph/abis/pool.json' with { type: 'json' }
 import pairJson from 'uniswap-v2-subgraph/abis/pair.json' with { type: 'json' }
@@ -23,8 +26,15 @@ import pairJson from 'uniswap-v2-subgraph/abis/pair.json' with { type: 'json' }
 export const ERC20_ABI = erc20Json as readonly unknown[] as typeof erc20Json
 
 /**
+ * ERC20 ABI 用于链上 token 元数据（name, symbol, decimals）
+ * @deprecated 取 token 元数据已统一改为 getTokenInfoFromRpcUrl（@laotl5342/token-list-bridge-utils，web3 + 同一份 ABI）。仅保留供仍需 ethers Contract 的调用方。
+ */
+export const ERC20_ABI_FOR_TOKEN_METADATA: ContractInterface =
+  ERC20_ABI_TOKEN_LIST_BRIDGE as unknown as ContractInterface
+
+/**
  * ERC20 Basic ABI (仅包含基础读取方法)
- * 用于只需要获取代币基本信息（name, symbol, decimals）的场景；无包提供子集，保留本地。
+ * @deprecated 取 token 元数据请用 getTokenInfoFromRpcUrl（@laotl5342/token-list-bridge-utils）。无包提供子集，保留本地。
  */
 export const ERC20_BASIC_ABI = [
   'function name() external view returns (string)',

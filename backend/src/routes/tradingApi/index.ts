@@ -15,7 +15,7 @@
 
 import { Router, type Request, type Response } from 'express';
 import { randomBytes } from 'crypto';
-import { parseSafe } from '../../types/index.js';
+import { parseSafe } from '../../types/scalars.js';
 import { logger } from '../../utils/logger.js';
 import { validateAndLogResponse, parseRequestBody, validateSwappableTokensOrdering } from '../../utils/validateTradingApiResponse.js';
 // Import LocalTokenDataSource to ensure type consistency with dataSource.types.ts
@@ -23,6 +23,7 @@ import type {
   CreateSwap5792Response,
   CreateSwap7702Response,
   CreateSwapRequest,
+  ClassicQuote,
   DutchOrderInfo,
   DutchOrderInfoV3,
   DutchQuote,
@@ -32,6 +33,7 @@ import type {
   IndicativeQuoteToken,
   LimitOrderQuoteResponse,
   Quote,
+  QuoteRequest,
   QuoteResponse,
   TransactionRequest5792,
 } from '../../types/tradingApi.js';
@@ -44,14 +46,17 @@ import {
   getStablecoinSymbolByChain,
   getWrappedNativeAddressByChain,
   getChainAddressInfo,
+  getChainFromChainId,
   SUPPORTED_CHAINS_FOR_LOCAL_DATA,
 } from '../../constants/chainAddresses.js';
+import { STABLECOIN_DECIMALS_BY_KEY } from '../../constants/tokenKeys.js';
 import { convertNativeAddressesInRoute as convertNativeAddressesInRouteUtil } from '../../utils/convertNativeAddressInRoute.js';
 import { generateQuote } from '../../services/quoteService.js';
 import { getTokenInfo } from '../../services/quoteService.blockchain.js';
 import { getWrappedNativeAddress, NATIVE_TOKEN_ADDRESS, getChainAddresses } from '../../services/quoteService.addresses.js';
 import type {
   ClassicQuoteData,
+  DutchOrderV2QuoteData,
   DutchOrderV3QuoteData,
   PriorityOrderQuoteData,
   URAQuoteResponse,
@@ -65,12 +70,13 @@ import { parseUnits, formatUnits } from '@ethersproject/units';
 import { AddressValidator } from '../../graphql/utils/validation.js';
 import { currencyFromChainIdAndAddress, isNativeCurrency } from '../../graphql/utils/currencyResolver.js';
 import { isNativeAssetSymbol } from '../../types/tradingApi.js';
-import { Chain } from '../../types/index.js';
+import { Chain } from '../../types/chain.js';
 import type { Chain as GraphQLChain } from '../../types/chain.js';
 import { loadSwappableTokensConfig, getBridgingChainsFromLocalMappings } from './config/swappableTokensConfig.js';
 import { MAX_TX_HASHES_PER_REQUEST } from './config/swapsConfig.js';
 import { checkApprovalService, checkApprovalLPService } from './services/approvalService.js';
-import { createSwapService } from './services/swapService.js';
+import { createSwapService, getGasEstimatesForClassicQuote, DEFAULT_GAS_STRATEGY } from './services/swapService.js';
+import type { GasStrategy, GasEstimate } from './services/swapService.js';
 import {
   createLPPositionService,
   increaseLPPositionService,
@@ -86,11 +92,12 @@ import { getSwapHistoryService } from './services/swapHistoryService.js';
 import { getTokenInfoOnChain } from './services/onChainAnalysis.js';
 import { createOrderService } from './services/orderService.js';
 import { createSendService } from './services/sendService.js';
+import { getSwappableTokensService } from './services/swappableTokensService.js';
 import { getCurrentTimestamp, generateTimestamp, deadlineFromNowUnixSec } from '../../services/time-helpers/index.js'
 import { validateSlippageTolerance, validateDeadline } from './utils/validateTransactionParams.js'
 import { parseAndValidateChainId } from './utils/parseQueryParams.js'
 import { generateRequestId } from '../../services/hash-helpers.js';
-import { generateNonceNumber } from '../../services/quoteService.orderUtils.js';
+import { generateNonceNumber, generateEncodedOrder } from '../../services/quoteService.orderUtils.js';
 
 const router = Router();
 
@@ -126,6 +133,16 @@ function toChainIdNumber(value: ChainId | number): number {
   return typeof value === 'number' ? value : Number(value);
 }
 
+/**
+ * 解析 api.json 中定义的可选 header x-universal-router-version（/quote、/swap、/swap_5792、/swap_7702）。
+ * 合法值 '1.2' | '2.0'，默认 '2.0'。与 packages/uniswap/src/data/tradingApi/__generated__ 中 UniversalRouterVersion 一致。
+ */
+function getUniversalRouterVersion(req: Request): '1.2' | '2.0' {
+  const raw = req.get('x-universal-router-version')?.trim();
+  if (raw === '1.2' || raw === '2.0') return raw;
+  return '2.0';
+}
+
 /** 从 URA quote 联合类型中安全取出 requestId */
 function getRequestIdFromQuote(quote: URAQuoteResponse['quote']): string | undefined {
   return 'requestId' in quote ? quote.requestId : undefined;
@@ -136,6 +153,13 @@ function getPermitDataFromQuote(quote: URAQuoteResponse['quote']): QuoteResponse
   if (!('permitData' in quote)) return null;
   const p = quote.permitData ?? null;
   return p as QuoteResponse['permitData'];
+}
+
+type CanonicalMarketPrice = {
+  baseToken: { chainId: number; address: string; decimals: number }
+  quoteToken: { chainId: number; address: string; decimals: number }
+  /** quote raw amount for 1 base token unit (10^baseDecimals). */
+  pricePerBaseUnitRaw: string
 }
 
 /**
@@ -209,7 +233,7 @@ router.post('/v1/check_approval', async (req: Request, res: Response) => {
       requestId: response.requestId,
     })
 
-    res.status(200).json(response)
+    return res.status(200).json(response)
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime
     logger.error(`Error in check_approval endpoint (${duration}ms):`, {
@@ -256,7 +280,7 @@ router.post('/v1/check_approval', async (req: Request, res: Response) => {
       })
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     })
@@ -278,22 +302,38 @@ router.post('/v1/check_approval', async (req: Request, res: Response) => {
  */
 router.post('/v1/quote', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
-  logger.debug('POST /v1/quote received', {
-    method: req.method,
-    path: req.path,
-    originalUrl: req.originalUrl,
-    url: req.url,
-    body: req.body ? Object.keys(req.body) : 'no body',
-  })
+  const requestId = generateRequestId('quote');
+  const timings: { validationMs?: number; chainAddressesMs?: number; generateQuoteMs?: number; gasEstimatesMs?: number; responseBuildMs?: number } = {};
+  logger.info('POST /v1/quote start', {
+    requestId,
+    tokenInChainId: req.body?.tokenInChainId,
+    tokenOutChainId: req.body?.tokenOutChainId,
+    routingPreference: req.body?.routingPreference,
+    type: req.body?.type,
+  });
   try {
+    const universalRouterVersion = getUniversalRouterVersion(req);
+    if (process.env.VERBOSE_LOGS === 'true') {
+      logger.debug('x-universal-router-version', { universalRouterVersion });
+    }
     const parsed = parseRequestBody(req.body, 'QuoteRequest');
     if (!parsed.success) {
+      logger.warn('POST /v1/quote validation failed', { requestId, detail: parsed.error });
       return res.status(400).json({
         errorCode: 'RequestValidationError',
         detail: parsed.error,
       });
     }
     const requestBody = parsed.data;
+
+    // 金额下界：必须 > 0（schema 仅校验为非负整数串）
+    if (!requestBody.amount || requestBody.amount === '0') {
+      logger.warn('POST /v1/quote invalid amount', { requestId, amount: requestBody.amount });
+      return res.status(400).json({
+        errorCode: 'RequestValidationError',
+        detail: 'amount must be a positive integer string',
+      });
+    }
 
     // 校验滑点（与前端 constants/transactions.ts 界限一致）
     if (requestBody.slippageTolerance != null) {
@@ -378,11 +418,14 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       })
     }
 
+    timings.validationMs = getCurrentTimestamp() - startTime
     // ✅ Use getChainAddresses to get chain-specific addresses (Permit2, Reactor) for quote processing
     // Note: For chainId 143 (Wormhole bridged tokens), tokenAddress is required but may not be available here
     // In this context, we use the token addresses from the request if available
+    const tBeforeChainAddresses = getCurrentTimestamp()
     const tokenAddress = mappedTokenIn || mappedTokenOut || undefined
     const chainAddresses = await getChainAddresses(chainId, tokenAddress)
+    timings.chainAddressesMs = getCurrentTimestamp() - tBeforeChainAddresses
     logger.debug('Quote request chain addresses', {
       chainId,
       permit2Address: chainAddresses.permit2Address,
@@ -465,7 +508,33 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     }
 
     // Generate quote using quoteService
-    const quoteServiceResponse = await generateQuote(quoteServiceRequest)
+    // When routingPreference is FASTEST (DUTCH_V2), fall back to CLASSIC if DUTCH_V2 fails (e.g. chain not supported),
+    // so clients always get a quote when possible (replacement for deprecated indicative_quote).
+    const tBeforeGenerateQuote = getCurrentTimestamp()
+    let quoteServiceResponse: Awaited<ReturnType<typeof generateQuote>>
+    if (requestBody.routingPreference === 'FASTEST' && routingType === 'DUTCH_V2') {
+      try {
+        quoteServiceResponse = await generateQuote(quoteServiceRequest, { universalRouterVersion })
+      } catch (dutchV2Error) {
+        logger.info('FASTEST: DUTCH_V2 failed, falling back to CLASSIC', {
+          error: dutchV2Error instanceof Error ? dutchV2Error.message : String(dutchV2Error),
+        })
+        const classicQuoteServiceRequest = {
+          ...quoteServiceRequest,
+          configs: [
+            {
+              ...quoteServiceRequest.configs[0],
+              routingType: 'CLASSIC' as const,
+            },
+          ],
+        }
+        quoteServiceResponse = await generateQuote(classicQuoteServiceRequest, { universalRouterVersion })
+      }
+    } else {
+      quoteServiceResponse = await generateQuote(quoteServiceRequest, { universalRouterVersion })
+    }
+    timings.generateQuoteMs = getCurrentTimestamp() - tBeforeGenerateQuote
+    const tBeforeResponseBuild = getCurrentTimestamp()
 
     // Convert quoteService routing type to Trading API Routing enum
     // Note: Backend only returns 'DUTCH_LIMIT' (not 'DUTCH_V1') to match frontend expectations
@@ -493,6 +562,13 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       // 专门处理 DUTCH_V3，将内部 DutchOrderV3QuoteData 映射到 Trading API DutchQuoteV3
       const v3Internal = quoteServiceResponse.quote as DutchOrderV3QuoteData;
       const v3Order = v3Internal.orderInfo;
+      if (!v3Order.outputs?.length) {
+        logger.error('POST /v1/quote DUTCH_V3 response has no outputs', { requestId, routing: quoteServiceResponse.routing });
+        return res.status(500).json({
+          errorCode: 'QuoteGenerationError',
+          detail: 'Quote response has no outputs (DUTCH_V3). Please retry or use a different route.',
+        });
+      }
       const v3FirstOutput = v3Order.outputs[0];
 
       const v3OrderInfoForApi = mapV3OrderInfoToDutchOrderInfoV3(
@@ -538,6 +614,13 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       };
 
       const pOrder = pInternal.orderInfo;
+      if (!pOrder.outputs?.length) {
+        logger.error('POST /v1/quote PRIORITY response has no outputs', { requestId, routing: quoteServiceResponse.routing });
+        return res.status(500).json({
+          errorCode: 'QuoteGenerationError',
+          detail: 'Quote response has no outputs (PRIORITY). Please retry or use a different route.',
+        });
+      }
       const pFirstOutput = pOrder.outputs[0];
 
       const pForTradingApi: PriorityQuote = {
@@ -561,16 +644,74 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       };
 
       quoteForResponse = pForTradingApi;
+    } else if (routingEnum === Routing.DUTCH_V2) {
+      // DUTCH_V2：补全 Trading API 要求的 orderId，并统一 slippageTolerance 为 number
+      const v2Internal = quoteServiceResponse.quote as DutchOrderV2QuoteData;
+      quoteForResponse = {
+        ...v2Internal,
+        orderId: (v2Internal.quoteId ?? v2Internal.orderHash) as string,
+        slippageTolerance: Number(v2Internal.slippageTolerance),
+      } as Quote;
     } else {
-      // 其他路由类型保持简化映射（CLASSIC、DUTCH_V2、BRIDGE、WRAP/UNWRAP 等）
+      // 其他路由类型保持简化映射（CLASSIC、BRIDGE、WRAP/UNWRAP 等）
       const quote = quoteServiceResponse.quote;
 
-      // ✅ 对于 CLASSIC 路由，转换 route 中的原生代币地址为 Trading API 格式
+      // ✅ 对于 CLASSIC 路由，转换 route 中的原生代币地址为 Trading API 格式，并映射 gasPriceWei → gasPrice
       if (routingEnum === Routing.CLASSIC && 'route' in quote && Array.isArray(quote.route)) {
         (quote as ClassicQuoteData).route = convertNativeAddressesInRouteUtil(
           (quote as ClassicQuoteData).route,
           toChainIdNumber(requestBody.tokenInChainId)
         );
+      }
+      if (routingEnum === Routing.CLASSIC) {
+        const c = quote as ClassicQuoteData;
+        if (c.gasPriceWei != null) (quote as ClassicQuoteData & { gasPrice?: string }).gasPrice = c.gasPriceWei;
+        if (c.gasUseEstimate != null && c.gasPriceWei != null) {
+          (quote as ClassicQuoteData & { gasFee?: string }).gasFee = BigNumber.from(c.gasPriceWei).mul(c.gasUseEstimate).toString();
+        }
+        if (c.gasUseEstimateUSD != null) (quote as ClassicQuoteData & { gasFeeUSD?: string }).gasFeeUSD = c.gasUseEstimateUSD;
+        // Trading API ClassicQuote 使用 input/output，从 request 与内部 amount/quote 补全
+        (quote as ClassicQuoteData & { input?: { token?: string; amount: string }; output?: { token?: string; amount: string } }).input = {
+          token: requestBody.tokenIn,
+          amount: c.amount,
+        };
+        (quote as ClassicQuoteData & { output?: { token?: string; amount: string } }).output = {
+          token: requestBody.tokenOut,
+          amount: c.quote,
+        };
+      }
+
+      // Attach gasEstimates to ClassicQuote when request sends gasStrategies (same shape as Swap/Send)
+      if (routingEnum === Routing.CLASSIC) {
+        const quoteRequestWithGas = requestBody as QuoteRequest & { gasStrategies?: GasStrategy[] };
+        const gasStrategies: GasStrategy[] =
+          quoteRequestWithGas.gasStrategies && quoteRequestWithGas.gasStrategies.length > 0
+            ? quoteRequestWithGas.gasStrategies
+            : [DEFAULT_GAS_STRATEGY];
+        const sender =
+          (quote as ClassicQuote & { swapper?: string }).swapper ??
+          (requestBody as QuoteRequest & { swapper?: string }).swapper ??
+          UNCONNECTED_ADDRESS;
+        const chainIdNum = toChainIdNumber(requestBody.tokenInChainId);
+        const tBeforeGasEstimates = getCurrentTimestamp()
+        try {
+          const gasEstimates = await getGasEstimatesForClassicQuote(
+            quote as ClassicQuote,
+            sender,
+            chainIdNum,
+            gasStrategies
+          );
+          if (gasEstimates.length > 0) {
+            (quote as ClassicQuote & { gasEstimates?: GasEstimate[] }).gasEstimates = gasEstimates;
+          }
+        } catch (gasErr) {
+          logger.warn('POST /v1/quote', 'Failed to attach gasEstimates to ClassicQuote', {
+            requestId,
+            error: gasErr instanceof Error ? gasErr.message : String(gasErr),
+          });
+        } finally {
+          timings.gasEstimatesMs = getCurrentTimestamp() - tBeforeGasEstimates
+        }
       }
 
       quoteForResponse = quote as Quote;
@@ -578,14 +719,74 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
 
     // Frontend uses response.routing as the API discriminant: getClassicQuoteFromResponse uses
     // response.routing === Routing.CLASSIC; computeRoutes only processes when routing === CLASSIC.
-    const response: QuoteResponse = {
+    // For limit order UI: provide market price for 1 base unit (human-readable scale) so frontend
+    // can show "1 ETH = X USDC" without quoting 1 wei (which rounds wrong).
+    let marketPricePerBaseUnitQuoteRaw: string | undefined
+    let marketPrice: CanonicalMarketPrice | undefined
+    if (routingEnum === Routing.CLASSIC) {
+      const c = quoteForResponse as ClassicQuoteData
+      // Prefer canonical value produced by quoteService to keep a single source of truth.
+      if (c.marketPrice?.pricePerBaseUnitRaw) {
+        marketPricePerBaseUnitQuoteRaw = c.marketPrice.pricePerBaseUnitRaw
+        marketPrice = {
+          baseToken: {
+            chainId: c.marketPrice.baseToken.chainId,
+            address: c.marketPrice.baseToken.address,
+            decimals: c.marketPrice.baseToken.decimals,
+          },
+          quoteToken: {
+            chainId: c.marketPrice.quoteToken.chainId,
+            address: c.marketPrice.quoteToken.address,
+            decimals: c.marketPrice.quoteToken.decimals,
+          },
+          pricePerBaseUnitRaw: marketPricePerBaseUnitQuoteRaw,
+        }
+      } else {
+        const route = c.route
+        const amountStr = c.amount
+        const quoteStr = c.quote
+        if (
+          route?.[0]?.[0]?.tokenIn?.decimals != null &&
+          amountStr &&
+          quoteStr &&
+          BigInt(amountStr) > 0n
+        ) {
+          const baseDecimals = Number(route[0][0].tokenIn.decimals)
+          const lastHop = route[route.length - 1]
+          const quoteDecimals = Number(lastHop[lastHop.length - 1].tokenOut.decimals)
+          const oneBaseRaw = 10n ** BigInt(baseDecimals)
+          const amount = BigInt(amountStr)
+          const quote = BigInt(quoteStr)
+          marketPricePerBaseUnitQuoteRaw = ((oneBaseRaw * quote) / amount).toString()
+          marketPrice = {
+            baseToken: {
+              chainId: Number(requestBody.tokenInChainId),
+              address: String(requestBody.tokenIn),
+              decimals: baseDecimals,
+            },
+            quoteToken: {
+              chainId: Number(requestBody.tokenOutChainId),
+              address: String(requestBody.tokenOut),
+              decimals: quoteDecimals,
+            },
+            pricePerBaseUnitRaw: marketPricePerBaseUnitQuoteRaw,
+          }
+        }
+      }
+    }
+
+    const response: QuoteResponse & { marketPricePerBaseUnitQuoteRaw?: string; marketPrice?: CanonicalMarketPrice } = {
       requestId:
         getRequestIdFromQuote(quoteServiceResponse.quote) ??
         `req_${generateTimestamp('iso')}_${Math.random().toString(36).slice(2, 11)}`,
       quote: quoteForResponse,
       routing: routingEnum,
       permitData: getPermitDataFromQuote(quoteServiceResponse.quote),
+      ...(marketPricePerBaseUnitQuoteRaw != null && { marketPricePerBaseUnitQuoteRaw }),
+      ...(marketPrice != null && { marketPrice }),
     };
+
+    timings.responseBuildMs = getCurrentTimestamp() - tBeforeResponseBuild
 
     // Validate response in development or when VALIDATE_RESPONSES=true
     if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
@@ -593,12 +794,18 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`aggregator_quote completed in ${duration}ms`);
+    logger.info(`aggregator_quote completed in ${duration}ms`, {
+      requestId,
+      routing: quoteServiceResponse.routing,
+      durationMs: duration,
+      timing: timings,
+    });
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in aggregator_quote (${duration}ms):`, {
+    logger.error(`Error in aggregator_quote (${duration}ms)`, {
+      requestId,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -610,7 +817,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -654,7 +861,7 @@ router.post('/v1/order', async (req: Request, res: Response) => {
     const duration = getCurrentTimestamp() - startTime;
     logger.info(`post_order completed in ${duration}ms`);
 
-    res.status(201).json(response);
+    return res.status(201).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     logger.error(`Error in post_order (${duration}ms):`, {
@@ -669,7 +876,7 @@ router.post('/v1/order', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -764,7 +971,10 @@ router.get('/v1/orders', async (req: Request, res: Response) => {
 router.post('/v1/swap', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
-
+    const universalRouterVersion = getUniversalRouterVersion(req);
+    if (process.env.VERBOSE_LOGS === 'true') {
+      logger.debug('x-universal-router-version', { universalRouterVersion });
+    }
     const parsed = parseRequestBody(req.body, 'CreateSwapRequest');
     if (!parsed.success) {
       return res.status(400).json({
@@ -868,9 +1078,8 @@ router.get('/v1/swaps', async (req: Request, res: Response) => {
     // ✅ 使用统一 helper 解析并校验 chainId
     let validatedChainId: ChainId
     try {
-      const { chain } = parseAndValidateChainId(chainIdParam, 'chainId')
-      const { CHAIN_TO_CHAIN_ID } = await import('../../graphql/client.js')
-      validatedChainId = CHAIN_TO_CHAIN_ID[chain] as unknown as ChainId
+      const { backendChainId } = parseAndValidateChainId(chainIdParam, 'chainId')
+      validatedChainId = backendChainId as ChainId
     } catch (error) {
       if (error instanceof AddressValidator.ValidationError) {
         return res.status(400).json({
@@ -907,7 +1116,7 @@ router.get('/v1/swaps', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -945,6 +1154,12 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
         detail: 'Missing required fields: tokenIn, tokenOut, amount, type',
       });
     }
+    if (requestBody.amount === '0') {
+      return res.status(400).json({
+        errorCode: 'RequestValidationError',
+        detail: 'amount must be a positive integer string',
+      });
+    }
 
     const requestId = generateRequestId('req');
 
@@ -969,7 +1184,9 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
     };
 
     try {
-      const quoteServiceResponse = await generateQuote(quoteServiceRequest);
+      const quoteServiceResponse = await generateQuote(quoteServiceRequest, {
+        universalRouterVersion: getUniversalRouterVersion(req),
+      });
 
       // 提取报价信息
       let inputAmount = requestBody.amount;
@@ -1009,7 +1226,7 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
       const duration = getCurrentTimestamp() - startTime;
       logger.info(`indicative_quote completed in ${duration}ms`);
 
-      res.status(200).json(response);
+      return res.status(200).json(response);
     } catch (quoteError) {
       logger.error('Failed to generate indicative quote:', {
         error: quoteError instanceof Error ? quoteError.message : String(quoteError),
@@ -1096,7 +1313,7 @@ router.post('/v1/send', async (req: Request, res: Response) => {
     const duration = getCurrentTimestamp() - startTime;
     logger.info(`create_send completed in ${duration}ms`);
 
-    res.status(200).json(response);
+    return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
     logger.error(`Error in create_send (${duration}ms):`, {
@@ -1111,7 +1328,7 @@ router.post('/v1/send', async (req: Request, res: Response) => {
       });
     }
 
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: 'Unknown error',
     });
@@ -1339,10 +1556,7 @@ async function handleSwappableTokensRequest(
       defaultNativeAddress,
     })
 
-    // ✅ 13. 导入服务层（动态导入以避免循环依赖）
-    const { getSwappableTokensService } = await import('./services/swappableTokensService.js')
-
-    // ✅ 14. 调用服务层（使用规范化后的 tokenIn、tokenInChainId；可选 targetChainId 时仅返回该链代币，对应 local_mappings 链）
+    // ✅ 13. 调用服务层（使用规范化后的 tokenIn、tokenInChainId；可选 targetChainId 时仅返回该链代币，对应 local_mappings 链）
     const finalTokenIn = isNativeToken || !tokenIn
       ? NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()
       : tokenIn
@@ -1402,8 +1616,8 @@ async function handleSwappableTokensRequest(
 
 
 /**
- * Get a limit order quote
- *  * Get a quote for a limit order according to the provided configuration.
+ * Get a limit order quote.
+ * Get a quote for a limit order according to the provided configuration.
  *
  * @route POST /v1/limit_order_quote
  * @operationId get_limit_order_quote
@@ -1429,6 +1643,12 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
         detail: 'Missing required fields: tokenIn, tokenOut, amount, type, swapper',
       });
     }
+    if (requestBody.amount === '0') {
+      return res.status(400).json({
+        errorCode: 'RequestValidationError',
+        detail: 'amount must be a positive integer string',
+      });
+    }
 
     const requestId = `req_${generateTimestamp('iso')}_${Math.random().toString(36).slice(2, 11)}`;
 
@@ -1452,7 +1672,9 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
     };
 
     try {
-      const classicQuoteResponse = await generateQuote(quoteServiceRequest);
+      const classicQuoteResponse = await generateQuote(quoteServiceRequest, {
+        universalRouterVersion: getUniversalRouterVersion(req),
+      });
 
       if (classicQuoteResponse.routing !== 'CLASSIC' || !('route' in classicQuoteResponse.quote)) {
         return res.status(500).json({
@@ -1468,8 +1690,23 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
         getTokenInfo(requestBody.tokenIn, requestBody.tokenInChainId),
         getTokenInfo(requestBody.tokenOut, requestBody.tokenOutChainId),
       ]);
-      const tokenInDecimals = tokenInInfo.decimals;
-      const tokenOutDecimals = tokenOutInfo.decimals;
+      let tokenInDecimals = tokenInInfo.decimals;
+      let tokenOutDecimals = tokenOutInfo.decimals;
+      // 稳定币 decimals 修正（与 quoteService 一致）：已知稳定币强制使用 STABLECOIN_DECIMALS_BY_KEY，避免 USDC 等被误报为 18 导致限价/展示错误
+      const chainIn = getChainFromChainId(requestBody.tokenInChainId);
+      const chainOut = getChainFromChainId(requestBody.tokenOutChainId);
+      if (chainIn) {
+        const keyIn = getStablecoinSymbolByChain(chainIn, requestBody.tokenIn);
+        if (keyIn && keyIn in STABLECOIN_DECIMALS_BY_KEY) {
+          tokenInDecimals = STABLECOIN_DECIMALS_BY_KEY[keyIn];
+        }
+      }
+      if (chainOut) {
+        const keyOut = getStablecoinSymbolByChain(chainOut, requestBody.tokenOut);
+        if (keyOut && keyOut in STABLECOIN_DECIMALS_BY_KEY) {
+          tokenOutDecimals = STABLECOIN_DECIMALS_BY_KEY[keyOut];
+        }
+      }
 
       // 计算限价（如果未提供）
       let limitPrice = requestBody.limitPrice;
@@ -1534,14 +1771,33 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
         });
       }
 
-      // 转换为 Trading API 格式：LimitOrderQuoteResponse.quote 为 DutchQuote，构造完整 DutchOrderInfo 以类型匹配
+      // 转换为 Trading API 格式：LimitOrderQuoteResponse.quote 为 DutchQuote，构造完整 DutchOrderInfo 并生成 encodedOrder
+      // 与前端约定一致：优先使用请求体中的 orderDeadline（Unix 秒），无效或未传时使用默认 60 分钟
+      let deadline: number;
+      if (requestBody.orderDeadline != null) {
+        const deadlineValidation = validateDeadline(requestBody.orderDeadline);
+        if (!deadlineValidation.valid) {
+          return res.status(400).json({
+            errorCode: 'RequestValidationError',
+            detail: deadlineValidation.error ?? 'Invalid orderDeadline',
+          });
+        }
+        deadline = requestBody.orderDeadline;
+      } else {
+        deadline = deadlineFromNowUnixSec(60);
+      }
+      const chainIdNum = toChainIdNumber(requestBody.tokenInChainId);
+      const nonce = generateNonceNumber().toString();
+      const swapper = limitOrderQuote.swapper ?? UNCONNECTED_ADDRESS;
+      const { reactor, permit2Address } = await getChainAddresses(requestBody.tokenInChainId, requestBody.tokenIn);
       const ZERO_ADDRESS = NATIVE_ADDRESS_FOR_TRADING_API;
+
       const orderInfo: DutchOrderInfo = {
-        chainId: toChainIdNumber(requestBody.tokenInChainId),
-        nonce: generateNonceNumber().toString(),
-        reactor: ZERO_ADDRESS,
-        swapper: limitOrderQuote.swapper ?? UNCONNECTED_ADDRESS,
-        deadline: deadlineFromNowUnixSec(60),
+        chainId: chainIdNum,
+        nonce,
+        reactor,
+        swapper,
+        deadline,
         exclusiveFiller: ZERO_ADDRESS,
         exclusivityOverrideBps: '0',
         input: {
@@ -1558,8 +1814,39 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
           },
         ],
       };
+
+      // 构建 DutchOrderInfoJSON 用于生成 encodedOrder（V1 Dutch 编码）
+      const orderInfoForEncoding = {
+        chainId: chainIdNum,
+        permit2Address,
+        reactor,
+        swapper,
+        nonce,
+        deadline,
+        additionalValidationContract: ZERO_ADDRESS,
+        additionalValidationData: '0x' as const,
+        decayStartTime: deadline,
+        decayEndTime: deadline,
+        exclusiveFiller: ZERO_ADDRESS,
+        exclusivityOverrideBps: '0',
+        input: {
+          token: limitOrderQuote.input.token,
+          startAmount: limitOrderQuote.input.amount,
+          endAmount: limitOrderQuote.input.amount,
+        },
+        outputs: [
+          {
+            token: limitOrderQuote.output.token,
+            startAmount: limitOrderQuote.output.amount,
+            endAmount: limitOrderQuote.output.amount,
+            recipient: requestBody.swapper,
+          },
+        ],
+      };
+      const encodedOrder = generateEncodedOrder(orderInfoForEncoding);
+
       const quote: DutchQuote = {
-        encodedOrder: '',
+        encodedOrder,
         orderId: limitOrderQuote.requestId || requestId,
         orderInfo,
         quoteId: limitOrderQuote.requestId || requestId,
@@ -1582,13 +1869,14 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
       res.status(200).json(response);
       return;
     } catch (quoteError) {
+      const detailMessage = quoteError instanceof Error ? quoteError.message : String(quoteError);
       logger.error('Failed to generate limit order quote:', {
-        error: quoteError instanceof Error ? quoteError.message : String(quoteError),
+        error: detailMessage,
         stack: quoteError instanceof Error ? quoteError.stack : undefined,
       });
       return res.status(500).json({
         errorCode: 'QuoteGenerationError',
-        detail: quoteError instanceof Error ? quoteError.message : 'Failed to generate limit order quote',
+        detail: detailMessage,
       });
     }
   } catch (error: unknown) {
@@ -2147,8 +2435,7 @@ router.post('/v1/wallet/check_delegation', async (req: Request, res: Response) =
 router.post('/v1/swap_5792', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
-
-    // Extract and validate request body
+    getUniversalRouterVersion(req); // 与 api.json 一致，接受可选 header
     const parsed = parseRequestBody(req.body, 'CreateSwap5792Request');
     if (!parsed.success) {
       return res.status(400).json({
@@ -2253,7 +2540,7 @@ router.post('/v1/swap_5792', async (req: Request, res: Response) => {
 router.post('/v1/swap_7702', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
-
+    getUniversalRouterVersion(req); // 与 api.json 一致，接受可选 header
     // Extract and validate request body
     const parsed = parseRequestBody(req.body, 'CreateSwap7702Request');
     if (!parsed.success) {
@@ -2427,8 +2714,6 @@ router.get('/csrf-token', async (req: Request, res: Response) => {
  * The actual endpoint is registered at /v1/screen in backend/src/routes/trm.ts
  */
 router.post('/v1/screen', async (req: Request, res: Response) => {
-  // Import service dynamically to avoid circular dependencies
-  const { screenAddress } = await import('./services/trmService.js')
   const startTime = getCurrentTimestamp();
   logger.debug('POST /v1/screen received', {
     method: req.method,
@@ -2471,7 +2756,8 @@ router.post('/v1/screen', async (req: Request, res: Response) => {
       // Don't block, just log a warning - some addresses might be in different formats
     }
 
-    // Use TRM service to screen the address
+    // Import service dynamically after validation so invalid requests return 400 without loading trmService (Jest-friendly)
+    const { screenAddress } = await import('./services/trmService.js');
     const response = await screenAddress(
       { address: trimmedAddress },
       {

@@ -4,7 +4,6 @@ This directory contains type definitions and validation utilities for the backen
 
 ## Files
 
-- `index.ts` - **Unified type exports** - Centralized export point for all types (recommended import source)
 - `tradingApi.ts` - **AUTO-GENERATED** Type definitions matching the Trading API OpenAPI schema
 - `graphql.ts` - **AUTO-GENERATED** GraphQL type definitions
 - `dataSource.types.ts` - Data source structure type definitions
@@ -13,25 +12,17 @@ This directory contains type definitions and validation utilities for the backen
 - `connectrpc.ts` - ConnectRPC type definitions
 - `../utils/validateTradingApiResponse.ts` - Runtime validation using Zod
 
-## Unified Type Imports
+## Type Imports
 
-**Recommended**: Import types from the unified export file `types/index.ts`:
+Import types directly from the defining module:
 
 ```typescript
-// Import enums and types from unified export
-import { Chain, ChainId, SafetyLevel } from '../types/index.js'
-import type {
-  GetSwappableTokensResponse,
-  SwappableToken,
-  LocalTokenDataSource,
-} from '../types/index.js'
+import { Chain } from '../types/chain.js'
+import { ChainId, SafetyLevel } from '../types/tradingApi.js'
+import type { GetSwappableTokensResponse, SwappableToken } from '../types/tradingApi.js'
+import type { LocalTokenDataSource } from '../types/dataSource.types.js'
+import { parseSafe } from '../types/scalars.js'
 ```
-
-This provides:
-
-- **Consistency**: All types imported from one place
-- **Easier refactoring**: Change import paths in one file
-- **Better organization**: Clear separation of types vs. implementation
 
 ## Auto-Generation
 

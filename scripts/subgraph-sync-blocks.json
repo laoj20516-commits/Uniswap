@@ -1,0 +1,8 @@
+{
+  "mainnet": 24661102,
+  "base": 43383842,
+  "sync_window_days": 1,
+  "_comment_mainnet": "Ethereum mainnet: index from this block (~N days). To auto-slide window: node scripts/update-subgraph-sync-window.mjs --clean-deploy",
+  "_comment_base": "Base: index from this block (~N days). update-subgraph-sync-window.mjs recomputes from chain head.",
+  "_comment_sync_window_days": "Default N for update-subgraph-sync-window.mjs when not passing --days=N. Env SUBGRAPH_SYNC_WINDOW_DAYS overrides this."
+}

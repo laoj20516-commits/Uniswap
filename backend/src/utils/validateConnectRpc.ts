@@ -24,7 +24,7 @@
  */
 
 import { z } from 'zod';
-import { parseSafe } from '../types/index.js';
+import { parseSafe } from '../types/scalars.js';
 import { logger } from './logger.js';
 
 /** 支持的 ConnectRPC 请求类型（用于日志与 Zod 校验） */

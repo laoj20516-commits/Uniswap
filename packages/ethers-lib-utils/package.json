@@ -1,0 +1,38 @@
+{
+  "name": "@laotl5342/ethers-lib-utils",
+  "version": "1.0.0",
+  "description": "Production-ready re-export of ethers v5 lib/utils API using @ethersproject/*. Use when ethers v6 is in the same repo and 'ethers/lib/utils' is unavailable.",
+  "license": "MIT",
+  "main": "src/index.ts",
+  "module": "src/index.ts",
+  "types": "src/index.ts",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "files": [
+    "src"
+  ],
+  "dependencies": {
+    "@ethersproject/abi": "5.7.0",
+    "@ethersproject/address": "5.7.0",
+    "@ethersproject/bytes": "5.7.0",
+    "@ethersproject/hash": "5.7.0",
+    "@ethersproject/hdnode": "5.7.0",
+    "@ethersproject/keccak256": "5.7.0",
+    "@ethersproject/properties": "5.7.0",
+    "@ethersproject/signing-key": "5.7.0",
+    "@ethersproject/solidity": "5.7.0",
+    "@ethersproject/strings": "5.7.0",
+    "@ethersproject/transactions": "5.7.0",
+    "@ethersproject/units": "5.7.0"
+  },
+  "devDependencies": {
+    "typescript": "5.3.3"
+  },
+  "private": true
+}

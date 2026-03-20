@@ -27,7 +27,7 @@
     "prepare:kava": "yarn workspaces run prepare:kava",
     "prepare:harmony": "yarn workspaces run prepare:harmony",
     "deploy:mainnet": "yarn workspaces run deploy:mainnet",
-    "deploy:local": "yarn workspace curve-volume run deploy:local",
+    "deploy:local": "node deploy-local.mjs",
     "deploy:avalanche": "yarn workspaces run deploy:avalanche",
     "deploy:fantom": "yarn workspaces run deploy:fantom",
     "deploy:arbitrum": "yarn workspaces run deploy:arbitrum",
@@ -68,8 +68,8 @@
     "test:all": "yarn workspaces run prepare:mainnet && yarn workspaces run test:mainnet && yarn workspaces run prepare:avalanche && yarn workspaces run test:avalanche && yarn workspaces run prepare:fantom && yarn workspaces run test:fantom && yarn workspaces run prepare:arbitrum && yarn workspaces run test:arbitrum && yarn workspaces run prepare:matic && yarn workspaces run test:matic && yarn workspaces run prepare:xdai && yarn workspaces run test:xdai && yarn workspaces run prepare:optimism && yarn workspaces run test:optimism && yarn workspaces run prepare:aurora && yarn workspaces run test:aurora && yarn workspaces run prepare:moonbeam && yarn workspaces run test:moonbeam && yarn workspaces run prepare:celo && yarn workspaces run test:celo"
   },
   "devDependencies": {
-    "@graphprotocol/graph-cli": "0.48.0",
-    "@graphprotocol/graph-ts": "0.28.0",
+    "@graphprotocol/graph-cli": "^0.98.1",
+    "@graphprotocol/graph-ts": "^0.38.2",
     "@protofire/subgraph-toolkit": "^0.1.2",
     "@types/node": "^18.11.18",
     "@typescript-eslint/eslint-plugin": "^4.0.0",
@@ -79,6 +79,7 @@
     "eslint-config-prettier": "^6.0.0",
     "husky": ">=6",
     "lint-staged": ">=10",
+    "node-fetch": "2.7.0",
     "prettier": "^2.0.0",
     "typescript": "^5.0.0"
   },

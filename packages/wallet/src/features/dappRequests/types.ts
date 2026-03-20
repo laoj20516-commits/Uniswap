@@ -1,8 +1,10 @@
 import { z } from 'zod'
 
+/** EIP-5792 capability: optional flag and status for supported/unsupported. */
 export const CapabilitySchema = z
   .object({
     optional: z.boolean().optional(),
+    status: z.enum(['supported', 'unsupported']).optional(),
   })
   .catchall(z.unknown())
 
@@ -49,13 +51,23 @@ export const GetCallsStatusTransactionReceiptSchema = z.object({
   transactionHash: z.string(),
 })
 
+/** EIP-5792 wallet_getCallsStatus result; schema is single source of truth for type and runtime. */
 export const GetCallsStatusResultSchema = z.object({
   version: z.string(),
   id: z.string(),
   chainId: z.string(),
-  status: z.number(), // Status codes as per EIP-5792
+  status: z.number(), // EIP-5792: 100 pending, 200 confirmed, 400 offchain failure, 500 chain rules failure, 600 partial
+  atomic: z.boolean(), // Whether the batch was executed in a single transaction (EIP-5792)
   receipts: z.array(GetCallsStatusTransactionReceiptSchema).optional(),
-  capabilities: z.record(z.string(), CapabilitySchema).optional(),
+  capabilities: z
+    .record(
+      z.string(),
+      z.object({
+        status: z.enum(['supported', 'unsupported']),
+        optional: z.boolean(),
+      })
+    )
+    .optional(),
 })
 
 // Export types for use in other files

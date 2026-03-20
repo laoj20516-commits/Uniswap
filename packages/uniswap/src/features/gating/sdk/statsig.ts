@@ -5,6 +5,9 @@ import { LocalOverrideAdapterWrapper } from 'uniswap/src/features/gating/LocalOv
 // Re‑export core bindings so downstream imports stay unchanged
 export {
   StatsigClient,
+} from '@statsig/react-bindings';
+
+export type {
   StatsigOptions,
   StatsigUser,
   StorageProvider,

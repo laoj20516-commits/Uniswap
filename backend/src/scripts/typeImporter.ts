@@ -12,12 +12,8 @@
 
 // 使用动态导入，避免类型导入问题
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import fs from 'fs'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
+import { getPackagesDir } from '../utils/runtimePaths.js'
 
 // 动态导入类型模块（延迟加载）
 let DataSourceTypes: any = null
@@ -44,9 +40,15 @@ async function loadTypes() {
 
   try {
     // 计算前端类型文件的相对路径
-    const frontendTypesPath = path.resolve(
-      __dirname,
-      '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.ts'
+    const frontendTypesPath = path.join(
+      getPackagesDir(),
+      'uniswap',
+      'src',
+      'data',
+      'graphql',
+      'uniswap-data-api',
+      '__generated__',
+      'types-and-hooks.ts'
     )
 
     // 检查文件是否存在

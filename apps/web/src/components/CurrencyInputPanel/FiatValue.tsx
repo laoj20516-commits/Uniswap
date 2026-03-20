@@ -22,10 +22,11 @@ export function FiatValue({
     if (!priceImpact) {
       return undefined
     }
+    // USD value change: negative = gain (favorable), positive = loss (unfavorable). Normalize for severity.
     if (priceImpact.lessThan('0')) {
       return '$statusSuccess'
     }
-    const severity = warningSeverity(priceImpact)
+    const severity = warningSeverity(priceImpact.multiply(-1), 'usdValueChange')
     if (severity < 1) {
       return '$neutral3'
     }

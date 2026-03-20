@@ -16,8 +16,6 @@ import fs from 'fs'
 import { config } from '../config/env.js'
 import { getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import Ajv from 'ajv'
 import addFormats from 'ajv-formats'
 import type {
@@ -57,18 +55,16 @@ import {
 } from '../graphql/utils/validation.js'
 import { keccak256, encodeAbiParameters } from 'viem'
 import { validateAgainstGeneratedInterfaces } from './validateAgainstGeneratedInterfaces.js'
-
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
 // 路径配置
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const OUTPUT_FILE = path.join(WEB_DATA_DIR, 'unifiedDataSource.json')
 const SCHEMA_FILE = path.join(WEB_DATA_DIR, 'unifiedDataSource.schema.json')
 const TOKEN_LOGOS_DIR = path.join(WEB_DATA_DIR, 'token-logos')
 
 // 基础 URL 配置：用于将相对路径转换为完整的绝对 URI
-// 使用 config.domain（从 .env 的 DOMAIN 读取，默认 http://localhost:3000）
+// 使用 config.domain（从 .env.defaults 的 DOMAIN 读取，默认 http://localhost:3000）
 // 生产部署时需设置 DOMAIN=https://app.uniswap.org 或实际访问域名
 const BASE_URL = (config.domain || process.env.DOMAIN || process.env.BASE_URL || process.env.PUBLIC_ORIGIN || 'http://localhost:3000').replace(/\/+$/, '')
 
@@ -595,31 +591,6 @@ function backfillHistoricalPriceFromTokens(
   return result
 }
 
-/**
- * 类型守卫：检查是否为奖励数据结构
- * 格式: Record<string, Record<string, RewardsCampaignData>>
- */
-function isRewardsData(
-  data: unknown
-): data is Record<string, Record<string, RewardsCampaignData>> {
-  return (
-    typeof data === 'object' &&
-    data !== null &&
-    !Array.isArray(data) &&
-    Object.values(data).every(
-      (ownerData) =>
-        typeof ownerData === 'object' &&
-        ownerData !== null &&
-        !Array.isArray(ownerData) &&
-        Object.values(ownerData).every(
-          (reward) =>
-            typeof reward === 'object' &&
-            reward !== null &&
-            ('poolAddress' in reward || 'amount' in reward || 'apr' in reward)
-        )
-    )
-  )
-}
 
 /**
  * 验证并清理 Rewards 数据
@@ -1025,7 +996,6 @@ export const DATA_SOURCE_FILES = {
   nfts: path.join(WEB_DATA_DIR, 'localNfts.json'),
   transactions: path.join(WEB_DATA_DIR, 'localTransactions.json'),
   feeData: path.join(WEB_DATA_DIR, 'localFeeData.json'),
-  rewards: path.join(WEB_DATA_DIR, 'localRewards.json'),
   activities: path.join(WEB_DATA_DIR, 'localActivities.json'),
   tokenlist: path.join(WEB_DATA_DIR, 'tokenlist.json'),
   stablecoins: path.join(WEB_DATA_DIR, 'stablecoins.json'),
@@ -1036,6 +1006,7 @@ export const DATA_SOURCE_FILES = {
   // 补充数据源（由对应 generate 脚本生成）
   v2EthereumSubgraphData: path.join(WEB_DATA_DIR, 'v2-ethereum-subgraph-data.json'),
   volumeMainnetSubgraphData: path.join(WEB_DATA_DIR, 'volume-mainnet-subgraph-data.json'),
+  crvusdMainnetSubgraphData: path.join(WEB_DATA_DIR, 'crvusd-mainnet-subgraph-data.json'),
 } as const
 
 /**
@@ -1188,24 +1159,6 @@ function loadExistingDataSources(): Partial<UnifiedDataSourceStructure> {
     console.log('  ⚠ 未找到有效的 fee data 数据')
   }
 
-  // 加载 Rewards
-  console.log('📂 加载 Rewards...')
-  const rewardsData = loadJsonFile<Record<string, Record<string, any>>>(
-    DATA_SOURCE_FILES.rewards,
-    isRewardsData
-  )
-  if (rewardsData) {
-    // 验证和清理 rewards 数据，确保有必需的字段
-    data.rewards = validateAndCleanRewards(rewardsData)
-    const totalRewards = Object.values(data.rewards).reduce(
-      (sum, ownerRewards) => sum + Object.keys(ownerRewards).length,
-      0
-    )
-    console.log(`  ✓ 加载 ${totalRewards} 个 rewards entries`)
-  } else {
-    console.log('  ⚠ 未找到有效的 rewards 数据')
-  }
-
   // 加载 Activities
   console.log('📂 加载 Activities...')
   const activitiesData = loadJsonFile<ActivityDataSource[]>(
@@ -1343,6 +1296,19 @@ function loadExistingDataSources(): Partial<UnifiedDataSourceStructure> {
     console.log(`  ✓ 加载 volume-mainnet-subgraph-data (${keys.join(', ')})`)
   } else {
     console.log('  ⚠ 未找到 volume-mainnet-subgraph-data.json')
+  }
+
+  console.log('📂 加载 crvUSD Mainnet 子图数据...')
+  const crvusdMainnetData = loadJsonFile<Record<string, unknown>>(
+    DATA_SOURCE_FILES.crvusdMainnetSubgraphData,
+    isSupplementalObject
+  )
+  if (crvusdMainnetData) {
+    data.crvusdMainnetSubgraphData = crvusdMainnetData
+    const crvusdKeys = Object.keys(crvusdMainnetData).filter((k) => !k.startsWith('_'))
+    console.log(`  ✓ 加载 crvusd-mainnet-subgraph-data (${crvusdKeys.join(', ')})`)
+  } else {
+    console.log('  ⚠ 未找到 crvusd-mainnet-subgraph-data.json')
   }
 
   return data
@@ -2576,6 +2542,10 @@ async function consolidateDataSource() {
     unifiedData.volumeMainnetSubgraphData = existingData.volumeMainnetSubgraphData
     console.log('  ✓ 包含 volumeMainnetSubgraphData')
   }
+  if (existingData.crvusdMainnetSubgraphData) {
+    unifiedData.crvusdMainnetSubgraphData = existingData.crvusdMainnetSubgraphData
+    console.log('  ✓ 包含 crvusdMainnetSubgraphData')
+  }
 
   // 统计信息
   const dataSourceCount = [
@@ -2592,6 +2562,7 @@ async function consolidateDataSource() {
     unifiedData.stablecoins ? 'stablecoins' : null,
     unifiedData.v2EthereumSubgraphData ? 'v2EthereumSubgraphData' : null,
     unifiedData.volumeMainnetSubgraphData ? 'volumeMainnetSubgraphData' : null,
+    unifiedData.crvusdMainnetSubgraphData ? 'crvusdMainnetSubgraphData' : null,
   ].filter(Boolean).length
 
   console.log(`  ✓ 总计: ${unifiedData.tokens.length} tokens, ${unifiedData.pools.length} pools, ${unifiedData.portfolios.length} portfolios`)
@@ -2721,6 +2692,10 @@ async function consolidateDataSource() {
     if (unifiedData.volumeMainnetSubgraphData) {
       const keys = Object.keys(unifiedData.volumeMainnetSubgraphData).filter((k) => !k.startsWith('_'))
       console.log(`  ✓ volumeMainnetSubgraphData: ${keys.join(', ')}`)
+    }
+    if (unifiedData.crvusdMainnetSubgraphData) {
+      const crvusdKeys = Object.keys(unifiedData.crvusdMainnetSubgraphData).filter((k) => !k.startsWith('_'))
+      console.log(`  ✓ crvusdMainnetSubgraphData: ${crvusdKeys.join(', ')}`)
     }
 
     // 写回 historicalPrice.json（含从 tokens 回填的条目，供 getLocalHistoricalPrice / getTokenPriceHighLow 使用）

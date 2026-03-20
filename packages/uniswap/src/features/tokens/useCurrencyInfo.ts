@@ -45,7 +45,7 @@ export function useCurrencyInfo(
         // Prefer GraphQL logo when available (fixes WEB-5111: broken COMMON_BASES images).
         // Always proxy external URLs to avoid CORS (consistent with gqlTokenToCurrencyInfo).
         const logoUrl =
-          data?.token?.project?.logoUrl ?? copyCommonBase.logoUrl ?? null
+          data?.token?.project?.logo?.url ?? copyCommonBase.logoUrl ?? null
         copyCommonBase.logoUrl = getProxiedImageUrl(logoUrl) ?? logoUrl ?? undefined
         copyCommonBase.currencyId = _currencyId
         return copyCommonBase

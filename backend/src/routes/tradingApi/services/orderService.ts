@@ -6,8 +6,8 @@
  */
 
 import { logger } from '../../../utils/logger.js'
-import { parseSafe } from '../../../types/index.js'
-import { ChainId, Routing, OrderStatus as BackendOrderStatus } from '../../../types/index.js'
+import { parseSafe } from '../../../types/scalars.js'
+import { ChainId, Routing, OrderStatus as BackendOrderStatus } from '../../../types/tradingApi.js'
 import { TradingApiOrderStatus } from '../../../types/tradingApi.js'
 import { SupportedChainsType } from '@uniswap/sdk-core'
 import type {
@@ -41,7 +41,7 @@ import { generateRequestId } from '../../../services/hash-helpers.js'
 import { getCurrentTimestamp, getCurrentUnixTimestamp } from '../../../services/time-helpers/index.js'
 import { getErrorMessage } from '../../../services/error-helpers.js'
 import { BigNumber } from '@ethersproject/bignumber'
-import { verifyTypedData, type Address } from 'viem'
+import { verifyTypedData, recoverAddress, type Address } from 'viem'
 import {
   type ChainAddressesV1,
   getChainAddresses,
@@ -49,14 +49,20 @@ import {
   getChainAddressesV3,
 } from '../../../services/quoteService.addresses.js'
 import {
-  generateOrderHashV3,
-  generateOrderHashPriority,
-} from '../../../services/quoteService.orderUtils.js'
+  getReactor,
+  getPermit2,
+  OrderType as UniswapXOrderType,
+  CosignedV2DutchOrder,
+} from '@laotl5342/uniswapx-sdk'
+import { parseExclusiveFillerData, ValidationType } from '@laotl5342/uniswapx-sdk'
+import {
+  getV3OrderHashFromOrderInfo,
+  getPriorityOrderHashFromOrderInfo,
+} from './uniswapxOrderHashAdapter.js'
 import type {
   UnsignedV3DutchOrderInfoJSON,
   UnsignedPriorityOrderInfoJSON,
 } from '../../../services/quoteService.types.js'
-import { arrayify } from '@ethersproject/bytes'
 import { keccak256 } from '@ethersproject/keccak256'
 import { getAddress } from '@ethersproject/address'
 import { defaultAbiCoder } from '@ethersproject/abi'
@@ -381,16 +387,15 @@ function buildPriorityOrderInfoJSON(quote: PriorityQuote): UnsignedPriorityOrder
 
 /**
  * Recover address from signature and hash using ecrecover
- * Uses ethers utils to recover the signer address from a keccak256 hash and signature
+ * Uses viem to recover the signer address from a keccak256 hash and signature
  */
-function recoverAddressFromSignature(hash: string, signature: string): string | null {
+async function recoverAddressFromSignature(hash: string, signature: string): Promise<string | null> {
   try {
-    // Use ethers utils to recover address from hash and signature
-    // For keccak256 hashes, we use the hash directly (no Ethereum message prefix)
-    const { recoverAddress: ethersRecoverAddress } = require('ethers/lib/utils')
-    const hashBytes = arrayify(hash)
-    const recoveredAddress = ethersRecoverAddress(hashBytes, signature)
-    return getAddress(recoveredAddress).toLowerCase()
+    const recovered = await recoverAddress({
+      hash: hash as `0x${string}`,
+      signature: signature as `0x${string}`,
+    })
+    return getAddress(recovered).toLowerCase()
   } catch (error) {
     logger.error('orderService', 'recoverAddressFromSignature', 'Failed to recover address', {
       error: getErrorMessage(error),
@@ -409,14 +414,22 @@ async function getEIP712Domain(chainId: ChainId): Promise<{
   chainId: number
   verifyingContract: Address
 }> {
-  const chainAddresses: ChainAddressesV1 = await getChainAddresses(chainId)
-  const permit2Address = (chainAddresses.permit2Address as `0x${string}`) || '0x000000000022D473030F116dDEE9F6B43aC78BA3'
+  let permit2Address: string
+  try {
+    permit2Address = getPermit2(chainId) ?? ''
+  } catch {
+    permit2Address = ''
+  }
+  if (!permit2Address) {
+    const chainAddresses: ChainAddressesV1 = await getChainAddresses(chainId)
+    permit2Address = (chainAddresses.permit2Address as `0x${string}`) || '0x000000000022D473030F116dDEE9F6B43aC78BA3'
+  }
 
   return {
     name: 'Permit2',
     version: '1',
     chainId: chainId as number,
-    verifyingContract: permit2Address,
+    verifyingContract: permit2Address as Address,
   }
 }
 
@@ -735,23 +748,26 @@ async function validateOrderSignature(
         const quoteV3 = orderRequest.quote as DutchQuoteV3
         const orderInfoJSON = buildV3OrderInfoJSON(quoteV3)
 
-        // Validate reactor address matches chain configuration for V3
-        // Note: getChainAddressesV3 requires SupportedChainsType
+        // Validate reactor address: prefer @laotl5342/uniswapx-sdk (same repo); fallback to quoteService.addresses
         try {
-          const chainIdAsSupportedChain = chainId as unknown as SupportedChainsType
-          const chainAddressesV3 = await getChainAddressesV3(chainIdAsSupportedChain)
-          if (quoteV3.orderInfo.reactor && quoteV3.orderInfo.reactor.toLowerCase() !== chainAddressesV3.reactor.toLowerCase()) {
+          let expectedReactor: string | undefined
+          try {
+            expectedReactor = getReactor(chainId, UniswapXOrderType.Dutch)
+          } catch {
+            const chainIdAsSupportedChain = chainId as unknown as SupportedChainsType
+            const chainAddressesV3 = await getChainAddressesV3(chainIdAsSupportedChain)
+            expectedReactor = chainAddressesV3.reactor
+          }
+          if (expectedReactor && quoteV3.orderInfo.reactor && quoteV3.orderInfo.reactor.toLowerCase() !== expectedReactor.toLowerCase()) {
             logger.warn('orderService', 'validateOrderSignature', 'V3 reactor address mismatch', {
               routingType,
               swapper,
               chainId,
-              expectedReactor: chainAddressesV3.reactor,
+              expectedReactor,
               actualReactor: quoteV3.orderInfo.reactor,
             })
-            // Don't fail validation, but log warning
           }
         } catch (chainAddressError) {
-          // Chain ID might not be supported, skip reactor validation
           logger.debug('orderService', 'validateOrderSignature', 'Skipping V3 reactor validation (unsupported chain)', {
             chainId,
             error: getErrorMessage(chainAddressError),
@@ -769,11 +785,11 @@ async function validateOrderSignature(
           return false
         }
 
-        // Generate order hash using the same method as order generation
-        const orderHash = generateOrderHashV3(orderInfoJSON, inputToken)
+        // Generate order hash using SDK (same logic as frontend)
+        const orderHash = getV3OrderHashFromOrderInfo(orderInfoJSON, chainId, inputToken)
 
         // Recover signer address from signature
-        const recoveredAddress = recoverAddressFromSignature(orderHash, signature)
+        const recoveredAddress = await recoverAddressFromSignature(orderHash, signature)
         if (!recoveredAddress) {
           logger.warn('orderService', 'validateOrderSignature', 'Failed to recover address from V3 signature', {
             routingType,
@@ -817,11 +833,11 @@ async function validateOrderSignature(
         const quotePriority = orderRequest.quote as PriorityQuote
         const orderInfoJSON = buildPriorityOrderInfoJSON(quotePriority)
 
-        // Generate order hash using the same method as order generation
-        const orderHash = generateOrderHashPriority(orderInfoJSON)
+        // Generate order hash using SDK (same logic as frontend)
+        const orderHash = getPriorityOrderHashFromOrderInfo(orderInfoJSON, chainId)
 
         // Recover signer address from signature
-        const recoveredAddress = recoverAddressFromSignature(orderHash, signature)
+        const recoveredAddress = await recoverAddressFromSignature(orderHash, signature)
         if (!recoveredAddress) {
           logger.warn('orderService', 'validateOrderSignature', 'Failed to recover address from PRIORITY signature', {
             routingType,
@@ -1312,26 +1328,39 @@ function convertStoredOrderToUniswapXOrder(storedOrder: StoredOrder): UniswapXOr
   let orderInfo: OrderInfo | null = null
   let encodedOrder: string = ''
   let orderHash: string = ''
+  /** When DUTCH_V2 encodedOrder is parseable as CosignedV2DutchOrder, use for resolveAt and cosignerData */
+  let parsedCosignedV2: InstanceType<typeof CosignedV2DutchOrder> | null = null
 
   if ('orderInfo' in quote) {
     orderInfo = (quote as DutchQuote | DutchQuoteV2 | DutchQuoteV3 | PriorityQuote).orderInfo
     encodedOrder = 'encodedOrder' in quote ? quote.encodedOrder || '' : ''
 
+    // DUTCH_V2: try SDK CosignedV2DutchOrder.parse for orderHash + later resolveAt/cosignerData
+    if (routingType === Routing.DUTCH_V2 && encodedOrder && encodedOrder.length >= 10) {
+      try {
+        const chainIdNum = (orderInfo as { chainId?: number }).chainId ?? 1
+        parsedCosignedV2 = CosignedV2DutchOrder.parse(encodedOrder, chainIdNum)
+      } catch {
+        parsedCosignedV2 = null
+      }
+    }
+
     // Generate order hash if not available
     if ('orderHash' in quote && quote.orderHash && typeof quote.orderHash === 'string') {
       orderHash = quote.orderHash
     } else {
-      // Generate order hash from orderInfo
       try {
-        if (routingType === Routing.DUTCH_V3 && 'input' in orderInfo) {
+        const chainIdNum = (orderInfo as { chainId?: number }).chainId ?? 1
+        if (parsedCosignedV2) {
+          orderHash = parsedCosignedV2.hash()
+        } else if (routingType === Routing.DUTCH_V3 && 'input' in orderInfo) {
           const inputToken = orderInfo.input?.token || ''
           const orderInfoJSON = buildV3OrderInfoJSON(quote as DutchQuoteV3)
-          orderHash = generateOrderHashV3(orderInfoJSON, inputToken)
+          orderHash = getV3OrderHashFromOrderInfo(orderInfoJSON, chainIdNum, inputToken)
         } else if (routingType === Routing.PRIORITY) {
           const orderInfoJSON = buildPriorityOrderInfoJSON(quote as PriorityQuote)
-          orderHash = generateOrderHashPriority(orderInfoJSON)
+          orderHash = getPriorityOrderHashFromOrderInfo(orderInfoJSON, chainIdNum)
         } else {
-          // For DUTCH_LIMIT and DUTCH_V2, use keccak256 of encodedOrder if available
           orderHash = encodedOrder ? keccak256(encodedOrder) : keccak256(JSON.stringify(orderInfo))
         }
       } catch (error) {
@@ -1358,8 +1387,33 @@ function convertStoredOrderToUniswapXOrder(storedOrder: StoredOrder): UniswapXOr
   // Extract input and outputs
   let input: OrderInput | undefined
   let outputs: OrderOutput[] | undefined
+  let cosignerData: CosignerData | undefined
 
-  if (orderInfo) {
+  if (parsedCosignedV2) {
+    // DUTCH_V2 full cosigned order: use SDK resolveAt(timestamp) for current amounts
+    const timestamp = Math.floor(Date.now() / 1000)
+    const resolved = parsedCosignedV2.resolveAt(timestamp)
+    input = {
+      token: resolved.input.token,
+      startAmount: resolved.input.amount.toString(),
+      endAmount: resolved.input.amount.toString(),
+    }
+    outputs = resolved.outputs.map((o: { token: string; amount: { toString: () => string } }, i: number) => ({
+      token: o.token,
+      startAmount: o.amount.toString(),
+      endAmount: o.amount.toString(),
+      recipient: parsedCosignedV2!.info.outputs[i]?.recipient ?? '',
+      isFeeOutput: false,
+    }))
+    const cd = parsedCosignedV2.info.cosignerData
+    cosignerData = {
+      decayStartTime: cd.decayStartTime,
+      decayEndTime: cd.decayEndTime,
+      exclusiveFiller: cd.exclusiveFiller,
+      inputOverride: cd.inputOverride.toString(),
+      outputOverrides: cd.outputOverrides.map((x: { toString: () => string }) => x.toString()),
+    }
+  } else if (orderInfo) {
     // Extract input based on order info type
     if ('input' in orderInfo && orderInfo.input) {
       const inputData = orderInfo.input
@@ -1436,14 +1490,7 @@ function convertStoredOrderToUniswapXOrder(storedOrder: StoredOrder): UniswapXOr
     }
   }
 
-  // Extract cosignerData for V2 orders
-  let cosignerData: CosignerData | undefined
-  if (routingType === Routing.DUTCH_V2 && orderInfo && 'cosigner' in orderInfo) {
-    // For V2 orders, cosignerData is typically not in orderInfo
-    // It would be in the quote's cosignerData field if available
-    // For now, we'll leave it undefined as it's not stored in our StoredOrder
-    cosignerData = undefined
-  }
+  // cosignerData set above when parsedCosignedV2; otherwise left undefined
 
   // Map BackendOrderStatus to Trading API OrderStatus enum
   const orderStatusEnum = orderStatusMap[status]
@@ -1544,13 +1591,17 @@ export function getOrdersService(params: {
             const quote = storedOrder.orderRequest.quote
             if ('orderInfo' in quote) {
               const orderInfo = quote.orderInfo as DutchOrderInfo | DutchOrderInfoV2 | DutchOrderInfoV3 | PriorityOrderInfo
-              // Check for exclusiveFiller in DutchOrderInfo (only DUTCH_LIMIT has this)
               let exclusiveFiller: string | undefined
-              if ('exclusiveFiller' in orderInfo) {
+              if ('exclusiveFiller' in orderInfo && orderInfo.exclusiveFiller) {
                 exclusiveFiller = orderInfo.exclusiveFiller
               }
-              // For V2 orders, cosigner is not the same as exclusiveFiller
-              // We don't store cosignerData in StoredOrder, so skip this filter for V2/V3/PRIORITY
+              // For V3/PRIORITY, exclusiveFiller may be encoded in additionalValidationData; decode via SDK
+              if (!exclusiveFiller && 'additionalValidationData' in orderInfo && orderInfo.additionalValidationData) {
+                const validation = parseExclusiveFillerData(orderInfo.additionalValidationData)
+                if (validation.type === ValidationType.ExclusiveFiller && validation.data) {
+                  exclusiveFiller = validation.data.filler
+                }
+              }
               if (!exclusiveFiller) {
                 return false
               }

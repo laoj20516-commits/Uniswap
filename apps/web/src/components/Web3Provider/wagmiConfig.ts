@@ -1,3 +1,4 @@
+import { getRpcProxyUrl } from 'constants/rpcProxy'
 import { injectedWithFallback } from 'components/Web3Provider/injectedWithFallback'
 import { WC_PARAMS } from 'components/Web3Provider/walletConnect'
 import { embeddedWallet } from 'connection/EmbeddedWalletConnector'
@@ -21,15 +22,9 @@ declare module 'wagmi' {
   }
 }
 
-export const orderedTransportUrls = (chain: ReturnType<typeof getChainInfo>): string[] => {
-  const orderedRpcUrls = [
-    ...(chain.rpcUrls.interface?.http ?? []),
-    ...(chain.rpcUrls.default?.http ?? []),
-    ...(chain.rpcUrls.public?.http ?? []),
-    ...(chain.rpcUrls.fallback?.http ?? []),
-  ]
-
-  return Array.from(new Set(orderedRpcUrls.filter(Boolean)))
+/** RPC 统一走后端代理，单 URL：/api/rpc?chainId=... */
+export const orderedTransportUrls = (chain: { id: number }): string[] => {
+  return [getRpcProxyUrl(chain.id)]
 }
 
 const baseConnectors = [

@@ -1,26 +1,25 @@
 /**
  * Rewards Service
  *
- * Fetches rewards campaign data for V4 pools from external sources.
- * Note: V4 subgraph does not include RewardsCampaign entity, so this data
- * must be fetched from on-chain contracts or external rewards API.
+ * Fetches rewards campaign data for V4 pools from V4 subgraph first,
+ * then falls back to the external rewards API when subgraph data is unavailable.
  *
  * Implementation supports:
- * 1. Uniswap Pools API v2 (ConnectRPC service) - primary source
- * 2. Future: On-chain rewards contract queries
- * 3. Future: Calculation from historical modifyLiquidity events
+ * 1. Uniswap V4 subgraph RewardsCampaign data - primary source
+ * 2. Uniswap Pools API v2 (ConnectRPC service) - fallback
  */
 
 import axios from 'axios'
 import logger from '../../utils/logger.js'
-import { getChainId } from '../client.js'
+import { createChainApolloClient, getChainId } from '../client.js'
 import { retryWithBackoff } from '../utils/retry.js'
 import { Chain } from '../../types/chain.js'
+import { ProtocolVersion } from '../../types/graphql.js'
 import { config } from '../../config/env.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../utils/graphQLcache.js'
-import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
-import { getV4RewardsCampaignTTLMs, msToSeconds } from '../../services/routeCacheTTL.js'
+import { getV4RewardsCampaignTTLMs } from '../../services/routeCacheTTL.js'
+import { GET_V4_POOL_REWARDS_QUERY } from '../queries/poolQueries.js'
 
 export interface RewardsCampaignData {
   id: string
@@ -32,7 +31,7 @@ export interface RewardsCampaignData {
 }
 
 // API configuration
-const API_TIMEOUT_MS = getCurrentTimestamp() + msToSeconds(config.rewards.apiTimeout || 10000) // 10 seconds default
+const API_TIMEOUT_MS = Math.max(1, config.rewards.apiTimeout || 10000) // 10 seconds default
 const API_ENABLED = config.rewards.apiEnabled !== false // Default to enabled
 
 /**
@@ -93,12 +92,12 @@ async function fetchRewardsFromAPI(
               Accept: 'application/json',
               'Accept-Encoding': 'gzip, deflate, br',
             },
-            timeout: API_TIMEOUT_MS - getCurrentTimestamp(),
+            timeout: API_TIMEOUT_MS,
             validateStatus: (status) => status >= 200 && status < 500,
           }
         ),
         new Promise<never>((_, reject) =>
-          setTimeout(() => reject(new Error('Rewards API timeout')), API_TIMEOUT_MS - getCurrentTimestamp())
+          setTimeout(() => reject(new Error('Rewards API timeout')), API_TIMEOUT_MS)
         ),
       ])
 
@@ -128,11 +127,11 @@ async function fetchRewardsFromAPI(
               headers: {
                 Accept: 'application/json',
               },
-              timeout: API_TIMEOUT_MS - getCurrentTimestamp(),
+              timeout: API_TIMEOUT_MS,
               validateStatus: (status) => status >= 200 && status < 500,
             }),
             new Promise<never>((_, reject) =>
-              setTimeout(() => reject(new Error('Rewards API timeout')), API_TIMEOUT_MS - getCurrentTimestamp())
+              setTimeout(() => reject(new Error('Rewards API timeout')), API_TIMEOUT_MS)
             ),
           ])
 
@@ -194,7 +193,7 @@ async function fetchRewardsFromAPI(
 
       if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
         logger.debug(`Rewards: API timeout for ${chain}:${poolId}`, {
-          timeout: API_TIMEOUT_MS - getCurrentTimestamp(),
+          timeout: API_TIMEOUT_MS,
         })
         return null
       }
@@ -213,74 +212,107 @@ async function fetchRewardsFromAPI(
   }
 }
 
-/**
- * Fetch rewards from local data source as fallback
- */
-async function fetchRewardsFromLocalData(
+interface SubgraphRewardsCampaign {
+  id?: string
+  boostedApr?: string | number
+  startTimestamp?: string | number | null
+  endTimestamp?: string | number | null
+  totalRewardAllocation?: string | number | null
+  distributedRewards?: string | number | null
+  status?: string | null
+  rewardToken?: string | null
+}
+
+interface V4PoolRewardsQueryResponse {
+  pool?: {
+    id?: string
+    activeRewardsCampaign?: SubgraphRewardsCampaign | null
+    rewardsCampaigns?: SubgraphRewardsCampaign[] | null
+  } | null
+}
+
+function transformSubgraphRewardsData(
+  campaign: SubgraphRewardsCampaign | null | undefined,
+  poolId: string
+): RewardsCampaignData | null {
+  if (!campaign || typeof campaign !== 'object') return null
+
+  const boostedApr =
+    campaign.boostedApr != null ? parseFloat(String(campaign.boostedApr)) : 0
+  const startTimestamp =
+    campaign.startTimestamp != null ? parseInt(String(campaign.startTimestamp), 10) : undefined
+  const endTimestamp =
+    campaign.endTimestamp != null ? parseInt(String(campaign.endTimestamp), 10) : undefined
+  const totalRewardAllocation =
+    campaign.totalRewardAllocation != null ? String(campaign.totalRewardAllocation) : undefined
+  const distributedRewards =
+    campaign.distributedRewards != null ? String(campaign.distributedRewards) : undefined
+
+  if (!boostedApr && !startTimestamp && !totalRewardAllocation) {
+    return null
+  }
+
+  return {
+    id: campaign.id || poolId,
+    boostedApr: boostedApr || 0,
+    startTimestamp,
+    endTimestamp,
+    totalRewardAllocation,
+    distributedRewards,
+  }
+}
+
+async function fetchRewardsFromSubgraph(
   chain: Chain,
   poolId: string
 ): Promise<RewardsCampaignData | null> {
+  const lowerPoolId = poolId.toLowerCase()
+
   try {
-    const chainId = getChainId(chain)
-    const { getLocalReward } = await import('./localDataService.js')
-    const localReward = getLocalReward(chainId, poolId)
-
-    if (!localReward) {
-      logger.debug('Rewards: No reward data found in local data source', {
-        chain,
-        chainId,
-        poolId,
-      })
-      return null
-    }
-
-    // Transform local reward data to RewardsCampaignData format
-    const boostedApr = localReward.apr ? parseFloat(localReward.apr.toString()) : 0
-    const totalRewardAllocation = localReward.amount?.toString() || undefined
-    const currency = localReward.currency || 'UNI'
-
-    // Parse timestamps if available
-    let startTimestamp: number | undefined
-    let endTimestamp: number | undefined
-    if (localReward.lastUpdated) {
-      const lastUpdated = getCurrentTimestamp()
-      // Use lastUpdated as a reference, but we don't have exact start/end times
-      // Could estimate based on typical campaign duration (e.g., 30 days)
-      startTimestamp = lastUpdated - msToSeconds(30 * 24 * 60 * 60) // 30 days ago
-      endTimestamp = lastUpdated + msToSeconds(30 * 24 * 60 * 60) // 30 days from now
-    }
-
-    if (!boostedApr && !totalRewardAllocation) {
-      logger.debug('Rewards: Insufficient data in local reward entry', {
-        chain,
-        chainId,
-        poolId,
-        localReward,
-      })
-      return null
-    }
-
-    logger.debug('Rewards: Fetched reward data from local data source', {
-      chain,
-      chainId,
-      poolId,
-      boostedApr,
-      totalRewardAllocation,
+    const client = createChainApolloClient(chain, ProtocolVersion.V4)
+    const result = await client.query<V4PoolRewardsQueryResponse>({
+      query: GET_V4_POOL_REWARDS_QUERY,
+      variables: { poolId: lowerPoolId },
+      fetchPolicy: 'network-only',
+      errorPolicy: 'all',
     })
 
-    return {
-      id: poolId,
-      boostedApr: boostedApr || 0,
-      startTimestamp,
-      endTimestamp,
-      totalRewardAllocation,
-      distributedRewards: undefined, // Not available in local data
+    const pool = result.data?.pool
+    if (!pool) {
+      logger.debug('Rewards: No pool found in V4 subgraph', { chain, poolId: lowerPoolId })
+      return null
     }
-  } catch (error) {
-    logger.debug('Rewards: Error fetching reward data from local data source', {
-      error: error instanceof Error ? error.message : String(error),
+
+    const fromActive = transformSubgraphRewardsData(pool.activeRewardsCampaign, lowerPoolId)
+    if (fromActive) {
+      logger.debug('Rewards: Fetched rewards from V4 subgraph activeRewardsCampaign', {
+        chain,
+        poolId: lowerPoolId,
+        campaignId: fromActive.id,
+      })
+      return fromActive
+    }
+
+    const fromList = transformSubgraphRewardsData(pool.rewardsCampaigns?.[0], lowerPoolId)
+    if (fromList) {
+      logger.debug('Rewards: Fetched rewards from V4 subgraph rewardsCampaigns', {
+        chain,
+        poolId: lowerPoolId,
+        campaignId: fromList.id,
+      })
+      return fromList
+    }
+
+    logger.debug('Rewards: No active rewards campaign in V4 subgraph', {
       chain,
-      poolId,
+      poolId: lowerPoolId,
+    })
+    return null
+  } catch (error) {
+    logger.debug('Rewards: V4 subgraph query failed', {
+      chain,
+      poolId: lowerPoolId,
+      error: error instanceof Error ? error.message : String(error),
     })
     return null
   }
@@ -411,11 +443,20 @@ export async function fetchV4PoolRewardsCampaign(
     }
 
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('Rewards: Cache MISS, fetching from API', { chain, poolId: poolIdLower, cacheKey })
+      logger.debug('Rewards: Cache MISS, fetching from V4 subgraph', { chain, poolId: poolIdLower, cacheKey })
     }
 
-    // Try fetching from API with retry and timeout protection
-    let rewardsData = await retryWithBackoff(
+    let rewardsData = await fetchRewardsFromSubgraph(chain, poolIdLower)
+
+    // Fall back to external rewards API when subgraph data is unavailable
+    if (!rewardsData) {
+      if (process.env.VERBOSE_LOGS === 'true') {
+        logger.debug('Rewards: V4 subgraph did not return data, trying external API', {
+          chain,
+          poolId: poolIdLower,
+        })
+      }
+      rewardsData = await retryWithBackoff(
       async () => {
         return await fetchRewardsFromAPI(chain, poolIdLower)
       },
@@ -424,14 +465,7 @@ export async function fetchV4PoolRewardsCampaign(
         initialDelay: 1000,
         maxDelay: 5000,
       }
-    )
-
-    // If API failed or returned null, try local data source as fallback
-    if (!rewardsData) {
-      if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('Rewards: API did not return data, trying local data source', { chain, poolId: poolIdLower })
-      }
-      rewardsData = await fetchRewardsFromLocalData(chain, poolIdLower)
+      )
     }
 
     // TTL 统一由 routeCacheTTL.getV4RewardsCampaignTTLMs() 提供（ms）

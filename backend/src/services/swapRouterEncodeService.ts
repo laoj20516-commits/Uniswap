@@ -13,6 +13,7 @@ import { Pair, Route as V2Route, Trade as V2Trade } from '@laotl5342/v2-sdk'
 import { SwapRouter } from '@laotl5342/router-sdk'
 import type { ClassicQuoteData, V3PoolInRoute, V2PoolInRoute } from './quoteService.types.js'
 import { getWrappedNativeAddress } from './quoteService.addresses.js'
+import { getTickAtSqrtRatioX96Safe } from './quoteService.calculations.js'
 import { logger } from '../utils/logger.js'
 
 /** 将 0x0000 等原生占位替换为链上 WETH 后再建 Token（SwapRouter02 使用 WETH） */
@@ -109,7 +110,14 @@ async function buildV3Trade(
       const fee = typeof p.fee === 'string' ? parseInt(p.fee, 10) : p.fee
       const sqrtRatioX96 = p.sqrtRatioX96
       const liquidity = p.liquidity
-      const tickCurrent = typeof p.tickCurrent === 'string' ? parseInt(p.tickCurrent, 10) : p.tickCurrent
+      // 与 v3-sdk Pool 的 PRICE_BOUNDS 一致：tick 必须由 sqrtRatioX96 推导，不能用路由里可能脱节的 tickCurrent
+      const tickCurrent = getTickAtSqrtRatioX96Safe(String(sqrtRatioX96))
+      if (tickCurrent === null) {
+        logger.warn('swapRouterEncodeService', 'buildV3Trade', 'Invalid sqrtRatioX96, cannot derive tick', {
+          sqrtRatioX96: String(sqrtRatioX96),
+        })
+        return null
+      }
       pools.push(new Pool(tokenA, tokenB, fee, sqrtRatioX96, liquidity, tickCurrent))
     }
     const inputAddr = await resolveTokenAddress(chainId, v3Pools[0].tokenIn.address)

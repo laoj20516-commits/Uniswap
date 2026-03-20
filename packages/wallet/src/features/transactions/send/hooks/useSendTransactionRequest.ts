@@ -10,6 +10,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { DerivedSendInfo } from 'uniswap/src/features/transactions/send/types'
 import { CurrencyField } from 'uniswap/src/types/currency'
+import type { Address } from 'viem'
 import { currencyAddress, isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
 import { useAsyncData } from 'utilities/src/react/hooks'
 import { ContractManager } from 'wallet/src/features/contracts/ContractManager'
@@ -64,7 +65,9 @@ async function getSendTransaction(
 // eslint-disable-next-line consistent-return
 function getSendParams(account: Account, derivedSendInfo: DerivedSendInfo): SendTokenParams | undefined {
   const { currencyAmounts, currencyTypes, chainId, recipient, currencyInInfo, nftIn } = derivedSendInfo
-  const tokenAddress = currencyInInfo ? currencyAddress(currencyInInfo.currency) : nftIn?.nftContract?.address
+  const tokenAddress = currencyInInfo
+    ? currencyAddress(currencyInInfo.currency)
+    : (nftIn as { nftContract?: { address?: Address | string | null } | null } | undefined)?.nftContract?.address
   const amount = currencyAmounts[CurrencyField.INPUT]?.quotient.toString()
   const assetType = currencyTypes[CurrencyField.INPUT]
 
@@ -85,7 +88,7 @@ function getSendParams(account: Account, derivedSendInfo: DerivedSendInfo): Send
         toAddress: recipient as Address,
         tokenAddress: tokenAddress as Address,
         type: assetType,
-        tokenId: nftIn.tokenId,
+        tokenId: String((nftIn as { tokenId?: string | number | null }).tokenId ?? ''),
       }
     }
 

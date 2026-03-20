@@ -90,7 +90,7 @@ function ActivityPopupContent({ activity, onClick, onClose }: ActivityPopupConte
             <Flex>
               <PortfolioLogo
                 chainId={activity.chainId}
-                currencies={activity.currencies}
+                currencyInfos={activity.currencyInfos}
                 accountAddress={activity.otherAccount}
                 customIcon={isBridgeActivity ? BridgeIcon : undefined}
               />

@@ -6,6 +6,10 @@ import getFont from '../../../utils/getFont'
 import { ensurePngImageUrl } from '../../../utils/ensurePngImageUrl'
 import getNetworkLogoUrl from '../../../utils/getNetworkLogoURL'
 import { getRGBColor } from '../../../utils/getRGBColor'
+import {
+  getBackendMetaApiOrigin,
+  getDataFromBackend,
+} from '../../../utils/getDataFromBackend'
 import { getRequest } from '../../../utils/getRequest'
 import getToken from '../../../utils/getToken'
 
@@ -18,9 +22,13 @@ export const onRequest: PagesFunction = async ({ params, request, env }) => {
     const tokenAddress = String(index[1])
 
     const cacheUrl = origin + '/tokens/' + networkName + '/' + tokenAddress
+    const backendOrigin = getBackendMetaApiOrigin(env as Record<string, unknown>)
+    const getData = backendOrigin
+      ? () => getDataFromBackend(request.url, backendOrigin)
+      : () => getToken(networkName, tokenAddress, cacheUrl, env)
     const data = await getRequest(
       cacheUrl,
-      () => getToken(networkName, tokenAddress, cacheUrl, env),
+      getData,
       (data): data is NonNullable<Awaited<ReturnType<typeof getToken>>> =>
         Boolean(data.tokenData?.symbol && data.name),
     )

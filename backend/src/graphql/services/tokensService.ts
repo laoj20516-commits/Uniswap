@@ -136,7 +136,7 @@ export async function queryTokens(
   try {
     // ✅ 直接使用 tokenBatchService，避免循环依赖
     const { batchQueryTokensSimple } = await import('./tokenBatchService.js')
-    const { getLocalToken } = await import('./localDataService.js')
+    const { getLocalTokenForLookup } = await import('./localDataService.js')
 
     // ✅ 按链分组 contracts，并行查询所有链的 tokens
     const uniqueChains = [...new Set(nonSolanaContracts.map((c) => c.chain))]
@@ -230,7 +230,7 @@ export async function queryTokens(
           // ✅ 如果 tokenBatchService 返回 null，尝试从本地数据源获取
           try {
             // 仅 chain 时只传 chain，否则传 (chain, address)
-            const localToken = AddressValidator.isChainOnlyForLookup(contract.address) ? getLocalToken(chain) : getLocalToken(chain, contract.address)
+            const localToken = getLocalTokenForLookup(chain, contract.address)
 
             if (localToken) {
               // ✅ 转换为 TokenReference 格式用于 cleanTokenData

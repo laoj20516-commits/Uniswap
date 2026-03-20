@@ -5,17 +5,13 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { ApolloClient, InMemoryCache, gql, createHttpLink } from '@apollo/client'
 import { setContext } from '@apollo/client/link/context'
 import { SUBGRAPH_URLS } from '../config/graphql.js'
 import { getCurrentTimestamp } from '../services/time-helpers/index.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const LOCAL_POOLS_PATH = path.resolve(__dirname, '../web/localPools.json')
+const LOCAL_POOLS_PATH = path.join(getBackendWebDir(), 'localPools.json')
 
 // Get subgraph URLs from config
 const SUBGRAPH_CONFIG = {

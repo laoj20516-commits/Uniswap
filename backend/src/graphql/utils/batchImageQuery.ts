@@ -7,19 +7,13 @@
 
 import logger from '../../utils/logger.js'
 import type { Chain } from '../../types/chain.js'
-import { AddressValidator } from '../utils/validation.js'
-import { getLocalLogoPath, getLocalToken, batchGetLocalLogoPaths } from '../services/localDataService.js'
+import { getLocalLogoPath, getLocalTokenForLookup, batchGetLocalLogoPaths } from '../services/localDataService.js'
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
-
-// Get __dirname equivalent for ES modules
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
+import { getBackendWebDir } from '../../utils/runtimePaths.js'
 
 // 本地图片目录路径（与 localDataService 统一：backend/src/web）
-const WEB_DATA_DIR = path.resolve(__dirname, '../../web')
+const WEB_DATA_DIR = getBackendWebDir()
 
 /**
  * Image data for a single token
@@ -285,7 +279,7 @@ export async function batchQueryTokenImagesWithFallback(
 
             // 优先级 2: 如果本地文件不存在，尝试从 local token data 获取 logoURI
             if (!exists) {
-              const localToken = AddressValidator.isChainOnlyForLookup(token.address) ? getLocalToken(token.chain) : getLocalToken(token.chain, token.address)
+              const localToken = getLocalTokenForLookup(token.chain, token.address)
               if (localToken) {
                 // 优先使用 project.logoURI，然后是 token.logoURI
                 const logoUri = localToken.project?.logoURI || localToken.logoURI

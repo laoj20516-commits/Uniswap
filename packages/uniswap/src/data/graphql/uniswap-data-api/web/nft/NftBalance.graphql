@@ -59,7 +59,8 @@ query NftBalance(
             url
           }
           name
-          ownerAddress
+          ownerAddresses
+          owners { address quantity }
           smallImage {
             id
             url

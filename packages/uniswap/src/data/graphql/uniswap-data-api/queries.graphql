@@ -1,9 +1,11 @@
-query Nfts($ownerAddress: String!) {
+query Nfts($ownerAddress: String!, $nftBalancesFirst: Int, $nftBalancesAfter: String) {
   portfolios(ownerAddresses: [$ownerAddress]) {
     id
-    nftBalances {
-      id
-      ownedAsset {
+    nftBalances(first: $nftBalancesFirst, after: $nftBalancesAfter) {
+      edges {
+        node {
+          id
+          ownedAsset {
         id
         collection {
           id
@@ -22,7 +24,7 @@ query Nfts($ownerAddress: String!) {
               value
             }
             owners
-            volume24h {
+            volume24h: volume(duration: DAY) {
               value
             }
             totalVolume {
@@ -53,6 +55,14 @@ query Nfts($ownerAddress: String!) {
           username
         }
       }
+        }
+      }
+      pageInfo {
+        hasNextPage
+        hasPreviousPage
+        startCursor
+        endCursor
+      }
     }
   }
 }
@@ -66,7 +76,8 @@ query NFTItemScreen(
     edges {
       node {
         id
-        ownerAddress
+        ownerAddresses
+        owners { address quantity }
         collection {
           id
           collectionId
@@ -178,7 +189,7 @@ query NftCollectionScreen(
             value
           }
           owners
-          volume24h {
+          volume24h: volume(duration: DAY) {
             value
           }
           totalVolume {
@@ -197,7 +208,8 @@ query NftCollectionScreen(
   ) {
     edges {
       node {
-        ownerAddress
+        ownerAddresses
+        owners { address quantity }
         id
         name
         tokenId
@@ -509,7 +521,10 @@ query TokenProjectDescription(
 query TokenProjects($contracts: [ContractInput!]!) {
   tokenProjects(contracts: $contracts) {
     id
-    logoUrl
+    logo {
+      id
+      url
+    }
     safetyLevel
     tokens {
       ...TokenBasicInfoParts
@@ -519,8 +534,7 @@ query TokenProjects($contracts: [ContractInput!]!) {
   }
 }
 
-# TODO: WALL-5532 - Add support for offramp transactions on the graphql service
-query TransactionList($address: String!, $onRampAuth: OnRampTransactionsAuth, $chains: [Chain!]!, $pageSize: Int = 100) {
+query TransactionList($address: String!, $onRampAuth: OnRampTransactionsAuth, $onRampTransactionIDs: [String!], $offRampTransactionIDs: [String!], $chains: [Chain!]!, $pageSize: Int = 100) {
   portfolios(
     ownerAddresses: [$address]
     chains: $chains
@@ -533,11 +547,43 @@ query TransactionList($address: String!, $onRampAuth: OnRampTransactionsAuth, $c
       includeBridging: true
       chains: $chains
       onRampTransactionsAuth: $onRampAuth
+      onRampTransactionIDs: $onRampTransactionIDs
+      offRampTransactionIDs: $offRampTransactionIDs
     ) {
       id
       timestamp
       chain
       details {
+        ... on OffRampTransactionDetails {
+          id
+          status
+          senderAddress
+          offRampTransfer {
+            id
+            transactionReferenceId
+            externalSessionId
+            token {
+              ...TokenBasicInfoParts
+              ...TokenBasicProjectParts
+            }
+            tokenStandard
+            amount
+            destinationCurrency
+            destinationAmount
+            serviceProvider {
+              id
+              serviceProvider
+              name
+              url
+              logoLightUrl
+              logoDarkUrl
+              supportUrl
+            }
+            networkFee
+            transactionFee
+            totalFee
+          }
+        }
         ... on OnRampTransactionDetails {
           id
           status
@@ -573,7 +619,7 @@ query TransactionList($address: String!, $onRampAuth: OnRampTransactionsAuth, $c
           type
           hash
           from
-          status
+          transactionStatus
           application {
             name
             address
@@ -732,7 +778,7 @@ query FeedTransactionList($addresses: [String!]!, $chains: [Chain!]!) {
           type
           hash
           from
-          status
+          transactionStatus
           assetChanges {
             __typename
             ... on TokenTransfer {
@@ -847,7 +893,10 @@ query ExploreSearch(
     name
     project {
       id
-      logoUrl
+      logo {
+        id
+        url
+      }
       safetyLevel
     }
     protectionInfo {
@@ -906,7 +955,10 @@ fragment TokenBasicProjectParts on Token {
   project {
     id
     isSpam
-    logoUrl
+    logo {
+      id
+      url
+    }
     name
     safetyLevel
     spamCode
@@ -1000,7 +1052,10 @@ fragment TopTokenParts on Token {
   }
   project {
     id
-    logoUrl
+    logo {
+      id
+      url
+    }
     markets(currencies: [USD]) {
       id
       price {
@@ -1020,7 +1075,10 @@ fragment HomeScreenTokenParts on Token {
   ...TokenBasicInfoParts
   project {
     id
-    logoUrl
+    logo {
+      id
+      url
+    }
     markets(currencies: [USD]) {
       id
       price {
@@ -1083,4 +1141,9 @@ query Convert($fromCurrency: Currency!, $toCurrency: Currency!) {
     value
     currency
   }
+}
+
+# 子图数据合并返回（volume + crvUSD，统一数据源）
+query SubgraphDataSources {
+  subgraphDataSources
 }

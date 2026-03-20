@@ -349,7 +349,7 @@ async function fetchQuoteFromLocalData(
     // ✅ 获取代币信息（包括 decimals）
     const { getTokenInfo } = await import('./quoteService.blockchain.js')
     const { AddressValidator } = await import('../graphql/utils/validation.js')
-    const { getLocalToken } = await import('../graphql/services/localDataService.js')
+    const { getLocalTokenForLookup } = await import('../graphql/services/localDataService.js')
 
     // 验证链 ID 并获取 Chain 枚举
     const tokenInChain = AddressValidator.validateChainFromChainIdSafe(tokenInChainId, 'tokenInChainId')
@@ -373,8 +373,8 @@ async function fetchQuoteFromLocalData(
     const tokenInInfo = await getTokenInfo(resolvedTokenIn, tokenInChainId)
     const tokenOutInfo = await getTokenInfo(resolvedTokenOut, tokenOutChainId)
 
-    const tokenInLocal = getLocalToken(tokenInChain, resolvedTokenIn)
-    const tokenOutLocal = getLocalToken(tokenOutChain, resolvedTokenOut)
+    const tokenInLocal = getLocalTokenForLookup(tokenInChain, resolvedTokenIn)
+    const tokenOutLocal = getLocalTokenForLookup(tokenOutChain, resolvedTokenOut)
 
     if (!tokenInLocal || !tokenOutLocal) {
       logger.debug('bridgeService', 'fetchQuoteFromLocalData', 'Token not found in local data', {

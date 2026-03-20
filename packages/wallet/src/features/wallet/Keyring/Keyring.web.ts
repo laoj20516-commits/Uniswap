@@ -6,7 +6,7 @@ import { SigningKey, defaultPath, joinSignature } from 'ethers/lib/utils'
 import { logger } from 'utilities/src/logger/logger'
 import { IKeyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import {
-  PBKDF2_PARAMS,
+  ARGON2_PARAMS,
   SecretPayload,
   convertBase64SeedToCryptoKey,
   decodeFromStorage,
@@ -295,9 +295,12 @@ export class WebKeyring implements IKeyring {
     const salt = generateNewSalt()
     const iv = generateNewIV()
     const secretPayload: SecretPayload = {
-      ...PBKDF2_PARAMS,
+      name: ARGON2_PARAMS.name,
+      iterations: 0,
+      hash: '',
       iv: encodeForStorage(iv.buffer as ArrayBuffer),
       salt: encodeForStorage(salt.buffer as ArrayBuffer),
+      argon2: { m: ARGON2_PARAMS.m, t: ARGON2_PARAMS.t, p: ARGON2_PARAMS.p },
     }
     const encryptionKey = await getEncryptionKeyFromPassword(password, secretPayload)
     const ciphertext = await encrypt({
@@ -502,9 +505,12 @@ export class WebKeyring implements IKeyring {
       const salt = generateNewSalt()
       const iv = generateNewIV()
       const secretPayload: SecretPayload = {
-        ...PBKDF2_PARAMS,
+        name: ARGON2_PARAMS.name,
+        iterations: 0,
+        hash: '',
         iv: encodeForStorage(iv.buffer as ArrayBuffer),
         salt: encodeForStorage(salt.buffer as ArrayBuffer),
+        argon2: { m: ARGON2_PARAMS.m, t: ARGON2_PARAMS.t, p: ARGON2_PARAMS.p },
       }
       const ciphertext = await encrypt({
         plaintext: privateKey,

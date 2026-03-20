@@ -1,6 +1,8 @@
-import { TransactionType as RemoteTransactionType } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  OffRampTransactionDetails as GqlOffRampTransactionDetails,
+  TransactionType as RemoteTransactionType,
+} from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain, toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { FORTransaction, FORTransactionDetails } from 'uniswap/src/features/fiatOnRamp/types'
 import {
@@ -10,12 +12,13 @@ import {
   OnRampTransferInfo,
   TransactionDetails,
   TransactionDetailsType,
-  TransactionListQueryResponse,
+  TransactionListQueryActivityItem,
   TransactionOriginType,
   TransactionStatus,
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { logger } from 'utilities/src/logger/logger'
+import parseGraphQLOffRampTransaction from 'wallet/src/features/transactions/history/conversion/parseOffRampTransaction'
 import parseGraphQLOnRampTransaction from 'wallet/src/features/transactions/history/conversion/parseOnRampTransaction'
 import { remoteTxStatusToLocalTxStatus } from 'wallet/src/features/transactions/history/utils'
 
@@ -107,9 +110,13 @@ export function extractFORTransactionDetails(
   }
 }
 
-// TODO: WALL-5532 - Add support for offramp transactions on the graphql service
-export function extractOnRampTransactionDetails(transaction: TransactionListQueryResponse): TransactionDetails | null {
-  if (transaction?.details.__typename !== TransactionDetailsType.OnRamp) {
+export function extractOnRampTransactionDetails(transaction: TransactionListQueryActivityItem): TransactionDetails | null {
+  if (!transaction || transaction?.details.__typename !== TransactionDetailsType.OnRamp) {
+    return null
+  }
+
+  const chainId = fromGraphQLChain(transaction.chain)
+  if (chainId == null) {
     return null
   }
 
@@ -122,11 +129,41 @@ export function extractOnRampTransactionDetails(transaction: TransactionListQuer
   return {
     routing: Routing.CLASSIC,
     id: transaction.details.onRampTransfer.externalSessionId,
-    // TODO: WALL-4919: Remove hardcoded Mainnet
-    chainId: fromGraphQLChain(transaction.chain) ?? UniverseChainId.Mainnet,
+    chainId,
     addedTime: transaction.timestamp * 1000, // convert to ms,
     status: remoteTxStatusToLocalTxStatus(RemoteTransactionType.OnRamp, transaction.details.status),
     from: transaction.details.receiverAddress as Address, // This transaction is not on-chain, so use the receiver address as the from address
+    typeInfo,
+    options: { request: {} },
+    transactionOriginType: TransactionOriginType.Internal,
+  }
+}
+
+export function extractOffRampTransactionDetails(transaction: TransactionListQueryActivityItem): TransactionDetails | null {
+  if (!transaction || transaction?.details.__typename !== TransactionDetailsType.OffRamp) {
+    return null
+  }
+
+  const details = transaction.details as GqlOffRampTransactionDetails
+
+  const chainId = fromGraphQLChain(transaction.chain)
+  if (chainId == null) {
+    return null
+  }
+
+  const typeInfo = parseGraphQLOffRampTransaction(transaction)
+
+  if (!typeInfo) {
+    return null
+  }
+
+  return {
+    routing: Routing.CLASSIC,
+    id: details.offRampTransfer.externalSessionId,
+    chainId,
+    addedTime: transaction.timestamp * 1000,
+    status: remoteTxStatusToLocalTxStatus(RemoteTransactionType.OffRamp, details.status),
+    from: details.senderAddress as Address,
     typeInfo,
     options: { request: {} },
     transactionOriginType: TransactionOriginType.Internal,

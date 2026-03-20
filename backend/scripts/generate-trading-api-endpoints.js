@@ -17,6 +17,7 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+// 路径需与 backend/src/utils/runtimePaths.ts 的 getTradingApiSchemaPath() 一致（脚本在 build 外独立运行，无法直接引用 TS）
 const API_SCHEMA_FILE = path.join(__dirname, '../../packages/uniswap/src/data/tradingApi/api.json');
 const ENDPOINTS_OUTPUT_DIR = path.join(__dirname, '../src/routes/tradingApi');
 const ENDPOINTS_INDEX_FILE = path.join(ENDPOINTS_OUTPUT_DIR, 'index.ts');

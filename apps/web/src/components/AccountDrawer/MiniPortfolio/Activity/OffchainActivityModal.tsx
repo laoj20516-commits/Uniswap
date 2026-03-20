@@ -122,6 +122,7 @@ export function useOrderAmounts(order?: UniswapXOrderDetails):
 
   const { swapInfo } = order
 
+  // Direct comparison for union type narrowing (ExactInput vs ExactOutput swap info)
   if (swapInfo.tradeType === TradeType.EXACT_INPUT) {
     return {
       inputAmount: CurrencyAmount.fromRawAmount(inputCurrency, swapInfo.inputCurrencyAmountRaw),

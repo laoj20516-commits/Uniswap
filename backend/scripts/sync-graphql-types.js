@@ -1,7 +1,7 @@
 /**
  * Auto-sync GraphQL Types from types-and-hooks.ts
  *
- * This script automatically generates type definitions in server/src/types/graphql.ts
+ * This script automatically generates type definitions in backend/src/types/graphql.ts
  * by extracting types and enums from the frontend generated types-and-hooks.ts file.
  *
  * Usage:
@@ -355,7 +355,7 @@ ${enumDefinitions}
  *
  * Or after updating GraphQL schema:
  *   cd packages/uniswap && yarn graphql:generate
- *   cd ../../server && yarn sync:graphql-types
+ *   cd ../../backend && yarn sync:graphql-types
  *
  * Note: Type-only imports are used for types (erased at compile time).
  * Most enums are defined here (copied from frontend); Chain is re-exported from frontend for consistency.
@@ -424,7 +424,7 @@ export { GraphQLTypename } from './graphqlTypename.js';
   console.log(`\n📊 Summary: ${totalTypes} types, ${enumTypes.length} enums across 4 files\n`);
   console.log('💡 Tip: Run this script after updating GraphQL schema:');
   console.log('   cd packages/uniswap && yarn graphql:generate');
-  console.log('   cd ../../server && yarn sync:graphql-types\n');
+  console.log('   cd ../../backend && yarn sync:graphql-types\n');
 }
 
 // Run the sync

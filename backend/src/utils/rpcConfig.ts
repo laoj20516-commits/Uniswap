@@ -5,10 +5,14 @@ import { MAINNET_CHAIN_ID } from '../constants/chainAddresses.js';
 /**
  * RPC 配置：QuickNode 与 Fallback URL 表
  *
- * ✅ 与 packages/uniswap/src/features/chains/chainInfo.ts 对齐，保证 /api/rpc 能覆盖前端全部链的查询：
+ * 类型与前端一致（packages/uniswap types.ts ChainRPCUrls.http、apps/web wagmiConfig orderedTransportUrls 返回 string[]）：
+ * - 有序 RPC 列表为 string[]，绝不返回 undefined；getOrderedRpcUrls(chainId): string[] 为唯一有序列表出口，可能为空数组。
+ *
+ * ✅ 与 packages/uniswap/src/features/chains/chainInfo.ts 对齐：
  * - getQuicknodeChainId / getQuicknodeChainIdPathSuffix / getQuicknodeEndpointUrl：与前端同名函数及 URL 构建逻辑一致
- * - FALLBACK_RPC_URLS：与 chainInfo UNIVERSE_CHAIN_INFO[id].rpcUrls[RPCType.Default].http[0] 一致（无 QuickNode 时使用）
- * - 链集合与 chainAddresses ALL_CHAIN_IDS 一致；rpcProxy 使用 ALL_CHAIN_IDS 作为允许的 chainId，此处为每条链提供 QuickNode 或 fallback。
+ * - FALLBACK_RPC_URLS：与 chainInfo rpcUrls[RPCType.Default].http[0] 一致
+ * - FALLBACK_RPC_URLS_EXTRA：与 rpcUrls[RPCType.Fallback].http 一致
+ * - 链集合与 chainAddresses ALL_CHAIN_IDS 一致
  */
 
 /** 仅在 VERBOSE_LOGS 下按 chainId 去重打印一次，避免刷屏 */
@@ -84,6 +88,8 @@ function getQuicknodeChainId(chainId: ChainId | number): string {
     case ChainId._42220:
       return 'celo-mainnet';
     case ChainId._1301:
+      return 'unichain-sepolia';
+    case ChainId._10143:
       return 'monad-testnet';
     case ChainId._10:
       return 'optimism';
@@ -94,7 +100,7 @@ function getQuicknodeChainId(chainId: ChainId | number): string {
     case ChainId._130:
       return 'unichain-mainnet';
     case ChainId._196:
-      return 'unichain-sepolia';
+      return 'xlayer-mainnet';
     case ChainId._480:
       return 'worldchain-mainnet';
     case ChainId._324:
@@ -174,7 +180,8 @@ function getQuicknodeEndpointUrl(chainId: ChainId | number): string | null {
  * | 7777777 | rpc.zora.energy/     | ✓ |
  * | 11155111| rpc.sepolia.org/     | ✓ |
  * | 101     | api.mainnet-beta.solana.com | ✓ |
- * | 1301    | 前端仅 QuickNode，无公共 Default | 未列；getDefaultRpcUrl 返回 null |
+ * | 1301    | Unichain Sepolia 公共 RPC | sepolia-1320.unichain.org |
+ * | 10143   | Monad Testnet | testnet-rpc.monad.xyz |
  */
 export const FALLBACK_RPC_URLS: Partial<Record<ChainId, string>> = {
   [MAINNET_CHAIN_ID]: 'https://rpc.ankr.com/eth',           // chainInfo Mainnet Fallback[0]
@@ -192,9 +199,71 @@ export const FALLBACK_RPC_URLS: Partial<Record<ChainId, string>> = {
   [ChainId._324]: 'https://mainnet.era.zksync.io/',         // chainInfo Zksync Default
   [ChainId._7777777]: 'https://rpc.zora.energy/',          // chainInfo Zora Default
   [ChainId._11155111]: 'https://rpc.sepolia.org/',          // chainInfo Sepolia Default
-  [ChainId._196]: 'https://sepolia-1320.unichain.org',     // UnichainSepolia 公共 fallback（前端 Default 为 QuickNode）
+  [ChainId._196]: 'https://rpc.xlayer.tech',              // X Layer 主网（与 ChainId.XLAYER 一致）
   [ChainId._101]: 'https://api.mainnet-beta.solana.com',  // chainInfo Solana Default
+  [ChainId._10143]: 'https://testnet-rpc.monad.xyz',       // Monad Testnet（MONAD_TESTNET）
+  [ChainId._1301]: 'https://sepolia-1320.unichain.org',    // Unichain Sepolia（UNICHAIN_SEPOLIA）
 };
+
+/**
+ * 与前端 chainInfo rpcUrls[RPCType.Fallback].http 对齐：Default 已在 FALLBACK_RPC_URLS，此处为 Fallback 的其余项（或整条 Fallback 列表中的后续项）。
+ * 顺序与 chainInfo 一致，供 getOrderedRpcUrls 拼成 interface → default → public → fallback 的去重列表。
+ */
+export const FALLBACK_RPC_URLS_EXTRA: Partial<Record<ChainId, string[]>> = {
+  [ChainId._1]: ['https://eth-mainnet.public.blastapi.io'],                 // chainInfo Mainnet Fallback[1]
+  [ChainId._42161]: ['https://arbitrum.public-rpc.com'],                    // chainInfo ArbitrumOne Fallback
+  [ChainId._10]: ['https://rpc.ankr.com/optimism'],                          // chainInfo Optimism Fallback
+  [ChainId._8453]: ['https://1rpc.io/base', 'https://base.meowrpc.com'],     // chainInfo Base Fallback
+  [ChainId._11155111]: [
+    'https://rpc2.sepolia.org/',
+    'https://rpc.sepolia.online/',
+    'https://www.sepoliarpc.space/',
+    'https://rpc-sepolia.rockx.com/',
+    'https://rpc.bordel.wtf/sepolia',
+  ], // chainInfo Sepolia Fallback（首项 rpc.sepolia.org 已在 FALLBACK_RPC_URLS）
+};
+
+/**
+ * 按前端 orderedTransportUrls 顺序返回 RPC URL 列表：interface → default → public → fallback，去重。
+ * 顺序：env 覆盖(RPC_URL_${chainId}/RPC_URL/MAINNET_RPC_URL) → QuickNode → Default(FALLBACK_RPC_URLS) → Fallback(FALLBACK_RPC_URLS_EXTRA)。
+ * 代理时按此顺序依次尝试，直到某条返回 2xx 或全部失败。
+ *
+ * 与前端类型一致：返回 string[]（ChainRPCUrls.http / orderedTransportUrls），可能为空数组，绝不返回 undefined。
+ *
+ * @param chainId - 链 ID
+ * @returns URL 数组（可能为空），顺序与前端一致
+ */
+export function getOrderedRpcUrls(chainId: ChainId | number): string[] {
+  const chainIdEnum = chainId as ChainId;
+  const seen = new Set<string>();
+  const out: string[] = [];
+
+  const add = (url: string | null | undefined) => {
+    if (url && !seen.has(url)) {
+      seen.add(url);
+      out.push(url);
+    }
+  };
+
+  const envKey = `RPC_URL_${chainIdEnum}`;
+  const fromEnv =
+    process.env[envKey] ||
+    process.env.RPC_URL ||
+    (chainIdEnum === MAINNET_CHAIN_ID ? process.env.MAINNET_RPC_URL || null : null);
+  add(fromEnv);
+
+  try {
+    add(getQuicknodeEndpointUrl(chainId));
+  } catch {
+    // 该链无 QuickNode（如 Soneium 1868）
+  }
+  add(FALLBACK_RPC_URLS[chainIdEnum] ?? null);
+  const extra = FALLBACK_RPC_URLS_EXTRA[chainIdEnum];
+  if (extra) {
+    extra.forEach(add);
+  }
+  return out;
+}
 
 /**
  * 获取默认 RPC URL（优先 QuickNode，否则 FALLBACK_RPC_URLS，与 chainInfo RPCType.Default / Fallback 一致）
@@ -219,4 +288,24 @@ export function getDefaultRpcUrl(chainId: ChainId | number): string | null {
     logRpcOnce('__fallbackRpcUsageLoggedChains', chainIdEnum, `[rpc] Using fallback RPC URL for chainId ${chainIdEnum}: ${fallbackUrl}`);
   }
   return fallbackUrl;
+}
+
+/**
+ * 返回与前端 chainInfo 一致的 RPC URL 数组：[QuickNode, fallback].filter(Boolean)，保证无空串。
+ * 类型与前端 ChainRPCUrls.http 一致：string[]，绝不返回 undefined。
+ *
+ * 供 GET /v1/chains 等接口返回的 UniverseChainInfo.rpcUrls 使用。
+ *
+ * @param chainId - 链 ID
+ * @returns http URL 数组（string[]），QuickNode 未配置时仅含 fallback
+ */
+export function getResolvedRpcUrlList(chainId: ChainId | number): string[] {
+  let quicknodeUrl: string | null = null;
+  try {
+    quicknodeUrl = getQuicknodeEndpointUrl(chainId);
+  } catch {
+    // 该链 QuickNode 不支持（如 Soneium 1868），仅用 fallback
+  }
+  const fallbackUrl = FALLBACK_RPC_URLS[chainId as ChainId] ?? null;
+  return [quicknodeUrl, fallbackUrl].filter((u): u is string => Boolean(u));
 }

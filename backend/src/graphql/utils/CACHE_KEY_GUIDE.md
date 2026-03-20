@@ -1,7 +1,8 @@
 /**
- * Unified Cache Key Builder Guide
- *
- * 统一的缓存键生成器使用指南
+
+* Unified Cache Key Builder Guide
+*
+* 统一的缓存键生成器使用指南
  */
 
 import { CacheKeys, CacheKeyBuilder, CacheKeyType } from './CacheKeyBuilder.js'
@@ -287,8 +288,9 @@ const key = CacheKeys.tokenMarket({ chain, address, currency: 'USD' })
 
 ## 缓存层级说明
 
-- **LAYER1**: 基础数据缓存（Token 实体、Chain 配置等长期缓存，使用 LRU 内存缓存）
-- **LAYER2**: 查询结果缓存（Token 查询、Pool 列表等中期缓存，使用 Node.js 内存缓存）
-- **LAYER3**: 市场数据缓存（价格、交易量等短期缓存，存储在 Redis）
+* **LAYER1**: 基础数据缓存（Token 实体、Chain 配置等长期缓存，使用 LRU 内存缓存）
+* **LAYER2**: 查询结果缓存（Token 查询、Pool 列表等中期缓存，使用 Node.js 内存缓存）
+
+* **LAYER3**: 市场数据缓存（价格、交易量等短期缓存，存储在 Redis）
 
 注意：这些是缓存层级（CacheLayer），不是区块链网络层级（NetworkLayer）。

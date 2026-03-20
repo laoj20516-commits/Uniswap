@@ -3,7 +3,6 @@ import isEqual from 'lodash/isEqual'
 import { Warning, WarningAction, WarningLabel, WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
-import { GQLNftAsset } from 'uniswap/src/features/nfts/types'
 import { getNetworkWarning } from 'uniswap/src/features/transactions/hooks/useParsedTransactionWarnings'
 import { DerivedSendInfo } from 'uniswap/src/features/transactions/send/types'
 import { CurrencyField } from 'uniswap/src/types/currency'
@@ -69,7 +68,7 @@ export function useSendWarnings(t: TFunction, derivedSendInfo: DerivedSendInfo):
 
 const checkIsMissingRequiredParams = (
   currencyInInfo: Maybe<CurrencyInfo>,
-  nftIn: GQLNftAsset | undefined,
+  nftIn: { nftContract?: { address?: Address | string | null } | null } | undefined,
   chainId: UniverseChainId | undefined,
   recipient: Address | undefined,
   hasCurrencyAmount: boolean,

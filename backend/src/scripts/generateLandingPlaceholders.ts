@@ -10,14 +10,10 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import logger from '../utils/logger.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const WEB_DIR = path.resolve(__dirname, '../web')
+const WEB_DIR = getBackendWebDir()
 const LANDING_ASSETS_DIR = path.join(WEB_DIR, 'landing-assets')
 const URL_TO_FILE_JSON = path.join(LANDING_ASSETS_DIR, 'url-to-file.json')
 

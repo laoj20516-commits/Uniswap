@@ -115,6 +115,16 @@
       "dependsOn": [],
       "cache": false
     },
+    "generate:graph-node-config": {
+      "inputs": [
+        ".env.defaults",
+        ".env",
+        ".env.local",
+        "scripts/generate-graph-node-config.mjs"
+      ],
+      "outputs": ["docker/graph-node-config.toml"],
+      "cache": false
+    },
     "typecheck": {
       "inputs": [
         "src/**.ts",
@@ -154,6 +164,44 @@
       "dependsOn": [
         "^prepare"
       ]
+    },
+    "@laotl5342/router-sdk#test": {
+      "dependsOn": [
+        "^build",
+        "@laotl5342/router-sdk#build"
+      ]
+    },
+    "@laotl5342/sdk-core#test": {
+      "dependsOn": ["^prepare"],
+      "env": ["CI", "JEST_FORCE_EXIT"],
+      "outputs": []
+    },
+    "@uniswap/v4-periphery#build": {
+      "inputs": [
+        "package.json",
+        "foundry.toml",
+        "src/**/*.sol",
+        "script/**/*.sol",
+        "test/**/*.sol"
+      ],
+      "outputs": [
+        "foundry-out/**"
+      ],
+      "dependsOn": []
+    },
+    "@uniswap/v4-periphery#test": {
+      "inputs": [
+        "package.json",
+        "foundry.toml",
+        "src/**/*.sol",
+        "script/**/*.sol",
+        "test/**/*.sol"
+      ],
+      "outputs": [],
+      "dependsOn": [
+        "@uniswap/v4-periphery#build"
+      ],
+      "cache": false
     },
     "test:set1": {
       "dependsOn": [
@@ -302,7 +350,7 @@
         "yarn.lock",
         "package.json",
         "src/**.ts",
-        "scripts/copy-web-build.js"
+        "scripts/**"
       ],
       "outputs": [
         "dist/**",
@@ -310,6 +358,26 @@
       ],
       "dependsOn": [
         "@uniswap/interface#build"
+      ]
+    },
+    "@uniswap/routing-api#build": {
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsconfig.json",
+        "tsconfig.*.json",
+        "scripts/build.mjs",
+        "lib/**/*.ts",
+        "bin/**/*.ts",
+        "lib/abis/**/*.json"
+      ],
+      "outputs": [
+        "dist/**",
+        "lib/types/ext/**",
+        "lib/types/v3/**"
+      ],
+      "dependsOn": [
+        "^build"
       ]
     },
     "volume-subgraphs#build": {

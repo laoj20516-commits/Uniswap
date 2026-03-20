@@ -2,7 +2,7 @@
 import { Currency, NativeCurrency, Token, UNI_ADDRESSES, WETH9 } from '@laotl5342/sdk-core'
 import invariant from 'tiny-invariant'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { NativeCurrency as UniverseNativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
+// Lazy-loaded to avoid circular dependency: tokens → NativeCurrency → chainInfo → tokens (USDC not yet initialized)
 
 export const USDT_MONAD_TESTNET = new Token(
   UniverseChainId.MonadTestnet,
@@ -685,7 +685,8 @@ export function nativeOnChain(chainId: number): NativeCurrency | Token {
   } else if (isMonadTestnet(chainId)) {
     nativeCurrency = new MonadTestnetNativeCurrency(chainId)
   } else if (chainId === UniverseChainId.Solana) {
-    // Use UniverseNativeCurrency for Solana to get correct name and symbol from chainInfo
+    // Lazy-load to avoid circular dependency: tokens → NativeCurrency → chainInfo → tokens
+    const { NativeCurrency: UniverseNativeCurrency } = require('uniswap/src/features/tokens/NativeCurrency')
     nativeCurrency = UniverseNativeCurrency.onChain(chainId)
   } else {
     nativeCurrency = ExtendedEther.onChain(chainId)

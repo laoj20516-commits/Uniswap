@@ -1,50 +1,78 @@
 import { JsonRpcProvider } from '@ethersproject/providers';
 import logger from './logger.js';
 import { ChainId } from '../types/tradingApi.js';
-import { ALL_CHAIN_IDS, MAINNET_CHAIN_ID } from '../constants/chainAddresses.js';
-import { checkQuickNodeConfig, getDefaultRpcUrl } from './rpcConfig.js';
-import {
-  getRpcUrl as getRpcUrlFromTokenListBridge,
-  isSupportedByTokenListBridge,
-} from './rpcFromTokenListBridge.js';
+import { ALL_CHAIN_IDS } from '../constants/chainAddresses.js';
+import { checkQuickNodeConfig, getOrderedRpcUrls } from './rpcConfig.js';
 
 /**
- * RPC Provider 与 URL 入口
+ * Provider 注入：任意环境下均可为指定 chainId 注入自定义 provider，优先于 getRpcUrl。
+ * 用途：单元测试注入 mock；生产/预发也可用于指定自定义 RPC 或代理。
+ * 不调用时行为不变，仍走 getRpcUrl → JsonRpcProvider。
+ */
+let providerOverride: Map<number, JsonRpcProvider | object | null> | null = null;
+
+export function setRpcProviderOverride(
+  chainId: number,
+  provider: JsonRpcProvider | object | null
+): void {
+  if (!providerOverride) providerOverride = new Map();
+  providerOverride.set(chainId, provider);
+}
+
+export function clearRpcProviderOverride(): void {
+  providerOverride = null;
+}
+
+/** @deprecated 使用 setRpcProviderOverride */
+export function setRpcProviderOverrideForTesting(
+  chainId: number,
+  provider: JsonRpcProvider | object | null
+): void {
+  setRpcProviderOverride(chainId, provider);
+}
+
+/** @deprecated 使用 clearRpcProviderOverride */
+export function clearRpcProviderOverrideForTesting(): void {
+  clearRpcProviderOverride();
+}
+
+/**
+ * RPC Provider 与 URL 入口（唯一数据源：rpcConfig.getOrderedRpcUrls）
  *
- * QuickNode 与 fallback URL 配置见 rpcConfig.ts。
+ * 与前端 orderedTransportUrls 完全一致：env → QuickNode → Default → Fallback，由 rpcConfig 统一实现。
+ * 使用 getRpcUrl / getRpcProviderByChainId 的功能：Trading API、报价与池子、GraphQL、swap 历史、permit2、脚本等。
  */
 
 /**
  * 初始化 RPC 配置（启动时调用）
  *
- * ✅ 在服务器启动时记录 RPC 配置状态，帮助用户了解当前配置
+ * 在服务器启动时记录 RPC 配置状态；可用性检查基于 getOrderedRpcUrls（与 rpcProxy 同源）。
  */
 export function initializeRpcConfig(): void {
   const quicknodeConfig = checkQuickNodeConfig();
 
   if (quicknodeConfig.configured) {
     logger.info(`[rpc] ${quicknodeConfig.message}`);
-    logger.info(`[rpc] QuickNode will be used as default RPC provider for all supported chains`);
+    logger.info(`[rpc] QuickNode will be used in ordered RPC list for supported chains`);
   } else {
     logger.info(`[rpc] ${quicknodeConfig.message}`);
-    logger.info(`[rpc] Fallback RPC URLs will be used (see FALLBACK_RPC_URLS in rpcConfig.ts)`);
+    logger.info(`[rpc] Fallback RPC URLs will be used (see rpcConfig.ts getOrderedRpcUrls)`);
   }
 
-  // 检查 ALL_CHAIN_IDS 中链的 RPC 可用性；无链时 chainsToCheck 为空数组 ChainId[]
-  const chainsToCheck: ChainId[] = [...ALL_CHAIN_IDS]
-  const availableChains: number[] = []
-  const unavailableChains: number[] = []
+  const chainsToCheck: ChainId[] = [...ALL_CHAIN_IDS];
+  const availableChains: number[] = [];
+  const unavailableChains: number[] = [];
 
   for (const chainId of chainsToCheck) {
     if (hasRpcUrl(chainId)) {
-      availableChains.push(chainId)
+      availableChains.push(chainId);
     } else {
-      unavailableChains.push(chainId)
+      unavailableChains.push(chainId);
     }
   }
 
   if (availableChains.length > 0) {
-    logger.info(`[rpc] RPC available for chains: ${availableChains.join(', ')}`)
+    logger.info(`[rpc] RPC available for chains: ${availableChains.join(', ')}`);
   }
   if (unavailableChains.length > 0) {
     logger.warn(`[rpc] RPC not available for chains: ${unavailableChains.join(', ')}`);
@@ -54,21 +82,18 @@ export function initializeRpcConfig(): void {
 /**
  * 根据 chainId 返回对应的 JsonRpcProvider。
  *
- * ✅ 优先级（从高到低）：
- * 1. RPC_URL_{chainId} - 链特定的环境变量
- * 2. RPC_URL - 通用 RPC URL 环境变量
- * 3. MAINNET_RPC_URL - 仅用于 chainId 1 (Ethereum Mainnet)
- * 4. DEFAULT_RPC_URLS[chainId] - 前端定义的默认 RPC URL（与 chainInfo.ts 保持一致）
- *
- * 如果所有来源都未设置，返回 null 而不是抛出错误，允许调用方处理。
- * 如果 silent 为 false，则记录警告日志。
- *
- * @param chainId - 链 ID
- * @param silent - 是否静默模式（不记录警告日志）
- * @returns JsonRpcProvider 实例，如果无法获取 RPC URL 则返回 null
+ * 优先级：1) setRpcProviderOverride 注入的 provider；2) getOrderedRpcUrls(chainId)[0] 建 Provider。
+ * 与前端 RPC 顺序一致（rpcConfig 唯一数据源）。
  */
 export function getRpcProviderByChainId(chainId: ChainId | number, silent = true): JsonRpcProvider | null {
-  const chainIdEnum = chainId as ChainId
+  const chainIdEnum = chainId as ChainId;
+  const chainIdNum = Number(chainIdEnum);
+
+  if (providerOverride?.has(chainIdNum)) {
+    const override = providerOverride.get(chainIdNum);
+    return override as JsonRpcProvider | null;
+  }
+
   const rpcUrl = getRpcUrl(chainId);
 
   if (!rpcUrl) {
@@ -77,8 +102,7 @@ export function getRpcProviderByChainId(chainId: ChainId | number, silent = true
       if (!loggedChains.has(chainIdEnum)) {
         logger.warn(
           `[rpc] Missing RPC URL for chainId ${chainIdEnum}. ` +
-          `Tried: RPC_URL_${chainIdEnum}, RPC_URL, MAINNET_RPC_URL (chainId 1 only), token-list-bridge-utils, QuickNode, fallback. ` +
-          `Set RPC_URL_${chainIdEnum} or QUICKNODE_* env vars to fix.`
+            `getOrderedRpcUrls returned empty. Set RPC_URL_${chainIdEnum} or QUICKNODE_* / fallback in rpcConfig.`
         );
         loggedChains.add(chainIdEnum);
         (global as any).__rpcWarningLoggedChains = loggedChains;
@@ -88,15 +112,10 @@ export function getRpcProviderByChainId(chainId: ChainId | number, silent = true
   }
 
   try {
-    // ✅ 显式指定 network 配置，避免 "could not detect network" 错误
-    // 创建 network 对象，包含 chainId 和 name
     const network = {
       chainId: chainIdEnum,
-      name: `chain-${chainIdEnum}`, // 使用 chainId 作为名称，避免网络检测问题
+      name: `chain-${chainIdEnum}`,
     };
-
-    // ✅ 使用 network 参数创建 provider，避免自动网络检测
-    // 这样可以避免 "could not detect network" 错误，即使 RPC 端点无法自动检测网络
     return new JsonRpcProvider(rpcUrl, network);
   } catch (error) {
     if (!silent) {
@@ -107,52 +126,25 @@ export function getRpcProviderByChainId(chainId: ChainId | number, silent = true
 }
 
 /**
- * 检查指定 chainId 的 RPC URL 是否已配置（包括默认值）
- *
- * @param chainId - 链 ID
- * @returns 如果 RPC URL 可用（环境变量或默认值）则返回 true
+ * 检查指定 chainId 是否有 RPC（override 或 getOrderedRpcUrls 非空）。
  */
 export function hasRpcUrl(chainId: ChainId | number): boolean {
-  return getRpcUrl(chainId) != null;
+  const chainIdNum = Number(chainId);
+  if (providerOverride?.has(chainIdNum)) {
+    const override = providerOverride.get(chainIdNum);
+    return override != null;
+  }
+  return getOrderedRpcUrls(chainId).length > 0;
 }
 
 /**
- * 获取 RPC URL（如果已配置）
+ * 获取当前链的默认 RPC URL：getOrderedRpcUrls(chainId)[0]（唯一数据源 rpcConfig）。
  *
- * ✅ 优先级（从高到低）：
- * 1. RPC_URL_{chainId} - 链特定的环境变量
- * 2. RPC_URL - 通用 RPC URL 环境变量
- * 3. MAINNET_RPC_URL - 仅用于 chainId 1 (Ethereum Mainnet)
- * 4. DEFAULT_RPC_URLS[chainId] - 前端定义的默认 RPC URL（与 chainInfo.ts 保持一致）
- *
- * @param chainId - 链 ID
- * @returns RPC URL 字符串，如果无法获取则返回 null
- */
-/**
- * 获取 RPC URL
- *
- * 优先级（从高到低）：
- * 1. RPC_URL_{chainId} / RPC_URL / MAINNET_RPC_URL - 环境变量覆盖
- * 2. token-list-bridge-utils getRpcUrl - 对支持的链，与 packages/token-list-bridge-utils 完全对齐
- * 3. getDefaultRpcUrl - QuickNode / rpcConfig.FALLBACK_RPC_URLS（其他链）
+ * 与前端类型一致：等价于「ChainRPCUrls.http[0]」或 orderedTransportUrls 对应的上游首 URL；返回 string | null（空数组时 null）。
+ * setRpcProviderOverride 仅影响 getRpcProviderByChainId，本函数只返回该默认 URL。
  */
 export function getRpcUrl(chainId: ChainId | number): string | null {
-  const chainIdEnum = chainId as ChainId
-  const envKey = `RPC_URL_${chainIdEnum}`;
-  const fromEnv =
-    process.env[envKey] ||
-    process.env.RPC_URL ||
-    (chainIdEnum === MAINNET_CHAIN_ID ? process.env.MAINNET_RPC_URL || null : null);
-  if (fromEnv) return fromEnv;
-
-  // 对 token-list-bridge-utils 支持的链，直接使用其 getRpcUrl（数值一致，枚举名不同故用 number 再断言）
-  if (isSupportedByTokenListBridge(Number(chainIdEnum))) {
-    try {
-      return getRpcUrlFromTokenListBridge(Number(chainIdEnum) as import('./rpcFromTokenListBridge.js').TokenListBridgeChainId);
-    } catch {
-      return null;
-    }
-  }
-
-  return getDefaultRpcUrl(chainIdEnum);
+  const urls: string[] = getOrderedRpcUrls(chainId);
+  const defaultUrl = urls[0];
+  return defaultUrl ?? null;
 }

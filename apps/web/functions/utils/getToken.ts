@@ -56,7 +56,7 @@ export default async function getToken(
     tokenData: {
       symbol: asset.symbol ?? 'UNK',
     },
-    ogImage: asset.project?.logoUrl,
+    ogImage: asset.project?.logo?.url,
     name: asset.name ?? 'Token',
   }
   return formattedAsset

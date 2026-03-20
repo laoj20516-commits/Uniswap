@@ -1,13 +1,18 @@
 import { TradeType } from '@uniswap/sdk-core'
 import { useAccount } from 'hooks/useAccount'
+import { isExactInput } from 'state/routing/utils'
 import ms from 'ms'
 import { useEffect, useRef, useState } from 'react'
 import { OnActivityUpdate, OrderUpdate } from 'state/activity/types'
 import { isFinalizedOrder, usePendingOrders } from 'state/signatures/hooks'
 import { SignatureType, UniswapXOrderDetails } from 'state/signatures/types'
-import { ExactInputSwapTransactionInfo } from 'state/transactions/types'
+import {
+  ExactInputSwapTransactionInfo,
+  ExactOutputSwapTransactionInfo,
+} from 'state/transactions/types'
 import { OrderQueryResponse, UniswapXBackendOrder, UniswapXOrderStatus } from 'types/uniswapx'
 import { isL2ChainId } from 'uniswap/src/features/chains/utils'
+import { getUniswapGatewayDnsUrl } from 'utilities/src/environment/gateway'
 import { logger } from 'utilities/src/logger/logger'
 
 const STANDARD_POLLING_INITIAL_INTERVAL = ms(`2s`)
@@ -20,10 +25,7 @@ export const QUICK_POLL_MAX_INTERVAL = ms('30s')
 export const QUICK_POLL_INITIAL_PHASE = ms('10s')
 export const QUICK_POLL_MEDIUM_PHASE = ms('200s')
 
-const UNISWAP_GATEWAY_DNS_URL = process.env.REACT_APP_UNISWAP_GATEWAY_DNS
-if (UNISWAP_GATEWAY_DNS_URL === undefined) {
-  throw new Error(`UNISWAP_GATEWAY_DNS_URL must be defined environment variables`)
-}
+const UNISWAP_GATEWAY_DNS_URL = getUniswapGatewayDnsUrl()
 
 export function getQuickPollingInterval(orderStartTime: number) {
   const elapsedTime = Date.now() - orderStartTime
@@ -68,7 +70,8 @@ async function fetchOrderStatuses(
   return fetchStatuses('orders', uniswapXOrders, account)
 }
 
-function updateOrders(
+/** 纯函数：根据后端 statuses 更新 pending 订单并回调 onActivityUpdate；供轮询逻辑与单测复用 */
+export function updateOrders(
   pendingOrders: UniswapXOrderDetails[],
   statuses: UniswapXBackendOrder[],
   onActivityUpdate: OnActivityUpdate,
@@ -92,12 +95,14 @@ function updateOrders(
       swapInfo: { ...pendingOrder.swapInfo },
     }
     if (updatedOrder.orderStatus === UniswapXOrderStatus.FILLED) {
-      if (pendingOrder.swapInfo.tradeType === TradeType.EXACT_INPUT) {
+      if (isExactInput(pendingOrder.swapInfo.tradeType)) {
         const exactInputSwapInfo = update.swapInfo as ExactInputSwapTransactionInfo
         exactInputSwapInfo.settledOutputCurrencyAmountRaw =
           updatedOrder.settledAmounts?.[0]?.amountOut
       } else if (pendingOrder.swapInfo.tradeType === TradeType.EXACT_OUTPUT) {
-        // TODO(WEB-3962): Handle settled EXACT_OUTPUT amounts
+        const exactOutputSwapInfo = update.swapInfo as ExactOutputSwapTransactionInfo
+        exactOutputSwapInfo.settledInputCurrencyAmountRaw =
+          updatedOrder.settledAmounts?.[0]?.amountIn
       }
     }
 

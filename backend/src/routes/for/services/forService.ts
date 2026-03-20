@@ -3,11 +3,20 @@
  *
  * Local implementation for FOR API endpoints when Cloudflare Gateway proxy is unavailable.
  * Returns default/mock data for metadata endpoints; transaction/quote endpoints return empty.
+ * 响应数据结构与 backend/src/routes/for/forApi.types.ts 一致，供前端 packages/uniswap 直接使用。
+ *
+ * SupportedTokens：仅以 backend/src/web/forSupportedTokens.json 为唯一数据源，独立于 generated 文件。
  */
 
+import fs from 'fs'
+import path from 'path'
 import type { Request } from 'express'
+import { logger } from '../../../utils/logger.js'
 import { loadForServiceConfig } from '../config/forServiceConfig.js'
-import { DEFAULT_SUPPORTED_TOKENS } from './forSupportedTokens.generated.js'
+import type { FORSupportedToken, FORSupportedTokensResponse } from '../forApi.types.js'
+import { getBackendWebDir } from '../../../utils/runtimePaths.js'
+
+const FOR_SUPPORTED_TOKENS_JSON = path.join(getBackendWebDir(), 'forSupportedTokens.json')
 
 // ---------------------------------------------------------------------------
 // Default data (aligned with frontend types)
@@ -46,8 +55,28 @@ const DEFAULT_FIAT_CURRENCIES = [
   { fiatCurrencyCode: 'MXN', displayName: 'Mexican Peso', symbol: 'MX$' },
 ]
 
-// DEFAULT_SUPPORTED_TOKENS: imported from forSupportedTokens.generated.ts
-// Generate with: yarn generate:for-supported-tokens
+/** 仅从 backend/src/web/forSupportedTokens.json 读取；文件缺失或解析失败时返回空数组并打日志。 */
+function loadSupportedTokens(): FORSupportedToken[] {
+  try {
+    if (!fs.existsSync(FOR_SUPPORTED_TOKENS_JSON)) {
+      logger.warn('FOR supported tokens: file not found', { path: FOR_SUPPORTED_TOKENS_JSON })
+      return []
+    }
+    const raw = fs.readFileSync(FOR_SUPPORTED_TOKENS_JSON, 'utf-8')
+    const parsed = JSON.parse(raw) as FORSupportedToken[]
+    if (!Array.isArray(parsed)) {
+      logger.warn('FOR supported tokens: invalid format, expected array', { path: FOR_SUPPORTED_TOKENS_JSON })
+      return []
+    }
+    return parsed
+  } catch (e) {
+    logger.warn('FOR supported tokens: read or parse failed', {
+      path: FOR_SUPPORTED_TOKENS_JSON,
+      error: e instanceof Error ? e.message : String(e),
+    })
+    return []
+  }
+}
 
 // ---------------------------------------------------------------------------
 // Service handlers
@@ -72,17 +101,8 @@ export function getSupportedFiatCurrencies(_req: Request): {
   return { fiatCurrencies: DEFAULT_FIAT_CURRENCIES }
 }
 
-export function getSupportedTokens(_req: Request): {
-  supportedTokens: Array<{
-    cryptoCurrencyCode: string
-    displayName: string
-    address: string
-    cryptoCurrencyChain: string
-    chainId: string
-    symbol: string
-  }>
-} {
-  return { supportedTokens: [...DEFAULT_SUPPORTED_TOKENS] }
+export function getSupportedTokens(_req: Request): FORSupportedTokensResponse {
+  return { supportedTokens: loadSupportedTokens() }
 }
 
 /**

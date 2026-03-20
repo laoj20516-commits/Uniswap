@@ -54,7 +54,6 @@ import {
   CustomRankingType,
   CUSTOM_RANKING_TO_RANKING,
 } from '../../services/config/tokenRankingsConfig.js';
-import { loadProtocolStatsConfig } from '../../services/config/protocolStatsConfig.js';
 
 /**
  * Add chainName to token/pool items (align with Trading API createSwappableToken).

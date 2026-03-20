@@ -345,14 +345,14 @@ async function querySingleToken(
   // ✅ 直接使用本地数据源，不使用 subgraph
   // 注意：不再调用 batchQuery.ts 的 querySingleToken，因为它会调用 batchQueryTokensSimple，形成循环
   try {
-    const { getLocalToken } = await import('./localDataService.js')
+    const { getLocalTokenForLookup } = await import('./localDataService.js')
     const { cleanTokenData } = await import('../utils/cleanup.js')
 
     const lowerAddress = (address && typeof address === 'string')
       ? (AddressValidator.isSolana(chain) ? address : address.toLowerCase())
       : (address ?? '')
 
-    const localToken = AddressValidator.isChainOnlyForLookup(address) ? getLocalToken(chain) : getLocalToken(chain, address)
+    const localToken = getLocalTokenForLookup(chain, address)
 
     if (!localToken) {
       // ✅ 添加详细的调试信息，帮助定位问题

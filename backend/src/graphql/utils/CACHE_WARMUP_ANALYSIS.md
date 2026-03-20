@@ -87,8 +87,6 @@
 - ❌ `getLocalNfts()` - NFT 列表
 - ❌ `getLocalNftsByChain()` - 链上 NFT
 - ❌ `getLocalNftCollections()` - NFT 集合
-- ❌ `getLocalRewards()` - 奖励数据
-- ❌ `getLocalReward(chainId, poolId)` - 单个池奖励
 - ❌ `getLocalHistoricalTVL()` - 历史 TVL
 - ❌ `getLocalHistoricalPrice()` - 历史价格
 - ❌ `getHistoricalProtocolStats()` - 历史协议统计
@@ -194,7 +192,6 @@ await Promise.all([
 - `localTransactions.json` - 交易数据
 - `localFeeData.json` - 费用数据
 - `localNfts.json` - NFT 数据
-- `localRewards.json` - 奖励数据
 - `historicalTVL.json` - 历史 TVL
 - `historicalPrice.json` - 历史价格
 - `historicalProtocolStats.json` - 历史协议统计

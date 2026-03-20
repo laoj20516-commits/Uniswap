@@ -10,13 +10,8 @@
 
 import logger from '../../utils/logger.js'
 import { createChainApolloClient, type ChainApolloClientOptions } from '../client.js'
-import type { Maybe } from '../../constants/chainAddresses.js'
 import { getChainFromChainId, isTestnetChainId } from '../../constants/chainAddresses.js'
 import { AddressValidator } from '../utils/validation.js'
-import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
-import { CacheKeys } from '../utils/CacheKeyBuilder.js'
-import { getCached, hasCached } from '../utils/graphQLcache.js'
-import { getLocalToken } from './localDataService.js'
 import {
   LIST_V2_POSITIONS_QUERY,
   LIST_V3_POSITIONS_QUERY,
@@ -26,6 +21,13 @@ import { retryWithBackoff } from '../utils/retry.js'
 import { Position, ProtocolVersion, PositionStatus } from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
 import { ProtocolVersion as ProtocolVersionEnum } from '../../types/graphql.js'
 import type { ListPositionsConfig } from '../../services/config/listPositionsConfig.js'
+import {
+  buildV2PositionProto,
+  buildV3PositionProto,
+  buildV4PositionProto,
+  normalizeFeeTier,
+} from './positionProtoBuilders.js'
+import { resolveTokenDisplayInfo } from './tokenDisplayResolver.js'
 
 /** Determine position status based on position data */
 export function getPositionStatus(position: Position): PositionStatus {
@@ -76,57 +78,6 @@ export function isPositionHidden(position: Position): boolean {
     return liquidityValue <= 0
   }
   return false
-}
-
-function ensureTokenDisplayInfo(
-  tokenId: string,
-  symbol: Maybe<string>,
-  name: Maybe<string>,
-  chainId: number
-): { symbol: string; name: string } {
-  const chain = getChainFromChainId(chainId)
-  if (chain) {
-    try {
-      // ✅ 先解析为 Currency，再按 isNativeCurrency 精准分支；缓存键镜像请求：原生用空地址，与 CacheKeys.token() 约定一致
-      const currency = currencyFromChainAndAddress(chain, tokenId)
-      const addressForGraphQLCache =
-        (currency !== null && isNativeCurrency(currency))
-          ? ''
-          : (AddressValidator.normalizeToken(chain, tokenId) || AddressValidator.normalizeNative(chain, tokenId) || tokenId)
-      const graphQLCacheKey = CacheKeys.token({ chain, address: addressForGraphQLCache })
-      if (hasCached(graphQLCacheKey)) {
-        const cachedToken = getCached<Record<string, unknown>>(graphQLCacheKey)
-        if (cachedToken) {
-          const cachedSymbol = (cachedToken.symbol as string)?.trim() || ''
-          const cachedName = (cachedToken.name as string)?.trim() || ''
-          if (cachedSymbol || cachedName) {
-            return { symbol: cachedSymbol || cachedName || symbol?.trim() || '', name: cachedName || cachedSymbol || name?.trim() || '' }
-          }
-        }
-      }
-    } catch {
-      // ignore
-    }
-    // ✅ 仅 chain 时只传 chain，否则传 (chain, tokenId)
-    const addressPart = typeof tokenId === 'string' && tokenId.includes(':') ? tokenId.split(':')[1] : tokenId
-    const localToken = AddressValidator.isChainOnlyForLookup(addressPart) ? getLocalToken(chain) : getLocalToken(chain, addressPart)
-    if (localToken) {
-      const localSymbol = localToken.symbol?.trim() || ''
-      const localName = localToken.name?.trim() || ''
-      if (localSymbol || localName) {
-        return { symbol: localSymbol || localName || symbol?.trim() || '', name: localName || localSymbol || name?.trim() || '' }
-      }
-    }
-  }
-  const symbolValue = symbol?.trim() || ''
-  const nameValue = name?.trim() || ''
-  if (!symbolValue && !nameValue) {
-    const addressSuffix = tokenId.slice(-6).toUpperCase()
-    return { symbol: addressSuffix, name: `Token ${addressSuffix}` }
-  }
-  if (!symbolValue && nameValue) return { symbol: nameValue, name: nameValue }
-  if (symbolValue && !nameValue) return { symbol: symbolValue, name: symbolValue }
-  return { symbol: symbolValue, name: nameValue }
 }
 
 interface SubgraphV2PositionsListData {
@@ -194,26 +145,18 @@ function convertV2PairToPosition(
     const addressRegex = /^0x[a-fA-F0-9]{40}$/
     if (!addressRegex.test(pair.id) || !addressRegex.test(pair.token0.id) || !addressRegex.test(pair.token1.id)) return null
   }
-  const position = new Position()
-  const positionAny = position as unknown as Record<string, unknown>
-  positionAny.chainId = chainId
-  positionAny.protocolVersion = ProtocolVersion.V2
-  positionAny.owner = owner
-  positionAny.pairAddress = pair.id
-  const token0Display = ensureTokenDisplayInfo(pair.token0.id, pair.token0.symbol, pair.token0.name, chainId)
-  const token1Display = ensureTokenDisplayInfo(pair.token1.id, pair.token1.symbol, pair.token1.name, chainId)
-  positionAny.v2Position = {
+  const token0Display = resolveTokenDisplayInfo(pair.token0.id, pair.token0.symbol, pair.token0.name, chainId)
+  const token1Display = resolveTokenDisplayInfo(pair.token1.id, pair.token1.symbol, pair.token1.name, chainId)
+  return buildV2PositionProto({
+    chainId,
+    owner,
+    pairAddress: pair.id,
     pair: {
-      id: pair.id,
-      token0: { id: pair.token0.id, symbol: token0Display.symbol, name: token0Display.name, decimals: typeof pair.token0.decimals === 'string' ? parseInt(pair.token0.decimals, 10) : pair.token0.decimals || 18 },
-      token1: { id: pair.token1.id, symbol: token1Display.symbol, name: token1Display.name, decimals: typeof pair.token1.decimals === 'string' ? parseInt(pair.token1.decimals, 10) : pair.token1.decimals || 18 },
-      reserve0: pair.reserve0 || '0', reserve1: pair.reserve1 || '0', reserveUSD: pair.reserveUSD || '0',
-      reserveETH: pair.reserveETH || '0', totalSupply: pair.totalSupply || '0',
-      createdAtTimestamp: pair.createdAtTimestamp ? String(pair.createdAtTimestamp) : undefined,
-      createdAtBlockNumber: pair.createdAtBlockNumber ? String(pair.createdAtBlockNumber) : undefined,
+      ...pair,
+      token0: { ...pair.token0, ...token0Display },
+      token1: { ...pair.token1, ...token1Display },
     },
-  }
-  return position
+  })
 }
 
 function convertV3PositionToListPosition(
@@ -227,40 +170,31 @@ function convertV3PositionToListPosition(
     if (!addressRegex.test(positionData.owner) || !addressRegex.test(positionData.pool.id) ||
         !addressRegex.test(positionData.pool.token0.id) || !addressRegex.test(positionData.pool.token1.id)) return null
   }
-  const position = new Position()
-  const positionAny = position as unknown as Record<string, unknown>
-  positionAny.chainId = chainId
-  positionAny.protocolVersion = ProtocolVersion.V3
-  positionAny.owner = positionData.owner
-  positionAny.tokenId = positionData.tokenId
-  const token0Display = ensureTokenDisplayInfo(positionData.pool.token0.id, positionData.pool.token0.symbol, positionData.pool.token0.name, chainId)
-  const token1Display = ensureTokenDisplayInfo(positionData.pool.token1.id, positionData.pool.token1.symbol, positionData.pool.token1.name, chainId)
-  const feeTier = (() => {
-    if (!positionData.pool.feeTier) return undefined
-    const v = typeof positionData.pool.feeTier === 'number' ? positionData.pool.feeTier : parseFloat(String(positionData.pool.feeTier))
-    if (isNaN(v)) return undefined
-    if (v < 1) { const r = v * 10000; return isNaN(r) ? undefined : String(Math.round(r)) }
-    return String(Math.round(v))
-  })()
-  positionAny.v3Position = {
+  const token0Display = resolveTokenDisplayInfo(positionData.pool.token0.id, positionData.pool.token0.symbol, positionData.pool.token0.name, chainId)
+  const token1Display = resolveTokenDisplayInfo(positionData.pool.token1.id, positionData.pool.token1.symbol, positionData.pool.token1.name, chainId)
+  return buildV3PositionProto({
+    chainId,
+    owner: positionData.owner,
     tokenId: positionData.tokenId,
     pool: {
-      id: positionData.pool.id,
-      token0: { id: positionData.pool.token0.id, symbol: token0Display.symbol, name: token0Display.name, decimals: typeof positionData.pool.token0.decimals === 'string' ? parseInt(positionData.pool.token0.decimals, 10) : positionData.pool.token0.decimals || 18 },
-      token1: { id: positionData.pool.token1.id, symbol: token1Display.symbol, name: token1Display.name, decimals: typeof positionData.pool.token1.decimals === 'string' ? parseInt(positionData.pool.token1.decimals, 10) : positionData.pool.token1.decimals || 18 },
-      feeTier, liquidity: '0', sqrtPrice: positionData.pool.sqrtPrice || '0',
-      tick: positionData.pool.tick ? String(positionData.pool.tick) : undefined, token0Price: '0', token1Price: '0',
-      totalValueLockedToken0: positionData.pool.totalValueLockedToken0 || '0', totalValueLockedToken1: positionData.pool.totalValueLockedToken1 || '0',
-      totalValueLockedUSD: positionData.pool.totalValueLockedUSD || '0',
+      ...positionData.pool,
+      token0: { ...positionData.pool.token0, ...token0Display },
+      token1: { ...positionData.pool.token1, ...token1Display },
+      feeTier: normalizeFeeTier(positionData.pool.feeTier),
+      liquidity: '0',
+      token0Price: '0',
+      token1Price: '0',
     },
     tickLower: positionData.tickLower?.tickIdx ? String(positionData.tickLower.tickIdx) : undefined,
     tickUpper: positionData.tickUpper?.tickIdx ? String(positionData.tickUpper.tickIdx) : undefined,
-    liquidity: positionData.liquidity || '0',
-    depositedToken0: positionData.depositedToken0 || '0', depositedToken1: positionData.depositedToken1 || '0',
-    withdrawnToken0: positionData.withdrawnToken0 || '0', withdrawnToken1: positionData.withdrawnToken1 || '0',
-    collectedFeesToken0: positionData.collectedFeesToken0 || '0', collectedFeesToken1: positionData.collectedFeesToken1 || '0',
-  }
-  return position
+    liquidity: positionData.liquidity,
+    depositedToken0: positionData.depositedToken0,
+    depositedToken1: positionData.depositedToken1,
+    withdrawnToken0: positionData.withdrawnToken0,
+    withdrawnToken1: positionData.withdrawnToken1,
+    collectedFeesToken0: positionData.collectedFeesToken0,
+    collectedFeesToken1: positionData.collectedFeesToken1,
+  })
 }
 
 function convertV4PositionToListPosition(
@@ -273,19 +207,13 @@ function convertV4PositionToListPosition(
     const addressRegex = /^0x[a-fA-F0-9]{40}$/
     if (!addressRegex.test(positionData.owner)) return null
   }
-  const position = new Position()
-  const positionAny = position as unknown as Record<string, unknown>
-  positionAny.chainId = chainId
-  positionAny.protocolVersion = ProtocolVersion.V4
-  positionAny.owner = positionData.owner
-  positionAny.tokenId = positionData.tokenId
-  positionAny.v4Position = {
-    tokenId: positionData.tokenId,
+  return buildV4PositionProto({
+    chainId,
     owner: positionData.owner,
-    origin: positionData.origin || positionData.owner,
-    createdAtTimestamp: positionData.createdAtTimestamp ? String(positionData.createdAtTimestamp) : undefined,
-  }
-  return position
+    tokenId: positionData.tokenId,
+    origin: positionData.origin,
+    createdAtTimestamp: positionData.createdAtTimestamp,
+  })
 }
 
 /**

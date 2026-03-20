@@ -1,4 +1,5 @@
 import { InterfaceElementName } from 'uniswap/src/features/telemetry/events'
+import { useOpenActivityDetailModal } from 'components/AccountDrawer/MiniPortfolio/Activity/ActivityDetailModal'
 import { useOpenOffchainActivityModal } from 'components/AccountDrawer/MiniPortfolio/Activity/OffchainActivityModal'
 import { useTimeSince } from 'components/AccountDrawer/MiniPortfolio/Activity/parseRemote'
 import { Activity } from 'components/AccountDrawer/MiniPortfolio/Activity/types'
@@ -6,35 +7,23 @@ import { PortfolioLogo } from 'components/AccountDrawer/MiniPortfolio/PortfolioL
 import PortfolioRow from 'components/AccountDrawer/MiniPortfolio/PortfolioRow'
 import AlertTriangleFilled from 'components/Icons/AlertTriangleFilled'
 import { LoaderV2 } from 'components/Icons/LoadingSpinner'
-import Column from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
-import styled from 'lib/styled-components'
-import { useCallback } from 'react'
+import React, { useCallback, useMemo } from 'react'
 import { SignatureType } from 'state/signatures/types'
-import { ThemedText } from 'theme/components'
-import { EllipsisStyle } from 'theme/components/styles'
+import { Flex, Text } from 'ui/src'
 import { BridgeIcon } from 'uniswap/src/components/CurrencyLogo/SplitLogo'
 import {
   TransactionStatus,
   TransactionType,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { useENSName } from 'uniswap/src/features/ens/api'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
 import { isHash } from 'viem'
 
-const ActivityRowDescriptor = styled(ThemedText.BodySmall)`
-  color: ${({ theme }) => theme.neutral2};
-  ${EllipsisStyle}
-  max-width: 100%;
-`
-
-const StyledTimestamp = styled(ThemedText.BodySmall)`
-  color: ${({ theme }) => theme.neutral2};
-  line-height: 24px;
-  font-variant: small;
-  padding-right: 8px;
-  font-feature-settings: 'tnum' on, 'lnum' on, 'ss02' on;
-`
+/** Icon override per activity type (e.g. Bridge); avoids one-off branches in the row. */
+const ACTIVITY_TYPE_ICON: Partial<Record<TransactionType, React.ReactNode>> = {
+  [TransactionType.Bridging]: BridgeIcon,
+}
 
 function StatusIndicator({
   activity: { status, timestamp, offchainOrderDetails },
@@ -50,20 +39,38 @@ function StatusIndicator({
       }
       return <LoaderV2 />
     case TransactionStatus.Confirmed:
-      return <StyledTimestamp>{timeSince}</StyledTimestamp>
+      return (
+        <Text color="$neutral2" fontSize={14} lineHeight={24} fontFamily="$body" fontWeight={500}>
+          {timeSince}
+        </Text>
+      )
     case TransactionStatus.Failed:
       return <AlertTriangleFilled />
   }
 }
 
-// TODO WEB-4550 - Fix regression where ENS name is not displayed in activity row
+/** WEB-4550: Replace address in descriptor with ENS name when available. */
+function useDescriptorWithENS(descriptor: string | JSX.Element | undefined, otherAccount: string | undefined): string | JSX.Element | undefined {
+  const { data: ensName } = useENSName((otherAccount ?? undefined) as `0x${string}` | undefined)
+
+  return useMemo(() => {
+    if (descriptor == null || typeof descriptor !== 'string' || !otherAccount || !ensName) {
+      return descriptor
+    }
+    const escaped = otherAccount.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    // escaped is from activity.otherAccount (user-controlled), used only for replace; safe for RegExp
+    const replacer = new RegExp(escaped, 'gi') // eslint-disable-line security/detect-non-literal-regexp
+    return descriptor.replace(replacer, ensName)
+  }, [descriptor, otherAccount, ensName])
+}
+
 export function ActivityRow({ activity }: { activity: Activity }) {
   const {
     chainId,
     title,
     descriptor,
     otherAccount,
-    currencies,
+    currencyInfos,
     hash,
     prefixIconSrc,
     suffixIconSrc,
@@ -72,10 +79,11 @@ export function ActivityRow({ activity }: { activity: Activity }) {
     type,
   } = activity
 
-  // TODO(WEB-5146): Create tamagui universal Activity component, remove one off bridge styling
-  const isBridge = type === TransactionType.Bridging
+  const descriptorDisplay = useDescriptorWithENS(descriptor, otherAccount)
+  const customIcon = type != null ? ACTIVITY_TYPE_ICON[type] : undefined
 
   const openOffchainActivityModal = useOpenOffchainActivityModal()
+  const openActivityDetailModal = useOpenActivityDetailModal()
 
   const explorerUrl = getExplorerLink(chainId, hash, ExplorerDataType.TRANSACTION)
 
@@ -87,19 +95,16 @@ export function ActivityRow({ activity }: { activity: Activity }) {
       })
       return
     }
-    // Do not allow FOR activity to be opened until confirmed on chain
     if (activity.status === TransactionStatus.Pending && !isHash(hash)) {
       return
     }
-
-    window.open(explorerUrl, '_blank')
+    openActivityDetailModal(activity)
   }, [
-    activity?.logos,
-    activity.status,
-    explorerUrl,
+    activity,
     hash,
     offchainOrderDetails,
     openOffchainActivityModal,
+    openActivityDetailModal,
   ])
 
   return (
@@ -110,27 +115,39 @@ export function ActivityRow({ activity }: { activity: Activity }) {
     >
       <PortfolioRow
         left={
-          <Column>
+          <Flex>
             <PortfolioLogo
               chainId={chainId}
-              currencies={currencies}
+              currencyInfos={currencyInfos}
               images={logos}
               accountAddress={otherAccount}
-              customIcon={isBridge ? BridgeIcon : undefined}
+              customIcon={customIcon}
             />
-          </Column>
+          </Flex>
         }
         title={
-          <Row align="space-between" justify-content="center">
-            <Row gap="4px">
-              {prefixIconSrc && <img height="14px" width="14px" src={prefixIconSrc} alt="" />}
-              <ThemedText.SubHeader>{title}</ThemedText.SubHeader>
-              {suffixIconSrc && <img height="14px" width="14px" src={suffixIconSrc} alt="" />}
-            </Row>
+          <Flex row alignItems="center" justifyContent="space-between" flex={1} gap="$gap4">
+            <Flex row gap="$gap4" alignItems="center" flexShrink={1} minWidth={0}>
+              {prefixIconSrc && <img height={14} width={14} src={prefixIconSrc} alt="" />}
+              <Text variant="subheading2" numberOfLines={1} ellipsizeMode="tail">
+                {title}
+              </Text>
+              {suffixIconSrc && <img height={14} width={14} src={suffixIconSrc} alt="" />}
+            </Flex>
             <StatusIndicator activity={activity} />
-          </Row>
+          </Flex>
         }
-        descriptor={<ActivityRowDescriptor color="neutral2">{descriptor}</ActivityRowDescriptor>}
+        descriptor={
+          <Text
+            color="$neutral2"
+            variant="body3"
+            numberOfLines={1}
+            ellipsizeMode="tail"
+            maxWidth="100%"
+          >
+            {descriptorDisplay}
+          </Text>
+        }
         onClick={onClick}
       />
     </Trace>

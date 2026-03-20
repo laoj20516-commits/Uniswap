@@ -3,23 +3,27 @@
  *
  * Service for fetching swappable tokens for the Trading API.
  * Handles both native token cross-chain bridging and regular token listing.
- * Token list (and bridgeInfo) is read from the same chainified list as listsStore and defaultTokenListService
- * via swappableTokensSameChain (server web tokenlist.json or packages/default-token-list/build).
+ * Token list (and bridgeInfo) is read from chainified list (chainifiedTokenList) — server web tokenlist.json
+ * or packages/default-token-list/build. Same-chain list is built here using config + createSwappableToken.
  */
 
 import { logger } from '../../../utils/logger.js'
-import { getRpcProviderByChainId } from '../../../utils/rpc.js'
-import { Contract } from '@ethersproject/contracts'
+import { getRpcUrl } from '../../../utils/rpc.js'
+import { getTokenInfoFromRpcUrl } from '@laotl5342/token-list-bridge-utils'
 // Unified type imports from server/src/types
-import { Chain, ChainId, SafetyLevel } from '../../../types/index.js'
+import { Chain } from '../../../types/chain.js'
+import { ChainId, SafetyLevel } from '../../../types/tradingApi.js'
 import type { LocalTokenDataSource } from '../../../types/dataSource.types.js'
+import type { Image } from '../../../types/dataSource.types.js'
 import type {
   GetSwappableTokensResponse,
   SwappableToken,
-} from '../../../types/index.js'
+} from '../../../types/tradingApi.js'
 import {
   loadSwappableTokensConfig,
   getNativeTokenForChain,
+  getNativeTokenInfoForSwappableTokens,
+  getWrappedAddressForSwappableTokens,
   ETHEREUM_MAINNET_CHAIN_ID,
   ETH_CHAIN_DISPLAY_ORDER,
   BNB_CHAIN_ID,
@@ -38,6 +42,7 @@ import { getBridgeTokenAddressesFlat } from '../../../services/chainInfoService.
 import {
   getChainAddressInfo,
   getChainFromChainId,
+  getChainId,
   getStablecoinSymbolByChain,
   getWrappedNativeAddressByChain,
   NATIVE_ADDRESS_FOR_TRADING_API,
@@ -48,9 +53,8 @@ import {
   mapGraphqlChainToTradingApiChainId,
   mapBackendChainIdToFrontendChainId,
 } from '../../../constants/chainAddresses.js'
-import { ERC20_BASIC_ABI } from '../../../constants/abis.js'
 import { getTokenInfoFromRpcFile } from '../../../services/tokenInfoFromRpcLoader.js'
-import { getSameChainSwappableTokens } from './swappableTokensSameChain.js'
+import { getTokensFromTokenListForChain } from './chainifiedTokenList.js'
 import { createSwappableToken } from '../utils/createSwappableToken.js'
 import { getBridgeInfo, getBridgedVariantsFromBridgeInfo } from '../../../utils/bridgeInfo.js'
 import { getChainOrderForBridgedToken } from '../config/swappableTokensConfig.js'
@@ -59,6 +63,209 @@ import { getChainOrderForBridgedToken } from '../config/swappableTokensConfig.js
 const SWAPPABLE_TOKENS_RESPONSE_LIMIT = 100
 /** 与前端一致：前端不传 cache 参数，服务端默认启用缓存；缓存键与前端 React Query key [TradingApi, path, { tokenIn, tokenInChainId }] 语义一致；TTL 与 services/routeCacheTTL.getSwappableTokensTTLMs、graphql/utils/CacheTTL.SWAPPABLE_TOKENS 一致 */
 const SWAPPABLE_TOKENS_CACHE_ENABLED = true
+
+const BATCH_SIZE_SAME_CHAIN = 30
+
+/**
+ * Extract numeric 24h volume from local token market (for same-chain sort by volume).
+ */
+function getVolume24hFromLocalToken(
+  token: LocalTokenDataSource | { address: string; chain?: Chain },
+  allTokens: LocalTokenDataSource[],
+  chainIdFromToken: (t: LocalTokenDataSource) => number | null,
+  backendChainId: number
+): number {
+  const addr = (token.address ?? '').trim().toLowerCase()
+  if (!addr) return 0
+  const found = allTokens.find(
+    (t) => chainIdFromToken(t) === backendChainId && (t.address ?? '').trim().toLowerCase() === addr
+  )
+  if (!found?.market) return 0
+  const m = found.market as {
+    volume24H?: { value?: number } | number | string
+    volume24h?: { value?: number } | number | string
+    volume?: { value?: number } | number | string
+  }
+  const v = m?.volume24H ?? (m as { volume24h?: { value?: number } | number | string }).volume24h ?? m?.volume
+  if (v == null) return 0
+  if (typeof v === 'number' && Number.isFinite(v)) return v
+  if (typeof v === 'object' && v !== null && 'value' in v && typeof (v as { value: number }).value === 'number')
+    return (v as { value: number }).value
+  if (typeof v === 'string') return parseFloat(v) || 0
+  return 0
+}
+
+/**
+ * Get swappable tokens on the current chain only (including native).
+ * Uses chainified list (chainifiedTokenList) for this chain; volume sort uses local merge when available.
+ * Built here with config + createSwappableToken to avoid a separate same-chain module.
+ */
+async function getSameChainSwappableTokens(
+  backendChainId: number,
+  chainName: Chain
+): Promise<SwappableToken[]> {
+  const nativeAddressChain = getWrappedNativeAddressByChain(chainName).toLowerCase()
+  const chainifiedForChain = await getTokensFromTokenListForChain(backendChainId)
+  const seenAddresses = new Set<string>()
+  const result: SwappableToken[] = []
+
+  const chainIdFromToken = (t: LocalTokenDataSource): number | null => {
+    if (t.chain) {
+      try {
+        return getChainId(t.chain as Chain)
+      } catch {
+        // fall through to explicit chainId parsing below
+      }
+    }
+    if (t.chainId != null) {
+      const n = typeof t.chainId === 'number' ? t.chainId : parseInt(String(t.chainId), 10)
+      return Number.isNaN(n) ? null : n
+    }
+    return null
+  }
+  const { getLocalTokens } = await import('../../../graphql/services/localDataService.js')
+  const allTokens = getLocalTokens()
+
+  const addNativeToken = async (): Promise<void> => {
+    if (seenAddresses.has(NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase())) return
+    try {
+      const cached = getNativeTokenForChain(backendChainId)
+      const nativeTokenInfo = cached ?? getNativeTokenInfoForSwappableTokens(backendChainId, chainName)
+      const wrappedAddress = getWrappedAddressForSwappableTokens(chainName)
+      const nativeProject = await getTokenProject(
+        backendChainId,
+        wrappedAddress || NATIVE_ADDRESS_FOR_TRADING_API
+      )
+      const nativeLogo = nativeProject?.logo?.url?.trim()
+        ? { url: nativeProject.logo.url.trim() }
+        : null
+      result.push(
+        createSwappableToken(
+          NATIVE_ADDRESS_FOR_TRADING_API,
+          backendChainId,
+          nativeTokenInfo.decimals,
+          nativeTokenInfo.symbol,
+          nativeTokenInfo.name,
+          {
+            logo: nativeLogo as unknown as Image,
+            safetyLevel: (nativeProject?.safetyLevel as unknown as SafetyLevel) || SafetyLevel.VERIFIED,
+            isSpam: nativeProject?.isSpam ?? false,
+          }
+        )
+      )
+      seenAddresses.add(NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase())
+    } catch (error) {
+      logger.debug('getSameChainSwappableTokens: Failed to add native token', {
+        backendChainId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
+  await addNativeToken()
+
+  type TokenToProcess = { source: LocalTokenDataSource; fromChainified: boolean }
+  const tokensToProcess: TokenToProcess[] = []
+  for (const t of chainifiedForChain) {
+    const addr = (t.address ?? '').trim().toLowerCase()
+    if (
+      !addr ||
+      addr === nativeAddressChain ||
+      addr === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase() ||
+      seenAddresses.has(addr)
+    )
+      continue
+    seenAddresses.add(addr)
+    tokensToProcess.push({
+      source: {
+        address: t.address,
+        chain: chainName,
+        chainId: t.chainId,
+        symbol: t.symbol ?? undefined,
+        name: t.name ?? undefined,
+        decimals: t.decimals,
+      } as LocalTokenDataSource,
+      fromChainified: true,
+    })
+  }
+
+  tokensToProcess.sort((a, b) => {
+    const volA = getVolume24hFromLocalToken(a.source, allTokens, chainIdFromToken, backendChainId)
+    const volB = getVolume24hFromLocalToken(b.source, allTokens, chainIdFromToken, backendChainId)
+    if (volB !== volA) return volB - volA
+    return (a.source.symbol ?? a.source.address ?? '').localeCompare(b.source.symbol ?? b.source.address ?? '')
+  })
+
+  const useLocalData = (t: LocalTokenDataSource): boolean => {
+    const s = t.symbol?.trim()
+    const n = t.name?.trim()
+    const d = t.decimals
+    return Boolean(s && s !== UNKNOWN_TOKEN_SYMBOL && n && typeof d === 'number' && d >= 0 && d <= 255)
+  }
+
+  const clampDecimals = (d: unknown): number => {
+    if (d == null) return 18
+    const n = typeof d === 'number' ? d : parseInt(String(d), 10)
+    if (Number.isNaN(n) || n < 0 || n > 255) return 18
+    return n
+  }
+
+  for (let i = 0; i < tokensToProcess.length; i += BATCH_SIZE_SAME_CHAIN) {
+    const batch = tokensToProcess.slice(i, i + BATCH_SIZE_SAME_CHAIN)
+    const batchResults = await Promise.all(
+      batch.map(async ({ source: token, fromChainified }): Promise<SwappableToken | null> => {
+        const tokenAddr = (token.address ?? '').trim()
+        try {
+          let decimals: number
+          let symbol: string
+          let name: string
+          if (fromChainified) {
+            decimals = clampDecimals(token.decimals)
+            symbol = (token.symbol ?? '').trim() || UNKNOWN_TOKEN_SYMBOL
+            name = (token.name ?? '').trim() || 'Unknown Token'
+          } else if (useLocalData(token)) {
+            decimals = token.decimals!
+            symbol = token.symbol!.trim()
+            name = token.name!.trim()
+          } else {
+            const tokenInfo = await getTokenInfo(tokenAddr, backendChainId)
+            if (!tokenInfo || tokenInfo.symbol === UNKNOWN_TOKEN_SYMBOL) return null
+            decimals = tokenInfo.decimals
+            symbol = tokenInfo.symbol
+            name = tokenInfo.name
+          }
+          const project = token.project
+            ? {
+                logo: token.project.logo?.url?.trim() ? { url: token.project.logo.url.trim() } : null,
+                safetyLevel: (token.project.safetyLevel as unknown as SafetyLevel) || SafetyLevel.VERIFIED,
+                isSpam: token.project.isSpam ?? false,
+              }
+            : await getTokenProject(backendChainId, tokenAddr).then((p) =>
+                p
+                  ? {
+                      logo: p.logo?.url?.trim() ? { url: p.logo.url.trim() } : null,
+                      safetyLevel: (p.safetyLevel as unknown as SafetyLevel) || SafetyLevel.VERIFIED,
+                      isSpam: p.isSpam ?? false,
+                    }
+                  : { logo: null, safetyLevel: SafetyLevel.VERIFIED as SafetyLevel, isSpam: false }
+              )
+          return createSwappableToken(tokenAddr, backendChainId, decimals, symbol, name, {
+            logo: project.logo as unknown as Image,
+            safetyLevel: project.safetyLevel,
+            isSpam: project.isSpam,
+          })
+        } catch {
+          return null
+        }
+      })
+    )
+    for (const item of batchResults) {
+      if (item) result.push(item)
+    }
+  }
+
+  return result
+}
 
 /**
  * Build GetSwappableTokensResponse.tokens from tokenlist-with-bridgeinfo structure.
@@ -189,40 +396,6 @@ async function getBridgedTokenActualAddress(chainId: number, tokenAddress: strin
   }
 }
 
-/**
- * ✅ 统一使用 chainInfo.types.ts 中的 getChainFromChainId 函数
- * ✅ 不再使用本地实现，确保与整个系统保持一致
- * ✅ 已从 chainInfo.types.ts 导入 getChainFromChainId
- * Unified use of getChainFromChainId from chainInfo.types.ts
- * No longer using local implementation, ensuring consistency across the system
- * getChainFromChainId is imported from chainInfo.types.ts
- */
-
-/**
- * ✅ 统一使用 constants/abis.ts 中的 ERC20_BASIC_ABI
- * ✅ 不再使用本地定义，确保与整个系统保持一致
- * Unified use of ERC20_BASIC_ABI from constants/abis.ts
- * No longer using local definition, ensuring consistency across the system
- */
-
-/**
- * Create timeout promise with cleanup
- */
-function createTimeoutPromise(timeoutMs: number, message: string): { promise: Promise<never>; cleanup: () => void } {
-  let timeoutId: NodeJS.Timeout | null = null
-  const promise = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(() => {
-      reject(new Error(message))
-    }, timeoutMs)
-  })
-  const cleanup = () => {
-    if (timeoutId) {
-      clearTimeout(timeoutId)
-      timeoutId = null
-    }
-  }
-  return { promise, cleanup }
-}
 
 /**
  * Get token info: 统一数据流 — 1) tokenInfoFromRpc.json  2) getTokenInfo（缓存/chainified/chainAddresses） 3) RPC。
@@ -256,28 +429,13 @@ export async function getTokenInfoOnChain(
     // getTokenInfo 未命中或抛错，继续走直接 RPC 回退
   }
 
-  // 3) 未命中时走直接 RPC（Contract decimals/symbol/name，带超时）
-  let timeoutCleanup: (() => void) | null = null
+  // 3) 未命中时走 web3 + getTokenInfoFromRpcUrl（与 token-list-bridge-utils 统一，同一份 ERC20 ABI）
+  const rpcUrl = getRpcUrl(chainId)
+  if (!rpcUrl) return null
   try {
-    const provider = getRpcProviderByChainId(chainId, true)
-    if (!provider) return null
-
-    const tokenContract = new Contract(tokenAddress, ERC20_BASIC_ABI, provider)
-    const { promise: timeoutPromise, cleanup } = createTimeoutPromise(3000, 'Token info request timeout')
-    timeoutCleanup = cleanup
-
-    const [decimals, symbol, name] = await Promise.race([
-      Promise.all([
-        tokenContract.decimals(),
-        tokenContract.symbol(),
-        tokenContract.name(),
-      ]),
-      timeoutPromise,
-    ])
-    cleanup()
-    return { decimals, symbol, name }
+    const info = await getTokenInfoFromRpcUrl(rpcUrl, tokenAddress, 3000)
+    return info
   } catch (error) {
-    if (timeoutCleanup) timeoutCleanup()
     const errorMessage = error instanceof Error ? error.message : String(error)
     const isNetworkError =
       errorMessage.includes('could not detect network') ||
@@ -522,7 +680,7 @@ export async function getSwappableTokensService(
   }
 
   // ✅ 当 tokenIn 为原生时：返回「请求链」的同链可兑换代币列表（同链主网列表）。以以太坊主网 L1 为依赖网络：
-  //    chainify 从 L1 列表生成多链 tokenlist.json，同链主网列表 = swappableTokensSameChain 从该列表中取「请求链」上的代币。
+  //    chainify 从 L1 列表生成多链 tokenlist.json，同链主网列表 = 本服务从 chainifiedTokenList 取「请求链」上的代币并构建 SwappableToken。
   // 当前端查询 mainnet（tokenInChainId=1）时，先返回所有「用 ETH 当 gas」链的 Ether.onChain(chainId)（1、10、42161、8453、81457、7777777、130…），再返回主网同链代币（去重主网原生）。
   if (isNativeToken) {
     const limit = SWAPPABLE_TOKENS_RESPONSE_LIMIT
@@ -667,7 +825,7 @@ export async function getSwappableTokensService(
       tokens = sameChainTokens.slice(0, limit)
     }
     const duration = getCurrentTimestamp() - startTime
-    // 数据来源：token-list-bridge-utils chainify 输出的 tokenlist.json，经 swappableTokensSameChain 按链过滤+本地合并后取前 limit 条
+    // 数据来源：token-list-bridge-utils chainify 输出的 tokenlist.json，经本服务按链过滤+本地合并后取前 limit 条
     if (fromCache) {
       logger.debug(
         `Returned same-chain swappable tokens (native as tokenIn, from cache; source: chainified list), ${tokens.length} items (limit=${limit}) in ${duration}ms`,

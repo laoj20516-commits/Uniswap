@@ -6,9 +6,11 @@
  */
 
 import { z } from 'zod';
+import { QuoteAmountSchema, QuoteChainIdSchema, QuoteSlippageToleranceSchema } from './quoteQueryParamsSchema.js';
 import { logger } from './logger.js';
 import { isNativeTokenAddress } from '../graphql/utils/validation.js';
 import { NATIVE_ADDRESS_FOR_TRADING_API } from '../constants/chainAddresses.js';
+import { BNB_CHAIN_ID, BNB_BRIDGED_WETH_ADDRESS } from '../routes/tradingApi/config/swappableTokensConfig.js';
 import type {
   GetSwappableTokensResponse,
   QuoteRequest,
@@ -150,16 +152,16 @@ const UrgencySchema = z.enum(['normal', 'fast', 'urgent']).optional();
 // ProtocolItems: matches OpenAPI ProtocolItems enum (V2, V3, V4, UNISWAPX, UNISWAPX_V2, UNISWAPX_V3)
 const ProtocolItemsSchema = z.enum(['V2', 'V3', 'V4', 'UNISWAPX', 'UNISWAPX_V2', 'UNISWAPX_V3']);
 
-// Request schemas
+// Request schemas (quote params aligned with Uniswap routing-api quote-schema.ts + injector-sor SUPPORTED_CHAINS)
 const QuoteRequestSchema = z.object({
   type: TradeTypeSchema,
-  amount: TokenAmountSchema,
-  tokenInChainId: ChainIdSchema,
-  tokenOutChainId: ChainIdSchema,
+  amount: QuoteAmountSchema,
+  tokenInChainId: QuoteChainIdSchema,
+  tokenOutChainId: QuoteChainIdSchema,
   tokenIn: AddressSchema,
   tokenOut: AddressSchema,
   swapper: AddressSchema.optional(), // Optional: user may not be connected to wallet
-  slippageTolerance: z.number().optional(),
+  slippageTolerance: QuoteSlippageToleranceSchema.optional(),
   autoSlippage: z.enum(['DEFAULT']).optional(),
   routingPreference: z.enum(['BEST_PRICE', 'FASTEST', 'CLASSIC', 'UNISWAPX', 'BEST_PRICE_V2', 'UNISWAPX_V2', 'V3_ONLY', 'V2_ONLY']).optional(),
   protocols: z.array(z.enum(['V2', 'V3', 'V4', 'UNISWAPX', 'UNISWAPX_V2', 'UNISWAPX_V3'])).optional(),
@@ -194,7 +196,7 @@ const CreateSendRequestSchema = z.object({
 });
 
 const CreateSwapRequestSchema = z.object({
-  quote: z.any(), // Complex union type, validate structure only
+  quote: z.any().refine((v) => v != null && typeof v === 'object', { message: 'quote is required' }),
   signature: z.string().optional(),
   includeGasInfo: z.boolean().optional(),
   refreshGasPrice: z.boolean().optional(),
@@ -380,14 +382,14 @@ const ScreenRequestSchema = z.object({
 export type ScreenRequest = z.infer<typeof ScreenRequestSchema>;
 
 const CreateSwap5792RequestSchema = z.object({
-  quote: z.any(),
+  quote: z.any().refine((v) => v != null && typeof v === 'object', { message: 'quote is required' }),
   permitData: z.any().optional(),
   deadline: z.number().optional(),
   urgency: UrgencySchema,
 });
 
 const CreateSwap7702RequestSchema = z.object({
-  quote: z.any(),
+  quote: z.any().refine((v) => v != null && typeof v === 'object', { message: 'quote is required' }),
   permitData: z.any().optional(),
   smartContractDelegationAddress: AddressSchema.optional(),
   includeGasInfo: z.boolean().optional(),
@@ -404,6 +406,22 @@ const QuoteResponseSchema = z.object({
   permitData: z.any().nullable(),
   permitTransaction: z.any().optional(),
   permitGasFee: z.string().optional(),
+  /** For CLASSIC quotes: quote amount (raw) for 1 base unit, so limit order UI can show "1 base = X quote" without frontend quoting 1 wei. */
+  marketPricePerBaseUnitQuoteRaw: z.string().optional(),
+  /** Canonical market price descriptor for LIMIT/UI consumers. */
+  marketPrice: z.object({
+    baseToken: z.object({
+      chainId: z.number(),
+      address: z.string().min(1),
+      decimals: z.number(),
+    }),
+    quoteToken: z.object({
+      chainId: z.number(),
+      address: z.string().min(1),
+      decimals: z.number(),
+    }),
+    pricePerBaseUnitRaw: z.string(),
+  }).optional(),
 });
 
 const ApprovalResponseSchema = z.object({
@@ -599,15 +617,19 @@ export function validateSwappableTokensOrdering(
     );
   }
 
-  // Per-chain: first token of each chain should be native
+  // Per-chain: first token of each chain should be native (or allowed bridged exception)
+  const BNB_BRIDGED_WETH_LOWER = BNB_BRIDGED_WETH_ADDRESS.toLowerCase();
   for (const chainId of actualOrder) {
     const chainTokens = tokens.filter((t) => Number(t.chainId) === chainId);
     const first = chainTokens[0];
-    if (first && String(first.address).toLowerCase() !== NATIVE_ADDR) {
-      errors.push(
-        `Chain ${chainId}: first token should be native (address ${NATIVE_ADDRESS_FOR_TRADING_API}), got ${first.address} (${first.symbol})`
-      );
-    }
+    if (!first) continue;
+    const addrLower = String(first.address).toLowerCase();
+    if (addrLower === NATIVE_ADDR) continue;
+    // BNB (56): when tokenIn is mainnet native, we return Binance-Peg WETH as first token for that chain (no native BNB in list)
+    if (chainId === BNB_CHAIN_ID && addrLower === BNB_BRIDGED_WETH_LOWER) continue;
+    errors.push(
+      `Chain ${chainId}: first token should be native (address ${NATIVE_ADDRESS_FOR_TRADING_API}), got ${first.address} (${first.symbol})`
+    );
   }
 
   if (errors.length > 0) return { valid: false, errors };

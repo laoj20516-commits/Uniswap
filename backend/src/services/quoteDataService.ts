@@ -1,7 +1,7 @@
 /**
  * Quote Data Service
  *
- * 专为 quote 提供 token 数据，仅从 chainified list 获取（swappableTokensSameChain 同源），不依赖 localDataService。
+ * 专为 quote 提供 token 数据，仅从 chainified list 获取（chainifiedTokenList 同源），不依赖 localDataService。
  * 数据源与 listsStore / swappable 一致：server web tokenlist.json 或 packages/default-token-list/build/uniswap-default.tokenlist.json。
  *
  * - getTokenInfoForQuote: 按 (chainId, address) 从 chainified list 取 decimals/symbol/name，原生(0x0000) 已解析为 WETH 查表。
@@ -9,7 +9,7 @@
  */
 
 import { resolveAddressForBridgeInfoLookup } from '../utils/bridgeInfo.js'
-import { getTokenFromChainifiedListByAddress, getAllTokensFromChainifiedList } from '../routes/tradingApi/services/swappableTokensSameChain.js'
+import { getTokenFromChainifiedListByAddress, getAllTokensFromChainifiedList } from '../routes/tradingApi/services/chainifiedTokenList.js'
 import { UNKNOWN_TOKEN_SYMBOL } from '../constants/chainAddresses.js'
 import type { TokenInfo } from '@laotl5342/token-lists'
 
@@ -40,4 +40,12 @@ export async function getTokenInfoForQuote(
  */
 export async function getTokensForQuote(): Promise<TokenInfo[]> {
   return getAllTokensFromChainifiedList()
+}
+
+/**
+ * 返回 chainified list 中指定链的 tokens，供转换层/池子等按 (chainId, address) 灌入 backend TokenInfo。
+ */
+export async function getTokensForQuoteByChain(chainId: number): Promise<TokenInfo[]> {
+  const all = await getTokensForQuote()
+  return all.filter((t) => (typeof t.chainId === 'number' ? t.chainId : parseInt(String(t.chainId ?? 0), 10)) === chainId)
 }

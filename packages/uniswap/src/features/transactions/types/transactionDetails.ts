@@ -20,9 +20,13 @@ export interface TransactionId {
   id: string
 }
 
-export type TransactionListQueryResponse = NonNullable<
+/** Type of one element from TransactionList.portfolios[0].assetActivities (what codegen returns; may be null/undefined). */
+export type TransactionListQueryActivityItem = NonNullable<
   NonNullable<NonNullable<TransactionListQuery['portfolios']>[0]>['assetActivities']
->[0]
+>[number]
+
+/** Single asset activity, always defined. Use when a value is guaranteed (e.g. after filter). */
+export type TransactionListQueryResponse = NonNullable<TransactionListQueryActivityItem>
 
 /**
  * Marks if a transaction was initiated natively within app, or from external source.
@@ -48,14 +52,14 @@ interface BaseTransactionDetails extends TransactionId {
   // It may also become optional for classic if we start tracking txs before they're actually sent
   hash?: string
 
-  // TODO(MOB-3679): receipt does not need to be persisted; remove from state
+  // MOB-3679: receipt is runtime-only; excluded from persist via transactionsPersistTransform
   receipt?: TransactionReceipt
 
   // cancelRequest is the txRequest object to be submitted
   // in attempt to cancel the current transaction
   // it should contain all the appropriate gas details in order
   // to be mined first
-  // TODO(MOB-3679): cancelRequest does not need to be persisted; remove from state
+  // MOB-3679: cancelRequest is runtime-only; excluded from persist via transactionsPersistTransform
   cancelRequest?: providers.TransactionRequest
 
   networkFee?: TransactionNetworkFee
@@ -270,6 +274,8 @@ export interface BaseSwapTransactionInfo extends BaseTransactionInfo {
   tradeType?: TradeType
   inputCurrencyId: string
   outputCurrencyId: string
+  /** Output amount in raw units. EXACT_OUTPUT: required; EXACT_INPUT: undefined (use expectedOutputCurrencyAmountRaw). */
+  outputCurrencyAmountRaw?: string
   /** Web: true when this swap is a UniswapX offchain order */
   isUniswapXOrder?: boolean
   slippageTolerance?: number
@@ -278,8 +284,10 @@ export interface BaseSwapTransactionInfo extends BaseTransactionInfo {
   gasUseEstimate?: string
   protocol?: Protocol
   simulationFailureReasons?: TransactionFailureReason[]
-  /** Actual output amount when order is filled (UniswapX) */
+  /** Actual output amount when order is filled (UniswapX, EXACT_INPUT) */
   settledOutputCurrencyAmountRaw?: string
+  /** Actual input amount when order is filled (UniswapX, EXACT_OUTPUT) */
+  settledInputCurrencyAmountRaw?: string
 }
 
 export interface BridgeTransactionInfo extends BaseTransactionInfo {
@@ -407,9 +415,13 @@ export interface NFTMintTransactionInfo extends BaseTransactionInfo {
 export interface NFTTradeTransactionInfo extends BaseTransactionInfo {
   type: TransactionType.NFTTrade
   nftSummaryInfo: NFTSummaryInfo
-  purchaseCurrencyId: string
-  purchaseCurrencyAmountRaw: string
+  /** Present for NFT↔Token trades; undefined for NFT↔NFT (MOB-236) */
+  purchaseCurrencyId?: string
+  /** Present for NFT↔Token trades; undefined for NFT↔NFT (MOB-236) */
+  purchaseCurrencyAmountRaw?: string
   tradeType: NFTTradeType
+  /** Present only for NFT↔NFT trades (second NFT summary for display). */
+  nftOnlyCounterpartySummary?: NFTSummaryInfo
 }
 
 export interface NFTApproveTransactionInfo extends BaseTransactionInfo {

@@ -17,8 +17,8 @@ export const GET_SWAPPABLE_TOKENS_QUERY: DocumentNode = gql`
     tokens(
       first: $first
       skip: $skip
-      orderBy: totalValueLockedUSD
-      orderDirection: desc
+      orderBy: "totalValueLockedUSD"
+      orderDirection: "desc"
       where: { totalValueLockedUSD_gt: "0" }
     ) {
       id
@@ -87,8 +87,8 @@ export const GET_TOKEN_DAY_DATA_QUERY: DocumentNode = gql`
   query GetTokenDayData($tokenId: ID!, $days: Int!) {
     tokenDayDatas(
       where: { token: $tokenId }
-      orderBy: date
-      orderDirection: desc
+      orderBy: "date"
+      orderDirection: "desc"
       first: $days
     ) {
       id
@@ -109,8 +109,8 @@ export const GET_TOKEN_DAY_DATA_SIMPLE_QUERY: DocumentNode = gql`
   query GetTokenDayDataSimple($tokenId: ID!, $days: Int!) {
     tokenDayDatas(
       where: { token: $tokenId }
-      orderBy: date
-      orderDirection: desc
+      orderBy: "date"
+      orderDirection: "desc"
       first: $days
     ) {
       id
@@ -138,8 +138,8 @@ export const GET_LATEST_TOKEN_PRICE_QUERY: DocumentNode = gql`
   query GetLatestTokenPrice($tokenId: ID!) {
     tokenDayDatas(
       where: { token: $tokenId }
-      orderBy: date
-      orderDirection: desc
+      orderBy: "date"
+      orderDirection: "desc"
       first: 1
     ) {
       id
@@ -213,8 +213,8 @@ export const GET_TOKEN_V3_SWAPS_TOKEN0_QUERY: DocumentNode = gql`
   query GetTokenV3SwapsToken0($tokenId: ID!, $first: Int!, $timestampCursor: Int) {
     swaps(
       where: { token0: $tokenId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -254,8 +254,8 @@ export const GET_TOKEN_V3_SWAPS_TOKEN1_QUERY: DocumentNode = gql`
   query GetTokenV3SwapsToken1($tokenId: ID!, $first: Int!, $timestampCursor: Int) {
     swaps(
       where: { token1: $tokenId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -295,8 +295,8 @@ export const GET_TOKEN_V3_MINTS_TOKEN0_QUERY: DocumentNode = gql`
   query GetTokenV3MintsToken0($tokenId: ID!, $first: Int!, $timestampCursor: Int) {
     mints(
       where: { token0: $tokenId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -336,8 +336,8 @@ export const GET_TOKEN_V3_MINTS_TOKEN1_QUERY: DocumentNode = gql`
   query GetTokenV3MintsToken1($tokenId: ID!, $first: Int!, $timestampCursor: Int) {
     mints(
       where: { token1: $tokenId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -377,8 +377,8 @@ export const GET_TOKEN_V3_BURNS_TOKEN0_QUERY: DocumentNode = gql`
   query GetTokenV3BurnsToken0($tokenId: ID!, $first: Int!, $timestampCursor: Int) {
     burns(
       where: { token0: $tokenId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -418,8 +418,8 @@ export const GET_TOKEN_V3_BURNS_TOKEN1_QUERY: DocumentNode = gql`
   query GetTokenV3BurnsToken1($tokenId: ID!, $first: Int!, $timestampCursor: Int) {
     burns(
       where: { token1: $tokenId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -457,11 +457,11 @@ export const GET_TOKEN_V3_BURNS_TOKEN1_QUERY: DocumentNode = gql`
  * Sorted by reserveUSD (TVL) descending to prioritize most valuable pairs
  */
 export const GET_TOKEN_V2_PAIRS_TOKEN0_QUERY: DocumentNode = gql`
-  query GetTokenV2PairsToken0($tokenId: ID!, $first: Int!) {
+  query GetTokenV2PairsToken0($tokenId: Bytes!, $first: Int!) {
     pairs(
       where: { token0: $tokenId }
-      orderBy: reserveUSD
-      orderDirection: desc
+      orderBy: "reserveUSD"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -493,8 +493,8 @@ export const GET_TOP_TOKENS_BY_VOLUME_QUERY: DocumentNode = gql`
     tokens(
       first: $first
       skip: $skip
-      orderBy: volumeUSD
-      orderDirection: desc
+      orderBy: "volumeUSD"
+      orderDirection: "desc"
       where: { volumeUSD_gt: "0" }
     ) {
       id
@@ -514,11 +514,11 @@ export const GET_TOP_TOKENS_BY_VOLUME_QUERY: DocumentNode = gql`
  * Sorted by reserveUSD (TVL) descending to prioritize most valuable pairs
  */
 export const GET_TOKEN_V2_PAIRS_TOKEN1_QUERY: DocumentNode = gql`
-  query GetTokenV2PairsToken1($tokenId: ID!, $first: Int!) {
+  query GetTokenV2PairsToken1($tokenId: Bytes!, $first: Int!) {
     pairs(
       where: { token1: $tokenId }
-      orderBy: reserveUSD
-      orderDirection: desc
+      orderBy: "reserveUSD"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -549,8 +549,8 @@ export const GET_V2_PAIRS_SWAPS_BATCH_QUERY: DocumentNode = gql`
   query GetV2PairsSwapsBatch($pairIds: [ID!]!, $first: Int!, $timestampCursor: Int) {
     swaps(
       where: { pair_in: $pairIds, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -593,8 +593,8 @@ export const GET_V2_PAIRS_MINTS_BATCH_QUERY: DocumentNode = gql`
   query GetV2PairsMintsBatch($pairIds: [ID!]!, $first: Int!, $timestampCursor: Int) {
     mints(
       where: { pair_in: $pairIds, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -634,8 +634,8 @@ export const GET_V2_PAIRS_BURNS_BATCH_QUERY: DocumentNode = gql`
   query GetV2PairsBurnsBatch($pairIds: [ID!]!, $first: Int!, $timestampCursor: Int) {
     burns(
       where: { pair_in: $pairIds, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -675,8 +675,8 @@ export const GET_V2_PAIR_SWAPS_QUERY: DocumentNode = gql`
   query GetV2PairSwaps($pairId: ID!, $first: Int!, $timestampCursor: Int) {
     swaps(
       where: { pair: $pairId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -716,8 +716,8 @@ export const GET_V2_PAIR_MINTS_QUERY: DocumentNode = gql`
   query GetV2PairMints($pairId: ID!, $first: Int!, $timestampCursor: Int) {
     mints(
       where: { pair: $pairId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -754,8 +754,8 @@ export const GET_V2_PAIR_BURNS_QUERY: DocumentNode = gql`
   query GetV2PairBurns($pairId: ID!, $first: Int!, $timestampCursor: Int) {
     burns(
       where: { pair: $pairId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -795,8 +795,8 @@ export const GET_TOKEN_V4_SWAPS_TOKEN0_QUERY: DocumentNode = gql`
   query GetTokenV4SwapsToken0($tokenId: ID!, $first: Int!, $timestampCursor: Int) {
     swaps(
       where: { token0: $tokenId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -836,8 +836,8 @@ export const GET_TOKEN_V4_SWAPS_TOKEN1_QUERY: DocumentNode = gql`
   query GetTokenV4SwapsToken1($tokenId: ID!, $first: Int!, $timestampCursor: Int) {
     swaps(
       where: { token1: $tokenId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -877,8 +877,8 @@ export const GET_TOKEN_V4_MODIFY_LIQUIDITY_TOKEN0_QUERY: DocumentNode = gql`
   query GetTokenV4ModifyLiquidityToken0($tokenId: ID!, $first: Int!, $timestampCursor: Int) {
     modifyLiquiditys(
       where: { token0: $tokenId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -921,8 +921,8 @@ export const GET_TOKEN_V4_MODIFY_LIQUIDITY_TOKEN1_QUERY: DocumentNode = gql`
   query GetTokenV4ModifyLiquidityToken1($tokenId: ID!, $first: Int!, $timestampCursor: Int) {
     modifyLiquiditys(
       where: { token1: $tokenId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id

@@ -1,32 +1,30 @@
-#!/usr/bin/env node
+/**
+ * 将 apps/web/build 复制到 backend/public/web，并复制 empty-token.webp 到 src/web/token-logos。
+ * 供 copy-web-build.mjs 入口调用，也可被其他脚本 import 使用路径与工具函数。
+ */
 
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+/**
+ * 以脚本所在目录为基准解析 backend 与 repo 路径（不依赖 process.cwd()）。
+ * @param {string} scriptDir - 脚本所在目录，如 path.dirname(fileURLToPath(import.meta.url))
+ * @returns {{ backendPackageRoot: string, projectRoot: string, sourcePath: string, targetPath: string }}
+ */
+export function getPaths(scriptDir) {
+  const backendPackageRoot = path.resolve(scriptDir, '..');
+  const projectRoot = path.resolve(backendPackageRoot, '..');
+  const sourcePath = path.join(projectRoot, 'apps', 'web', 'build');
+  const targetPath = path.join(backendPackageRoot, 'public', 'web');
+  return { backendPackageRoot, projectRoot, sourcePath, targetPath };
+}
 
-const sourcePath = path.resolve(__dirname, '../../apps/web/build');
-const targetPath = path.resolve(__dirname, '../public/web');
-
-// 日志函数
-function log(message, level = 'info') {
+export function log(message, level = 'info') {
   const timestamp = new Date().toISOString();
   const prefix = level === 'error' ? '❌' : level === 'warn' ? '⚠️' : 'ℹ️';
   console.log(`${prefix} [${timestamp}] ${message}`);
 }
 
-log('Starting web build files copy...');
-
-// 检查源目录
-if (!fs.existsSync(sourcePath)) {
-  log(`Source directory not found: ${sourcePath}`, 'error');
-  log('Please build the web app first: cd ../apps/web && npm run build', 'warn');
-  process.exit(1);
-}
-
-// Windows 下文件名以 . 结尾无效，易导致 symlink/删除报错，归一化为去掉末尾的点
 function safeDestName(name) {
   if (typeof name !== 'string') return name;
   let s = name;
@@ -34,24 +32,21 @@ function safeDestName(name) {
   return s || name;
 }
 
-// 复制时将符号链接解析为普通文件/目录，避免产出中含 symlink，防止 Turbo 缓存时报 "failed to query metadata of symlink"（Windows）
-function copyDir(src, dest) {
+/** 复制目录，将符号链接解析为普通文件/目录（Windows Turbo 友好） */
+export function copyDir(src, dest) {
   if (!fs.existsSync(dest)) {
     fs.mkdirSync(dest, { recursive: true });
   }
-
   let entries;
   try {
     entries = fs.readdirSync(src, { withFileTypes: true });
   } catch (err) {
     return;
   }
-
   for (const entry of entries) {
     const destName = safeDestName(entry.name);
     const srcPath = path.join(src, entry.name);
     const destPath = path.join(dest, destName);
-
     if (entry.isSymbolicLink()) {
       try {
         const resolved = path.resolve(path.dirname(srcPath), fs.readlinkSync(srcPath));
@@ -69,7 +64,6 @@ function copyDir(src, dest) {
       }
       continue;
     }
-
     if (entry.isDirectory()) {
       copyDir(srcPath, destPath);
     } else {
@@ -78,8 +72,8 @@ function copyDir(src, dest) {
   }
 }
 
-// 递归删除目录，先删 symlink 再删普通文件/子目录，避免 Windows 上 rmSync 对 symlink 残留导致 Turbo 报错
-function removeDirRecursive(dir) {
+/** 递归删除目录（先删 symlink 再删文件，Windows 友好） */
+export function removeDirRecursive(dir) {
   if (!fs.existsSync(dir)) return;
   let entries;
   try {
@@ -108,44 +102,8 @@ function removeDirRecursive(dir) {
   }
 }
 
-try {
-  if (fs.existsSync(targetPath)) {
-    removeDirRecursive(targetPath);
-    log('Cleaned existing target directory');
-  }
-
-  // 复制文件
-  copyDir(sourcePath, targetPath);
-
-  // 验证复制结果
-  const sourceFiles = countFiles(sourcePath);
-  const targetFiles = countFiles(targetPath);
-
-  log(`Copy completed: ${sourceFiles} files copied to ${targetPath}`);
-
-  if (sourceFiles !== targetFiles) {
-    log(`Warning: File count mismatch (source: ${sourceFiles}, target: ${targetFiles})`, 'warn');
-  }
-
-  // 复制 empty-token.webp 到 backend/src/web/token-logos（供 image-proxy 占位符使用）
-  const emptyTokenSrc = path.join(__dirname, '../../apps/web/public/web/token-logos/empty-token.webp');
-  const backendTokenLogosDir = path.join(__dirname, '../src/web/token-logos');
-  const emptyTokenDest = path.join(backendTokenLogosDir, 'empty-token.webp');
-  if (fs.existsSync(emptyTokenSrc)) {
-    if (!fs.existsSync(backendTokenLogosDir)) {
-      fs.mkdirSync(backendTokenLogosDir, { recursive: true });
-    }
-    fs.copyFileSync(emptyTokenSrc, emptyTokenDest);
-    log('Copied empty-token.webp to backend/src/web/token-logos');
-  }
-
-} catch (error) {
-  log(`Copy failed: ${error.message}`, 'error');
-  process.exit(1);
-}
-
-// 统计文件数量（跳过符号链接，避免无效路径报错）
-function countFiles(dir) {
+/** 统计目录下文件数（跳过符号链接） */
+export function countFiles(dir) {
   let count = 0;
   let entries;
   try {
@@ -164,4 +122,50 @@ function countFiles(dir) {
   return count;
 }
 
-log('Web build files copy completed successfully!');
+/**
+ * 执行复制：将 apps/web/build 复制到 backend/public/web，并复制 empty-token.webp。
+ * @param {string} scriptDir - 脚本所在目录（用于解析路径，通常为 path.dirname(fileURLToPath(import.meta.url))）
+ */
+export function run(scriptDir) {
+  const { backendPackageRoot, projectRoot, sourcePath, targetPath } = getPaths(scriptDir);
+
+  log('Starting web build files copy...');
+
+  if (!fs.existsSync(sourcePath)) {
+    log(`Source directory not found: ${sourcePath}`, 'error');
+    log('Please build the web app first: cd ../apps/web && npm run build', 'warn');
+    process.exit(1);
+  }
+
+  try {
+    if (fs.existsSync(targetPath)) {
+      removeDirRecursive(targetPath);
+      log('Cleaned existing target directory');
+    }
+
+    copyDir(sourcePath, targetPath);
+
+    const sourceFiles = countFiles(sourcePath);
+    const targetFiles = countFiles(targetPath);
+    log(`Copy completed: ${sourceFiles} files copied to ${targetPath}`);
+
+    if (sourceFiles !== targetFiles) {
+      log(`Warning: File count mismatch (source: ${sourceFiles}, target: ${targetFiles})`, 'warn');
+    }
+
+    const emptyTokenSrc = path.join(projectRoot, 'apps', 'web', 'public', 'web', 'token-logos', 'empty-token.webp');
+    const backendTokenLogosDir = path.join(backendPackageRoot, 'src', 'web', 'token-logos');
+    if (fs.existsSync(emptyTokenSrc)) {
+      if (!fs.existsSync(backendTokenLogosDir)) {
+        fs.mkdirSync(backendTokenLogosDir, { recursive: true });
+      }
+      fs.copyFileSync(emptyTokenSrc, path.join(backendTokenLogosDir, 'empty-token.webp'));
+      log('Copied empty-token.webp to backend package src/web/token-logos');
+    }
+
+    log('Web build files copy completed successfully!');
+  } catch (error) {
+    log(`Copy failed: ${error.message}`, 'error');
+    process.exit(1);
+  }
+}

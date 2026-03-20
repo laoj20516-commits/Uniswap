@@ -39,7 +39,7 @@ function getV3PoolAddress(chainId: number, poolId: string): string | null {
 /**
  * 从 V2 pair id 解析出合约地址（42 字符）。
  */
-function getV2PairAddress(chainId: number, pairId: string): string | null {
+function getV2PairAddress(_chainId: number, pairId: string): string | null {
   const part = pairId.includes(':') ? pairId.split(':')[1]?.trim() : pairId.trim()
   if (!part || !part.startsWith('0x')) return null
   const lower = part.toLowerCase()
@@ -66,7 +66,7 @@ export async function refreshV3PoolStateFromChain(chainId: number, pool: PoolInf
   }
   const provider = getRpcProviderByChainId(chainId, false)
   if (!provider) {
-    logger.warn('quoteService.livePoolState', 'refreshV3PoolStateFromChain', 'No RPC provider for chainId; quote uses local pool state. Set RPC_URL or MAINNET_RPC_URL in .env.defaults/.env', { chainId })
+    logger.warn('quoteService.livePoolState', 'refreshV3PoolStateFromChain', 'No RPC provider for chainId; quote uses local pool state. Set RPC_URL or MAINNET_RPC_URL in .env.defaults', { chainId })
     return
   }
   try {

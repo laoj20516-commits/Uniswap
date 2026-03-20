@@ -14,9 +14,9 @@ ENV NODE_PATH="/graph-cli/node_modules:${NODE_PATH}"
 
 # ── 2) 安装依赖并预编译 ─────────────────────────────────────────────
 WORKDIR /app/subgraph
-COPY packages/uniswap-v3-subgraph/package.json packages/uniswap-v3-subgraph/yarn.lock ./
-RUN yarn install --silent        # 🔸 --silent 减少日志 (removed --immutable to allow lockfile updates)
+COPY packages/uniswap-v3-subgraph/package.json ./
 COPY packages/uniswap-v3-subgraph ./
+RUN yarn install --silent        # 🔸 --silent 减少日志 (yarn.lock 可选，无则 install 时生成)
 # 确保 @babel/preset-typescript 在子图项目中可用（Graph CLI 编译时从这里查找）
 # 注意：虽然 package.json 中已有，但为了确保安装，显式安装一次
 RUN yarn add --dev @babel/preset-typescript@^7.24.0 --silent || true

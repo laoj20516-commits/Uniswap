@@ -27,16 +27,14 @@ import { getPair } from './getPairService.js'
 import { validateExploreStatsResponseLightweight } from './exploreStatsValidation.js'
 import { loadExploreStatsConfig, type ExploreStatsConfig } from './config/exploreStatsConfig.js'
 import { normalizeChainIdForRest } from '../constants/enabledChains.js'
-import { CHAIN_TO_CHAIN_ID } from '../graphql/client.js'
+import { getChainFromChainId, validateChain } from '../graphql/services/chainService.js'
 import { Chain } from '../types/chain.js'
-import type { ChainId } from '@uniswap/sdk-core'
 import type { LocalTokenData } from './exploreStatsService.types.js'
 import { getMultipleTokenProjectData, type TokenProjectData } from '../graphql/services/tokenProjectService.js'
 import { getProxiedImageUrl } from '../utils/getTokenProject.js'
 import { getTokenFullyDilutedValuation } from '../graphql/services/tokenMarketService.js'
 import { Currency } from '../types/graphql.js'
-import { AddressValidator } from '../graphql/utils/validation.js'
-import { getLocalToken } from '../graphql/services/localDataService.js'
+import { getLocalTokenForLookup } from '../graphql/services/localDataService.js'
 import { RankingType, loadTokenRankingsConfig, type TokenRankingsConfig } from './config/tokenRankingsConfig.js'
 // Import ConnectRPC request types from centralized type definitions (for type annotations)
 // Response types are imported below with Type suffix for consistency
@@ -664,19 +662,72 @@ export async function getProtocolStatsService(
  * @returns Chain enum value or null if not found
  */
 function findChainFromChainId(chainId: number): Chain | null {
-  for (const [chain, id] of Object.entries(CHAIN_TO_CHAIN_ID) as Array<[Chain, ChainId]>) {
-    if (id === chainId) {
-      return chain
-    }
-  }
-  return null
+  return getChainFromChainId(chainId)
 }
 
 /**
  * Type guard to check if a value is a valid Chain enum
  */
 function isValidChain(value: unknown): value is Chain {
-  return typeof value === 'string' && value in CHAIN_TO_CHAIN_ID
+  if (typeof value !== 'string') {
+    return false
+  }
+  try {
+    validateChain(value, 'chain')
+    return true
+  } catch {
+    return false
+  }
+}
+
+type TokenRankingChainLookupInput = {
+  id?: string | null
+  chain?: Chain | string | null
+}
+
+function resolveTokenRankingChainAndAddress(token: TokenRankingChainLookupInput): { chain: Chain; address: string } | null {
+  const tokenIdParts = token.id?.split(':') || []
+  const chainFromToken =
+    typeof token.chain === 'string'
+      ? token.chain.toUpperCase()
+      : token.chain
+  let chain: Chain | null = chainFromToken && isValidChain(chainFromToken) ? chainFromToken : null
+  let address = ''
+
+  if (tokenIdParts.length > 1) {
+    const chainIdNum = parseInt(tokenIdParts[0] || '', 10)
+    address = tokenIdParts[1]?.toLowerCase() || ''
+    if (!Number.isNaN(chainIdNum)) {
+      chain = chain ?? findChainFromChainId(chainIdNum)
+    }
+  } else {
+    address = token.id?.toLowerCase() || ''
+  }
+
+  if (!chain || !address) {
+    logger.debug('getTokenRankingsService: Skipping token with unresolved chain/address', {
+      tokenId: token.id,
+      tokenChain: token.chain,
+      resolvedChain: chain,
+      address,
+    })
+    return null
+  }
+
+  try {
+    return {
+      chain: toProtobufChain(chain),
+      address,
+    }
+  } catch (error) {
+    logger.warn('getTokenRankingsService: Skipping token with invalid chain', {
+      tokenId: token.id,
+      tokenChain: token.chain,
+      resolvedChain: chain,
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return null
+  }
 }
 
 /**
@@ -764,92 +815,26 @@ export async function getTokenRankingsService(
     // Prepare token contract list for batch fetching project data (for logos)
     const tokenContractList = tokens
       .filter((token) => token.id && token.symbol && token.name && token.decimals !== null)
-      .map((token) => {
-        const tokenIdParts: string[] = token.id?.split(':') || [];
-        // Use type guard to safely check if token.chain is a valid Chain
-        let chain: Chain = (token.chain && isValidChain(token.chain)) ? token.chain : Chain.Ethereum; // Default to Ethereum
-        let address: string = '';
-
-        if (tokenIdParts.length > 1) {
-          // Format: "chainId:address"
-          const chainIdStr: string = tokenIdParts[0];
-          const chainIdNum: number = parseInt(chainIdStr, 10);
-          address = tokenIdParts[1]?.toLowerCase() || '';
-          if (!Number.isNaN(chainIdNum)) {
-            const foundChain = findChainFromChainId(chainIdNum);
-            if (foundChain) {
-              chain = foundChain;
-            }
-          }
-        } else {
-          // Format: just "address"
-          address = token.id?.toLowerCase() || '';
-        }
-
-        // Validate and normalize chain using toProtobufChain
-        try {
-          chain = toProtobufChain(chain);
-        } catch (error) {
-          // If chain validation fails, use default
-          logger.warn('getTokenRankingsService: Invalid chain, using Ethereum as default', {
-            originalChain: chain,
-            tokenId: token.id,
-            error: error instanceof Error ? error.message : String(error),
-          });
-          chain = Chain.Ethereum;
-        }
-
-        return { chain, address };
-      })
+      .map((token) => resolveTokenRankingChainAndAddress(token))
+      .filter((token): token is { chain: Chain; address: string } => token !== null)
 
     // Batch fetch token project data for logos
     const projectDataMap = await getMultipleTokenProjectData(tokenContractList)
 
     // Convert tokens to TokenRankingsStat protobuf messages
     // First, fetch all FDV data in parallel for better performance
-    const tokenStatsWithFdv = await Promise.all(
+    const tokenStatsWithFdvRaw = await Promise.all(
       tokens
         .filter((token) => {
           // Filter out tokens with missing required fields
           return token.id && token.symbol && token.name && token.decimals !== null
         })
         .map(async (token) => {
-        // Extract chain and address from token data
-        // Token ID format from subgraph: "chainId:address" or just "address"
-        const tokenIdParts: string[] = token.id?.split(':') || [];
-        // Use type guard to safely check if token.chain is a valid Chain
-        let chain: Chain = (token.chain && isValidChain(token.chain)) ? token.chain : Chain.Ethereum; // Default to Ethereum
-        let address: string = '';
-
-        if (tokenIdParts.length > 1) {
-          // Format: "chainId:address"
-          const chainIdStr: string = tokenIdParts[0];
-          const chainIdNum: number = parseInt(chainIdStr, 10);
-          address = tokenIdParts[1]?.toLowerCase() || '';
-          if (!Number.isNaN(chainIdNum)) {
-            // Find chain by chainId using helper function (no type assertion needed)
-            const foundChain = findChainFromChainId(chainIdNum);
-            if (foundChain) {
-              chain = foundChain;
-            }
-          }
-        } else {
-          // Format: just "address"
-          address = token.id?.toLowerCase() || '';
+        const resolved = resolveTokenRankingChainAndAddress(token)
+        if (!resolved) {
+          return null
         }
-
-        // Validate and normalize chain using toProtobufChain before creating protobuf message
-        try {
-          chain = toProtobufChain(chain);
-        } catch (error) {
-          // If chain validation fails, use default
-          logger.warn('getTokenRankingsService: Invalid chain, using Ethereum as default', {
-            originalChain: chain,
-            tokenId: token.id,
-            error: error instanceof Error ? error.message : String(error),
-          });
-          chain = Chain.Ethereum;
-        }
+        const { chain, address } = resolved
 
       // Get project data for logo
       const key = `${chain}:${address}`;
@@ -859,7 +844,7 @@ export async function getTokenRankingsService(
 
       // Get local token data for feeData and protectionInfo
       // 仅 chain 时只传 chain，否则传 (chain, address)
-      const localToken = AddressValidator.isChainOnlyForLookup(address) ? getLocalToken(chain) : getLocalToken(chain, address);
+      const localToken = getLocalTokenForLookup(chain, address);
 
       // Parse numeric values from token data
       // TokenData from tokenRankingsService only has basic fields (priceUSD, volumeUSD, totalValueLockedUSD)
@@ -903,6 +888,9 @@ export async function getTokenRankingsService(
       }
       })
     )
+    const tokenStatsWithFdv = tokenStatsWithFdvRaw.filter(
+      (item): item is NonNullable<(typeof tokenStatsWithFdvRaw)[number]> => item !== null
+    )
 
     // Now convert to TokenRankingsStat
     const tokenStats: TokenRankingsStat[] = tokenStatsWithFdv.map(
@@ -929,20 +917,7 @@ export async function getTokenRankingsService(
       const totalValueLocked = createAmount(totalValueLockedUSD)
       const fullyDilutedValuation = createAmount(fullyDilutedValuationUSD)
 
-      // Validate and normalize chain using toProtobufChain before creating protobuf message
-      // Note: chain is already validated above, but we validate again here for safety
-      let protobufChain: Chain;
-      try {
-        protobufChain = toProtobufChain(chain);
-      } catch (error) {
-        // If chain validation fails, use default
-        logger.warn('getTokenRankingsService: Invalid chain in stat creation, using Ethereum as default', {
-          originalChain: chain,
-          tokenId: token.id,
-          error: error instanceof Error ? error.message : String(error),
-        });
-        protobufChain = Chain.Ethereum;
-      }
+      const protobufChain: Chain = chain
 
       // Extract safetyLevel from projectData (frontend expects this field)
       // Protobuf SafetyLevel is a string enum: 'VERIFIED' | 'MEDIUM_WARNING' | 'STRONG_WARNING' | 'BLOCKED'

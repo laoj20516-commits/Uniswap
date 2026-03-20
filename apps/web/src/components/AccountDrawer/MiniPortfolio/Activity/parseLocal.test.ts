@@ -4,6 +4,7 @@ import { permit2Address } from '@uniswap/permit2-sdk'
 import { TradeType as MockTradeType, Token } from '@uniswap/sdk-core'
 import { getCurrency } from 'components/AccountDrawer/MiniPortfolio/Activity/getCurrency'
 import {
+  currencyToMinimalCurrencyInfo,
   signatureToActivity,
   transactionToActivity,
   useLocalActivities,
@@ -273,7 +274,10 @@ describe('parseLocalActivity', () => {
     const result = await transactionToActivity(details, chainId, formatNumber)
     expect(result).toEqual({
       chainId: 1,
-      currencies: [MockUSDC_MAINNET, MockDAI],
+      currencyInfos: [
+        currencyToMinimalCurrencyInfo(MockUSDC_MAINNET),
+        currencyToMinimalCurrencyInfo(MockDAI),
+      ],
       descriptor: '1.00 USDC for 1.00 DAI',
       hash: '0x123',
       from: undefined,
@@ -301,7 +305,10 @@ describe('parseLocalActivity', () => {
     const result = await transactionToActivity(details, chainId, formatNumber)
     expect(result).toMatchObject({
       chainId: 1,
-      currencies: [MockUSDC_MAINNET, MockDAI],
+      currencyInfos: [
+        currencyToMinimalCurrencyInfo(MockUSDC_MAINNET),
+        currencyToMinimalCurrencyInfo(MockDAI),
+      ],
       descriptor: '1.00 USDC for 1.00 DAI',
       status: 'CONFIRMED',
       title: 'Swapped',
@@ -328,7 +335,7 @@ describe('parseLocalActivity', () => {
     const result = await transactionToActivity(details, chainId, formatNumber)
     expect(result).toMatchObject({
       chainId: 1,
-      currencies: [undefined, undefined],
+      currencyInfos: [undefined, undefined],
       descriptor: 'Unknown for Unknown',
       status: 'CONFIRMED',
       title: 'Swapped',
@@ -377,7 +384,10 @@ describe('parseLocalActivity', () => {
 
     expect(result.current[hash]).toMatchObject({
       chainId: mockChainId,
-      currencies: [MockUSDC_MAINNET, MockDAI],
+      currencyInfos: [
+        currencyToMinimalCurrencyInfo(MockUSDC_MAINNET),
+        currencyToMinimalCurrencyInfo(MockDAI),
+      ],
       title: 'Swapped',
       descriptor: `1.00 ${MockUSDC_MAINNET.symbol} for 1.00 ${MockDAI.symbol}`,
       hash,
@@ -398,7 +408,10 @@ describe('parseLocalActivity', () => {
 
     expect(result.current[hash]).toMatchObject({
       chainId: mockChainId,
-      currencies: [MockUSDC_MAINNET, MockDAI],
+      currencyInfos: [
+        currencyToMinimalCurrencyInfo(MockUSDC_MAINNET),
+        currencyToMinimalCurrencyInfo(MockDAI),
+      ],
       title: 'Swapped',
       descriptor: `1.00 ${MockUSDC_MAINNET.symbol} for 1.00 ${MockDAI.symbol}`,
       hash,
@@ -419,7 +432,7 @@ describe('parseLocalActivity', () => {
 
     expect(result.current[hash]).toMatchObject({
       chainId: mockChainId,
-      currencies: [MockDAI],
+      currencyInfos: [currencyToMinimalCurrencyInfo(MockDAI)],
       title: 'Approved',
       descriptor: MockDAI.symbol,
       hash,
@@ -440,7 +453,7 @@ describe('parseLocalActivity', () => {
 
     expect(result.current[hash]).toMatchObject({
       chainId: mockChainId,
-      currencies: [MockUSDT],
+      currencyInfos: [currencyToMinimalCurrencyInfo(MockUSDT)],
       title: 'Revoked approval',
       descriptor: MockUSDT.symbol,
       hash,
@@ -462,7 +475,10 @@ describe('parseLocalActivity', () => {
 
     expect(result.current[hash]).toMatchObject({
       chainId: mockChainId,
-      currencies: [native, native.wrapped],
+      currencyInfos: [
+        currencyToMinimalCurrencyInfo(native),
+        currencyToMinimalCurrencyInfo(native.wrapped),
+      ],
       title: 'Wrapped',
       descriptor: `1.00 ${native.symbol} for 1.00 ${native.wrapped.symbol}`,
       hash,
@@ -485,7 +501,10 @@ describe('parseLocalActivity', () => {
 
     expect(result.current[hash]).toMatchObject({
       chainId: mockChainId,
-      currencies: [native.wrapped, native],
+      currencyInfos: [
+        currencyToMinimalCurrencyInfo(native.wrapped),
+        currencyToMinimalCurrencyInfo(native),
+      ],
       title: 'Unwrapped',
       descriptor: `1.00 ${native.wrapped.symbol} for 1.00 ${native.symbol}`,
       hash,
@@ -506,7 +525,10 @@ describe('parseLocalActivity', () => {
 
     expect(result.current[hash]).toMatchObject({
       chainId: mockChainId,
-      currencies: [MockUSDC_MAINNET, MockDAI],
+      currencyInfos: [
+        currencyToMinimalCurrencyInfo(MockUSDC_MAINNET),
+        currencyToMinimalCurrencyInfo(MockDAI),
+      ],
       title: 'Added liquidity',
       descriptor: `1.00 ${MockUSDC_MAINNET.symbol} and 1.00 ${MockDAI.symbol}`,
       hash,
@@ -527,7 +549,10 @@ describe('parseLocalActivity', () => {
 
     expect(result.current[hash]).toMatchObject({
       chainId: mockChainId,
-      currencies: [MockUSDC_MAINNET, MockDAI],
+      currencyInfos: [
+        currencyToMinimalCurrencyInfo(MockUSDC_MAINNET),
+        currencyToMinimalCurrencyInfo(MockDAI),
+      ],
       title: 'Removed liquidity',
       descriptor: `1.00 ${MockUSDC_MAINNET.symbol} and 1.00 ${MockDAI.symbol}`,
       hash,
@@ -548,7 +573,10 @@ describe('parseLocalActivity', () => {
 
     expect(result.current[hash]).toMatchObject({
       chainId: mockChainId,
-      currencies: [MockUSDC_MAINNET, MockDAI],
+      currencyInfos: [
+        currencyToMinimalCurrencyInfo(MockUSDC_MAINNET),
+        currencyToMinimalCurrencyInfo(MockDAI),
+      ],
       title: 'Added V2 liquidity',
       descriptor: `1.00 ${MockUSDC_MAINNET.symbol} and 1.00 ${MockDAI.symbol}`,
       hash,
@@ -569,7 +597,10 @@ describe('parseLocalActivity', () => {
 
     expect(result.current[hash]).toMatchObject({
       chainId: mockChainId,
-      currencies: [MockUSDC_MAINNET, MockDAI],
+      currencyInfos: [
+        currencyToMinimalCurrencyInfo(MockUSDC_MAINNET),
+        currencyToMinimalCurrencyInfo(MockDAI),
+      ],
       title: 'Collected fees',
       descriptor: `1.00 ${MockUSDC_MAINNET.symbol} and 1.00 ${MockDAI.symbol}`,
       hash,
@@ -590,7 +621,10 @@ describe('parseLocalActivity', () => {
 
     expect(result.current[hash]).toMatchObject({
       chainId: mockChainId,
-      currencies: [MockUSDC_MAINNET, MockDAI],
+      currencyInfos: [
+        currencyToMinimalCurrencyInfo(MockUSDC_MAINNET),
+        currencyToMinimalCurrencyInfo(MockDAI),
+      ],
       title: 'Migrated liquidity',
       descriptor: `${MockUSDC_MAINNET.symbol} and ${MockDAI.symbol}`,
       hash,
@@ -634,7 +668,10 @@ describe('parseLocalActivity', () => {
       ),
     ).toEqual({
       chainId: 1,
-      currencies: [MockUSDC_MAINNET, MockDAI],
+      currencyInfos: [
+        currencyToMinimalCurrencyInfo(MockUSDC_MAINNET),
+        currencyToMinimalCurrencyInfo(MockDAI),
+      ],
       descriptor: '1.00 USDC for 1.00 DAI',
       from: undefined,
       hash: undefined,

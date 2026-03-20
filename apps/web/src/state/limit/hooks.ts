@@ -30,6 +30,13 @@ export type LimitInfo = {
   parsedLimitPrice?: Price<Currency, Currency>
   limitOrderTrade?: LimitOrderTrade
   marketPrice?: Price<Currency, Currency>
+  /**
+   * Same {@link SwapFeeInfo} as `limitOrderTrade.swapFee` and Classic routing quotes: from
+   * `useMarketPriceAndFee` → spot-route `trade.swapFee`, mapped from URA quote
+   * `portionBips` / `portionAmount` / `portionRecipient` via `getSwapFee` in `state/routing/utils.ts`.
+   * UI (main form + confirm modal) should treat this as the canonical fee for display; backend
+   * contract matches Trading API quote portion fields (see `SwapFeeInfo` JSDoc).
+   */
   fee?: SwapFeeInfo
 }
 
@@ -192,6 +199,7 @@ export function useDerivedLimitInfo(state: LimitState): LimitInfo {
     parsedLimitPrice,
     limitOrderTrade,
     marketPrice,
+    fee: swapFee,
   }
 }
 
@@ -277,6 +285,35 @@ function isNativeOrWrappedNative(currency: Currency) {
   return currency.isNative || nativeOnChain(currency.chainId).wrapped.equals(currency)
 }
 
+/**
+ * Limit 页 market price：将 Classic 的 executionPrice 对齐为「baseCurrency（通常为 input） / quoteCurrency（通常为 output）」。
+ * 路由 API 返回的 Trade 方向固定为 input→output；若 UI 需要的标价方向相反则 invert。
+ * @internal Exported for unit tests (regression: avoid wrong magnitude when reusing midPrice/route orientation).
+ */
+export function getOrientedExecutionPrice(
+  trade: SubmittableTrade | undefined,
+  baseCurrency: Currency,
+  quoteCurrency: Currency,
+): Price<Currency, Currency> | undefined {
+  if (!trade || !isClassicTrade(trade)) {
+    return undefined
+  }
+
+  const executionPrice = trade.executionPrice
+  if (executionPrice.baseCurrency.equals(baseCurrency) && executionPrice.quoteCurrency.equals(quoteCurrency)) {
+    return executionPrice
+  }
+  if (executionPrice.baseCurrency.equals(quoteCurrency) && executionPrice.quoteCurrency.equals(baseCurrency)) {
+    return executionPrice.invert()
+  }
+  return undefined
+}
+
+/**
+ * Spot market price + optional swap fee for the input/output pair, for limit pricing and fee UI.
+ * `fee` is taken from Classic route `trade.swapFee` (same `portion*` → `SwapFeeInfo` mapping as
+ * elsewhere in routing). When `FeatureFlags.LimitsFees` is off, fee is always `undefined`.
+ */
 function useMarketPriceAndFee(
   inputCurrency: Currency | undefined,
   outputCurrency: Currency | undefined,
@@ -316,33 +353,18 @@ function useMarketPriceAndFee(
 
     // if one of the currencies is ETH or WETH, just use the spot price from one of the Trade objects
     if (isNativeOrWrappedNative(inputCurrency)) {
-      if (!tradeB?.outputAmount.currency.equals(outputCurrency) || !isClassicTrade(tradeB)) {
+      if (!tradeB?.outputAmount.currency.equals(outputCurrency)) {
         return undefined
       }
-
-      const referencePrice = tradeB.routes[0]?.midPrice
-      // reconstruct Price object using correct currency between ETH or WETH
-      return new Price(
-        inputCurrency,
-        outputCurrency,
-        referencePrice.denominator,
-        referencePrice.numerator,
-      )
+      return getOrientedExecutionPrice(tradeB, inputCurrency, outputCurrency)
     }
 
     // same thing but for output currency being ETH or WETH
     if (isNativeOrWrappedNative(outputCurrency)) {
-      if (!tradeA?.inputAmount.currency.equals(inputCurrency) || !isClassicTrade(tradeA)) {
+      if (!tradeA?.inputAmount.currency.equals(inputCurrency)) {
         return undefined
       }
-
-      const referencePrice = tradeA.routes[0]?.midPrice
-      return new Price(
-        inputCurrency,
-        outputCurrency,
-        referencePrice.denominator,
-        referencePrice.numerator,
-      )
+      return getOrientedExecutionPrice(tradeA, inputCurrency, outputCurrency)
     }
 
     // trade objects are still loading
@@ -353,12 +375,13 @@ function useMarketPriceAndFee(
       return undefined
     }
 
-    if (!tradeA || !tradeB || !isClassicTrade(tradeA) || !isClassicTrade(tradeB)) {
+    if (!tradeA || !tradeB) {
       return undefined
     }
 
-    const priceA = tradeA.routes[0]?.midPrice
-    const priceB = tradeB.routes[0]?.midPrice
+    const bridgeCurrency = nativeOnChain(inputCurrency.chainId)
+    const priceA = getOrientedExecutionPrice(tradeA, inputCurrency, bridgeCurrency)
+    const priceB = getOrientedExecutionPrice(tradeB, bridgeCurrency, outputCurrency)
     if (!priceA || !priceB) {
       return undefined
     }

@@ -11,7 +11,7 @@ import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
 import { getSearchTokensTTLMs } from './routeCacheTTL.js'
 import { getLocalTokens } from '../graphql/services/localDataService.js'
-import { CHAIN_TO_CHAIN_ID, getChainId } from '../graphql/client.js'
+import { VALID_CHAINS, getChainId, validateChain } from '../graphql/services/chainService.js'
 import { isTestnetChainId } from '../constants/chainAddresses.js'
 import { Chain } from '../types/chain.js'
 import { getProxiedImageUrl } from '../utils/getTokenProject.js'
@@ -40,14 +40,13 @@ function toProtobufChain(chain: string | Chain | null | undefined): Chain {
 
   // If already a Chain enum value, validate and return
   if (typeof chain === 'string') {
-    const chainUpper = chain.toUpperCase() as Chain
-    const validChains = Object.keys(CHAIN_TO_CHAIN_ID) as Chain[]
-    if (!validChains.includes(chainUpper)) {
+    try {
+      return validateChain(chain, 'chain')
+    } catch {
       throw new Error(
-        `toProtobufChain: Invalid chain "${chain}". Must be one of: ${validChains.join(', ')}`
+        `toProtobufChain: Invalid chain "${chain}". Must be one of: ${VALID_CHAINS.join(', ')}`
       )
     }
-    return chainUpper
   }
 
   // If it's already a Chain enum (shouldn't happen with current types, but handle for safety)

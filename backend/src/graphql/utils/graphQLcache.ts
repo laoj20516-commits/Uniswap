@@ -695,8 +695,10 @@ export const CACHE_TTL = {
 // - Layer3: 2分钟
 // - 通用过期条目: 5分钟
 // 初始化清理管理器（延迟加载，避免循环依赖）
+// 测试环境下跳过，避免 Jest 中动态 import 触发 ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG
 let cleanupManagerInitialized = false
 async function initializeCleanupManager() {
+  if (typeof process !== 'undefined' && process.env.NODE_ENV === 'test') return
   if (!cleanupManagerInitialized) {
     const { initializeDefaultCleanupStrategies } = await import('./CacheCleanupManager.js')
     initializeDefaultCleanupStrategies()
@@ -704,10 +706,12 @@ async function initializeCleanupManager() {
   }
 }
 
-// 延迟初始化（在模块加载后初始化）
-setTimeout(async () => {
-  await initializeCleanupManager()
-}, 1000)
+// 延迟初始化（在模块加载后初始化）；测试环境不调度，避免 Jest 无法退出
+if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'test') {
+  setTimeout(async () => {
+    await initializeCleanupManager()
+  }, 1000)
+}
 
 /**
  * ✅ 开发工具：打印缓存信息到控制台（类似 Redis INFO + KEYS）

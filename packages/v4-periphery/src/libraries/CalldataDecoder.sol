@@ -359,6 +359,59 @@ library CalldataDecoder {
         }
     }
 
+    /// @dev equivalent to: abi.decode(params, (PoolKey, uint256, uint256, bytes)) in calldata for donate
+    /// @dev bytes (hookData) is the 8th element (index 7) after PoolKey 5 words + amount0 + amount1
+    function decodeDonateParams(bytes calldata params)
+        internal
+        pure
+        returns (PoolKey calldata poolKey, uint256 amount0, uint256 amount1, bytes calldata hookData)
+    {
+        assembly ("memory-safe") {
+            if lt(params.length, 0x100) {
+                mstore(0, SLICE_ERROR_SELECTOR)
+                revert(0x1c, 4)
+            }
+            poolKey := params.offset
+            amount0 := calldataload(add(params.offset, 0xa0))
+            amount1 := calldataload(add(params.offset, 0xc0))
+        }
+        hookData = params.toBytes(7);
+    }
+
+    /// @dev equivalent to: abi.decode(params, (address, uint256, uint256)) for ERC6909 mint (to, id, amount)
+    function decodeMint6909Params(bytes calldata params)
+        internal
+        pure
+        returns (address to, uint256 id, uint256 amount)
+    {
+        assembly ("memory-safe") {
+            if lt(params.length, 0x60) {
+                mstore(0, SLICE_ERROR_SELECTOR)
+                revert(0x1c, 4)
+            }
+            to := calldataload(params.offset)
+            id := calldataload(add(params.offset, 0x20))
+            amount := calldataload(add(params.offset, 0x40))
+        }
+    }
+
+    /// @dev equivalent to: abi.decode(params, (address, uint256, uint256)) for ERC6909 burn (from, id, amount)
+    function decodeBurn6909Params(bytes calldata params)
+        internal
+        pure
+        returns (address from, uint256 id, uint256 amount)
+    {
+        assembly ("memory-safe") {
+            if lt(params.length, 0x60) {
+                mstore(0, SLICE_ERROR_SELECTOR)
+                revert(0x1c, 4)
+            }
+            from := calldataload(params.offset)
+            id := calldataload(add(params.offset, 0x20))
+            amount := calldataload(add(params.offset, 0x40))
+        }
+    }
+
     /// @notice Decode the `_arg`-th element in `_bytes` as `bytes`
     /// @param _bytes The input bytes string to extract a bytes string from
     /// @param _arg The index of the argument to extract

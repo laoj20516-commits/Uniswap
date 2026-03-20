@@ -7,22 +7,18 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import dotenv from 'dotenv'
 import { DEFAULT_NATIVE_ADDRESS } from '../constants/chainAddresses.js'
 import { ApolloClient, InMemoryCache, createHttpLink } from '@apollo/client/core/index.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-// Load .env so ENABLE_COINGECKO_PRICE_API etc. are available when run via `yarn add:missing-token-prices`
+// Load .env.defaults so ENABLE_COINGECKO_PRICE_API etc. are available when run via `yarn add:missing-token-prices`
 const cwd = process.cwd()
 dotenv.config({ path: path.resolve(cwd, '.env.defaults'), override: false })
-dotenv.config({ path: path.resolve(cwd, '.env'), override: false })
+dotenv.config({ path: path.resolve(cwd, '..', '.env.defaults'), override: false })
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const LOCAL_TOKENS_PATH = path.resolve(__dirname, '../web/localTokens.json')
-const MISSING_PRICE_TOKENS_PATH = path.resolve(__dirname, '../web/missingPriceTokens.json')
+const LOCAL_TOKENS_PATH = path.join(getBackendWebDir(), 'localTokens.json')
+const MISSING_PRICE_TOKENS_PATH = path.join(getBackendWebDir(), 'missingPriceTokens.json')
 
 // Subgraph URLs for different chains (aligned with server/src/config/graphql.ts)
 const SUBGRAPH_URLS = {
@@ -226,7 +222,7 @@ function createChainClient(subgraphUrl) {
  */
 function extractPriceFromPools(chainId, tokenAddress) {
   try {
-    const poolsPath = path.resolve(__dirname, '../web/localPools.json')
+    const poolsPath = path.join(getBackendWebDir(), 'localPools.json')
     const poolsContent = fs.readFileSync(poolsPath, 'utf-8')
     const pools = JSON.parse(poolsContent)
 

@@ -1,7 +1,7 @@
 import { Currency, TradeType } from '@uniswap/sdk-core'
 import { getChainLabel, toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { LocalizationContextState } from 'uniswap/src/features/language/LocalizationContext'
-import { GQLNftAsset } from 'uniswap/src/features/nfts/types'
+import { NftDisplayAsset } from 'uniswap/src/features/nfts/types'
 import { WalletConnectNotification } from 'uniswap/src/features/notifications/types'
 import { TransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import i18n from 'uniswap/src/i18n'
@@ -190,7 +190,7 @@ export const formTransferCurrencyNotificationTitle = (
 export const formTransferNFTNotificationTitle = (
   txType: TransactionType,
   txStatus: TransactionStatus,
-  nft: GQLNftAsset | undefined,
+  nft: NftDisplayAsset | undefined,
   tokenAddress: Address,
   tokenId: string,
   senderOrRecipient: string,

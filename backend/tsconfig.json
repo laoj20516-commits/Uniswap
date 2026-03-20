@@ -1,28 +1,9 @@
 {
+  "extends": "../config/tsconfig/backend.json",
   "compilerOptions": {
-    /* 语法与目标 */
-    "target": "ES2020",
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "lib": ["ES2020", "DOM"],
-    "esModuleInterop": true,
-    "resolveJsonModule": true,
-    "allowSyntheticDefaultImports": true,
-    "isolatedModules": true,
-    "experimentalDecorators": true,
-    "emitDecoratorMetadata": true,
-
-    /* 输出目录 */
+    "ignoreDeprecations": "5.0",
     "outDir": "dist",
     "rootDir": "src",
-    "sourceMap": true,
-    "strict": true,
-    "forceConsistentCasingInFileNames": true,
-    "skipLibCheck": true,
-
-    /* 类型自动发现 */
-
-    /* 模块解析 */
     "baseUrl": ".",
     "paths": {
       "@/*": ["src/*"]
@@ -31,8 +12,6 @@
   "include": ["src/**/*.ts", "public/**/*.json"],
   "exclude": ["node_modules", "dist"],
   "references": [
-    {
-      "path": "../packages/uniswap"
-    }
+    { "path": "../packages/uniswap" }
   ]
 }

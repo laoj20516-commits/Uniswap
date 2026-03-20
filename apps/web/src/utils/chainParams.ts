@@ -1,9 +1,9 @@
-import { ParsedQs } from 'qs'
 import { useParams } from 'react-router-dom'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { getChainInfo, UNIVERSE_CHAIN_INFO } from 'uniswap/src/features/chains/chainInfo'
 import { GqlChainId, UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyField } from 'uniswap/src/types/currency'
+import type { QueryObject } from 'types/query'
 
 // i.e. ?chain=mainnet -> ethereum
 export function searchParamToBackendName(interfaceName: string | null): string | undefined {
@@ -46,7 +46,7 @@ export function useChainIdFromUrlParam(): UniverseChainId | undefined {
 }
 
 export function getParsedChainId(
-  parsedQs?: ParsedQs,
+  parsedQs?: QueryObject,
   key: CurrencyField = CurrencyField.INPUT,
 ): UniverseChainId | undefined {
   const chain = key === CurrencyField.INPUT ? parsedQs?.chain : parsedQs?.outputChain

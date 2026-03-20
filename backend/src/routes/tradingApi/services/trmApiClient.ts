@@ -5,7 +5,7 @@
  */
 
 import { logger } from '../../../utils/logger.js'
-import { parseSafe } from '../../../types/index.js'
+import { parseSafe } from '../../../types/scalars.js'
 import type { ExternalTrmApiConfig } from '../config/trmConfig.js'
 
 /**

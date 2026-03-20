@@ -37,6 +37,8 @@ import {
   DNS_CLEANUP_INTERVAL_MS,
 } from './CacheTTL.js'
 import { clearExpiredEntries, getAllCacheKeys, getCacheInfo, clearCacheKey, clearCache } from './graphQLcache.js'
+import { clearLogoResolverCache } from '../../utils/tokenLogoResolver.js'
+import { cleanupTokenLogoDiskCache } from '../../utils/fetchTokenLogo.js'
 import { Chain as GraphQLChain } from '../../types/chain.js'
 import type { TokenKeyType } from '../../constants/tokenKeys.js'
 import { normalizeTokenAddress, getStablecoinAddress } from './validation.js'
@@ -54,6 +56,7 @@ import {
 } from '../services/tokenMarketService.js'
 import { cleanupProjectCache } from '../services/tokenProjectService.js'
 import { clearCaches as clearLocalDataCachesImpl } from '../services/localDataService.js'
+import { clearLocalGraphPoolCache } from '../../services/quoteService.multihop.js'
 import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
 import type {
   QueryTokenArgs,
@@ -260,8 +263,14 @@ export class CacheCleanupManager {
 
   /**
    * 启动所有清理策略
+   * 测试环境（NODE_ENV=test）不启动，避免 Jest worker 无法退出；生产/预发正常启动。
    */
   startAll(): void {
+    if (typeof process !== 'undefined' && process.env.NODE_ENV === 'test') {
+      logger.debug('CacheCleanupManager: Skipping startAll in test environment')
+      return
+    }
+
     logger.info('CacheCleanupManager: Starting all cleanup strategies', {
       strategyCount: this.strategies.size,
     })
@@ -1230,10 +1239,12 @@ export function cleanupMarketDataCaches(): number {
  * - 管理端触发的全量重载
  *
  * @see localDataService.clearCaches 底层实现
+ * @see quoteService.multihop.clearLocalGraphPoolCache 一并清理多跳图池缓存
  */
 export function clearLocalDataCaches(): void {
   clearLocalDataCachesImpl()
-  logger.debug('CacheCleanupManager: localDataService caches cleared')
+  clearLocalGraphPoolCache()
+  logger.debug('CacheCleanupManager: localDataService + quoteService.multihop graphPoolCache cleared')
 }
 
 /**
@@ -1247,11 +1258,13 @@ export function clearLocalDataCaches(): void {
  *
  * @see graphQLcache.clearCache
  * @see localDataService.clearCaches
+ * @see quoteService.multihop.clearLocalGraphPoolCache
  */
 export function clearAllCaches(): void {
   clearCache()
   clearLocalDataCachesImpl()
-  logger.info('CacheCleanupManager: All caches cleared (graphQLcache + localDataService)')
+  clearLocalGraphPoolCache()
+  logger.info('CacheCleanupManager: All caches cleared (graphQLcache + localDataService + graphPoolCache)')
 }
 
 /**
@@ -1420,11 +1433,17 @@ export function cleanupImageCaches(): number {
     }
   }
 
-  if (cleared > 0) {
-    logger.debug(`CacheCleanupManager: Cleared ${cleared} expired image entries`)
+  // 同时清空 tokenLogoResolver 的 JSON 内存缓存，使下次请求重新读取 chain_logo_uris / logo_uris / coingecko_uris
+  clearLogoResolverCache()
+
+  // 清理 fetchTokenLogo 磁盘缓存中过期的文件（默认 7 天）
+  const diskCleared = cleanupTokenLogoDiskCache()
+
+  if (cleared > 0 || diskCleared > 0) {
+    logger.debug(`CacheCleanupManager: Cleared ${cleared} expired image entries + logo resolver cache + ${diskCleared} token logo disk files`)
   }
 
-  return cleared
+  return cleared + diskCleared
 }
 
 

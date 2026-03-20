@@ -14,12 +14,12 @@ import { getChainFromChainId } from '../../constants/chainAddresses.js'
 import { ProtocolVersion } from '../../types/graphql.js'
 import { logger } from '../../utils/logger.js'
 import { GET_POOLS_FOR_PAIR_QUERY, GET_V2_PAIRS_FOR_PAIR_QUERY } from '../queries/poolQueries.js'
-import { safeToNumber } from '../../services/math-helpers/index.js'
 import type {
   PoolInfo,
   V3PoolFromSubgraph,
   V2PairFromSubgraph,
 } from '../../services/quoteService.types.js'
+import { buildQuotePoolInfo, buildQuoteV2PairOutput } from './quotePoolOutputBuilders.js'
 
 function isNetworkError(error: unknown): boolean {
   const errorMessage = error instanceof Error ? error.message : String(error)
@@ -66,39 +66,21 @@ export async function fetchPoolsFromSubgraph(
         errorPolicy: 'all',
       })
 
-      v3Pools = (v3Result.data?.pools || []).map((pool: V3PoolFromSubgraph) => ({
-        id: pool.id,
-        token0: {
-          id: pool.token0.id,
-          symbol: pool.token0.symbol,
-          name: pool.token0.name,
-          decimals: safeToNumber(pool.token0.decimals, 18),
-          priceUSD: pool.token0.priceUSD,
-        },
-        token1: {
-          id: pool.token1.id,
-          symbol: pool.token1.symbol,
-          name: pool.token1.name,
-          decimals: safeToNumber(pool.token1.decimals, 18),
-          priceUSD: pool.token1.priceUSD,
-        },
-        feeTier: (() => {
-          if (!pool.feeTier) return '3000'
-          const num = typeof pool.feeTier === 'number' ? pool.feeTier : parseFloat(String(pool.feeTier))
-          if (isNaN(num) || !isFinite(num)) return '3000'
-          if (num < 1) {
-            const result = num * 10000
-            return isNaN(result) || !isFinite(result) ? '3000' : String(Math.round(result))
-          }
-          return String(Math.round(num))
-        })(),
-        liquidity: pool.liquidity,
-        sqrtPrice: pool.sqrtPrice,
-        tick: pool.tick,
-        token0Price: pool.token0Price,
-        token1Price: pool.token1Price,
-        totalValueLockedUSD: pool.totalValueLockedUSD,
-      }))
+      v3Pools = (v3Result.data?.pools || []).map((pool: V3PoolFromSubgraph) =>
+        buildQuotePoolInfo({
+          id: pool.id,
+          chainId,
+          token0: pool.token0,
+          token1: pool.token1,
+          feeTier: pool.feeTier,
+          liquidity: pool.liquidity,
+          sqrtPrice: pool.sqrtPrice,
+          tick: pool.tick,
+          token0Price: pool.token0Price,
+          token1Price: pool.token1Price,
+          totalValueLockedUSD: pool.totalValueLockedUSD,
+        })
+      )
     } catch (v3Error) {
       if (isNetworkError(v3Error)) {
         logger.debug('poolService.subgraph', 'fetchPoolsFromSubgraph', 'V3 subgraph network error', {
@@ -128,7 +110,18 @@ export async function fetchPoolsFromSubgraph(
           fetchPolicy: 'network-only',
           errorPolicy: 'all',
         })
-        v2Pools = v2Result.data?.pairs || []
+        v2Pools = (v2Result.data?.pairs || []).map((pair: V2PairFromSubgraph) =>
+          buildQuoteV2PairOutput({
+            id: pair.id,
+            chainId,
+            token0: pair.token0,
+            token1: pair.token1,
+            reserve0: pair.reserve0,
+            reserve1: pair.reserve1,
+            reserveUSD: pair.reserveUSD,
+            totalSupply: pair.totalSupply,
+          })
+        )
       } catch (v2Error) {
       if (isNetworkError(v2Error)) {
         logger.debug('poolService.subgraph', 'fetchPoolsFromSubgraph', 'V2 subgraph network error', {

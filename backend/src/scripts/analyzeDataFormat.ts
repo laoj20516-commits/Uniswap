@@ -6,14 +6,10 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const ORIGINAL_FILE = path.resolve(__dirname, '../web/localTransactions.json')
-const CONVERTED_FILE = path.resolve(__dirname, '../web/localTransactions.converted.json')
+const ORIGINAL_FILE = path.join(getBackendWebDir(), 'localTransactions.json')
+const CONVERTED_FILE = path.join(getBackendWebDir(), 'localTransactions.converted.json')
 
 interface AnalysisResult {
   format: 'original' | 'converted'

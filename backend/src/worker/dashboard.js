@@ -4,6 +4,7 @@ import os from 'os';
 import fs from 'fs';
 import { logger } from '../utils/logger.js';
 import { getCurrentTimestamp } from '../services/time-helpers/index.js';
+import { getBackendWorkerDir } from '../utils/runtimePaths.js';
 
 class DashboardWorker {
     constructor() {
@@ -42,7 +43,7 @@ class DashboardWorker {
         });
 
         // 静态文件服务
-        this.app.use('/static', express.static(path.resolve(path.dirname(new URL(import.meta.url).pathname), 'dashboard')));
+        this.app.use('/static', express.static(path.join(getBackendWorkerDir(), 'dashboard')));
 
         // API 路由
         this.app.get('/api/stats', (req, res) => {

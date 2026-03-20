@@ -1,20 +1,18 @@
-# Migrations
+# Web state & migrations
 
-We use `redux-persist` to persist Redux state between user sessions.
+Consolidated state docs: **[State & migrations (uniswap)](../../../../packages/uniswap/src/state/README.md)**.
 
-If you're making a change that alters the structure or types of the Redux state, consider whether existing state stored in users' browsers will still be compatible with the new types. If compatibility could be broken, you may need to create a migration function that can convert the existing state into a format that's compatible with the new types.
+We use `redux-persist` to persist Redux state. If you change the **structure or types** of persisted state, add a migration so existing users’ stored state remains compatible.
 
-Alternatively, consider using Jotai's `atomWithStorage` for state persistence that doesn't require manual migration functions for incompatible state updates.
+**When to add a migration:** When you add a required property or rename/remove any property in persisted state. Not needed when only adding optional properties. Keep `reducerTypeTest.ts` and reducer types in sync.
 
-## When to define a migration
+**How to add a migration (web):**
 
-Anytime a required property is added, or any property is renamed or deleted to/from Redux state. Migrations are not necessary when optional properties are added to an existing slice. Make sure to always add new required properties to the `reducer.ts` UserState as well (and `reducerTypeTest.ts` for testing).
+1. Bump the `version` in `apps/web/src/state/index.ts` (via `PERSIST_VERSION` in `state/migrations.ts`).
+2. Add a new file in `state/migrations/` (e.g. `29.ts`) and implement the migration; the migration key in the manifest must match the new version.
+3. Register the migration in `state/migrations.ts` in the `migrations` MigrationManifest.
+4. In `migrations.test.ts`, bump the persisted `version` of the default mock state so tests expect the new version.
 
-## How to migrate
+Alternatively, consider `atomWithStorage` (Jotai) for new persistence that doesn’t require manual migrations.
 
-1. Increment the `version` of `persistConfig` defined within `apps/web/src/state/index.ts`
-2. Write your migration function (and corresponding test) in `migrations/`. The migration key should be the same as the `version` defined in the previous step
-3. Add the new migration function to the `migrations` MigrationManifest defined within `migrations.ts`.
-4. Increment the persisted `version` of the `defaultState` mock test state in `migrations.test.ts`
-
-   **Example migration:** <https://github.com/Uniswap/interface/pull/7584>
+Example PR: [Uniswap/interface#7584](https://github.com/Uniswap/interface/pull/7584).

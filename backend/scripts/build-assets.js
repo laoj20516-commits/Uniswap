@@ -34,12 +34,11 @@ const staticDirs = [
   { src: 'public', dest: 'dist/public' }
 ];
 
-// 需要复制的单个文件
+// 需要复制的单个文件（后端统一只从 .env.defaults 获取，复制 repo 根目录的 .env.defaults 到 dist）
 const staticFiles = [
   { src: 'package.json', dest: 'dist/package.json' },
   { src: 'yarn.lock', dest: 'dist/yarn.lock' },
-  { src: '.env', dest: 'dist/.env' },
-  { src: '.env.production', dest: 'dist/.env.production' }
+  { src: '../.env.defaults', dest: 'dist/.env.defaults' }
 ];
 
 console.log('🚀 开始复制静态资源...');

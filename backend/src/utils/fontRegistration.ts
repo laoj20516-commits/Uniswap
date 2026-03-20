@@ -1,11 +1,8 @@
 import { registerFont } from 'canvas';
 import path from 'path';
 import fs from 'fs';
-import { fileURLToPath } from 'url';
-import { logger, logInfo, logWarn, logError, logDebug } from './logger.js';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+import { logInfo, logWarn, logDebug } from './logger.js';
+import { getBackendRootDir, getBackendSrcDir } from './runtimePaths.js';
 
 // 字体注册状态管理
 interface FontRegistrationStatus {
@@ -28,8 +25,8 @@ class FontRegistrationManager {
         // 开发环境路径
     path.join(process.cwd(), 'src/assets/fonts/Inter-Regular.ttf'),
     // 备用路径
-    path.join(__dirname, '../assets/fonts/Inter-Regular.ttf'),
-    path.join(__dirname, '../../assets/fonts/Inter-Regular.ttf'),
+    path.join(getBackendSrcDir(), 'assets', 'fonts', 'Inter-Regular.ttf'),
+    path.join(getBackendRootDir(), 'assets', 'fonts', 'Inter-Regular.ttf'),
       ],
       fallback: 'Arial, sans-serif'
     }
@@ -58,8 +55,8 @@ class FontRegistrationManager {
 
       // 检查文件大小（Inter-Regular.ttf 正常应该在 100KB-500KB 之间）
       if (sizeInKB < 50 || sizeInKB > 2000) {
-        logWarn(`字体文件大小异常: ${sizeInKB.toFixed(2)}KB`, { 
-          fontPath, 
+        logWarn(`字体文件大小异常: ${sizeInKB.toFixed(2)}KB`, {
+          fontPath,
           expectedSize: '50KB-2000KB',
           actualSize: `${sizeInKB.toFixed(2)}KB`
         });
@@ -73,8 +70,8 @@ class FontRegistrationManager {
       const otfSignature = Buffer.from([0x4F, 0x54, 0x54, 0x4F]); // OTF 文件签名
 
       if (!header.equals(ttfSignature) && !header.equals(otfSignature)) {
-        logWarn(`字体文件格式无效`, { 
-          fontPath, 
+        logWarn(`字体文件格式无效`, {
+          fontPath,
           expectedFormat: 'TTF/OTF',
           actualHeader: header.toString('hex')
         });
@@ -83,8 +80,8 @@ class FontRegistrationManager {
 
       return true;
     } catch (error) {
-      logWarn(`验证字体文件时出错`, { 
-        fontPath, 
+      logWarn(`验证字体文件时出错`, {
+        fontPath,
         error: error instanceof Error ? error.message : String(error)
       });
       return false;
@@ -104,56 +101,56 @@ class FontRegistrationManager {
 
     // 尝试所有可能的字体路径
     for (const fontPath of config.paths) {
-      logDebug(`尝试注册字体路径`, { 
-        fontPath, 
+      logDebug(`尝试注册字体路径`, {
+        fontPath,
         exists: fs.existsSync(fontPath),
-        fontName 
+        fontName
       });
-      
+
       if (this.validateFontFile(fontPath)) {
         try {
           registerFont(fontPath, { family: config.family });
           status.registered = true;
           status.fontPath = fontPath;
-          
-          logInfo(`${fontName} 字体注册成功`, { 
-            fontPath, 
-            fontFamily: config.family 
+
+          logInfo(`${fontName} 字体注册成功`, {
+            fontPath,
+            fontFamily: config.family
           });
-          
+
           return status;
       } catch (error) {
-          logWarn(`registerFont 失败`, { 
-            fontPath, 
+          logWarn(`registerFont 失败`, {
+            fontPath,
             fontName,
             error: error instanceof Error ? error.message : String(error)
           });
-          
+
           // Windows 系统特殊处理
           if (process.platform === 'win32') {
-            logInfo(`Windows 系统检测到字体注册失败，将使用系统字体作为备选`, { 
-              fontName, 
-              platform: process.platform 
+            logInfo(`Windows 系统检测到字体注册失败，将使用系统字体作为备选`, {
+              fontName,
+              platform: process.platform
             });
             status.fallbackUsed = true;
             status.registered = true; // 标记为已处理，避免重复尝试
             return status;
           }
-          
+
           continue; // 尝试下一个路径
         }
       }
     }
 
     // 所有路径都失败，使用 fallback
-    logWarn(`无法注册 ${fontName} 字体，使用系统字体作为备选`, { 
-      fontName, 
-      attemptedPaths: config.paths 
+    logWarn(`无法注册 ${fontName} 字体，使用系统字体作为备选`, {
+      fontName,
+      attemptedPaths: config.paths
     });
     status.fallbackUsed = true;
     status.registered = true;
     status.error = '所有字体路径都失败，使用系统字体';
-    
+
     return status;
   }
 
@@ -161,16 +158,16 @@ class FontRegistrationManager {
    * 注册所有字体
    */
   public registerAllFonts(): void {
-    logInfo('开始注册字体', { 
+    logInfo('开始注册字体', {
       totalFonts: Object.keys(this.fontConfigs).length,
       fonts: Object.keys(this.fontConfigs)
     });
-    
+
     for (const [fontName, config] of Object.entries(this.fontConfigs)) {
       const status = this.registerFont(fontName, config);
       this.registrationStatus.set(fontName, status);
     }
-    
+
     this.logRegistrationSummary();
   }
 
@@ -223,7 +220,7 @@ class FontRegistrationManager {
       failed: 0,
       details: [] as any[]
     };
-    
+
     for (const [fontName, status] of this.registrationStatus) {
       if (status.registered && !status.fallbackUsed) {
         summary.registered++;
@@ -248,7 +245,7 @@ class FontRegistrationManager {
         });
       }
     }
-    
+
     logInfo('字体注册摘要', summary);
   }
 
@@ -317,4 +314,4 @@ export function getFontHealthCheck() {
 }
 
 // 默认导出管理器实例
-export default fontManager; 
+export default fontManager;

@@ -44,6 +44,7 @@ export default function TopLevelModals() {
         <ModalRenderer modalName={ModalName.UniWalletConnect} />
         <ModalRenderer modalName={ModalName.BlockedAccount} />
         {shouldShowDevFlags && <ModalRenderer modalName={ModalName.DevFlags} />}
+        <ModalRenderer modalName={ModalName.ActivityDetail} />
         <ModalRenderer modalName={ModalName.OffchainActivity} />
       </>
     )
@@ -55,6 +56,7 @@ export default function TopLevelModals() {
       <ModalRenderer modalName={ModalName.BlockedAccount} />
       <ModalRenderer modalName={ModalName.UniWalletConnect} />
       <ModalRenderer modalName={ModalName.Banners} />
+      <ModalRenderer modalName={ModalName.ActivityDetail} />
       <ModalRenderer modalName={ModalName.OffchainActivity} />
       <ModalRenderer modalName={ModalName.TransactionConfirmation} />
       <ModalRenderer modalName={ModalName.UkDisclaimer} />

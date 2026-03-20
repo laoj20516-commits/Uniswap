@@ -44,7 +44,6 @@ import {
   poolEnabledProtocolVersion,
   validateCurrencyInput,
 } from 'pages/Pool/Positions/create/utils'
-import { ParsedQs } from 'qs'
 import { useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useMultichainContext } from 'state/multichain/useMultichainContext'
@@ -60,6 +59,7 @@ import { applyNativeTokenPercentageBuffer } from 'uniswap/src/features/gas/utils
 import { useOnChainCurrencyBalance } from 'uniswap/src/features/portfolio/api'
 import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
+import type { QueryObject } from 'types/query'
 import { getParsedChainId } from 'utils/chainParams'
 import { getAddress, isAddress } from 'viem'
 
@@ -569,7 +569,7 @@ export function useDepositInfo(state: UseDepositInfoProps): DepositInfo {
   )
 }
 
-function getParsedHookAddrParam(params: ParsedQs): string | undefined {
+function getParsedHookAddrParam(params: QueryObject): string | undefined {
   const hookAddr = params?.hook
   if (!hookAddr || typeof hookAddr !== 'string') {
     return undefined

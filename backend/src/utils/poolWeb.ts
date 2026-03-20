@@ -174,6 +174,8 @@ export async function queryPoolWeb(networkName: string, poolAddress: string, url
 
     const token0 = data.token0
     const token1 = data.token1
+    // 仅当有真实 token 信息（至少一个 symbol）时才返回 meta，与 tokenWeb 策略一致
+    if (!token0?.symbol && !token1?.symbol) return undefined
     const token0Image = await getImageWithFallback(
       token0?.project?.logoUrl,
       `tokens/${uppercaseNetworkName}/${token0?.id}.png`

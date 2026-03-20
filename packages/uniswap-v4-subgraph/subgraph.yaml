@@ -6,11 +6,12 @@ schema:
 features:
   - nonFatalErrors
   - grafting
+# Base 链只同步最近一两周：startBlock 42400000（约 60 万区块）。若链高未到可改小；需全量历史见 networks.json 原值并 yarn generate-subgraph base
 dataSources:
   - source:
       abi: PoolManager
       address: "0x498581fF718922c3f8e6A244956aF099B2652b2b"
-      startBlock: 25350988
+      startBlock: 43383842
     name: PoolManager
     network: base
     kind: ethereum/contract
@@ -44,7 +45,7 @@ dataSources:
   - source:
       abi: PositionManager
       address: "0x7C5f5A4bBd8fD63184577525326123B519429bDc"
-      startBlock: 25350993
+      startBlock: 43383842
     name: PositionManager
     network: base
     kind: ethereum/contract
@@ -70,7 +71,7 @@ dataSources:
   - source:
       abi: ArrakisHookFactory
       address: "0xeF129a430032C8183abA158C1a70799e3b840dF9"
-      startBlock: 28450225
+      startBlock: 43383842
     name: ArrakisHookFactory
     network: base
     kind: ethereum/contract
@@ -90,7 +91,7 @@ dataSources:
   - source:
       abi: EulerSwapFactory
       address: "0xf0CFe22d23699ff1B2CFe6B8f706A6DB63911262"
-      startBlock: 30000000
+      startBlock: 43383842
     name: EulerSwapFactory
     network: base
     kind: ethereum/contract

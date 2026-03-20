@@ -7,13 +7,9 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const LOCAL_TOKENS_PATH = path.resolve(__dirname, '../web/localTokens.json')
+const LOCAL_TOKENS_PATH = path.join(getBackendWebDir(), 'localTokens.json')
 
 // Popular Solana tokens with real mint addresses
 const SOLANA_TOKENS = [

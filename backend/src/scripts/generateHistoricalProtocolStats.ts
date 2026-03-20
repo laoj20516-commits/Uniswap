@@ -19,7 +19,6 @@
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
-import { dirname } from 'path'
 import { ApolloQueryResult } from '@apollo/client'
 import { createChainApolloClient, getChainId } from '../graphql/client.js'
 import {
@@ -36,6 +35,7 @@ import logger from '../utils/logger.js'
 import type { LocalPoolDataSource, HistoricalProtocolStatsDataPointStructure, LocalTokenDataSource } from '../types/dataSource.types.js'
 import { getLocalTokens } from '../graphql/services/localDataService.js'
 import { normalizeTimestampToUnix, getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
+import { getBackendWebDir, getBackendScriptsDir } from '../utils/runtimePaths.js'
 
 // Try to import cli-progress, fallback to simple logging if not available
 let cliProgress: typeof import('cli-progress') | null = null
@@ -45,15 +45,11 @@ try {
   // cli-progress not installed, will use simple logging
 }
 
-// Get __dirname equivalent for ES modules
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
 // File paths
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const LOCAL_POOLS_PATH = path.join(WEB_DATA_DIR, 'localPools.json')
 const HISTORICAL_PROTOCOL_STATS_PATH = path.join(WEB_DATA_DIR, 'historicalProtocolStats.json')
-const CONFIG_PATH = path.join(__dirname, 'generateHistoricalProtocolStats.config.json')
+const CONFIG_PATH = path.join(getBackendScriptsDir(), 'generateHistoricalProtocolStats.config.json')
 
 // Constants
 const SECONDS_PER_DAY = 86400

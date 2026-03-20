@@ -93,6 +93,7 @@ export const ModalName = {
   NftCollection: 'nft-collection',
   NotFound: 'not-found',
   NotificationsOSSettings: 'notifications-os-settings-modal',
+  ActivityDetail: 'activity-detail-modal',
   OffchainActivity: 'offchain-activity-modal',
   OnDeviceRecoveryConfirmation: 'on-device-recovery-confirmation',
   OtpInputExpired: 'otp-input-expired',

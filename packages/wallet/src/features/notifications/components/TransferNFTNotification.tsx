@@ -1,5 +1,6 @@
 import { Unitag } from 'ui/src/components/icons'
 import { DisplayNameType } from 'uniswap/src/features/accounts/types'
+import { NftDisplayAsset } from 'uniswap/src/features/nfts/types'
 import { TransferNFTTxNotification } from 'uniswap/src/features/notifications/types'
 import { TransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import type { Address } from 'viem'
@@ -17,18 +18,20 @@ export function TransferNFTNotification({ notification }: { notification: Transf
   const senderOrRecipient = txType === TransactionType.Send ? notification.recipient : notification.sender
   const nftOwner = txType === TransactionType.Send ? notification.recipient : userAddress
   const { data: nft } = useNFT(nftOwner, tokenAddress as Address, tokenId)
+  const nftDisplay = nft as NftDisplayAsset | undefined
   const { name: displayName, type: displayNameType } =
     useDisplayName(senderOrRecipient, { includeUnitagSuffix: true }) ?? {}
   const showUnicon = txStatus !== TransactionStatus.Canceled && displayNameType === DisplayNameType.Unitag
+  const formatTransferNftTitle = formTransferNFTNotificationTitle as (
+    txType: TransactionType,
+    txStatus: TransactionStatus,
+    nft: NftDisplayAsset | undefined,
+    tokenAddress: Address,
+    tokenId: string,
+    senderOrRecipient: string,
+  ) => string
 
-  const title = formTransferNFTNotificationTitle(
-    txType,
-    txStatus,
-    nft,
-    tokenAddress as Address,
-    tokenId,
-    displayName ?? senderOrRecipient,
-  )
+  const title = formatTransferNftTitle(txType, txStatus, nftDisplay, tokenAddress as Address, tokenId, displayName ?? senderOrRecipient)
 
   const { navigateToAccountActivityList } = useWalletNavigation()
 
@@ -36,7 +39,7 @@ export function TransferNFTNotification({ notification }: { notification: Transf
     <LogoWithTxStatus
       assetType={assetType}
       chainId={chainId}
-      nftImageUrl={nft?.thumbnail?.url ?? undefined}
+        nftImageUrl={(nft as { thumbnail?: { url?: string | null } } | undefined)?.thumbnail?.url ?? undefined}
       size={NOTIFICATION_ICON_SIZE}
       txStatus={txStatus}
       txType={txType}

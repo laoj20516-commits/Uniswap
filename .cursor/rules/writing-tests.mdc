@@ -1,22 +1,26 @@
 ---
-description: 
+description: Guidelines for writing tests across the monorepo—frontend (Jest, RTL) and backend (Jest, supertest). Test behaviors not implementations; follow the testing pyramid and monorepo conventions.
 globs: 
 alwaysApply: true
 ---
-# Frontend Testing Strategy
+# Testing Strategy (Frontend & Backend)
 
-When writing tests for our frontend monorepo, follow these principles:
+When writing tests for this monorepo, follow these principles. Frontend and backend share the same philosophy; tooling and patterns differ by layer.
 
 ## Core Philosophy
 
 - Test behaviors, not implementations
 - Optimize for confidence, readability, and maintainability
 - Follow the testing pyramid: unit tests > integration tests > E2E tests
-- Reference existing tests for examples of our team's best practices. For example: [useBooleanState.test.ts](mdc:packages/utilities/src/react/useBooleanState.test.ts) [useSwapNetworkNotification.test.ts](mdc:packages/uniswap/src/features/transactions/swap/form/hooks/useSwapNetworkNotification.test.ts)
+- Reference existing tests for examples. Frontend: [useBooleanState.test.ts](mdc:packages/utilities/src/react/useBooleanState.test.ts) [useSwapNetworkChangeEffect.test.ts](mdc:packages/uniswap/src/features/transactions/swap/form/hooks/useSwapNetworkChangeEffect.test.ts). Backend: [convertDataApiService.test.ts](mdc:backend/src/graphql/services/convertDataApiService.test.ts) [quote.integration.test.ts](mdc:backend/src/routes/tradingApi/quote.integration.test.ts)
+
+---
+
+## Frontend Testing
 
 ## Test Structure & Patterns
 
-### Unit Tests
+### Unit Tests (Frontend)
 
 - Test individual functions, hooks, and components in isolation
 - Use Jest and React Testing Library/React Native Testing Library
@@ -60,12 +64,79 @@ test('should increment counter when increment function is called', () => {
 });
 ```
 
-### Integration Tests
+### Integration Tests (Frontend)
 
 - Test interactions between multiple components
 - Focus on user workflows and component communication
 - Use React Testing Library's user-event
 - Minimize mocking to test actual integrations
+
+---
+
+## Backend Testing
+
+Backend tests live under `backend/`. Use Jest; run with `yarn test` (from repo root or `backend/`) or `yarn test --testPathPattern="name"`.
+
+## Backend Unit Tests
+
+- Test services and pure functions in isolation (e.g. `convertDataApiService`, resolvers, helpers).
+- File naming: `*.test.ts` next to or under the same directory as the source.
+- Mock at boundaries: external APIs, DB, other services. For ESM modules use `jest.unstable_mockModule` when needed.
+- Follow Arrange-Act-Assert; name tests `it('should [behavior] when [condition]')`.
+- Use TypeScript; if Jest globals are missing in a file, add minimal `declare const describe/it/expect` or rely on project Jest types.
+
+```typescript
+// Backend unit test example
+describe('convertDataApiService', () => {
+  it('should return toCurrency with value 0 when fromAmount.value is 0', async () => {
+    const result = await convertUsingDerivedETHAndBundle({
+      fromAmount: { currency: Currency.Eth, value: 0 },
+      toCurrency: Currency.Usd,
+    })
+    expect(result).toBeDefined()
+    expect(result).toEqual({ currency: Currency.Usd, value: 0 })
+  })
+})
+```
+
+## Backend Integration Tests
+
+- Test HTTP routes and middleware with a real Express app and **supertest** (`request(app).get(...).expect(...)`).
+- File naming: `*.integration.test.ts` (e.g. `quote.integration.test.ts`).
+- Create a test app (e.g. `createTestApp()`) that mounts the router; mock services (e.g. `quoteService`) so tests are deterministic and fast.
+- Assert status codes, response shape, and key fields; avoid asserting on implementation details.
+- Use `beforeEach` to reset mocks and app state.
+
+```typescript
+// Backend integration test example
+import request from 'supertest'
+
+function createTestApp(): Express {
+  const app = express()
+  app.use(express.json())
+  app.use('/api/trading', tradingApiRouter)
+  return app
+}
+
+describe('/v1/quote integration', () => {
+  let app: Express
+  beforeEach(() => { app = createTestApp(); mockGenerateQuote.mockClear() })
+
+  it('should return 200 and quote when request is valid', async () => {
+    mockGenerateQuote.mockResolvedValueOnce({ ... })
+    const res = await request(app).post('/api/trading/v1/quote').send(body).expect(200)
+    expect(res.body).toHaveProperty('quote')
+  })
+})
+```
+
+## Backend Conventions
+
+- Prefer testing behavior (inputs → outputs, HTTP in → HTTP out); mock only at service/DB boundaries.
+- Keep tests isolated: no shared mutable state between tests; reset mocks in `beforeEach` when needed.
+- Backend test file structure should mirror source (e.g. `src/graphql/services/foo.test.ts`, `src/routes/tradingApi/quote.integration.test.ts`).
+
+---
 
 ## Best Practices
 
@@ -104,7 +175,7 @@ jest.mock('packages/uniswap/...', () => ({
 
 - Aim for 80% coverage overall, 90%+ for critical business logic
 - When requested to write UI tests, cover all user-facing components with at least basic rendering tests
-- Test error states and edge cases; when unceratin about these states and cases, stop and ask for clarification before continuing
+- Test error states and edge cases; when uncertain about these states and cases, stop and ask for clarification before continuing
 - Focus on quality over quantity - 5 well-written tests > 20 poor tests
 
 ## Monorepo Considerations
@@ -115,13 +186,13 @@ jest.mock('packages/uniswap/...', () => ({
 
 ## Implementation Checklist
 
-When implementing tests, verify:
+When implementing tests (frontend or backend), verify:
 
-1. ✅ Tests focus on component/function behavior
+1. ✅ Tests focus on component/function/API behavior, not implementation details
 2. ✅ Tests are isolated and don't depend on each other
-3. ✅ Mocks are used appropriately and documented
+3. ✅ Mocks are used at boundaries and are documented or clear from context
 4. ✅ Error states and edge cases are covered
 5. ✅ Tests are readable and maintainable
-6. ✅ Tests fail when they should (verify with temporary bug)
-7. ✅ Test file structure matches source code structure
-8. ✅ Import paths follow monorepo conventions
+6. ✅ Tests fail when they should (verify with a temporary bug)
+7. ✅ Test file structure matches source (e.g. `foo.test.ts` next to `foo.ts`; `*.integration.test.ts` for API tests)
+8. ✅ Import paths follow monorepo conventions (backend: use `.js` extensions in imports when required by config)

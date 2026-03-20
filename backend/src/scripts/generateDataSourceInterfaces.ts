@@ -10,17 +10,13 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
 import { extractAllDataSourceFields, REST_ARRAY_ROOTS } from './graphqlDataSourceExtractor.js'
 import type { FieldPath } from './graphqlDataSourceExtractor.js'
 import { GRAPHQL_SCALAR_TO_TS } from '../types/scalars.js'
 import { GraphQLTypename } from '../types/graphqlTypename.js'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const OUTPUT_FILE = path.resolve(__dirname, '../web/dataSourceInterfaces.generated.ts')
+const OUTPUT_FILE = path.join(getBackendWebDir(), 'dataSourceInterfaces.generated.ts')
 
 /** GraphQL 对象类型名集合（用于区分标量 vs 对象） */
 const GRAPHQL_OBJECT_TYPENAMES = new Set(Object.values(GraphQLTypename))

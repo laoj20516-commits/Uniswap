@@ -13,7 +13,7 @@
 
 import type { ValueNode } from 'graphql'
 import type { Maybe } from '../../types/graphql.js'
-import { parseSafe } from '../../types/index.js'
+import { parseSafe } from '../../types/scalars.js'
 
 /**
  * AWSJSON scalar type - represents any JSON-serializable value

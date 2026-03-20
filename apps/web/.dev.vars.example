@@ -1,2 +1,4 @@
    GRAPHQL_URL_OVERRIDE=http://localhost:4000/v1/graphql
    REACT_APP_BACKEND_BASE_URL=http://localhost:4000
+   # 可选：后端 Meta API，供 functions 拉取 Token/Pool meta（GET /api/meta?url=...）
+   BACKEND_META_API_URL=http://localhost:4000

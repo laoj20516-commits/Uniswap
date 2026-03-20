@@ -27,7 +27,10 @@ import { CurrencyIdToVisibility, NFTKeyToVisibility } from 'uniswap/src/features
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
 import { getIsNftHidden } from 'wallet/src/features/nfts/utils'
-import { extractOnRampTransactionDetails } from 'wallet/src/features/transactions/history/conversion/extractFiatOnRampTransactionDetails'
+import {
+  extractOffRampTransactionDetails,
+  extractOnRampTransactionDetails,
+} from 'wallet/src/features/transactions/history/conversion/extractFiatOnRampTransactionDetails'
 import extractTransactionDetails from 'wallet/src/features/transactions/history/conversion/extractTransactionDetails'
 import { extractUniswapXOrderDetails } from 'wallet/src/features/transactions/history/conversion/extractUniswapXOrderDetails'
 
@@ -145,7 +148,7 @@ export function parseDataResponseToTransactionDetails(
   if (data.portfolios?.[0]?.assetActivities) {
     return data.portfolios[0].assetActivities.reduce((accum: TransactionDetails[], t) => {
       if (t?.details?.__typename === TransactionDetailsType.Transaction) {
-        const parsed = extractTransactionDetails(t as TransactionListQueryResponse)
+        const parsed = extractTransactionDetails(t)
         const isSpam = parsed?.typeInfo.isSpam
         const currencyId = extractCurrencyIdFromTx(parsed)
         const spamOverride = currencyId ? tokenVisibilityOverrides?.[currencyId]?.isVisible : false
@@ -155,7 +158,12 @@ export function parseDataResponseToTransactionDetails(
           accum.push(parsed)
         }
       } else if (t?.details?.__typename === TransactionDetailsType.OnRamp) {
-        const parsed = extractOnRampTransactionDetails(t as TransactionListQueryResponse)
+        const parsed = extractOnRampTransactionDetails(t)
+        if (parsed) {
+          accum.push(parsed)
+        }
+      } else if (t?.details?.__typename === TransactionDetailsType.OffRamp) {
+        const parsed = extractOffRampTransactionDetails(t)
         if (parsed) {
           accum.push(parsed)
         }

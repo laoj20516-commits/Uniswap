@@ -41,6 +41,7 @@ import {
 } from '../../types/graphql.js'
 // Import data source types
 import type { LocalTransactionDataSource } from '../../types/dataSource.types.js'
+import { filterSortAndTake } from '../utils/poolTransactionCursor.js'
 // Disabled import due to missing module
 // import type { V2PairSwapFromSubgraph } from '../../subgraph-types/generated/v2PairSwaps.graphql.ts'
 // import type { V2PairFromSubgraph } from '../../subgraph-types/generated/v2Pairs.graphql.ts'
@@ -980,8 +981,7 @@ function processTransactions(
   }
 
   if (orderBy) {
-    const { filterSortAndTake } = require('../utils/poolTransactionCursor.js')
-    return filterSortAndTake(filtered, orderBy, asc ?? false, after, first)
+    return filterSortAndTake(filtered, orderBy, asc ?? false, after ?? undefined, first)
   }
 
   // Legacy: sort by timestamp desc and limit

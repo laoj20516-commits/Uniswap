@@ -132,11 +132,13 @@ describe('getEnabledChains', () => {
         UniverseChainId.Soneium,
         UniverseChainId.Zora,
         UniverseChainId.Zksync,
+        UniverseChainId.Solana,
       ],
       gqlChains: [
         Chain.Ethereum,
         Chain.Optimism,
         Chain.Bnb,
+        Chain.Solana,
         Chain.Unichain,
         Chain.Polygon,
         Chain.Zksync,
@@ -173,7 +175,12 @@ describe('getEnabledChains', () => {
         featureFlaggedChainIds: SUPPORTED_TESTNET_CHAIN_IDS,
       }),
     ).toEqual({
-      chains: [UniverseChainId.Sepolia, UniverseChainId.UnichainSepolia, UniverseChainId.MonadTestnet],
+      chains: [
+        UniverseChainId.Sepolia,
+        UniverseChainId.UnichainSepolia,
+        UniverseChainId.MonadTestnet,
+        UniverseChainId.Solana,
+      ],
       gqlChains: [Chain.AstrochainSepolia, Chain.MonadTestnet, Chain.EthereumSepolia],
       defaultChainId: UniverseChainId.Sepolia,
       isTestnetModeEnabled: true,

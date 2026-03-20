@@ -19,7 +19,7 @@ services:
       - redis
     restart: unless-stopped
 
-  # 2. Graph-Node（区块链数据索引）
+  # 2. Graph-Node（区块链数据索引）；使用 config.toml 配置 mainnet + base，避免 env 多链解析问题
   graph-node:
     image: graphprotocol/graph-node:latest
     ports:
@@ -28,17 +28,17 @@ services:
       - "8020:8020"   # JSON-RPC Admin
       - "8030:8030"   # Index Node
       - "8040:8040"   # Metrics
+    volumes:
+      - ./docker/graph-node-config.toml:/config/config.toml:ro
     environment:
-      postgres_host: postgres
-      postgres_user: postgres
-      postgres_pass: "Wa&168168168"
-      postgres_db:   graph_node
-      ipfs:          http://ipfs:5001
-      ethereum:      mainnet:https://eth-mainnet.g.alchemy.com/v2/SVLDToYkI6Miweyrv2DGTMpskqU_g9ZB
-      GRAPH_LOG:     info
-      # CORS 配置 - 允许 Datadog 自定义请求头
+      GRAPH_LOG: info
       GRAPH_NODE_CORS_ORIGINS: "*"
       GRAPH_NODE_CORS_HEADERS: "Content-Type,Authorization,X-API-Key,_dd-custom-header-graph-ql-operation-name,_dd-custom-header-graph-ql-operation-type"
+      # 单次 eth_getLogs 区块数上限：过大会触发 RPC 的 "Block range limit" 或 413 Payload Too Large
+      GRAPH_ETHEREUM_MAX_BLOCK_RANGE_SIZE: "5"
+      ETHEREUM_BLOCK_RANGE_SIZE: "5"
+    entrypoint: ["graph-node"]
+    command: ["--config", "/config/config.toml", "--ipfs", "http://ipfs:5001", "--node-id", "index_node_0"]
     depends_on:
       - postgres
       - ipfs

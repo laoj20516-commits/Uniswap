@@ -55,8 +55,8 @@ export default async function getPool(
       token1Symbol: token1?.symbol,
       feeTier,
       protocolVersion,
-      token0Image: token0?.project?.logoUrl,
-      token1Image: token1?.project?.logoUrl,
+      token0Image: token0?.project?.logo?.url,
+      token1Image: token1?.project?.logo?.url,
     },
   }
   return formattedAsset

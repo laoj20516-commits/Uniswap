@@ -9,12 +9,10 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { getBackendRootDir, getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url))
-
-const SRC_DIR = path.resolve(__dirname, '../../web/token-logos')
-const DST_DIR = path.resolve(__dirname, '../web/token-logos')
+const SRC_DIR = path.join(getBackendRootDir(), 'web', 'token-logos')
+const DST_DIR = path.join(getBackendWebDir(), 'token-logos')
 
 function mergeTokenLogos(): void {
   if (!fs.existsSync(SRC_DIR)) {

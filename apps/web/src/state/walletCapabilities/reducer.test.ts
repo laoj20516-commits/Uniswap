@@ -10,6 +10,13 @@ import reducer, {
 } from 'state/walletCapabilities/reducer'
 import { GetCapabilitiesStatus, WalletCapabilitiesState } from 'state/walletCapabilities/types'
 
+// Avoid loading telemetry/analytics and heavy effect logic when testing reducer/selectors only
+jest.mock('state/walletCapabilities/effects', () => ({
+  createOnSetCapabilitiesByChainEffect: () => () => {},
+}))
+jest.mock('uniswap/src/features/telemetry/send.web', () => ({ sendAnalyticsEvent: jest.fn() }))
+jest.mock('uniswap/src/features/telemetry/user', () => ({ setUserProperty: jest.fn() }))
+
 describe('walletCapabilities reducer', () => {
   let store: Store<WalletCapabilitiesState>
 
@@ -144,9 +151,8 @@ describe('walletCapabilities reducer', () => {
 
   describe('isAtomicBatchingSupported helper', () => {
     it('should correctly identify supported status values', () => {
-      // Test cases to verify the isAtomicBatchingSupported function's behavior
-      // This tests that the internal helper correctly evaluates string values
-      const testCases = [
+      // One store, multiple dispatches to avoid repeated createStore (was 5 stores per run)
+      const testCases: Array<{ chainId: string; atomicStatus: string | undefined; expected: boolean }> = [
         { chainId: '0x1', atomicStatus: 'supported', expected: true },
         { chainId: '0x2', atomicStatus: 'ready', expected: true },
         { chainId: '0x3', atomicStatus: 'unsupported', expected: false },
@@ -154,25 +160,18 @@ describe('walletCapabilities reducer', () => {
         { chainId: '0x5', atomicStatus: undefined, expected: false },
       ]
 
-      testCases.forEach(({ chainId, atomicStatus, expected }) => {
-        store = createStore(reducer)
-        // Create capabilities where the .atomic.status will be passed to isAtomicBatchingSupported
+      for (const { chainId, atomicStatus, expected } of testCases) {
+        store.dispatch(handleResetWalletCapabilitiesState())
         const capabilities: GetCapabilitiesResult = {
           [chainId]:
             atomicStatus !== undefined
-              ? {
-                  atomic: {
-                    status: atomicStatus,
-                  },
-                }
+              ? { atomic: { status: atomicStatus } }
               : {},
         }
         store.dispatch(setCapabilitiesByChain(capabilities))
-
-        // Test if the specific chain is supported
         const selector = selectIsAtomicBatchingSupportedByChainId(getState())
         expect(selector(parseInt(chainId.substring(2), 16))).toBe(expected)
-      })
+      }
     })
   })
 })

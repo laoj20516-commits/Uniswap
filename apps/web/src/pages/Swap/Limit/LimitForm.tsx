@@ -22,10 +22,11 @@ import { ZERO_PERCENT } from 'constants/misc'
 import { useAccount } from 'hooks/useAccount'
 import usePermit2Allowance, { AllowanceState } from 'hooks/usePermit2Allowance'
 import { SwapResult, useSwapCallback } from 'hooks/useSwapCallback'
-import { useUSDPrice } from 'hooks/useUSDPrice'
+import { useCurrencyAmountFiatValue } from 'hooks/useUSDPrice'
 import { useAtom } from 'jotai'
 import { useTheme } from 'lib/styled-components'
 import { LimitExpirySection } from 'pages/Swap/Limit/LimitExpirySection'
+import { LimitFormFeeSection } from 'pages/Swap/Limit/LimitFormFeeSection'
 import LimitOrdersNotSupportedBanner from 'pages/Swap/Limit/LimitOrdersNotSupportedBanner'
 import { LimitPriceError } from 'pages/Swap/Limit/LimitPriceError'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -97,8 +98,14 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
   const isLimitSupportedChain = chainId && LIMIT_SUPPORTED_CHAINS.includes(chainId)
 
   const { limitState, setLimitState, derivedLimitInfo } = useLimitContext()
-  const { currencyBalances, parsedAmounts, parsedLimitPrice, limitOrderTrade, marketPrice } =
-    derivedLimitInfo
+  const {
+    currencyBalances,
+    parsedAmounts,
+    parsedLimitPrice,
+    limitOrderTrade,
+    marketPrice,
+    fee: derivedLimitSwapFee,
+  } = derivedLimitInfo
   const [showConfirm, setShowConfirm] = useState(false)
   const [swapResult, setSwapResult] = useState<SwapResult>()
   const [swapError, setSwapError] = useState()
@@ -295,8 +302,8 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
     TradeFillType.UniswapX,
   )
 
-  const fiatValueTradeInput = useUSDPrice(parsedAmounts.input)
-  const fiatValueTradeOutput = useUSDPrice(parsedAmounts.output)
+  const fiatValueTradeInput = useCurrencyAmountFiatValue(parsedAmounts.input)
+  const fiatValueTradeOutput = useCurrencyAmountFiatValue(parsedAmounts.output)
 
   const formattedAmounts = useMemo(() => {
     // if there is no Price field, then just default to user-typed amounts
@@ -405,6 +412,7 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
           />
         </Trace>
       </SwapSection>
+      <LimitFormFeeSection />
       {parsedLimitPrice && <LimitExpirySection />}
       {displayDelegationMismatchUI ? (
         <LimitOrdersNotSupportedBanner
@@ -502,6 +510,7 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
           trade={limitOrderTrade}
           inputCurrency={inputCurrency}
           allowedSlippage={ZERO_PERCENT}
+          derivedLimitSwapFee={derivedLimitSwapFee}
           clearSwapState={() => {
             setSwapError(undefined)
             setSwapResult(undefined)

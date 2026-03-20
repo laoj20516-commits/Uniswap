@@ -1,9 +1,16 @@
 /* eslint-env node */
 /* eslint-disable no-console */
+// Load .env.defaults first so tests use same config as local dev (see setupEnv.ts)
+import './setupEnv'
+
+// 注意：无法在 setupTests 里修复「子路径模块解析」——本文件在测试包加载之后才跑。
+// permit2-sdk 里 `export * from './signatureTransfer.js'` 在 Jest 里 request 仅为 `./signatureTransfer.js`，
+// moduleNameMapper 匹配不到（没有包路径），需用自定义 resolver（见 apps/web/jest-permit2-resolver.cjs + craco jest.resolver）。
 import '@testing-library/jest-dom' // jest custom assertions
 import 'jest-styled-components' // adds style diffs to snapshot tests
 import 'polyfills' // add polyfills
 import { setupi18n } from 'uniswap/src/i18n/i18n-setup-interface'
+import { isRoutingIntegration } from 'utilities/src/environment/gateway'
 import { logger } from 'utilities/src/logger/logger'
 import 'utilities/src/logger/mocks'
 
@@ -24,6 +31,15 @@ import { TextDecoder, TextEncoder } from 'util'
 // Mock EXPO_OS environment variable
 process.env.EXPO_OS = 'web'
 
+// Fallbacks only when .env.defaults was not loaded (e.g. CI without the file); otherwise use real config from .env.defaults
+const env = process.env as Record<string, string | undefined>
+if (env['REACT_APP_UNISWAP_GATEWAY_DNS'] === undefined) {
+  env['REACT_APP_UNISWAP_GATEWAY_DNS'] = '/api'
+}
+if (env['REACT_APP_WALLET_CONNECT_PROJECT_ID'] === undefined) {
+  env['REACT_APP_WALLET_CONNECT_PROJECT_ID'] = 'test-project-id'
+}
+
 setupi18n()
 
 // Sets origin to the production origin, because some tests depend on this.
@@ -35,6 +51,11 @@ Object.defineProperty(globalThis, 'origin', {
 // Polyfill browser APIs (jest is a node.js environment)
 window.open = jest.fn()
 window.getComputedStyle = jest.fn()
+if (typeof globalThis.requestIdleCallback === 'undefined') {
+  ;(globalThis as unknown as { requestIdleCallback: (cb: () => void) => number }).requestIdleCallback = (cb) =>
+    setTimeout(cb, 0) as unknown as number
+  ;(globalThis as unknown as { cancelIdleCallback: (id: number) => void }).cancelIdleCallback = (id) => clearTimeout(id)
+}
 
 if (typeof globalThis.TextEncoder === 'undefined') {
   globalThis.ReadableStream = Readable as unknown as typeof globalThis.ReadableStream
@@ -113,8 +134,10 @@ jest.mock('@web3-react/core', () => {
   }
 })
 
+// 集成测试（REACT_APP_UNISWAP_GATEWAY_DNS 指向本地后端）时不 mock slice，以便真实请求后端
 jest.mock('state/routing/slice', () => {
   const routingSlice = jest.requireActual('state/routing/slice')
+  if (isRoutingIntegration()) return routingSlice
   return {
     ...routingSlice,
     useGetQuoteQuery: () => ({
@@ -138,6 +161,42 @@ jest.mock('state/routing/quickRouteSlice', () => {
     }),
   }
 })
+
+// Avoid loading WalletConnect/node-fetch/whatwg-url chain in Node (getPrototypeOf fails); keep store/sagas real
+jest.mock('wagmi/connectors', () => {
+  const stub = () => () => ({ id: 'stub', name: 'Stub', type: 'stub' })
+  return {
+    injected: stub,
+    walletConnect: stub,
+    coinbaseWallet: stub,
+    safe: stub,
+    mock: stub,
+  }
+})
+
+// Avoid loading @solana/spl-token (pulls node-fetch -> whatwg-url; getPrototypeOf(undefined) in Node/Jest). Stub so tests can load useConnect/render.
+jest.mock('@solana/web3.js', () => {
+  class MockPublicKey {
+    constructor(_addr?: string) {}
+    toString() {
+      return 'mock-public-key'
+    }
+  }
+  class MockConnection {
+    getParsedTokenAccountsByOwner() {
+      return Promise.resolve({ value: [] })
+    }
+  }
+  class MockTransaction {}
+  return {
+    PublicKey: MockPublicKey,
+    Connection: MockConnection,
+    Transaction: MockTransaction,
+  }
+})
+jest.mock('@solana/spl-token', () => ({
+  createApproveInstruction: jest.fn(() => ({})),
+}))
 
 failOnConsole({
   shouldFailOnAssert: true,
@@ -193,7 +252,7 @@ beforeEach(() => {
     provider: {} as any,
   } as any)
 
-  disableNetConnect()
+  if (!isRoutingIntegration) disableNetConnect()
   mocked(useFeatureFlag).mockReturnValue(false)
 
   console.debug = jest.fn((...args) => {
@@ -208,7 +267,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  restoreNetConnect()
+  if (!isRoutingIntegration) restoreNetConnect()
 })
 
 expect.extend({

@@ -55,7 +55,7 @@ import type {
 } from '../../types/graphql.queries.js'
 import type { LocalTokenDataSource, Amount as AmountDataSource, PriceHighLow as PriceHighLowDataSource, TokenProject as TokenProjectDataSource, TokenMarket as TokenMarketDataSource } from '../../types/dataSource.types.js'
 import type { Maybe, Currency as CurrencyType, PoolTransaction as PoolTransactionType } from '../../types/graphql.js'
-import { validateChain, isSolanaChain, getChainId, getChainFromChainId } from '../services/chainService.js'
+import { validateChain, isSolanaChain, getChainId, getChainFromChainId, VALID_CHAINS } from '../services/chainService.js'
 import { resolveContractId, resolveContractChain } from '../services/contractService.js'
 import type { GraphQLResolveInfo } from 'graphql'
 import type { GraphQLContext } from '../server.js'
@@ -64,6 +64,8 @@ import { getCachedForResolvedField, getResolvedFieldCacheKey } from '../utils/re
 import { getNamedType } from 'graphql'
 import { generateTimestamp, getCurrentTimestamp, getCurrentUnixTimestamp } from '../../services/time-helpers/index.js'
 import { getTokenInfo } from '../../services/quoteService.blockchain.js'
+import { getStablecoinSymbolByChain } from '../../constants/chainAddresses.js'
+import { STABLECOIN_DECIMALS_BY_KEY } from '../../constants/tokenKeys.js'
 
 /** 从父对象解析出的 Token 标识，用于统一从 parent/context 获取数据 */
 export interface TokenIdentity {
@@ -626,15 +628,40 @@ async function measurePerformance<T>(
 
 /**
  * 将 Token 的 decimals 规范为 schema 允许的整数（0–255），缺省 18。
+ * 若传入 chain/address，会再按已知稳定币做修正（如 USDC 18→6）。
  * Schema: Token.decimals: Int（可选）
  */
-function normalizeDecimalsForToken(token: { decimals?: unknown } | null | undefined): number {
+function normalizeDecimalsForToken(
+  token: { decimals?: unknown; chain?: unknown; address?: unknown } | null | undefined,
+  chain?: Chain | null,
+  address?: string | null
+): number {
   const raw = token?.decimals
-  if (raw == null) return 18
-  if (typeof raw === 'number' && !isNaN(raw) && raw >= 0 && raw <= 255) return Math.floor(raw)
-  const parsed = typeof raw === 'number' ? raw : parseInt(String(raw), 10)
-  if (!isNaN(parsed) && parsed >= 0 && parsed <= 255) return Math.floor(parsed)
-  return 18
+  let value: number
+  if (raw == null) value = 18
+  else if (typeof raw === 'number' && !isNaN(raw) && raw >= 0 && raw <= 255) value = Math.floor(raw)
+  else {
+    const parsed = typeof raw === 'number' ? raw : parseInt(String(raw), 10)
+    value = !isNaN(parsed) && parsed >= 0 && parsed <= 255 ? Math.floor(parsed) : 18
+  }
+  const c = chain ?? (token?.chain as Chain | undefined)
+  const a = address ?? (typeof token?.address === 'string' ? token.address : undefined)
+  return applyStablecoinDecimals(c, a, value)
+}
+
+/**
+ * 若为已知稳定币（按 chain + address），返回规范 decimals（如 USDC=6）；否则返回 rawDecimals。
+ * 用于 GraphQL Token.decimals 解析，避免子图/RPC 返回 18 导致前端显示错误价格（如 1 ETH = 306591000 USDC）。
+ */
+function applyStablecoinDecimals(
+  chain: Chain | null | undefined,
+  address: string | null | undefined,
+  rawDecimals: number
+): number {
+  if (chain == null || address == null || typeof address !== 'string' || address.trim() === '') return rawDecimals
+  const key = getStablecoinSymbolByChain(chain, address)
+  if (key && key in STABLECOIN_DECIMALS_BY_KEY) return STABLECOIN_DECIMALS_BY_KEY[key]
+  return rawDecimals
 }
 
 /**
@@ -1027,7 +1054,7 @@ export const TokenResolvers = {
      * Resolve Token.id field (IContract)
      * 统一从父对象 + Context 取数据，id 格式由 contractService.resolveContractId 生成，与缓存键一致 "CHAIN:ADDRESS"。
      */
-    id: (parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource }, args: QueryTokenArgs, graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): Maybe<ResolversParentTypes['Token']['id']> => {
+    id: (parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource }, _args: QueryTokenArgs, graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): Maybe<ResolversParentTypes['Token']['id']> => {
       const merged = getMergedTokenFromParentAndContext(parent, graphQLContext)
       if (merged.id != null && typeof merged.id === 'string' && merged.id.trim() !== '') {
         return merged.id.trim() as ResolversParentTypes['Token']['id']
@@ -1052,7 +1079,7 @@ export const TokenResolvers = {
      */
     chain: (
       parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource },
-      args: QueryTokenArgs,
+      _args: QueryTokenArgs,
       graphQLContext: GraphQLContext,
       info?: GraphQLResolveInfo
     ): ResolversParentTypes['Token']['chain'] => {
@@ -1069,7 +1096,7 @@ export const TokenResolvers = {
      * Resolve Token.address field (from IContract interface)
      * 统一从父对象 + Context 取数据；支持 info 获取当前字段类型与查询参数。
      */
-    address: (parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource }, args: QueryTokenArgs, graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): Maybe<ResolversParentTypes['Token']['address']> => {
+    address: (parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource }, _args: QueryTokenArgs, graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): Maybe<ResolversParentTypes['Token']['address']> => {
       getResolverFieldContext(info)
       const merged = getMergedTokenFromParentAndContext(parent, graphQLContext)
       const raw = merged.address ?? parent.address
@@ -1094,25 +1121,31 @@ export const TokenResolvers = {
      *   2. getMergedTokenFromParentAndContext：parent._localData → context.tokenIndex → context.unifiedDataSourceStructure
      *   3. getTokenInfo(chainId, address)（quoteService.blockchain：local → cache → chainAddresses → RPC）
      */
-    decimals: async (parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource }, args: QueryTokenArgs, graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): Promise<Maybe<ResolversParentTypes['Token']['decimals']>> => {
+    decimals: async (parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource }, _args: QueryTokenArgs, graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): Promise<Maybe<ResolversParentTypes['Token']['decimals']>> => {
       getResolverFieldContext(info)
+      const identity = getTokenIdentity(parent)
       if (parent.decimals != null && !isNaN(Number(parent.decimals))) {
         const v = typeof parent.decimals === 'string' ? parseInt(parent.decimals, 10) : parent.decimals
-        if (!isNaN(v) && v >= 0 && v <= 255) return Math.floor(v) as Maybe<ResolversParentTypes['Token']['decimals']>
+        if (!isNaN(v) && v >= 0 && v <= 255) {
+          const corrected = applyStablecoinDecimals(identity?.chain, identity?.address ?? parent.address, Math.floor(v))
+          return corrected as Maybe<ResolversParentTypes['Token']['decimals']>
+        }
       }
       const merged = getMergedTokenFromParentAndContext(parent, graphQLContext)
+      const chain = merged.chain ?? parent.chain ?? identity?.chain
+      const address = merged.address ?? parent.address ?? identity?.address
       if (merged.decimals != null && !isNaN(merged.decimals) && merged.decimals >= 0 && merged.decimals <= 255) {
-        return Math.floor(merged.decimals) as Maybe<ResolversParentTypes['Token']['decimals']>
+        const corrected = applyStablecoinDecimals(chain, address, Math.floor(merged.decimals))
+        return corrected as Maybe<ResolversParentTypes['Token']['decimals']>
       }
-      const chain = merged.chain ?? parent.chain ?? getTokenIdentity(parent)?.chain
-      const address = merged.address ?? parent.address
       if (chain != null && address != null && typeof address === 'string' && address.trim() !== '') {
         try {
           const chainId = Number(getChainId(chain as Chain))
           const tokenInfo = await getTokenInfo(address.trim(), chainId)
           const d = tokenInfo?.decimals
           if (d != null && !isNaN(d) && d >= 0 && d <= 255) {
-            return Math.floor(d) as Maybe<ResolversParentTypes['Token']['decimals']>
+            const corrected = applyStablecoinDecimals(chain, address, Math.floor(d))
+            return corrected as Maybe<ResolversParentTypes['Token']['decimals']>
           }
         } catch {
           logResolver(graphQLContext, 'concise', 'Token.decimals', 'getTokenInfo fallback failed')
@@ -1128,7 +1161,7 @@ export const TokenResolvers = {
      * Schema: type Token { name: String } (optional)
      * Data priority: 1) parent.name 2) merged (_localData → tokenIndex → unifiedDataSource) 3) getTokenInfo fallback.
      */
-    name: async (parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource }, args: QueryTokenArgs, graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): Promise<Maybe<ResolversParentTypes['Token']['name']>> => {
+    name: async (parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource }, _args: QueryTokenArgs, graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): Promise<Maybe<ResolversParentTypes['Token']['name']>> => {
       getResolverFieldContext(info)
       if (parent.name != null && typeof parent.name === 'string' && parent.name.trim() !== '') {
         return parent.name.trim() as Maybe<ResolversParentTypes['Token']['name']>
@@ -1160,7 +1193,7 @@ export const TokenResolvers = {
      * Schema: type Token { symbol: String } (optional)
      * Data priority: 1) parent.symbol 2) merged (_localData → tokenIndex → unifiedDataSource) 3) getTokenInfo fallback.
      */
-    symbol: async (parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource }, args: QueryTokenArgs, graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): Promise<Maybe<ResolversParentTypes['Token']['symbol']>> => {
+    symbol: async (parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource }, _args: QueryTokenArgs, graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): Promise<Maybe<ResolversParentTypes['Token']['symbol']>> => {
       getResolverFieldContext(info)
       if (parent.symbol != null && typeof parent.symbol === 'string' && parent.symbol.trim() !== '') {
         return parent.symbol.trim() as Maybe<ResolversParentTypes['Token']['symbol']>
@@ -1192,7 +1225,7 @@ export const TokenResolvers = {
      */
     standard: async (
       parent: ResolversParentTypes['Token'] & { _localData?: LocalTokenDataSource },
-      args: QueryTokenArgs,
+      _args: QueryTokenArgs,
       graphQLContext: GraphQLContext,
       info?: GraphQLResolveInfo
     ): Promise<Maybe<ResolversParentTypes['Token']['standard']>> => {
@@ -1237,7 +1270,7 @@ export const TokenResolvers = {
       parent: ResolversParentTypes['Token'] & {
         project?: Maybe<ResolversParentTypes['TokenProject']>
       },
-      args: Record<string, never>,
+      _args: Record<string, never>,
       graphQLContext: GraphQLContext,
       info?: GraphQLResolveInfo
     ): Promise<Maybe<ResolversParentTypes['TokenProject']>> => {
@@ -2011,14 +2044,14 @@ export const TokenResolvers = {
      *   4. Service query (fetch from data sources)
      *
      * @param parent - Token parent object (may contain pre-resolved feeData)
-     * @param args - Arguments (empty, schema defines feeData with no arguments)
+     * @param _args - Arguments (empty, schema defines feeData with no arguments)
      * @returns FeeData object or undefined
      */
     feeData: async (
       parent: Maybe<ResolversParentTypes['Token'] & {
         feeData?: Maybe<ResolversParentTypes['FeeData']>
       }> | null | undefined,
-      args: Record<string, never>,
+      _args: Record<string, never>,
       graphQLContext: GraphQLContext,
       info?: GraphQLResolveInfo
     ): Promise<Maybe<ResolversParentTypes['FeeData']>> => {
@@ -2909,20 +2942,8 @@ export const TokenResolvers = {
     /**
      * Resolve TokenProject.logoUrl field (deprecated, use logo instead)
      */
-    logoUrl: async (parent: Maybe<ResolversParentTypes['TokenProject']> | null | undefined, args: { currency?: Currency }, graphQLContext: GraphQLContext): Promise<Maybe<string>> => {
-      const { currency } = args
+    logoUrl: async (parent: Maybe<ResolversParentTypes['TokenProject']> | null | undefined, _args: { currency?: Currency }, graphQLContext: GraphQLContext): Promise<Maybe<string>> => {
       if (!parent) return undefined
-      const validatedCurrency = (() => {
-        if (!currency) return CurrencyEnum.Usd
-        if (currency === CurrencyEnum.Usd || currency === CurrencyEnum.Eth) {
-          return currency
-        }
-        logger.warn('TokenProject.logoUrl: Invalid currency parameter, using default USD', {
-          tokenId: parent.id || '',
-          providedCurrency: currency,
-        })
-        return CurrencyEnum.Usd
-      })()
 
       return measurePerformance<Maybe<string>>('TokenProject.logoUrl', async () => {
         try {
@@ -2945,27 +2966,10 @@ export const TokenResolvers = {
      */
     spamCode: async (
       parent: Maybe<ResolversParentTypes['TokenProject'] & { resolvedChain?: ResolversParentTypes['Token']['chain'], spamCode?: number | null }> | null | undefined,
-      args: { currency?: Currency },
+      _args: { currency?: Currency },
       graphQLContext: GraphQLContext
     ): Promise<Maybe<number | null>> => {
-      const { currency } = args
       if (!parent) return undefined
-
-      // ✅ 验证和规范化 currency 参数
-      const validatedCurrency = (() => {
-        if (!currency) return CurrencyEnum.Usd
-        // 验证 currency 是否为有效值
-        if (currency === CurrencyEnum.Usd || currency === CurrencyEnum.Eth) {
-          return currency
-        }
-        // 无效的 currency，使用默认值并记录警告
-        logger.warn('TokenProject.spamCode: Invalid currency parameter, using default USD', {
-          tokenId: parent.id || '',
-          providedCurrency: currency,
-        })
-        return CurrencyEnum.Usd
-      })()
-
 
       return measurePerformance<Maybe<number | null>>('TokenProject.spamCode', async () => {
         try {
@@ -3072,7 +3076,7 @@ export const TokenResolvers = {
      */
     tokens: async (
       parent: Maybe<ResolversParentTypes['TokenProject']> | null | undefined,
-      args: Record<string, never>,
+      _args: Record<string, never>,
       graphQLContext: GraphQLContext,
       info?: GraphQLResolveInfo
     ): Promise<ResolversParentTypes['TokenProject']['tokens']> => {
@@ -3114,7 +3118,7 @@ export const TokenResolvers = {
             const out = parentTokens
               .map((t) => {
                 if (!t || !t.id || !t.chain) return null
-                const decimals = normalizeDecimalsForToken(t as ResolversParentTypes['Token'])
+                const decimals = normalizeDecimalsForToken(t as ResolversParentTypes['Token'], t.chain as Chain, t.address)
                 return {
                   id: t.id,
                   chain: t.chain,
@@ -3462,11 +3466,7 @@ export const TokenResolvers = {
             // If chainStr is numeric, try to map chainId to Chain
             const chainId = parseInt(rawChainStr || chainStr || '', 10)
             if (!isNaN(chainId)) {
-              // Map chainId to Chain enum using reverse lookup
-              const { CHAIN_TO_CHAIN_ID } = await import('../client.js')
-              // Find chain by chainId
-              const mappedChain = (Object.entries(CHAIN_TO_CHAIN_ID) as Array<[Chain, number]>)
-                .find(([, id]) => id === chainId)?.[0]
+              const mappedChain = getChainFromChainId(chainId)
 
               if (mappedChain) {
                 chain = mappedChain
@@ -3511,8 +3511,7 @@ export const TokenResolvers = {
           const isNativeToken = currencyForNative !== null && isNativeCurrency(currencyForNative)
 
           // Get all supported chains for multi-chain query
-          const { CHAIN_TO_CHAIN_ID } = await import('../client.js')
-          const allChains = Object.keys(CHAIN_TO_CHAIN_ID) as Chain[]
+          const allChains = [...VALID_CHAINS]
 
           // Filter out testnets and unsupported chains for production
           const supportedChains = allChains.filter((c) => {

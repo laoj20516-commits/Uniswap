@@ -10,7 +10,7 @@ import { getRpcProviderByChainId } from '../../../utils/rpc.js'
 import { Contract } from '@ethersproject/contracts'
 import { BigNumber } from '@ethersproject/bignumber'
 import { parseUnits, formatUnits } from '@ethersproject/units'
-import { Chain } from '../../../types/index.js'
+import { Chain } from '../../../types/chain.js'
 import type {
   ApprovalRequest,
   ApprovalResponse,
@@ -28,6 +28,7 @@ import {
   loadApprovalConfig,
   type ApprovalConfig,
 } from '../config/approvalConfig.js'
+import { ERC20_APPROVAL_ABI } from '../../../constants/abis.js'
 // Import gas-related types from the frontend package
 // These types are used for gas estimation with multiple strategies
 type GasStrategy = {
@@ -81,15 +82,6 @@ type GasEstimateEip1559 = {
 
 type GasEstimate = GasEstimateLegacy | GasEstimateEip1559
 
-// ERC20 ABI (用于获取代币 decimals 和检查授权)
-const ERC20_ABI = [
-  'function decimals() external view returns (uint8)',
-  'function symbol() external view returns (string)',
-  'function name() external view returns (string)',
-  'function allowance(address owner, address spender) external view returns (uint256)',
-  'function approve(address spender, uint256 amount) external returns (bool)',
-]
-
 /**
  * Create timeout promise with cleanup
  */
@@ -141,7 +133,7 @@ export async function checkTokenAllowance(
       return null
     }
 
-    const tokenContract = new Contract(tokenAddress, ERC20_ABI, provider)
+    const tokenContract = new Contract(tokenAddress, ERC20_APPROVAL_ABI, provider)
 
     // Set timeout with cleanup mechanism
     const { promise: timeoutPromise, cleanup } = createTimeoutPromise(
@@ -196,7 +188,7 @@ export async function getTokenDecimals(
       return null
     }
 
-    const tokenContract = new Contract(tokenAddress, ERC20_ABI, provider)
+    const tokenContract = new Contract(tokenAddress, ERC20_APPROVAL_ABI, provider)
     const decimals = await tokenContract.decimals()
     return decimals
   } catch (error) {
@@ -297,7 +289,7 @@ function encodeApprovalTransaction(
     throw new Error(`RPC provider not configured for chainId ${chainId}`)
   }
 
-  const tokenContract = new Contract(tokenAddress, ERC20_ABI, provider)
+  const tokenContract = new Contract(tokenAddress, ERC20_APPROVAL_ABI, provider)
   const amountBN = typeof amount === 'string' ? BigNumber.from(amount) : amount
   return tokenContract.interface.encodeFunctionData('approve', [
     spenderAddress,

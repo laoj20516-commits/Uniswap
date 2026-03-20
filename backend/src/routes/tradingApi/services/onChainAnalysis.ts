@@ -10,15 +10,14 @@
  * 同一套 ETH 资产按 chainId 区分链；链上相关能力（chainId、原生币表示）从 @laotl5342/sdk-core 导入。
  */
 
-import { Contract } from '@ethersproject/contracts'
 import { Ether, WETH9 } from '@laotl5342/sdk-core'
+import { getTokenInfoFromRpcUrl } from '@laotl5342/token-list-bridge-utils'
 import { logger } from '../../../utils/logger.js'
-import { getRpcProviderByChainId } from '../../../utils/rpc.js'
+import { getRpcProviderByChainId, getRpcUrl } from '../../../utils/rpc.js'
 import { getChainId } from '../../../graphql/client.js'
 import { getTokenInfoFromRpcFile } from '../../../services/tokenInfoFromRpcLoader.js'
 import type { OnChainAnalysisConfig } from '../config/trmConfig.js'
 import type { Chain } from '../../../types/chain.js'
-import { ERC20_BASIC_ABI } from '../../../constants/abis.js'
 import { getChainFromChainId } from '../../../constants/chainAddresses.js'
 import { isNativeTokenAddress } from '../../../graphql/utils/validation.js'
 
@@ -186,9 +185,16 @@ export async function getTokenInfoOnChain(
   tokenAddress: string,
   chainId: number
 ): Promise<{ decimals: number; symbol: string; name: string } | null> {
-  // 优先使用本地 tokenInfoFromRpc.json，避免 RPC 超时刷屏
+  // 优先使用本地 tokenInfoFromRpc.json，避免 RPC 超时刷屏；decimals 0 视为无效，不采用
   const fromFile = getTokenInfoFromRpcFile(chainId, tokenAddress)
-  if (fromFile && fromFile.symbol && fromFile.symbol !== 'UNKNOWN' && fromFile.name && fromFile.name !== 'Unknown Token') {
+  if (
+    fromFile &&
+    fromFile.symbol &&
+    fromFile.symbol !== 'UNKNOWN' &&
+    fromFile.name &&
+    fromFile.name !== 'Unknown Token' &&
+    fromFile.decimals > 0
+  ) {
     return fromFile
   }
 
@@ -197,38 +203,15 @@ export async function getTokenInfoOnChain(
   const chain = getChainFromChainId(chainId) ?? undefined
   if (isNativeTokenAddress(tokenAddress, chain)) return null
 
-  let timeoutId: ReturnType<typeof setTimeout> | null = null
+  const rpcUrl = getRpcUrl(chainId)
+  if (!rpcUrl) {
+    logger.debug('getTokenInfoOnChain: RPC URL not available', { chainId })
+    return null
+  }
   try {
-    const provider = getRpcProviderByChainId(chainId)
-    if (!provider) {
-      logger.debug('getTokenInfoOnChain: RPC provider not available', { chainId })
-      return null
-    }
-    const tokenContract = new Contract(tokenAddress, ERC20_BASIC_ABI, provider)
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      timeoutId = setTimeout(() => reject(new Error('Token info request timeout')), TOKEN_INFO_TIMEOUT_MS)
-    })
-    const infoPromise = Promise.all([
-      tokenContract.decimals(),
-      tokenContract.symbol(),
-      tokenContract.name(),
-    ])
-    const [decimals, symbol, name] = await Promise.race([infoPromise, timeoutPromise])
-    if (timeoutId) {
-      clearTimeout(timeoutId)
-      timeoutId = null
-    }
-    const decimalsNum = typeof decimals === 'number' ? decimals : (decimals as { toNumber?: () => number })?.toNumber?.() ?? 18
-    return {
-      decimals: decimalsNum,
-      symbol: (symbol ?? '').toString().trim() || '',
-      name: (name ?? 'Unknown Token').toString().trim() || 'Unknown Token',
-    }
+    const info = await getTokenInfoFromRpcUrl(rpcUrl, tokenAddress, TOKEN_INFO_TIMEOUT_MS)
+    return info
   } catch (error) {
-    if (timeoutId) {
-      clearTimeout(timeoutId)
-      timeoutId = null
-    }
     const errorMessage = error instanceof Error ? error.message : String(error)
     const isNetworkError =
       errorMessage.includes('could not detect network') ||

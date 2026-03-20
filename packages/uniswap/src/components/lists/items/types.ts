@@ -43,6 +43,9 @@ export type WalletOption = WalletByAddressOption | ENSAddressOption | UnitagOpti
 export interface WalletByAddressOption extends BaseOption {
   type: OnchainItemListOptionType.WalletByAddress
   address: Address
+  /** WEB-6283: When present, from batch ENS/unitag hydration (e.g. recent wallet search); avoids per-address lookup in UI. */
+  ensName?: string | null
+  unitag?: string | null
 }
 export interface ENSAddressOption extends BaseOption {
   type: OnchainItemListOptionType.ENSAddress

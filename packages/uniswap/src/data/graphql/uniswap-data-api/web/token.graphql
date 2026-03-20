@@ -39,7 +39,10 @@ query TokenWeb($chain: Chain!, $address: String = null) {
       description
       homepageUrl
       twitterName
-      logoUrl
+      logo {
+        id
+        url
+      }
       tokens {
         id
         chain
@@ -76,7 +79,10 @@ query TokenProjectWeb($chain: Chain!, $address: String = null) {
       description
       homepageUrl
       twitterName
-      logoUrl
+      logo {
+        id
+        url
+      }
       tokens {
         id
         chain

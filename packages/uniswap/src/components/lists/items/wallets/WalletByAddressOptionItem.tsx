@@ -24,10 +24,29 @@ export function WalletByAddressOptionItem({
   walletByAddressOption,
   onPress,
 }: WalletByAddressOptionItemProps): JSX.Element {
-  const { address } = walletByAddressOption
+  const { address, ensName: hydratedEnsName, unitag: hydratedUnitag } = walletByAddressOption
   const { avatar } = useAvatar(address)
 
-  // Since we only save address in search history, we should check if the associated wallet actually has an ENS/Unitag name, and display accordingly
+  // WEB-6283: When batch-hydrated (e.g. recent wallet search), use ensName/unitag to avoid per-address lookups
+  if (hydratedUnitag) {
+    const unitagOption: UnitagOption = {
+      type: OnchainItemListOptionType.Unitag,
+      address,
+      unitag: hydratedUnitag,
+    }
+    return <UnitagOptionItem unitagOption={unitagOption} onPress={onPress} />
+  }
+  if (hydratedEnsName) {
+    const ensAddressOption: ENSAddressOption = {
+      type: OnchainItemListOptionType.ENSAddress,
+      address,
+      ensName: hydratedEnsName,
+      isRawName: !hydratedEnsName.endsWith(ENS_SUFFIX),
+    }
+    return <ENSAddressOptionItem ensAddressOption={ensAddressOption} onPress={onPress} />
+  }
+
+  // Fallback: no batch data (e.g. favorites list), resolve display name per address
   const displayName = useOnchainDisplayName(address)
   if (displayName?.type === DisplayNameType.Unitag) {
     const unitagOption: UnitagOption = {

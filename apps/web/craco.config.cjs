@@ -115,11 +115,17 @@ module.exports = {
         // Use d3-arrays's build directly, as jest does not support its exports.
         transformIgnorePatterns: ['d3-array'],
         testPathIgnorePatterns: ['e2e'],
+        testEnvironmentOptions: {
+          url: 'http://localhost/',
+        },
         moduleNameMapper: {
+          ...(jestConfig.moduleNameMapper || {}),
           'd3-array': '<rootDir>/../../node_modules/d3-array/dist/d3-array.min.js',
           '^react-native$': 'react-native-web',
           'react-native-gesture-handler': require.resolve('react-native-gesture-handler'),
         },
+        // 相对路径 `./foo.js` → `foo.ts` 只能靠 resolver（moduleNameMapper 匹配不到不含包名的 request），见 jest-permit2-resolver.cjs
+        resolver: require.resolve('./jest-permit2-resolver.cjs'),
         setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
       })
     },
@@ -252,8 +258,9 @@ module.exports = {
           if (plugin.constructor.name == 'ForkTsCheckerWebpackPlugin') {
             delete plugin.options.typescript.configOverwrite
             plugin.options.typescript.build = true
-            // 避免 RpcIpcMessagePortClosedError / "Issues checking service aborted - probably out of memory"
-            plugin.options.memoryLimit = 8192
+            // 子进程通过 config.typescript.memoryLimit 获得 --max-old-space-size，必须写在 typescript 下。
+            // 之前误设为 plugin.options.memoryLimit，插件实际读的是 options.typescript.memoryLimit，导致子进程仍用默认 2048MB → OOM。
+            plugin.options.typescript.memoryLimit = 12288
           }
 
           return plugin
@@ -295,6 +302,13 @@ module.exports = {
         return true
       })
 
+      // TypeScript ESM 源码常用 `import './x.js'`，磁盘上实为 `x.ts`。不配置则 webpack 找不到模块，
+      // 会表现为整包 “module has no exports”（v3-sdk / permit2-sdk 等 workspace alias 到 src 时必现）。
+      webpackConfig.resolve.extensionAlias = {
+        ...(webpackConfig.resolve.extensionAlias || {}),
+        '.js': ['.ts', '.tsx', '.js'],
+      }
+
       webpackConfig.resolve = Object.assign(webpackConfig.resolve, {
         alias: {
           ...webpackConfig.resolve.alias,
@@ -304,6 +318,8 @@ module.exports = {
           [path.resolve(__dirname, 'src/hooks/useConnect.tsx')]: path.resolve(__dirname, 'src/hooks/useConnect.tsx'),
           // 解析到本地 workspace 包（包名为 @laotl5342/sdk-core，代码仍用 @uniswap/sdk-core 引用）
           '@uniswap/sdk-core': path.resolve(__dirname, '../../packages/sdk-core/src/index.ts'),
+          '@uniswap/v3-sdk': path.resolve(__dirname, '../../packages/v3-sdk/src/index.ts'),
+          '@uniswap/permit2-sdk': path.resolve(__dirname, '../../packages/permit2-sdk/src/index.ts'),
           crypto: require.resolve('expo-crypto'),
           'react-native-gesture-handler$': require.resolve('react-native-gesture-handler'),
           'react-native$': 'react-native-web',

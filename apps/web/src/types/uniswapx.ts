@@ -10,7 +10,16 @@ export enum UniswapXOrderStatus {
   INSUFFICIENT_FUNDS = 'insufficient-funds',
 }
 
-// Mirrors UniswapXOrderEntity type at https://github.com/Uniswap/uniswapx-service/blob/main/lib/entities/Order.ts
+/**
+ * Backend (API) order shape: response from UniswapX status API (orders?orderHashes=...).
+ * Mirrors UniswapXOrderEntity at https://github.com/Uniswap/uniswapx-service/blob/main/lib/entities/Order.ts
+ *
+ * Relationship with frontend UniswapXOrderDetails (state/signatures/types):
+ * - Same logical order (matched by orderHash); backend has full entity (encodedOrder, input/outputs, etc.).
+ * - Frontend state is built from the signing flow (trade → orderHash, swapInfo) and only receives
+ *   orderStatus, txHash, settledAmounts from polling; we do not store the full backend shape.
+ * - updateOrders() in state/activity/polling/orders.ts maps backend → frontend update (status, txHash, settledAmounts).
+ */
 interface BaseUniswapXBackendOrder {
   type: OffchainOrderType
   encodedOrder: string

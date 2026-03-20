@@ -10,15 +10,11 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
-import { dirname } from 'path'
+import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
-const INPUT_FILE = path.resolve(__dirname, '../web/localTransactions.json')
-const OUTPUT_FILE = path.resolve(__dirname, '../web/localTransactions.converted.json')
-const BACKUP_FILE = path.resolve(__dirname, '../web/localTransactions.backup.json')
+const INPUT_FILE = path.join(getBackendWebDir(), 'localTransactions.json')
+const OUTPUT_FILE = path.join(getBackendWebDir(), 'localTransactions.converted.json')
+const BACKUP_FILE = path.join(getBackendWebDir(), 'localTransactions.backup.json')
 
 interface Token {
   __typename?: string

@@ -200,6 +200,7 @@ enum Chain {
   SONEIUM
   ASTROCHAIN_SEPOLIA
   WORLDCHAIN
+  X_LAYER
   MONAD_TESTNET
   ARBITRUM_SEPOLIA
   BASE_SEPOLIA
@@ -441,6 +442,12 @@ input NftApproveForAllInput {
   approved: Boolean!
 }
 
+""" One owner of an NFT asset; for ERC-721 length is 1, for ERC-1155 may be multiple (address + quantity). """
+type NftAssetOwner {
+  address: String!
+  quantity: Int!
+}
+
 type NftAsset {
   id: ID!
   collection: NftCollection
@@ -456,9 +463,12 @@ type NftAsset {
   name: String
   nftContract: NftContract
 
-  """  TODO: may need to be array to support erc1155 cases. not needed at the moment so will revisit.
-  """
-  ownerAddress: String
+  """ Single owner; use for ERC-721. Prefer owners for ERC-1155. """
+  ownerAddress: String @deprecated(reason: "Use owners[0].address or ownerAddresses[0]; owners supports ERC-1155 quantities.")
+  """ All owner addresses (ERC-721: one; ERC-1155: multiple). """
+  ownerAddresses: [String!]
+  """ Owners with quantity; use for ERC-1155. For ERC-721 each has quantity 1. """
+  owners: [NftAssetOwner!]
   tokenId: String!
   traits: [NftAssetTrait!]
   rarities: [NftAssetRarity!]
@@ -566,10 +576,8 @@ type NftCollection {
   id: ID!
   collectionId: String!
 
-  """
-    TODO: support querying for collection assets here
-   assets(page: Int, pageSize: Int, orderBy: NftAssetSortableField): [NftAsset]
-  """
+  """ Paginated, sortable assets in this collection (cursor-based). """
+  assets(chain: Chain, orderBy: NftAssetSortableField, asc: Boolean, filter: NftAssetsFilterInput, after: String, first: Int, before: String, last: Int): NftAssetConnection
   bannerImageUrl: String @deprecated
   bannerImage: Image
   description: String
@@ -1007,9 +1015,9 @@ type Portfolio {
   tokensTotalDenominatedValueChange(duration: HistoryDuration): AmountChange
   tokenBalances: [TokenBalance]
 
-  """  TODO: (michael.zhang) replace with paginated query"""
-  nftBalances: [NftBalance]
-  assetActivities(page: Int, pageSize: Int, includeOffChain: Boolean, onRampTransactionsAuth: OnRampTransactionsAuth, onRampTransactionIDs: [String!], chains: [Chain!], includeBridging: Boolean, _fs: AssetActivitySwitch): [AssetActivity]
+  """ Paginated NFT balances for this portfolio (cursor-based; owner from context). """
+  nftBalances(chain: Chain, filter: NftBalancesFilterInput, after: String, first: Int, before: String, last: Int): NftBalanceConnection
+  assetActivities(page: Int, pageSize: Int, includeOffChain: Boolean, onRampTransactionsAuth: OnRampTransactionsAuth, onRampTransactionIDs: [String!], offRampTransactionIDs: [String!], chains: [Chain!], includeBridging: Boolean, _fs: AssetActivitySwitch): [AssetActivity]
 }
 
 """  Specify how the portfolio value should be calculated for each `ownerAddress`.
@@ -1112,6 +1120,8 @@ type Query {
   nftActivity(chain: Chain, filter: NftActivityFilterInput, after: String, first: Int): NftActivityConnection
   nftCollectionBalances(chain: Chain, ownerAddress: String!, after: String, first: Int, before: String, last: Int): NftCollectionBalanceConnection
   transactionNotification(chain: Chain!, address: String!, transactionHash: String!, isBridging: Boolean): TransactionNotification
+  """Volume Mainnet + crvUSD Mainnet 子图数据合并返回（统一数据源），含 volumeMainnetSubgraphData、crvusdMainnetSubgraphData"""
+  subgraphDataSources: AWSJSON
 }
 
 type RewardsCampaign {

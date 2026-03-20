@@ -9,14 +9,32 @@ declare const expect: (value: any) => {
   toBeDefined: () => void
   toBeNull: () => void
   toEqual: (expected: any) => void
-  toHaveProperty: (prop: string) => void
+  toHaveProperty: (prop: string, value?: any) => void
   toContain: (item: any) => void
+  toHaveLength: (n: number) => void
+  toHaveBeenCalledTimes: (n: number) => void
+  toMatch: (pattern: RegExp | string) => void
 }
 declare const jest: {
   fn: () => any
-  unstable_mockModule: (moduleName: string, factory: () => any) => void
+  mock: (moduleName: string, factory: () => any) => void
+  Mock: new (...args: any[]) => any
+  requireActual: (module: string) => any
 }
 declare const beforeEach: (fn: () => void | Promise<void>) => void
+
+// 必须在 import 之前 mock，jest.mock 会被提升，这样 index.js 加载时才能拿到 mock
+jest.mock('../../services/quoteService.js', () => ({
+  generateQuote: jest.fn(),
+}))
+
+jest.mock('./services/swapService.js', () => {
+  const actual = jest.requireActual('./services/swapService.js') as any
+  return {
+    ...actual,
+    getGasEstimatesForClassicQuote: jest.fn().mockResolvedValue([]),
+  }
+})
 
 import express from 'express'
 import request from 'supertest'
@@ -24,27 +42,21 @@ import type { Express } from 'express'
 
 import { DEFAULT_NATIVE_ADDRESS } from '../../constants/chainAddresses.js'
 import tradingApiRouter from './index.js'
+import { generateQuote } from '../../services/quoteService.js'
+import * as swapService from './services/swapService.js'
+
+const mockGenerateQuote = generateQuote as jest.Mock
+const mockGetGasEstimatesForClassicQuote = swapService.getGasEstimatesForClassicQuote as jest.Mock
 import type {
   URAQuoteResponse,
+  DutchOrderV2QuoteData,
   DutchOrderV3QuoteData,
   BridgeQuoteData,
   PriorityOrderQuoteData,
   ClassicQuoteData,
 } from '../../services/quoteService.types.js'
-import type { QuoteResponse, BridgeQuote, PriorityQuote, DutchQuoteV3, ClassicQuote } from '../../types/tradingApi.js'
+import type { QuoteResponse, BridgeQuote, PriorityQuote, DutchQuoteV3, DutchQuoteV2, ClassicQuote } from '../../types/tradingApi.js'
 import { getCurrentUnixTimestamp, deadlineFromNowUnixSec } from '../../services/time-helpers/index.js'
-
-// Mock quoteService to control generateQuote output
-// 在 ESM 环境下，使用 jest.unstable_mockModule
-const mockGenerateQuote = jest.fn()
-
-// 使用 unstable_mockModule 来 mock ESM 模块
-jest.unstable_mockModule('../../services/quoteService.js', () => ({
-  generateQuote: mockGenerateQuote,
-}))
-
-// 动态导入 mock 后的模块
-let generateQuote: any
 
 function createTestApp(): Express {
   const app = express()
@@ -56,15 +68,11 @@ function createTestApp(): Express {
 describe('/v1/quote integration (mapping to Trading API models)', () => {
   let app: Express
 
-  beforeEach(async () => {
-    // 在 ESM 环境下，需要动态导入 mock 后的模块
-    const quoteServiceModule = await import('../../services/quoteService.js')
-    generateQuote = quoteServiceModule.generateQuote
+  beforeEach(() => {
+    mockGenerateQuote.mockReset()
+    mockGetGasEstimatesForClassicQuote.mockReset()
+    mockGetGasEstimatesForClassicQuote.mockResolvedValue([])
     app = createTestApp()
-    // 确保 generateQuote 是 mock 函数
-    if (generateQuote && typeof generateQuote.mockReset === 'function') {
-      generateQuote.mockReset()
-    }
   })
 
   it('maps internal DUTCH_V3 quote to Trading API DutchQuoteV3 shape', async () => {
@@ -129,7 +137,7 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
       allQuotes: [],
     }
 
-    generateQuote.mockResolvedValue(uraResponse)
+    mockGenerateQuote.mockResolvedValue(uraResponse)
 
     const res = await request(app)
       .post('/api/trading/v1/quote')
@@ -177,6 +185,92 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
     // permitData / requestId 由 getPermitDataFromQuote / getRequestIdFromQuote 映射
     expect(body.permitData).toBeDefined()
     expect(body.permitData).toEqual(internalQuote.permitData)
+    expect(body.requestId).toBe(internalQuote.requestId)
+  })
+
+  it('maps internal DUTCH_V2 quote to Trading API DutchQuoteV2 shape when routingPreference is FASTEST', async () => {
+    const internalQuote: DutchOrderV2QuoteData = {
+      orderInfo: {
+        chainId: 1,
+        permit2Address: '0x0000000000000000000000000000000000000001',
+        reactor: '0x0000000000000000000000000000000000000002',
+        swapper: '0x0000000000000000000000000000000000000002',
+        nonce: '1',
+        deadline: deadlineFromNowUnixSec(60),
+        additionalValidationContract: '0x0000000000000000000000000000000000000000',
+        additionalValidationData: '0x',
+        input: {
+          token: DEFAULT_NATIVE_ADDRESS,
+          startAmount: '1000000000000000000',
+          endAmount: '1000000000000000000',
+        },
+        outputs: [
+          {
+            token: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+            startAmount: '2000000000',
+            endAmount: '1900000000',
+            recipient: '0x0000000000000000000000000000000000000002',
+          },
+        ],
+        cosigner: '0x0000000000000000000000000000000000000003',
+      },
+      encodedOrder: '0x1234',
+      quoteId: 'quote-v2-1',
+      requestId: 'req-v2-1',
+      orderHash: '0xhashv2',
+      deadlineBufferSecs: 300,
+      slippageTolerance: '0.5',
+      permitData: {
+        domain: {
+          name: 'Permit2',
+          chainId: 1,
+          verifyingContract: '0x0000000000000000000000000000000000000003',
+        },
+        types: {},
+        values: {},
+      },
+      portionBips: 0,
+      portionAmount: '0',
+      portionRecipient: '0x0000000000000000000000000000000000000002',
+    }
+
+    const uraResponse: URAQuoteResponse = {
+      routing: 'DUTCH_V2',
+      quote: internalQuote,
+      allQuotes: [],
+    }
+
+    mockGenerateQuote.mockResolvedValue(uraResponse)
+
+    const res = await request(app)
+      .post('/api/trading/v1/quote')
+      .send({
+        type: 'EXACT_INPUT',
+        amount: '1000000000000000000',
+        tokenInChainId: 1,
+        tokenOutChainId: 1,
+        tokenIn: DEFAULT_NATIVE_ADDRESS,
+        tokenOut: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        swapper: '0x0000000000000000000000000000000000000002',
+        routingPreference: 'FASTEST',
+      })
+      .expect(200)
+
+    const body = res.body as QuoteResponse
+
+    expect(body.routing).toBe('DUTCH_V2')
+    const quoteV2 = body.quote as DutchQuoteV2
+    expect(quoteV2.encodedOrder).toBe(internalQuote.encodedOrder)
+    expect(quoteV2.orderId).toBe(internalQuote.quoteId || internalQuote.orderHash)
+    expect(quoteV2.quoteId).toBe(internalQuote.quoteId)
+    expect(quoteV2.slippageTolerance).toBe(Number(internalQuote.slippageTolerance))
+    expect(quoteV2.deadlineBufferSecs).toBe(internalQuote.deadlineBufferSecs)
+    expect(quoteV2.orderInfo.swapper).toBe(internalQuote.orderInfo.swapper)
+    expect(quoteV2.orderInfo.reactor).toBe(internalQuote.orderInfo.reactor)
+    expect(quoteV2.orderInfo.input.token).toBe(internalQuote.orderInfo.input.token)
+    expect(quoteV2.orderInfo.input.startAmount).toBe(internalQuote.orderInfo.input.startAmount)
+    expect(quoteV2.orderInfo.outputs[0].token).toBe(internalQuote.orderInfo.outputs[0].token)
+    expect(quoteV2.orderInfo.outputs[0].startAmount).toBe(internalQuote.orderInfo.outputs[0].startAmount)
     expect(body.requestId).toBe(internalQuote.requestId)
   })
 
@@ -235,7 +329,7 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
       allQuotes: [],
     }
 
-    generateQuote.mockResolvedValue(uraResponse)
+    mockGenerateQuote.mockResolvedValue(uraResponse)
 
     const res = await request(app)
       .post('/api/trading/v1/quote')
@@ -329,7 +423,7 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
       allQuotes: [],
     }
 
-    generateQuote.mockResolvedValue(uraResponse)
+    mockGenerateQuote.mockResolvedValue(uraResponse)
 
     const res = await request(app)
       .post('/api/trading/v1/quote')
@@ -337,9 +431,9 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
         type: 'EXACT_INPUT',
         amount: '1000000000000000000',
         tokenInChainId: 1,
-        tokenOutChainId: 42161,
+        tokenOutChainId: 1,
         tokenIn: DEFAULT_NATIVE_ADDRESS,
-        tokenOut: '0xaf88d065e77c8C2239327C5EDb3A432268e5831',
+        tokenOut: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
         swapper: '0x0000000000000000000000000000000000000002',
         routingPreference: 'BEST_PRICE',
       })
@@ -379,8 +473,71 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
     expect(bridgeQuote.portionRecipient).toBe(internalBridgeQuote.portionRecipient)
   })
 
+  it('FASTEST: when DUTCH_V2 fails, falls back to CLASSIC and returns 200 with CLASSIC quote', async () => {
+    const internalClassicQuote: ClassicQuoteData = {
+      requestId: 'req-fallback-1',
+      quoteId: 'quote-fallback-1',
+      blockNumber: '12345678',
+      amount: '1000000000000000000',
+      amountDecimals: '18',
+      quote: '2000000000',
+      quoteDecimals: '6',
+      quoteGasAdjusted: '1995000000',
+      quoteGasAdjustedDecimals: '6',
+      gasUseEstimate: '150000',
+      gasUseEstimateUSD: '5.50',
+      gasPriceWei: '30000000000',
+      gasUseEstimateQuote: '4500000',
+      gasUseEstimateQuoteDecimals: '6',
+      route: [],
+      routeString: 'ETH -> USDC',
+      marketPrice: {
+        baseToken: {
+          chainId: 1,
+          address: DEFAULT_NATIVE_ADDRESS,
+          decimals: 18,
+        },
+        quoteToken: {
+          chainId: 1,
+          address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+          decimals: 6,
+        },
+        pricePerBaseUnitRaw: '2000000000',
+      },
+    }
+    const classicUraResponse: URAQuoteResponse = {
+      routing: 'CLASSIC',
+      quote: internalClassicQuote,
+      allQuotes: [],
+    }
+    mockGenerateQuote.mockRejectedValueOnce(new Error('DUTCH_V2 not supported on this chain'))
+    mockGenerateQuote.mockResolvedValueOnce(classicUraResponse)
+
+    const res = await request(app)
+      .post('/api/trading/v1/quote')
+      .send({
+        type: 'EXACT_INPUT',
+        amount: '1000000000000000000',
+        tokenInChainId: 1,
+        tokenOutChainId: 1,
+        tokenIn: DEFAULT_NATIVE_ADDRESS,
+        tokenOut: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        swapper: '0x0000000000000000000000000000000000000002',
+        routingPreference: 'FASTEST',
+      })
+      .expect(200)
+
+    const body = res.body as QuoteResponse
+    expect(body.routing).toBe('CLASSIC')
+    expect(body.quote).toBeDefined()
+    const classicQuote = body.quote as ClassicQuote
+    expect(classicQuote.quoteId).toBe(internalClassicQuote.quoteId)
+    expect(classicQuote.routeString).toBe(internalClassicQuote.routeString)
+    expect(mockGenerateQuote).toHaveBeenCalledTimes(2)
+  })
+
   it('handles quoteService errors gracefully', async () => {
-    generateQuote.mockRejectedValue(new Error('Quote generation failed'))
+    mockGenerateQuote.mockRejectedValue(new Error('Quote generation failed'))
 
     const res = await request(app)
       .post('/api/trading/v1/quote')
@@ -414,6 +571,81 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
     expect(res.body.errorCode).toBe('RequestValidationError')
   })
 
+  it('rejects amount zero with 400 RequestValidationError', async () => {
+    const res = await request(app)
+      .post('/api/trading/v1/quote')
+      .send({
+        type: 'EXACT_INPUT',
+        amount: '0',
+        tokenInChainId: 1,
+        tokenOutChainId: 1,
+        tokenIn: DEFAULT_NATIVE_ADDRESS,
+        tokenOut: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        swapper: '0x0000000000000000000000000000000000000002',
+        routingPreference: 'BEST_PRICE',
+      })
+      .expect(400)
+
+    expect(res.body.errorCode).toBe('RequestValidationError')
+    expect(res.body.detail).toMatch(/amount must be a positive integer string/)
+  })
+
+  it('returns 500 QuoteGenerationError when DUTCH_V3 quote has no outputs', async () => {
+    const v3InternalNoOutputs: DutchOrderV3QuoteData = {
+      orderInfo: {
+        reactor: '0x0000000000000000000000000000000000000001',
+        swapper: '0x0000000000000000000000000000000000000002',
+        nonce: '1',
+        deadline: deadlineFromNowUnixSec(60),
+        additionalValidationContract: '0x0000000000000000000000000000000000000000',
+        additionalValidationData: '0x',
+        input: {
+          startAmount: '1000000000000000000',
+          maxAmount: '1000000000000000000',
+          adjustmentPerGweiBaseFee: '0',
+          curve: { relativeBlocks: [], relativeAmounts: [] },
+        },
+        outputs: [],
+        exclusiveFiller: '0x0000000000000000000000000000000000000000',
+        exclusivityOverrideBps: '0',
+        permit2Signature: '0x',
+        startingBaseFee: '1',
+      },
+      encodedOrder: '0x1234',
+      quoteId: 'quote-v3-empty',
+      requestId: 'req-empty',
+      orderHash: '0xhash',
+      deadlineBufferSecs: 300,
+      slippageTolerance: '0.5',
+      permitData: { domain: { name: 'Permit2', chainId: 1, verifyingContract: '0x0000000000000000000000000000000000000003' }, types: {}, values: {} },
+      portionBips: 0,
+      portionAmount: '0',
+      portionRecipient: '0x0000000000000000000000000000000000000002',
+    }
+    mockGenerateQuote.mockResolvedValue({
+      routing: 'DUTCH_V3',
+      quote: v3InternalNoOutputs,
+      allQuotes: [],
+    })
+
+    const res = await request(app)
+      .post('/api/trading/v1/quote')
+      .send({
+        type: 'EXACT_INPUT',
+        amount: '1000000000000000000',
+        tokenInChainId: 1,
+        tokenOutChainId: 1,
+        tokenIn: DEFAULT_NATIVE_ADDRESS,
+        tokenOut: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        swapper: '0x0000000000000000000000000000000000000002',
+        routingPreference: 'UNISWAPX',
+      })
+      .expect(500)
+
+    expect(res.body.errorCode).toBe('QuoteGenerationError')
+    expect(res.body.detail).toMatch(/no outputs/)
+  })
+
   it('handles invalid chainId gracefully', async () => {
     const res = await request(app)
       .post('/api/trading/v1/quote')
@@ -434,6 +666,8 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
   })
 
   it('maps internal CLASSIC quote to Trading API ClassicQuote shape', async () => {
+    // route: [] 与前端一致：apps/web state/routing/utils computeRoutes 在 routes.length===0 时返回 []（无池级路径仍可带 aggregate amount/quote）。
+    // 生产端 quoteService.buildClassicQuoteData 在 amount>0 时始终写入 marketPrice，与 route 是否为空无关；夹具应同时反映这两点。
     const internalClassicQuote: ClassicQuoteData = {
       requestId: 'req-classic-1',
       quoteId: 'quote-classic-1',
@@ -451,6 +685,19 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
       gasUseEstimateQuoteDecimals: '6',
       route: [],
       routeString: 'ETH -> USDC',
+      marketPrice: {
+        baseToken: {
+          chainId: 1,
+          address: DEFAULT_NATIVE_ADDRESS,
+          decimals: 18,
+        },
+        quoteToken: {
+          chainId: 1,
+          address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+          decimals: 6,
+        },
+        pricePerBaseUnitRaw: '2000000000',
+      },
     }
 
     const uraResponse: URAQuoteResponse = {
@@ -459,7 +706,7 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
       allQuotes: [],
     }
 
-    generateQuote.mockResolvedValue(uraResponse)
+    mockGenerateQuote.mockResolvedValue(uraResponse)
 
     const res = await request(app)
       .post('/api/trading/v1/quote')
@@ -494,10 +741,168 @@ describe('/v1/quote integration (mapping to Trading API models)', () => {
     // 验证 gas 相关字段
     expect(classicQuote.gasFee).toBeDefined()
     expect(classicQuote.gasFeeUSD).toBe(internalClassicQuote.gasUseEstimateUSD)
+    // 向后兼容：旧字段仍保留；新字段 marketPrice 提供显式 base/quote 契约
+    expect((body as QuoteResponse & { marketPricePerBaseUnitQuoteRaw?: string }).marketPricePerBaseUnitQuoteRaw).toBe('2000000000')
+    const marketPrice = (body as QuoteResponse & {
+      marketPrice?: {
+        baseToken: { chainId: number; address: string; decimals: number }
+        quoteToken: { chainId: number; address: string; decimals: number }
+        pricePerBaseUnitRaw: string
+      }
+    }).marketPrice
+    expect(marketPrice?.baseToken.chainId).toBe(1)
+    expect(marketPrice?.baseToken.address).toBe(DEFAULT_NATIVE_ADDRESS)
+    expect(marketPrice?.baseToken.decimals).toBe(18)
+    expect(marketPrice?.quoteToken.chainId).toBe(1)
+    expect(marketPrice?.quoteToken.address).toBe('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48')
+    expect(marketPrice?.quoteToken.decimals).toBe(6)
+    expect(marketPrice?.pricePerBaseUnitRaw).toBe('2000000000')
 
     // CLASSIC 无 permitData，getPermitDataFromQuote 应返回 null；requestId 来自 internal
     expect(body.permitData).toBeNull()
     expect(body.requestId).toBe(internalClassicQuote.requestId)
+  })
+
+  it('falls back to route-based market price when marketPrice is missing', async () => {
+    const internalClassicQuote: ClassicQuoteData = {
+      requestId: 'req-classic-fallback-market-1',
+      quoteId: 'quote-classic-fallback-market-1',
+      blockNumber: '12345679',
+      amount: '1000000000000000000',
+      amountDecimals: '18',
+      quote: '2000000000',
+      quoteDecimals: '6',
+      quoteGasAdjusted: '1995000000',
+      quoteGasAdjustedDecimals: '6',
+      gasUseEstimate: '150000',
+      gasUseEstimateUSD: '5.50',
+      gasPriceWei: '30000000000',
+      gasUseEstimateQuote: '4500000',
+      gasUseEstimateQuoteDecimals: '6',
+      route: [[{
+        type: 'v3-pool',
+        tokenIn: {
+          address: DEFAULT_NATIVE_ADDRESS,
+          chainId: 1,
+          symbol: 'ETH',
+          decimals: 18,
+        },
+        tokenOut: {
+          address: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+          chainId: 1,
+          symbol: 'USDC',
+          decimals: 6,
+        },
+        sqrtRatioX96: '1',
+        liquidity: '1',
+        tickCurrent: '0',
+        fee: '500',
+      }]],
+      routeString: 'ETH -> USDC',
+    }
+
+    const uraResponse: URAQuoteResponse = {
+      routing: 'CLASSIC',
+      quote: internalClassicQuote,
+      allQuotes: [],
+    }
+
+    mockGenerateQuote.mockResolvedValue(uraResponse)
+
+    const res = await request(app)
+      .post('/api/trading/v1/quote')
+      .send({
+        type: 'EXACT_INPUT',
+        amount: '1000000000000000000',
+        tokenInChainId: 1,
+        tokenOutChainId: 1,
+        tokenIn: DEFAULT_NATIVE_ADDRESS,
+        tokenOut: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        swapper: '0x0000000000000000000000000000000000000002',
+        routingPreference: 'BEST_PRICE',
+      })
+      .expect(200)
+
+    const body = res.body as QuoteResponse & {
+      marketPricePerBaseUnitQuoteRaw?: string
+      marketPrice?: {
+        baseToken: { chainId: number; address: string; decimals: number }
+        quoteToken: { chainId: number; address: string; decimals: number }
+        pricePerBaseUnitRaw: string
+      }
+    }
+
+    expect(body.routing).toBe('CLASSIC')
+    expect(body.marketPricePerBaseUnitQuoteRaw).toBe('2000000000')
+    expect(body.marketPrice?.pricePerBaseUnitRaw).toBe('2000000000')
+    expect(body.marketPrice?.baseToken.address).toBe(DEFAULT_NATIVE_ADDRESS)
+    expect(body.marketPrice?.quoteToken.address).toBe('0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48')
+  })
+
+  it('returns gasEstimates on ClassicQuote when request includes gasStrategies', async () => {
+    const internalClassicQuote: ClassicQuoteData = {
+      requestId: 'req-gas-1',
+      quoteId: 'quote-gas-1',
+      blockNumber: '12345678',
+      amount: '1000000000000000000',
+      amountDecimals: '18',
+      quote: '2000000000',
+      quoteDecimals: '6',
+      quoteGasAdjusted: '1995000000',
+      quoteGasAdjustedDecimals: '6',
+      gasUseEstimate: '150000',
+      gasUseEstimateUSD: '5.50',
+      gasPriceWei: '30000000000',
+      gasUseEstimateQuote: '4500000',
+      gasUseEstimateQuoteDecimals: '6',
+      route: [],
+      routeString: 'ETH -> USDC',
+    }
+    mockGenerateQuote.mockResolvedValue({
+      routing: 'CLASSIC',
+      quote: internalClassicQuote,
+      allQuotes: [],
+    })
+
+    const mockGasEstimates = [
+      { gasFee: '10000000000000000', gasLimit: '200000', gasPrice: '50000000000' },
+    ]
+    mockGetGasEstimatesForClassicQuote.mockResolvedValueOnce(mockGasEstimates)
+
+    const res = await request(app)
+      .post('/api/trading/v1/quote')
+      .send({
+        type: 'EXACT_INPUT',
+        amount: '1000000000000000000',
+        tokenInChainId: 1,
+        tokenOutChainId: 1,
+        tokenIn: DEFAULT_NATIVE_ADDRESS,
+        tokenOut: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        swapper: '0x0000000000000000000000000000000000000002',
+        routingPreference: 'BEST_PRICE',
+        gasStrategies: [
+          {
+            limitInflationFactor: 1.15,
+            displayLimitInflationFactor: 1.2,
+            priceInflationFactor: 1.2,
+            percentileThresholdFor1559Fee: 60,
+          },
+        ],
+      })
+      .expect(200)
+
+    const body = res.body as QuoteResponse
+    expect(body.routing).toBe('CLASSIC')
+    const classicQuote = body.quote as ClassicQuote & { gasEstimates?: Array<{ gasFee: string; gasLimit: string; gasPrice?: string }> }
+    expect(classicQuote.gasEstimates).toBeDefined()
+    expect(classicQuote.gasEstimates).toHaveLength(1)
+    expect(classicQuote.gasEstimates![0]).toHaveProperty('gasFee')
+    expect(classicQuote.gasEstimates![0].gasFee).toEqual(mockGasEstimates[0].gasFee)
+    expect(classicQuote.gasEstimates![0]).toHaveProperty('gasLimit')
+    expect(classicQuote.gasEstimates![0].gasLimit).toEqual(mockGasEstimates[0].gasLimit)
+    expect(classicQuote.gasEstimates![0]).toHaveProperty('gasPrice')
+    expect(classicQuote.gasEstimates![0].gasPrice).toEqual(mockGasEstimates[0].gasPrice)
+    expect(mockGetGasEstimatesForClassicQuote).toHaveBeenCalledTimes(1)
   })
 })
 

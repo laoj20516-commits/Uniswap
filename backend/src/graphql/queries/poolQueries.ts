@@ -59,8 +59,8 @@ export const GET_TOP_POOLS_QUERY: DocumentNode = gql`
     pools(
       first: $first
       skip: $skip
-      orderBy: totalValueLockedUSD
-      orderDirection: desc
+      orderBy: "totalValueLockedUSD"
+      orderDirection: "desc"
       where: { totalValueLockedUSD_gt: "0" }
     ) {
       id
@@ -98,8 +98,8 @@ export const GET_TOP_POOLS_SIMPLE_QUERY: DocumentNode = gql`
     pools(
       first: $first
       skip: $skip
-      orderBy: totalValueLockedUSD
-      orderDirection: desc
+      orderBy: "totalValueLockedUSD"
+      orderDirection: "desc"
       where: { totalValueLockedUSD_gt: "0" }
     ) {
       id
@@ -139,8 +139,8 @@ export const GET_POOLS_FOR_TOKEN_PAIR_QUERY: DocumentNode = gql`
         ]
         totalValueLockedUSD_gt: "0"
       }
-      orderBy: totalValueLockedUSD
-      orderDirection: desc
+      orderBy: "totalValueLockedUSD"
+      orderDirection: "desc"
     ) {
       id
       createdAtTimestamp
@@ -179,8 +179,8 @@ export const GET_POOLS_FOR_PAIR_QUERY: DocumentNode = gql`
           { token0: $token1, token1: $token0 }
         ]
       }
-      orderBy: totalValueLockedUSD
-      orderDirection: desc
+      orderBy: "totalValueLockedUSD"
+      orderDirection: "desc"
       first: 10
     ) {
       id
@@ -221,8 +221,8 @@ export const GET_V2_PAIRS_FOR_PAIR_QUERY: DocumentNode = gql`
           { token0: $token1, token1: $token0 }
         ]
       }
-      orderBy: reserveUSD
-      orderDirection: desc
+      orderBy: "reserveUSD"
+      orderDirection: "desc"
       first: 5
     ) {
       id
@@ -253,8 +253,8 @@ export const GET_POOL_DAY_DATA_QUERY: DocumentNode = gql`
   query GetPoolDayData($poolId: ID!, $days: Int!) {
     poolDayDatas(
       where: { pool: $poolId }
-      orderBy: date
-      orderDirection: desc
+      orderBy: "date"
+      orderDirection: "desc"
       first: $days
     ) {
       id
@@ -274,8 +274,8 @@ export const GET_POOL_HOUR_DATA_QUERY: DocumentNode = gql`
   query GetPoolHourData($poolId: ID!, $hours: Int!) {
     poolHourDatas(
       where: { pool: $poolId }
-      orderBy: periodStartUnix
-      orderDirection: desc
+      orderBy: "periodStartUnix"
+      orderDirection: "desc"
       first: $hours
     ) {
       id
@@ -295,8 +295,8 @@ export const GET_POOL_SWAPS_QUERY: DocumentNode = gql`
   query GetPoolSwaps($poolId: ID!, $first: Int!, $skip: Int!) {
     swaps(
       where: { pool: $poolId }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
       skip: $skip
     ) {
@@ -334,8 +334,8 @@ export const GET_POOL_MINTS_QUERY: DocumentNode = gql`
   query GetPoolMints($poolId: ID!, $first: Int!, $skip: Int!) {
     mints(
       where: { pool: $poolId }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
       skip: $skip
     ) {
@@ -373,8 +373,8 @@ export const GET_POOL_BURNS_QUERY: DocumentNode = gql`
   query GetPoolBurns($poolId: ID!, $first: Int!, $skip: Int!) {
     burns(
       where: { pool: $poolId }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
       skip: $skip
     ) {
@@ -412,8 +412,8 @@ export const GET_POOL_TICKS_QUERY: DocumentNode = gql`
   query GetPoolTicks($poolId: ID!, $first: Int!, $skip: Int!) {
     ticks(
       where: { poolAddress: $poolId }
-      orderBy: tickIdx
-      orderDirection: asc
+      orderBy: "tickIdx"
+      orderDirection: "asc"
       first: $first
       skip: $skip
     ) {
@@ -434,8 +434,8 @@ export const GET_V3_ALL_SWAPS_QUERY: DocumentNode = gql`
   query GetV3AllSwaps($first: Int!, $timestampCursor: Int, $timestampMin: Int) {
     swaps(
       where: { timestamp_lt: $timestampCursor, timestamp_gt: $timestampMin }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -475,8 +475,8 @@ export const GET_V3_ALL_MINTS_QUERY: DocumentNode = gql`
   query GetV3AllMints($first: Int!, $timestampCursor: Int, $timestampMin: Int) {
     mints(
       where: { timestamp_lt: $timestampCursor, timestamp_gt: $timestampMin }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -516,8 +516,8 @@ export const GET_V3_ALL_BURNS_QUERY: DocumentNode = gql`
   query GetV3AllBurns($first: Int!, $timestampCursor: Int, $timestampMin: Int) {
     burns(
       where: { timestamp_lt: $timestampCursor, timestamp_gt: $timestampMin }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -621,8 +621,8 @@ export const GET_TOP_V2_PAIRS_QUERY: DocumentNode = gql`
     pairs(
       first: $first
       skip: $skip
-      orderBy: reserveUSD
-      orderDirection: desc
+      orderBy: "reserveUSD"
+      orderDirection: "desc"
       where: { reserveUSD_gt: "0" }
     ) {
       id
@@ -659,8 +659,8 @@ export const GET_TOP_V2_PAIRS_SIMPLE_QUERY: DocumentNode = gql`
     pairs(
       first: $first
       skip: $skip
-      orderBy: reserveUSD
-      orderDirection: desc
+      orderBy: "reserveUSD"
+      orderDirection: "desc"
       where: { reserveUSD_gt: "0" }
     ) {
       id
@@ -699,8 +699,8 @@ export const GET_V2_PAIRS_FOR_TOKEN_PAIR_QUERY: DocumentNode = gql`
         ]
         reserveUSD_gt: "0"
       }
-      orderBy: reserveUSD
-      orderDirection: desc
+      orderBy: "reserveUSD"
+      orderDirection: "desc"
     ) {
       id
       createdAtTimestamp
@@ -732,8 +732,8 @@ export const GET_V2_PAIR_DAY_DATA_QUERY: DocumentNode = gql`
   query GetV2PairDayData($pairId: ID!, $days: Int!) {
     pairDayDatas(
       where: { pairAddress: $pairId }
-      orderBy: date
-      orderDirection: desc
+      orderBy: "date"
+      orderDirection: "desc"
       first: $days
     ) {
       id
@@ -753,8 +753,8 @@ export const GET_V2_PAIR_SWAPS_QUERY: DocumentNode = gql`
   query GetV2PairSwaps($pairId: ID!, $first: Int!, $timestampCursor: Int) {
     swaps(
       where: { pair: $pairId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -796,8 +796,8 @@ export const GET_V2_PAIR_MINTS_QUERY: DocumentNode = gql`
   query GetV2PairMints($pairId: ID!, $first: Int!, $timestampCursor: Int) {
     mints(
       where: { pair: $pairId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -837,8 +837,8 @@ export const GET_V2_PAIR_BURNS_QUERY: DocumentNode = gql`
   query GetV2PairBurns($pairId: ID!, $first: Int!, $timestampCursor: Int) {
     burns(
       where: { pair: $pairId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -878,8 +878,8 @@ export const GET_V2_ALL_SWAPS_QUERY: DocumentNode = gql`
   query GetV2AllSwaps($first: Int!, $timestampCursor: Int, $timestampMin: Int) {
     swaps(
       where: { timestamp_lt: $timestampCursor, timestamp_gt: $timestampMin }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -921,8 +921,8 @@ export const GET_V2_ALL_MINTS_QUERY: DocumentNode = gql`
   query GetV2AllMints($first: Int!, $timestampCursor: Int, $timestampMin: Int) {
     mints(
       where: { timestamp_lt: $timestampCursor, timestamp_gt: $timestampMin }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -962,8 +962,8 @@ export const GET_V2_ALL_BURNS_QUERY: DocumentNode = gql`
   query GetV2AllBurns($first: Int!, $timestampCursor: Int, $timestampMin: Int) {
     burns(
       where: { timestamp_lt: $timestampCursor, timestamp_gt: $timestampMin }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -1053,6 +1053,43 @@ export const GET_V4_POOL_QUERY: DocumentNode = gql`
 `
 
 /**
+ * Query to get rewards campaign for a single V4 pool.
+ * Uses activeRewardsCampaign when available and falls back to active rewardsCampaigns.
+ */
+export const GET_V4_POOL_REWARDS_QUERY: DocumentNode = gql`
+  query GetV4PoolRewards($poolId: ID!) {
+    pool(id: $poolId) {
+      id
+      activeRewardsCampaign {
+        id
+        boostedApr
+        startTimestamp
+        endTimestamp
+        totalRewardAllocation
+        distributedRewards
+        status
+        rewardToken
+      }
+      rewardsCampaigns(
+        first: 1
+        where: { status: "ACTIVE" }
+        orderBy: "startTimestamp"
+        orderDirection: "desc"
+      ) {
+        id
+        boostedApr
+        startTimestamp
+        endTimestamp
+        totalRewardAllocation
+        distributedRewards
+        status
+        rewardToken
+      }
+    }
+  }
+`
+
+/**
  * Query to get top V4 pools by TVL
  */
 export const GET_TOP_V4_POOLS_QUERY: DocumentNode = gql`
@@ -1060,8 +1097,8 @@ export const GET_TOP_V4_POOLS_QUERY: DocumentNode = gql`
     pools(
       first: $first
       skip: $skip
-      orderBy: totalValueLockedUSD
-      orderDirection: desc
+      orderBy: "totalValueLockedUSD"
+      orderDirection: "desc"
       where: { totalValueLockedUSD_gt: "0" }
     ) {
       id
@@ -1100,8 +1137,8 @@ export const GET_TOP_V4_POOLS_SIMPLE_QUERY: DocumentNode = gql`
     pools(
       first: $first
       skip: $skip
-      orderBy: totalValueLockedUSD
-      orderDirection: desc
+      orderBy: "totalValueLockedUSD"
+      orderDirection: "desc"
       where: { totalValueLockedUSD_gt: "0" }
     ) {
       id
@@ -1142,8 +1179,8 @@ export const GET_V4_POOLS_FOR_TOKEN_PAIR_QUERY: DocumentNode = gql`
         ]
         totalValueLockedUSD_gt: "0"
       }
-      orderBy: totalValueLockedUSD
-      orderDirection: desc
+      orderBy: "totalValueLockedUSD"
+      orderDirection: "desc"
     ) {
       id
       createdAtTimestamp
@@ -1177,8 +1214,8 @@ export const GET_V4_POOL_DAY_DATA_QUERY: DocumentNode = gql`
   query GetV4PoolDayData($poolId: ID!, $days: Int!) {
     poolDayDatas(
       where: { pool: $poolId }
-      orderBy: date
-      orderDirection: desc
+      orderBy: "date"
+      orderDirection: "desc"
       first: $days
     ) {
       id
@@ -1198,8 +1235,8 @@ export const GET_V4_POOL_HOUR_DATA_QUERY: DocumentNode = gql`
   query GetV4PoolHourData($poolId: ID!, $hours: Int!) {
     poolHourDatas(
       where: { pool: $poolId }
-      orderBy: periodStartUnix
-      orderDirection: desc
+      orderBy: "periodStartUnix"
+      orderDirection: "desc"
       first: $hours
     ) {
       id
@@ -1219,8 +1256,8 @@ export const GET_V4_POOL_SWAPS_QUERY: DocumentNode = gql`
   query GetV4PoolSwaps($poolId: ID!, $first: Int!, $timestampCursor: Int) {
     swaps(
       where: { pool: $poolId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -1260,8 +1297,8 @@ export const GET_V4_POOL_MODIFY_LIQUIDITYS_QUERY: DocumentNode = gql`
   query GetV4PoolModifyLiquiditys($poolId: ID!, $first: Int!, $timestampCursor: Int) {
     modifyLiquiditys(
       where: { pool: $poolId, timestamp_lt: $timestampCursor }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -1302,8 +1339,8 @@ export const GET_V4_POOL_TICKS_QUERY: DocumentNode = gql`
   query GetV4PoolTicks($poolId: ID!, $first: Int!, $skip: Int!) {
     ticks(
       where: { pool: $poolId }
-      orderBy: tickIdx
-      orderDirection: asc
+      orderBy: "tickIdx"
+      orderDirection: "asc"
       first: $first
       skip: $skip
     ) {
@@ -1324,8 +1361,8 @@ export const GET_V4_ALL_SWAPS_QUERY: DocumentNode = gql`
   query GetV4AllSwaps($first: Int!, $timestampCursor: Int, $timestampMin: Int) {
     swaps(
       where: { timestamp_lt: $timestampCursor, timestamp_gt: $timestampMin }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -1365,8 +1402,8 @@ export const GET_V4_ALL_MODIFY_LIQUIDITYS_QUERY: DocumentNode = gql`
   query GetV4AllModifyLiquiditys($first: Int!, $timestampCursor: Int, $timestampMin: Int) {
     modifyLiquiditys(
       where: { timestamp_lt: $timestampCursor, timestamp_gt: $timestampMin }
-      orderBy: timestamp
-      orderDirection: desc
+      orderBy: "timestamp"
+      orderDirection: "desc"
       first: $first
     ) {
       id
@@ -1488,8 +1525,12 @@ export const GET_V3_POSITION_QUERY: DocumentNode = gql`
         totalValueLockedToken1
         totalValueLockedUSD
       }
-      tickLower
-      tickUpper
+      tickLower {
+        tickIdx
+      }
+      tickUpper {
+        tickIdx
+      }
       liquidity
       depositedToken0
       depositedToken1
@@ -1592,7 +1633,7 @@ export const LIST_V2_POSITIONS_QUERY: DocumentNode = gql`
  */
 export const LIST_V3_POSITIONS_QUERY: DocumentNode = gql`
   query ListV3Positions($owner: String!, $first: Int!, $skip: Int!) {
-    positions(where: { owner: $owner }, first: $first, skip: $skip, orderBy: id, orderDirection: desc) {
+    positions(where: { owner: $owner }, first: $first, skip: $skip, orderBy: "id", orderDirection: "desc") {
       id
       tokenId
       owner
@@ -1662,7 +1703,7 @@ export const LIST_V3_POSITIONS_QUERY: DocumentNode = gql`
  */
 export const LIST_V4_POSITIONS_QUERY: DocumentNode = gql`
   query ListV4Positions($owner: String!, $first: Int!, $skip: Int!) {
-    positions(where: { owner: $owner }, first: $first, skip: $skip, orderBy: id, orderDirection: desc) {
+    positions(where: { owner: $owner }, first: $first, skip: $skip, orderBy: "id", orderDirection: "desc") {
       id
       tokenId
       owner

@@ -2,142 +2,133 @@ import { Router } from 'express';
 import { gql } from '@apollo/client/core/index.js';
 import apolloClient from '../graphql/client.js';
 import AppDataSource from '../ormconfig.js';
+import { MoreThanOrEqual } from 'typeorm';
 import { TransactionEntity } from '../entities/Transaction.js';
 import { logger } from '../utils/logger.js';
+import { getChainFromChainId } from '../constants/chainAddresses.js';
 
 const router = Router();
 
-// 获取协议统计数据的 GraphQL 查询
-const GET_PROTOCOL_STATS = gql`
-  query GetProtocolStats {
-    uniswapFactories(first: 1) {
-      totalVolumeUSD
-      totalFeesUSD
-      totalValueLockedUSD
-      txCount
-      poolCount
+/** 与 backend/src/graphql/schema.ts 一致：无 uniswapFactories/uniswapDayDatas/_meta，用 historicalProtocolVolume、dailyProtocolTvl、topTokens、topV3Pools */
+const GET_PROTOCOL_VOLUME_AND_TVL = gql`
+  query GetProtocolVolumeAndTvl($chain: Chain!, $version: ProtocolVersion!) {
+    historicalProtocolVolume(chain: $chain, version: $version, duration: DAY) {
+      id
+      timestamp
+      value
+    }
+    dailyProtocolTvl(chain: $chain, version: $version) {
+      id
+      timestamp
+      value
     }
   }
 `;
 
-// 获取24小时交易量
-const GET_24H_VOLUME = gql`
-  query Get24HVolume {
-    uniswapDayDatas(
-      first: 1
-      orderBy: date
-      orderDirection: desc
-    ) {
-      date
-      volumeUSD
-      feesUSD
-      tvlUSD
-    }
-  }
-`;
-
-// 获取代币统计
 const GET_TOKEN_STATS = gql`
-  query GetTokenStats($first: Int!) {
-    tokens(
-      first: $first
-      orderBy: totalValueLockedUSD
-      orderDirection: desc
-      where: { totalValueLockedUSD_gt: "0" }
-    ) {
+  query GetTokenStats($chain: Chain!, $pageSize: Int!, $orderBy: TokenSortableField!) {
+    topTokens(chain: $chain, pageSize: $pageSize, orderBy: $orderBy) {
       id
       symbol
       name
-      totalValueLockedUSD
-      volumeUSD
-      txCount
+      market(currency: USD) {
+        totalValueLocked {
+          value
+        }
+        volume(duration: DAY) {
+          value
+        }
+      }
     }
   }
 `;
 
-// 获取池子统计
 const GET_POOL_STATS = gql`
-  query GetPoolStats($first: Int!) {
-    pools(
-      first: $first
-      orderBy: totalValueLockedUSD
-      orderDirection: desc
-      where: { totalValueLockedUSD_gt: "0" }
-    ) {
+  query GetPoolStats($chain: Chain!, $first: Int!) {
+    topV3Pools(chain: $chain, first: $first) {
       id
+      address
       token0 {
         symbol
       }
       token1 {
         symbol
       }
-      totalValueLockedUSD
-      volumeUSD
+      totalLiquidity {
+        value
+      }
+      cumulativeVolume(duration: DAY) {
+        value
+      }
       txCount
       feeTier
     }
   }
 `;
 
+function chainIdToChain(chainId: number): string {
+  return getChainFromChainId(chainId) ?? 'ETHEREUM';
+}
+
 /* ────────── 获取总体统计 ────────── */
 router.get('/overview', async (req, res) => {
   try {
     const { chainId } = req.query;
-    const chain = chainId ? Number(chainId) : 1; // 默认主网
+    const chain = chainId ? Number(chainId) : 1;
+    const chainEnum = chainIdToChain(chain);
 
-    // 获取协议统计数据
     const protocolResult = await apolloClient.query({
-      query: GET_PROTOCOL_STATS,
-      variables: { chain }
+      query: GET_PROTOCOL_VOLUME_AND_TVL,
+      variables: {
+        chain: chainEnum,
+        version: 'V3',
+      },
     });
 
-    // 获取24小时数据
-    const volumeResult = await apolloClient.query({
-      query: GET_24H_VOLUME,
-      variables: { chain }
-    });
+    const volumeSeries = (protocolResult.data?.historicalProtocolVolume ?? []) as Array<{ timestamp: number; value: number }>;
+    const tvlSeries = (protocolResult.data?.dailyProtocolTvl ?? []) as Array<{ timestamp: number; value: number }>;
+    const latestVolume = volumeSeries.length > 0 ? volumeSeries[volumeSeries.length - 1] : null;
+    const latestTvl = tvlSeries.length > 0 ? tvlSeries[tvlSeries.length - 1] : null;
+    const totalVolumeUSD = volumeSeries.reduce((sum, p) => sum + (p.value ?? 0), 0);
+    const totalFeesUSD = 0;
 
-    // 获取交易统计
     const txRepo = AppDataSource.getRepository(TransactionEntity);
     const [totalTxs, pendingTxs, confirmedTxs, failedTxs] = await Promise.all([
       txRepo.count({ where: { chainId: chain } }),
       txRepo.count({ where: { chainId: chain, status: 'pending' } }),
       txRepo.count({ where: { chainId: chain, status: 'confirmed' } }),
-      txRepo.count({ where: { chainId: chain, status: 'failed' } })
+      txRepo.count({ where: { chainId: chain, status: 'failed' } }),
     ]);
-
-    const protocolData = protocolResult.data.uniswapFactories[0];
-    const volumeData = volumeResult.data.uniswapDayDatas[0];
 
     res.json({
       success: true,
       data: {
         protocol: {
-          totalVolumeUSD: protocolData?.totalVolumeUSD || '0',
-          totalFeesUSD: protocolData?.totalFeesUSD || '0',
-          totalValueLockedUSD: protocolData?.totalValueLockedUSD || '0',
-          txCount: protocolData?.txCount || '0',
-          poolCount: protocolData?.poolCount || '0'
+          totalVolumeUSD: String(totalVolumeUSD),
+          totalFeesUSD: String(totalFeesUSD),
+          totalValueLockedUSD: latestTvl?.value != null ? String(latestTvl.value) : '0',
+          txCount: String(totalTxs),
+          poolCount: '0',
         },
         volume24h: {
-          volumeUSD: volumeData?.volumeUSD || '0',
-          feesUSD: volumeData?.feesUSD || '0',
-          tvlUSD: volumeData?.tvlUSD || '0'
+          volumeUSD: latestVolume?.value != null ? String(latestVolume.value) : '0',
+          feesUSD: String(totalFeesUSD),
+          tvlUSD: latestTvl?.value != null ? String(latestTvl.value) : '0',
         },
         transactions: {
           total: totalTxs,
           pending: pendingTxs,
           confirmed: confirmedTxs,
-          failed: failedTxs
+          failed: failedTxs,
         },
-        chainId: chain
-      }
+        chainId: chain,
+      },
     });
   } catch (error) {
     logger.error('Error fetching overview stats', error);
     res.status(500).json({
       success: false,
-      error: 'Failed to fetch overview stats'
+      error: 'Failed to fetch overview stats',
     });
   }
 });
@@ -147,27 +138,40 @@ router.get('/tokens', async (req, res) => {
   try {
     const { chainId, limit = 20 } = req.query;
     const chain = chainId ? Number(chainId) : 1;
+    const chainEnum = chainIdToChain(chain);
+    const pageSize = Math.min(Number(limit) || 20, 100);
 
     const result = await apolloClient.query({
       query: GET_TOKEN_STATS,
       variables: {
-        first: Math.min(Number(limit), 100)
-      }
+        chain: chainEnum,
+        pageSize,
+        orderBy: 'TOTAL_VALUE_LOCKED',
+      },
     });
+
+    const tokens = (result.data?.topTokens ?? []).map((t: Record<string, unknown>) => ({
+      id: t.id,
+      symbol: t.symbol,
+      name: t.name,
+      totalValueLockedUSD: (t.market as { totalValueLocked?: { value?: number } })?.totalValueLocked?.value ?? 0,
+      volumeUSD: (t.market as { volume?: { value?: number } })?.volume?.value ?? 0,
+      txCount: null,
+    }));
 
     res.json({
       success: true,
       data: {
-        tokens: result.data.tokens,
+        tokens,
         chainId: chain,
-        limit: Number(limit)
-      }
+        limit: pageSize,
+      },
     });
   } catch (error) {
     logger.error('Error fetching token stats', error);
     res.status(500).json({
       success: false,
-      error: 'Failed to fetch token stats'
+      error: 'Failed to fetch token stats',
     });
   }
 });
@@ -177,27 +181,40 @@ router.get('/pools', async (req, res) => {
   try {
     const { chainId, limit = 20 } = req.query;
     const chain = chainId ? Number(chainId) : 1;
+    const chainEnum = chainIdToChain(chain);
+    const first = Math.min(Number(limit) || 20, 100);
 
     const result = await apolloClient.query({
       query: GET_POOL_STATS,
       variables: {
-        first: Math.min(Number(limit), 100)
-      }
+        chain: chainEnum,
+        first,
+      },
     });
+
+    const pools = (result.data?.topV3Pools ?? []).map((p: Record<string, unknown>) => ({
+      id: p.id,
+      token0: (p.token0 as { symbol?: string }) ?? {},
+      token1: (p.token1 as { symbol?: string }) ?? {},
+      totalValueLockedUSD: (p.totalLiquidity as { value?: number })?.value ?? 0,
+      volumeUSD: (p.cumulativeVolume as { value?: number })?.value ?? 0,
+      txCount: p.txCount,
+      feeTier: p.feeTier,
+    }));
 
     res.json({
       success: true,
       data: {
-        pools: result.data.pools,
+        pools,
         chainId: chain,
-        limit: Number(limit)
-      }
+        limit: first,
+      },
     });
   } catch (error) {
     logger.error('Error fetching pool stats', error);
     res.status(500).json({
       success: false,
-      error: 'Failed to fetch pool stats'
+      error: 'Failed to fetch pool stats',
     });
   }
 });
@@ -210,7 +227,6 @@ router.get('/transactions', async (req, res) => {
 
     const txRepo = AppDataSource.getRepository(TransactionEntity);
 
-    // 计算时间范围
     const now = new Date();
     let startTime: Date;
 
@@ -235,40 +251,39 @@ router.get('/transactions', async (req, res) => {
       txRepo.count({
         where: {
           chainId: chain,
-          createdAt: startTime
-        }
+          createdAt: MoreThanOrEqual(startTime),
+        },
       }),
       txRepo.count({
         where: {
           chainId: chain,
           status: 'pending',
-          createdAt: startTime
-        }
+          createdAt: MoreThanOrEqual(startTime),
+        },
       }),
       txRepo.count({
         where: {
           chainId: chain,
           status: 'confirmed',
-          createdAt: startTime
-        }
+          createdAt: MoreThanOrEqual(startTime),
+        },
       }),
       txRepo.count({
         where: {
           chainId: chain,
           status: 'failed',
-          createdAt: startTime
-        }
+          createdAt: MoreThanOrEqual(startTime),
+        },
       }),
       txRepo.count({
         where: {
           chainId: chain,
           status: 'cancelled',
-          createdAt: startTime
-        }
-      })
+          createdAt: MoreThanOrEqual(startTime),
+        },
+      }),
     ]);
 
-    // 获取交易类型分布
     const typeStats = await txRepo
       .createQueryBuilder('tx')
       .select('tx.type', 'type')
@@ -288,16 +303,16 @@ router.get('/transactions', async (req, res) => {
           pending,
           confirmed,
           failed,
-          cancelled
+          cancelled,
         },
-        typeDistribution: typeStats
-      }
+        typeDistribution: typeStats,
+      },
     });
   } catch (error) {
     logger.error('Error fetching transaction stats', error);
     res.status(500).json({
       success: false,
-      error: 'Failed to fetch transaction stats'
+      error: 'Failed to fetch transaction stats',
     });
   }
 });
@@ -308,28 +323,11 @@ router.get('/realtime', async (req, res) => {
     const { chainId } = req.query;
     const chain = chainId ? Number(chainId) : 1;
 
-    // 获取最新区块信息
-    const latestBlockQuery = gql`
-      query GetLatestBlock {
-        _meta {
-          block {
-            number
-            hash
-          }
-        }
-      }
-    `;
-
-    const blockResult = await apolloClient.query({
-      query: latestBlockQuery
-    });
-
-    // 获取最近交易
     const txRepo = AppDataSource.getRepository(TransactionEntity);
     const recentTxs = await txRepo.find({
       where: { chainId: chain },
       order: { createdAt: 'DESC' },
-      take: 10
+      take: 10,
     });
 
     res.json({
@@ -337,21 +335,21 @@ router.get('/realtime', async (req, res) => {
       data: {
         chainId: chain,
         timestamp: new Date().toISOString(),
-        latestBlock: blockResult.data._meta?.block,
-        recentTransactions: recentTxs.map(tx => ({
+        latestBlock: null,
+        recentTransactions: recentTxs.map((tx) => ({
           hash: tx.hash,
           from: tx.from,
           type: tx.type,
           status: tx.status,
-          createdAt: tx.createdAt
-        }))
-      }
+          createdAt: tx.createdAt,
+        })),
+      },
     });
   } catch (error) {
     logger.error('Error fetching realtime stats', error);
     res.status(500).json({
       success: false,
-      error: 'Failed to fetch realtime stats'
+      error: 'Failed to fetch realtime stats',
     });
   }
 });

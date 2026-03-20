@@ -3,6 +3,11 @@
  *
  * Service for fetching and listing pools across V2, V3, and V4 protocols
  * with pagination, filtering, and caching support.
+ *
+ * Shared backend implementation:
+ * - local data via `graphql/services/localDataService`
+ * - subgraph fallback via `graphql/services/listPoolsService.subgraph`
+ * - unified caching via `graphql/utils/graphQLcache`
  */
 
 import logger from '../utils/logger.js'

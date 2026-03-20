@@ -8,6 +8,7 @@ import {
 } from '@uniswap/sdk-core'
 import UniswapXBolt from 'assets/svg/bolt.svg'
 import moonpayLogoSrc from 'assets/svg/moonpay.svg'
+import permit2LogoSrc from 'assets/svg/permit2.svg'
 import { Activity } from 'components/AccountDrawer/MiniPortfolio/Activity/types'
 import {
   LimitOrderTextTable,
@@ -16,6 +17,7 @@ import {
 } from 'components/AccountDrawer/MiniPortfolio/constants'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { formatUnits, parseUnits } from 'ethers/lib/utils'
+import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
 import { gqlToCurrency, supportedChainIdFromGQLChain } from 'graphql/data/util'
 import ms from 'ms'
 import { useEffect, useState } from 'react'
@@ -41,6 +43,7 @@ import {
   TokenTransferPartsFragment,
   TransactionDetailsPartsFragment,
   TransactionDirection,
+  TransactionStatus,
   TransactionType,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -59,45 +62,121 @@ type TransactionChanges = {
 
 type FormatNumberOrStringFunctionType = ReturnType<typeof useFormatter>['formatNumberOrString']
 
-// TODO: Move common contract metadata to a backend service
-const UNI_IMG =
-  'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984/logo.png'
+/** Backend contract metadata API response: address -> { titleKey, descriptorKey?, logos? } */
+/* eslint-disable-next-line import/no-unused-modules -- used in useContractMetadata fetch */
+type BackendContractMetadataResponse = Record<
+  string,
+  { titleKey: string; descriptorKey?: string; logos?: string[] }
+>
 
-const ENS_IMG =
-  'https://464911102-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/collections%2F2TjMAeHSzwlQgcOdL48E%2Ficon%2FKWP0gk2C6bdRPliWIA6o%2Fens%20transparent%20background.png?alt=media&token=bd28b063-5a75-4971-890c-97becea09076'
+const PERMIT2_ADDRESS = '0x000000000022d473030f116ddee9f6b43ac78ba3'
 
+/** Build Activity-shaped map from backend response; uses i18n for title/descriptor, Permit2 gets local logo when logos empty. */
+/* eslint-disable-next-line import/no-unused-modules -- used in useContractMetadata */
+function buildContractMetadataMap(
+  data: BackendContractMetadataResponse | null,
+): Record<string, Partial<Activity>> {
+  if (!data || typeof data !== 'object') {
+    return {}
+  }
+  const map: Record<string, Partial<Activity>> = {}
+  for (const [addr, entry] of Object.entries(data)) {
+    if (!entry?.titleKey) {
+      continue
+    }
+    const key = addr.toLowerCase()
+    let logos = entry.logos && entry.logos.length > 0 ? entry.logos : undefined
+    if (key === PERMIT2_ADDRESS && (!logos || logos.length === 0)) {
+      logos = [permit2LogoSrc]
+    }
+    map[key] = {
+      title: i18n.t(entry.titleKey),
+      descriptor: entry.descriptorKey ? i18n.t(entry.descriptorKey) : undefined,
+      logos,
+    }
+  }
+  return map
+}
+
+/** Fallback when backend is unavailable; same shape as before. */
 const COMMON_CONTRACTS: { [key: string]: Partial<Activity> | undefined } = {
   [UNI_ADDRESSES[UniverseChainId.Mainnet].toLowerCase()]: {
     title: i18n.t('common.uniGovernance'),
     descriptor: i18n.t('common.contractInteraction'),
-    logos: [UNI_IMG],
+    logos: [
+      'https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984/logo.png',
+    ],
   },
-  // TODO(cartcrom): Add permit2-specific logo
-  '0x000000000022d473030f116ddee9f6b43ac78ba3': {
+  [PERMIT2_ADDRESS]: {
     title: i18n.t('common.permit2'),
     descriptor: i18n.t('common.uniswapProtocol'),
-    logos: [UNI_IMG],
+    logos: [permit2LogoSrc],
   },
   '0x4976fb03c32e5b8cfe2b6ccb31c09ba78ebaba41': {
     title: i18n.t('common.ethereumNameService'),
     descriptor: i18n.t('common.publicResolver'),
-    logos: [ENS_IMG],
+    logos: [
+      'https://464911102-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/collections%2F2TjMAeHSzwlQgcOdL48E%2Ficon%2FKWP0gk2C6bdRPliWIA6o%2Fens%20transparent%20background.png?alt=media&token=bd28b063-5a75-4971-890c-97becea09076',
+    ],
   },
   '0x58774bb8acd458a640af0b88238369a167546ef2': {
     title: i18n.t('common.ethereumNameService'),
     descriptor: i18n.t('common.dnsRegistrar'),
-    logos: [ENS_IMG],
+    logos: [
+      'https://464911102-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/collections%2F2TjMAeHSzwlQgcOdL48E%2Ficon%2FKWP0gk2C6bdRPliWIA6o%2Fens%20transparent%20background.png?alt=media&token=bd28b063-5a75-4971-890c-97becea09076',
+    ],
   },
   '0x084b1c3c81545d370f3634392de611caabff8148': {
     title: i18n.t('common.ethereumNameService'),
     descriptor: i18n.t('common.reverseRegistrar'),
-    logos: [ENS_IMG],
+    logos: [
+      'https://464911102-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/collections%2F2TjMAeHSzwlQgcOdL48E%2Ficon%2FKWP0gk2C6bdRPliWIA6o%2Fens%20transparent%20background.png?alt=media&token=bd28b063-5a75-4971-890c-97becea09076',
+    ],
   },
   '0x283af0b28c62c092c9727f1ee09c02ca627eb7f5': {
     title: i18n.t('common.ethereumNameService'),
     descriptor: i18n.t('common.ethRegistrarController'),
-    logos: [ENS_IMG],
+    logos: [
+      'https://464911102-files.gitbook.io/~/files/v0/b/gitbook-x-prod.appspot.com/o/collections%2F2TjMAeHSzwlQgcOdL48E%2Ficon%2FKWP0gk2C6bdRPliWIA6o%2Fens%20transparent%20background.png?alt=media&token=bd28b063-5a75-4971-890c-97becea09076',
+    ],
   },
+}
+
+/** Fetches contract metadata from backend and returns map keyed by lowercase address. Used by activity feed. */
+export function useContractMetadata(): {
+  contractMetadata: Record<string, Partial<Activity>>
+  loading: boolean
+} {
+  const [contractMetadata, setContractMetadata] = useState<Record<string, Partial<Activity>>>({})
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    fetch('/api/contract-metadata')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: BackendContractMetadataResponse | null) => {
+        if (cancelled) {
+          return
+        }
+        setContractMetadata(buildContractMetadataMap(data))
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setContractMetadata({})
+        }
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setLoading(false)
+        }
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [])
+
+  return { contractMetadata, loading }
 }
 
 const SPAMMABLE_ACTIVITY_TYPES = [
@@ -368,7 +447,7 @@ function parseSwap(
           tokenOut: received.asset,
           outputAmount,
         }),
-        currencies: [gqlToCurrency(sent.asset), gqlToCurrency(received.asset)],
+        currencyInfos: [gqlTokenToCurrencyInfo(sent.asset), gqlTokenToCurrencyInfo(received.asset)],
       }
     }
   }
@@ -391,7 +470,7 @@ function parseBridge(
         tokenOut: received.asset,
         outputAmount,
       }),
-      currencies: [gqlToCurrency(sent.asset), gqlToCurrency(received.asset)],
+      currencyInfos: [gqlTokenToCurrencyInfo(sent.asset), gqlTokenToCurrencyInfo(received.asset)],
     }
   }
   return { title: i18n.t('common.unknownBridge') }
@@ -518,8 +597,8 @@ function parseApprove(changes: TransactionChanges) {
         ? i18n.t('common.revokedApproval')
         : i18n.t('common.approved')
     const descriptor = `${changes.TokenApproval[0].asset.symbol}`
-    const currencies = [gqlToCurrency(changes.TokenApproval[0].asset)]
-    return { title, descriptor, currencies }
+    const currencyInfos = [gqlTokenToCurrencyInfo(changes.TokenApproval[0].asset)]
+    return { title, descriptor, currencyInfos }
   }
   return { title: i18n.t('common.unknownApproval') }
 }
@@ -546,7 +625,7 @@ function parseLPTransfers(
       amountWithSymbolB: `${tokenBQuantity} ${poolTokenB.asset.symbol}`,
     }),
     logos: [poolTokenA.asset.project?.logo?.url, poolTokenB.asset.project?.logo?.url],
-    currencies: [gqlToCurrency(poolTokenA.asset), gqlToCurrency(poolTokenB.asset)],
+    currencyInfos: [gqlTokenToCurrencyInfo(poolTokenA.asset), gqlTokenToCurrencyInfo(poolTokenB.asset)],
   }
 }
 
@@ -558,31 +637,12 @@ type FiatOnRampActivity = AssetActivityPartsFragment & {
 function parseSendReceive(
   changes: TransactionChanges,
   formatNumberOrString: FormatNumberOrStringFunctionType,
-  assetActivity: TransactionActivity,
+  _assetActivity: TransactionActivity,
 ) {
-  // TODO(cartcrom): remove edge cases after backend implements
-  // Edge case: Receiving two token transfers in interaction w/ V3 manager === removing liquidity. These edge cases should potentially be moved to backend
-  if (
-    callsPositionManagerContract(assetActivity) &&
-    (changes.TokenTransfer.length === 1 || changes.TokenTransfer.length === 2)
-  ) {
-    if (assetActivity.details.type === TransactionType.Send) {
-      return {
-        title: i18n.t('common.addedLiquidity'),
-        ...parseLPTransfers(changes, formatNumberOrString),
-      }
-    } else {
-      return {
-        title: i18n.t('common.removedLiquidity'),
-        ...parseLPTransfers(changes, formatNumberOrString),
-      }
-    }
-  }
-
   let transfer: NftTransferPartsFragment | TokenTransferPartsFragment | undefined
   let assetName: string | undefined
   let amount: string | undefined
-  let currencies: (Currency | undefined)[] | undefined
+  let currencyInfos: Array<ReturnType<typeof gqlTokenToCurrencyInfo>> | undefined
   if (changes.NftTransfer.length === 1) {
     transfer = changes.NftTransfer[0]
     assetName = transfer.asset.collection?.name
@@ -591,7 +651,7 @@ function parseSendReceive(
     transfer = changes.TokenTransfer[0]
     assetName = transfer.asset.symbol
     amount = formatNumberOrString({ input: transfer.quantity, type: NumberType.TokenNonTx })
-    currencies = [gqlToCurrency(transfer.asset)]
+    currencyInfos = [gqlTokenToCurrencyInfo(transfer.asset)]
   }
 
   if (transfer && assetName && amount) {
@@ -612,7 +672,7 @@ function parseSendReceive(
               }),
             }),
             logos: [moonpayLogoSrc],
-            currencies,
+            currencyInfos,
           }
         : {
             title: i18n.t('common.received'),
@@ -621,7 +681,7 @@ function parseSendReceive(
               walletAddress: otherAccount,
             }),
             otherAccount,
-            currencies,
+            currencyInfos,
           }
     } else {
       return {
@@ -631,7 +691,7 @@ function parseSendReceive(
           walletAddress: otherAccount,
         }),
         otherAccount,
-        currencies,
+        currencyInfos,
       }
     }
   }
@@ -678,10 +738,13 @@ function parseUnknown(
   _changes: TransactionChanges,
   _formatNumberOrString: FormatNumberOrStringFunctionType,
   assetActivity: TransactionActivity,
+  contractMetadata?: Record<string, Partial<Activity>>,
 ) {
+  const addr = assetActivity.details.to?.toLowerCase()
+  const meta = contractMetadata?.[addr ?? ''] ?? COMMON_CONTRACTS[addr ?? '']
   return {
     title: i18n.t('common.contractInteraction'),
-    ...COMMON_CONTRACTS[assetActivity.details.to.toLowerCase()],
+    ...meta,
   }
 }
 
@@ -689,6 +752,7 @@ type TransactionTypeParser = (
   changes: TransactionChanges,
   formatNumberOrString: FormatNumberOrStringFunctionType,
   assetActivity: TransactionActivity,
+  contractMetadata?: Record<string, Partial<Activity>>,
 ) => Partial<Activity>
 const ActivityParserByType: { [key: string]: TransactionTypeParser | undefined } = {
   [TransactionType.Swap]: parseSwap,
@@ -738,7 +802,7 @@ function parseUniswapXOrder(activity: OrderActivity): Activity | undefined {
     offchainOrderDetails: signature,
     timestamp: activity.timestamp,
     logos: [inputToken.project?.logo?.url, outputToken.project?.logo?.url],
-    currencies: [gqlToCurrency(inputToken), gqlToCurrency(outputToken)],
+    currencyInfos: [gqlTokenToCurrencyInfo(inputToken), gqlTokenToCurrencyInfo(outputToken)],
     descriptor: getSwapDescriptor({
       tokenIn: inputToken,
       inputAmount: inputTokenQuantity,
@@ -772,8 +836,8 @@ function parseFiatOnRampTransaction(activity: TransactionActivity | FiatOnRampAc
       hash: activity.id,
       chainId,
       timestamp: activity.timestamp,
-      logos: [onRampTransfer.token.project?.logoUrl],
-      currencies: [gqlToCurrency(onRampTransfer.token)],
+      logos: [onRampTransfer.token.project?.logo?.url],
+      currencyInfos: [gqlTokenToCurrencyInfo(onRampTransfer.token)],
       title: i18n.t('fiatOnRamp.purchasedOn', {
         serviceProvider: onRampTransfer.serviceProvider.name,
       }),
@@ -802,8 +866,8 @@ function parseFiatOnRampTransaction(activity: TransactionActivity | FiatOnRampAc
       hash: activity.details.hash,
       chainId,
       timestamp: activity.timestamp,
-      logos: [onRampTransfer.token.project?.logoUrl],
-      currencies: [gqlToCurrency(onRampTransfer.token)],
+      logos: [onRampTransfer.token.project?.logo?.url],
+      currencyInfos: [gqlTokenToCurrencyInfo(onRampTransfer.token)],
       title: i18n.t('fiatOnRamp.purchasedOn', {
         serviceProvider: onRampTransfer.serviceProvider.name,
       }),
@@ -829,21 +893,70 @@ function parseFiatOnRampTransaction(activity: TransactionActivity | FiatOnRampAc
   }
 }
 
+type OffRampActivityDetails = {
+  __typename: 'OffRampTransactionDetails'
+  id: string
+  status: TransactionStatus
+  senderAddress: string
+  offRampTransfer: {
+    token: { project?: { logo?: { url: string } }; symbol?: string }
+    amount: number
+    destinationCurrency?: string | null
+    destinationAmount: number
+    serviceProvider: { name: string; logoDarkUrl: string }
+  }
+}
+
+function parseFiatOffRampTransaction(
+  activity: AssetActivityPartsFragment & { details: OffRampActivityDetails },
+): Activity {
+  const chainId = supportedChainIdFromGQLChain(activity.chain)
+  if (!chainId) {
+    const error = new Error('Invalid activity from unsupported chain received from GQL')
+    logger.error(error, {
+      tags: { file: 'parseRemote', function: 'parseFiatOffRampTransaction' },
+      extra: { activity },
+    })
+    throw error
+  }
+  const offRampTransfer = activity.details.offRampTransfer
+  return {
+    from: activity.details.senderAddress,
+    hash: activity.id,
+    chainId,
+    timestamp: activity.timestamp,
+    logos: [offRampTransfer.token.project?.logo?.url],
+    currencyInfos: [gqlTokenToCurrencyInfo(offRampTransfer.token as Parameters<typeof gqlTokenToCurrencyInfo>[0])],
+    title: i18n.t('fiatOffRamp.soldOn', {
+      serviceProvider: offRampTransfer.serviceProvider.name,
+    }),
+    descriptor: i18n.t('fiatOffRamp.summary.total', {
+      cryptoAmount: String(offRampTransfer.amount),
+      fiatAmount: `${offRampTransfer.destinationAmount} ${offRampTransfer.destinationCurrency ?? ''}`.trim(),
+    }),
+    suffixIconSrc: offRampTransfer.serviceProvider.logoDarkUrl,
+    status: activity.details.status,
+  }
+}
+
 function parseRemoteActivity(
   assetActivity: AssetActivityPartsFragment | undefined,
   account: string,
   formatNumberOrString: FormatNumberOrStringFunctionType,
+  contractMetadata?: Record<string, Partial<Activity>>,
 ): Activity | undefined {
   try {
     if (!assetActivity) {
       return undefined
     }
 
-    // TODO: skip until offramp transactions are supported
+    if (assetActivity.details.__typename === 'OffRampTransactionDetails') {
+      return parseFiatOffRampTransaction(assetActivity as AssetActivityPartsFragment & { details: OffRampActivityDetails })
+    }
+
     if (
-      assetActivity.details.__typename === 'OffRampTransactionDetails' ||
-      (assetActivity.details.__typename === 'TransactionDetails' &&
-        assetActivity.details.type === TransactionType.OffRamp)
+      assetActivity.details.__typename === 'TransactionDetails' &&
+      assetActivity.details.type === TransactionType.OffRamp
     ) {
       return undefined
     }
@@ -916,6 +1029,7 @@ function parseRemoteActivity(
       changes,
       formatNumberOrString,
       assetActivity as TransactionActivity,
+      contractMetadata,
     )
     return { ...defaultFields, ...parsedFields }
   } catch (e) {
@@ -931,9 +1045,10 @@ export function parseRemoteActivities(
   assetActivities: (AssetActivityPartsFragment | undefined)[] | undefined,
   account: string,
   formatNumberOrString: FormatNumberOrStringFunctionType,
+  contractMetadata?: Record<string, Partial<Activity>>,
 ) {
   return assetActivities?.reduce((acc: { [hash: string]: Activity }, assetActivity) => {
-    const activity = parseRemoteActivity(assetActivity, account, formatNumberOrString)
+    const activity = parseRemoteActivity(assetActivity, account, formatNumberOrString, contractMetadata)
     if (activity) {
       acc[activity.hash] = activity
     }
@@ -943,26 +1058,30 @@ export function parseRemoteActivities(
 
 const getTimeSince = (timestamp: number) => {
   const seconds = Math.floor(Date.now() - timestamp * 1000)
+  const y = i18n.t('common.timeYears')
+  const mo = i18n.t('common.timeMonths')
+  const d = i18n.t('common.timeDays')
+  const h = i18n.t('common.timeHours')
+  const m = i18n.t('common.timeMinutes')
+  const s = i18n.t('common.timeSeconds')
 
   let interval
-  // TODO(cartcrom): use locale to determine date shorthands to use for non-english
   if ((interval = seconds / ms(`1y`)) > 1) {
-    return Math.floor(interval) + 'y'
+    return Math.floor(interval) + y
   }
   if ((interval = seconds / ms(`30d`)) > 1) {
-    return Math.floor(interval) + 'mo'
+    return Math.floor(interval) + mo
   }
   if ((interval = seconds / ms(`1d`)) > 1) {
-    return Math.floor(interval) + 'd'
+    return Math.floor(interval) + d
   }
   if ((interval = seconds / ms(`1h`)) > 1) {
-    return Math.floor(interval) + 'h'
+    return Math.floor(interval) + h
   }
   if ((interval = seconds / ms(`1m`)) > 1) {
-    return Math.floor(interval) + 'm'
-  } else {
-    return Math.floor(seconds / ms(`1s`)) + 's'
+    return Math.floor(interval) + m
   }
+  return Math.floor(seconds / ms(`1s`)) + s
 }
 
 /**

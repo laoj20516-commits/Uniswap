@@ -15,7 +15,6 @@ import type {
   PoolInfo,
   V2PairFromSubgraph,
 } from '../../services/quoteService.types.js'
-import { generateTimestamp } from '../../services/time-helpers/index.js'
 import type { GraphQLContext } from '../server.js'
 import type { GraphQLResolveInfo } from 'graphql'
 /**

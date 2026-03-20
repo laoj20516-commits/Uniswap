@@ -19,7 +19,6 @@
 import fs from 'fs'
 import path from 'path'
 import { fileURLToPath, pathToFileURL } from 'url'
-import { dirname } from 'path'
 import { ApolloClient, NormalizedCacheObject, ApolloQueryResult } from '@apollo/client'
 import { createChainApolloClient } from '../graphql/client.js'
 import { getChainId } from '../graphql/client.js'
@@ -32,6 +31,7 @@ import { fetchPriceHistoryFromCoinGecko } from '../graphql/services/tokenMarketS
 import { isNativeTokenAddress, getPriceFetchAddress, getNativeAddress } from '../graphql/utils/validation.js'
 import { normalizeTimestampToUnix, getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
 import { GET_TOKEN_DAY_DATA_QUERY as GET_TOKEN_DAY_DATA_QUERY_V2, GET_TOKEN_DAY_DATA_SIMPLE_QUERY as GET_TOKEN_DAY_DATA_SIMPLE_QUERY_V2, GET_TOKEN_EXISTS_QUERY as GET_TOKEN_EXISTS_QUERY_V2, GET_TOKEN_TVL_QUERY as GET_TOKEN_TVL_QUERY_V2 } from '../graphql/queries/tokenQueries.js'
+import { getBackendWebDir, getBackendScriptsDir } from '../utils/runtimePaths.js'
 
 // Try to import cli-progress, fallback to simple logging if not available
 let cliProgress: typeof import('cli-progress') | null = null
@@ -77,14 +77,10 @@ function setSubgraphSchemaCache(chain: Chain, supportsPriceUSD: boolean, support
   subgraphSchemaCache.set(chain, { supportsPriceUSD, supportsPriceUSDInDayData })
 }
 
-// Get __dirname equivalent for ES modules
-const __filename = fileURLToPath(import.meta.url)
-const __dirname = dirname(__filename)
-
 // File paths
-const WEB_DATA_DIR = path.resolve(__dirname, '../web')
+const WEB_DATA_DIR = getBackendWebDir()
 const HISTORICAL_PRICE_PATH = path.join(WEB_DATA_DIR, 'historicalPrice.json')
-const CONFIG_PATH = path.join(__dirname, 'generateHistoricalPriceData.config.json')
+const CONFIG_PATH = path.join(getBackendScriptsDir(), 'generateHistoricalPriceData.config.json')
 
 // Constants
 const SECONDS_PER_DAY = 86400

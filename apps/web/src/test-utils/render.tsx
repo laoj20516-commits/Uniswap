@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { queries } from '@testing-library/dom'
 import { RenderOptions, render } from '@testing-library/react'
 import { RenderHookOptions, WrapperComponent, renderHook } from '@testing-library/react-hooks'
+import { Permit2Provider } from 'contexts/Permit2Context'
 import Web3Provider, { Web3ProviderUpdater } from 'components/Web3Provider'
 import { AssetActivityProvider } from 'graphql/data/apollo/AssetActivityProvider'
 import { TokenBalancesProvider } from 'graphql/data/apollo/TokenBalancesProvider'
@@ -43,10 +44,12 @@ const WithProviders = ({ children }: { children?: ReactNode }) => {
                       <MockedBlockNumberProvider>
                         <ThemeProvider>
                           <TamaguiProvider>
-                            <ConnectionProvider>
-                              <Web3ProviderUpdater />
-                              <MockedMismatchProvider>{children}</MockedMismatchProvider>
-                            </ConnectionProvider>
+                            <Permit2Provider>
+                              <ConnectionProvider>
+                                <Web3ProviderUpdater />
+                                <MockedMismatchProvider>{children}</MockedMismatchProvider>
+                              </ConnectionProvider>
+                            </Permit2Provider>
                           </TamaguiProvider>
                         </ThemeProvider>
                       </MockedBlockNumberProvider>

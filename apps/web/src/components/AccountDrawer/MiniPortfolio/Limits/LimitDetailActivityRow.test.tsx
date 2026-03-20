@@ -49,7 +49,14 @@ const mockOrder: Activity = {
   title: 'Limit pending',
   from: '0x456',
   offchainOrderDetails: mockOrderDetails,
-  currencies: [DAI, WETH9[UniverseChainId.Mainnet]],
+  currencyInfos: [
+    { currency: DAI, currencyId: `DAI-${UniverseChainId.Mainnet}`, logoUrl: null },
+    {
+      currency: WETH9[UniverseChainId.Mainnet],
+      currencyId: `WETH-${UniverseChainId.Mainnet}`,
+      logoUrl: null,
+    },
+  ],
 }
 
 describe('LimitDetailActivityRow', () => {
