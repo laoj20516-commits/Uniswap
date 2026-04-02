@@ -1,0 +1,6 @@
+# The Graph / AssemblyScript subgraph built-in scalars (see graph-ts)
+scalar BigInt
+scalar BigDecimal
+scalar Bytes
+scalar Int8
+scalar Timestamp

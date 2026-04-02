@@ -7,6 +7,8 @@
  */
 
 import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
+import { isLocalDataOnlyMode } from '../../config/localDataPreference.js'
+import { parseServiceEnvBool } from './parseServiceEnvBool.js'
 
 /**
  * List Pools Configuration
@@ -49,9 +51,9 @@ export const DEFAULT_LIST_POOLS_CONFIG: ListPoolsConfig = {
   enableCache: true,
   cacheTTL: CACHE_TTL.LIST_POOLS,
   enableValidation: true,
-  enableDetailedLogging: false,
+  enableDetailedLogging: true,
   filterTestnets: true,
-  useSubgraph: false,
+  useSubgraph: true,
   fallbackToLocalData: true,
   subgraphTimeout: 10000, // 10 seconds
   maxRetries: 3,
@@ -72,24 +74,29 @@ export function loadListPoolsConfig(): ListPoolsConfig {
       ? parseInt(process.env.LIST_POOLS_MAX_PAGE_SIZE, 10)
       : DEFAULT_LIST_POOLS_CONFIG.maxPageSize,
     enableCache: process.env.LIST_POOLS_ENABLE_CACHE !== undefined
-      ? process.env.LIST_POOLS_ENABLE_CACHE !== 'false'
+      ? process.env.LIST_POOLS_ENABLE_CACHE !== 'true'
       : DEFAULT_LIST_POOLS_CONFIG.enableCache,
     cacheTTL: process.env.LIST_POOLS_CACHE_TTL
       ? parseInt(process.env.LIST_POOLS_CACHE_TTL, 10)
       : CACHE_TTL.LIST_POOLS,
-    enableValidation: process.env.LIST_POOLS_ENABLE_VALIDATION !== undefined
-      ? process.env.LIST_POOLS_ENABLE_VALIDATION !== 'false'
-      : DEFAULT_LIST_POOLS_CONFIG.enableValidation,
-    enableDetailedLogging: process.env.LIST_POOLS_ENABLE_DETAILED_LOGGING === 'true',
-    filterTestnets: process.env.LIST_POOLS_FILTER_TESTNETS !== undefined
-      ? process.env.LIST_POOLS_FILTER_TESTNETS !== 'false'
-      : DEFAULT_LIST_POOLS_CONFIG.filterTestnets,
-    useSubgraph: process.env.LIST_POOLS_USE_SUBGRAPH !== undefined
-      ? process.env.LIST_POOLS_USE_SUBGRAPH !== 'false'
-      : DEFAULT_LIST_POOLS_CONFIG.useSubgraph,
-    fallbackToLocalData: process.env.LIST_POOLS_FALLBACK_TO_LOCAL_DATA !== undefined
-      ? process.env.LIST_POOLS_FALLBACK_TO_LOCAL_DATA !== 'false'
-      : DEFAULT_LIST_POOLS_CONFIG.fallbackToLocalData,
+    enableValidation: parseServiceEnvBool('LIST_POOLS_ENABLE_VALIDATION', DEFAULT_LIST_POOLS_CONFIG.enableValidation),
+    enableDetailedLogging: parseServiceEnvBool(
+      'LIST_POOLS_ENABLE_DETAILED_LOGGING',
+      DEFAULT_LIST_POOLS_CONFIG.enableDetailedLogging
+    ),
+    filterTestnets: parseServiceEnvBool('LIST_POOLS_FILTER_TESTNETS', DEFAULT_LIST_POOLS_CONFIG.filterTestnets),
+    useSubgraph: (() => {
+      const raw = process.env.LIST_POOLS_USE_SUBGRAPH
+      if (raw !== undefined && raw !== '') {
+        return parseServiceEnvBool('LIST_POOLS_USE_SUBGRAPH', DEFAULT_LIST_POOLS_CONFIG.useSubgraph)
+      }
+      if (isLocalDataOnlyMode()) return false
+      return DEFAULT_LIST_POOLS_CONFIG.useSubgraph
+    })(),
+    fallbackToLocalData: parseServiceEnvBool(
+      'LIST_POOLS_FALLBACK_TO_LOCAL_DATA',
+      DEFAULT_LIST_POOLS_CONFIG.fallbackToLocalData
+    ),
     subgraphTimeout: process.env.LIST_POOLS_SUBGRAPH_TIMEOUT
       ? parseInt(process.env.LIST_POOLS_SUBGRAPH_TIMEOUT, 10)
       : DEFAULT_LIST_POOLS_CONFIG.subgraphTimeout,

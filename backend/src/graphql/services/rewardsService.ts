@@ -101,7 +101,8 @@ async function fetchRewardsFromAPI(
         ),
       ])
 
-      logger.debug(`Rewards: ConnectRPC endpoint succeeded`, {
+      // 2xx–4xx 均不会抛错（validateStatus）；409 等会在此处出现，真正「成功」见下方 status === 200
+      logger.debug(`Rewards: ConnectRPC response`, {
         chain,
         poolId: lowerPoolId,
         status: response.status,
@@ -135,7 +136,7 @@ async function fetchRewardsFromAPI(
             ),
           ])
 
-          logger.debug(`Rewards: REST endpoint succeeded`, {
+          logger.debug(`Rewards: REST response`, {
             chain,
             poolId: lowerPoolId,
             status: response.status,
@@ -152,7 +153,7 @@ async function fetchRewardsFromAPI(
           return null
         }
       } else {
-        // Non-404 error from ConnectRPC, log and return null
+        // POST 抛错：超时、网络断开、5xx（axios 会抛）等；非 404 时不再尝试 REST
         logger.debug(`Rewards: ConnectRPC endpoint error`, {
           chain,
           poolId: lowerPoolId,
@@ -260,6 +261,17 @@ function transformSubgraphRewardsData(
     totalRewardAllocation,
     distributedRewards,
   }
+}
+
+/**
+ * V4 子图仅查询（无内存缓存、无官方 Pools API）。
+ * 供 consolidate 等离线脚本批量写入 localPools.rewardsCampaign。
+ */
+export async function fetchV4PoolRewardsCampaignFromSubgraph(
+  chain: Chain,
+  poolId: string
+): Promise<RewardsCampaignData | null> {
+  return fetchRewardsFromSubgraph(chain, poolId.toLowerCase())
 }
 
 async function fetchRewardsFromSubgraph(
@@ -446,10 +458,15 @@ export async function fetchV4PoolRewardsCampaign(
       logger.debug('Rewards: Cache MISS, fetching from V4 subgraph', { chain, poolId: poolIdLower, cacheKey })
     }
 
-    let rewardsData = await fetchRewardsFromSubgraph(chain, poolIdLower)
+    let rewardsData = await fetchV4PoolRewardsCampaignFromSubgraph(chain, poolIdLower)
 
-    // Fall back to external rewards API when subgraph data is unavailable
-    if (!rewardsData) {
+    // Fall back to external rewards API when subgraph data is unavailable（USE_LOCAL_ONLY 时不调用官方 API，保持与 index 启动日志「仅用本地」一致）
+    if (!rewardsData && process.env.USE_LOCAL_ONLY === 'true') {
+      logger.debug('Rewards: USE_LOCAL_ONLY=true, skipping external Pools API (GetRewards)', {
+        chain,
+        poolId: poolIdLower,
+      })
+    } else if (!rewardsData) {
       if (process.env.VERBOSE_LOGS === 'true') {
         logger.debug('Rewards: V4 subgraph did not return data, trying external API', {
           chain,

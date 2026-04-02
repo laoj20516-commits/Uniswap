@@ -8,7 +8,7 @@ import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { getSymbolDisplayText } from 'uniswap/src/utils/currency'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import {
   useTokenBalanceMainPartsFragment,
   useTokenBalanceQuantityPartsFragment,

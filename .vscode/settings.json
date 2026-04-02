@@ -1,4 +1,5 @@
 {
+  "graphql-config.load.rootDir": "${workspaceFolder}",
   "editor.formatOnSave": false,
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit"
@@ -7,6 +8,7 @@
     { "fileMatch": [".vscode/settings.json"], "url": "./.vscode/schemas/vscode-settings.json" },
     { "fileMatch": ["package.json"], "url": "./.vscode/schemas/package.json" },
     { "fileMatch": ["tsconfig.json"], "url": "./.vscode/schemas/tsconfig.json" },
+    { "fileMatch": ["jsconfig.json"], "url": "https://json.schemastore.org/jsconfig" },
     { "fileMatch": ["turbo.json"], "url": "./.vscode/schemas/turbo.json" },
     { "fileMatch": ["**/*schema*.json", "**/*.schema.json"], "url": "./.vscode/schemas/json-schema-draft-07-meta.json" },
     { "fileMatch": ["packages/uniswap/src/data/tradingApi/api.json"], "url": "https://raw.githubusercontent.com/OAI/OpenAPI-Specification/main/schemas/v3.0/schema.json" },
@@ -18,6 +20,7 @@
     { "fileMatch": ["**/orbitChainsData.json"], "url": "./apps/web/public/orbit-chains-data.schema.json" },
     { "fileMatch": ["**/coingecko_uris.json", "**/logo_uris.json"], "url": "./apps/web/public/object-string-values.schema.json" }
   ],
+  "typescript.tsserver.maxTsServerMemory": 8192,
   "json.validate.enable": true,
   "files.associations": {
     "**/.depcheckrc": "yaml"
@@ -25,5 +28,58 @@
   "files.exclude": {
     "**/.wrangler": true,
     "**/.tamagui": true
+  },
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/dist/**": true,
+    "**/build/**": true,
+    "**/.turbo/**": true,
+    "**/.next/**": true,
+    "**/coverage/**": true,
+    "**/__generated__/**": true,
+    "**/playwright-report/**": true,
+    "**/test-results/**": true,
+    "**/.yarn/cache/**": true,
+    "**/.yarn/unplugged/**": true,
+    "**/storybook-static/**": true,
+    "**/target/**": true,
+    "**/ios/Pods/**": true,
+    "**/android/.gradle/**": true,
+    "**/android/**/build/**": true,
+    "packages/ethers-rs-mobile/**": true,
+    "packages/permit2-sdk/lib/**": true,
+    "packages/permit2-sdk/permit2/**": true,
+    "packages/permit2/lib/**": true,
+    "packages/swap-router-contracts/typechain-types/**": true,
+    "packages/token-list-bridge-utils/INPUT_URL/**": true,
+    "packages/uniswap-v2-subgraph/**": true,
+    "packages/uniswap-v3-subgraph/**": true,
+    "packages/uniswap-v4-subgraph/**": true,
+    "packages/v4-periphery/lib/**": true,
+    "packages/volume-subgraphs/**": true
+  },
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/dist": true,
+    "**/__generated__": true,
+    "**/playwright-report": true,
+    "**/test-results": true,
+    "**/build": true,
+    "**/.turbo": true,
+    "**/.yarn/cache": true,
+    "**/.yarn/unplugged": true,
+    "**/target": true,
+    "**/ios/Pods": true,
+    "packages/ethers-rs-mobile": true,
+    "packages/permit2-sdk/lib": true,
+    "packages/permit2-sdk/permit2": true,
+    "packages/permit2/lib": true,
+    "packages/swap-router-contracts/typechain-types": true,
+    "packages/token-list-bridge-utils/INPUT_URL": true,
+    "packages/uniswap-v2-subgraph": true,
+    "packages/uniswap-v3-subgraph": true,
+    "packages/uniswap-v4-subgraph": true,
+    "packages/v4-periphery/lib": true,
+    "packages/volume-subgraphs": true
   }
 }

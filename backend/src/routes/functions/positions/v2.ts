@@ -7,7 +7,7 @@
 
 import express from 'express'
 import { z } from 'zod'
-import { queryPoolWeb } from '../../../utils/poolWeb.js'
+import { queryPoolWeb } from '../utils/poolWeb.js'
 import { buildMetaTags, buildRequestUrl, fetchIndexHtml, injectMetaIntoHtml } from '../utils/helpers.js'
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../../../utils/validateRequestBody.js'
 import logger from '../../../utils/logger.js'

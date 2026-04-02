@@ -47,6 +47,13 @@ export function setupSharedApolloCache(): InMemoryCache {
           portfolios: {
             keyArgs: ['chains', 'ownerAddresses'],
           },
+
+          // Embedded TimestampedAmount list (TimestampedAmount has keyFields: false). Without an explicit merge,
+          // Apollo warns that cache data may be lost when merging refetches; we always prefer incoming data.
+          historicalProtocolVolume: {
+            keyArgs: ['chain', 'version', 'duration'],
+            merge: incomingOrExistingArray,
+          },
         },
       },
       Portfolio: {

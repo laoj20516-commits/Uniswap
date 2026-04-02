@@ -266,7 +266,8 @@ function TokenTable({
         ),
         cell: (tokenDescription) => (
           <Cell justifyContent="flex-start" loading={showLoadingSkeleton} testId="name-cell">
-            <TableText>{tokenDescription.getValue?.()}</TableText>
+            {/* TableText is RN Text — cannot wrap Flex/View (TokenDescription); breaks Tamagui web */}
+            {tokenDescription.getValue?.()}
           </Cell>
         ),
       }),
@@ -307,7 +308,7 @@ function TokenTable({
         ),
         cell: (percentChange1hr) => (
           <Cell loading={showLoadingSkeleton}>
-            <TableText>{percentChange1hr.getValue?.()}</TableText>
+            {percentChange1hr.getValue?.()}
           </Cell>
         ),
       }),
@@ -325,7 +326,7 @@ function TokenTable({
         ),
         cell: (percentChange1d) => (
           <Cell loading={showLoadingSkeleton} justifyContent="flex-end">
-            <TableText>{percentChange1d.getValue?.()}</TableText>
+            {percentChange1d.getValue?.()}
           </Cell>
         ),
       }),

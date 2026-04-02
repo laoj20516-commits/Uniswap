@@ -21,7 +21,7 @@ import {
   PendingTDPContext,
   TDPProvider,
 } from 'pages/TokenDetails/TDPContext'
-import { getTokenPageDescription, getTokenPageTitle } from 'pages/TokenDetails/utils'
+import { getTokenPageDescription, getTokenPageTitle, isNativeTokenUrlParam } from 'pages/TokenDetails/utils'
 import { useDynamicMetatags } from 'pages/metatags'
 import { useEffect, useMemo } from 'react'
 import { Helmet } from 'react-helmet-async/lib/index'
@@ -109,7 +109,7 @@ function useCreateTDPContext(): PendingTDPContext | LoadedTDPContext {
 
   const currencyChainInfo = getChainInfo(useChainIdFromUrlParam() ?? UniverseChainId.Mainnet)
 
-  const isNative = tokenAddress === NATIVE_CHAIN_ID
+  const isNative = isNativeTokenUrlParam(tokenAddress)
 
   const tokenDBAddress = isNative
     ? getNativeTokenDBAddress(currencyChainInfo.backendChain.chain)
@@ -171,6 +171,10 @@ function useCreateTDPContext(): PendingTDPContext | LoadedTDPContext {
 
 export default function TokenDetailsPage() {
   const { t } = useTranslation()
+  const { tokenAddress: tokenAddressFromRoute } = useParams<{ tokenAddress: string; chainName: string }>()
+  const isNativeFromUrl =
+    typeof tokenAddressFromRoute === 'string' && isNativeTokenUrlParam(tokenAddressFromRoute)
+
   const contextValue = useCreateTDPContext()
   const { address, currency, currencyChain, currencyChainId, tokenQuery } = contextValue
   const navigate = useNavigate()
@@ -214,12 +218,17 @@ export default function TokenDetailsPage() {
         ))}
       </Helmet>
       {(() => {
-        if (tokenQuery.loading || !currency) {
+        if (!currency) {
+          return <TokenDetailsPageSkeleton />
+        }
+        // ERC20：等 TokenWeb 拿到基础 token 再进详情，避免空数据闪断
+        // 原生（NATIVE / 0xeeee…）：currency 已由 nativeOnChain 就绪，不必整页骨架等到子图/market 慢查询结束
+        if (tokenQuery.loading && !isNativeFromUrl) {
           return <TokenDetailsPageSkeleton />
         }
 
         return (
-          <TDPProvider contextValue={contextValue}>
+          <TDPProvider contextValue={contextValue as LoadedTDPContext}>
             <TokenDetails />
           </TDPProvider>
         )

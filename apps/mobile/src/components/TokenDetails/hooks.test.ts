@@ -39,7 +39,7 @@ describe(useCrossChainBalances, () => {
           useCrossChainBalances({
             address: SAMPLE_SEED_ADDRESS_1,
             currencyId: SAMPLE_CURRENCY_ID_1,
-            crossChainTokens: null,
+            crossChainTokens: undefined,
           }),
         {
           preloadedState: preloadedMobileState(),
@@ -66,7 +66,7 @@ describe(useCrossChainBalances, () => {
           useCrossChainBalances({
             address: SAMPLE_SEED_ADDRESS_1,
             currencyId: currentChainBalance.currencyInfo.currencyId,
-            crossChainTokens: null,
+            crossChainTokens: undefined,
           }),
         {
           preloadedState: preloadedMobileState(),
@@ -91,7 +91,7 @@ describe(useCrossChainBalances, () => {
           useCrossChainBalances({
             address: SAMPLE_SEED_ADDRESS_1,
             currencyId: SAMPLE_CURRENCY_ID_1,
-            crossChainTokens: null,
+            crossChainTokens: undefined,
           }),
         {
           preloadedState: preloadedMobileState(),

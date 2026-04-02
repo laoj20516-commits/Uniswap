@@ -1,7 +1,7 @@
 module.exports = {
   root: true,
   extends: ['@uniswap/eslint-config/native', '@uniswap/eslint-config/webPlatform'],
-  ignorePatterns: ['node_modules', '.turbo', '.eslintrc.js', 'codegen.ts', 'jest-setup.js', 'jest-package-mocks.js', 'jest.config.js'],
+  ignorePatterns: ['node_modules', '.turbo', '.eslintrc.js', 'codegen.ts', 'jest-setup.js', 'jest-package-mocks.cjs', 'jest.config.js'],
   parserOptions: {
     project: 'tsconfig.json',
     tsconfigRootDir: __dirname,

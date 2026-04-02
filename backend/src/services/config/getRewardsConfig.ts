@@ -7,6 +7,7 @@
  */
 
 import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
+import { parseServiceEnvBool } from './parseServiceEnvBool.js'
 
 /**
  * Get Rewards Configuration
@@ -43,7 +44,7 @@ export const DEFAULT_GET_REWARDS_CONFIG: GetRewardsConfig = {
   enableCache: true,
   cacheTTL: CACHE_TTL.GET_REWARDS,
   enableValidation: true,
-  enableDetailedLogging: false,
+  enableDetailedLogging: true,
   filterTestnets: true,
   useExternalAPI: true,
   apiTimeout: 10000, // 10 seconds
@@ -60,21 +61,18 @@ export const DEFAULT_GET_REWARDS_CONFIG: GetRewardsConfig = {
 export function loadGetRewardsConfig(): GetRewardsConfig {
   return {
     enableCache: process.env.GET_REWARDS_ENABLE_CACHE !== undefined
-      ? process.env.GET_REWARDS_ENABLE_CACHE !== 'false'
+      ? process.env.GET_REWARDS_ENABLE_CACHE !== 'true'
       : DEFAULT_GET_REWARDS_CONFIG.enableCache,
     cacheTTL: process.env.GET_REWARDS_CACHE_TTL
       ? parseInt(process.env.GET_REWARDS_CACHE_TTL, 10)
       : CACHE_TTL.GET_REWARDS,
-    enableValidation: process.env.GET_REWARDS_ENABLE_VALIDATION !== undefined
-      ? process.env.GET_REWARDS_ENABLE_VALIDATION !== 'false'
-      : DEFAULT_GET_REWARDS_CONFIG.enableValidation,
-    enableDetailedLogging: process.env.GET_REWARDS_ENABLE_DETAILED_LOGGING === 'true',
-    filterTestnets: process.env.GET_REWARDS_FILTER_TESTNETS !== undefined
-      ? process.env.GET_REWARDS_FILTER_TESTNETS !== 'false'
-      : DEFAULT_GET_REWARDS_CONFIG.filterTestnets,
-    useExternalAPI: process.env.GET_REWARDS_USE_EXTERNAL_API !== undefined
-      ? process.env.GET_REWARDS_USE_EXTERNAL_API !== 'false'
-      : DEFAULT_GET_REWARDS_CONFIG.useExternalAPI,
+    enableValidation: parseServiceEnvBool('GET_REWARDS_ENABLE_VALIDATION', DEFAULT_GET_REWARDS_CONFIG.enableValidation),
+    enableDetailedLogging: parseServiceEnvBool(
+      'GET_REWARDS_ENABLE_DETAILED_LOGGING',
+      DEFAULT_GET_REWARDS_CONFIG.enableDetailedLogging
+    ),
+    filterTestnets: parseServiceEnvBool('GET_REWARDS_FILTER_TESTNETS', DEFAULT_GET_REWARDS_CONFIG.filterTestnets),
+    useExternalAPI: parseServiceEnvBool('GET_REWARDS_USE_EXTERNAL_API', DEFAULT_GET_REWARDS_CONFIG.useExternalAPI),
     apiTimeout: process.env.GET_REWARDS_API_TIMEOUT
       ? parseInt(process.env.GET_REWARDS_API_TIMEOUT, 10)
       : process.env.REWARDS_API_TIMEOUT
@@ -87,11 +85,12 @@ export function loadGetRewardsConfig(): GetRewardsConfig {
       ? parseInt(process.env.GET_REWARDS_RETRY_DELAY, 10)
       : DEFAULT_GET_REWARDS_CONFIG.retryDelay,
     apiUrl: process.env.GET_REWARDS_API_URL || process.env.REWARDS_API_URL || DEFAULT_GET_REWARDS_CONFIG.apiUrl,
-    apiEnabled: process.env.GET_REWARDS_API_ENABLED !== undefined
-      ? process.env.GET_REWARDS_API_ENABLED !== 'false'
-      : process.env.REWARDS_API_ENABLED !== undefined
-      ? process.env.REWARDS_API_ENABLED !== 'false'
-      : DEFAULT_GET_REWARDS_CONFIG.apiEnabled,
+    apiEnabled:
+      process.env.GET_REWARDS_API_ENABLED !== undefined && process.env.GET_REWARDS_API_ENABLED !== ''
+        ? parseServiceEnvBool('GET_REWARDS_API_ENABLED', DEFAULT_GET_REWARDS_CONFIG.apiEnabled)
+        : process.env.REWARDS_API_ENABLED !== undefined && process.env.REWARDS_API_ENABLED !== ''
+          ? parseServiceEnvBool('REWARDS_API_ENABLED', DEFAULT_GET_REWARDS_CONFIG.apiEnabled)
+          : DEFAULT_GET_REWARDS_CONFIG.apiEnabled,
   }
 }
 

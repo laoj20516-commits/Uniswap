@@ -28,18 +28,17 @@ import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { setUserProperty } from 'uniswap/src/features/telemetry/user'
 import { isTestEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 import { getCurrentPageFromLocation } from 'utils/urlRoutes'
 import { WalletType, getWalletMeta } from 'utils/walletMeta'
 import { WagmiProvider, useAccount as useAccountWagmi } from 'wagmi'
 
 export default function Web3Provider({ children }: { children: ReactNode }) {
-  logger.debug('Web3Provider', 'Web3Provider', 'rendered, children:', children)
+  getLogger().debug('Web3Provider', 'Web3Provider', 'rendered, children:', children)
 
   return (
     <WagmiProvider config={wagmiConfig}>
-      <WalletCapabilitiesEffects />
       {children}
     </WagmiProvider>
   )
@@ -127,7 +126,7 @@ export function Web3ProviderUpdater() {
           setUserProperty(CustomUserProperties.WALLET_VERSION, clientVersion)
         })
         .catch((error) => {
-          logger.warn('Web3Provider', 'Updater', 'Failed to get client version', error)
+          getLogger().warn('Web3Provider', 'Updater', 'Failed to get client version', error)
         })
 
       if (accountWagmiChainId) {
@@ -169,7 +168,7 @@ export function Web3ProviderUpdater() {
             })
           })
           .catch((error) => {
-            logger.warn('Web3Provider', 'Updater', 'Failed to get wallet connect metadata', error)
+            getLogger().warn('Web3Provider', 'Updater', 'Failed to get wallet connect metadata', error)
           })
       } else {
         setUserProperty(CustomUserProperties.WALLET_NAME, walletName)
@@ -205,7 +204,7 @@ function trace(event: { request?: { method: string; id: string; params: unknown 
     return
   }
   const { method, id, params } = event.request
-  logger.debug('Web3Provider', 'provider', 'trace', { method, id, params })
+  getLogger().debug('Web3Provider', 'provider', 'trace', { method, id, params })
 }
 
 /**
@@ -220,6 +219,6 @@ const WalletCapabilitiesEffectsInner: React.FC = () => {
 }
 
 // we don't want to run the smart account wallet effects in tests
-const WalletCapabilitiesEffects: React.FC = isTestEnv()
+export const WalletCapabilitiesEffects: React.FC = isTestEnv()
   ? () => null
   : WalletCapabilitiesEffectsInner

@@ -13,7 +13,11 @@ import { SUPPORTED_CHAINS } from '../lib/handlers/injector-sor'
 import { STAGE } from '../lib/util/stage'
 import { RoutingAPIStack } from './stacks/routing-api-stack'
 
-dotenv.config()
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { envDefaultsPathFrom } = require('../scripts/resolve-repo-env-defaults.cjs') as {
+  envDefaultsPathFrom: (startDir: string) => string
+}
+dotenv.config({ path: envDefaultsPathFrom(__dirname) })
 
 export class RoutingAPIStage extends Stage {
   public readonly url: CfnOutput

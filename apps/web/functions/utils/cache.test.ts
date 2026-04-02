@@ -37,9 +37,7 @@ test('Should match cache properly', async () => {
 })
 
 test('Should return undefined if not all data is present', async () => {
-  jest
-    .spyOn(cacheMock, 'match')
-    .mockResolvedValueOnce(new Response(JSON.stringify({ ...data, title: undefined })))
+  jest.spyOn(cacheMock, 'match').mockResolvedValueOnce(new Response(JSON.stringify({ ...data, title: undefined })))
   const response = await Cache.match('https://example.com')
   expect(response).toBeUndefined()
 })

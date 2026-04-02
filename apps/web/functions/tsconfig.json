@@ -6,7 +6,8 @@
     "incremental": true,
     "isolatedModules": false,
     "paths": {
-      "shared-cloud/*": ["../src/shared-cloud/*"]
+      "shared-cloud/*": ["../src/shared-cloud/*"],
+      "utils/*": ["utils/*"]
     },
     "tsBuildInfoFile": "../node_modules/.cache/tsbuildinfo/functions", // avoid clobbering the build tsbuildinfo
     "types": ["jest", "node", "@cloudflare/workers-types"],

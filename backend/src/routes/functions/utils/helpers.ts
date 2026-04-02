@@ -9,21 +9,37 @@ import path from 'path'
 import fs from 'fs'
 import type { Data } from '../types.js'
 import logger from '../../../utils/logger.js'
-import { getRepoRootDir } from '../../../utils/runtimePaths.js'
+import { getRepoRootDir, resolveFirstExistingPath } from '../../../utils/runtimePaths.js'
 
 export function getBaseUrl(): string {
   const url = process.env.META_PAGE_BASE_URL || process.env.REACT_APP_DOMAIN || process.env.DOMAIN
   if (url) return url.replace(/\/$/, '')
-  return process.env.NODE_ENV === 'production' ? '' : 'http://localhost:3000'
+  return 'http://localhost:3000'
 }
 
 export async function fetchIndexHtml(): Promise<string> {
-  const webBuildPath = path.join(getRepoRootDir(), 'apps', 'web', 'build', 'index.html')
-  // 开发环境优先读本地 build，避免依赖前端服务导致 "Failed to fetch index.html"
-  if (process.env.NODE_ENV !== 'production' && fs.existsSync(webBuildPath)) {
-    return fs.readFileSync(webBuildPath, 'utf-8')
-  }
+  const repoRoot = getRepoRootDir()
+  const configuredPath = process.env.META_INDEX_HTML_PATH || process.env.WEB_INDEX_HTML_PATH
+  const isProduction = process.env.NODE_ENV === 'production'
+  const defaultIndexCandidates = isProduction
+    ? [
+        path.join(repoRoot, 'apps', 'web', 'build', 'index.html'),
+        path.join(repoRoot, 'apps', 'web', 'public', 'index.html'),
+      ]
+    : [
+        path.join(repoRoot, 'apps', 'web', 'public', 'index.html'),
+        path.join(repoRoot, 'apps', 'web', 'build', 'index.html'),
+      ]
+  const webBuildPath =
+    resolveFirstExistingPath(
+      [
+        configuredPath || '',
+        ...defaultIndexCandidates,
+      ].filter(Boolean),
+    ) ?? defaultIndexCandidates[0]
   const baseUrl = getBaseUrl()
+  // 优先从 baseUrl 拉取 index.html；失败再回退到本地 build。
+  // 这样无需区分“开发/生产”，并且避免 hash 不一致导致的 Unexpected token '<'。
   if (baseUrl) {
     try {
       const res = await axios.get(`${baseUrl}/`, {
@@ -39,6 +55,7 @@ export async function fetchIndexHtml(): Promise<string> {
       })
     }
   }
+  // baseUrl 不可用时回退到本地 build
   if (fs.existsSync(webBuildPath)) {
     return fs.readFileSync(webBuildPath, 'utf-8')
   }
@@ -49,6 +66,21 @@ function escapeAttr(s: string): string {
   return s.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 }
 
+function trimmedNonEmpty(value: unknown): string | undefined {
+  if (value == null) {
+    return undefined
+  }
+  const s = String(value).trim()
+  return s.length > 0 ? s : undefined
+}
+
+/**
+ * 须与 `apps/web/src/shared-cloud/metatags.ts` 中 `resolveMetaDescriptionContent` 保持行为一致（backend 不能引用 apps/web 源树，故重复实现）。
+ */
+function resolveMetaDescriptionContent(data: { description?: string; name?: string }): string | undefined {
+  return trimmedNonEmpty(data.description) ?? trimmedNonEmpty(data.name)
+}
+
 /** buildMetaTags 接受的 payload，与前端 Data / MetaTagInjectorInput 兼容 */
 type MetaPayload = Data & { description?: string }
 
@@ -56,7 +88,8 @@ export function buildMetaTags(data: MetaPayload, requestUrl: string): string {
   const title = escapeAttr(data.title)
   const image = escapeAttr(data.image)
   const url = escapeAttr(data.url || requestUrl)
-  const desc = (data.name ?? data.description) ? escapeAttr(data.name ?? data.description ?? '') : ''
+  const descRaw = resolveMetaDescriptionContent(data)
+  const desc = descRaw ? escapeAttr(descRaw) : ''
   return [
     desc ? `<meta name="description" content="${desc}" data-rh="true">` : '',
     `<meta property="og:title" content="${title}" data-rh="true">`,

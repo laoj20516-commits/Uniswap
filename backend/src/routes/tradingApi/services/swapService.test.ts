@@ -29,8 +29,9 @@ declare const jest: {
 declare const beforeEach: (fn: () => void | Promise<void>) => void
 declare const afterEach: (fn: () => void | Promise<void>) => void
 
+const mockGetChainAddresses = jest.fn().mockResolvedValue({ reactor: null })
 jest.mock('../../../services/quoteService.addresses.js', () => ({
-  getChainAddresses: jest.fn().mockResolvedValue({ reactor: null }),
+  getChainAddresses: (...args: unknown[]) => mockGetChainAddresses(...args),
   getActualChainIdForWormholeToken: jest.fn(),
 }))
 
@@ -64,6 +65,8 @@ describe('swapService (gas)', () => {
   let mockGetFeeData: ReturnType<typeof jest.fn>
 
   beforeEach(() => {
+    mockGetChainAddresses.mockReset()
+    mockGetChainAddresses.mockResolvedValue({ reactor: null })
     mockEstimateGas = jest.fn()
     mockGetGasPrice = jest.fn()
     mockGetFeeData = jest.fn()
@@ -170,6 +173,44 @@ describe('swapService (gas)', () => {
       )
       expect(Array.isArray(result)).toBe(true)
       expect(result.length).toBeGreaterThanOrEqual(0)
+    })
+
+    it('should fill gasEstimates from quote gasUseEstimate when estimateGas fails', async () => {
+      mockGetChainAddresses.mockResolvedValue({
+        reactor: '0x0000000000000000000000000000000000000d02',
+      })
+      mockEstimateGas.mockRejectedValueOnce(new Error('execution reverted'))
+
+      const quote = {
+        chainId: 1,
+        route: [],
+        routeString: 'WETH -> USDC',
+        swapper: fromAddress,
+        input: {
+          token: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+          amount: '1000000000000000000',
+        },
+        output: {
+          token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+          amount: '3000000000',
+        },
+        methodParameters: { calldata: '0x', value: '0' },
+        gasUseEstimate: '250000',
+        gasPrice: '30000000000',
+      } as unknown as ClassicQuote
+
+      const result = await getGasEstimatesForClassicQuote(
+        quote,
+        fromAddress,
+        chainId,
+        [DEFAULT_GAS_STRATEGY]
+      )
+      expect(mockEstimateGas).toHaveBeenCalledTimes(1)
+      expect(result).toHaveLength(1)
+      expect(result[0]).toHaveProperty('gasFee')
+      expect(result[0]).toHaveProperty('gasLimit')
+      const inflated = BigNumber.from(250000).mul(115).div(100)
+      expect(BigNumber.from((result[0] as { gasLimit: string }).gasLimit)).toEqual(inflated)
     })
   })
 })

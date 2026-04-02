@@ -10,14 +10,17 @@
  * 使用方法：
  *   tsx backend/src/scripts/consolidateDataSource.ts
  *   node --loader ts-node/esm backend/src/scripts/consolidateDataSource.ts
+ *
+ * 可选环境变量：
+ *   CONSOLIDATE_PULL_V4_REWARDS_FROM_SUBGRAPH=1 — 对 localPools 中 V4 bytes32 池逐条查子图并写回 rewardsCampaign（见 rewardsService.fetchV4PoolRewardsCampaignFromSubgraph）
+ *   CONSOLIDATE_V4_REWARDS_CONCURRENCY — 并发数，默认 4
+ *   UNIFIED_DATA_SOURCE_INCLUDE_POOLS=1 — 将 pools 合并进 unifiedDataSource.json
  */
 
 import fs from 'fs'
 import { config } from '../config/env.js'
 import { getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
 import path from 'path'
-import Ajv from 'ajv'
-import addFormats from 'ajv-formats'
 import type {
   LocalTokenDataSource,
   LocalPoolDataSource,
@@ -45,6 +48,7 @@ import type {
 import { Chain } from '../types/chain.js'
 import { Currency, GraphQLTypename, ProtocolVersion } from '../types/graphql.js'
 import { getChainId, createChainApolloClient } from '../graphql/client.js'
+import { fetchV4PoolRewardsCampaignFromSubgraph } from '../graphql/services/rewardsService.js'
 import { GET_V4_POOL_QUERY } from '../graphql/queries/poolQueries.js'
 import { cleanFeeTier } from '../graphql/utils/cleanup.js'
 import {
@@ -55,12 +59,13 @@ import {
 } from '../graphql/utils/validation.js'
 import { keccak256, encodeAbiParameters } from 'viem'
 import { validateAgainstGeneratedInterfaces } from './validateAgainstGeneratedInterfaces.js'
+import { alignChainFieldsFromChainIdInPlace } from './unifiedDataSourceChainAlignment.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
+import { toBigIntSafeString } from '../services/quoteService.calculations.js'
 
 // 路径配置
 const WEB_DATA_DIR = getBackendWebDir()
 const OUTPUT_FILE = path.join(WEB_DATA_DIR, 'unifiedDataSource.json')
-const SCHEMA_FILE = path.join(WEB_DATA_DIR, 'unifiedDataSource.schema.json')
 const TOKEN_LOGOS_DIR = path.join(WEB_DATA_DIR, 'token-logos')
 
 // 基础 URL 配置：用于将相对路径转换为完整的绝对 URI
@@ -83,7 +88,7 @@ type UnifiedDataSourceStructureLocal = UnifiedDataSourceStructure
 
 /**
  * Schema 允许的 Chain 值列表
- * 必须与 unifiedDataSource.schema.json 中的 Chain enum 保持一致
+ * 与 `dataSource.types.ts` / `SUPPORTED_CHAINS_FOR_LOCAL_DATA` 的链集合对齐
  *
  * ✅ 使用 validation.ts 中的 SUPPORTED_CHAINS_FOR_LOCAL_DATA 作为基础，
  * 但添加 UnknownChain 和 Solana（如果不在列表中）以满足 schema 要求
@@ -1010,6 +1015,18 @@ export const DATA_SOURCE_FILES = {
 } as const
 
 /**
+ * 是否把 pools 写入 unifiedDataSource.json。
+ * 默认 false：池数据仅维护在 localPools.json，减小 unified 体积并与 getLocalPools() 行为一致。
+ * 需要合并时：`UNIFIED_DATA_SOURCE_INCLUDE_POOLS=1 yarn consolidate:unified-data-source`
+ */
+function includePoolsInUnifiedDataSource(): boolean {
+  return (
+    process.env.UNIFIED_DATA_SOURCE_INCLUDE_POOLS === '1' ||
+    process.env.UNIFIED_DATA_SOURCE_INCLUDE_POOLS === 'true'
+  )
+}
+
+/**
  * 加载现有数据源文件
  *
  * ✅ 优化：使用配置对象管理文件路径，代码更清晰易维护
@@ -1037,12 +1054,12 @@ function loadExistingDataSources(): Partial<UnifiedDataSourceStructure> {
     console.log('  ⚠ 未找到有效的 tokens 数据')
   }
 
-  // 加载 Pools
+  // 加载 Pools（始终读入内存，供 V4 补全与校验；是否写入 unified 由 includePoolsInUnifiedDataSource() 决定）
   console.log('📂 加载 Pools...')
   const poolsData = loadJsonFile<LocalPoolDataSource[]>(DATA_SOURCE_FILES.pools, isLocalPoolDataSourceArray)
   if (poolsData) {
     data.pools = poolsData
-    console.log(`  ✓ 加载 ${data.pools.length} 个 pools`)
+    console.log(`  ✓ 加载 ${data.pools.length} 个 pools（localPools.json）`)
   } else {
     console.log('  ⚠ 未找到有效的 pools 数据')
   }
@@ -1763,6 +1780,93 @@ async function resolveV4PoolIdsFromAddresses(
 }
 
 /**
+ * 是否在 consolidate 时从 V4 子图拉取 rewardsCampaign 并写回 localPools（默认关闭，避免大批量子图请求）。
+ * 开启：`CONSOLIDATE_PULL_V4_REWARDS_FROM_SUBGRAPH=1` 或 `yarn consolidate:unified-data-source:with-v4-rewards`
+ */
+function shouldPullV4RewardsFromSubgraph(): boolean {
+  const v = process.env.CONSOLIDATE_PULL_V4_REWARDS_FROM_SUBGRAPH
+  return v === '1' || v === 'true'
+}
+
+/**
+ * 对 localPools 中 V4 bytes32 poolId 逐条查询 GET_V4_POOL_REWARDS_QUERY，合并到 pool.rewardsCampaign。
+ * 仅子图（与 rewardsService.fetchV4PoolRewardsCampaignFromSubgraph 一致），不调用官方 Pools API。
+ */
+async function enrichV4PoolsRewardsFromSubgraph(pools: LocalPoolDataSource[]): Promise<{
+  updated: number
+  noCampaign: number
+  skippedChain: number
+  errors: number
+}> {
+  let updated = 0
+  let noCampaign = 0
+  let skippedChain = 0
+  let errors = 0
+  const concurrency = Math.max(
+    1,
+    Math.min(32, parseInt(process.env.CONSOLIDATE_V4_REWARDS_CONCURRENCY || '4', 10) || 4),
+  )
+
+  const candidates = pools.filter((p) => {
+    if (p.protocolVersion !== 'V4') {
+      return false
+    }
+    const raw = (p.poolId || p.id || '').trim()
+    if (!raw) {
+      return false
+    }
+    try {
+      validateV4PoolId(raw, 'poolId')
+      return true
+    } catch {
+      return false
+    }
+  })
+
+  for (let i = 0; i < candidates.length; i += concurrency) {
+    const chunk = candidates.slice(i, i + concurrency)
+    await Promise.all(
+      chunk.map(async (pool) => {
+        const chainId = pool.chainId ?? (pool.chain ? getChainId(pool.chain as Chain) : null)
+        const chain = validateAndNormalizeChain(pool.chain, chainId ?? undefined)
+        if (chain === Chain.UnknownChain) {
+          skippedChain++
+          return
+        }
+        let poolId: string
+        try {
+          poolId = validateV4PoolId((pool.poolId || pool.id) as string, 'poolId')
+        } catch {
+          skippedChain++
+          return
+        }
+        try {
+          const data = await fetchV4PoolRewardsCampaignFromSubgraph(chain, poolId)
+          if (!data) {
+            noCampaign++
+            return
+          }
+          pool.rewardsCampaign = {
+            id: data.id,
+            boostedApr: data.boostedApr,
+            startTimestamp: data.startTimestamp ?? undefined,
+            endTimestamp: data.endTimestamp ?? undefined,
+            totalRewardAllocation: data.totalRewardAllocation ?? undefined,
+            distributedRewards: data.distributedRewards ?? undefined,
+            __typename: 'RewardsCampaign' as const,
+          }
+          updated++
+        } catch {
+          errors++
+        }
+      }),
+    )
+  }
+
+  return { updated, noCampaign, skippedChain, errors }
+}
+
+/**
  * 验证并清理 Pool 数据
  * 确保符合 LocalPoolDataSource 类型定义
  */
@@ -2018,6 +2122,32 @@ function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | 
     // V2 pools 的 feeTier 可以忽略，不设置默认值
   }
 
+  // V3/V4 池：统一清理 BigInt 敏感字段，避免运行时出现 "Cannot convert x.xx to a BigInt"
+  if (pool.protocolVersion === 'V3' || pool.protocolVersion === 'V4') {
+    const liquiditySource = pool.liquidity ?? pool.totalLiquidity ?? pool.totalLiquidityAmount?.value
+    const normalizedLiquidity = toBigIntSafeString(
+      liquiditySource === undefined ? undefined : String(liquiditySource)
+    )
+    if (normalizedLiquidity === '0') {
+      poolCleanStats.droppedV3V4ZeroLiquidity++
+      return null
+    }
+    if (pool.liquidity !== undefined && String(pool.liquidity).includes('.') && String(pool.liquidity) !== normalizedLiquidity) {
+      poolCleanStats.normalizedV3V4LiquidityDecimals++
+    }
+    cleaned.liquidity = normalizedLiquidity
+
+    if (pool.sqrtPrice !== undefined && pool.sqrtPrice !== null && String(pool.sqrtPrice).trim() !== '') {
+      const normalizedSqrt = toBigIntSafeString(String(pool.sqrtPrice))
+      if (normalizedSqrt !== '0') {
+        if (String(pool.sqrtPrice).includes('.') && String(pool.sqrtPrice) !== normalizedSqrt) {
+          poolCleanStats.normalizedV3V4SqrtDecimals++
+        }
+        cleaned.sqrtPrice = normalizedSqrt
+      }
+    }
+  }
+
   if (pool.token0Price !== undefined) cleaned.token0Price = pool.token0Price
   if (pool.token1Price !== undefined) cleaned.token1Price = pool.token1Price
   if (pool.txCount !== undefined) cleaned.txCount = pool.txCount
@@ -2050,6 +2180,12 @@ function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | 
   if (pool.updatedAt !== undefined) cleaned.updatedAt = pool.updatedAt
 
   return cleaned
+}
+
+const poolCleanStats = {
+  droppedV3V4ZeroLiquidity: 0,
+  normalizedV3V4LiquidityDecimals: 0,
+  normalizedV3V4SqrtDecimals: 0,
 }
 
 /**
@@ -2344,6 +2480,22 @@ async function consolidateDataSource() {
     }
   }
 
+  if (existingData.pools && existingData.pools.length > 0 && shouldPullV4RewardsFromSubgraph()) {
+    console.log('\n📡 从 V4 子图拉取 rewardsCampaign（CONSOLIDATE_PULL_V4_REWARDS_FROM_SUBGRAPH=1）…')
+    const r = await enrichV4PoolsRewardsFromSubgraph(existingData.pools)
+    console.log(
+      `  ✓ 已写入 rewardsCampaign: ${r.updated} 个池；子图无活动/空: ${r.noCampaign}；链无效跳过: ${r.skippedChain}；错误: ${r.errors}`,
+    )
+    if (r.updated > 0) {
+      try {
+        fs.writeFileSync(DATA_SOURCE_FILES.pools, JSON.stringify(existingData.pools, null, 2), 'utf-8')
+        console.log(`  ✓ 已写回 localPools.json（含 rewardsCampaign）`)
+      } catch (writeErr) {
+        console.warn('  ⚠ 写回 localPools.json 失败:', writeErr instanceof Error ? writeErr.message : writeErr)
+      }
+    }
+  }
+
   // 2. 验证和清理数据
   console.log('🔄 验证和清理数据...')
   const validatedTokens: LocalTokenDataSource[] = []
@@ -2385,6 +2537,17 @@ async function consolidateDataSource() {
     if (droppedPools > 0) {
       console.log(`  ⚠ ${droppedPools} 个 pool 未通过验证已排除（含 V4 池 id/address 为 42 字符无法解析 poolId 等）`)
     }
+    if (
+      poolCleanStats.droppedV3V4ZeroLiquidity > 0 ||
+      poolCleanStats.normalizedV3V4LiquidityDecimals > 0 ||
+      poolCleanStats.normalizedV3V4SqrtDecimals > 0
+    ) {
+      console.log(
+        `  ℹ pools 预清洗统计: droppedV3V4ZeroLiquidity=${poolCleanStats.droppedV3V4ZeroLiquidity}, ` +
+          `normalizedV3V4LiquidityDecimals=${poolCleanStats.normalizedV3V4LiquidityDecimals}, ` +
+          `normalizedV3V4SqrtDecimals=${poolCleanStats.normalizedV3V4SqrtDecimals}`
+      )
+    }
   }
 
   if (existingData.portfolios) {
@@ -2417,8 +2580,14 @@ async function consolidateDataSource() {
   const unifiedData: UnifiedDataSourceStructureLocal = {
     metadata,
     tokens: validatedTokens,
-    pools: validatedPools,
+    pools: includePoolsInUnifiedDataSource() ? validatedPools : [],
     portfolios: validatedPortfolios,
+  }
+
+  if (!includePoolsInUnifiedDataSource() && validatedPools.length > 0) {
+    console.log(
+      `  ℹ unifiedDataSource.json 中 pools 为空（已校验 ${validatedPools.length} 条，数据仍在 localPools.json）；合并入 unified 请设置 UNIFIED_DATA_SOURCE_INCLUDE_POOLS=1`,
+    )
   }
 
   // 包含 NFTs（验证和清理）
@@ -2547,6 +2716,16 @@ async function consolidateDataSource() {
     console.log('  ✓ 包含 crvusdMainnetSubgraphData')
   }
 
+  const chainAlignStats = alignChainFieldsFromChainIdInPlace(unifiedData, false)
+  if (chainAlignStats.chainFieldFixes > 0) {
+    console.log(`  ✓ 已按 chainId 对齐 chain 字段 ${chainAlignStats.chainFieldFixes} 处`)
+  }
+  if (chainAlignStats.unknownChainIdNodes > 0) {
+    console.log(
+      `  ⚠ ${chainAlignStats.unknownChainIdNodes} 个节点 chainId 不在前端 Universe（ALL_CHAIN_IDS）`,
+    )
+  }
+
   // 统计信息
   const dataSourceCount = [
     unifiedData.tokens.length > 0 ? 'tokens' : null,
@@ -2601,42 +2780,7 @@ async function consolidateDataSource() {
   }
   console.log()
 
-  // 6. 验证数据源结构（使用 JSON Schema）
-  console.log('🔍 验证数据源结构（JSON Schema）...')
-  let schemaValidationPassed = false
-  if (fs.existsSync(SCHEMA_FILE)) {
-    try {
-      const schema = JSON.parse(fs.readFileSync(SCHEMA_FILE, 'utf-8'))
-      const ajv = new Ajv.default({ allErrors: true, verbose: true })
-      addFormats.default(ajv)
-      const validate = ajv.compile(schema)
-      const valid = validate(unifiedData as unknown)
-
-      if (valid) {
-        schemaValidationPassed = true
-        console.log('  ✓ JSON Schema 验证通过')
-      } else {
-        console.error('  ✗ JSON Schema 验证失败:')
-        if (validate.errors) {
-          validate.errors.forEach((error: { instancePath?: string; schemaPath?: string; message?: string; params?: unknown }) => {
-            const errorPath = error.instancePath || error.schemaPath || 'root'
-            console.error(`    - ${errorPath}: ${error.message || 'Unknown error'}`)
-            if (error.params) {
-              console.error(`      参数: ${JSON.stringify(error.params)}`)
-            }
-          })
-        }
-        console.error('  ⚠ 继续保存文件，但数据结构可能不符合 schema')
-      }
-    } catch (error: unknown) {
-      console.warn(`  ⚠ Schema 验证失败: ${error instanceof Error ? error.message : String(error)}`)
-      console.warn('  ⚠ 继续保存文件，跳过 schema 验证')
-    }
-  } else {
-    console.warn(`  ⚠ Schema 文件不存在: ${path.relative(process.cwd(), SCHEMA_FILE)}`)
-    console.warn('  ⚠ 跳过 schema 验证')
-  }
-  console.log()
+  // 6. 结构校验以 dataSourceInterfaces.generated.ts（见上一步）为准；不再维护独立 JSON Schema 文件
 
   // 7. 保存统一数据源文件
   console.log('💾 保存统一数据源文件...')

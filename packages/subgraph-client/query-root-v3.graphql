@@ -1,0 +1,25 @@
+# Graph Node injects Query at runtime; entity-only subgraph SDL omits it. Minimal root for tooling.
+input Pool_filter {
+  totalValueLockedUSD_gt: String
+}
+
+input Tick_filter {
+  poolAddress: ID
+}
+
+type Query {
+  pools(
+    first: Int!
+    skip: Int!
+    orderBy: String
+    orderDirection: String
+    where: Pool_filter
+  ): [Pool!]!
+  ticks(
+    first: Int!
+    skip: Int!
+    orderBy: String
+    orderDirection: String
+    where: Tick_filter
+  ): [Tick!]!
+}

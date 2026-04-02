@@ -32,7 +32,7 @@ import {
 import { setClipboard } from 'uniswap/src/utils/clipboard'
 import { ExplorerDataType, getExplorerLink, openUri } from 'uniswap/src/utils/linking'
 import { shortenAddress } from 'utilities/src/addresses'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import { InfoRow } from 'wallet/src/features/transactions/SummaryCards/DetailsModal/InfoRow'
 import { TransactionParticipantRow } from 'wallet/src/features/transactions/SummaryCards/DetailsModal/TransactionParticipantRow'
 import { useNetworkFee } from 'wallet/src/features/transactions/SummaryCards/DetailsModal/hooks'
@@ -150,10 +150,10 @@ export function useTransactionDetailsInfoRows(
     case TransactionType.Swap:
       if (isShowingMore) {
         specificRows.push(<SwapRateRow key="swapRate" typeInfo={typeInfo} />)
-        // TODO (WALL-4189): blocked on backend. This is hard-coded to always return false for now
         if (
           hasInterfaceFees({
             swapTimestampMs: transactionDetails.addedTime,
+            isUniswapXOrder: typeInfo.isUniswapXOrder,
           })
         ) {
           specificRows.push(<UniswapFeeRow key="uniswapFee" typeInfo={typeInfo} />)

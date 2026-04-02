@@ -7,6 +7,8 @@
  */
 
 import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
+import { isLocalDataOnlyMode } from '../../config/localDataPreference.js'
+import { parseServiceEnvBool } from './parseServiceEnvBool.js'
 
 /**
  * Get Pair Configuration
@@ -41,7 +43,7 @@ export const DEFAULT_GET_PAIR_CONFIG: GetPairConfig = {
   enableCache: true,
   cacheTTL: CACHE_TTL.GET_PAIR,
   enableValidation: true,
-  enableDetailedLogging: false,
+  enableDetailedLogging: true,
   filterTestnets: true,
   useSubgraph: true,
   fallbackToLocalData: true,
@@ -56,25 +58,28 @@ export const DEFAULT_GET_PAIR_CONFIG: GetPairConfig = {
  */
 export function loadGetPairConfig(): GetPairConfig {
   return {
-    enableCache: process.env.GET_PAIR_ENABLE_CACHE !== undefined
-      ? process.env.GET_PAIR_ENABLE_CACHE !== 'false'
-      : DEFAULT_GET_PAIR_CONFIG.enableCache,
+    enableCache: parseServiceEnvBool('GET_PAIR_ENABLE_CACHE', DEFAULT_GET_PAIR_CONFIG.enableCache),
     cacheTTL: process.env.GET_PAIR_CACHE_TTL
       ? parseInt(process.env.GET_PAIR_CACHE_TTL, 10)
       : CACHE_TTL.GET_PAIR,
-    enableValidation: process.env.GET_PAIR_ENABLE_VALIDATION !== undefined
-      ? process.env.GET_PAIR_ENABLE_VALIDATION !== 'false'
-      : DEFAULT_GET_PAIR_CONFIG.enableValidation,
-    enableDetailedLogging: process.env.GET_PAIR_ENABLE_DETAILED_LOGGING === 'true',
-    filterTestnets: process.env.GET_PAIR_FILTER_TESTNETS !== undefined
-      ? process.env.GET_PAIR_FILTER_TESTNETS !== 'false'
-      : DEFAULT_GET_PAIR_CONFIG.filterTestnets,
-    useSubgraph: process.env.GET_PAIR_USE_SUBGRAPH !== undefined
-      ? process.env.GET_PAIR_USE_SUBGRAPH !== 'false'
-      : DEFAULT_GET_PAIR_CONFIG.useSubgraph,
-    fallbackToLocalData: process.env.GET_PAIR_FALLBACK_TO_LOCAL_DATA !== undefined
-      ? process.env.GET_PAIR_FALLBACK_TO_LOCAL_DATA !== 'false'
-      : DEFAULT_GET_PAIR_CONFIG.fallbackToLocalData,
+    enableValidation: parseServiceEnvBool('GET_PAIR_ENABLE_VALIDATION', DEFAULT_GET_PAIR_CONFIG.enableValidation),
+    enableDetailedLogging: parseServiceEnvBool(
+      'GET_PAIR_ENABLE_DETAILED_LOGGING',
+      DEFAULT_GET_PAIR_CONFIG.enableDetailedLogging
+    ),
+    filterTestnets: parseServiceEnvBool('GET_PAIR_FILTER_TESTNETS', DEFAULT_GET_PAIR_CONFIG.filterTestnets),
+    useSubgraph: (() => {
+      const raw = process.env.GET_PAIR_USE_SUBGRAPH
+      if (raw !== undefined && raw !== '') {
+        return parseServiceEnvBool('GET_PAIR_USE_SUBGRAPH', DEFAULT_GET_PAIR_CONFIG.useSubgraph)
+      }
+      if (isLocalDataOnlyMode()) return false
+      return DEFAULT_GET_PAIR_CONFIG.useSubgraph
+    })(),
+    fallbackToLocalData: parseServiceEnvBool(
+      'GET_PAIR_FALLBACK_TO_LOCAL_DATA',
+      DEFAULT_GET_PAIR_CONFIG.fallbackToLocalData
+    ),
     subgraphTimeout: process.env.GET_PAIR_SUBGRAPH_TIMEOUT
       ? parseInt(process.env.GET_PAIR_SUBGRAPH_TIMEOUT, 10)
       : DEFAULT_GET_PAIR_CONFIG.subgraphTimeout,

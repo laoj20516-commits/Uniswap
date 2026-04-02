@@ -39,7 +39,14 @@ import { getProxiedImageUrl } from '../utils/getTokenProject.js'
 import { getLocalPoolsByChainId, getLocalTokensByChainId, getLocalTokenForLookup } from '../graphql/services/localDataService.js'
 import { getChainFromChainId } from '../constants/chainAddresses.js'
 import { validateExploreStatsResponseLightweight } from './exploreStatsValidation.js'
-import { getCached, setCached, hasCached } from '../graphql/utils/graphQLcache.js'
+import {
+  getCached,
+  setCached,
+  getCachedStaleAware,
+  getCachedPreferRedis,
+  hasCached,
+  isRedisCachePrimaryEnabled,
+} from '../graphql/utils/graphQLcache.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { currencyFromChainAndAddress, isNativeCurrency } from '../graphql/utils/currencyResolver.js'
 import { getExploreStatsTTLMs } from './routeCacheTTL.js'
@@ -52,7 +59,42 @@ import {
   isMultiPeriodVolumeIncluded,
   isBoostedAprIncluded,
 } from './config/exploreStatsConfig.js'
+import { loadProtocolStatsConfig } from './config/protocolStatsConfig.js'
+import {
+  buildEmbeddedTransactionStats,
+  buildTopTokensEmbedded,
+  collectTransactionsForExploreSnapshot,
+  DEFAULT_TOP_BUCKET_LIMIT,
+  loadExplorerEmbeddedProtocolCharts,
+} from './exploreStatsEmbeddedProtoFields.js'
 import { getTokenPriceHistory } from '../graphql/services/tokenMarketService.js'
+
+/** In-flight SWR refresh per exploreStats cache key (dedupe concurrent stale hits). */
+const exploreStatsStaleRevalidateInFlight = new Map<string, Promise<void>>()
+
+function scheduleExploreStatsStaleRevalidate(
+  cacheKey: string,
+  chainIdParam: string | undefined,
+  config: ExploreStatsConfig
+): void {
+  if (exploreStatsStaleRevalidateInFlight.has(cacheKey)) {
+    return
+  }
+  const p = (async () => {
+    try {
+      await getExploreStats(chainIdParam, config, { skipCacheRead: true })
+    } catch (e) {
+      logger.warn('getExploreStats: stale-while-revalidate background refresh failed', {
+        cacheKey,
+        error: e instanceof Error ? e.message : String(e),
+      })
+    }
+  })()
+  exploreStatsStaleRevalidateInFlight.set(cacheKey, p)
+  void p.finally(() => {
+    exploreStatsStaleRevalidateInFlight.delete(cacheKey)
+  })
+}
 import { HistoryDuration as HistoryDurationType } from '../types/graphql.js'
 import { ALL_NETWORKS_ARG, isAllNetworksRequest, normalizeChainIdForRest } from '../constants/enabledChains.js'
 import { NATIVE_ADDRESS_FOR_TRADING_API } from '../constants/chainAddresses.js'
@@ -60,6 +102,15 @@ import { NATIVE_ADDRESS_FOR_TRADING_API } from '../constants/chainAddresses.js'
 type HistoryDuration = (typeof HistoryDurationType)[keyof typeof HistoryDurationType]
 
 // HistoryDuration enum values: HOUR = 1/24, DAY = 1, WEEK = 7, MONTH = 30, YEAR = 365
+
+/**
+ * Avoid hundreds of parallel price-history fetches (each token runs 5 durations + optional CoinGecko),
+ * which can exhaust sockets / rate limits and leave Explore stuck after "Fetching stats from local data".
+ */
+const EXPLORE_STATS_PRICE_HISTORY_TOKEN_BATCH_SIZE = 6
+
+/** Parallel boosted-APR reward lookups per batch (comment in code previously claimed a limit but had none). */
+const EXPLORE_STATS_REWARDS_BATCH_SIZE = 12
 
 /**
  * Convert price history data points to PriceHistory format expected by frontend
@@ -323,6 +374,19 @@ function extractNumericValue(value: AmountValue): string {
   }
 
   return '' // Return empty string for invalid data, not '0'
+}
+
+function toFiniteNumberOrDefault(value: string, defaultValue = 0): number {
+  if (!value) {
+    return defaultValue
+  }
+  const parsed = Number(value)
+  return Number.isFinite(parsed) ? parsed : defaultValue
+}
+
+function toFiniteNonNegativeOrDefault(value: string, defaultValue = 0): number {
+  const parsed = toFiniteNumberOrDefault(value, defaultValue)
+  return parsed >= 0 ? parsed : defaultValue
 }
 
 /**
@@ -896,11 +960,13 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
  *
  * @param chainId - Chain ID string or 'ALL_NETWORKS' for aggregated data
  * @param config - Optional configuration override
+ * @param options.skipCacheRead - When true, skip cache read but still write after compute (SWR background refresh).
  * @returns ExploreStatsResponse with pool and token statistics
  */
 export async function getExploreStats(
   chainId?: string,
-  config: ExploreStatsConfig = DEFAULT_EXPLORE_STATS_CONFIG
+  config: ExploreStatsConfig = DEFAULT_EXPLORE_STATS_CONFIG,
+  options?: { skipCacheRead?: boolean }
 ): Promise<ExploreStatsResponse | null> {
   try {
     const chainIdNorm = normalizeChainIdForRest(chainId)
@@ -917,24 +983,42 @@ export async function getExploreStats(
       filterSpamTokens: config.filterSpamTokens,
       includePriceHistory: isPriceHistoryEnabled(config),
       includeBoostedApr: isBoostedAprIncluded(config),
+      exploreStatsDetailLevel: 'full',
     })
-    if (config.enableCache) {
-      // Use hasCached to distinguish between cache miss and cached null value
-      const { hasCached } = await import('../graphql/utils/graphQLcache.js')
-      if (hasCached(cacheKey)) {
-        const cached = getCached<ExploreStatsResponse>(cacheKey)
-        // cached can be null if it was cached as null (negative cache)
-        // However, getExploreStats should never return null (it either returns a response or throws)
-        // This check is defensive programming to handle edge cases
-        if (cached !== null && cached !== undefined) {
+    if (config.enableCache && !options?.skipCacheRead) {
+      const swr = getCachedStaleAware<ExploreStatsResponse>(cacheKey)
+      if (swr?.data !== null && swr?.data !== undefined) {
+        if (!swr.isStale) {
           if (config.enableDetailedLogging) {
             logger.debug('getExploreStats: Cache HIT', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
           }
-          return cached
-        } else {
-          // Cached null value (should not happen, but handle defensively)
-          logger.warn('getExploreStats: Cached null value detected (unexpected)', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
-          // Continue to fetch fresh data instead of returning null
+          return swr.data
+        }
+        if (config.staleWhileRevalidate) {
+          scheduleExploreStatsStaleRevalidate(cacheKey, chainId, config)
+          logger.info('getExploreStats: stale-while-revalidate (serving cached payload, refresh in background)', {
+            chainId: chainIdNorm,
+            cacheKey: CacheKeys.parse(cacheKey),
+          })
+          return swr.data
+        }
+      } else if (swr && (swr.data === null || swr.data === undefined)) {
+        logger.warn('getExploreStats: Cached null value detected (unexpected)', {
+          chainId: chainIdNorm,
+          cacheKey: CacheKeys.parse(cacheKey),
+        })
+      }
+
+      // No in-memory entry: try Redis (GRAPHQL cache mirror) so a new instance can serve ALL_NETWORKS without cold compute
+      if (swr === null && isRedisCachePrimaryEnabled()) {
+        const ttlMs = getExploreStatsTTLMs(chainIdNorm)
+        const fromRedis = await getCachedPreferRedis<ExploreStatsResponse>(cacheKey, ttlMs)
+        if (fromRedis != null) {
+          logger.info('getExploreStats: Redis HIT (shared cache → memory)', { chainId: chainIdNorm })
+          if (config.enableDetailedLogging) {
+            logger.debug('getExploreStats: Redis key', { cacheKey: CacheKeys.parse(cacheKey) })
+          }
+          return fromRedis
         }
       }
     }
@@ -1087,7 +1171,7 @@ export async function getExploreStats(
           (token.volumeUSD ?? null) ||
           null
         )
-        return parseFloat(volumeValue)
+        return toFiniteNonNegativeOrDefault(volumeValue, 0)
       }
 
       // Helper function to extract TVL from token
@@ -1105,13 +1189,27 @@ export async function getExploreStats(
           (token.totalValueLockedUSD ?? null) ||
           0
         )
-        return parseFloat(tvlValue)
+        return toFiniteNonNegativeOrDefault(tvlValue, 0)
       }
 
-      // ✅ 改进 1: 过滤无效 tokens（volume 为 0 或 NaN）
+      // ✅ 过滤无效 tokens：有 24h 成交量、或有 TVL、或有有效价格即保留（与完整 localTokens/unified 数据源一致，避免误杀仅有 TVL/价的条目）
       filteredTokens = filteredTokens.filter((token: LocalTokenData) => {
         const volume = getTokenVolume(token)
-        return !isNaN(volume) && volume > 0
+        const tvl = getTokenTVL(token)
+        const priceStr = extractNumericValue(
+          (token.market?.price && typeof token.market.price === 'object' && 'value' in token.market.price
+            ? token.market.price
+            : (token.market?.price ?? null)) ??
+            (token.price && typeof token.price === 'object' && 'value' in token.price ? token.price : (token.price ?? null)) ??
+            (token.market?.priceUSD ?? null) ??
+            (token.priceUSD ?? null) ??
+            null,
+        )
+        const price = priceStr ? parseFloat(priceStr) : 0
+        const hasVolume = !isNaN(volume) && volume > 0
+        const hasTvl = tvl > 0
+        const hasPrice = isFinite(price) && price > 0
+        return hasVolume || hasTvl || hasPrice
       })
 
       // ✅ 改进 2: 排序逻辑（主要：volume，次要：TVL，最终：symbol）
@@ -1286,15 +1384,21 @@ export async function getExploreStats(
       }>()
 
       if (isPriceHistoryEnabled(config) && priceHistoryPromises.size > 0) {
-        const results = await Promise.allSettled(Array.from(priceHistoryPromises.entries()).map(async ([key, promise]) => {
-          const data = await promise
-          return [key, data] as const
-        }))
-
-        for (const result of results) {
-          if (result.status === 'fulfilled') {
-            const [key, data] = result.value
-            priceHistoryMap.set(key, data)
+        const entries = Array.from(priceHistoryPromises.entries())
+        const batchSize = Math.max(1, EXPLORE_STATS_PRICE_HISTORY_TOKEN_BATCH_SIZE)
+        for (let offset = 0; offset < entries.length; offset += batchSize) {
+          const chunk = entries.slice(offset, offset + batchSize)
+          const results = await Promise.allSettled(
+            chunk.map(async ([key, promise]) => {
+              const data = await promise
+              return [key, data] as const
+            })
+          )
+          for (const result of results) {
+            if (result.status === 'fulfilled') {
+              const [key, data] = result.value
+              priceHistoryMap.set(key, data)
+            }
           }
         }
       }
@@ -1374,7 +1478,7 @@ export async function getExploreStats(
           (token.totalValueLockedUSD ?? null) ||
           null
           )
-        const tvl = tvlStr ? parseFloat(tvlStr) : 0
+        const tvl = toFiniteNonNegativeOrDefault(tvlStr, 0)
         const priceChange1DayStr = extractNumericValue(
           (token.market?.pricePercentChange24H && typeof token.market.pricePercentChange24H === 'object' && 'value' in token.market.pricePercentChange24H
               ? token.market.pricePercentChange24H
@@ -1438,7 +1542,7 @@ export async function getExploreStats(
             value: priceChange1DayValid,
           },
           fullyDilutedValuation: {
-            value: parseFloat(
+            value: toFiniteNonNegativeOrDefault(
               extractNumericValue(
                 ((token.market?.fullyDilutedValuation && typeof token.market.fullyDilutedValuation === 'object' && 'value' in token.market.fullyDilutedValuation
                   ? token.market.fullyDilutedValuation
@@ -1447,7 +1551,8 @@ export async function getExploreStats(
                   ? token.fullyDilutedValuation
                   : (token.fullyDilutedValuation ?? null))) ??
                 null
-              )
+              ),
+              0
             ),
             currency: 'USD',
           },
@@ -1596,16 +1701,14 @@ export async function getExploreStats(
     if (isBoostedAprIncluded(config) && config.includePoolStats) {
       try {
         const rewardsModule = await import('./getRewardsService.js')
-        const getRewardsDataByPool = (rewardsModule as any).getRewardsDataByPool
+        const getRewardsDataByPool = (rewardsModule).getRewardsDataByPool
         const { getChainId } = await import('../graphql/client.js')
 
-        // Batch fetch rewards for all pools in parallel (with concurrency limit)
-        const rewardsPromises = topAllPools.map(async (pool) => {
+        const fetchRewardsForPool = async (pool: PoolStats) => {
           const poolChain = pool.chain
           const chainId = getChainId(poolChain)
           if (!chainId) return { pool, boostedApr: null }
 
-          // Use poolId for V4, address for V2/V3
           const poolId = 'poolId' in pool && pool.poolId ? pool.poolId : pool.address
 
           try {
@@ -1622,10 +1725,15 @@ export async function getExploreStats(
             }
             return { pool, boostedApr: null }
           }
-        })
+        }
 
-        // Wait for all rewards to be fetched (with timeout)
-        const rewardsResults = await Promise.allSettled(rewardsPromises)
+        const rewardsBatchSize = Math.max(1, EXPLORE_STATS_REWARDS_BATCH_SIZE)
+        const rewardsResults: PromiseSettledResult<{ pool: PoolStats; boostedApr: number | null }>[] = []
+        for (let i = 0; i < topAllPools.length; i += rewardsBatchSize) {
+          const chunk = topAllPools.slice(i, i + rewardsBatchSize)
+          const batch = await Promise.allSettled(chunk.map((pool) => fetchRewardsForPool(pool)))
+          rewardsResults.push(...batch)
+        }
 
         // Update pools with boostedApr
         const boostedAprMap = new Map<string, number | null>()
@@ -1684,7 +1792,23 @@ export async function getExploreStats(
       }
     }
 
-    // ✅ 使用严格的类型声明，使用限制后的 top pools
+    const protocolConfig = loadProtocolStatsConfig()
+    const topTokenBucketLimit = Math.min(
+      DEFAULT_TOP_BUCKET_LIMIT,
+      config.defaultTokenLimit,
+      config.maxTokenLimit
+    )
+    const [embeddedProtocol, rawTxSnapshot] = await Promise.all([
+      loadExplorerEmbeddedProtocolCharts(chainIdNorm, protocolConfig),
+      Promise.resolve(collectTransactionsForExploreSnapshot(chainIdNorm, isAllNetworks)),
+    ])
+    const topTokensEmbedded = buildTopTokensEmbedded(
+      config.includeTokenStats ? tokenStats || [] : [],
+      topTokenBucketLimit
+    )
+    const transactionStatsEmbedded = buildEmbeddedTransactionStats(rawTxSnapshot)
+
+    // ✅ 使用严格的类型声明，使用限制后的 top pools；stats 内嵌字段与 uniswap.explore.v1.ExplorerStats 对齐
     const response: ExploreStatsResponse = {
       stats: {
         poolStats: config.includePoolStats ? topAllPools : [], // Union type: all versions combined
@@ -1695,6 +1819,10 @@ export async function getExploreStats(
         tokenStatsV2: [],
         tokenStatsV3: [],
         tokenStatsV4: [],
+        dailyProtocolTvl: embeddedProtocol.dailyProtocolTvl,
+        historicalProtocolVolume: embeddedProtocol.historicalProtocolVolume,
+        topTokens: topTokensEmbedded,
+        transactionStats: transactionStatsEmbedded,
       },
     }
 
@@ -1706,6 +1834,9 @@ export async function getExploreStats(
         poolStatsV3Count: response.stats.poolStatsV3.length,
         poolStatsV4Count: response.stats.poolStatsV4.length,
         tokenStatsCount: response.stats.tokenStats?.length || 0,
+        transactionStatsCount: response.stats.transactionStats?.length ?? 0,
+        topTokensDailyCount: response.stats.topTokens?.daily.length ?? 0,
+        tvlPointsV3: response.stats.dailyProtocolTvl?.v3.length ?? 0,
       },
     })
 

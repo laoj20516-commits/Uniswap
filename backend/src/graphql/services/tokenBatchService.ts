@@ -301,11 +301,20 @@ async function querySingleToken(
   // ✅ 透传实际请求参数：前端传什么就用什么查、用什么做缓存键。先解析为 Currency，再按 isNativeCurrency 精准分支。
   const currency = currencyFromChainAndAddress(chain, address ?? undefined)
   const isNativeToken = !address || (typeof address === 'string' && address.trim() === '') || (currency !== null && isNativeCurrency(currency))
-
-  const cacheKey = CacheKeys.token({ chain, address: address ?? undefined })
+  const normalizedAddressForCache = typeof address === 'string' ? address.trim() : ''
+  const shouldUseTokenEntityCache = normalizedAddressForCache.length > 0
+  const cacheKey = shouldUseTokenEntityCache ? CacheKeys.token({ chain, address: normalizedAddressForCache }) : null
+  if (!shouldUseTokenEntityCache && process.env.VERBOSE_LOGS === 'true') {
+    logger.debug('batchQueryTokens: skip Token entity cache for empty address', {
+      ...context,
+      chain,
+      address,
+      isNativeToken,
+    })
+  }
 
   // ✅ 检查缓存
-  if (enableCache && hasCached(cacheKey)) {
+  if (enableCache && cacheKey && hasCached(cacheKey)) {
     const cachedToken = getCached<ResolversParentTypes['Token'] | null>(cacheKey)
     if (cachedToken !== null && cachedToken !== undefined) {
       // ✅ 确保返回的 Token 始终包含 chain（与前端 TokenPromo 请求 token.chain 一致）
@@ -397,8 +406,13 @@ async function querySingleToken(
           isNative: (() => { const c = currencyFromChainAndAddress(chain, address); return c !== null && isNativeCurrency(c); })(),
         })
       }
+      // ✅ 开发环境自动补齐：异步跑已有脚本 addTokenToLocalTokens（见 localDataBackfillOnMiss.ts）
+      if (!isNativeToken) {
+        const { scheduleLocalDataBackfillOnTokenMiss } = await import('../../services/localDataBackfillOnMiss.js')
+        scheduleLocalDataBackfillOnTokenMiss(chain, address)
+      }
       // ✅ 缓存 null 结果（负缓存，写前检查避免覆盖已有有效 token）
-      if (enableCache && !hasCached(cacheKey)) {
+      if (enableCache && cacheKey && !hasCached(cacheKey)) {
         setCached(cacheKey, null, cacheTTL)
       }
       return {
@@ -428,7 +442,7 @@ async function querySingleToken(
         address,
         lowerAddress,
       })
-      if (enableCache && !hasCached(cacheKey)) {
+      if (enableCache && cacheKey && !hasCached(cacheKey)) {
         setCached(cacheKey, null, cacheTTL)
       }
       return {
@@ -472,7 +486,7 @@ async function querySingleToken(
     } as ResolversParentTypes['Token']
 
     // ✅ 缓存结果（写前检查，避免并发下重复写入/覆盖已有更完整的数据）
-    if (enableCache && !hasCached(cacheKey)) {
+    if (enableCache && cacheKey && !hasCached(cacheKey)) {
       setCached(cacheKey, token, cacheTTL)
     }
 

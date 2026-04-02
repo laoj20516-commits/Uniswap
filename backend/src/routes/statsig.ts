@@ -19,6 +19,21 @@ import {
 } from './gatingConfigs.js'
 import { LOCAL_STATSIG_CLIENT_SDK_KEY } from '../constants.js'
 import { getCurrentTimestamp } from '../services/time-helpers/index.js'
+import { parseEnvJsonPayload } from '../utils/parseEnvJsonPayload.js'
+
+/**
+ * Statsig experiment id for Flashbots / private RPC tuning (client: `Experiments.PrivateRpc` → `'private_rpc'`).
+ * Parameter keys must match `PrivateRpcProperties` in packages/uniswap/src/features/gating/experiments.ts:
+ * `flashbots_enabled`, `refund_percent`, `flashbots_read_rpc_url`, `flashbots_mev_refunds_json`.
+ *
+ * - **Production:** values come from the Statsig console (via gateway `gating.interface.gateway.uniswap.org`).
+ * - **Local proxy:** `POST /v1/statsig-proxy/get_experiment` with `{ "experimentName": "private_rpc" }` returns
+ *   defaults below, or JSON from env {@link STATSIG_EXPERIMENT_PRIVATE_RPC_ENV} when set.
+ */
+export const STATSIG_PRIVATE_RPC_EXPERIMENT_NAME = 'private_rpc'
+
+/** Env: full JSON object for local `private_rpc` experiment, e.g. `{"flashbots_enabled":true,"refund_percent":50}` */
+export const STATSIG_EXPERIMENT_PRIVATE_RPC_ENV = 'STATSIG_EXPERIMENT_PRIVATE_RPC'
 
 // Local feature flag storage
 // Default values for feature flags (can be overridden via environment variables)
@@ -115,6 +130,28 @@ function getAllFlagsForClient(client: FeatureFlagClient = FeatureFlagClient.Web)
   }
 
   return flags
+}
+
+/** Default local `private_rpc` experiment (aligned with frontend defaults). */
+const DEFAULT_PRIVATE_RPC_EXPERIMENT: Record<string, unknown> = {
+  flashbots_enabled: true,
+  refund_percent: 50,
+  flashbots_read_rpc_url: '',
+  flashbots_mev_refunds_json: '',
+}
+
+function getLocalPrivateRpcExperimentValue(): Record<string, unknown> {
+  const raw = process.env[STATSIG_EXPERIMENT_PRIVATE_RPC_ENV]
+  const parsed = parseEnvJsonPayload(raw)
+  if (raw !== undefined && String(raw).trim() !== '') {
+    if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
+      return { ...DEFAULT_PRIVATE_RPC_EXPERIMENT, ...(parsed as Record<string, unknown>) }
+    }
+    logger.warn('Invalid JSON for private_rpc experiment env', {
+      env: STATSIG_EXPERIMENT_PRIVATE_RPC_ENV,
+    })
+  }
+  return { ...DEFAULT_PRIVATE_RPC_EXPERIMENT }
 }
 
 /**
@@ -312,7 +349,10 @@ router.post('/check_gate', (req: Request, res: Response) => {
 
 /**
  * POST /v1/statsig-proxy/get_experiment
- * Get experiment configuration
+ * Get experiment configuration.
+ *
+ * For {@link STATSIG_PRIVATE_RPC_EXPERIMENT_NAME}, returns local defaults or
+ * {@link STATSIG_EXPERIMENT_PRIVATE_RPC_ENV} JSON. Other experiment names still return `{}` locally.
  */
 router.post('/get_experiment', (req: Request, res: Response) => {
   try {
@@ -325,9 +365,13 @@ router.post('/get_experiment', (req: Request, res: Response) => {
 
     const { experimentName, user } = validation.body!
 
-    // Default experiment configuration (empty)
+    const value: Record<string, unknown> =
+      experimentName === STATSIG_PRIVATE_RPC_EXPERIMENT_NAME
+        ? getLocalPrivateRpcExperimentValue()
+        : {}
+
     const response: GetExperimentResponse = {
-      value: {},
+      value,
       name: experimentName,
       groupName: 'control',
       ruleID: 'local-rule',
@@ -339,6 +383,7 @@ router.post('/get_experiment', (req: Request, res: Response) => {
       logger.debug('Statsig get_experiment', {
         experimentName,
         userID: user?.userID,
+        valueKeys: Object.keys(value),
       })
     }
 

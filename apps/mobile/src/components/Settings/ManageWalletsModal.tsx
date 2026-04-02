@@ -86,7 +86,7 @@ export function ManageWalletsModal({ route }: AppStackScreenProp<typeof ModalNam
 
   const sections: SettingsSection[] = useMemo((): SettingsSection[] => {
     const iconProps: IconProps = {
-      color: colors.neutral2.get(),
+      color: colors.neutral2!.get(),
       size: iconSizes.icon24,
       strokeLinecap: 'round',
       strokeLinejoin: 'round',
@@ -155,8 +155,8 @@ export function ManageWalletsModal({ route }: AppStackScreenProp<typeof ModalNam
   }, [onlyLabeledWallet, ensName, unitag, address, sessions, colors, currentAccount?.type, t])
 
   return (
-    <Modal backgroundColor={colors.surface1.val} name={ModalName.ManageWalletsModal} onClose={onClose}>
-      <Flex backgroundColor={colors.surface1.val}>
+    <Modal backgroundColor={colors.surface1!.val} name={ModalName.ManageWalletsModal} onClose={onClose}>
+      <Flex backgroundColor={colors.surface1!.val}>
         {isRemoveWalletOpen ? (
           <RemoveWalletContent address={address} onClose={onClose} />
         ) : (

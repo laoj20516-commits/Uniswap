@@ -208,7 +208,7 @@ function OnboardingStackNavigator(): JSX.Element {
             headerBackVisible: false,
             headerLeft: renderHeaderBackButton,
             headerTransparent: true,
-            headerTintColor: colors.neutral2.val,
+            headerTintColor: colors.neutral2!.val,
             animation: 'slide_from_right',
           }}
         >
@@ -291,7 +291,7 @@ function UnitagStackNavigator(): JSX.Element {
           headerBackImage: renderHeaderBackImage,
           headerStatusBarHeight: insets.top + spacing.spacing8,
           headerTransparent: true,
-          headerTintColor: colors.neutral2.val,
+          headerTintColor: colors.neutral2!.val,
           headerLeftContainerStyle: { paddingLeft: spacing.spacing16 },
           headerRightContainerStyle: { paddingRight: spacing.spacing16 },
           ...TransitionPresets.SlideFromRightIOS,

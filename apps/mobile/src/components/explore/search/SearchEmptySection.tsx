@@ -89,7 +89,7 @@ export function SearchEmptySection({ selectedChain }: { selectedChain: UniverseC
         )}
       </AnimatedFlex>
       <WarningModal
-        backgroundIconColor={colors.surface3.get()}
+        backgroundIconColor={colors.surface3!.get()}
         caption={t('explore.search.section.popularTokenInfo')}
         rejectText={t('common.button.close')}
         icon={<Star color="$neutral1" size="$icon.24" />}

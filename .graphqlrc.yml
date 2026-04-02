@@ -1,7 +1,8 @@
 # GraphQL 配置：供 VS Code GraphQL 扩展校验与补全
-# - backend：backend 发给 subgraph/网关的查询用 subgraph-api 校验（先匹配 backend 的 .ts）
-# - frontend：uniswap-data-api 的 .graphql 与 codegen 生成的 .ts（内嵌 gql）用 schema.graphql 校验
-# - subgraph：The Graph 的 subgraph schema（含 @entity/BigInt/BigDecimal/Bytes）；生产校验用 graph codegen + graph build
+# - backend-meta-web：metaWebQueries.ts 仅对 /v1/graphql 契约（与 packages/uniswap schema.graphql 一致）
+# - backend：其余 backend/src/graphql/queries/**/*.ts 用 subgraph-api（发给子图的查询）
+# - frontend：uniswap-data-api 的 .graphql 与 codegen 生成的 .ts
+# - subgraph：The Graph 子图 schema
 projects:
   subgraph-v3:
     schema:
@@ -15,6 +16,10 @@ projects:
       - packages/uniswap-v3-subgraph/src/v3-tokens/schema.graphql
     documents:
       - packages/uniswap-v3-subgraph/src/v3-tokens/**/*.graphql
+  backend-meta-web:
+    schema: packages/uniswap/src/data/graphql/uniswap-data-api/schema.graphql
+    documents:
+      - "backend/src/graphql/queries/metaWebQueries.ts"
   backend:
     schema: backend/src/graphql/schemas/subgraph-api.graphql
     documents:
@@ -22,6 +27,7 @@ projects:
     exclude:
       - "packages/**"
       - "apps/**"
+      - "backend/src/graphql/queries/metaWebQueries.ts"
   frontend:
     schema: packages/uniswap/src/data/graphql/uniswap-data-api/schema.graphql
     documents:

@@ -52,6 +52,10 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { useUSDCPrice } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
+import {
+  GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS,
+  GRAPHQL_POOL_CHART_DUMMY_POOL_ID,
+} from 'graphql/poolChartQueryConstants'
 
 export type { PoolsDetailsChartType } from 'components/Pools/PoolDetails/ChartData'
 
@@ -115,8 +119,10 @@ function usePDPChartState(
   const isV2 = protocolVersion === RestProtocolVersion.V2
   const isV3 = protocolVersion === RestProtocolVersion.V3
   const isV4 = protocolVersion === RestProtocolVersion.V4
+  const idOrAddr = poolData?.idOrAddress ?? ''
   const variables = {
-    addressOrId: poolData?.idOrAddress ?? '',
+    poolId: isV4 ? idOrAddr : GRAPHQL_POOL_CHART_DUMMY_POOL_ID,
+    poolAddress: isV4 ? GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS : idOrAddr,
     chain,
     duration: toHistoryDuration(timePeriod),
     isV4,

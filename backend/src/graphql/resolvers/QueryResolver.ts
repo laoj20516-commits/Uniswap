@@ -44,7 +44,8 @@
  * @see {@link ../services/localDataService.ts} For local data source access
  */
 
-import { createChainApolloClient, getChainApolloClientOptionsFromContext } from '../client.js'
+import { createChainApolloClient } from '../client.js'
+import { getChainApolloClientOptionsFromContext } from '../chainApolloClientOptionsFromContext.js'
 import { validateChainWithWarning, getChainId, isSolanaChain, isSupportedChainForLocalData } from '../services/chainService.js'
 import { normalizeFromContractInput } from '../services/contractService.js'
 import { getCurrentBlockNumber } from '../services/blockService.js'
@@ -276,14 +277,20 @@ function logErrorWithContext(
   const errorStack = error instanceof Error ? error.stack : undefined
   const isValidationError = error instanceof AddressValidator.ValidationError
 
-  logger.error(`QueryResolver: ${operation} failed`, {
+  const payload = {
     ...context,
     requestId: context.requestId || '',
     error: errorMessage,
     errorType: error instanceof Error ? error.constructor.name : typeof error,
     validationError: isValidationError,
     stack: errorStack,
-  })
+  }
+  // 输入校验失败不应与运行时异常同级，避免池详情等场景误报「failed」
+  if (isValidationError) {
+    logger.debug(`QueryResolver: ${operation} validation failed`, payload)
+  } else {
+    logger.error(`QueryResolver: ${operation} failed`, payload)
+  }
 }
 
 /**
@@ -469,7 +476,7 @@ async function fetchV2Transactions(
   first: number,
   timestampCursor?: number,
   timestampMin?: number,
-  clientOptions?: import('../client.js').ChainApolloClientOptions
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<PoolTransaction[]> {
   // Priority: Try local data source first
   try {
@@ -694,7 +701,7 @@ async function fetchV3Transactions(
   chain: Chain,
   first: number,
   timestampCursor?: number,
-  clientOptions?: import('../client.js').ChainApolloClientOptions
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<PoolTransaction[]> {
   const chainClient = createChainApolloClient(chain, ProtocolVersionEnum.V3, clientOptions)
   const fetchLimit = timestampCursor ? first * 3 : first
@@ -882,7 +889,7 @@ async function fetchV4Transactions(
   chain: Chain,
   first: number,
   timestampCursor?: number,
-  clientOptions?: import('../client.js').ChainApolloClientOptions
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<PoolTransaction[]> {
   const chainClient = createChainApolloClient(chain, ProtocolVersionEnum.V4, clientOptions)
   const fetchLimit = timestampCursor ? first * 3 : first
@@ -1066,7 +1073,7 @@ async function fetchV3PoolFromSubgraph(
   chain: Chain,
   poolId: string,
   requestContext: Record<string, unknown>,
-  clientOptions?: import('../client.js').ChainApolloClientOptions
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<ResolversParentTypes['V3Pool'] | null> {
   try {
     logger.debug('v3Pool: Fetching from subgraph', { ...requestContext, poolId })

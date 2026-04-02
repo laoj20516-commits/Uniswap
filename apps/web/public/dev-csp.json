@@ -1,5 +1,15 @@
 {
   "connectSrc": [
+    "http://127.0.0.1:9997",
+    "http://localhost:9997",
+    "https://127.0.0.1:9997",
+    "https://localhost:9997",
+    "ws://127.0.0.1:9997",
+    "ws://127.0.0.1:9997/ws",
+    "ws://localhost:9997",
+    "ws://localhost:9997/ws",
+    "wss://127.0.0.1:9997/ws",
+    "wss://localhost:9997/ws",
     "http://127.0.0.1:8545",
     "http://127.0.0.1:8546",
     "http://localhost:4000",

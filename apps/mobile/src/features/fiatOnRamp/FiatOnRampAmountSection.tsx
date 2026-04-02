@@ -376,8 +376,8 @@ function PredefinedAmount({
     <TouchableOpacity disabled={disabled} onPress={handlePress}>
       <Pill
         backgroundColor={!disabled && highlighted ? '$surface2' : '$surface1'}
-        customBorderColor={disabled ? colors.surface2.val : colors.surface3.val}
-        foregroundColor={colors[disabled ? 'neutral3' : highlighted ? 'neutral1' : 'neutral2'].val}
+        customBorderColor={disabled ? colors.surface2!.val : colors.surface3!.val}
+        foregroundColor={colors[disabled ? 'neutral3' : highlighted ? 'neutral1' : 'neutral2']!.val}
         label={formattedAmount}
         px="$spacing16"
         textVariant="buttonLabel2"

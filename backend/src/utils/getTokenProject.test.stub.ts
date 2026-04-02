@@ -40,12 +40,31 @@ export async function getTokenProject(
   return defaultProject
 }
 
-export function ipfsToHttpUrl(_ipfsUrl: string): string | null {
-  return null
+/** 与生产逻辑同构的轻量实现（stub 模块不读 env，固定网关前缀） */
+export function ipfsToHttpUrl(ipfsUrl: string): string | null {
+  if (!ipfsUrl || !ipfsUrl.startsWith('ipfs://')) {
+    return null
+  }
+  try {
+    const match = ipfsUrl.match(/^ipfs:(\/\/)?(ipfs\/)?(.*)$/i)
+    const hash = match?.[3]
+    if (!hash) {
+      return null
+    }
+    return `https://ipfs.io/ipfs/${hash}`
+  } catch {
+    return null
+  }
 }
 
-export function getProxiedImageUrl(_originalUrl: string | null): string | null {
-  return null
+export function getProxiedImageUrl(originalUrl: string | null): string | null {
+  if (originalUrl == null || originalUrl === '') {
+    return null
+  }
+  if (originalUrl.startsWith('ipfs://')) {
+    return ipfsToHttpUrl(originalUrl)
+  }
+  return originalUrl
 }
 
 export function extractOriginalImageUrl(_url: string | null): string | null {

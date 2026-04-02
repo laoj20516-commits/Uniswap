@@ -6,7 +6,7 @@
 
 import express from 'express'
 import { z } from 'zod'
-import { queryTokenWeb } from '../../../utils/tokenWeb.js'
+import { queryTokenWeb } from '../utils/tokenWeb.js'
 import { TOKEN_META_PATH } from '../utils/keys.js'
 import { buildMetaTags, buildRequestUrl, fetchIndexHtml, injectMetaIntoHtml } from '../utils/helpers.js'
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../../../utils/validateRequestBody.js'

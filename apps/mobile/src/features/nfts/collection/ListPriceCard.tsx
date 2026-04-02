@@ -6,7 +6,7 @@ import { Ethereum } from 'ui/src/components/logos/Ethereum'
 import { ThemeTextVariantKeys, borderRadii, iconSizes, spacing } from 'ui/src/theme'
 import { IAmount } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import { isIOS } from 'utilities/src/platform'
 
 type ListPriceProps = FlexProps & {
@@ -36,7 +36,7 @@ export function ListPriceBadge({
           <PriceAmount {...priceAmountProps} />
         </BlurView>
       ) : (
-        <Flex style={[styles.background, { backgroundColor: colors.surface2.get() }]}>
+        <Flex style={[styles.background, { backgroundColor: colors.surface2!.get() }]}>
           <PriceAmount {...priceAmountProps} />
         </Flex>
       )}

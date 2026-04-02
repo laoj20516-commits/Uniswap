@@ -18,7 +18,8 @@
  * poolId 格式：0x + 62 hex (64 chars total)。获取优先级已实现：pool.poolId → parent.poolId → pool.id / parent.id（见 getPoolIdFromParent）。
  */
 
-import { createChainApolloClient, getChainApolloClientOptionsFromContext, getChainId } from '../client.js'
+import { createChainApolloClient, getChainId } from '../client.js'
+import { getChainApolloClientOptionsFromContext } from '../chainApolloClientOptionsFromContext.js'
 import logger from '../../utils/logger.js'
 import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
 import { AddressValidator, UNKNOWN_TOKEN_SYMBOL } from '../utils/validation.js'
@@ -441,7 +442,7 @@ export function getChainAndPoolIdFromContext(
   const poolParent = parent
 
   // ✅ 优先级：GraphQLContext > parent > default
-  const chainValue = graphQLContext.cacheDataSource.chain || poolParent?.chain || ChainEnum.Ethereum
+  const chainValue = graphQLContext?.cacheDataSource?.chain || poolParent?.chain || ChainEnum.Ethereum
   let validatedChain: Chain
   try {
     validatedChain = AddressValidator.validateChain(
@@ -516,7 +517,7 @@ export const V4PoolResolvers = {
       const poolParent = parent as V4PoolParent
       // ✅ 优先级：GraphQLContext > parent > default
       // Schema: chain: Chain! (无参数，所以不从 args 获取)
-      const chainValue = graphQLContext.cacheDataSource.chain || poolParent?.chain || ChainEnum.Ethereum
+      const chainValue = graphQLContext?.cacheDataSource?.chain || poolParent?.chain || ChainEnum.Ethereum
       try {
         return AddressValidator.validateChain(typeof chainValue === 'string' ? chainValue : (chainValue as Chain), 'chain')
       } catch (error) {

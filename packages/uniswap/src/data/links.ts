@@ -7,6 +7,7 @@ import { createClient } from 'graphql-ws'
 import { config } from 'uniswap/src/config'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { REQUEST_SOURCE, getVersionHeader } from 'uniswap/src/data/constants'
+import { stripOriginHeaders } from 'uniswap/src/data/sanitizeRequestHeaders'
 import { logger } from 'utilities/src/logger/logger'
 import { isMobileApp } from 'utilities/src/platform'
 
@@ -17,13 +18,12 @@ export const getRestLink = (): ApolloLink => {
 
   return new RestLink({
     uri: restUri,
-    headers: {
+    headers: stripOriginHeaders({
       'Content-Type': 'application/json',
       'X-API-KEY': config.uniswapApiKey,
       'x-request-source': REQUEST_SOURCE,
       'x-app-version': getVersionHeader(),
-      // MOB-3883: no Origin override - use real Origin from client/env
-    },
+    }),
   }) as unknown as ApolloLink
 }
 
@@ -38,13 +38,12 @@ export interface CustomEndpoint {
 export const getCustomGraphqlHttpLink = (endpoint: CustomEndpoint): ApolloLink => {
   const httpLink = createHttpLink({
     uri: endpoint.url,
-    headers: {
+    headers: stripOriginHeaders({
       'Content-Type': 'application/json',
       'X-API-KEY': endpoint.key,
       'x-request-source': REQUEST_SOURCE,
       'x-app-version': getVersionHeader(),
-      // MOB-3883: no Origin override - use real Origin from client/env
-    },
+    }),
   })
 
   // 支持 WebSocket 的环境（含 Web 和移动端，后端已支持 mobile origin）
@@ -86,6 +85,24 @@ export const getCustomGraphqlHttpLink = (endpoint: CustomEndpoint): ApolloLink =
  * 将 HTTP URL 转换为 WebSocket URL
  * Graph Node 的 WebSocket 端点与 HTTP 端点使用相同的路径
  */
+/**
+ * MOB-3883：在请求进入 GraphQL HTTP/WS 终结 link 之前，移除 `operation` 上下文中误设的 `Origin`/`origin`
+ *（例如其它 link 或默认 client headers 注入），避免覆盖浏览器/原生真实来源。
+ */
+export function createStripOriginHeaderApolloLink(): ApolloLink {
+  return new ApolloLink((operation, forward) => {
+    const ctx = operation.getContext()
+    const h = ctx.headers as Record<string, string> | undefined
+    if (h && typeof h === 'object') {
+      operation.setContext({
+        ...ctx,
+        headers: stripOriginHeaders(h),
+      })
+    }
+    return forward(operation)
+  })
+}
+
 function getWebSocketUrl(httpUrl: string): string {
   const url = new URL(httpUrl)
   // 将协议从 http/https 转换为 ws/wss
@@ -114,10 +131,10 @@ function createWebSocketLink(wsUrl: string): ApolloLink | null {
                           wsUrl.includes('127.0.0.1') ||
                           wsUrl.includes('0.0.0.0')
 
-  const connectionParams: Record<string, string> = {
+  const connectionParams: Record<string, string> = stripOriginHeaders({
     'x-request-source': REQUEST_SOURCE,
     'x-app-version': getVersionHeader(),
-  }
+  })
   if (!isLocalSubgraph && config.uniswapApiKey && config.uniswapApiKey !== 'demo-key' && config.uniswapApiKey.trim() !== '') {
     connectionParams['X-API-KEY'] = config.uniswapApiKey
   }
@@ -157,17 +174,14 @@ export const getGraphqlHttpLink = (): ApolloLink => {
                           uniswapUrls.graphQLUrl.includes('127.0.0.1') ||
                           uniswapUrls.graphQLUrl.includes('0.0.0.0')
 
-  // 构建 HTTP 链接的 headers
-  const headers: Record<string, string> = {
+  const headers: Record<string, string> = stripOriginHeaders({
     'Content-Type': 'application/json',
     'x-request-source': REQUEST_SOURCE,
     'x-app-version': getVersionHeader(),
-  }
+  })
 
-  // 本地子图不需要 API Key
   if (!isLocalSubgraph) {
     headers['X-API-KEY'] = config.uniswapApiKey
-    // MOB-3883: no Origin override - use real Origin from client/env
   }
 
   const httpLink = createHttpLink({

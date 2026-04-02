@@ -5,6 +5,7 @@ import { UseQueryResult } from '@tanstack/react-query'
 import { getPair } from '@uniswap/client-pools/dist/pools/v1/api-PoolsService_connectquery'
 import { GetPairRequest, GetPairResponse } from '@uniswap/client-pools/dist/pools/v1/api_pb'
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
+import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 
 /* eslint-disable import/no-unused-modules -- GetPair kept for when backend data is fresh; use with retry: false */
 /**
@@ -22,5 +23,6 @@ export function useGetPair(
     transport: uniswapGetTransport,
     enabled: restQueryEnabled(input, enabled),
     retry: false,
+    callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
   })
 }

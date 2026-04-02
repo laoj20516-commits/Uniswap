@@ -1,14 +1,20 @@
 /**
- * Pool Service Configuration
+ * Pool Service Configuration（GraphQL / 报价侧）
  *
- * Configuration for pool service including data source priority,
- * timeout, retry, and caching options.
+ * 供 `graphql/services/poolService.ts` 使用：按 token 对从本地/子图取池（含 V2/V3/V4 开关、每对最大池数等）。
+ * 环境变量前缀：`POOL_SERVICE_*`。
+ *
+ * 与 `services/config/getPoolConfig.ts`（`GET_POOL_*`）刻意分离：后者仅服务 ConnectRPC **单池** GetPool / `getPoolService.ts`，
+ * 含 `filterTestnets`、`fallbackToLocalData` 等 GetPool 专有项。两处子图超时/重试默认值相同，但 **不应合并为同一套 env**，
+ * 以免 RPC 与 GraphQL 运维互相牵制；若需对齐行为，只改各自默认值或抽公共常量，勿混用 loader。
  */
 
 import { parseSafe } from '../../../types/scalars.js'
 import { getTTLByKeySync } from '../../utils/CacheTTL.js'
 import { CacheKeys } from '../../utils/CacheKeyBuilder.js'
 import { Chain } from '../../../types/chain.js'
+import { isLocalDataOnlyMode } from '../../../config/localDataPreference.js'
+import { parseServiceEnvBool } from '../../../services/config/parseServiceEnvBool.js'
 
 /**
  * Pool Service Configuration
@@ -53,7 +59,7 @@ export interface PoolServiceConfig {
 export const DEFAULT_POOL_SERVICE_CONFIG: PoolServiceConfig = {
   enableCache: true,
   cacheTTL: getTTLByKeySync(CacheKeys.pools({ chain: Chain.Ethereum as Chain })), // 默认 1 分钟，与 CacheTTL 中 pools: 前缀一致
-  enableDetailedLogging: false,
+  enableDetailedLogging: true,
   useLocalDataFirst: true,
   fallbackToSubgraph: true,
   subgraphTimeout: 10000, // 10 seconds
@@ -73,19 +79,29 @@ export const DEFAULT_POOL_SERVICE_CONFIG: PoolServiceConfig = {
  */
 export function loadPoolServiceConfig(): PoolServiceConfig {
   return {
-    enableCache: process.env.POOL_SERVICE_ENABLE_CACHE !== undefined
-      ? process.env.POOL_SERVICE_ENABLE_CACHE !== 'false'
-      : DEFAULT_POOL_SERVICE_CONFIG.enableCache,
+    enableCache: parseServiceEnvBool('POOL_SERVICE_ENABLE_CACHE', DEFAULT_POOL_SERVICE_CONFIG.enableCache),
     cacheTTL: process.env.POOL_SERVICE_CACHE_TTL
       ? parseInt(process.env.POOL_SERVICE_CACHE_TTL, 10)
       : DEFAULT_POOL_SERVICE_CONFIG.cacheTTL,
-    enableDetailedLogging: process.env.POOL_SERVICE_ENABLE_DETAILED_LOGGING === 'true',
-    useLocalDataFirst: process.env.POOL_SERVICE_USE_LOCAL_DATA_FIRST !== undefined
-      ? process.env.POOL_SERVICE_USE_LOCAL_DATA_FIRST !== 'false'
-      : DEFAULT_POOL_SERVICE_CONFIG.useLocalDataFirst,
-    fallbackToSubgraph: process.env.POOL_SERVICE_FALLBACK_TO_SUBGRAPH !== undefined
-      ? process.env.POOL_SERVICE_FALLBACK_TO_SUBGRAPH !== 'false'
-      : DEFAULT_POOL_SERVICE_CONFIG.fallbackToSubgraph,
+    enableDetailedLogging: parseServiceEnvBool(
+      'POOL_SERVICE_ENABLE_DETAILED_LOGGING',
+      DEFAULT_POOL_SERVICE_CONFIG.enableDetailedLogging,
+    ),
+    useLocalDataFirst: parseServiceEnvBool(
+      'POOL_SERVICE_USE_LOCAL_DATA_FIRST',
+      DEFAULT_POOL_SERVICE_CONFIG.useLocalDataFirst,
+    ),
+    fallbackToSubgraph: (() => {
+      const raw = process.env.POOL_SERVICE_FALLBACK_TO_SUBGRAPH
+      if (raw !== undefined && raw !== '') {
+        return parseServiceEnvBool(
+          'POOL_SERVICE_FALLBACK_TO_SUBGRAPH',
+          DEFAULT_POOL_SERVICE_CONFIG.fallbackToSubgraph,
+        )
+      }
+      if (isLocalDataOnlyMode()) return false
+      return DEFAULT_POOL_SERVICE_CONFIG.fallbackToSubgraph
+    })(),
     subgraphTimeout: process.env.POOL_SERVICE_SUBGRAPH_TIMEOUT
       ? parseInt(process.env.POOL_SERVICE_SUBGRAPH_TIMEOUT, 10)
       : DEFAULT_POOL_SERVICE_CONFIG.subgraphTimeout,
@@ -95,21 +111,16 @@ export function loadPoolServiceConfig(): PoolServiceConfig {
     retryDelay: process.env.POOL_SERVICE_RETRY_DELAY
       ? parseInt(process.env.POOL_SERVICE_RETRY_DELAY, 10)
       : DEFAULT_POOL_SERVICE_CONFIG.retryDelay,
-    enableValidation: process.env.POOL_SERVICE_ENABLE_VALIDATION !== undefined
-      ? process.env.POOL_SERVICE_ENABLE_VALIDATION !== 'false'
-      : DEFAULT_POOL_SERVICE_CONFIG.enableValidation,
+    enableValidation: parseServiceEnvBool(
+      'POOL_SERVICE_ENABLE_VALIDATION',
+      DEFAULT_POOL_SERVICE_CONFIG.enableValidation,
+    ),
     maxPoolsPerPair: process.env.POOL_SERVICE_MAX_POOLS_PER_PAIR
       ? parseInt(process.env.POOL_SERVICE_MAX_POOLS_PER_PAIR, 10)
       : DEFAULT_POOL_SERVICE_CONFIG.maxPoolsPerPair,
-    enableV2Pools: process.env.POOL_SERVICE_ENABLE_V2_POOLS !== undefined
-      ? process.env.POOL_SERVICE_ENABLE_V2_POOLS !== 'false'
-      : DEFAULT_POOL_SERVICE_CONFIG.enableV2Pools,
-    enableV3Pools: process.env.POOL_SERVICE_ENABLE_V3_POOLS !== undefined
-      ? process.env.POOL_SERVICE_ENABLE_V3_POOLS !== 'false'
-      : DEFAULT_POOL_SERVICE_CONFIG.enableV3Pools,
-    enableV4Pools: process.env.POOL_SERVICE_ENABLE_V4_POOLS !== undefined
-      ? process.env.POOL_SERVICE_ENABLE_V4_POOLS !== 'false'
-      : DEFAULT_POOL_SERVICE_CONFIG.enableV4Pools,
+    enableV2Pools: parseServiceEnvBool('POOL_SERVICE_ENABLE_V2_POOLS', DEFAULT_POOL_SERVICE_CONFIG.enableV2Pools),
+    enableV3Pools: parseServiceEnvBool('POOL_SERVICE_ENABLE_V3_POOLS', DEFAULT_POOL_SERVICE_CONFIG.enableV3Pools),
+    enableV4Pools: parseServiceEnvBool('POOL_SERVICE_ENABLE_V4_POOLS', DEFAULT_POOL_SERVICE_CONFIG.enableV4Pools),
     context: (() => {
       if (!process.env.POOL_SERVICE_CONTEXT) return DEFAULT_POOL_SERVICE_CONFIG.context
       const parsed = parseSafe(process.env.POOL_SERVICE_CONTEXT)

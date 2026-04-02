@@ -56,6 +56,7 @@ export class DynamoRouteCachingProvider extends IRouteCachingProvider {
   private readonly BLOCKS_DIFF_BETWEEN_CACHING_QUOTES: Map<ChainId, number> = new Map([[ChainId.MAINNET, 3]])
 
   private readonly DEFAULT_BLOCKS_DIFF_CACHING = 15
+  private readonly ROUTES_TO_TAKE_FROM_ROUTES_DB_ALL_PROTOCOLS = 32
 
   constructor({ routesTableName, routesCachingRequestFlagTableName, cachingQuoteLambdaName }: ConstructorParams) {
     super()
@@ -145,6 +146,11 @@ export class DynamoRouteCachingProvider extends IRouteCachingProvider {
       if (result.Items && result.Items.length > 0) {
         metric.putMetric('RoutesDbPreFilterEntriesFound', result.Items.length, MetricLoggerUnit.Count)
 
+        const isAllProtocolsRequested = this.isAllProtocolsRequested(protocols)
+        const entriesToTake = isAllProtocolsRequested
+          ? this.ROUTES_TO_TAKE_FROM_ROUTES_DB_ALL_PROTOCOLS
+          : this.ROUTES_TO_TAKE_FROM_ROUTES_DB
+
         // At this point we might have gotten all the routes we have discovered in the last 24 hours for this pair
         // We will sort the routes by blockNumber, and take the first `ROUTES_TO_TAKE_FROM_ROUTES_DB` routes
         const filteredItems = result.Items
@@ -170,7 +176,7 @@ export class DynamoRouteCachingProvider extends IRouteCachingProvider {
             )
           })
           .sort((a, b) => b.blockNumber - a.blockNumber)
-          .slice(0, this.ROUTES_TO_TAKE_FROM_ROUTES_DB)
+          .slice(0, entriesToTake)
 
         if (protocols.includes(Protocol.MIXED)) {
           filteredItems.forEach((record) => {
@@ -357,6 +363,7 @@ export class DynamoRouteCachingProvider extends IRouteCachingProvider {
         partitionKey,
         amount,
         currentBlockNumber,
+        protocols,
         cachedRoutes.routes.map((route) => route.routeId),
         alphaRouterConfig,
         swapOptions
@@ -370,6 +377,7 @@ export class DynamoRouteCachingProvider extends IRouteCachingProvider {
     partitionKey: PairTradeTypeChainId,
     amount: CurrencyAmount<Currency>,
     currentBlockNumber: number,
+    requestedProtocols: Protocol[],
     cachedRoutesRouteIds: number[],
     alphaRouterConfig?: AlphaRouterConfig,
     swapOptions?: SwapOptions
@@ -408,9 +416,12 @@ export class DynamoRouteCachingProvider extends IRouteCachingProvider {
       // if no Item is found it means we need to send a caching request
       if (shouldSendCachingRequest) {
         metric.putMetric('CachingQuoteForRoutesDbRequestSent', 1, MetricLoggerUnit.Count)
+        const protocolsToRefresh = requestedProtocols.length
+          ? requestedProtocols
+          : [Protocol.V2, Protocol.V3, Protocol.V4, Protocol.MIXED]
         this.sendAsyncCachingRequest(
           partitionKey,
-          [Protocol.V2, Protocol.V3, Protocol.V4, Protocol.MIXED],
+          protocolsToRefresh,
           amount,
           cachedRoutesRouteIds,
           alphaRouterConfig,
@@ -452,7 +463,6 @@ export class DynamoRouteCachingProvider extends IRouteCachingProvider {
         cachedRoutesRouteIds: serializeRouteIds(cachedRoutesRouteIds),
         enableDebug: alphaRouterConfig?.enableDebug,
         swapOptions: swapOptions?.simulate?.fromAddress,
-        enableUniversalRouter: true,
         // note we are still inside sync call, so we need to pass the requestId to the async call
         // requestId is from upstream TAPI
         // then we can correlate the async request with the sync request
@@ -690,5 +700,14 @@ export class DynamoRouteCachingProvider extends IRouteCachingProvider {
     } else {
       return { currencyIn: quoteCurrency, currencyOut: amount.currency }
     }
+  }
+
+  private isAllProtocolsRequested(protocols: Protocol[]): boolean {
+    return (
+      protocols.includes(Protocol.V2) &&
+      protocols.includes(Protocol.V3) &&
+      protocols.includes(Protocol.V4) &&
+      protocols.includes(Protocol.MIXED)
+    )
   }
 }

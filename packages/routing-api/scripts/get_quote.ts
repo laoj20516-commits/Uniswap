@@ -5,7 +5,12 @@ import axios, { AxiosResponse } from 'axios'
 import dotenv from 'dotenv'
 import { QuoteQueryParams } from '../lib/handlers/quote/schema/quote-schema'
 import { QuoteResponse } from '../lib/handlers/schema'
-dotenv.config()
+
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { envDefaultsPathFrom } = require('./resolve-repo-env-defaults.cjs') as {
+  envDefaultsPathFrom: (startDir: string) => string
+}
+dotenv.config({ path: envDefaultsPathFrom(__dirname) })
 ;(async function () {
   const quotePost: QuoteQueryParams = {
     tokenInAddress: 'MKR',

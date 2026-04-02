@@ -27,10 +27,20 @@ import * as zlib from 'zlib'
 import dotenv from 'dotenv'
 import { v4HooksPoolsFiltering } from '../util/v4HooksPoolsFiltering'
 
-// Needed for local stack dev, not needed for staging or prod
-// But it still doesn't work on the local cdk stack update,
-// so we will manually populate ALCHEMY_QUERY_KEY env var in the cron job lambda in cache-config.ts
-dotenv.config()
+// Local dev: load monorepo root `.env.defaults` only. Lambda uses env from the function config — no file.
+function loadLocalEnvDefaults(): void {
+  if (process.env.AWS_LAMBDA_FUNCTION_NAME) return
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-var-requires
+    const { envDefaultsPathFrom } = require('../../scripts/resolve-repo-env-defaults.cjs') as {
+      envDefaultsPathFrom: (startDir: string) => string
+    }
+    dotenv.config({ path: envDefaultsPathFrom(__dirname) })
+  } catch {
+    /* no checkout / path outside repo */
+  }
+}
+loadLocalEnvDefaults()
 
 const handler: ScheduledHandler = metricScope((metrics) => async (event: EventBridgeEvent<string, void>) => {
   const beforeAll = Date.now()

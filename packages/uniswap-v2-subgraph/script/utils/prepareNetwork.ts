@@ -1,7 +1,33 @@
 import * as dotenv from 'dotenv'
 import fsExtra from 'fs-extra'
+import { existsSync } from 'fs'
+import { createRequire } from 'module'
 import * as path from 'path'
 import * as process from 'process'
+
+/** ESM 包无 `require`；从 cwd 向上找 monorepo 根，避免 `import.meta`（tsup 打 CJS 时会清空）。 */
+function findResolveRepoEnvDefaultsPath(): string | null {
+  let dir = process.cwd()
+  for (let i = 0; i < 14; i++) {
+    const p = path.join(dir, 'scripts', 'resolve-repo-env-defaults.cjs')
+    if (existsSync(p)) return p
+    const parent = path.dirname(dir)
+    if (parent === dir) break
+    dir = parent
+  }
+  return null
+}
+
+const resolverPath = findResolveRepoEnvDefaultsPath()
+if (!resolverPath) {
+  throw new Error('[prepareNetwork] scripts/resolve-repo-env-defaults.cjs not found; run from monorepo.')
+}
+const cjsRequire = createRequire(resolverPath)
+const { envDefaultsPathFrom } = cjsRequire(resolverPath) as {
+  envDefaultsPathFrom: (startDir: string) => string
+}
+dotenv.config({ path: envDefaultsPathFrom(process.cwd()), override: false })
+
 /** Package root (when build runs via yarn, cwd is the package dir) */
 const PACKAGE_ROOT = process.cwd()
 
@@ -64,7 +90,6 @@ export function validateSubgraphType(subgraphType: string) {
 }
 
 export function getSubgraphVersion(subgraphType: string) {
-  dotenv.config({ path: '.subgraph-env' })
   if (subgraphType === SUBGRAPH_TYPE.V2_TOKENS) {
     if (!process.env.V2_TOKEN_SUBGRAPH_VERSION) {
       throw new Error('V2_TOKEN_SUBGRAPH_VERSION must be set')
@@ -96,7 +121,6 @@ export function getAlchemyDeploymentParams(): {
   ipfs: string
   deployKey: string
 } {
-  dotenv.config()
   if (!process.env.ALCHEMY_DEPLOY_URL || !process.env.ALCHEMY_IPFS_URL || !process.env.ALCHEMY_DEPLOY_KEY) {
     throw new Error('ALCHEMY_DEPLOY_URL, ALCHEMY_IPFS_URL, and ALCHEMY_DEPLOY_KEY must be set')
   }

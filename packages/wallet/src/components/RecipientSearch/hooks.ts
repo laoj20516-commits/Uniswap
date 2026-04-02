@@ -5,6 +5,7 @@ import { useSelector } from 'react-redux'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { SearchableRecipient } from 'uniswap/src/features/address/types'
 import { uniqueAddressesOnly } from 'uniswap/src/features/address/utils'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { useENS } from 'uniswap/src/features/ens/useENS'
 import { selectWatchedAddressSet } from 'uniswap/src/features/favorites/selectors'
 import { selectRecipientsByRecency } from 'uniswap/src/features/transactions/selectors'
@@ -27,6 +28,7 @@ type RecipientSection = {
 function useValidatedSearchedAddress(
   searchTerm: string,
   debounceDelayMs?: number,
+  ensResolutionChainId?: UniverseChainId,
 ): {
   recipients: SearchableRecipient[]
   searchTerm: string
@@ -37,7 +39,7 @@ function useValidatedSearchedAddress(
     loading: dotEthLoading,
     address: dotEthAddress,
     name: dotEthName,
-  } = useENS({ nameOrAddress: searchTerm, autocompleteDomain: true })
+  } = useENS({ nameOrAddress: searchTerm, autocompleteDomain: true, chainId: ensResolutionChainId })
 
   const {
     loading: ensLoading,
@@ -46,6 +48,7 @@ function useValidatedSearchedAddress(
   } = useENS({
     nameOrAddress: searchTerm,
     autocompleteDomain: false,
+    chainId: ensResolutionChainId,
   })
 
   const { loading: unitagLoading, unitag } = useUnitagByName(searchTerm ?? undefined)
@@ -123,6 +126,7 @@ function useValidatedSearchedAddress(
 export function useRecipients(
   pattern: string,
   debounceDelayMs?: number,
+  ensResolutionChainId?: UniverseChainId,
 ): {
   sections: RecipientSection[]
   searchableRecipientOptions: {
@@ -238,11 +242,13 @@ export function useRecipients(
 export function useFilteredRecipientSections(
   searchPattern: string,
   debounceDelayMs?: number,
+  ensResolutionChainId?: UniverseChainId,
 ): { sections: RecipientSection[]; loading: boolean } {
   const sectionsRef = useRef<RecipientSection[]>([])
   const { sections, searchableRecipientOptions, loading, debouncedPattern } = useRecipients(
     searchPattern,
     debounceDelayMs,
+    ensResolutionChainId,
   )
   const isDebouncingOrLoading = loading || searchPattern !== debouncedPattern
 

@@ -5,11 +5,11 @@
  * - 请求：前端 getTokenAddressForApi(native) 使用 NATIVE_ADDRESS_FOR_TRADING_API (0x0000)。
  * - 响应：route 池子内 native 必须用 **wrapped** 地址（WETH/WPOL/WBNB/…），因 V2/V3 Route 构造函数要求
  *   pools[0].involvesToken(route.input.wrapped)；若返回 0xeeee，前端解析为 Token(0xeeee)，池子不包含 WETH，触发 Invariant failed: INPUT。
- * 因此 route 中池子的 tokenIn/tokenOut、reserve0/reserve1.token 如是原生，统一替换为该链 getWrappedNativeTokenInfoForRoute 的 address/symbol/decimals。
- * 数据源：native 判断用 currencyFromChainIdAndAddress + isNativeCurrency；wrapped 用 getWrappedNativeTokenInfoForRoute(chainId)。
+ * 因此 route 中池子的 tokenIn/tokenOut、reserve0/reserve1.token 如是原生，统一替换为该链 wrapped 的 address/symbol/decimals。
+ * 数据源：先用 currencyFromChainIdAndAddress 解析 sdk Currency，再用 isNativeCurrency 判断并取 currency.wrapped 回写。
  */
 
-import { getChainFromChainId, getWrappedNativeTokenInfoForRoute } from '../constants/chainAddresses.js'
+import { getChainFromChainId } from '../constants/chainAddresses.js'
 import { currencyFromChainIdAndAddress, isNativeCurrency } from '../graphql/utils/currencyResolver.js'
 
 /**
@@ -57,7 +57,7 @@ export function convertNativeAddressesInRoute<T extends PoolLikeMinimal>(
       const tokenChain = getChainFromChainId(tokenChainId)
       const currency = tokenChain ? currencyFromChainIdAndAddress(tokenChainId, token.address ?? undefined) : null
       if (!tokenChain || currency === null || !isNativeCurrency(currency)) return token
-      const wrapped = getWrappedNativeTokenInfoForRoute(tokenChainId)
+      const wrapped = currency.wrapped
       return {
         ...token,
         address: wrapped.address,

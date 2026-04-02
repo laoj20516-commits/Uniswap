@@ -1,17 +1,6 @@
 {
   "name": "uniswap-v2-subgraph",
   "version": "1.0.0",
-  "repository": "https://github.com/graphprotocol/uniswap-v2-subgraph",
-  "license": "GPL-3.0-or-later",
-  "type": "module",
-  "exports": {
-    "./abis/*": "./abis/*"
-  },
-  "scripts": {
-    "lint": "eslint . --ext .ts --fix",
-    "build": "cross-env tsx ./script/build.ts --network ethereum --subgraphType v2",
-    "deploy:local": "node deploy-local.mjs"
-  },
   "devDependencies": {
     "@graphprotocol/graph-cli": "^0.98.1",
     "@graphprotocol/graph-ts": "^0.38.2",
@@ -33,5 +22,16 @@
     "typescript": "^4.9.4",
     "yaml": "2.3.4",
     "yargs": "17.7.2"
-  }
+  },
+  "exports": {
+    "./abis/*": "./abis/*"
+  },
+  "license": "GPL-3.0-or-later",
+  "repository": "https://github.com/graphprotocol/uniswap-v2-subgraph",
+  "scripts": {
+    "build": "cross-env tsx ./script/build.ts --network ethereum --subgraphType v2",
+    "deploy:local": "node deploy-local.mjs",
+    "lint": "eslint . --ext .ts --fix"
+  },
+  "type": "module"
 }

@@ -23,7 +23,6 @@ import {
 } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import { buildCurrencyId, buildNativeCurrencyId, isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
 import { logger } from 'utilities/src/logger/logger'
-import { getProxiedImageUrl } from 'uniswap/src/utils/getProxiedImageUrl'
 /**
  * Maps Trading API chain IDs to frontend UniverseChainId
  * Note: Backend returns production chain IDs consistent with sdk-core (e.g., 130 for Unichain),
@@ -226,7 +225,6 @@ export function useBridgingTokensOptions({
   }
 
   // Create a map of currencyId -> logoUrl from GraphQL API
-  // Proxy all external image URLs to avoid CORS issues
   const graphQLLogoUrlById = useMemo(() => {
     const map: Record<string, string | undefined> = {}
     if (!tokenProjectsData?.tokenProjects) {
@@ -237,8 +235,6 @@ export function useBridgingTokensOptions({
       if (!logoUrl) {
         return
       }
-      // Proxy the logo URL to avoid CORS issues
-      const proxiedLogoUrl = getProxiedImageUrl(logoUrl) || logoUrl
       project?.tokens?.forEach((token) => {
         // Handle both cases: token.address can be null for native tokens
         if (token?.chain) {
@@ -249,14 +245,14 @@ export function useBridgingTokensOptions({
           const currencyId = isNativeCurrencyAddress(chainId, token?.address)
             ? buildNativeCurrencyId(chainId)
             : buildCurrencyId(chainId, token?.address ?? '')
-          map[currencyId.toLowerCase()] = proxiedLogoUrl
+          map[currencyId.toLowerCase()] = logoUrl
           // Debug logging in development
           if (process.env.NODE_ENV === 'development') {
             logger.debug('bridging/hooks/tokens.ts', 'graphQLLogoUrlById', 'Mapped logoUrl', {
               tags: { file: 'bridging/hooks/tokens.ts', function: 'graphQLLogoUrlById' },
               extra: {
                 currencyId: currencyId.toLowerCase(),
-                logoUrl: proxiedLogoUrl,
+                logoUrl,
                 chainId,
                 tokenAddress: token.address || 'null',
                 isNative: isNativeCurrencyAddress(chainId, token?.address),
@@ -371,22 +367,19 @@ function useBridgingTokensToTokenOptions(
             portfolioBalance?.currencyInfo.logoUrl ??
             (graphQLLogoUrl !== undefined ? graphQLLogoUrl : null)
 
-          // Debug logging in development - 使用 console.log 确保输出
           if (process.env.NODE_ENV === 'development') {
-            const debugInfo = {
-              currencyId: currencyId.toLowerCase(),
-              symbol: token.symbol,
-              chainId: token.chainId,
-              address: token.address,
-              emptyTokenOptionLogoUrl: emptyTokenOption.currencyInfo.logoUrl,
-              portfolioLogoUrl: portfolioBalance?.currencyInfo.logoUrl,
-              graphQLLogoUrl,
-              finalLogoUrl,
-            }
-            console.log('bridging/hooks/tokens.ts: Final logoUrl resolution', JSON.stringify(debugInfo, null, 2))
             logger.debug('bridging/hooks/tokens.ts', 'useBridgingTokensToTokenOptions', 'Final logoUrl resolution', {
               tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensToTokenOptions' },
-              extra: debugInfo,
+              extra: {
+                currencyId: currencyId.toLowerCase(),
+                symbol: token.symbol,
+                chainId: token.chainId,
+                address: token.address,
+                emptyTokenOptionLogoUrl: emptyTokenOption.currencyInfo.logoUrl,
+                portfolioLogoUrl: portfolioBalance?.currencyInfo.logoUrl,
+                graphQLLogoUrl,
+                finalLogoUrl,
+              },
             })
           }
 

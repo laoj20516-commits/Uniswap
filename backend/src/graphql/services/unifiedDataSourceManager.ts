@@ -141,13 +141,8 @@ export class UnifiedDataSourceManager {
 
         const metadata = dataSource.metadata
         logger.info('UnifiedDataSourceManager: Initialized successfully', {
-          version: `${metadata.version.major}.${metadata.version.minor}.${metadata.version.patch}`,
           generatedAt: metadata.generatedAt,
-          tokensCount: dataSource.tokens?.length || 0,
-          poolsCount: dataSource.pools?.length || 0,
-          portfoliosCount: dataSource.portfolios?.length || 0,
-          hasHistoricalData: !!dataSource.historical,
-          hasVolumeData: !!dataSource.historical?.volume,
+          ...this.getStats(),
         })
 
         return true

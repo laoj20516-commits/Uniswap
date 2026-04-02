@@ -26,7 +26,7 @@ export class Config {
 
   // 服务器配置
   static get port() {
-    return Number(process.env.PORT) || 4000;
+    return Number(process.env.BACKEND_PORT) || 4000;
   }
 
   static get nodeEnv() {

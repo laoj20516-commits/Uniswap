@@ -5,6 +5,7 @@ import { UseQueryResult } from '@tanstack/react-query'
 import { protocolStats } from '@uniswap/client-explore/dist/uniswap/explore/v1/service-ExploreStatsService_connectquery'
 import { ProtocolStatsRequest, ProtocolStatsResponse } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
+import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 
 /**
  * ConnectRPC ProtocolStats: protocol TVL and volume graphs.
@@ -17,5 +18,10 @@ export function useProtocolStatsQuery(
   input?: PartialMessage<ProtocolStatsRequest>,
   enabled = true,
 ): UseQueryResult<ProtocolStatsResponse, ConnectError> {
-  return useQuery(protocolStats, input, { transport: uniswapGetTransport, enabled: restQueryEnabled(input, enabled) })
+  return useQuery(protocolStats, input, {
+    transport: uniswapGetTransport,
+    enabled: restQueryEnabled(input, enabled),
+    // 与 exploreStats、setupProxy 长超时对齐（全量协议图等可能较慢）
+    callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
+  })
 }

@@ -28,13 +28,18 @@ function getRequestOrigin(): string {
 
 /** 创建使用给定 cache 的 Apollo Client（供 ApolloPersistProvider 在 restore 后调用） */
 export function createApolloClient(cache: ApolloCache<NormalizedCacheObject>): ApolloClient<NormalizedCacheObject> {
+  // MOB-3883：浏览器不注入 Origin，由运行时自动附带；仅 SSR/无 window 时用配置 Origin 供服务端请求
+  const defaultHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+  }
+  if (typeof window === 'undefined') {
+    defaultHeaders.Origin = getRequestOrigin()
+  }
+
   return new ApolloClient<NormalizedCacheObject>({
     connectToDevTools: true,
     link: apolloLink,
-    headers: {
-      'Content-Type': 'application/json',
-      Origin: getRequestOrigin(),
-    },
+    headers: defaultHeaders,
     cache,
     defaultOptions: {
       watchQuery: {

@@ -6,10 +6,16 @@ import {
 } from 'lib/hooks/routing/createGetRoutingAPIArguments'
 import {
   INTERNAL_ROUTER_PREFERENCE_PRICE,
+  QuoteIntent,
   RouterPreference,
   URAQuoteType,
 } from 'state/routing/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+
+/** Jest mutates env; `ProcessEnv` is read-only for writes in strict TS. */
+const testEnv = process.env as Record<string, string | undefined>
+const REACT_APP_QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER_KEY =
+  'REACT_APP_QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER'
 
 describe('createGetRoutingAPIArguments', () => {
   // Minimal fixtures
@@ -181,6 +187,60 @@ describe('createGetRoutingAPIArguments', () => {
       const getRoutingAPIArguments = createGetRoutingAPIArguments(context)
       const result = getRoutingAPIArguments(input)
       expect(result).toMatchObject(expected)
+    })
+  })
+
+  describe('limit_market_price + REACT_APP_QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER', () => {
+    const origEnv = testEnv[REACT_APP_QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER_KEY]
+
+    afterEach(() => {
+      if (origEnv === undefined) {
+        delete testEnv[REACT_APP_QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER_KEY]
+      } else {
+        testEnv[REACT_APP_QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER_KEY] = origEnv
+      }
+    })
+
+    test('sets routingType to LIMIT_ORDER when env is true and quoteIntent is LimitMarketPrice (same chain)', () => {
+      testEnv[REACT_APP_QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER_KEY] = 'true'
+      const getRoutingAPIArguments = createGetRoutingAPIArguments({
+        canUseUniswapX: true,
+        isPriorityOrdersEnabled: false,
+        isDutchV3Enabled: false,
+      })
+      const result = getRoutingAPIArguments({
+        ...defaultInput,
+        quoteIntent: QuoteIntent.LimitMarketPrice,
+      })
+      expect(result).toMatchObject({ routingType: URAQuoteType.LIMIT_ORDER })
+    })
+
+    test('accepts env value 1', () => {
+      testEnv[REACT_APP_QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER_KEY] = '1'
+      const getRoutingAPIArguments = createGetRoutingAPIArguments({
+        canUseUniswapX: true,
+        isPriorityOrdersEnabled: false,
+        isDutchV3Enabled: false,
+      })
+      const result = getRoutingAPIArguments({
+        ...defaultInput,
+        quoteIntent: QuoteIntent.LimitMarketPrice,
+      })
+      expect(result).toMatchObject({ routingType: URAQuoteType.LIMIT_ORDER })
+    })
+
+    test('does not force LIMIT_ORDER when env is unset and quoteIntent is LimitMarketPrice', () => {
+      delete testEnv[REACT_APP_QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER_KEY]
+      const getRoutingAPIArguments = createGetRoutingAPIArguments({
+        canUseUniswapX: true,
+        isPriorityOrdersEnabled: false,
+        isDutchV3Enabled: false,
+      })
+      const result = getRoutingAPIArguments({
+        ...defaultInput,
+        quoteIntent: QuoteIntent.LimitMarketPrice,
+      })
+      expect(result).toMatchObject({ routingType: URAQuoteType.DUTCH_V2 })
     })
   })
 })

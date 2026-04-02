@@ -42,7 +42,7 @@ export default function AddressClaimModal({ isOpen, closeModal }: ModalState) {
   }
 
   // monitor for third party recipient of claim
-  const { address: parsedAddress } = useENS({ nameOrAddress: typed })
+  const { address: parsedAddress } = useENS({ nameOrAddress: typed, chainId })
 
   // used for UI loading states
   const [attempting, setAttempting] = useState<boolean>(false)
@@ -82,8 +82,8 @@ export default function AddressClaimModal({ isOpen, closeModal }: ModalState) {
     closeModal()
   }
 
-  const amount = unclaimedAmount?.toFixed(0, { groupSeparator: ',' } ?? '-')
-  const unclaimedUni = unclaimedAmount?.toFixed(0, { groupSeparator: ',' } ?? '-')
+  const amount = unclaimedAmount?.toFixed(0, { groupSeparator: ',' }) ?? '-'
+  const unclaimedUni = unclaimedAmount?.toFixed(0, { groupSeparator: ',' }) ?? '-'
 
   // Avoiding translating because the structure for "Claiming UNI for address" is wrong but this modal is rarely used
   // and ran into difficulties with testing it

@@ -20,6 +20,7 @@ import { SharedPersistQueryClientProvider } from 'uniswap/src/data/apiClients/Sh
 import 'uniswap/src/i18n'
 import { UniswapState, uniswapReducer } from 'uniswap/src/state/uniswapReducer'
 import { AutoMockedApolloProvider } from 'uniswap/src/test/mocks'
+import { TestUniswapProvider } from 'uniswap/src/test/TestUniswapProvider'
 
 // This type extends the default options for render from RTL, as well
 // as allows the user to specify other things such as initialState, store.
@@ -125,7 +126,9 @@ export function renderHookWithProviders<P extends any[], R>(
     return (
       <AutoMockedApolloProvider cache={cache} resolvers={resolvers}>
         <ReduxProvider store={store}>
-          <SharedUniswapProvider>{children}</SharedUniswapProvider>
+          <TestUniswapProvider>
+            <SharedUniswapProvider>{children}</SharedUniswapProvider>
+          </TestUniswapProvider>
         </ReduxProvider>
       </AutoMockedApolloProvider>
     )
@@ -146,6 +149,7 @@ export function renderHookWithProviders<P extends any[], R>(
   }
 }
 
+/** Url / React Query / Tamagui shell; wrapped by {@link TestUniswapProvider} for `useUniswapContext`. */
 function SharedUniswapProvider({ children }: Pick<TamaguiProviderProps, 'children'>): JSX.Element {
   return (
     <UrlContext.Provider value={{ useParsedQueryString: () => ({}) as ParsedQs, usePathname: () => '' }}>

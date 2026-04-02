@@ -10,11 +10,16 @@ declare const beforeEach: (fn: () => void | Promise<void>) => void
 declare const jest: {
   fn: () => any
   mock: (moduleName: string, factory: () => any) => void
+  requireActual: <T = unknown>(moduleName: string) => T
 }
 
-jest.mock('./tokenDisplayResolver.js', () => ({
-  resolveTokenDisplayInfo: jest.fn(),
-}))
+jest.mock('./tokenDisplayResolver.js', () => {
+  const actual = jest.requireActual<typeof import('./tokenDisplayResolver.js')>('./tokenDisplayResolver.js')
+  return {
+    ...actual,
+    resolveTokenDisplayInfo: jest.fn(),
+  }
+})
 
 import { resolveTokenDisplayInfo } from './tokenDisplayResolver.js'
 import {
@@ -162,5 +167,45 @@ describe('quotePoolOutputBuilders', () => {
     expect(pool.token0.name).toBe('Ether')
     expect(pool.token1.symbol).toBe('WETH')
     expect(pool.token1.name).toBe('Wrapped Ether')
+  })
+
+  it('should map mainnet WETH contract to native ETH on API pool output', () => {
+    mockResolveTokenDisplayInfo.mockReset()
+    mockResolveTokenDisplayInfo
+      .mockReturnValueOnce({ symbol: 'WETH', name: 'Wrapped Ether' })
+      .mockReturnValueOnce({ symbol: 'USDC', name: 'USD Coin' })
+
+    const WETH_MAINNET = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
+    const pool = buildQuotePoolInfo({
+      id: 'pool-weth-usdc',
+      chainId: 1,
+      poolAddress: '0xpool',
+      token0: {
+        id: WETH_MAINNET,
+        symbol: '',
+        name: '',
+        decimals: '18',
+        priceUSD: 3000,
+      },
+      token1: {
+        id: '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48',
+        symbol: 'USDC',
+        name: 'USD Coin',
+        decimals: '6',
+        priceUSD: 1,
+      },
+      feeTier: 500,
+      liquidity: '1',
+      sqrtPrice: '2',
+      tick: '3',
+      token0Price: '1',
+      token1Price: '1',
+      totalValueLockedUSD: '9',
+    }) as any
+
+    expect(pool.token0.id.toLowerCase()).toBe('0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee')
+    expect(pool.token0.symbol).toBe('ETH')
+    expect(pool.token0.name).toBe('Ethereum')
+    expect(pool.token1.symbol).toBe('USDC')
   })
 })

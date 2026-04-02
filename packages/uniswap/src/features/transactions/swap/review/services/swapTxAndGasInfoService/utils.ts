@@ -35,6 +35,7 @@ import {
   ClassicSwapTxAndGasInfo,
   PermitMethod,
   SwapGasFeeEstimation,
+  type WrapSwapTxAndGasInfo,
 } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
 import {
   ApprovalAction,
@@ -42,6 +43,7 @@ import {
   ClassicTrade,
   TokenApprovalInfo,
 } from 'uniswap/src/features/transactions/swap/types/trade'
+import type { WrapTrade } from 'uniswap/src/features/transactions/swap/types/wrapTrade'
 import { mergeGasFeeResults } from 'uniswap/src/features/transactions/swap/utils/gas'
 import { isBridge, isClassic } from 'uniswap/src/features/transactions/swap/utils/routing'
 import {
@@ -465,13 +467,20 @@ export function getBridgeSwapTxAndGasInfo({
   }
 }
 
-export function getWrapTxAndGasInfo({ swapTxInfo }: { swapTxInfo: TransactionRequestInfo }): ClassicSwapTxAndGasInfo {
+export function getWrapTxAndGasInfo({
+  swapTxInfo,
+  trade,
+}: {
+  swapTxInfo: TransactionRequestInfo
+  trade: WrapTrade
+}): WrapSwapTxAndGasInfo {
   const txRequests = validateTransactionRequests(swapTxInfo.txRequests)
 
   return {
-    routing: Routing.CLASSIC,
+    routing: trade.routing,
+    trade,
     txRequests,
-    swapRequestArgs: swapTxInfo.swapRequestArgs,
+    swapRequestArgs: undefined,
     permit: undefined,
     unsigned: false,
     approveTxRequest: undefined,

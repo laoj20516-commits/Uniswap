@@ -170,10 +170,10 @@ export const RemoveWalletContent = ({
           borderRadius="$rounded12"
           p="$spacing12"
           style={{
-            backgroundColor: colors[backgroundColor].val,
+            backgroundColor: colors[backgroundColor]!.val,
           }}
         >
-          <Icon color={colors[labelColor].val} size="$icon.24" />
+          <Icon color={colors[labelColor]!.val} size="$icon.24" />
         </Flex>
         <Flex gap="$spacing8">
           <Text textAlign="center" variant="body1">

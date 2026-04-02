@@ -145,7 +145,7 @@ describe('POST /v1/quote with real generateQuote (mocked pools)', () => {
     mockGetTokenInfo.mockImplementation((address: string) => {
       const lower = String(address).toLowerCase()
       if (lower === DEFAULT_NATIVE_ADDRESS.toLowerCase() || lower === WETH_MAINNET) {
-        return Promise.resolve({ decimals: 18, symbol: 'ETH', name: 'Ether' })
+        return Promise.resolve({ decimals: 18, symbol: 'ETH', name: 'Ethereum' })
       }
       if (lower === USDC_MAINNET) {
         return Promise.resolve({ decimals: 6, symbol: 'USDC', name: 'USD Coin' })

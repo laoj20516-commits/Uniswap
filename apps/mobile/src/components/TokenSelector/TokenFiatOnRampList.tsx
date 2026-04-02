@@ -13,7 +13,7 @@ import { useLocalizationContext } from 'uniswap/src/features/language/Localizati
 import { useDismissedTokenWarnings } from 'uniswap/src/features/tokens/slice/hooks'
 import { ListSeparatorToggle } from 'uniswap/src/features/transactions/TransactionDetails/ListSeparatorToggle'
 import { CurrencyId } from 'uniswap/src/types/currency'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 
 interface Props {
   onSelectCurrency: (currency: FiatOnRampCurrency) => void

@@ -345,7 +345,7 @@ const TokenBalancesWrapper = memo(function _TokenBalancesWrapper(): JSX.Element 
   const projectTokens = useTokenBasicProjectPartsFragment({ currencyId }).data?.project?.tokens
 
   const crossChainTokens: Array<{
-    address: string | null
+    address?: string
     chain: Chain
   }> = []
 
@@ -355,7 +355,7 @@ const TokenBalancesWrapper = memo(function _TokenBalancesWrapper(): JSX.Element 
     }
 
     crossChainTokens.push({
-      address: token.address,
+      address: token.address ?? undefined,
       chain: token.chain,
     })
   }

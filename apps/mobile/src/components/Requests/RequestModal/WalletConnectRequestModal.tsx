@@ -35,6 +35,7 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useIsBlocked } from 'uniswap/src/features/trm/hooks'
 import { UwULinkMethod, WCEventType, WCRequestOutcome } from 'uniswap/src/types/walletConnect'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
+import { Address } from 'viem'
 import { formatExternalTxnWithGasEstimates } from 'wallet/src/features/gas/formatExternalTxnWithGasEstimates'
 import { useIsBlockedActiveAddress } from 'wallet/src/features/trm/hooks'
 import { useSignerAccounts } from 'wallet/src/features/wallet/hooks'
@@ -71,11 +72,11 @@ export function WalletConnectRequestModal({ onClose, request }: Props): JSX.Elem
   }, [chainId, request])
 
   const signerAccounts = useSignerAccounts()
-  const signerAccount = signerAccounts.find((account) => areAddressesEqual(account.address, request.account))
+  const signerAccount = signerAccounts.find((account) => areAddressesEqual(account.address, request.account as Address))
   const gasFee = useTransactionGasFee(tx)
 
   const hasSufficientFunds = useHasSufficientFunds({
-    account: request.account,
+    account: request.account as Address,
     chainId,
     gasFee,
     value: tx?.value?.toString(),

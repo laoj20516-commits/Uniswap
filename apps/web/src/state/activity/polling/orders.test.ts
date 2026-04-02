@@ -347,7 +347,7 @@ describe('useStandardPolling', () => {
       jest.advanceTimersByTime(2000)
     })
     await act(async () => {
-      for (let i = 0; i < 10; i++) await Promise.resolve()
+      for (let i = 0; i < 10; i++) {await Promise.resolve()}
     })
 
     expect(global.fetch).toHaveBeenCalled()

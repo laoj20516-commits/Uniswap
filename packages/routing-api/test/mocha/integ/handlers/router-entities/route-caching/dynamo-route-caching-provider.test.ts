@@ -308,7 +308,7 @@ describe('DynamoRouteCachingProvider', async () => {
     sinon.assert.called(spy)
   })
 
-  it.skip('Caches routes properly for a token pair that has its cache configured to Livemode', async () => {
+  it('Caches routes properly for a token pair that has its cache configured to Livemode', async () => {
     const currencyAmount = CurrencyAmount.fromRawAmount(WETH, JSBI.BigInt(1 * 10 ** WETH.decimals))
     const currencyAmountETH = CurrencyAmount.fromRawAmount(
       nativeOnChain(ChainId.MAINNET),
@@ -601,5 +601,97 @@ describe('DynamoRouteCachingProvider', async () => {
       TEST_CACHED_V4_ROUTES.blockNumber
     )
     expect(v4RouteAfterDelete).to.be.undefined
+  })
+
+  it('uses requested protocols for async cache refresh instead of hardcoded all protocols', async () => {
+    const provider = new DynamoRouteCachingProvider({
+      routesTableName: DynamoDBTableProps.RoutesDbTable.Name,
+      routesCachingRequestFlagTableName: DynamoDBTableProps.RoutesDbCachingRequestFlagTable.Name,
+      cachingQuoteLambdaName: 'test',
+    }) as unknown as {
+      ddbClient: DynamoDB.DocumentClient
+      maybeSendCachingQuoteForRoutesDb: (
+        partitionKey: PairTradeTypeChainId,
+        amount: CurrencyAmount<typeof WETH>,
+        currentBlockNumber: number,
+        requestedProtocols: Protocol[],
+        cachedRoutesRouteIds: number[]
+      ) => Promise<void>
+      sendAsyncCachingRequest: SinonSpy
+      setRoutesDbCachingIntentFlag: SinonSpy
+    }
+
+    sinon.stub(provider.ddbClient, 'query').returns({
+      promise: async () => ({ Items: [] }),
+    } as any)
+    const sendAsyncCachingRequest = sinon.spy()
+    const setRoutesDbCachingIntentFlag = sinon.spy()
+    ;(provider as unknown as { sendAsyncCachingRequest: SinonSpy }).sendAsyncCachingRequest = sendAsyncCachingRequest
+    ;(provider as unknown as { setRoutesDbCachingIntentFlag: SinonSpy }).setRoutesDbCachingIntentFlag =
+      setRoutesDbCachingIntentFlag
+
+    const partitionKey = new PairTradeTypeChainId({
+      currencyIn: WETH.address,
+      currencyOut: USDC_MAINNET.address,
+      tradeType: TradeType.EXACT_INPUT,
+      chainId: ChainId.MAINNET,
+    })
+    const amount = CurrencyAmount.fromRawAmount(WETH, JSBI.BigInt(1 * 10 ** WETH.decimals))
+    const requestedProtocols = [Protocol.V4]
+
+    await provider.maybeSendCachingQuoteForRoutesDb(partitionKey, amount, 100, requestedProtocols, [])
+
+    sinon.assert.calledOnce(sendAsyncCachingRequest)
+    expect(sendAsyncCachingRequest.firstCall.args[1]).to.deep.equal(requestedProtocols)
+    sinon.assert.calledOnce(setRoutesDbCachingIntentFlag)
+  })
+
+  it('uses larger slice window for all protocols requests (32)', async () => {
+    const provider = new DynamoRouteCachingProvider({
+      routesTableName: DynamoDBTableProps.RoutesDbTable.Name,
+      routesCachingRequestFlagTableName: DynamoDBTableProps.RoutesDbCachingRequestFlagTable.Name,
+      cachingQuoteLambdaName: 'test',
+    }) as unknown as {
+      ddbClient: DynamoDB.DocumentClient
+      _getCachedRoute: (
+        chainId: ChainId,
+        amount: CurrencyAmount<typeof WETH>,
+        quoteCurrency: typeof USDC_MAINNET,
+        tradeType: TradeType,
+        protocols: Protocol[],
+        currentBlockNumber: number,
+        optimistic: boolean
+      ) => Promise<unknown>
+      parseCachedRoutes: SinonSpy
+    }
+
+    const items = Array.from({ length: 40 }, (_, i) => ({
+      blockNumber: 1000 - i,
+      protocol: Protocol.V3,
+      routeId: i,
+    }))
+
+    sinon.stub(provider.ddbClient, 'query').returns({
+      promise: async () => ({ Items: items }),
+    } as any)
+
+    const parseCachedRoutes = sinon.stub().returns(undefined)
+    ;(provider as unknown as { parseCachedRoutes: SinonSpy }).parseCachedRoutes = parseCachedRoutes
+
+    const amount = CurrencyAmount.fromRawAmount(WETH, JSBI.BigInt(1 * 10 ** WETH.decimals))
+    await provider._getCachedRoute(
+      ChainId.MAINNET,
+      amount,
+      USDC_MAINNET,
+      TradeType.EXACT_INPUT,
+      [Protocol.V2, Protocol.V3, Protocol.V4, Protocol.MIXED],
+      1000,
+      false
+    )
+
+    sinon.assert.calledOnce(parseCachedRoutes)
+    const resultArg = parseCachedRoutes.firstCall.args[0] as { Items?: unknown[] }
+    expect(resultArg.Items).to.not.be.undefined
+    expect(resultArg.Items?.length).to.equal(32)
   })
 })

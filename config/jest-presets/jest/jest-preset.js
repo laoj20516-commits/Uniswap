@@ -24,6 +24,9 @@ module.exports = {
     '.+\\.(css|style|less|sass|scss|png|jpg|ttf|woff|woff2|mp4)$': 'jest-transform-stub',
     // Jest by default doesn't support absolute imports out of the box
     '^src/(.*)$': '<rootDir>/src/$1',
+    // Workspace uniswapx-sdk / permit2-sdk TS sources may use `.js` specifiers (NodeNext).
+    '^(.+[\\\\/]uniswapx-sdk[\\\\/]src[\\\\/].+)\\.js$': '$1.ts',
+    '^(.+[\\\\/]permit2-sdk[\\\\/]src[\\\\/].+)\\.js$': '$1.ts',
   },
   modulePathIgnorePatterns: ['<rootDir>/node_modules'],
   testPathIgnorePatterns: ['<rootDir>/node_modules', '<rootDir>/dist'],

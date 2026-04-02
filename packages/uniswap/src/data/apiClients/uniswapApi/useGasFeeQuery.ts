@@ -3,7 +3,8 @@ import { UseQueryResult, skipToken } from '@tanstack/react-query'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { useQueryWithImmediateGarbageCollection } from 'uniswap/src/data/apiClients/hooks/useQueryWithImmediateGarbageCollection'
 import { UseQueryWithImmediateGarbageCollectionApiHelperHookArgs } from 'uniswap/src/data/apiClients/types'
-import { GasFeeResultWithoutState, createFetchGasFee } from 'uniswap/src/data/apiClients/uniswapApi/UniswapApiClient'
+import { createFetchGasFee } from 'uniswap/src/data/apiClients/uniswapApi/UniswapApiClient'
+import type { GasFeeData } from 'uniswap/src/features/gas/types'
 import { useActiveGasStrategy, useShadowGasStrategies } from 'uniswap/src/features/gas/hooks'
 import { useEvent } from 'utilities/src/react/hooks'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
@@ -13,8 +14,8 @@ export function useGasFeeQuery({
   ...rest
 }: UseQueryWithImmediateGarbageCollectionApiHelperHookArgs<
   { tx: TransactionRequest; fallbackGasLimit?: number },
-  GasFeeResultWithoutState
->): UseQueryResult<GasFeeResultWithoutState> {
+  GasFeeData
+>): UseQueryResult<GasFeeData> {
   const activeGasStrategy = useActiveGasStrategy(params?.tx.chainId, 'general')
   const shadowGasStrategies = useShadowGasStrategies(params?.tx.chainId, 'general')
 
@@ -22,9 +23,9 @@ export function useGasFeeQuery({
 
   const queryKey = [ReactQueryCacheKey.UniswapApi, uniswapUrls.gasServicePath, params]
 
-  return useQueryWithImmediateGarbageCollection<GasFeeResultWithoutState>({
+  return useQueryWithImmediateGarbageCollection<GasFeeData>({
     queryKey,
-    queryFn: params ? (): Promise<GasFeeResultWithoutState> => fetchGasFee(params) : skipToken,
+    queryFn: params ? (): Promise<GasFeeData> => fetchGasFee(params) : skipToken,
     ...rest,
   })
 }

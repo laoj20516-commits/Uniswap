@@ -8,6 +8,7 @@ import {
 import Router from 'react-router-dom'
 import { mocked } from 'test-utils/mocked'
 import { usdcWethPoolAddress, validParams } from 'test-utils/pools/fixtures'
+import { flushProviderAsyncState } from 'test-utils/flushProviderAsyncState'
 import { render, screen } from 'test-utils/render'
 
 jest.mock('graphql/data/pools/usePoolTransactions')
@@ -22,7 +23,7 @@ describe('PoolDetailsTransactionsTable', () => {
     jest.spyOn(Router, 'useParams').mockReturnValue(validParams)
   })
 
-  it('renders loading state', () => {
+  it('renders loading state', async () => {
     mocked(usePoolTransactions).mockReturnValue({
       loading: true,
       error: undefined,
@@ -33,11 +34,12 @@ describe('PoolDetailsTransactionsTable', () => {
     const { asFragment } = render(
       <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
     )
+    await flushProviderAsyncState()
     expect(screen.getAllByTestId('cell-loading-bubble')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('renders error state', () => {
+  it('renders error state', async () => {
     mocked(usePoolTransactions).mockReturnValue({
       loading: false,
       error: new ApolloError({ errorMessage: 'error fetching data' }),
@@ -48,11 +50,12 @@ describe('PoolDetailsTransactionsTable', () => {
     const { asFragment } = render(
       <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
     )
+    await flushProviderAsyncState()
     expect(screen.getByTestId('table-error-modal')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('renders data filled state', () => {
+  it('renders data filled state', async () => {
     const mockData = [
       {
         timestamp: 1000000,
@@ -85,6 +88,7 @@ describe('PoolDetailsTransactionsTable', () => {
     const { asFragment } = render(
       <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
     )
+    await flushProviderAsyncState()
     expect(screen.getByTestId('pool-details-transactions-table')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })

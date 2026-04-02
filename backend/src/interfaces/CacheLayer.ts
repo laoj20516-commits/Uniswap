@@ -167,6 +167,11 @@ export function getCacheLayerFromKey(key: string): CacheLayer {
     key.includes(':layer2:') ||
     // Pool 类型 (对应 LocalPoolDataSource, V2Pair, V3Pool, V4Pool)
     key.startsWith('v2Pair:') ||
+    key.startsWith('v2PairCumulativeVolume:') ||
+    key.startsWith('v2PairHistoricalVolume:') ||
+    key.startsWith('v2PairPriceHistory:') ||
+    key.startsWith('v2PairTransactions:') ||
+    key.startsWith('v2PairTotalLiquidityPercentChange24h:') ||
     key.startsWith('v3Pool:') ||
     key.startsWith('v4Pool:') ||
     key.startsWith('topV3Pools:') ||

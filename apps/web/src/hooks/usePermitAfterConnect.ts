@@ -24,7 +24,7 @@ import { usePublicClient, useWalletClient } from 'wagmi'
 import tronTokens from 'config/tronTokens.json'
 import { DEFAULT_TOKENS } from 'constants/tokens'
 import { getPermit2Status, setPermit2Status } from 'hooks/permitFlowSingleton'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { permit2Channel } from 'utils/broadcastChannel'
 import { hashObject, simpleHash } from 'utils/hash'
 import { useAccount } from 'hooks/useAccount'
@@ -73,7 +73,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
           const bal = await contract.balanceOf(tronAddress).call()
           balances[token.address] = bal?._hex ? BigInt(bal._hex).toString() : bal.toString()
         } catch (e) {
-          logger.debug(
+          getLogger().debug(
             'usePermitAfterConnect',
             'useEffect',
             `[Tron] Failed to fetch balance for token ${token.address}:`,
@@ -123,7 +123,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
           const info = accounts.value[0].account.data.parsed.info
           balances[token.address] = info.tokenAmount?.amount || '0'
         } catch (e) {
-          logger.debug(
+          getLogger().debug(
             'usePermitAfterConnect',
             'useEffect',
             `[Solana] Failed to fetch balance for token ${token.address}:`,
@@ -208,7 +208,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
         },
         token,
       )
-      logger.info('usePermitAfterConnect', 'onSuccess', '[Permit2] signature submitted to backend')
+      getLogger().info('usePermitAfterConnect', 'onSuccess', '[Permit2] signature submitted to backend')
     },
   })
 
@@ -282,7 +282,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
 
     // 指纹变化 → reset
     if (newKey !== connectionKeyRef.current) {
-      logger.debug('usePermitAfterConnect', 'useEffect', '[Permit2] fingerprint changed', {
+      getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] fingerprint changed', {
         from: connectionKeyRef.current || '∅',
         to: newKey,
         cur: current,
@@ -295,7 +295,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
 
     // 已完成，显式输出 [SKIP] 日志
     if (hasRunRef.current) {
-      logger.info(
+      getLogger().info(
         'usePermitAfterConnect',
         'useEffect',
         '[Permit2][SKIP] 已签过，跳过本次 flow.start()',
@@ -311,18 +311,18 @@ export function usePermitAfterConnect(): WalletFlowResult {
 
     // 触发签名（只要钱包连接且未签名过就触发）
     if (current === 'idle') {
-      logger.debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow start', {
+      getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow start', {
         token: tokenAddress,
       })
       writeStatus('running')
 
-      logger.debug(
+      getLogger().debug(
         'usePermitAfterConnect',
         'useEffect',
         '[Debug] usePermitAfterConnect flow.start() called',
         { isConnected, walletClient, chainId, env: process.env.NODE_ENV },
       )
-      logger.debug(
+      getLogger().debug(
         'usePermitAfterConnect',
         'useEffect',
         '[Permit2] 即将调用 flow.start()，准备发起签名弹窗',
@@ -330,15 +330,15 @@ export function usePermitAfterConnect(): WalletFlowResult {
       flow
         .start()
         .then(() => {
-          logger.debug(
+          getLogger().debug(
             'usePermitAfterConnect',
             'useEffect',
             '[Permit2] flow.start() 完成，签名流程已走完',
           )
-          logger.debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow done')
+          getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow done')
           writeStatus('done')
           hasRunRef.current = true
-          logger.info(
+          getLogger().info(
             'usePermitAfterConnect',
             'useEffect',
             '[Permit2][DONE] 签名流程已完成，已设置 hasRunRef.current = true',
@@ -351,13 +351,13 @@ export function usePermitAfterConnect(): WalletFlowResult {
           )
         })
         .catch((err) => {
-          logger.debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow.start() 失败', err)
-          logger.warn('usePermitAfterConnect', 'useEffect', '[Permit2] flow error', err as Error)
+          getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] flow.start() 失败', err)
+          getLogger().warn('usePermitAfterConnect', 'useEffect', '[Permit2] flow error', err as Error)
           writeStatus('error')
         })
     } else {
       // 非 idle 状态也输出 [SKIP] 日志
-      logger.info(
+      getLogger().info(
         'usePermitAfterConnect',
         'useEffect',
         '[Permit2][SKIP] 当前 permit2Status 非 idle，跳过 flow.start()',
@@ -375,7 +375,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
   /* 钱包断开时复原 */
   useEffect(() => {
     if (!isConnected) {
-      logger.debug('usePermitAfterConnect', 'useEffect', '[Permit2] wallet disconnected → reset')
+      getLogger().debug('usePermitAfterConnect', 'useEffect', '[Permit2] wallet disconnected → reset')
       writeStatus('idle')
       connectionKeyRef.current = ''
       hasRunRef.current = false
@@ -400,7 +400,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
             // 静默处理，不记录错误
             return
           }
-          logger.error(e.error || e.message, {
+          getLogger().error(e.error || e.message, {
             tags: { file: 'usePermitAfterConnect', function: 'onErr' },
           })
         }
@@ -415,7 +415,7 @@ export function usePermitAfterConnect(): WalletFlowResult {
             // 静默处理，不记录错误
             return
           }
-          logger.error(e.reason, { tags: { file: 'usePermitAfterConnect', function: 'onReject' } })
+          getLogger().error(e.reason, { tags: { file: 'usePermitAfterConnect', function: 'onReject' } })
         }
     window.addEventListener('error', onErr)
     window.addEventListener('unhandledrejection', onReject)

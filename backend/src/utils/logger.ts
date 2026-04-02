@@ -1,7 +1,59 @@
+import os from 'node:os';
 import winston from 'winston';
 import DailyRotateFile from 'winston-daily-rotate-file';
 import { config } from '../config/env.js';
 import { getCurrentTimestamp } from '../services/time-helpers/index.js';
+
+/** 优先 `HOSTNAME` 环境变量（K8s/Docker 常用）；未设置时用本机名，避免 Windows 下一直是 unknown */
+function resolvedLogHostname(): string {
+  const fromEnv = process.env.HOSTNAME?.trim();
+  if (fromEnv) {
+    return fromEnv;
+  }
+  try {
+    const h = os.hostname();
+    return h && h.length > 0 ? h : 'unknown';
+  } catch {
+    return 'unknown';
+  }
+}
+
+/** 进程生命周期内固定；`config`/dotenv 已先于本模块加载 */
+const LOG_HOSTNAME = resolvedLogHostname();
+
+/** 结构化 meta，供 safeStringifyMeta / logDebugWithDevWarnAndStderr 等使用 */
+export type LogMeta = Record<string, unknown> | undefined;
+
+export function safeStringifyMeta(meta: LogMeta): string {
+  if (!meta || Object.keys(meta).length === 0) return '';
+  try {
+    return JSON.stringify(meta);
+  } catch {
+    return '[unserializable-meta]';
+  }
+}
+
+/**
+ * Winston printf 里 `format.metadata()` 与 `...meta` 解构组合后，业务字段有时会落在
+ * `{ metadata: { hostname, pid, ... } }` 这一层；展平后再 stringify，避免控制台出现双层 metadata。
+ */
+function flattenWinstonPrintfMeta(
+  metadata: unknown,
+  meta: Record<string, unknown>
+): Record<string, unknown> {
+  const merged: Record<string, unknown> = {
+    ...(typeof metadata === 'object' && metadata !== null && !Array.isArray(metadata)
+      ? (metadata as Record<string, unknown>)
+      : {}),
+    ...meta,
+  };
+  const inner = merged.metadata;
+  if (inner && typeof inner === 'object' && !Array.isArray(inner)) {
+    const { metadata: _nested, ...rest } = merged;
+    return { ...(inner as Record<string, unknown>), ...rest };
+  }
+  return merged;
+}
 
 // 企业级日志级别定义
 const LOG_LEVELS = {
@@ -46,7 +98,7 @@ const unifiedFormat = winston.format.combine(
       version: version || '1.0.0',
       message,
       // 企业级标准字段
-      hostname: process.env.HOSTNAME || 'unknown',
+      hostname: LOG_HOSTNAME,
       pid: process.pid,
       correlation_id: meta.correlationId || 'unknown',
       user_id: meta.userId || 'anonymous',
@@ -108,6 +160,20 @@ const unifiedFormat = winston.format.combine(
         }
       }
 
+      // localDataBackfillOnMiss：第二参数 meta 默认不进控制台，这里拼 JSON 便于看写入目标链/地址/文件
+      if (message.includes('localDataBackfillOnMiss')) {
+        const flat = flattenWinstonPrintfMeta(metadata, meta);
+        const forDev = Object.fromEntries(
+          Object.entries(flat).filter(([key]) => key !== 'hostname' && key !== 'pid')
+        );
+        const metaJson = safeStringifyMeta(
+          Object.keys(forDev).length > 0 ? forDev : (flat as LogMeta)
+        );
+        if (metaJson) {
+          log += ` ${metaJson}`;
+        }
+      }
+
       return log;
     }
 
@@ -141,7 +207,7 @@ const logger = winston.createLogger({
     service: 'uniswap-backend',
     environment: config.NODE_ENV,
     version: process.env.npm_package_version || '1.0.0',
-    hostname: process.env.HOSTNAME || 'unknown',
+    hostname: LOG_HOSTNAME,
     pid: process.pid
   },
   transports,
@@ -163,6 +229,31 @@ const logger = winston.createLogger({
         ]
       })
 });
+
+/**
+ * 关闭 winston transport / 句柄，供 Jest globalTeardown 使用，减少 open handle、避免依赖 --forceExit。
+ */
+export function closeWinstonTransports(): void {
+  try {
+    const list = [...logger.transports]
+    for (const transport of list) {
+      try {
+        const t = transport as winston.transport & { close?: () => void; end?: (cb?: () => void) => void }
+        if (typeof t.close === 'function') {
+          t.close()
+        } else if (typeof t.end === 'function') {
+          t.end()
+        }
+      } catch {
+        /* ignore per-transport */
+      }
+    }
+    logger.clear()
+    logger.close()
+  } catch {
+    /* ignore */
+  }
+}
 
 // 生产环境企业级文件日志配置
 if (config.IS_PRODUCTION) {
@@ -299,7 +390,7 @@ export const startupLogger = () => {
 
   logger.info('🚀 Server Starting Up', {
     nodeEnv: config.NODE_ENV,
-    port: config.PORT,
+    port: config.BACKEND_PORT,
     version: process.env.npm_package_version || '1.0.0',
     uptime: `${uptime.toFixed(2)}s`,
     memory: `${Math.round(memory.heapUsed / 1024 / 1024)}MB`,
@@ -395,6 +486,56 @@ export const logError = (message: string, meta?: any) => logger.error(message, m
 export const logDebug = (message: string, meta?: any) => logger.debug(message, meta);
 export const logHttp = (message: string, meta?: any) => logger.http(message, meta);
 export const logVerbose = (message: string, meta?: any) => logger.verbose(message, meta);
+
+const devWarnDedupCache = new Map<string, number>();
+const DEV_WARN_ONCE_WINDOW_MS = 1500;
+
+/**
+ * 统一开发期诊断日志：
+ * - 始终保留 debug（避免丢失原有低级别埋点）
+ * - development 下自动额外输出 warn + stderr 明文，便于终端快速定位问题
+ */
+export function logDebugWithDevWarnAndStderr(
+  namespace: string,
+  method: string,
+  message: string,
+  meta?: LogMeta,
+  stderrPrefix?: string,
+  devWarnOnceKey?: string,
+  omitDebugInDevelopment?: boolean,
+  devWarnOnceWindowMs?: number,
+  useStdoutStructuredInDevelopment?: boolean
+): void {
+  const combinedMessage = `${namespace}.${method}: ${message}`;
+  if (!(config.IS_DEVELOPMENT && omitDebugInDevelopment)) {
+    logger.debug(combinedMessage, meta ?? {});
+  }
+
+  if (!config.IS_DEVELOPMENT) return;
+
+  if (devWarnOnceKey) {
+    const now = Date.now();
+    const prev = devWarnDedupCache.get(devWarnOnceKey);
+    const windowMs = Number.isFinite(devWarnOnceWindowMs) && (devWarnOnceWindowMs ?? 0) > 0
+      ? Number(devWarnOnceWindowMs)
+      : DEV_WARN_ONCE_WINDOW_MS;
+    if (prev && now - prev < windowMs) {
+      return;
+    }
+    devWarnDedupCache.set(devWarnOnceKey, now);
+  }
+
+  const metaText = safeStringifyMeta(meta);
+  if (useStdoutStructuredInDevelopment) {
+    const stdoutLine = metaText ? `${combinedMessage} ${metaText}` : combinedMessage;
+    process.stdout.write(`${stdoutLine}\n`);
+  } else {
+    logger.warn(combinedMessage, meta ?? {});
+  }
+  const prefix = stderrPrefix ?? `[${namespace}][${method}]`;
+  const stderrLine = metaText ? `${prefix} ${message} ${metaText}` : `${prefix} ${message}`;
+  process.stderr.write(`${stderrLine}\n`);
+}
 
 /**
  * 包装 logger，使 (namespace, method, message, meta) 合并为一条 message 输出。

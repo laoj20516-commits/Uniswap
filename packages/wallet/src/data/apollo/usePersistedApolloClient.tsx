@@ -4,6 +4,7 @@ import { useMutation } from '@tanstack/react-query'
 import { PersistentStorage } from 'apollo3-cache-persist/lib/types'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import {
+  createStripOriginHeaderApolloLink,
   CustomEndpoint,
   getCustomGraphqlHttpLink,
   getErrorLink,
@@ -173,7 +174,12 @@ function makeApolloClientInit(ctx: {
     const newClient = new ApolloClient({
       assumeImmutableResults: true,
       // our main ApolloLink must be last in the chain so that other links can modify the request
-      link: from(linkList.concat(apolloLink as unknown as ApolloLink)),
+      link: from(
+        linkList.concat(
+          createStripOriginHeaderApolloLink() as unknown as ApolloLink,
+          apolloLink as unknown as ApolloLink,
+        ),
+      ),
       cache,
       defaultOptions: {
         watchQuery: {

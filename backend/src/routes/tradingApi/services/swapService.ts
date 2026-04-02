@@ -605,6 +605,58 @@ async function chainSupportsEip1559(chainId: number): Promise<boolean> {
   }
 }
 
+const MAX_QUOTE_GAS_LIMIT_HINT = BigNumber.from(50_000_000)
+
+/**
+ * Parse AlphaRouter / classic quote gas unit estimate for use when provider.estimateGas fails
+ * (e.g. placeholder sender). Prefer gasUseEstimate; fall back to gasFee when identical.
+ */
+function parseClassicQuoteBaseGasLimit(quote: ClassicQuote): BigNumber | null {
+  const q = quote as ClassicQuote & { gasFee?: string }
+  const raw =
+    (typeof q.gasUseEstimate === 'string' && q.gasUseEstimate.trim()) ||
+    (typeof q.gasFee === 'string' && q.gasFee.trim()) ||
+    ''
+  if (!raw) {
+    return null
+  }
+  try {
+    const bn = BigNumber.from(raw)
+    if (bn.lte(0) || bn.gt(MAX_QUOTE_GAS_LIMIT_HINT)) {
+      return null
+    }
+    return bn
+  } catch {
+    return null
+  }
+}
+
+/**
+ * Build gasEstimates using a known gas limit (from quote) and live RPC fee data — no estimateGas.
+ */
+async function generateGasEstimatesWithBaseGasLimit(
+  transaction: TransactionRequest,
+  fromAddress: string,
+  chainId: number,
+  gasStrategies: GasStrategy[],
+  baseGasLimit: BigNumber
+): Promise<GasEstimate[]> {
+  if (!gasStrategies?.length) {
+    return []
+  }
+  const provider = getRpcProviderByChainId(chainId)
+  if (!provider) {
+    return []
+  }
+  const supportsEip1559 = await chainSupportsEip1559(chainId)
+  const estimates = await Promise.all(
+    gasStrategies.map((strategy) =>
+      generateGasEstimateForStrategy(transaction, fromAddress, chainId, strategy, baseGasLimit, supportsEip1559)
+    )
+  )
+  return estimates.filter((estimate): estimate is GasEstimate => estimate !== null)
+}
+
 /**
  * Generate legacy gas estimate
  *
@@ -808,8 +860,7 @@ export async function generateGasEstimates(
     const errorMessage = error instanceof Error ? error.message : String(error)
     const revertData = extractRevertData(error)
     const decodedRevert = decodeRevertData(revertData)
-    // 常见原因：provider.estimateGas 模拟执行 revert（余额/授权不足、报价过期、滑点）、RPC 超时/限流、链不支持
-    logger.warn('swapService', 'generateGasEstimates', `Failed to generate gas estimates: ${errorMessage}`, {
+    const payload = {
       transaction: {
         to: transaction.to,
         from: transaction.from,
@@ -821,7 +872,26 @@ export async function generateGasEstimates(
       error: errorMessage,
       revertData,
       decodedRevert,
-    })
+    }
+    // 未连接钱包占位地址 + 主网 estimateGas：无 ETH / revert 为预期，不必用 warn 刷屏
+    const placeholderSender =
+      fromAddress.toLowerCase() === UNCONNECTED_ADDRESS.toLowerCase()
+    const expectedPlaceholderFailure =
+      placeholderSender &&
+      (errorMessage.includes('INSUFFICIENT_FUNDS') ||
+        errorMessage.includes('UNPREDICTABLE_GAS_LIMIT') ||
+        errorMessage.includes('execution reverted'))
+    if (expectedPlaceholderFailure) {
+      logger.debug(
+        'swapService',
+        'generateGasEstimates',
+        'Gas estimate skipped (placeholder sender / typical simulation failure)',
+        payload
+      )
+    } else {
+      // 常见原因：provider.estimateGas 模拟执行 revert（余额/授权不足、报价过期、滑点）、RPC 超时/限流、链不支持
+      logger.warn('swapService', 'generateGasEstimates', `Failed to generate gas estimates: ${errorMessage}`, payload)
+    }
     return []
   }
 }
@@ -846,7 +916,26 @@ export async function getGasEstimatesForClassicQuote(
   try {
     const config = loadSwapServiceConfig()
     const transaction = await buildTransactionFromClassicQuote(quote, config)
-    return await generateGasEstimates(transaction, sender, chainId, gasStrategies)
+    let estimates = await generateGasEstimates(transaction, sender, chainId, gasStrategies)
+    if (estimates.length === 0) {
+      const baseLimit = parseClassicQuoteBaseGasLimit(quote)
+      if (baseLimit) {
+        estimates = await generateGasEstimatesWithBaseGasLimit(
+          transaction,
+          sender,
+          chainId,
+          gasStrategies,
+          baseLimit
+        )
+        if (estimates.length > 0) {
+          logger.debug('swapService', 'getGasEstimatesForClassicQuote', 'Filled gasEstimates from quote gasUseEstimate', {
+            chainId,
+            baseGasLimit: baseLimit.toString(),
+          })
+        }
+      }
+    }
+    return estimates
   } catch (error) {
     logger.warn('swapService', 'getGasEstimatesForClassicQuote', 'Failed to build tx or generate gas estimates', {
       chainId,
@@ -963,6 +1052,29 @@ export async function createSwapService(
       }
 
       gasEstimates = await generateGasEstimates(transaction, fromAddress, chainId, effectiveGasStrategies)
+
+      if (
+        gasEstimates.length === 0 &&
+        ('route' in quote || 'routeString' in quote)
+      ) {
+        const baseLimit = parseClassicQuoteBaseGasLimit(quote as ClassicQuote)
+        if (baseLimit) {
+          const fromQuote = await generateGasEstimatesWithBaseGasLimit(
+            transaction,
+            fromAddress,
+            chainId,
+            effectiveGasStrategies,
+            baseLimit
+          )
+          if (fromQuote.length > 0) {
+            gasEstimates = fromQuote
+            logger.debug('swapService', 'createSwapService', 'Filled gasEstimates from quote gasUseEstimate', {
+              requestId,
+              baseGasLimit: baseLimit.toString(),
+            })
+          }
+        }
+      }
 
       // Update gasFee from the first (active) estimate if available and not already set
       if (gasEstimates.length > 0 && !gasFee) {

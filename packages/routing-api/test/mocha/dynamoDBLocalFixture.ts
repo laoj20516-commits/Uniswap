@@ -1,15 +1,38 @@
 import AWS, { DynamoDB } from 'aws-sdk'
 import { ChildProcess } from 'child_process'
 import DDBLocal from 'dynamodb-local'
+import net from 'net'
 import { deleteAllTables } from './dbSetup'
 
 process.env.AWS_ACCESS_KEY_ID = 'myaccesskey'
 process.env.AWS_SECRET_ACCESS_KEY = 'mysecretkey'
 
-const dbPort = Number(process.env.DYNAMODB_LOCAL_PORT || 8000)
+/** Default 8001 to avoid conflict with local Graph Node / subgraph on 8000 (see repo .env.defaults). */
+const dbPort = Number(process.env.DYNAMODB_LOCAL_PORT || 8001)
 
 let dbInstance: ChildProcess | undefined
 ;(global as any)['__DYNAMODB_LOCAL__'] = true
+
+function waitForPort(port: number, host = '127.0.0.1', timeoutMs = 60000): Promise<void> {
+  const deadline = Date.now() + timeoutMs
+  return new Promise((resolve, reject) => {
+    const tryOnce = () => {
+      const socket = net.createConnection({ port, host }, () => {
+        socket.end()
+        resolve()
+      })
+      socket.on('error', () => {
+        socket.destroy()
+        if (Date.now() >= deadline) {
+          reject(new Error(`Timeout waiting for DynamoDB Local at http://${host}:${port}`))
+        } else {
+          setTimeout(tryOnce, 150)
+        }
+      })
+    }
+    tryOnce()
+  })
+}
 
 export const mochaGlobalSetup = async () => {
   try {
@@ -17,8 +40,10 @@ export const mochaGlobalSetup = async () => {
     dbInstance = await DDBLocal.launch(dbPort, null)
     console.log('Started DynamoDB')
 
+    await waitForPort(dbPort)
+
     const ddb = new DynamoDB({
-      endpoint: `localhost:${dbPort}`,
+      endpoint: `http://127.0.0.1:${dbPort}`,
       sslEnabled: false,
       region: 'local',
     })
@@ -30,6 +55,7 @@ export const mochaGlobalSetup = async () => {
     await deleteAllTables()
   } catch (e) {
     console.log('Error instantiating DynamoDB', e)
+    throw e
   }
 }
 
@@ -37,8 +63,8 @@ export const mochaGlobalSetup = async () => {
 export const dbConnectionSetup = () => {
   const config: any = AWS.config
 
-  const dynamoLocalPort = Number(process.env.DYNAMODB_LOCAL_PORT || 8000)
-  config.endpoint = `localhost:${dynamoLocalPort}`
+  const dynamoLocalPort = Number(process.env.DYNAMODB_LOCAL_PORT || 8001)
+  config.endpoint = `http://127.0.0.1:${dynamoLocalPort}`
   config.sslEnabled = false
   config.region = 'local'
 }

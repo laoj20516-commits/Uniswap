@@ -390,6 +390,48 @@ export type PoolStats = PoolStatsV2 | PoolStatsV3 | PoolStatsV4
  * Explore Stats Response - Response format for explore stats API
  * Uses strict typing for different pool versions
  */
+/** Wire JSON for uniswap.explore.v1.DailyProtocolTvl (same as ProtocolStatsService / client-explore) */
+export type ExploreStatsEmbeddedTimestampedAmount = { timestamp: number; value: number }
+
+export type ExploreStatsEmbeddedDailyProtocolTvl = {
+  v2: ExploreStatsEmbeddedTimestampedAmount[]
+  v3: ExploreStatsEmbeddedTimestampedAmount[]
+  v4: ExploreStatsEmbeddedTimestampedAmount[]
+}
+
+/** ExplorerStats embeds Month volume split (matches getProtocolStats output) */
+export type ExploreStatsEmbeddedHistoricalProtocolVolume = {
+  Month: {
+    v2: ExploreStatsEmbeddedTimestampedAmount[]
+    v3: ExploreStatsEmbeddedTimestampedAmount[]
+    v4: ExploreStatsEmbeddedTimestampedAmount[]
+  }
+}
+
+/** uniswap.explore.v1.TopTokens — each bucket is TokenStats[] from the same LocalTokenData pipeline */
+export interface ExploreStatsEmbeddedTopTokens {
+  hourly: LocalTokenData[]
+  daily: LocalTokenData[]
+  weekly: LocalTokenData[]
+  monthly: LocalTokenData[]
+  yearly: LocalTokenData[]
+}
+
+/** Plain shape for uniswap.explore.v1.TransactionStats before protobuf construction */
+export interface ExplorerStatsEmbeddedTransactionStat {
+  hash: string
+  chain: string
+  timestamp: number
+  account: string
+  token0Quantity: string
+  token1Quantity: string
+  type: string
+  protocolVersion: string
+  usdValue?: { value: number; currency?: string }
+  token0?: Record<string, unknown>
+  token1?: Record<string, unknown>
+}
+
 export interface ExploreStatsResponse {
   stats: {
     poolStats: PoolStats[]  // Union type: all versions combined
@@ -400,6 +442,14 @@ export interface ExploreStatsResponse {
     tokenStatsV2?: LocalTokenData[]
     tokenStatsV3?: LocalTokenData[]
     tokenStatsV4?: LocalTokenData[]
+    /** uniswap.explore.v1.ExplorerStats.daily_protocol_tvl */
+    dailyProtocolTvl?: ExploreStatsEmbeddedDailyProtocolTvl
+    /** uniswap.explore.v1.ExplorerStats.historical_protocol_volume */
+    historicalProtocolVolume?: ExploreStatsEmbeddedHistoricalProtocolVolume
+    /** uniswap.explore.v1.ExplorerStats.top_tokens */
+    topTokens?: ExploreStatsEmbeddedTopTokens
+    /** uniswap.explore.v1.ExplorerStats.transaction_stats */
+    transactionStats?: ExplorerStatsEmbeddedTransactionStat[]
   }
 }
 

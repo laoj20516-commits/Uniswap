@@ -25,7 +25,7 @@ import {
   generateTimestamp,
   getTimestampDaysAgo,
   msToUnix,
-  REASONABLE_UNIX_TIMESTAMP_BOUNDS,
+  normalizeProtocolHistoricalTimestampToUnixSeconds,
 } from './time-helpers/index.js'
 
 /**
@@ -35,6 +35,27 @@ import {
  */
 type ProtocolStatsTimestampedAmount = Pick<TimestampedAmount, 'timestamp' | 'value'>
 
+function toSafeFiniteNumber(value: number, maxValue: number): number {
+  if (!Number.isFinite(value) || value < 0) {
+    return 0
+  }
+  return Math.min(value, maxValue)
+}
+
+function clampProtocolTvl(value: number, max: number): number {
+  if (!isFinite(value) || value < 0) {
+    return 0
+  }
+  return value > max ? 0 : value
+}
+
+function clampProtocolVolume(value: number, max: number): number {
+  if (!isFinite(value) || value < 0) {
+    return 0
+  }
+  return value > max ? 0 : value
+}
+
 /**
  * Validate and filter historical protocol stats data point
  * Ensures all values are within safe bounds for frontend rendering
@@ -43,20 +64,8 @@ function validateHistoricalStatsPoint(
   point: HistoricalProtocolStatsDataPointStructure,
   config: ProtocolStatsConfig
 ): boolean {
-  // Validate timestamp is reasonable (between 2000-01-01 and 2100-01-01), using time-helpers bounds
-  const { MIN: minTimestamp, MAX: maxTimestamp } = REASONABLE_UNIX_TIMESTAMP_BOUNDS
-
-  if (point.timestamp < minTimestamp || point.timestamp > maxTimestamp) {
-    // Only log in verbose mode to reduce log noise
-    // Invalid timestamps are common in historical data and are automatically filtered
-    if (config.enableDetailedLogging) {
-      logger.debug('validateHistoricalStatsPoint: Invalid timestamp detected, skipping point', {
-        timestamp: point.timestamp,
-        minTimestamp,
-        maxTimestamp,
-        note: 'Timestamp appears to be in wrong format (possibly milliseconds instead of seconds)',
-      })
-    }
+  // 时间戳统一由 time-helpers 解释；此处不因「非日历 Unix」剔除整文件（见 normalizeProtocolHistoricalTimestampToUnixSeconds）
+  if (!Number.isFinite(point.timestamp) || point.timestamp <= 0) {
     return false
   }
 
@@ -343,51 +352,63 @@ function generateDailyProtocolTvl(
   v3: ProtocolStatsTimestampedAmount[]
   v4: ProtocolStatsTimestampedAmount[]
 } {
-  const currentTimestamp = Number(generateTimestamp('unix'))
-  const previousTimestamp = getPreviousDayTimestamp()
+  const currentTimestamp = Math.max(0, Math.floor(Number(generateTimestamp('unix'))))
+  const previousTimestamp = Math.max(0, Math.floor(getPreviousDayTimestamp()))
+  const safeCurrentStats = {
+    v2: toSafeFiniteNumber(currentStats.v2, Number.MAX_SAFE_INTEGER),
+    v3: toSafeFiniteNumber(currentStats.v3, Number.MAX_SAFE_INTEGER),
+    v4: toSafeFiniteNumber(currentStats.v4, Number.MAX_SAFE_INTEGER),
+  }
+  const safePreviousStats = previousStats
+    ? {
+        v2: toSafeFiniteNumber(previousStats.v2, Number.MAX_SAFE_INTEGER),
+        v3: toSafeFiniteNumber(previousStats.v3, Number.MAX_SAFE_INTEGER),
+        v4: toSafeFiniteNumber(previousStats.v4, Number.MAX_SAFE_INTEGER),
+      }
+    : undefined
 
   // Generate current day data (only include fields used by frontend: timestamp and value)
   const currentDayV2: ProtocolStatsTimestampedAmount[] = [
     {
       timestamp: currentTimestamp,
-      value: currentStats.v2,
+      value: safeCurrentStats.v2,
     },
   ]
   const currentDayV3: ProtocolStatsTimestampedAmount[] = [
     {
       timestamp: currentTimestamp,
-      value: currentStats.v3,
+      value: safeCurrentStats.v3,
     },
   ]
   const currentDayV4: ProtocolStatsTimestampedAmount[] = [
     {
       timestamp: currentTimestamp,
-      value: currentStats.v4,
+      value: safeCurrentStats.v4,
     },
   ]
 
   // Generate previous day data if available (only include fields used by frontend)
-  const previousDayV2: ProtocolStatsTimestampedAmount[] = previousStats
+  const previousDayV2: ProtocolStatsTimestampedAmount[] = safePreviousStats
     ? [
         {
           timestamp: previousTimestamp,
-          value: previousStats.v2,
+          value: safePreviousStats.v2,
         },
       ]
     : []
-  const previousDayV3: ProtocolStatsTimestampedAmount[] = previousStats
+  const previousDayV3: ProtocolStatsTimestampedAmount[] = safePreviousStats
     ? [
         {
           timestamp: previousTimestamp,
-          value: previousStats.v3,
+          value: safePreviousStats.v3,
         },
       ]
     : []
-  const previousDayV4: ProtocolStatsTimestampedAmount[] = previousStats
+  const previousDayV4: ProtocolStatsTimestampedAmount[] = safePreviousStats
     ? [
         {
           timestamp: previousTimestamp,
-          value: previousStats.v4,
+          value: safePreviousStats.v4,
         },
       ]
     : []
@@ -416,51 +437,63 @@ function generateHistoricalProtocolVolume(
   v3: ProtocolStatsTimestampedAmount[]
   v4: ProtocolStatsTimestampedAmount[]
 } {
-  const currentTimestamp = Number(generateTimestamp('unix'))
-  const previousTimestamp = getPreviousDayTimestamp()
+  const currentTimestamp = Math.max(0, Math.floor(Number(generateTimestamp('unix'))))
+  const previousTimestamp = Math.max(0, Math.floor(getPreviousDayTimestamp()))
+  const safeCurrentStats = {
+    v2: toSafeFiniteNumber(currentStats.v2, Number.MAX_SAFE_INTEGER),
+    v3: toSafeFiniteNumber(currentStats.v3, Number.MAX_SAFE_INTEGER),
+    v4: toSafeFiniteNumber(currentStats.v4, Number.MAX_SAFE_INTEGER),
+  }
+  const safePreviousStats = previousStats
+    ? {
+        v2: toSafeFiniteNumber(previousStats.v2, Number.MAX_SAFE_INTEGER),
+        v3: toSafeFiniteNumber(previousStats.v3, Number.MAX_SAFE_INTEGER),
+        v4: toSafeFiniteNumber(previousStats.v4, Number.MAX_SAFE_INTEGER),
+      }
+    : undefined
 
   // Generate current day data (only include fields used by frontend: timestamp and value)
   const currentDayV2: ProtocolStatsTimestampedAmount[] = [
     {
       timestamp: currentTimestamp,
-      value: currentStats.v2,
+      value: safeCurrentStats.v2,
     },
   ]
   const currentDayV3: ProtocolStatsTimestampedAmount[] = [
     {
       timestamp: currentTimestamp,
-      value: currentStats.v3,
+      value: safeCurrentStats.v3,
     },
   ]
   const currentDayV4: ProtocolStatsTimestampedAmount[] = [
     {
       timestamp: currentTimestamp,
-      value: currentStats.v4,
+      value: safeCurrentStats.v4,
     },
   ]
 
   // Generate previous day data if available (only include fields used by frontend)
-  const previousDayV2: ProtocolStatsTimestampedAmount[] = previousStats
+  const previousDayV2: ProtocolStatsTimestampedAmount[] = safePreviousStats
     ? [
         {
           timestamp: previousTimestamp,
-          value: previousStats.v2,
+          value: safePreviousStats.v2,
         },
       ]
     : []
-  const previousDayV3: ProtocolStatsTimestampedAmount[] = previousStats
+  const previousDayV3: ProtocolStatsTimestampedAmount[] = safePreviousStats
     ? [
         {
           timestamp: previousTimestamp,
-          value: previousStats.v3,
+          value: safePreviousStats.v3,
         },
       ]
     : []
-  const previousDayV4: ProtocolStatsTimestampedAmount[] = previousStats
+  const previousDayV4: ProtocolStatsTimestampedAmount[] = safePreviousStats
     ? [
         {
           timestamp: previousTimestamp,
-          value: previousStats.v4,
+          value: safePreviousStats.v4,
         },
       ]
     : []
@@ -599,7 +632,7 @@ export async function getProtocolStats(
       })
     }
 
-    // Try to find historical data points near one day ago
+    // Try to find historical data points near one day ago（Unix 窗口比较统一用 time-helpers 规范化后的秒）
     for (const chainIdStr of chainIdsToCheck) {
       const chainHistoricalData = historicalStats[chainIdStr]
       if (chainHistoricalData && chainHistoricalData.length > 0) {
@@ -607,15 +640,18 @@ export async function getProtocolStats(
         const toleranceStart = oneDayAgo - config.historicalDataTolerance
         const toleranceEnd = oneDayAgo + config.historicalDataTolerance
 
-        const relevantPoints = chainHistoricalData.filter(
-          (point) => point.timestamp >= toleranceStart && point.timestamp <= toleranceEnd
-        )
+        const relevantPoints = chainHistoricalData.filter((point) => {
+          const unix = normalizeProtocolHistoricalTimestampToUnixSeconds(point.timestamp)
+          return unix != null && unix >= toleranceStart && unix <= toleranceEnd
+        })
 
         if (relevantPoints.length > 0) {
           // Use the closest point to one day ago
           const closestPoint = relevantPoints.reduce((closest, current) => {
-            const closestDiff = Math.abs(closest.timestamp - oneDayAgo)
-            const currentDiff = Math.abs(current.timestamp - oneDayAgo)
+            const cu = normalizeProtocolHistoricalTimestampToUnixSeconds(current.timestamp) ?? current.timestamp
+            const cl = normalizeProtocolHistoricalTimestampToUnixSeconds(closest.timestamp) ?? closest.timestamp
+            const closestDiff = Math.abs(cl - oneDayAgo)
+            const currentDiff = Math.abs(cu - oneDayAgo)
             return currentDiff < closestDiff ? current : closest
           })
 
@@ -643,6 +679,40 @@ export async function getProtocolStats(
             })
           }
           break
+        }
+      }
+    }
+
+    // 无法匹配日历窗口时：按链对时间序排序，取倒数第二个点累加（合成时间戳 / 非标准刻度的序数回退）
+    if (!previousStats && config.useHistoricalData) {
+      let aggTvl: { v2: number; v3: number; v4: number } | undefined
+      let aggVol: { v2: number; v3: number; v4: number } | undefined
+      for (const chainIdStr of chainIdsToCheck) {
+        const chainHistoricalData = historicalStats[chainIdStr]
+        if (!chainHistoricalData || chainHistoricalData.length < 2) {
+          continue
+        }
+        const sorted = [...chainHistoricalData].sort((a, b) => a.timestamp - b.timestamp)
+        const prev = sorted[sorted.length - 2]!
+        if (!aggTvl) {
+          aggTvl = { v2: 0, v3: 0, v4: 0 }
+          aggVol = { v2: 0, v3: 0, v4: 0 }
+        }
+        aggTvl.v2 += clampProtocolTvl(prev.tvl.v2, config.maxSafeTvlValue)
+        aggTvl.v3 += clampProtocolTvl(prev.tvl.v3, config.maxSafeTvlValue)
+        aggTvl.v4 += clampProtocolTvl(prev.tvl.v4, config.maxSafeTvlValue)
+        aggVol!.v2 += clampProtocolVolume(prev.volume.v2, config.maxSafeVolumeValue)
+        aggVol!.v3 += clampProtocolVolume(prev.volume.v3, config.maxSafeVolumeValue)
+        aggVol!.v4 += clampProtocolVolume(prev.volume.v4, config.maxSafeVolumeValue)
+      }
+      if (aggTvl && aggVol) {
+        previousStats = aggTvl
+        previousVolumeStats = aggVol
+        if (config.enableDetailedLogging) {
+          logger.debug('getProtocolStats: Ordinal fallback (second-to-last point per chain)', {
+            chainId: chainIdNorm,
+            chainsChecked: chainIdsToCheck.length,
+          })
         }
       }
     }

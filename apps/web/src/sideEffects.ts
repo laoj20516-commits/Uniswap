@@ -1,5 +1,7 @@
 import { logger } from 'utilities/src/logger/logger'
 
+// Webpack production entry for side effects (WalletConnect chunk, i18n, CSS). Jest uses `setupTests.ts` instead — do not
+// expect test fixes here; keep harness/mocks centralized there.
 // note the reason for the setupi18n function is to avoid webpack tree shaking the file out
 // prettier-ignore
 import { setupi18n } from 'uniswap/src/i18n/i18n-setup-interface';

@@ -5,6 +5,7 @@ import { AnimatedRef, FadeIn } from 'react-native-reanimated'
 import type { SortableGridDragEndCallback, SortableGridRenderItem } from 'react-native-sortables'
 import Sortable from 'react-native-sortables'
 import { useDispatch, useSelector } from 'react-redux'
+import { Address } from 'viem'
 import { FavoriteHeaderRow } from 'src/components/explore/FavoriteHeaderRow'
 import FavoriteWalletCard from 'src/components/explore/FavoriteWalletCard'
 import { Loader } from 'src/components/loading/loaders'
@@ -28,7 +29,7 @@ export function FavoriteWalletsGrid({ showLoading, listRef, ...rest }: FavoriteW
 
   const [isEditing, setIsEditing] = useState(false)
   const watchedWalletsSet = useSelector(selectWatchedAddressSet)
-  const watchedWalletsList = useMemo(() => Array.from(watchedWalletsSet), [watchedWalletsSet])
+  const watchedWalletsList = useMemo(() => Array.from(watchedWalletsSet) as Address[], [watchedWalletsSet])
 
   // Reset edit mode when there are no favorite wallets
   useEffect(() => {
@@ -37,14 +38,14 @@ export function FavoriteWalletsGrid({ showLoading, listRef, ...rest }: FavoriteW
     }
   }, [watchedWalletsSet.size])
 
-  const handleDragEnd = useCallback<SortableGridDragEndCallback<string>>(
+  const handleDragEnd = useCallback<SortableGridDragEndCallback<Address>>(
     ({ data }) => {
       dispatch(setFavoriteWallets({ addresses: data }))
     },
     [dispatch],
   )
 
-  const renderItem = useCallback<SortableGridRenderItem<string>>(
+  const renderItem = useCallback<SortableGridRenderItem<Address>>(
     ({ item: address }): JSX.Element => (
       <FavoriteWalletCard address={address} isEditing={isEditing} setIsEditing={setIsEditing} />
     ),

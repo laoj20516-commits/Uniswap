@@ -24,18 +24,24 @@ import { getTokenRankings } from './tokenRankingsService.js'
 import { getProtocolStats } from './protocolStatsService.js'
 import { getSearchTokens } from './searchTokensService.js'
 import { getPair } from './getPairService.js'
+import { getPool } from './getPoolService.js'
 import { validateExploreStatsResponseLightweight } from './exploreStatsValidation.js'
 import { loadExploreStatsConfig, type ExploreStatsConfig } from './config/exploreStatsConfig.js'
 import { normalizeChainIdForRest } from '../constants/enabledChains.js'
 import { getChainFromChainId, validateChain } from '../graphql/services/chainService.js'
 import { Chain } from '../types/chain.js'
-import type { LocalTokenData } from './exploreStatsService.types.js'
+import type { AmountValue, LocalTokenData } from './exploreStatsService.types.js'
 import { getMultipleTokenProjectData, type TokenProjectData } from '../graphql/services/tokenProjectService.js'
 import { getProxiedImageUrl } from '../utils/getTokenProject.js'
 import { getTokenFullyDilutedValuation } from '../graphql/services/tokenMarketService.js'
 import { Currency } from '../types/graphql.js'
 import { getLocalTokenForLookup } from '../graphql/services/localDataService.js'
-import { RankingType, loadTokenRankingsConfig, type TokenRankingsConfig } from './config/tokenRankingsConfig.js'
+import {
+  CustomRankingType,
+  RankingType,
+  loadTokenRankingsConfig,
+  type TokenRankingsConfig,
+} from './config/tokenRankingsConfig.js'
 // Import ConnectRPC request types from centralized type definitions (for type annotations)
 // Response types are imported below with Type suffix for consistency
 import type {
@@ -43,6 +49,7 @@ import type {
   ProtocolStatsRequest,
   TokenRankingsRequest,
   GetPairRequest,
+  GetPoolRequest,
   GetPositionRequest,
   GetRewardsRequest,
   ListPoolsRequest,
@@ -51,17 +58,18 @@ import type {
   ProxyRequest,
 } from '../types/connectrpc.js'
 
-// Import runtime classes directly from protobuf packages (needed for constructors)
-// These are used as values (new TokenRankingsStat(), etc.), not just types
+// Explore stats / protocol stats / token rankings: protobuf messages from locked @uniswap/client-explore
 import {
   TokenRankingsStat,
   TokenRankingsList,
   TokenRankingsResponse,
-  FeeData as FeeDataProtobuf,
-  ProtectionInfo as ProtectionInfoProtobuf,
+  FeeDataProtobuf,
+  ProtectionInfoProtobuf,
   ExploreStatsResponse as ExploreStatsResponseProtobuf,
   ProtocolStatsResponse as ProtocolStatsResponseProtobuf,
-} from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb.js'
+  createEmptyExploreStatsResponse,
+  createEmptyProtocolStatsResponse,
+} from './exploreProtobufContract.js'
 // SearchTokensResponse, SearchToken, and FeeData are now only used in searchTokensService.ts
 // We keep SearchTokensResponse import for type compatibility
 
@@ -73,6 +81,7 @@ import type {
   ProtocolStatsResponse as ProtocolStatsResponseType,
   TokenRankingsResponse as TokenRankingsResponseType,
   GetPairResponse as GetPairResponseType,
+  GetPoolResponse as GetPoolResponseType,
   GetPositionResponse as GetPositionResponseType,
   GetRewardsResponse as GetRewardsResponseType,
   ListPoolsResponse as ListPoolsResponseType,
@@ -209,6 +218,153 @@ function convertNumericValue(value: string | number | unknown): number {
   return 0
 }
 
+function toFiniteNumber(value: unknown, fallback = 0, { nonNegative = false }: { nonNegative?: boolean } = {}): number {
+  let parsed: number
+  if (typeof value === 'number') {
+    parsed = value
+  } else if (typeof value === 'string') {
+    parsed = parseFloat(value)
+  } else {
+    parsed = fallback
+  }
+  if (!Number.isFinite(parsed)) {
+    return fallback
+  }
+  if (nonNegative && parsed < 0) {
+    return fallback
+  }
+  return parsed
+}
+
+function sanitizeAmountField(
+  amount: AmountValue,
+  { nonNegative = true }: { nonNegative?: boolean } = {}
+): AmountValue {
+  if (amount === null || amount === undefined) {
+    return amount
+  }
+  if (typeof amount === 'number' || typeof amount === 'string') {
+    return toFiniteNumber(amount, 0, { nonNegative })
+  }
+  if (typeof amount !== 'object') {
+    return toFiniteNumber(amount, 0, { nonNegative })
+  }
+  const obj = amount as Record<string, unknown>
+  if (!('value' in obj)) {
+    return toFiniteNumber(amount, 0, { nonNegative })
+  }
+  return {
+    ...obj,
+    value: toFiniteNumber(obj.value, 0, { nonNegative }),
+  } as AmountValue
+}
+
+/** Align LocalTokenData with TokenStats JSON before ExplorerStats protobuf construction */
+function sanitizeTokenForExploreStatsProtobuf(token: LocalTokenData): Record<string, unknown> {
+  return {
+    ...token,
+    price: sanitizeAmountField(token.price, { nonNegative: true }),
+    volume1Day: sanitizeAmountField(token.volume1Day, { nonNegative: true }),
+    volume1Hour: sanitizeAmountField(token.volume1Hour, { nonNegative: true }),
+    volume1Week: sanitizeAmountField(token.volume1Week, { nonNegative: true }),
+    volume1Month: sanitizeAmountField(token.volume1Month, { nonNegative: true }),
+    volume1Year: sanitizeAmountField(token.volume1Year, { nonNegative: true }),
+    totalValueLocked: sanitizeAmountField(token.totalValueLocked, { nonNegative: true }),
+    fullyDilutedValuation: sanitizeAmountField(token.fullyDilutedValuation, { nonNegative: true }),
+    pricePercentChange1Day: sanitizeAmountField(
+      token.pricePercentChange1Day ?? token.pricePercentChange24H,
+      { nonNegative: false }
+    ),
+    pricePercentChange1Hour: sanitizeAmountField(token.pricePercentChange1Hour, { nonNegative: false }),
+  }
+}
+
+function convertTimestampedAmountArrayForProto(arr: unknown): Array<{ timestamp: number; value: number }> {
+  if (!Array.isArray(arr)) {
+    return []
+  }
+  return arr.map((item) => {
+    const o = item && typeof item === 'object' ? (item as Record<string, unknown>) : {}
+    const ts = Math.max(0, Math.floor(Number(o.timestamp) || 0))
+    const rawVal = Number(o.value)
+    return {
+      timestamp: ts,
+      value: Number.isFinite(rawVal) ? rawVal : 0,
+    }
+  })
+}
+
+function convertEmbeddedDailyProtocolTvlForProto(tvl: unknown): Record<string, unknown> | undefined {
+  if (!tvl || typeof tvl !== 'object') {
+    return undefined
+  }
+  const o = tvl as Record<string, unknown>
+  return {
+    v2: convertTimestampedAmountArrayForProto(o.v2),
+    v3: convertTimestampedAmountArrayForProto(o.v3),
+    v4: convertTimestampedAmountArrayForProto(o.v4),
+  }
+}
+
+function convertEmbeddedHistoricalProtocolVolumeForProto(vol: unknown): Record<string, unknown> | undefined {
+  if (!vol || typeof vol !== 'object') {
+    return undefined
+  }
+  const o = vol as Record<string, unknown>
+  const month = o.Month && typeof o.Month === 'object' ? (o.Month as Record<string, unknown>) : null
+  return {
+    Month: {
+      v2: convertTimestampedAmountArrayForProto(month?.v2),
+      v3: convertTimestampedAmountArrayForProto(month?.v3),
+      v4: convertTimestampedAmountArrayForProto(month?.v4),
+    },
+  }
+}
+
+function convertTopTokensForProtobuf(top: unknown): Record<string, unknown> | undefined {
+  if (!top || typeof top !== 'object') {
+    return undefined
+  }
+  const o = top as Record<string, unknown>
+  const mapArr = (a: unknown): Array<Record<string, unknown>> =>
+    Array.isArray(a) ? a.map((t) => sanitizeTokenForExploreStatsProtobuf(t as LocalTokenData)) : []
+  return {
+    hourly: mapArr(o.hourly),
+    daily: mapArr(o.daily),
+    weekly: mapArr(o.weekly),
+    monthly: mapArr(o.monthly),
+    yearly: mapArr(o.yearly),
+  }
+}
+
+function convertTransactionStatsForExploreProto(items: unknown): Array<Record<string, unknown>> {
+  if (!Array.isArray(items)) {
+    return []
+  }
+  return items.map((raw) => {
+    const tx = raw && typeof raw === 'object' ? ({ ...raw } as Record<string, unknown>) : {}
+    if (tx.usdValue && typeof tx.usdValue === 'object' && tx.usdValue !== null && 'value' in tx.usdValue) {
+      const uv = tx.usdValue as Record<string, unknown>
+      tx.usdValue = {
+        ...uv,
+        value: convertAmountValue(uv.value),
+      }
+    }
+    const t0 = convertTokenForProtobuf(tx.token0)
+    const t1 = convertTokenForProtobuf(tx.token1)
+    if (t0) {
+      tx.token0 = t0
+    }
+    if (t1) {
+      tx.token1 = t1
+    }
+    if ('timestamp' in tx) {
+      tx.timestamp = convertNumericValue(tx.timestamp)
+    }
+    return tx
+  })
+}
+
 /**
  * Helper function to convert token object for protobuf compatibility
  * Ensures decimals is a number (protobuf expects integer)
@@ -317,6 +473,21 @@ function createExploreStatsResponseProtobuf(
     convertedStats.poolStatsV4 = convertPoolStatsForProtobuf(convertedStats.poolStatsV4 as Array<{ totalLiquidity?: { value: string | number }; volume1Day?: { value: string | number } | undefined; volume30Day?: { value: string | number } | undefined; [key: string]: unknown }>)
   }
 
+  if (convertedStats.dailyProtocolTvl !== undefined) {
+    convertedStats.dailyProtocolTvl = convertEmbeddedDailyProtocolTvlForProto(convertedStats.dailyProtocolTvl)
+  }
+  if (convertedStats.historicalProtocolVolume !== undefined) {
+    convertedStats.historicalProtocolVolume = convertEmbeddedHistoricalProtocolVolumeForProto(
+      convertedStats.historicalProtocolVolume
+    )
+  }
+  if (convertedStats.topTokens !== undefined) {
+    convertedStats.topTokens = convertTopTokensForProtobuf(convertedStats.topTokens)
+  }
+  if (convertedStats.transactionStats !== undefined) {
+    convertedStats.transactionStats = convertTransactionStatsForExploreProto(convertedStats.transactionStats)
+  }
+
   // Protobuf constructor accepts PartialMessage, which allows partial data
   // We use structural typing: the data structure matches at runtime
   // The converted stats structure matches protobuf ExplorerStats at runtime
@@ -326,72 +497,6 @@ function createExploreStatsResponseProtobuf(
     stats: convertedStats,
   } as unknown as PartialMessageCompat<ExploreStatsResponseProtobuf>
   return new ExploreStatsResponseProtobuf(protobufData)
-}
-
-/**
- * Type guard to check if an object can be used as ExploreStatsResponseType
- * This checks the structure matches what ConnectRPC expects
- */
-function isValidExploreStatsResponseStructure(
-  value: unknown
-): value is { stats: { poolStats?: unknown[]; poolStatsV2?: unknown[]; poolStatsV3?: unknown[]; poolStatsV4?: unknown[]; tokenStats?: unknown[] } } {
-  if (typeof value !== 'object' || value === null) {
-    return false
-  }
-
-  const obj = value as Record<string, unknown>
-
-  // Check for stats property
-  if (!('stats' in obj) || typeof obj.stats !== 'object' || obj.stats === null) {
-    return false
-  }
-
-  const stats = obj.stats as Record<string, unknown>
-
-  // Check that stats has at least one of the expected properties
-  return (
-    'poolStats' in stats ||
-    'poolStatsV2' in stats ||
-    'poolStatsV3' in stats ||
-    'poolStatsV4' in stats ||
-    'tokenStats' in stats
-  )
-}
-
-/**
- * Type-safe helper to convert plain response to ExploreStatsResponseType
- * Used in fallback scenarios when protobuf creation fails
- *
- * Note: This function creates a protobuf instance from the plain object.
- * The route layer will handle serialization correctly using toJson().
- *
- * We use a type guard to ensure the structure is valid, then create a protobuf instance.
- * The constructor accepts PartialMessage which allows partial data, so we can safely pass
- * the response structure directly.
- */
-function toExploreStatsResponseType(
-  response: { stats: unknown }
-): ExploreStatsResponseType {
-  // Validate structure using type guard
-  if (!isValidExploreStatsResponseStructure(response)) {
-    logger.warn('toExploreStatsResponseType: Response structure invalid, creating minimal response')
-    // Create a minimal valid structure - protobuf constructor accepts partial messages
-    const minimalResponse = {
-      stats: {
-        poolStats: [],
-        poolStatsV2: [],
-        poolStatsV3: [],
-        poolStatsV4: [],
-        tokenStats: [],
-      },
-    }
-    // Create protobuf instance - constructor accepts PartialMessage (any object with matching structure)
-    return createExploreStatsResponseProtobuf(minimalResponse)
-  }
-
-  // Structure is valid, create protobuf instance using the same helper
-  // The response structure matches what protobuf expects at runtime
-  return createExploreStatsResponseProtobuf(response)
 }
 
 // ============================================================================
@@ -437,22 +542,9 @@ export async function getExploreStatsService(
       throw new Error('Failed to fetch explore stats')
     }
 
-    // Convert to ConnectRPC protobuf format
-    // Protobuf ExplorerStats only supports: poolStats, poolStatsV2, poolStatsV3, poolStatsV4, tokenStats
-    // Remove unsupported fields: tokenStatsV2, tokenStatsV3, tokenStatsV4
-    // Keep all required tokenStats fields since we're returning plain JSON (not protobuf)
+    // Connect: uniswap.explore.v1.ExplorerStats (pools, tokens, embedded TVL/volume, topTokens, transactionStats)
     const cleanTokenStats = Array.isArray(stats.stats.tokenStats)
-      ? stats.stats.tokenStats.map((token: LocalTokenData) => {
-          // Return token with all fields intact since we're using JSON encoding
-          // Frontend expects these fields: chain, address, symbol, name, decimals, price,
-          // volume1Day, volume1Hour, volume1Week, volume1Month, volume1Year,
-          // pricePercentChange1Day, pricePercentChange1Hour, fullyDilutedValuation, logo, project
-          return {
-            ...token,
-            // Ensure pricePercentChange1Day exists (frontend expects this field name)
-            pricePercentChange1Day: token.pricePercentChange1Day ?? token.pricePercentChange24H,
-          }
-        })
+      ? stats.stats.tokenStats.map(sanitizeTokenForExploreStatsProtobuf)
       : []
 
     const cleanStatsData = {
@@ -461,6 +553,10 @@ export async function getExploreStatsService(
       poolStatsV3: Array.isArray(stats.stats.poolStatsV3) ? stats.stats.poolStatsV3 : [],
       poolStatsV4: Array.isArray(stats.stats.poolStatsV4) ? stats.stats.poolStatsV4 : [],
       tokenStats: cleanTokenStats,
+      dailyProtocolTvl: stats.stats.dailyProtocolTvl,
+      historicalProtocolVolume: stats.stats.historicalProtocolVolume,
+      topTokens: stats.stats.topTokens,
+      transactionStats: stats.stats.transactionStats,
     }
 
     // Create protobuf message instance for better type safety and validation
@@ -511,27 +607,12 @@ export async function getExploreStatsService(
       // ConnectRPC route layer will call toJson() if needed for JSON encoding
       return explorerStatsResponse as ExploreStatsResponseType
     } catch (error) {
-      // Fallback to plain object if protobuf creation fails (e.g., unknown fields)
-      logger.warn('getExploreStatsService: Failed to create protobuf message, falling back to plain object', {
+      logger.warn('getExploreStatsService: Failed to create protobuf message, returning empty ExploreStatsResponse', {
         error: error instanceof Error ? error.message : String(error),
         tokenStatsCount: cleanTokenStats.length,
         poolStatsCount: cleanStatsData.poolStats.length,
       })
-
-      const plainResponse = {
-        stats: cleanStatsData,
-      }
-
-      // Validate response (lightweight validation for production)
-      const explorerStatsResponseValidation = validateExploreStatsResponseLightweight(plainResponse);
-      if (!explorerStatsResponseValidation.valid) {
-        logger.warn('getExploreStatsService: Response validation failed', {
-          error: explorerStatsResponseValidation.error,
-        })
-      }
-
-      // Return plain object as fallback using type-safe helper
-      return toExploreStatsResponseType(plainResponse)
+      return createEmptyExploreStatsResponse() as ExploreStatsResponseType
     }
 
   } catch (error) {
@@ -561,17 +642,30 @@ export async function getProtocolStatsService(
 
     // Ensure all required fields exist and have correct structure
     // Frontend expects: { dailyProtocolTvl: { v2, v3, v4 }, historicalProtocolVolume: { Month: { v2, v3, v4 } } }
+    const sanitizeTimestampedAmounts = (arr: unknown): Array<{ timestamp: number; value: number }> => {
+      if (!Array.isArray(arr)) {
+        return []
+      }
+      return arr.map((item) => {
+        const obj = (item && typeof item === 'object') ? (item as Record<string, unknown>) : {}
+        return {
+          timestamp: Math.max(0, Math.floor(toFiniteNumber(obj.timestamp, 0, { nonNegative: true }))),
+          value: toFiniteNumber(obj.value, 0, { nonNegative: true }),
+        }
+      })
+    }
+
     const dailyProtocolTvl = {
-      v2: Array.isArray(stats.dailyProtocolTvl?.v2) ? stats.dailyProtocolTvl.v2 : [],
-      v3: Array.isArray(stats.dailyProtocolTvl?.v3) ? stats.dailyProtocolTvl.v3 : [],
-      v4: Array.isArray(stats.dailyProtocolTvl?.v4) ? stats.dailyProtocolTvl.v4 : [],
+      v2: sanitizeTimestampedAmounts(stats.dailyProtocolTvl?.v2),
+      v3: sanitizeTimestampedAmounts(stats.dailyProtocolTvl?.v3),
+      v4: sanitizeTimestampedAmounts(stats.dailyProtocolTvl?.v4),
     }
 
     const historicalProtocolVolume = {
       Month: {
-        v2: Array.isArray(stats.historicalProtocolVolume?.Month?.v2) ? stats.historicalProtocolVolume.Month.v2 : [],
-        v3: Array.isArray(stats.historicalProtocolVolume?.Month?.v3) ? stats.historicalProtocolVolume.Month.v3 : [],
-        v4: Array.isArray(stats.historicalProtocolVolume?.Month?.v4) ? stats.historicalProtocolVolume.Month.v4 : [],
+        v2: sanitizeTimestampedAmounts(stats.historicalProtocolVolume?.Month?.v2),
+        v3: sanitizeTimestampedAmounts(stats.historicalProtocolVolume?.Month?.v3),
+        v4: sanitizeTimestampedAmounts(stats.historicalProtocolVolume?.Month?.v4),
       },
     }
 
@@ -637,18 +731,11 @@ export async function getProtocolStatsService(
 
       return response as ProtocolStatsResponseType
     } catch (error) {
-      // Fallback to plain object if protobuf creation fails
-      logger.warn('getProtocolStatsService: Failed to create protobuf message, falling back to plain object', {
+      logger.warn('getProtocolStatsService: Failed to create protobuf message, returning empty ProtocolStatsResponse', {
         error: error instanceof Error ? error.message : String(error),
         chainId,
       })
-
-      const plainResponse = {
-        dailyProtocolTvl,
-        historicalProtocolVolume,
-      }
-
-      return plainResponse as ProtocolStatsResponseType
+      return createEmptyProtocolStatsResponse() as ProtocolStatsResponseType
     }
   } catch (error) {
     logger.error('Error in getProtocolStatsService:', error)
@@ -1042,7 +1129,7 @@ export async function getTokenRankingsService(
     }).map(({ stat }) => stat)
 
     // Create TokenRankingsList for each ranking type
-    // Frontend expects: VOLUME, MARKET_CAP, TOTAL_VALUE_LOCKED, POPULARITY, TRENDING
+    // Frontend expects: VOLUME, MARKET_CAP, TOTAL_VALUE_LOCKED, POPULARITY, plus TRENDING (CustomRankingType.Trending)
     const volumeList = new TokenRankingsList({ tokens: volumeSorted })
     const marketCapList = new TokenRankingsList({ tokens: marketCapSorted })
     const tvlList = new TokenRankingsList({ tokens: tvlSorted })
@@ -1055,7 +1142,7 @@ export async function getTokenRankingsService(
       [RankingType.MarketCap]: marketCapList, // Sorted by market cap
       [RankingType.TotalValueLocked]: tvlList, // Sorted by TVL
       [RankingType.Popularity]: popularityList, // Sorted by popularity (weighted score)
-      [RankingType.Trending]: volumeList, // Also provide as TRENDING for compatibility (uses volume sort)
+      [CustomRankingType.Trending]: volumeList, // Same data as volume sort; wire key is TRENDING (see frontend CustomRankingType)
     }
 
     // Create TokenRankingsResponse
@@ -1119,6 +1206,32 @@ export async function getPairService(request: Partial<GetPairRequest>): Promise<
     return response as GetPairResponseType
   } catch (error) {
     logger.error('Error in getPairService:', error)
+    throw error
+  }
+}
+
+/**
+ * Get pool information (V3/V4)
+ * @param request GetPoolRequest
+ * @returns GetPoolResponse
+ */
+export async function getPoolService(request: Partial<GetPoolRequest>): Promise<GetPoolResponseType> {
+  try {
+    const { loadGetPoolConfig } = await import('./config/getPoolConfig.js')
+    const config = loadGetPoolConfig()
+    const response = await getPool(request, config)
+
+    if (config.enableDetailedLogging) {
+      logger.info('getPoolService: Pool returned', {
+        chainId: request.chainId,
+        poolId: 'poolId' in request ? String(request.poolId) : undefined,
+        hasPool: !!response.pool,
+      })
+    }
+
+    return response as GetPoolResponseType
+  } catch (error) {
+    logger.error('Error in getPoolService:', error)
     throw error
   }
 }

@@ -21,6 +21,7 @@ import {
   getCacheLayerFromKey,
   isLayer1Key,
 } from '../../interfaces/CacheLayer.js'
+import { scheduleGraphqlCacheMirrorToRedis } from './cacheRedisMirror.js'
 import { getCurrentTimestamp, TIME_INTERVALS } from '../../services/time-helpers/index.js'
 import { TTL_PRESETS } from './CacheTTL.js'
 
@@ -69,6 +70,9 @@ let cacheStats = {
   misses: 0,
   sets: 0,
   evictions: 0,
+  redisHits: 0,
+  memoryHits: 0,
+  redisErrors: 0,
 }
 
 /**
@@ -153,8 +157,108 @@ export function getCached<T>(key: string): T | null {
   }
 
   cacheStats.hits++
+  cacheStats.memoryHits++
   logger.debug(`Cache HIT: ${key} (age: ${age} seconds, remaining: ${entry.ttl - age} seconds)`)
   return entry.data as T
+}
+
+/**
+ * Read cache entry without deleting it when past TTL (stale-while-revalidate).
+ * Use with a background refresh that calls setCached to replace the entry.
+ * Does not delete expired entries (unlike getCached / hasCached).
+ */
+export function getCachedStaleAware<T>(key: string): { data: T; isStale: boolean } | null {
+  if (CACHE_DISABLED) return null
+  const entry = cache.get(key)
+  if (!entry) {
+    return null
+  }
+
+  const now = getCurrentTimestamp()
+  const age = (now - entry.timestamp) / TIME_INTERVALS.SECOND
+  const isStale = age >= entry.ttl
+
+  if (!isStale) {
+    if (isLayer1Key(key)) {
+      lruAccessCounter++
+      lruAccessOrder.set(key, lruAccessCounter)
+    }
+    cacheStats.hits++
+    cacheStats.memoryHits++
+    logger.debug(`Cache HIT (stale-aware fresh): ${key} (age: ${age}s, remaining: ${entry.ttl - age}s)`)
+    return { data: entry.data as T, isStale: false }
+  }
+
+  cacheStats.hits++
+  logger.debug(`Cache HIT (stale SWR): ${key} (age: ${age}s, ttl: ${entry.ttl}s)`)
+  return { data: entry.data as T, isStale: true }
+}
+
+/** When true, `getCachedPreferRedis` reads shared Redis before memory (cold pod / multi-instance). Requires REDIS_CACHE_ENABLED=true. */
+export function isRedisCachePrimaryEnabled(): boolean {
+  if (CACHE_DISABLED) return false
+  const v = (process.env.REDIS_CACHE_ENABLED || '').toLowerCase()
+  return v === 'true' || v === '1'
+}
+
+export function isRedisStrictModeEnabled(): boolean {
+  const v = (process.env.GRAPHQL_CACHE_REDIS_STRICT || '').toLowerCase()
+  return v === 'true' || v === '1'
+}
+
+function setMemoryCached<T>(key: string, data: T, ttlMs?: number): void {
+  if (CACHE_DISABLED) return
+  const isLayer1 = isLayer1Key(key)
+  let ttlSeconds = ttlMs != null && typeof ttlMs === 'number' && ttlMs >= 0 ? Math.floor(ttlMs / 1000) : DEFAULT_CONFIG.defaultTTL
+  if (ttlSeconds <= 0) ttlSeconds = DEFAULT_CONFIG.defaultTTL
+  const entry: CacheEntry<T> = {
+    data,
+    timestamp: getCurrentTimestamp(),
+    ttl: ttlSeconds,
+  }
+  cache.set(key, entry)
+  if (isLayer1) {
+    lruAccessCounter++
+    lruAccessOrder.set(key, lruAccessCounter)
+  }
+}
+
+/**
+ * Redis-first read path for shared cache data.
+ * Falls back to in-memory cache when Redis misses/errors.
+ */
+export async function getCachedPreferRedis<T>(key: string, ttlMsForBackfill?: number): Promise<T | null> {
+  if (!isRedisCachePrimaryEnabled()) {
+    return getCached<T>(key)
+  }
+  const redisStrict = isRedisStrictModeEnabled()
+  try {
+    const { cacheGet } = await import('./redis.js')
+    const redisValue = await cacheGet<T>(key)
+    if (redisValue !== null) {
+      cacheStats.hits++
+      cacheStats.redisHits++
+      // Keep a light in-process hot cache for local fast path / circuit-breaker fallback.
+      setMemoryCached(key, redisValue, ttlMsForBackfill)
+      logger.debug(`Cache HIT (redis): ${key}`)
+      return redisValue
+    }
+    if (redisStrict) {
+      cacheStats.misses++
+      logger.debug(`Cache MISS (redis strict): ${key}`)
+      return null
+    }
+  } catch (e) {
+    cacheStats.redisErrors++
+    logger.debug(`Cache redis read error (fallback memory): ${key}`, {
+      error: e instanceof Error ? e.message : String(e),
+    })
+    if (redisStrict) {
+      cacheStats.misses++
+      return null
+    }
+  }
+  return getCached<T>(key)
 }
 
 /**
@@ -289,6 +393,8 @@ export function setCached<T>(key: string, data: T, ttl?: number): void {
   cacheStats.sets++
   const cacheLayer = isLayer1 ? CacheLayer.LAYER1 : CacheLayer.LAYER2
   logger.debug(`Cache SET: ${key} (ttl: ${entry.ttl}s, cacheLayer: ${cacheLayer})`)
+
+  scheduleGraphqlCacheMirrorToRedis(key, validatedData as T, ttlSeconds)
 }
 
 // 注意：isLayer1Key 和 getCacheLayerFromKey 已从 CacheLayer.ts 导入

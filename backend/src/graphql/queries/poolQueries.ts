@@ -7,6 +7,17 @@
 import { gql } from 'graphql-tag'
 import type { DocumentNode } from 'graphql'
 
+/** Canonical documents validated against subgraph schemas via `yarn workspace @laotl5342/subgraph-client codegen` */
+export {
+  GET_POOL_TICKS_QUERY,
+  GET_TOP_POOLS_QUERY,
+  GET_TOP_POOLS_SIMPLE_QUERY,
+  GET_TOP_V2_PAIRS_QUERY,
+  GET_TOP_V2_PAIRS_SIMPLE_QUERY,
+  GET_TOP_V4_POOLS_QUERY,
+  GET_TOP_V4_POOLS_SIMPLE_QUERY,
+} from '@laotl5342/subgraph-client'
+
 /**
  * Query to get a single pool by ID
  */
@@ -47,81 +58,6 @@ export const GET_POOL_QUERY: DocumentNode = gql`
       tick
       token0Price
       token1Price
-    }
-  }
-`
-
-/**
- * Query to get top pools by TVL
- */
-export const GET_TOP_POOLS_QUERY: DocumentNode = gql`
-  query GetTopPools($first: Int!, $skip: Int!) {
-    pools(
-      first: $first
-      skip: $skip
-      orderBy: "totalValueLockedUSD"
-      orderDirection: "desc"
-      where: { totalValueLockedUSD_gt: "0" }
-    ) {
-      id
-      createdAtTimestamp
-      feeTier
-      token0 {
-        id
-        symbol
-        name
-        decimals
-        priceUSD
-      }
-      token1 {
-        id
-        symbol
-        name
-        decimals
-        priceUSD
-      }
-      txCount
-      totalValueLockedToken0
-      totalValueLockedToken1
-      totalValueLockedUSD
-      volumeUSD
-    }
-  }
-`
-
-/**
- * Simplified query for top pools without priceUSD field
- * Used as fallback when subgraph doesn't support priceUSD in Token type
- */
-export const GET_TOP_POOLS_SIMPLE_QUERY: DocumentNode = gql`
-  query GetTopPoolsSimple($first: Int!, $skip: Int!) {
-    pools(
-      first: $first
-      skip: $skip
-      orderBy: "totalValueLockedUSD"
-      orderDirection: "desc"
-      where: { totalValueLockedUSD_gt: "0" }
-    ) {
-      id
-      createdAtTimestamp
-      feeTier
-      token0 {
-        id
-        symbol
-        name
-        decimals
-      }
-      token1 {
-        id
-        symbol
-        name
-        decimals
-      }
-      txCount
-      totalValueLockedToken0
-      totalValueLockedToken1
-      totalValueLockedUSD
-      volumeUSD
     }
   }
 `
@@ -406,28 +342,6 @@ export const GET_POOL_BURNS_QUERY: DocumentNode = gql`
 `
 
 /**
- * Query to get pool ticks (liquidity distribution)
- */
-export const GET_POOL_TICKS_QUERY: DocumentNode = gql`
-  query GetPoolTicks($poolId: ID!, $first: Int!, $skip: Int!) {
-    ticks(
-      where: { poolAddress: $poolId }
-      orderBy: "tickIdx"
-      orderDirection: "asc"
-      first: $first
-      skip: $skip
-    ) {
-      id
-      tickIdx
-      liquidityGross
-      liquidityNet
-      price0
-      price1
-    }
-  }
-`
-
-/**
  * Query to get V3 swaps across all pools
  */
 export const GET_V3_ALL_SWAPS_QUERY: DocumentNode = gql`
@@ -609,79 +523,6 @@ export const GET_V2_PAIR_QUERY: DocumentNode = gql`
       txCount
       token0Price
       token1Price
-    }
-  }
-`
-
-/**
- * Query to get top V2 pairs by TVL
- */
-export const GET_TOP_V2_PAIRS_QUERY: DocumentNode = gql`
-  query GetTopV2Pairs($first: Int!, $skip: Int!) {
-    pairs(
-      first: $first
-      skip: $skip
-      orderBy: "reserveUSD"
-      orderDirection: "desc"
-      where: { reserveUSD_gt: "0" }
-    ) {
-      id
-      createdAtTimestamp
-      token0 {
-        id
-        symbol
-        name
-        decimals
-        priceUSD
-      }
-      token1 {
-        id
-        symbol
-        name
-        decimals
-        priceUSD
-      }
-      reserve0
-      reserve1
-      reserveUSD
-      volumeUSD
-      txCount
-    }
-  }
-`
-
-/**
- * Simplified query for top V2 pairs without priceUSD field
- * Used as fallback when subgraph doesn't support priceUSD in Token type
- */
-export const GET_TOP_V2_PAIRS_SIMPLE_QUERY: DocumentNode = gql`
-  query GetTopV2PairsSimple($first: Int!, $skip: Int!) {
-    pairs(
-      first: $first
-      skip: $skip
-      orderBy: "reserveUSD"
-      orderDirection: "desc"
-      where: { reserveUSD_gt: "0" }
-    ) {
-      id
-      createdAtTimestamp
-      token0 {
-        id
-        symbol
-        name
-        decimals
-      }
-      token1 {
-        id
-        symbol
-        name
-        decimals
-      }
-      reserve0
-      reserve1
-      reserveUSD
-      volumeUSD
-      txCount
     }
   }
 `
@@ -1085,83 +926,6 @@ export const GET_V4_POOL_REWARDS_QUERY: DocumentNode = gql`
         status
         rewardToken
       }
-    }
-  }
-`
-
-/**
- * Query to get top V4 pools by TVL
- */
-export const GET_TOP_V4_POOLS_QUERY: DocumentNode = gql`
-  query GetTopV4Pools($first: Int!, $skip: Int!) {
-    pools(
-      first: $first
-      skip: $skip
-      orderBy: "totalValueLockedUSD"
-      orderDirection: "desc"
-      where: { totalValueLockedUSD_gt: "0" }
-    ) {
-      id
-      createdAtTimestamp
-      feeTier
-      hooks
-      token0 {
-        id
-        symbol
-        name
-        decimals
-        priceUSD
-      }
-      token1 {
-        id
-        symbol
-        name
-        decimals
-        priceUSD
-      }
-      txCount
-      totalValueLockedToken0
-      totalValueLockedToken1
-      totalValueLockedUSD
-      volumeUSD
-    }
-  }
-`
-
-/**
- * Simplified query for top V4 pools without priceUSD field
- * Used as fallback when subgraph doesn't support priceUSD in Token type
- */
-export const GET_TOP_V4_POOLS_SIMPLE_QUERY: DocumentNode = gql`
-  query GetTopV4PoolsSimple($first: Int!, $skip: Int!) {
-    pools(
-      first: $first
-      skip: $skip
-      orderBy: "totalValueLockedUSD"
-      orderDirection: "desc"
-      where: { totalValueLockedUSD_gt: "0" }
-    ) {
-      id
-      createdAtTimestamp
-      feeTier
-      hooks
-      token0 {
-        id
-        symbol
-        name
-        decimals
-      }
-      token1 {
-        id
-        symbol
-        name
-        decimals
-      }
-      txCount
-      totalValueLockedToken0
-      totalValueLockedToken1
-      totalValueLockedUSD
-      volumeUSD
     }
   }
 `

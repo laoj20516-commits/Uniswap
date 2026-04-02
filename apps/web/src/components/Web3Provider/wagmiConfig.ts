@@ -1,4 +1,4 @@
-import { getRpcProxyUrl } from 'constants/rpcProxy'
+import { getOrderedJsonRpcHttpUrls } from 'constants/rpcProxy'
 import { injectedWithFallback } from 'components/Web3Provider/injectedWithFallback'
 import { WC_PARAMS } from 'components/Web3Provider/walletConnect'
 import { embeddedWallet } from 'connection/EmbeddedWalletConnector'
@@ -22,9 +22,9 @@ declare module 'wagmi' {
   }
 }
 
-/** RPC 统一走后端代理，单 URL：/api/rpc?chainId=... */
+/** 默认直连 RPC；`REACT_APP_RPC_USE_BACKEND_PROXY=true` 时为 `/api/rpc?chainId=...`。 */
 export const orderedTransportUrls = (chain: { id: number }): string[] => {
-  return [getRpcProxyUrl(chain.id)]
+  return getOrderedJsonRpcHttpUrls(chain.id)
 }
 
 const baseConnectors = [

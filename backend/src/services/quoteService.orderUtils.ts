@@ -22,7 +22,12 @@ import {
   getChainAddressesV2,
   getChainAddressesV3,
 } from './quoteService.addresses.js'
-import { calculateDutchAuctionAmounts, calculateMpsPerPriorityFeeWei } from './quoteService.calculations.js'
+import {
+  calculateDutchAuctionAmounts,
+  calculateMpsPerPriorityFeeWei,
+  computeMidPriceFormatted,
+  computeMidPriceFormattedInverted,
+} from './quoteService.calculations.js'
 import type {
   QuoteRequest,
   ClassicQuoteData,
@@ -44,6 +49,8 @@ import {
   isUniswapXv3Config,
   isUniswapXPriorityOrdersConfig,
 } from './quoteService.types.js'
+import { getChainFromChainId, getStablecoinSymbolByChain } from '../constants/chainAddresses.js'
+import { STABLECOIN_DECIMALS_BY_KEY } from '../constants/tokenKeys.js'
 import { logger } from '../utils/logger.js'
 import { generateRequestId } from './hash-helpers.js'
 import {
@@ -1187,7 +1194,8 @@ export async function generateLimitOrderQuote(
   request: QuoteRequest,
   classicQuote: ClassicQuoteData,
   swapper: string,
-  limitPrice: string // Price in output token per input token (e.g., "2000" means 2000 USDC per ETH)
+  limitPrice: string, // Price in output token per input token (e.g., "2000" means 2000 USDC per ETH)
+  options?: { syncAmountsWithClassic?: boolean }
 ): Promise<LimitOrderQuoteData> {
   const {
     tokenIn,
@@ -1216,12 +1224,32 @@ export async function generateLimitOrderQuote(
     tradeType,
   })
 
-  // Get token info
+  // Get token info；限价页 `priceFromLimitOrderQuote` 要求 input/output.decimals 为 **tokenIn / tokenOut 链上语义**，
+  // 不能与 classic.amountDecimals/quoteDecimals 混用（SOR 的 classic 在 EXACT_OUTPUT 下 amount=输出侧 raw、decimals 为输出精度，
+  // 若误当作 input.decimals 会导致天文数字）。
   const { getTokenInfo } = await import('./quoteService.blockchain.js')
-  const [inputTokenInfo, outputTokenInfo] = await Promise.all([
-    getTokenInfo(tokenIn, tokenInChainId),
-    getTokenInfo(tokenOut, tokenOutChainId),
-  ])
+  let inputTokenInfo = await getTokenInfo(tokenIn, tokenInChainId)
+  let outputTokenInfo = await getTokenInfo(tokenOut, tokenOutChainId)
+
+  const chainIn = getChainFromChainId(tokenInChainId)
+  const chainOut = getChainFromChainId(tokenOutChainId)
+  const stableKeyIn = chainIn ? getStablecoinSymbolByChain(chainIn, tokenIn) : undefined
+  const stableKeyOut = chainOut ? getStablecoinSymbolByChain(chainOut, tokenOut) : undefined
+  if (stableKeyIn && stableKeyIn in STABLECOIN_DECIMALS_BY_KEY) {
+    const expected = STABLECOIN_DECIMALS_BY_KEY[stableKeyIn]
+    if (inputTokenInfo.decimals !== expected) {
+      inputTokenInfo = { ...inputTokenInfo, decimals: expected }
+    }
+  }
+  if (stableKeyOut && stableKeyOut in STABLECOIN_DECIMALS_BY_KEY) {
+    const expected = STABLECOIN_DECIMALS_BY_KEY[stableKeyOut]
+    if (outputTokenInfo.decimals !== expected) {
+      outputTokenInfo = { ...outputTokenInfo, decimals: expected }
+    }
+  }
+
+  const inputDecimals = inputTokenInfo.decimals
+  const outputDecimals = outputTokenInfo.decimals
 
   // Calculate output amount based on limit price
   // limitPrice is in output token per input token
@@ -1232,16 +1260,20 @@ export async function generateLimitOrderQuote(
 
   let outputAmount: BigNumber
   if (tradeType === 'EXACT_INPUT') {
-    // outputAmount = (amount * limitPrice * 10^outputDecimals) / 10^inputDecimals
-    const decimalsDiff = outputTokenInfo.decimals - inputTokenInfo.decimals
-    if (decimalsDiff >= 0) {
-      outputAmount = amountBN.mul(limitPriceBN).mul(BigNumber.from(10).pow(decimalsDiff))
+    if (options?.syncAmountsWithClassic === true) {
+      outputAmount = BigNumber.from(classicQuote.quote)
     } else {
-      outputAmount = amountBN.mul(limitPriceBN).div(BigNumber.from(10).pow(-decimalsDiff))
+      // outputAmount = (amount * limitPrice * 10^outputDecimals) / 10^inputDecimals
+      const decimalsDiff = outputDecimals - inputDecimals
+      if (decimalsDiff >= 0) {
+        outputAmount = amountBN.mul(limitPriceBN).mul(BigNumber.from(10).pow(decimalsDiff))
+      } else {
+        outputAmount = amountBN.mul(limitPriceBN).div(BigNumber.from(10).pow(-decimalsDiff))
+      }
     }
   } else {
     // inputAmount = (outputAmount * 10^inputDecimals) / (limitPrice * 10^outputDecimals)
-    const decimalsDiff = inputTokenInfo.decimals - outputTokenInfo.decimals
+    const decimalsDiff = inputDecimals - outputDecimals
     if (decimalsDiff >= 0) {
       outputAmount = amountBN.mul(BigNumber.from(10).pow(decimalsDiff)).div(limitPriceBN)
     } else {
@@ -1266,6 +1298,28 @@ export async function generateLimitOrderQuote(
     gasFee: BigNumber.from(gasUseEstimate).mul(gasPriceWei).toString(),
   })
 
+  const classicReferenceAmounts =
+    options?.syncAmountsWithClassic === true && tradeType === 'EXACT_INPUT'
+      ? { inputRaw: classicQuote.amount, outputRaw: classicQuote.quote }
+      : undefined
+
+  const parseClassicDecimals = (raw: string | undefined, fallback: number): number => {
+    if (raw === undefined || raw === '') return fallback
+    const n = parseInt(String(raw), 10)
+    return Number.isFinite(n) && n >= 0 && n <= 255 ? n : fallback
+  }
+  const dInMid = parseClassicDecimals(classicQuote.amountDecimals, inputDecimals)
+  const dOutMid = parseClassicDecimals(classicQuote.quoteDecimals, outputDecimals)
+  const midPriceFormatted =
+    classicQuote.midPriceFormatted?.trim() ||
+    computeMidPriceFormatted(classicQuote.amount, classicQuote.quote, dInMid, dOutMid)
+  const midPriceFormattedInverted = computeMidPriceFormattedInverted(
+    classicQuote.amount,
+    classicQuote.quote,
+    dInMid,
+    dOutMid,
+  )
+
   return {
     requestId,
     quoteId,
@@ -1274,15 +1328,18 @@ export async function generateLimitOrderQuote(
     input: {
       token: tokenIn,
       amount: amount,
-      decimals: inputTokenInfo.decimals.toString(),
+      decimals: inputDecimals.toString(),
     },
     output: {
       token: tokenOut,
       amount: outputAmount.toString(),
-      decimals: outputTokenInfo.decimals.toString(),
+      decimals: outputDecimals.toString(),
     },
     tradeType,
     limitPrice,
+    ...(classicReferenceAmounts ? { classicReferenceAmounts } : {}),
+    ...(midPriceFormatted ? { midPriceFormatted } : {}),
+    ...(midPriceFormattedInverted ? { midPriceFormattedInverted } : {}),
     gasFee: BigNumber.from(gasUseEstimate).mul(gasPriceWei).toString(),
     gasUseEstimate: gasUseEstimate.toString(),
     gasPrice: gasPriceWei.toString(),

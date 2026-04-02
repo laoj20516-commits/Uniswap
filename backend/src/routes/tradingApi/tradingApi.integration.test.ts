@@ -31,8 +31,7 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-/// <reference path="./tradingApi.integration.test.d.ts" />
-
+import { beforeEach, describe, expect, it } from '@jest/globals'
 import express from 'express'
 import request from 'supertest'
 import type { Express } from 'express'
@@ -45,6 +44,10 @@ import {
   safeValidateCreateSendResponse,
   safeValidateCreateSwapResponse,
   safeValidateOrderResponse,
+  safeValidateScreenResponse,
+  safeValidateBridgingChainsResponse,
+  safeValidateChainsListResponse,
+  safeValidateChainByIdResponse,
   validateResponse,
 } from '../../utils/validateTradingApiResponse.js'
 
@@ -94,8 +97,7 @@ describe('Trading API index integration (real router)', () => {
       const res = await request(app).get(`${BASE}/v1/chains`)
       expect([200, 500]).toContain(res.status)
       if (res.status === 200) {
-        expect(res.body).toHaveProperty('chains')
-        expect(Array.isArray(res.body.chains)).toBe(true)
+        expectResponseSchemaWhen200(res, safeValidateChainsListResponse)
       } else {
         expectErrorShape(res)
       }
@@ -116,12 +118,11 @@ describe('Trading API index integration (real router)', () => {
       expectErrorShape(res)
     })
 
-    it('returns 200 with chain object or 404/500', async () => {
+    it('returns 200 with { chain } (same element shape as GET /v1/chains) or 404/500', async () => {
       const res = await request(app).get(`${BASE}/v1/chains/1`)
       expect([200, 404, 500]).toContain(res.status)
       if (res.status === 200) {
-        expect(res.body).toBeDefined()
-        expect(typeof res.body).toBe('object')
+        expectResponseSchemaWhen200(res, safeValidateChainByIdResponse)
       } else {
         expectErrorShape(res)
       }
@@ -131,9 +132,7 @@ describe('Trading API index integration (real router)', () => {
   describe('GET /v1/bridging/chains', () => {
     it('returns 200 with requestId and chains array', async () => {
       const res = await request(app).get(`${BASE}/v1/bridging/chains`).expect(200)
-      expect(res.body).toHaveProperty('requestId')
-      expect(res.body).toHaveProperty('chains')
-      expect(Array.isArray(res.body.chains)).toBe(true)
+      expectResponseSchemaWhen200(res, safeValidateBridgingChainsResponse)
     })
   })
 
@@ -161,6 +160,22 @@ describe('Trading API index integration (real router)', () => {
         .send({ tokenInChainId: 1, tokenOutChainId: 1 })
       expect(res.status).toBe(400)
       expect(res.body.errorCode).toBe('RequestValidationError')
+    })
+
+    it('returns 400 when tokenOutChainId is not a supported chain (AddressValidator)', async () => {
+      const res = await request(app)
+        .post(`${BASE}/v1/quote`)
+        .send({
+          type: 'EXACT_INPUT',
+          amount: '1000000000000000000',
+          tokenInChainId: 1,
+          tokenOutChainId: 999999999,
+          tokenIn: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+          tokenOut: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+        })
+      expect(res.status).toBe(400)
+      expect(res.body.errorCode).toBe('RequestValidationError')
+      expect(String(res.body.detail)).toMatch(/tokenOutChainId/i)
     })
 
     it('returns 200 or 500 with consistent shape', async () => {
@@ -568,8 +583,7 @@ describe('Trading API index integration (real router)', () => {
       expect([200, 500]).toContain(res.status)
       if (res.status >= 400) expectErrorShape(res)
       if (res.status === 200) {
-        expect(res.body).toBeDefined()
-        expect(typeof res.body).toBe('object')
+        expectResponseSchemaWhen200(res, safeValidateScreenResponse)
       }
     })
   })

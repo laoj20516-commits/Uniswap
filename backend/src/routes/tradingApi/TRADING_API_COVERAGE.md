@@ -40,7 +40,7 @@
 - __GET /v1/orders__：支持 query 参数 `orderType`、`orderId`、`orderIds`、`orderStatus`、`swapper`、`filler`、`limit`、`cursor`、`sortKey`、`sort`，与 api.json parameters 一致。
 - __GET /v1/swaps__：支持 query 参数 `txHashes`、`chainId`，与 api.json `transactionHashesParam`、`chainIdParam` 一致。
 - __GET /v1/swappable_tokens__：支持 query 参数 `tokenIn`、`tokenInChainId`（或 POST body 同名字段），与 api.json 一致。
-- __x-universal-router-version__：api.json 中 `/quote`、`/swap`、`/swap_5792`、`/swap_7702` 的可选 header。后端已读取并解析为 `'1.2' | '2.0'`，默认 `'2.0'`；该版本已传入 `generateQuote(..., { universalRouterVersion })`，用于 Universal Router 编码及 `getUniversalRouterAddress(chainId, version)` 返回对应合约地址；报价响应中 `quote.universalRouter` 含 `routerAddress`（当 enableUniversalRouter 且编码成功时）。创建 swap 时，若 `quote.universalRouter` 存在且 `routerAddress` 非空，`swapService.buildTransactionFromClassicQuote` 会优先用 Universal Router 建交易（`to=routerAddress`，`data=execute(commands,inputs,deadline)`，原生输入时 `value=quote.input.amount`），否则再走 v4Router 或 Reactor + methodParameters。
+- __x-universal-router-version__：api.json 中 `/quote`、`/swap`、`/swap_5792`、`/swap_7702` 的可选 header。后端已读取并解析为 `'1.2' | '2.0'`，默认 `'2.0'`；该版本已传入 `generateQuote(..., { universalRouterVersion })`，用于 Universal Router 编码及 `getUniversalRouterAddress(chainId, version)` 返回对应合约地址；报价响应中 `quote.universalRouter` 含 `routerAddress`（编码成功时默认返回）。创建 swap 时，若 `quote.universalRouter` 存在且 `routerAddress` 非空，`swapService.buildTransactionFromClassicQuote` 会优先用 Universal Router 建交易（`to=routerAddress`，`data=execute(commands,inputs,deadline)`，原生输入时 `value=quote.input.amount`），否则再走 v4Router 或 Reactor + methodParameters。
 
 ## 类型一致性
 

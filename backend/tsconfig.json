@@ -5,8 +5,10 @@
     "outDir": "dist",
     "rootDir": "src",
     "baseUrl": ".",
+    "disableSizeLimit": true,
     "paths": {
-      "@/*": ["src/*"]
+      "@/*": ["src/*"],
+      "uniswap/*": ["../packages/uniswap/src/*"]
     }
   },
   "include": ["src/**/*.ts", "public/**/*.json"],

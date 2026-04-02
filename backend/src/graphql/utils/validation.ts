@@ -806,7 +806,9 @@ export function isChainOnlyForLookup(address: Maybe<string>): boolean {
   if (address == null) return true
   if (typeof address !== 'string') return true
   const t = address.trim()
-  return t === '' || t.toLowerCase() === 'native'
+  if (t === '') return true
+  // 与 isNativePlaceholder / 前端 URL 中 0xeeee… 一致：按「仅 chain」查本地原生，勿当 ERC20 合约键
+  return isNativePlaceholder(t)
 }
 
 export function resolveGraphQLTokenAddress(
@@ -977,11 +979,6 @@ export function validateAddress(address: string, fieldName = 'address'): string 
 
   const trimmed = address.trim()
 
-  // Check if it's a Solana address (Base58) - validateAddress is for EVM; use validateAddressForChain for Solana
-  if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(trimmed) && !trimmed.startsWith('0x')) {
-    logger.debug(`Address ${address} appears to be Solana format, but validateAddress is for Ethereum addresses`)
-  }
-
   try {
     return validateEVMAddress(trimmed).toLowerCase()
   } catch (error) {
@@ -1095,10 +1092,12 @@ export function sanitizeAddress(address: Maybe<string>): Nullable<string> {
   } catch (error) {
     if (error instanceof ValidationError) {
       // Only log if it's not a known non-address pattern
+      const isLikelySolanaAddress = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(trimmed) && !trimmed.startsWith('0x')
       const isKnownNonAddress =
         trimmed === 'hook' ||
         trimmed === 'hook...' ||
         isNativePlaceholder(address) ||
+        isLikelySolanaAddress ||
         (trimmed.startsWith('0x') && trimmed.length === 64 && /^0x[a-f0-9]{62}$/.test(trimmed)) ||
         (trimmed.startsWith('0x') && trimmed.length < 10)
 

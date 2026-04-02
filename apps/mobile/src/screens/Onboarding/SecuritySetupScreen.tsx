@@ -80,7 +80,7 @@ export function SecuritySetupScreen({ route: { params } }: Props): JSX.Element {
       />
       {isLoadingAccount && (
         <Flex centered mt="$spacing60" position="absolute" pt="$spacing36" width="100%" zIndex={100}>
-          <ActivityIndicator color={colors.white.val} />
+          <ActivityIndicator color={colors.white!.val} />
         </Flex>
       )}
       <OnboardingScreen

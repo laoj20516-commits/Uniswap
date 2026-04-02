@@ -19,6 +19,7 @@ import Trace from 'uniswap/src/features/telemetry/Trace'
 import { SectionName, SectionNameType } from 'uniswap/src/features/telemetry/constants'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
+import { Address } from 'viem'
 import { useDisplayName } from 'wallet/src/features/wallet/hooks'
 
 type Props = NativeStackScreenProps<AppStackParamList, MobileScreens.ExternalProfile> & {
@@ -37,6 +38,7 @@ export function ExternalProfileScreen({
   const insets = useAppInsets()
 
   const displayName = useDisplayName(address)
+  const ownerAddress = address as Address
 
   const tabs = useMemo(
     () => [
@@ -88,20 +90,25 @@ export function ExternalProfileScreen({
             <ActivityTab
               isExternalProfile
               containerProps={sharedProps}
-              owner={address}
+              owner={ownerAddress}
               renderedInModal={renderedInModal}
             />
           )
         case SectionName.ProfileNftsTab:
           return (
-            <NftsTab isExternalProfile containerProps={sharedProps} owner={address} renderedInModal={renderedInModal} />
+            <NftsTab
+              isExternalProfile
+              containerProps={sharedProps}
+              owner={ownerAddress}
+              renderedInModal={renderedInModal}
+            />
           )
         case SectionName.ProfileTokensTab:
           return (
             <TokensTab
               isExternalProfile
               containerProps={sharedProps}
-              owner={address}
+              owner={ownerAddress}
               renderedInModal={renderedInModal}
             />
           )
@@ -125,8 +132,8 @@ export function ExternalProfileScreen({
           style={[
             TAB_STYLES.tabBar,
             {
-              backgroundColor: colors.surface1.get(),
-              borderBottomColor: colors.surface3.get(),
+              backgroundColor: colors.surface1!.get(),
+              borderBottomColor: colors.surface3!.get(),
               paddingLeft: spacing.spacing12,
             },
           ]}
@@ -151,7 +158,7 @@ export function ExternalProfileScreen({
       <Screen noInsets>
         <Trace directFromPage logImpression properties={traceProperties} screen={MobileScreens.ExternalProfile}>
           <Flex grow gap="$spacing16">
-            <ProfileHeader address={address} />
+            <ProfileHeader address={ownerAddress} />
             <TraceTabView
               lazy
               navigationState={{ index: tabIndex, routes: tabs }}

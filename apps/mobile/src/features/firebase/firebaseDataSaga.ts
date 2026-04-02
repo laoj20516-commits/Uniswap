@@ -11,6 +11,7 @@ import { selectCurrentLanguage } from 'uniswap/src/features/settings/selectors'
 import { setCurrentLanguage } from 'uniswap/src/features/settings/slice'
 import { logger } from 'utilities/src/logger/logger'
 import { getKeys } from 'utilities/src/primitives/objects'
+import { Address } from 'viem'
 import {
   EditAccountAction,
   TogglePushNotificationParams,
@@ -53,17 +54,17 @@ export function* firebaseDataWatcher() {
 function* syncNotificationsWithFirebase() {
   try {
     const accounts = yield* select(selectAccounts)
-    const addresses = Object.keys(accounts)
+    const addresses: Address[] = Object.keys(accounts).filter((a): a is Address => a.startsWith('0x'))
 
     for (const address of addresses) {
       const selectAccountNotificationSetting = yield* call(makeSelectAccountNotificationSetting)
       const notificationsEnabled = yield* select(selectAccountNotificationSetting, address)
 
       if (notificationsEnabled) {
-        yield* call(mapFirebaseUidToAddresses, [address])
+        yield* call(mapFirebaseUidToAddresses as any, [address] as Address[])
       } else {
-        yield* call(deleteFirebaseMetadata, address)
-        yield* call(disassociateFirebaseUidFromAddresses, [address])
+        yield* call(deleteFirebaseMetadata as any, address as Address)
+        yield* call(disassociateFirebaseUidFromAddresses as any, [address] as Address[])
       }
     }
   } catch (error) {
@@ -78,15 +79,15 @@ function* syncNotificationsWithFirebase() {
 
 function* syncLanguageWithFirebase(actionData: ReturnType<typeof setCurrentLanguage>) {
   const accounts = yield* select(selectAccounts)
-  const addresses = Object.keys(accounts)
+  const addresses: Address[] = Object.keys(accounts).filter((a): a is Address => a.startsWith('0x'))
 
-  yield* call(updateFirebaseLanguage, addresses, actionData.payload)
+  yield* call(updateFirebaseLanguage as any, addresses, actionData.payload)
 }
 
 function* syncAccountWithFirebase(actionData: ReturnType<typeof addAccounts>) {
   const currentLanguage = yield* select(selectCurrentLanguage)
-  const addedAccountsAddresses = actionData.payload.map((account) => account.address)
-  yield* call(updateFirebaseLanguage, addedAccountsAddresses, currentLanguage)
+  const addedAccountsAddresses = actionData.payload.map((account) => account.address as Address)
+  yield* call(updateFirebaseLanguage as any, addedAccountsAddresses, currentLanguage)
 }
 
 function* updateFirebaseLanguage(addresses: Address[], language: Language) {
@@ -216,7 +217,7 @@ async function mapFirebaseUidToAddresses(addresses: Address[]): Promise<void> {
   const firebaseApp = firebase.app()
   const uid = getFirebaseUidOrError(firebaseApp)
   const batch = firestore(firebaseApp).batch()
-  addresses.forEach((address: string) => {
+  addresses.forEach((address: Address) => {
     const uidRef = getFirestoreUidRef(firebaseApp, address)
     batch.set(uidRef, { [uid]: true }, { merge: true })
   })
@@ -228,7 +229,7 @@ async function disassociateFirebaseUidFromAddresses(addresses: Address[]): Promi
   const firebaseApp = firebase.app()
   const uid = getFirebaseUidOrError(firebaseApp)
   const batch = firestore(firebaseApp).batch()
-  addresses.forEach((address: string) => {
+  addresses.forEach((address: Address) => {
     const uidRef = getFirestoreUidRef(firebaseApp, address)
     batch.update(uidRef, { [uid]: firebase.firestore.FieldValue.delete() })
   })

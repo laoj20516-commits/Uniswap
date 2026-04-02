@@ -4,12 +4,47 @@ import axios, {
 } from 'axios'
 import { FetchError } from 'uniswap/src/data/apiClients/FetchError'
 import { REQUEST_SOURCE, getVersionHeader } from 'uniswap/src/data/constants'
+import { stripOriginHeaders } from 'uniswap/src/data/sanitizeRequestHeaders'
 import { getCsrfToken, setCsrfToken } from 'uniswap/src/utils/csrf'
 
+/**
+ * 通用 API 请求头（不含 Origin）。
+ * MOB-3883：不在此设置 `Origin`，避免覆盖运行时真实来源。
+ * - 浏览器：由浏览器自动附带 Origin（axios 无法可靠改写受保护头）。
+ * - React Native / 其他环境：由网络栈或各客户端自行处理；若需在个别请求显式设置 Origin，应在该调用点处理，而非写进全局默认头。
+ */
 export const BASE_UNISWAP_HEADERS = {
   'x-request-source': REQUEST_SOURCE,
   'x-app-version': getVersionHeader(),
-  // MOB-3883: no Origin override - use real Origin from client/env (backend CORS supports mobile origins)
+}
+
+/** 合并用户传入 headers 后剥离 Origin（MOB-3883） */
+function mergeApiClientHeaders(
+  defaults: Record<string, string>,
+  cfgHeaders?: Record<string, string>,
+): Record<string, string> {
+  return stripOriginHeaders({ ...defaults, ...cfgHeaders })
+}
+
+/**
+ * 开发环境：把 Cloudflare Gateway 绝对 URL 转为本地代理前缀 `/api/{service}`。
+ * 优先用 hostname 子域（与 backend cloudflareGatewayProxy 的 /api/metrics、/api/gating 等一致），
+ * 例如 metrics.interface.gateway…/v1/amplitude-proxy → /api/metrics（而不是路径末段 amplitude-proxy）。
+ * 无子域时（如 interface.gateway.uniswap.org）回退为 pathname 最后一段。
+ */
+export function getGatewayDevProxyApiBasePath(gatewayAbsoluteUrl: string): string {
+  const url = new URL(gatewayAbsoluteUrl)
+  const host = url.hostname.toLowerCase()
+  const labels = host.split('.')
+
+  // {service}.interface.gateway.uniswap.org — service 为 metrics、gating、unitags、scantastic、graphql 等
+  if (labels.length >= 5 && labels[1] === 'interface' && labels[2] === 'gateway') {
+    return `/api/${labels[0]}`
+  }
+
+  const pathParts = url.pathname.split('/').filter(Boolean)
+  const fallback = pathParts[pathParts.length - 1] || 'api'
+  return `/api/${fallback}`
 }
 
 export function createAxiosApiClient(): ReturnType<typeof axios.create> {
@@ -72,6 +107,9 @@ export function createAxiosApiClient(): ReturnType<typeof axios.create> {
   return instance
 }
 
+/**
+ * Axios 客户端：默认不设置 `Origin`，并对 `cfg.headers` 中的 Origin/origin 做剥离，保证请求使用各环境真实的 Origin 行为。
+ */
 export function createApiClient(baseUrl: string, cfg?: {
   headers?: Record<string, string>
   isBackendApi?: boolean
@@ -114,23 +152,15 @@ export function createApiClient(baseUrl: string, cfg?: {
       // 所有 Trading API 相关的 URL，在开发环境统一使用本地代理
       finalBaseURL = '/api/trading'
     } else if (isUniswapApi && !isTradingApiUrl) {
-      // 其他 Uniswap API（如 unitags, scantastic 等），在开发环境使用相对路径通过代理
-      // 提取路径部分，转换为 /api/{service} 格式（相对路径可以通过 setupProxy.js 代理）
-      // 例如：https://unitags.interface.gateway.uniswap.org/v2/unitags -> /api/unitags
-      // 注意：使用相对路径而不是完整 URL，这样可以通过 setupProxy.js 代理到后端
+      // 其他 Uniswap API：开发环境转为 /api/{service}（hostname 子域优先，见 getGatewayDevProxyApiBasePath）
       try {
-        const url = new URL(baseUrl)
-        const pathParts = url.pathname.split('/').filter(Boolean)
-        // 提取服务名称（通常是路径的最后一部分，如 unitags, scantastic）
-        const serviceName = pathParts[pathParts.length - 1] || 'api'
-        finalBaseURL = `/api/${serviceName}`
+        finalBaseURL = getGatewayDevProxyApiBasePath(baseUrl)
 
         if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
-          console.log('[createApiClient] Unitags/Scantastic URL conversion:', {
+          const parsed = new URL(baseUrl)
+          console.log('[createApiClient] Gateway → local /api/{service} conversion:', {
             originalBaseUrl: baseUrl,
-            pathname: url.pathname,
-            pathParts,
-            serviceName,
+            hostname: parsed.hostname,
             finalBaseURL,
           })
         }
@@ -170,19 +200,26 @@ export function createApiClient(baseUrl: string, cfg?: {
     }
   }
 
+  // 与 createAxiosApiClient 一致：Content-Type + BASE_UNISWAP_HEADERS（x-app-version 由 getVersionHeader 统一处理）
+  const defaultApiHeaders: Record<string, string> = {
+    'Content-Type': 'application/json',
+    ...BASE_UNISWAP_HEADERS,
+  }
+
   const client = axios.create({
     baseURL: finalBaseURL,
-    headers: {
-      'Content-Type': 'application/json',
-      'x-request-source': 'uniswap-interface',
-      'x-app-version': process.env.REACT_APP_VERSION || '0.0.0',
-      ...cfg?.headers,
-    },
+    headers: mergeApiClientHeaders(defaultApiHeaders, cfg?.headers),
     withCredentials: false,
   })
 
   client.interceptors.request.use(
     async (config: InternalAxiosRequestConfig & { isBackendApi?: boolean }) => {
+      // MOB-3883：单次请求上也不允许 Origin 覆盖（拦截器里再剥一层）
+      if (config.headers) {
+        delete (config.headers as Record<string, unknown>).Origin
+        delete (config.headers as Record<string, unknown>).origin
+      }
+
       // 开发环境：强制修正 baseURL，确保所有 Trading API 请求都使用 /api/trading
       // 注意：如果 baseURL 是空字符串，说明这是通过 __request 函数调用的，已经包含完整路径，不需要修改
       if (isDevelopment && config.baseURL && config.baseURL !== '') {

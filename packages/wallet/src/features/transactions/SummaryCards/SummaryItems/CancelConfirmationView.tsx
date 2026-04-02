@@ -10,7 +10,7 @@ import { useLocalizationContext } from 'uniswap/src/features/language/Localizati
 import { isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
 import { TransactionDetails, TransactionStatus } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import { useCancellationGasFeeInfo } from 'wallet/src/features/gas/hooks'
 import { useSelectTransaction } from 'wallet/src/features/transactions/hooks'
 

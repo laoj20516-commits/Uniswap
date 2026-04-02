@@ -7,6 +7,8 @@
  * TRANSACTIONS_USE_SUBGRAPH=true to enable subgraph fallback.
  */
 
+import { parseServiceEnvBool } from './parseServiceEnvBool.js'
+
 /**
  * Transactions Configuration
  */
@@ -19,7 +21,7 @@ export interface TransactionsConfig {
  * Default transactions configuration
  */
 export const DEFAULT_TRANSACTIONS_CONFIG: TransactionsConfig = {
-  useSubgraph: false,
+  useSubgraph: true,
 }
 
 /**
@@ -30,6 +32,6 @@ export const DEFAULT_TRANSACTIONS_CONFIG: TransactionsConfig = {
  */
 export function loadTransactionsConfig(): TransactionsConfig {
   return {
-    useSubgraph: process.env.TRANSACTIONS_USE_SUBGRAPH === 'true',
+    useSubgraph: parseServiceEnvBool('TRANSACTIONS_USE_SUBGRAPH', DEFAULT_TRANSACTIONS_CONFIG.useSubgraph),
   }
 }

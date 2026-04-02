@@ -1,6 +1,7 @@
 import { InterfacePageName } from 'uniswap/src/features/telemetry/events'
 import { Currency } from '@uniswap/sdk-core'
 import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
+import { ChainSwitchErrorCallout } from 'components/ChainSwitch/ChainSwitchErrorCallout'
 import { SwapBottomCard } from 'components/SwapBottomCard'
 import { SwitchLocaleLink } from 'components/SwitchLocaleLink'
 import { PageWrapper } from 'components/swap/styled'
@@ -260,7 +261,7 @@ function UniversalSwapFlow({
   const resetDisableOneClickSwap = useResetOverrideOneClickSwapFlag()
 
   return (
-    <Flex>
+    <Flex gap="$spacing16">
       {!hideHeader && (
         <Flex row gap="$spacing16">
           <SegmentedControl
@@ -273,8 +274,9 @@ function UniversalSwapFlow({
           />
         </Flex>
       )}
+      <ChainSwitchErrorCallout variant="featured" />
       {currentTab === SwapTab.Swap && (
-        <Flex gap="$spacing16">
+        <Flex gap="$spacing16" width="100%">
           <SwapDependenciesContextProvider swapCallback={swapCallback} wrapCallback={wrapCallback}>
             <SwapFlow
               settings={swapSettings}

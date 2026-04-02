@@ -1,5 +1,5 @@
 require('@nomiclabs/hardhat-ethers')
-require('dotenv').config()
+require('./scripts/load-monorepo-env.cjs')()
 
 module.exports = {
   defaultNetwork: 'hardhat',

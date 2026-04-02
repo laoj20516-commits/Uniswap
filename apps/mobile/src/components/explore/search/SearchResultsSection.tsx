@@ -33,13 +33,18 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { SearchContext } from 'uniswap/src/features/search/SearchModal/analytics/SearchContext'
 import { useWalletSearchResults } from 'uniswap/src/features/search/SearchModal/hooks/useWalletSearchResults'
+import { OnchainItemListOptionType } from 'uniswap/src/components/lists/items/types'
 import {
+  ENSAddressSearchResult,
   NFTCollectionSearchResult,
   SearchResultType,
   TokenSearchResult,
+  UnitagSearchResult,
+  WalletByAddressSearchResult,
 } from 'uniswap/src/features/search/SearchResult'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
 import { logger } from 'utilities/src/logger/logger'
+import { Address } from 'viem'
 
 const IGNORED_ERRORS = ['Subgraph provider undefined not supported']
 
@@ -100,6 +105,23 @@ export function SearchResultsSection({
     exactUnitagMatch,
   } = useWalletSearchResults(searchQuery, selectedChain)
 
+  const walletResults = useMemo<SearchResultOrHeader[]>(() => {
+    return walletSearchResults.map((wallet) => {
+      if (wallet.type === OnchainItemListOptionType.Unitag) {
+        return { type: SearchResultType.Unitag, address: wallet.address, unitag: wallet.unitag } as UnitagSearchResult
+      }
+      if (wallet.type === OnchainItemListOptionType.ENSAddress) {
+        return {
+          type: SearchResultType.ENSAddress,
+          address: wallet.address,
+          ensName: wallet.ensName,
+          isRawName: wallet.isRawName,
+        } as ENSAddressSearchResult
+      }
+      return { type: SearchResultType.WalletByAddress, address: wallet.address } as WalletByAddressSearchResult
+    })
+  }, [walletSearchResults])
+
   const validAddress: Address | undefined = useMemo(
     () => getValidAddress(searchQuery, true, false) ?? undefined,
     [searchQuery],
@@ -125,7 +147,7 @@ export function SearchResultsSection({
     // Format results arrays with header, and handle empty results
     const nftsWithHeader = nftCollectionResults?.length ? [NFTHeaderItem, ...nftCollectionResults] : []
     const tokensWithHeader = tokenResults?.length ? [TokenHeaderItem, ...tokenResults] : []
-    const walletsWithHeader = walletSearchResults.length > 0 ? [WalletHeaderItem, ...walletSearchResults] : []
+    const walletsWithHeader = walletResults.length > 0 ? [WalletHeaderItem, ...walletResults] : []
 
     let searchResultItems: SearchResultOrHeader[] = []
 
@@ -155,7 +177,7 @@ export function SearchResultsSection({
     showWalletSectionFirst,
     tokenResults,
     validAddress,
-    walletSearchResults,
+    walletResults,
     defaultChainId,
   ])
 
@@ -263,6 +285,6 @@ export const renderSearchItem = ({
 function isPrefixTokenMatch(searchResult: TokenSearchResult, query: string): boolean {
   return (
     searchResult.name?.toLowerCase().startsWith(query.toLowerCase()) ||
-    searchResult.symbol.toLowerCase().startsWith(query.toLowerCase())
+    searchResult.symbol?.toLowerCase().startsWith(query.toLowerCase()) === true
   )
 }

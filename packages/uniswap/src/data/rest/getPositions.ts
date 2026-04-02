@@ -18,6 +18,7 @@ import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Pair } from '@uniswap/v2-sdk'
 import { useMemo } from 'react'
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
+import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 import { SerializedToken } from 'uniswap/src/features/tokens/slice/types'
 import { deserializeToken } from 'uniswap/src/utils/currency'
 
@@ -54,6 +55,7 @@ export function useGetPositionsInfiniteQuery(
     pageParamKey: 'pageToken',
     getNextPageParam: (lastPage) => lastPage.nextPageToken,
     placeholderData: keepPreviousData,
+    callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
   })
 }
 
@@ -95,7 +97,10 @@ export function useGetPositionsForPairs(
                   owner: account,
                 }
               : disableQuery,
-            { transport: uniswapGetTransport },
+            {
+              transport: uniswapGetTransport,
+              callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
+            },
           )
         })
       })

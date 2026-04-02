@@ -1,6 +1,6 @@
 import { skipToken } from '@reduxjs/toolkit/query/react'
 import { Protocol } from '@uniswap/router-sdk'
-import { Currency, CurrencyAmount, Percent, TradeType } from '@uniswap/sdk-core'
+import { Currency, CurrencyAmount, TradeType } from '@uniswap/sdk-core'
 import useIsWindowVisible from 'hooks/useIsWindowVisible'
 import { useRoutingAPIArguments } from 'lib/hooks/routing/useRoutingAPIArguments'
 import ms from 'ms'
@@ -10,6 +10,8 @@ import { getCachedQuote, getQuoteCacheKey, setCachedQuote } from 'state/routing/
 import {
   ClassicTrade,
   INTERNAL_ROUTER_PREFERENCE_PRICE,
+  LimitOrderMarketPriceFields,
+  QuoteIntent,
   QuoteMethod,
   QuoteState,
   RouterPreference,
@@ -39,13 +41,13 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
   routerPreference: typeof INTERNAL_ROUTER_PREFERENCE_PRICE,
   account?: string,
   protocolPreferences?: Protocol[],
-  inputTax?: Percent,
-  outputTax?: Percent,
+  quoteIntent?: QuoteIntent,
 ): {
   state: TradeState
   trade?: ClassicTrade
   currentTrade?: ClassicTrade
   swapQuoteLatency?: number
+  limitOrderQuote?: LimitOrderMarketPriceFields
 }
 
 export function useRoutingAPITrade<TTradeType extends TradeType>(
@@ -56,13 +58,13 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
   routerPreference: RouterPreference,
   account?: string,
   protocolPreferences?: Protocol[],
-  inputTax?: Percent,
-  outputTax?: Percent,
+  quoteIntent?: QuoteIntent,
 ): {
   state: TradeState
   trade?: SubmittableTrade
   currentTrade?: SubmittableTrade
   swapQuoteLatency?: number
+  limitOrderQuote?: LimitOrderMarketPriceFields
 }
 
 /**
@@ -79,12 +81,14 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
   routerPreference: RouterPreference | typeof INTERNAL_ROUTER_PREFERENCE_PRICE,
   account?: string,
   protocolPreferences?: Protocol[],
+  quoteIntent?: QuoteIntent,
 ): {
   state: TradeState
   trade?: SubmittableTrade
   currentTrade?: SubmittableTrade
   method?: QuoteMethod
   swapQuoteLatency?: number
+  limitOrderQuote?: LimitOrderMarketPriceFields
 } {
   const [currencyIn, currencyOut]: [Currency | undefined, Currency | undefined] = useMemo(
     () =>
@@ -102,15 +106,18 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
     tradeType,
     routerPreference,
     protocolPreferences,
+    quoteIntent,
   })
   // skip all pricing and quote requests if the window is not focused
   const isWindowVisible = useIsWindowVisible()
 
   const { isError, data: tradeResult, error, currentData } = useGetQuoteQueryState(queryArgs)
   useGetQuoteQuery(skipFetch || !isWindowVisible ? skipToken : queryArgs, {
-    // Price-fetching is informational and costly, so it's done less frequently.
+    // Price-fetching and limit market reference are informational; poll less frequently.
     pollingInterval:
-      routerPreference === INTERNAL_ROUTER_PREFERENCE_PRICE ? ms(`1m`) : AVERAGE_L1_BLOCK_TIME_MS,
+      routerPreference === INTERNAL_ROUTER_PREFERENCE_PRICE || quoteIntent === QuoteIntent.LimitMarketPrice
+        ? ms(`1m`)
+        : AVERAGE_L1_BLOCK_TIME_MS,
     // If latest quote from cache was fetched > 2m ago, instantly repoll for another instead of waiting for next poll period
     refetchOnMountOrArgChange: 2 * 60,
   })
@@ -143,6 +150,7 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
         trade: undefined,
         currentTrade: undefined,
         swapQuoteLatency: undefined,
+        limitOrderQuote: undefined,
       }
     }
     if (amountSpecified && otherCurrency && queryArgs === skipToken) {
@@ -151,6 +159,8 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
         trade: tradeResult?.trade,
         currentTrade: currentData?.trade,
         swapQuoteLatency: tradeResult?.latencyMs,
+        limitOrderQuote:
+          tradeResult?.state === QuoteState.SUCCESS ? tradeResult.limitOrderQuote : undefined,
       }
     } else if (!amountSpecified || isError || queryArgs === skipToken) {
       return {
@@ -158,6 +168,7 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
         trade: undefined,
         currentTrade: currentData?.trade,
         error: JSON.stringify(error),
+        limitOrderQuote: undefined,
       }
     } else if (tradeResult?.state === QuoteState.NOT_FOUND && !isFetching) {
       return TRADE_NOT_FOUND
@@ -169,6 +180,8 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
         trade: tradeResult?.trade,
         currentTrade: currentData?.trade,
         swapQuoteLatency: tradeResult?.latencyMs,
+        limitOrderQuote:
+          tradeResult?.state === QuoteState.SUCCESS ? tradeResult.limitOrderQuote : undefined,
       }
     }
   }, [

@@ -3,7 +3,11 @@ import { expect } from 'chai'
 import { UniGraphQLProvider } from '../../../../lib/graphql/graphql-provider'
 import dotenv from 'dotenv'
 
-dotenv.config()
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { envDefaultsPathFrom } = require('../../../../scripts/resolve-repo-env-defaults.cjs') as {
+  envDefaultsPathFrom: (startDir: string) => string
+}
+dotenv.config({ path: envDefaultsPathFrom(__dirname) })
 
 describe('integration test for UniGraphQLProvider', () => {
   let provider: UniGraphQLProvider

@@ -1,7 +1,7 @@
 /* eslint-env node */
 /* eslint-disable no-console */
 // Load .env.defaults first so tests use same config as local dev (see setupEnv.ts)
-import './setupEnv'
+import 'setupEnv'
 
 // 注意：无法在 setupTests 里修复「子路径模块解析」——本文件在测试包加载之后才跑。
 // permit2-sdk 里 `export * from './signatureTransfer.js'` 在 Jest 里 request 仅为 `./signatureTransfer.js`，
@@ -10,8 +10,12 @@ import '@testing-library/jest-dom' // jest custom assertions
 import 'jest-styled-components' // adds style diffs to snapshot tests
 import 'polyfills' // add polyfills
 import { setupi18n } from 'uniswap/src/i18n/i18n-setup-interface'
-import { isRoutingIntegration } from 'utilities/src/environment/gateway'
 import { logger } from 'utilities/src/logger/logger'
+
+/** 与 `useRoutingAPITrade.integration.test` 一致：仅显式跑集成时才用真实 slice + 外网。 */
+function routingIntegrationLive(): boolean {
+  return process.env.RUN_ROUTING_INTEGRATION === '1'
+}
 import 'utilities/src/logger/mocks'
 
 import type { createPopper } from '@popperjs/core'
@@ -51,6 +55,28 @@ Object.defineProperty(globalThis, 'origin', {
 // Polyfill browser APIs (jest is a node.js environment)
 window.open = jest.fn()
 window.getComputedStyle = jest.fn()
+
+// jsdom 无 BroadcastChannel；`broadcastChannel.ts` 在 import 时会 `new SafeBroadcastChannel` 并否则打 logger.warn。
+if (typeof window !== 'undefined' && !('BroadcastChannel' in window)) {
+  class BroadcastChannelPolyfill {
+    readonly name: string
+    onmessage: ((this: BroadcastChannel, ev: MessageEvent) => unknown) | null = null
+    onmessageerror: ((this: BroadcastChannel, ev: MessageEvent) => unknown) | null = null
+    constructor(name: string) {
+      this.name = name
+    }
+    postMessage(_message: unknown): void {}
+    close(): void {}
+    addEventListener(): void {}
+    removeEventListener(): void {}
+    dispatchEvent(): boolean {
+      return true
+    }
+  }
+  const BC = BroadcastChannelPolyfill as unknown as typeof BroadcastChannel
+  Object.defineProperty(window, 'BroadcastChannel', { value: BC, writable: true, configurable: true })
+  Object.defineProperty(globalThis, 'BroadcastChannel', { value: BC, writable: true, configurable: true })
+}
 if (typeof globalThis.requestIdleCallback === 'undefined') {
   ;(globalThis as unknown as { requestIdleCallback: (cb: () => void) => number }).requestIdleCallback = (cb) =>
     setTimeout(cb, 0) as unknown as number
@@ -134,10 +160,12 @@ jest.mock('@web3-react/core', () => {
   }
 })
 
-// 集成测试（REACT_APP_UNISWAP_GATEWAY_DNS 指向本地后端）时不 mock slice，以便真实请求后端
+// 仅 RUN_ROUTING_INTEGRATION=1 时使用真实 slice，便于 quote 集成测试（避免被默认 mock 吃掉）
 jest.mock('state/routing/slice', () => {
   const routingSlice = jest.requireActual('state/routing/slice')
-  if (isRoutingIntegration()) return routingSlice
+  if (process.env.RUN_ROUTING_INTEGRATION === '1') {
+    return routingSlice
+  }
   return {
     ...routingSlice,
     useGetQuoteQuery: () => ({
@@ -173,6 +201,19 @@ jest.mock('wagmi/connectors', () => {
     mock: stub,
   }
 })
+
+/**
+ * Web3 / wagmi in Jest (same spirit as `wagmi/connectors` stub above):
+ * - Do not `jest.mock('wagmi', () => ({ ...requireActual('wagmi'), useConnectorClient: ... }))`: lazy factory hits
+ *   wagmi ↔ `hooks/useConnect` circular init (`_useConnect` TDZ).
+ * - Do not top-level `import 'wagmi'` here: pulls viem early and can break mock order.
+ * - `test-utils/render` skips `Web3ProviderUpdater` when `isTestEnv()` unless `render(..., { web3Updater: true })`
+ *   (see `components/Web3Provider/index.test.tsx` + mocked `useEthersWeb3Provider`).
+ * - `package.json` → `jest.moduleNameMapper` entries for `hooks/…` must use `^…$` anchors (see `.cursor/rules/writing-tests.mdc`);
+ *   unanchored `hooks/useConnect` matches `wagmi/.../hooks/useConnect.js` and breaks wagmi’s real `useConnect` in tests.
+ *
+ * `src/sideEffects.ts` is the production bundle side-effect entry; Jest uses this file as the global harness instead.
+ */
 
 // Avoid loading @solana/spl-token (pulls node-fetch -> whatwg-url; getPrototypeOf(undefined) in Node/Jest). Stub so tests can load useConnect/render.
 jest.mock('@solana/web3.js', () => {
@@ -252,7 +293,7 @@ beforeEach(() => {
     provider: {} as any,
   } as any)
 
-  if (!isRoutingIntegration) disableNetConnect()
+  if (!routingIntegrationLive()) {disableNetConnect()}
   mocked(useFeatureFlag).mockReturnValue(false)
 
   console.debug = jest.fn((...args) => {
@@ -267,7 +308,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  if (!isRoutingIntegration) restoreNetConnect()
+  if (!routingIntegrationLive()) {restoreNetConnect()}
 })
 
 expect.extend({

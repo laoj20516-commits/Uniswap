@@ -55,36 +55,17 @@ export function ipfsToHttpUrl(ipfsUrl: string): string | null {
 }
 
 /**
- * 将图片 URL 转换为代理 URL（解决 CORS 问题）
+ * 图片 URL 透传（不包装为 /api/image-proxy）。空串或未定义返回 null。
+ * `ipfs://` 经 {@link ipfsToHttpUrl} 转为可请求的 HTTP（网关来自 IPFS_GATEWAY_URL 或默认 ipfs.io）。
  */
 export function getProxiedImageUrl(originalUrl: Maybe<string>): Nullable<string> {
-  if (!originalUrl) {
+  if (originalUrl == null || originalUrl === '') {
     return null;
   }
-
-  if (originalUrl.includes('/api/image-proxy') || originalUrl.startsWith('/') || originalUrl.startsWith('data:')) {
-    return originalUrl;
-  }
-
-  let urlToProxy = originalUrl;
   if (originalUrl.startsWith('ipfs://')) {
-    const httpUrl = ipfsToHttpUrl(originalUrl);
-    if (httpUrl) {
-      urlToProxy = httpUrl;
-    } else {
-      return null;
-    }
+    return ipfsToHttpUrl(originalUrl);
   }
-
-  const encodedUrl = encodeURIComponent(urlToProxy);
-
-  if (process.env.NODE_ENV === 'production' && process.env.DOMAIN) {
-    const protocol = process.env.PROTOCOL || 'https';
-    const domain = process.env.DOMAIN.replace(/^https?:\/\//, '');
-    return `${protocol}://${domain}/api/image-proxy?url=${encodedUrl}`;
-  }
-
-  return `/api/image-proxy?url=${encodedUrl}`;
+  return originalUrl;
 }
 
 /**

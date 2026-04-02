@@ -686,7 +686,7 @@ function validatePositionResponse(
 export async function getPosition(
   request: Partial<GetPositionRequest>,
   config?: Partial<GetPositionConfig>,
-  clientOptions?: import('../graphql/client.js').ChainApolloClientOptions
+  clientOptions?: import('../graphql/chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<GetPositionResponse> {
   try {
     // Load configuration

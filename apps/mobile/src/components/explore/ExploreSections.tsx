@@ -38,6 +38,7 @@ import { useInitialLoadingState } from 'utilities/src/react/useInitialLoadingSta
 import { selectTokensOrderBy } from 'wallet/src/features/wallet/selectors'
 import { setTokensOrderBy } from 'wallet/src/features/wallet/slice'
 import { ExploreOrderBy, TokenMetadataDisplayType } from 'wallet/src/features/wallet/types'
+import { Address } from 'viem'
 
 const TOKEN_ITEM_SIZE = 68
 const AMOUNT_TO_DRAW = 18
@@ -160,7 +161,7 @@ const NetworkPillsRow = React.memo(function NetworkPillsRow({
             borderColor="$surface3"
             borderRadius="$rounded12"
             chainId={item}
-            foregroundColor={colors.neutral1.val}
+            foregroundColor={colors.neutral1!.val}
             iconSize={iconSizes.icon24}
             pl="$spacing4"
             pr="$spacing12"
@@ -171,7 +172,7 @@ const NetworkPillsRow = React.memo(function NetworkPillsRow({
         </TouchableArea>
       )
     },
-    [colors.neutral1.val, onSelectNetwork, selectedNetwork],
+    [colors.neutral1!.val, onSelectNetwork, selectedNetwork],
   )
 
   return (
@@ -239,7 +240,7 @@ function tokenRankingStatsToTokenItemData(tokenRankingStat: TokenRankingsStat): 
     name: tokenRankingStat.name ?? '',
     logoUrl: tokenRankingStat.logo ?? '',
     chainId: formattedChain,
-    address: tokenRankingStat.address,
+    address: (tokenRankingStat.address as Address | null) ?? null,
     symbol: tokenRankingStat.symbol ?? '',
     price: tokenRankingStat.price?.value,
     marketCap: tokenRankingStat.fullyDilutedValuation?.value,

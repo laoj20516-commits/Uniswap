@@ -1,0 +1,14 @@
+# Minimal Query root for codegen; entity SDL omits it. String order* matches quoted literals in operations.
+input Pair_filter {
+  reserveUSD_gt: String
+}
+
+type Query {
+  pairs(
+    first: Int!
+    skip: Int!
+    orderBy: String
+    orderDirection: String
+    where: Pair_filter
+  ): [Pair!]!
+}

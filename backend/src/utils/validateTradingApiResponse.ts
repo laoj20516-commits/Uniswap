@@ -533,6 +533,40 @@ const CreateSwap7702ResponseSchema = z.object({
 });
 
 /**
+ * POST /v1/screen 响应体：与 `trmService.TrmScreenResponse` / 路由 `res.json` 一致（仅 `block`）。
+ * 使用 `.strict()` 防止误加字段破坏前端契约。
+ */
+const ScreenResponseSchema = z
+  .object({
+    block: z.boolean(),
+  })
+  .strict();
+
+export type ScreenResponse = z.infer<typeof ScreenResponseSchema>;
+
+/** GET /v1/bridging/chains：{ requestId, chains } */
+const BridgingChainsResponseSchema = z.object({
+  requestId: z.string().min(1),
+  chains: z.array(z.unknown()),
+});
+
+export type BridgingChainsResponse = z.infer<typeof BridgingChainsResponseSchema>;
+
+/** GET /v1/chains：{ chains }（与 getAllSupportedChainsInfo 列表同源） */
+const ChainsListResponseSchema = z.object({
+  chains: z.array(z.unknown()),
+});
+
+export type ChainsListResponse = z.infer<typeof ChainsListResponseSchema>;
+
+/** GET /v1/chains/:chainId：{ chain }（单链 Partial<UniverseChainInfo> 镜像） */
+const ChainByIdResponseSchema = z.object({
+  chain: z.record(z.string(), z.any()),
+});
+
+export type ChainByIdResponse = z.infer<typeof ChainByIdResponseSchema>;
+
+/**
  * Validates a GetSwappableTokensResponse against the OpenAPI schema.
  * Request params (tokenIn, tokenInChainId) are parsed in routes/tradingApi via parseSwappableTokensParams.
  * @param response The response object to validate
@@ -925,6 +959,92 @@ export function safeValidateOrderResponse(response: unknown): {
       error: error instanceof Error ? error.message : 'Unknown validation error',
     };
   }
+}
+
+/**
+ * Safely validates POST /v1/screen 响应（`{ block: boolean }`）。
+ */
+export function safeValidateScreenResponse(response: unknown): {
+  success: boolean;
+  data?: ScreenResponse;
+  error?: string;
+  issues?: Array<{ path: string; message: string; code?: string }>;
+} {
+  const result = ScreenResponseSchema.safeParse(response);
+  if (!result.success) {
+    return {
+      success: false,
+      error: `Invalid ScreenResponse: ${result.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join('; ')}`,
+      issues: result.error.issues.map((i) => ({
+        path: i.path.length > 0 ? i.path.join('.') : 'root',
+        message: i.message,
+        code: i.code,
+      })),
+    };
+  }
+  return { success: true, data: result.data };
+}
+
+function issuesFromZodError(issues: z.ZodIssue[]): Array<{ path: string; message: string; code?: string }> {
+  return issues.map((i) => ({
+    path: i.path.length > 0 ? i.path.join('.') : 'root',
+    message: i.message,
+    code: i.code,
+  }));
+}
+
+/** GET /v1/bridging/chains */
+export function safeValidateBridgingChainsResponse(response: unknown): {
+  success: boolean;
+  data?: BridgingChainsResponse;
+  error?: string;
+  issues?: Array<{ path: string; message: string; code?: string }>;
+} {
+  const result = BridgingChainsResponseSchema.safeParse(response);
+  if (!result.success) {
+    return {
+      success: false,
+      error: `Invalid BridgingChainsResponse: ${result.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join('; ')}`,
+      issues: issuesFromZodError(result.error.issues),
+    };
+  }
+  return { success: true, data: result.data };
+}
+
+/** GET /v1/chains */
+export function safeValidateChainsListResponse(response: unknown): {
+  success: boolean;
+  data?: ChainsListResponse;
+  error?: string;
+  issues?: Array<{ path: string; message: string; code?: string }>;
+} {
+  const result = ChainsListResponseSchema.safeParse(response);
+  if (!result.success) {
+    return {
+      success: false,
+      error: `Invalid ChainsListResponse: ${result.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join('; ')}`,
+      issues: issuesFromZodError(result.error.issues),
+    };
+  }
+  return { success: true, data: result.data };
+}
+
+/** GET /v1/chains/:chainId */
+export function safeValidateChainByIdResponse(response: unknown): {
+  success: boolean;
+  data?: ChainByIdResponse;
+  error?: string;
+  issues?: Array<{ path: string; message: string; code?: string }>;
+} {
+  const result = ChainByIdResponseSchema.safeParse(response);
+  if (!result.success) {
+    return {
+      success: false,
+      error: `Invalid ChainByIdResponse: ${result.error.issues.map((e) => `${e.path.join('.')}: ${e.message}`).join('; ')}`,
+      issues: issuesFromZodError(result.error.issues),
+    };
+  }
+  return { success: true, data: result.data };
 }
 
 /**
@@ -1403,6 +1523,38 @@ export function validateResponse(response: unknown, responseType: string): {
           error: `Invalid CreateSwap7702Response: ${result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`,
         };
       }
+    } else if (responseType === 'ScreenResponse') {
+      const result = ScreenResponseSchema.safeParse(response);
+      if (!result.success) {
+        return {
+          success: false,
+          error: `Invalid ScreenResponse: ${result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`,
+        };
+      }
+    } else if (responseType === 'BridgingChainsResponse') {
+      const result = BridgingChainsResponseSchema.safeParse(response);
+      if (!result.success) {
+        return {
+          success: false,
+          error: `Invalid BridgingChainsResponse: ${result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`,
+        };
+      }
+    } else if (responseType === 'ChainsListResponse') {
+      const result = ChainsListResponseSchema.safeParse(response);
+      if (!result.success) {
+        return {
+          success: false,
+          error: `Invalid ChainsListResponse: ${result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`,
+        };
+      }
+    } else if (responseType === 'ChainByIdResponse') {
+      const result = ChainByIdResponseSchema.safeParse(response);
+      if (!result.success) {
+        return {
+          success: false,
+          error: `Invalid ChainByIdResponse: ${result.error.issues.map(e => `${e.path.join('.')}: ${e.message}`).join(', ')}`,
+        };
+      }
     }
 
     return { success: true };
@@ -1630,9 +1782,13 @@ export type ParseRequestBodyResult<T> =
   | { success: false; error: string };
 
 /**
- * Parses and validates raw request body with the schema for the given request type.
- * Returns { success, data } with typed data on success, or { success, error } on failure.
- * Use in routes: const parsed = parseRequestBody(req.body, 'QuoteRequest'); if (!parsed.success) return res.status(400).json({..., detail: parsed.error }); const requestBody = parsed.data;
+ * Parses and validates raw request payload with the Zod schema for the given Trading API request type.
+ * Returns { success, data } or { success, error }.
+ *
+ * Express 路由请优先使用 `routes/tradingApi/parseTradingApiRequest.parseTradingApiPostBody`（内部
+ * `parseRequest(req, { apiType: 'TradingAPI', requestType, mergeOrder: ['body'] })`），与
+ * `unwrapRequestBody`、网关 `{ body: string }` 包装一致；400 响应用 `toValidationErrorResponse`。
+ * 本函数适用于已合并好的 plain object（单测、非 Express、或自定义 merge 后的数据）。
  */
 export function parseRequestBody(raw: unknown, requestType: 'QuoteRequest'): ParseRequestBodyResult<QuoteRequest>;
 export function parseRequestBody(raw: unknown, requestType: 'ApprovalRequest'): ParseRequestBodyResult<ApprovalRequest>;

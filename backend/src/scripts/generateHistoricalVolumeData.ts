@@ -17,7 +17,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath, pathToFileURL } from 'url'
+import { pathToFileURL } from 'url'
 import { ApolloClient, NormalizedCacheObject, ApolloQueryResult } from '@apollo/client'
 import { createChainApolloClient } from '../graphql/client.js'
 import { GET_TOKEN_DAY_DATA_QUERY, GET_TOKEN_DAY_DATA_SIMPLE_QUERY, GET_TOKEN_TVL_QUERY, GET_TOKEN_EXISTS_QUERY } from '../graphql/queries/tokenQueries.js'
@@ -38,6 +38,7 @@ import { getLocalTokens } from '../graphql/services/localDataService.js'
 import { normalizeTimestampToUnix, getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
 import { isNativeTokenAddress, getPriceFetchAddress, getNativeAddress } from '../graphql/utils/validation.js'
 import { getBackendWebDir, getBackendScriptsDir } from '../utils/runtimePaths.js'
+import { mirrorNativeTokenTimeSeriesToWrappedInPlace } from './mirrorHistoricalTokenSeriesNativeToWrapped.js'
 
 // Try to import cli-progress, fallback to simple logging if not available
 let cliProgress: typeof import('cli-progress') | null = null
@@ -65,6 +66,16 @@ const subgraphSchemaCache = new Map<Chain, { supportsPriceUSD: boolean; supports
 const errorCounts = new Map<string, number>()
 let firstErrorLogged = false
 
+// Runtime negative cache: avoid querying clearly invalid/no-data tokens repeatedly in one run
+const tokenNegativeCache = new Map<string, 'NOT_FOUND' | 'NO_DATA' | 'SUBGRAPH_UNAVAILABLE'>()
+
+// Chain-level circuit breaker for noisy subgraph failures
+const CHAIN_BREAKER_WINDOW_MS = 60_000
+const CHAIN_BREAKER_FAIL_THRESHOLD = 25
+const CHAIN_BREAKER_COOLDOWN_MS = 120_000
+const chainFailureTimestamps = new Map<string, number[]>()
+const chainCircuitOpenUntil = new Map<string, number>()
+
 /**
  * Check if subgraph supports priceUSD field (cached)
  */
@@ -86,6 +97,43 @@ function getSubgraphSupportsPriceUSDInDayData(chain: Chain): boolean | null {
  */
 function setSubgraphSchemaCache(chain: Chain, supportsPriceUSD: boolean, supportsPriceUSDInDayData: boolean): void {
   subgraphSchemaCache.set(chain, { supportsPriceUSD, supportsPriceUSDInDayData })
+}
+
+function tokenCacheKey(chainId: number | string, address: string): string {
+  return `${chainId}:${address.toLowerCase()}`
+}
+
+function isChainCircuitOpen(chainId: number | string): boolean {
+  const now = Date.now()
+  const until = chainCircuitOpenUntil.get(String(chainId)) ?? 0
+  return until > now
+}
+
+function recordChainFailure(chainId: number | string): void {
+  const key = String(chainId)
+  const now = Date.now()
+  const list = chainFailureTimestamps.get(key) ?? []
+  const pruned = list.filter((ts) => now - ts <= CHAIN_BREAKER_WINDOW_MS)
+  pruned.push(now)
+  chainFailureTimestamps.set(key, pruned)
+  if (pruned.length >= CHAIN_BREAKER_FAIL_THRESHOLD) {
+    const openUntil = now + CHAIN_BREAKER_COOLDOWN_MS
+    const prevOpenUntil = chainCircuitOpenUntil.get(key) ?? 0
+    chainCircuitOpenUntil.set(key, Math.max(prevOpenUntil, openUntil))
+  }
+}
+
+function getTokenNegativeCacheReason(chainId: number | string, address: string): string | null {
+  const reason = tokenNegativeCache.get(tokenCacheKey(chainId, address))
+  return reason ?? null
+}
+
+function setTokenNegativeCache(
+  chainId: number | string,
+  address: string,
+  reason: 'NOT_FOUND' | 'NO_DATA' | 'SUBGRAPH_UNAVAILABLE'
+): void {
+  tokenNegativeCache.set(tokenCacheKey(chainId, address), reason)
 }
 
 // File paths
@@ -1122,6 +1170,8 @@ async function generateHistoricalVolumeData(): Promise<void> {
   let errorCount = 0
   let notFoundCount = 0 // Tokens not found in subgraph
   let subgraphErrorCount = 0 // Subgraph query errors
+  let skippedByTokenBlacklistCount = 0
+  let skippedByChainBreakerCount = 0
   let firstErrorSample: { chain: string; address: string; error: any; errorType: string } | null = null // Store first error for debugging
 
   // Process tokens in batches
@@ -1142,6 +1192,23 @@ async function generateHistoricalVolumeData(): Promise<void> {
 
         if (!chain || !address || !chainId) {
           skippedCount++
+          return
+        }
+
+        if (isChainCircuitOpen(chainId)) {
+          skippedCount++
+          skippedByChainBreakerCount++
+          logger.debug(`Skip token due to chain circuit breaker: ${chain} (chainId: ${chainId}) ${address.substring(0, 8)}...`)
+          return
+        }
+
+        const negativeCacheReason = getTokenNegativeCacheReason(chainId, address)
+        if (negativeCacheReason) {
+          skippedCount++
+          skippedByTokenBlacklistCount++
+          logger.debug(
+            `Skip token due to negative cache (${negativeCacheReason}): ${chain} (chainId: ${chainId}) ${address.substring(0, 8)}...`
+          )
           return
         }
 
@@ -1179,10 +1246,19 @@ async function generateHistoricalVolumeData(): Promise<void> {
         if (fetchError) {
           if (fetchError.type === 'NOT_FOUND') {
             notFoundCount++
+            setTokenNegativeCache(chainId, address, 'NOT_FOUND')
           } else if (fetchError.type === 'SUBGRAPH_ERROR') {
             subgraphErrorCount++
+            recordChainFailure(chainId)
+            if (fetchError.message?.includes('Subgraph unavailable')) {
+              setTokenNegativeCache(chainId, address, 'SUBGRAPH_UNAVAILABLE')
+            }
           } else {
             errorCount++
+            if (fetchError.type === 'NETWORK_ERROR') {
+              recordChainFailure(chainId)
+              setTokenNegativeCache(chainId, address, 'SUBGRAPH_UNAVAILABLE')
+            }
           }
         }
 
@@ -1215,6 +1291,7 @@ async function generateHistoricalVolumeData(): Promise<void> {
           logger.debug(`Successfully fetched ${historicalData.length} data points for ${chain} (chainId: ${chainId}):${address.substring(0, 8)}...`)
         } else {
           skippedCount++
+          setTokenNegativeCache(chainId, address, 'NO_DATA')
           // Log why it was skipped (no data from subgraph)
           logger.debug(`No historical volume data available for ${chain} (chainId: ${chainId}):${address.substring(0, 8)}...`)
         }
@@ -1258,6 +1335,15 @@ async function generateHistoricalVolumeData(): Promise<void> {
       logger.debug(`Created directory: ${dir}`)
     }
 
+    const mirrorResult = mirrorNativeTokenTimeSeriesToWrappedInPlace(
+      historicalVolumeData as Record<string, Record<string, unknown[]>>,
+    )
+    if (mirrorResult.keysWritten > 0) {
+      logger.info(
+        `Mirrored native historical volume to wrapped-native keys: ${mirrorResult.keysWritten} chain(s) updated`,
+      )
+    }
+
     fs.writeFileSync(
       HISTORICAL_VOLUME_PATH,
       JSON.stringify(historicalVolumeData, null, 2),
@@ -1278,6 +1364,8 @@ async function generateHistoricalVolumeData(): Promise<void> {
 
     // Log statistics
     logStatistics(stats)
+  logger.info(`  - Skipped by token blacklist: ${skippedByTokenBlacklistCount} tokens`)
+  logger.info(`  - Skipped by chain circuit breaker: ${skippedByChainBreakerCount} tokens`)
   } catch (error) {
     logger.error(`Error saving historical volume data: ${error instanceof Error ? error.message : String(error)}`)
     process.exit(1)

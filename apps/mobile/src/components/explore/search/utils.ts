@@ -10,6 +10,7 @@ import {
   TokenSearchResult,
 } from 'uniswap/src/features/search/SearchResult'
 import { searchResultId } from 'uniswap/src/features/search/searchHistorySlice'
+import { Address } from 'viem'
 
 const MAX_TOKEN_RESULTS_COUNT = 8
 
@@ -42,12 +43,13 @@ export function formatTokenSearchResults(
       return tokensMap
     }
 
-    const { safetyLevel, logoUrl } = project
+    const safetyLevel = project.safetyLevel
+    const logoUrl = project.logo?.url
 
     const tokenResult: TokenSearchResult & { volume1D: number } = {
       type: SearchResultType.Token,
       chainId,
-      address: address ?? null,
+      address: (address as Address) ?? null,
       name: name ?? null,
       symbol: symbol ?? '',
       logoUrl: logoUrl ?? null,
@@ -99,7 +101,7 @@ export const gqlNFTToNFTCollectionSearchResult = (node: NFTCollectionItemResult)
     return {
       type: SearchResultType.NFTCollection,
       chainId,
-      address: contract.address,
+      address: contract.address as Address,
       name: node.name,
       imageUrl: node?.image?.url ?? null,
       isVerified: Boolean(node.isVerified),

@@ -49,9 +49,11 @@ describe('rpcConfig getOrderedRpcUrls', () => {
     expect(urls.indexOf(defaultUrl)).toBeLessThan(urls.indexOf(extraUrl))
   })
 
-  it('should put env override first when RPC_URL_1 is set', () => {
+  it('should put RPC_URL_1 first for mainnet when MAINNET_RPC_URL is unset', () => {
     const saved = env.RPC_URL_1
+    const savedMain = env.MAINNET_RPC_URL
     env.RPC_URL_1 = 'https://custom.mainnet.example.com'
+    delete env.MAINNET_RPC_URL
     try {
       const urls = getOrderedRpcUrls(1)
       expect(urls[0]).toBe('https://custom.mainnet.example.com')
@@ -59,6 +61,8 @@ describe('rpcConfig getOrderedRpcUrls', () => {
     } finally {
       if (saved !== undefined) env.RPC_URL_1 = saved
       else delete env.RPC_URL_1
+      if (savedMain !== undefined) env.MAINNET_RPC_URL = savedMain
+      else delete env.MAINNET_RPC_URL
     }
   })
 
@@ -74,17 +78,33 @@ describe('rpcConfig getOrderedRpcUrls', () => {
     }
   })
 
-  it('should use MAINNET_RPC_URL only for chainId 1', () => {
+  it('should prefer MAINNET_RPC_URL over RPC_URL_1 for chain 1 when both differ', () => {
     const saved = env.MAINNET_RPC_URL
-    env.MAINNET_RPC_URL = 'https://mainnet-only.example.com'
+    const saved1 = env.RPC_URL_1
+    const savedRpc = env.RPC_URL
+    const savedLocal = env.RPC_LOCAL_NODE_URL
+    const savedEx = env.RPC_LOCAL_NODE_EXCLUSIVE
+    env.RPC_URL_1 = 'https://from-defaults.infura.example.com'
+    env.MAINNET_RPC_URL = 'https://anvil-fork.example:8545'
+    delete env.RPC_URL
+    delete env.RPC_LOCAL_NODE_URL
+    delete env.RPC_LOCAL_NODE_EXCLUSIVE
     try {
       const mainnetUrls = getOrderedRpcUrls(1)
-      expect(mainnetUrls[0]).toBe('https://mainnet-only.example.com')
+      expect(mainnetUrls[0]).toBe('https://anvil-fork.example:8545')
       const polygonUrls = getOrderedRpcUrls(137)
       expect(polygonUrls).toContain(FALLBACK_RPC_URLS[ChainId._137] as string)
     } finally {
       if (saved !== undefined) env.MAINNET_RPC_URL = saved
       else delete env.MAINNET_RPC_URL
+      if (saved1 !== undefined) env.RPC_URL_1 = saved1
+      else delete env.RPC_URL_1
+      if (savedRpc !== undefined) env.RPC_URL = savedRpc
+      else delete env.RPC_URL
+      if (savedLocal !== undefined) env.RPC_LOCAL_NODE_URL = savedLocal
+      else delete env.RPC_LOCAL_NODE_URL
+      if (savedEx !== undefined) env.RPC_LOCAL_NODE_EXCLUSIVE = savedEx
+      else delete env.RPC_LOCAL_NODE_EXCLUSIVE
     }
   })
 
@@ -138,5 +158,58 @@ describe('rpcConfig getOrderedRpcUrls', () => {
     const urls = getOrderedRpcUrls(137)
     expect(urls.length).toBeGreaterThanOrEqual(1)
     expect(urls).toContain(FALLBACK_RPC_URLS[ChainId._137])
+  })
+
+  it('should prepend RPC_LOCAL_NODE_URL before RPC_URL_1 when not exclusive', () => {
+    const savedLocal = env.RPC_LOCAL_NODE_URL
+    const saved1 = env.RPC_URL_1
+    const savedMain = env.MAINNET_RPC_URL
+    const savedEx = env.RPC_LOCAL_NODE_EXCLUSIVE
+    env.RPC_LOCAL_NODE_URL = 'http://127.0.0.1:8545'
+    env.RPC_URL_1 = 'https://custom.mainnet.example.com'
+    delete env.MAINNET_RPC_URL
+    delete env.RPC_LOCAL_NODE_EXCLUSIVE
+    try {
+      const urls = getOrderedRpcUrls(1)
+      expect(urls[0]).toBe('http://127.0.0.1:8545')
+      expect(urls[1]).toBe('https://custom.mainnet.example.com')
+    } finally {
+      if (savedLocal !== undefined) env.RPC_LOCAL_NODE_URL = savedLocal
+      else delete env.RPC_LOCAL_NODE_URL
+      if (saved1 !== undefined) env.RPC_URL_1 = saved1
+      else delete env.RPC_URL_1
+      if (savedMain !== undefined) env.MAINNET_RPC_URL = savedMain
+      else delete env.MAINNET_RPC_URL
+      if (savedEx !== undefined) env.RPC_LOCAL_NODE_EXCLUSIVE = savedEx
+      else delete env.RPC_LOCAL_NODE_EXCLUSIVE
+    }
+  })
+
+  it('should return only local/env URLs when RPC_LOCAL_NODE_EXCLUSIVE is true', () => {
+    const savedLocal = env.RPC_LOCAL_NODE_URL
+    const savedEx = env.RPC_LOCAL_NODE_EXCLUSIVE
+    const saved1 = env.RPC_URL_1
+    const savedRpc = env.RPC_URL
+    const savedMain = env.MAINNET_RPC_URL
+    env.RPC_LOCAL_NODE_EXCLUSIVE = 'true'
+    env.RPC_LOCAL_NODE_URL = 'http://127.0.0.1:8545'
+    delete env.RPC_URL_1
+    delete env.RPC_URL
+    delete env.MAINNET_RPC_URL
+    try {
+      const urls = getOrderedRpcUrls(1)
+      expect(urls).toEqual(['http://127.0.0.1:8545'])
+    } finally {
+      if (savedLocal !== undefined) env.RPC_LOCAL_NODE_URL = savedLocal
+      else delete env.RPC_LOCAL_NODE_URL
+      if (savedEx !== undefined) env.RPC_LOCAL_NODE_EXCLUSIVE = savedEx
+      else delete env.RPC_LOCAL_NODE_EXCLUSIVE
+      if (saved1 !== undefined) env.RPC_URL_1 = saved1
+      else delete env.RPC_URL_1
+      if (savedRpc !== undefined) env.RPC_URL = savedRpc
+      else delete env.RPC_URL
+      if (savedMain !== undefined) env.MAINNET_RPC_URL = savedMain
+      else delete env.MAINNET_RPC_URL
+    }
   })
 })

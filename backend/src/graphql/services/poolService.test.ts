@@ -68,7 +68,7 @@ describe('poolService', () => {
     mockIsNativeCurrency.mockImplementation((currency: { isNative?: boolean } | null) => currency?.isNative === true)
   })
 
-  it('should resolve ETH to native display info when local pool token is WETH', async () => {
+  it('should resolve ETH native display when local pool token is WETH (API maps wrapped to native)', async () => {
     const localPool = {
       id: POOL,
       address: POOL,
@@ -99,7 +99,7 @@ describe('poolService', () => {
     mockGetLocalToken.mockImplementation((chain: string, address?: string) => {
       if (chain !== 'ETHEREUM') return null
       if (address === undefined || address.toLowerCase() === DEFAULT_NATIVE_ADDRESS) {
-        return { symbol: 'ETH', name: 'Ether' }
+        return { symbol: 'ETH', name: 'Ethereum' }
       }
       if (address.toLowerCase() === USDC) {
         return { symbol: 'USDC', name: 'USD Coin' }
@@ -118,7 +118,7 @@ describe('poolService', () => {
     expect(result.v3Pools[0].token0).toEqual({
       id: DEFAULT_NATIVE_ADDRESS,
       symbol: 'ETH',
-      name: 'Ether',
+      name: 'Ethereum',
       decimals: 18,
       priceUSD: '0',
     })

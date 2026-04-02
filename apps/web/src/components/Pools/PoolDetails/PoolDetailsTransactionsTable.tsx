@@ -313,7 +313,7 @@ export function PoolDetailsTransactionsTable({
             <StyledExternalLink
               href={getExplorerLink(chainId, makerAddress.getValue?.(), ExplorerDataType.ADDRESS)}
             >
-              <TableText>{shortenAddress(makerAddress.getValue?.(), 0)}</TableText>
+              <TableText>{shortenAddress(makerAddress.getValue?.(), 0, 4)}</TableText>
             </StyledExternalLink>
           </Cell>
         ),

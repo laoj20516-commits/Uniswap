@@ -116,6 +116,15 @@ function buildSubgraphUrlWithApiKey(baseUrl: string, apiKey?: string): string {
 //        UNISWAP_V3_SUBGRAPH_URL=http://localhost:8000/subgraphs/name/uniswap/uniswap-v3
 //        UNISWAP_V4_SUBGRAPH_URL=http://localhost:8000/subgraphs/name/uniswap/uniswap-v4
 //    子图名称以各 package 的 subgraph.yaml / 部署脚本为准。
+/** 官方 V3 部署 ID 见 https://docs.uniswap.org/api/subgraph/overview（勿使用已失效的 Ei5typ… 等旧 ID） */
+const UNISWAP_V3_ETHEREUM_MAINNET_DEPLOYMENT_ID = '5zvR82QoaXYFyDEKLZ9t6v9adgnptxYpKpSbxtgVENFV'
+const UNISWAP_V3_POLYGON_DEPLOYMENT_ID = '3hCPRGf4z88VC5rsBKU5AA9FBBq5nF3jbKJG7VZCbhjm'
+const UNISWAP_V3_ARBITRUM_DEPLOYMENT_ID = 'FbCGRftH4a3yZugY7TnbYgPJVEv2LvMT6oF1fxPe9aJM'
+const UNISWAP_V3_OPTIMISM_DEPLOYMENT_ID = 'Cghf4LfVqPiFw6fp6Y5X5Ubc8UpmUhSfJL82zwiBFLaj'
+const UNISWAP_V3_BASE_DEPLOYMENT_ID = '43Hwfi3dJSoGpyas9VwNoDAv55yjgGrPpNSmbQZArzMG'
+const UNISWAP_V3_BSC_DEPLOYMENT_ID = 'F85MNzUGYqgSHSHRGgeVMNsdnW1KtZSVgFULumXRZTw2'
+const UNISWAP_V3_AVALANCHE_DEPLOYMENT_ID = 'GVH9h9KZ9CqheUEL93qMbq7QwgoBu32QXQDPR6bev4Eo'
+
 export const SUBGRAPH_URLS = {
   // 以太坊主网
   // Note: The old public endpoint (api.thegraph.com/subgraphs/name/...) has been removed
@@ -130,8 +139,8 @@ export const SUBGRAPH_URLS = {
     mainnet: process.env.UNISWAP_V3_SUBGRAPH_URL ||
              process.env.ETHEREUM_SUBGRAPH_URL ||
              (process.env.THEGRAPH_API_KEY
-               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/Ei5typKWPepPSgqkaKf3p5bPhgJesnu1RuRpytc2JN1L`
-               : 'https://gateway.thegraph.com/api/subgraphs/id/Ei5typKWPepPSgqkaKf3p5bPhgJesnu1RuRpytc2JN1L'), // Uniswap V3 on Ethereum
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/${UNISWAP_V3_ETHEREUM_MAINNET_DEPLOYMENT_ID}`
+               : `https://gateway.thegraph.com/api/subgraphs/id/${UNISWAP_V3_ETHEREUM_MAINNET_DEPLOYMENT_ID}`), // Uniswap V3 Ethereum（docs 官方 ID）
     goerli: process.env.ETHEREUM_GOERLI_SUBGRAPH_URL || 'https://api.thegraph.com/subgraphs/name/uniswap/uniswap-v3-goerli', // May be deprecated
     sepolia: process.env.ETHEREUM_SEPOLIA_SUBGRAPH_URL || process.env.UNISWAP_V3_SUBGRAPH_URL || '', // Sepolia may use mainnet subgraph or separate config
   },
@@ -142,44 +151,47 @@ export const SUBGRAPH_URLS = {
   polygon: {
     mainnet: process.env.POLYGON_SUBGRAPH_URL ||
              (process.env.THEGRAPH_API_KEY
-               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/name/ianlapham/uniswap-v3-polygon`
-               : 'https://api.thegraph.com/subgraphs/name/ianlapham/uniswap-v3-polygon'), // May be deprecated
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/${UNISWAP_V3_POLYGON_DEPLOYMENT_ID}`
+               : `https://gateway.thegraph.com/api/subgraphs/id/${UNISWAP_V3_POLYGON_DEPLOYMENT_ID}`),
   },
   // Arbitrum
   // Note: Old api.thegraph.com endpoints are deprecated. Use The Graph decentralized network with API key.
   arbitrum: {
     one: process.env.ARBITRUM_SUBGRAPH_URL ||
          (process.env.THEGRAPH_API_KEY
-           ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/name/ianlapham/uniswap-arbitrum-one`
-           : 'https://api.thegraph.com/subgraphs/name/ianlapham/uniswap-arbitrum-one'), // May be deprecated
+           ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/${UNISWAP_V3_ARBITRUM_DEPLOYMENT_ID}`
+           : `https://gateway.thegraph.com/api/subgraphs/id/${UNISWAP_V3_ARBITRUM_DEPLOYMENT_ID}`),
     sepolia: process.env.ARBITRUM_SEPOLIA_SUBGRAPH_URL ||
              (process.env.THEGRAPH_API_KEY
-               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/name/ianlapham/uniswap-arbitrum-one`
-               : 'https://api.thegraph.com/subgraphs/name/ianlapham/uniswap-arbitrum-one'), // 测试网可能使用主网子图
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/${UNISWAP_V3_ARBITRUM_DEPLOYMENT_ID}`
+               : `https://gateway.thegraph.com/api/subgraphs/id/${UNISWAP_V3_ARBITRUM_DEPLOYMENT_ID}`),
   },
   // Optimism
   // Note: Old api.thegraph.com endpoints are deprecated. Use The Graph decentralized network with API key.
   optimism: {
     mainnet: process.env.OPTIMISM_SUBGRAPH_URL ||
              (process.env.THEGRAPH_API_KEY
-               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/name/ianlapham/optimism-post-regenesis`
-               : 'https://api.thegraph.com/subgraphs/name/ianlapham/optimism-post-regenesis'), // May be deprecated
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/${UNISWAP_V3_OPTIMISM_DEPLOYMENT_ID}`
+               : `https://gateway.thegraph.com/api/subgraphs/id/${UNISWAP_V3_OPTIMISM_DEPLOYMENT_ID}`),
   },
   // Base
   // Note: Old api.thegraph.com endpoints are deprecated. Use The Graph decentralized network with API key.
   base: {
     mainnet: process.env.BASE_SUBGRAPH_URL ||
              (process.env.THEGRAPH_API_KEY
-               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/name/uniswap/base`
-               : 'https://api.thegraph.com/subgraphs/name/uniswap/base'), // May be deprecated
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/${UNISWAP_V3_BASE_DEPLOYMENT_ID}`
+               : `https://gateway.thegraph.com/api/subgraphs/id/${UNISWAP_V3_BASE_DEPLOYMENT_ID}`),
     sepolia: process.env.BASE_SEPOLIA_SUBGRAPH_URL ||
              (process.env.THEGRAPH_API_KEY
-               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/name/uniswap/base`
-               : 'https://api.thegraph.com/subgraphs/name/uniswap/base'), // Base Sepolia 可能使用主网子图
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/${UNISWAP_V3_BASE_DEPLOYMENT_ID}`
+               : `https://gateway.thegraph.com/api/subgraphs/id/${UNISWAP_V3_BASE_DEPLOYMENT_ID}`),
   },
   // Avalanche - 可能没有官方子图，使用环境变量或回退
   avalanche: {
-    mainnet: process.env.AVALANCHE_SUBGRAPH_URL || '', // 如果未配置，将回退到默认
+    mainnet: process.env.AVALANCHE_SUBGRAPH_URL ||
+             (process.env.THEGRAPH_API_KEY
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/${UNISWAP_V3_AVALANCHE_DEPLOYMENT_ID}`
+               : `https://gateway.thegraph.com/api/subgraphs/id/${UNISWAP_V3_AVALANCHE_DEPLOYMENT_ID}`),
   },
   // Celo - 使用环境变量或默认子图 ID
   celo: {
@@ -188,12 +200,12 @@ export const SUBGRAPH_URLS = {
                ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/ESdrTJ3twMwWVoQ1hUE2u7PugEHX3QkenudD6aXCkDQ4`
                : 'https://gateway.thegraph.com/api/subgraphs/id/ESdrTJ3twMwWVoQ1hUE2u7PugEHX3QkenudD6aXCkDQ4'), // Uniswap V3 Celo
   },
-  // BNB (Binance Smart Chain) - 使用环境变量或默认子图 ID
+  // BNB (Binance Smart Chain) - 使用环境变量或默认子图 ID（docs: BSC V3）
   bnb: {
     mainnet: process.env.BNB_SUBGRAPH_URL ||
              (process.env.THEGRAPH_API_KEY
-               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/G5MUbSBM7Nsrm9tH2tGQUiAF4SZDGf2qeo1xPLYjKr7K`
-               : 'https://gateway.thegraph.com/api/subgraphs/id/G5MUbSBM7Nsrm9tH2tGQUiAF4SZDGf2qeo1xPLYjKr7K'), // Uniswap V3 BNB
+               ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/${UNISWAP_V3_BSC_DEPLOYMENT_ID}`
+               : `https://gateway.thegraph.com/api/subgraphs/id/${UNISWAP_V3_BSC_DEPLOYMENT_ID}`),
   },
   // Blast - 使用环境变量或默认子图 ID
   blast: {

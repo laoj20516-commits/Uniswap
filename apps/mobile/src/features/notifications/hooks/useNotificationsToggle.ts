@@ -11,6 +11,7 @@ import { selectAllPushNotificationSettings } from 'src/features/notifications/se
 import { showNotificationSettingsAlert } from 'src/features/notifications/showNotificationSettingsAlert'
 import { updateNotifSettings } from 'src/features/notifications/slice'
 import { waitFrame } from 'utilities/src/react/delayUtils'
+import { Address } from 'viem'
 import { EditAccountAction, editAccountActions } from 'wallet/src/features/wallet/accounts/editAccountSaga'
 import { useSelectAccountNotificationSetting } from 'wallet/src/features/wallet/hooks'
 
@@ -22,7 +23,7 @@ export function useAddressNotificationToggle({
   address,
   onToggle,
 }: {
-  address: string
+  address: Address
   onToggle?: (enabled: boolean) => void
 }): ReturnType<typeof useBaseNotificationToggle> {
   const dispatch = useDispatch()

@@ -1675,13 +1675,23 @@ export function getNativeCurrencyByChain(chain: Chain): { symbol: string; name: 
  * 前端：packages/uniswap/src/constants/addresses.ts NATIVE_TOKEN_PLACEHOLDER = 'NATIVE'
  *
  * @param value - Address or symbol string to check
- * @returns True if the value is NATIVE_CHAIN_ID ('NATIVE') or 'native' (case-insensitive)
+ * @returns True if NATIVE、native、前端 DEFAULT_NATIVE_ADDRESS（0xeeee…）、Trading API 全零原生占位等
  */
 export function isNativePlaceholder(value: Maybe<string>): boolean {
   if (!value) {
     return false
   }
-  return value === NATIVE_CHAIN_ID || value.toLowerCase() === NATIVE_CHAIN_ID.toLowerCase()
+  const lower = String(value).trim().toLowerCase()
+  if (lower === NATIVE_CHAIN_ID.toLowerCase()) {
+    return true
+  }
+  if (lower === DEFAULT_NATIVE_ADDRESS.toLowerCase()) {
+    return true
+  }
+  if (lower === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()) {
+    return true
+  }
+  return false
 }
 
 /**
@@ -1692,9 +1702,17 @@ export function isNativePlaceholder(value: Maybe<string>): boolean {
  * @param address - Address string (NATIVE_CHAIN_ID / NATIVE_TOKEN_PLACEHOLDER or actual address)
  * @param chain - Chain enum value
  * @returns getNativeAddress(chain) when address is placeholder, otherwise address
+ *
+ * Cross-repo doc: sentinels match `packages/utilities/src/tokens/constants.ts`
+ * (`BACKEND_NATIVE_TOKEN_ADDRESS_SENTINEL`, `ZERO_ADDRESS_NATIVE_SENTINEL` / 全零地址原生占位, `isNativeTokenAddressInput`).
+ * 注意：`0x000…000` 不是 ERC-20 合约地址，而是应用层「当前链原生币」占位（Trading API 等与 `NATIVE_ADDRESS_FOR_TRADING_API` 一致）。
  */
 export function mapNativePlaceholderToAddress(address: Maybe<string>, chain: Chain): string {
   if (!address || isNativePlaceholder(address)) {
+    return getNativeAddress(chain)
+  }
+  const trimmed = String(address).trim()
+  if (trimmed.toLowerCase() === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()) {
     return getNativeAddress(chain)
   }
   return address

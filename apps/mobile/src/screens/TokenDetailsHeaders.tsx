@@ -41,7 +41,7 @@ export const HeaderTitleElement = memo(function HeaderTitleElement(): JSX.Elemen
   const token = useTokenBasicInfoPartsFragment({ currencyId })?.data
   const project = useTokenBasicProjectPartsFragment({ currencyId })?.data.project
 
-  const logo = project?.logoUrl ?? undefined
+  const logo = project?.logo?.url ?? undefined
   const symbol = token?.symbol
   const name = token?.name
   const chain = token?.chain
@@ -100,7 +100,7 @@ export const HeaderRightElement = memo(function HeaderRightElement(): JSX.Elemen
   })
 
   // Should be the same color as heart icon in not favorited state next to it
-  const ellipsisColor = isDarkMode ? colors.neutral2.get() : colors.neutral2.get()
+  const ellipsisColor = isDarkMode ? colors.neutral2!.get() : colors.neutral2!.get()
 
   const actionsWithIcons: MenuOptionItem[] = useMemo(() => {
     const actionTypeToIcon = getActionTypeToMobileIcon(isVisible)
@@ -110,11 +110,11 @@ export const HeaderRightElement = memo(function HeaderRightElement(): JSX.Elemen
         ...action,
         label: action.title,
         Icon: actionTypeToIcon[action.name],
-        textColor: action.destructive ? colors.statusCritical.val : undefined,
-        iconColor: action.destructive ? colors.statusCritical.val : colors.neutral2.val ?? undefined,
+        textColor: action.destructive ? colors.statusCritical!.val : undefined,
+        iconColor: action.destructive ? colors.statusCritical!.val : colors.neutral2!.val ?? undefined,
       }
     })
-  }, [isVisible, menuActions, colors.statusCritical.val, colors.neutral2.val])
+  }, [isVisible, menuActions, colors.statusCritical!.val, colors.neutral2!.val])
 
   return (
     <AnimatedFlex row alignItems="center" entering={FadeIn} gap="$spacing12">

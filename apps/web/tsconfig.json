@@ -33,6 +33,10 @@
     "paths": {
       "hooks/useConnect": ["hooks/useConnect.tsx"],
       "@/hooks/useConnect": ["hooks/useConnect.tsx"],
+      "hooks/connectionProvider": ["hooks/connectionProvider.tsx"],
+      "@/hooks/connectionProvider": ["hooks/connectionProvider.tsx"],
+      "hooks/wagmiConnectWrappers": ["hooks/wagmiConnectWrappers.tsx"],
+      "@/hooks/wagmiConnectWrappers": ["hooks/wagmiConnectWrappers.tsx"],
       "@uniswap/sdk-core": ["../../packages/sdk-core/src"],
       "@uniswap/sdk-core/*": ["../../packages/sdk-core/src/*"],
       "ui/*": ["../../packages/ui/src/*"],

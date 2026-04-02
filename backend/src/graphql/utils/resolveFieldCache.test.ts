@@ -7,22 +7,12 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const jest: { fn: () => any }
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toBeDefined: () => void
-  toBeNull: () => void
-  toContain: (item: any) => void
-  toHaveBeenCalled: () => void
-  not: { toHaveBeenCalled: () => void; toBeNull: () => void }
-}
-
+import { describe, expect, it, jest } from '@jest/globals'
 import type { GraphQLResolveInfo } from 'graphql'
 import { Chain } from '../../types/chain.js'
 import { Currency } from '../../types/graphql.js'
 import { CacheKeys } from './CacheKeyBuilder.js'
+import type { CacheDataSourceLike } from './resolveFieldCache.js'
 import {
   getResolvedFieldCacheKey,
   getCachedForResolvedField,
@@ -45,10 +35,12 @@ function createMinimalInfo(parentTypeName: string, fieldName: string): GraphQLRe
   } as unknown as GraphQLResolveInfo
 }
 
-function createCacheDataSource(overrides: Partial<{ chain: Chain; getCached: (key: string) => any }> = {}) {
+function createCacheDataSource(
+  overrides: Partial<{ chain: Chain; getCached: CacheDataSourceLike['getCached'] }> = {},
+): CacheDataSourceLike {
   return {
     chain: Chain.Ethereum,
-    getCached: jest.fn(),
+    getCached: jest.fn() as CacheDataSourceLike['getCached'],
     CacheKeys,
     ...overrides,
   }
@@ -117,6 +109,12 @@ describe('resolveFieldCache', () => {
       expect(key).toBeNull()
     })
 
+    it('should return null when cacheDataSource is null or undefined (no reading chain of undefined)', () => {
+      const info = createMinimalInfo('Query', 'token')
+      expect(getResolvedFieldCacheKey(info, null as any, null)).toBeNull()
+      expect(getResolvedFieldCacheKey(info, undefined as any, null)).toBeNull()
+    })
+
     it('Token.market(currency: ETH) cache key matches CacheKeys.tokenMarket and log format (:currency:ETH)', () => {
       const chain = Chain.Ethereum
       const address = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'
@@ -154,6 +152,12 @@ describe('resolveFieldCache', () => {
       const result = getCachedForResolvedField(info, ds, null)
       expect(result).toBeNull()
       expect(ds.getCached).not.toHaveBeenCalled()
+    })
+
+    it('should return null when cacheDataSource is null or undefined without calling getCached', () => {
+      const info = createMinimalInfo('Query', 'token')
+      expect(getCachedForResolvedField(info, null as any, null)).toBeNull()
+      expect(getCachedForResolvedField(info, undefined as any, null)).toBeNull()
     })
 
     it('should return getCached result when key is present', () => {

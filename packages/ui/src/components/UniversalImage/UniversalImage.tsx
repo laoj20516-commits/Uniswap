@@ -14,6 +14,7 @@ const LOADING_FALLBACK = <Loader.Image />
 
 export function UniversalImage({
   uri,
+  fallbackSrcs,
   size,
   style,
   fallback,
@@ -144,10 +145,22 @@ export function UniversalImage({
     )
   }
 
+  const resolveToHttp = (u: string): string | undefined => {
+    if (u.startsWith('/') && allowLocalUri) {
+      return u
+    }
+    return uriToHttpUrls(u, { allowLocalUri })[0]
+  }
+
+  const resolvedFallbacks = (fallbackSrcs ?? [])
+    .map((u) => resolveToHttp(u))
+    .filter((u): u is string => Boolean(u))
+
   // Handle a plain image
   return (
     <PlainImage
       fallback={fallback}
+      fallbackSrcs={resolvedFallbacks}
       resizeMode={size.resizeMode}
       size={computedSize}
       style={style?.image}

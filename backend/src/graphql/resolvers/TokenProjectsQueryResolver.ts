@@ -5,7 +5,7 @@
  * - 参数: args.contracts 为 QueryTokenProjectsArgs['contracts']，即 [ContractInput!]!
  * - 返回: [TokenProject]，即 TokenProjectsResolverResult（数组元素可为 null）
  *
- * 职责：缓存（Layer2 + Layer3）、调用 tokenProjectsService、对结果 tokens 去重后返回。
+ * 职责：缓存（内存 Layer2 + graphQLcache.setCached 触发的 Redis 镜像）、读路径仍可直接读 Redis；调用 tokenProjectsService、对结果 tokens 去重后返回。
  *
  * @module TokenProjectsQueryResolver
  * @see {@link ../services/tokenProjectsService.ts} 唯一数据源
@@ -224,20 +224,11 @@ export async function tokenProjects(
         const writeToMultiLayerCache = async (
           cacheKey: string,
           data: TokenProjectsResolverResult,
-          ctx: Record<string, unknown>
+          _ctx: Record<string, unknown>
         ): Promise<void> => {
-          const { getTTLByKeySync, msToSeconds } = await import('../utils/CacheTTL.js')
+          const { getTTLByKeySync } = await import('../utils/CacheTTL.js')
           const memoryTTL = getTTLByKeySync(cacheKey)
           setCached(cacheKey, data, memoryTTL)
-          const redisTTLSeconds = msToSeconds(CACHE_TTL.TOKEN_PROJECTS)
-          const { cacheSet } = await import('../utils/redis.js')
-          await cacheSet(cacheKey, data, redisTTLSeconds).catch((error) => {
-            logger.debug('tokenProjects: Failed to cache in Redis (non-critical)', {
-              ...ctx,
-              cacheKey,
-              error: error instanceof Error ? error.message : String(error),
-            })
-          })
         }
 
         const cacheKey = buildCacheKey()

@@ -31,7 +31,23 @@ router.all('*', (req: Request, res: Response) => {
       contentType: req.headers['content-type'],
     })
   }
-  res.status(200).json({ success: true, local: true })
+  // @amplitude/analytics-core 用 responseJSON.code 判断 Status；缺省则 code=0 → Status.Unknown → 控制台刷屏。
+  // 与 Amplitude HTTP API 成功体对齐：code 200 + events_ingested + server_upload_time（见 node_modules/@amplitude/analytics-core/transports/base.js）
+  let eventsIngested = 0
+  const body = req.body as Record<string, unknown> | undefined
+  if (body && typeof body === 'object') {
+    const ev = body.events
+    if (Array.isArray(ev)) {
+      eventsIngested = ev.length
+    }
+  }
+  const now = Date.now()
+  res.status(200).json({
+    code: 200,
+    events_ingested: eventsIngested,
+    payload_size_bytes: 0,
+    server_upload_time: now,
+  })
 })
 
 export default router

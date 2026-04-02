@@ -8,6 +8,7 @@ import { validateIntegratorPortionEnvForStartup } from '../services/quoteService
 const repoRootDir = getRepoRootDir();
 
 // 统一只从 repo 根目录 .env.defaults 加载（与 index.ts、graphql.ts 一致）
+// 各服务 *Config 的布尔 env：parseServiceEnvBool（backend/src/services/config/parseServiceEnvBool.ts），不在此 Joi 枚举。
 const defaultsPath = resolve(repoRootDir, '.env.defaults');
 if (fs.existsSync(defaultsPath)) {
   dotenv.config({ path: defaultsPath, override: false });
@@ -17,7 +18,10 @@ if (fs.existsSync(defaultsPath)) {
 const envSchema = Joi.object({
   // 基础配置
   NODE_ENV: Joi.string().valid('development', 'production', 'test').default('development'),
-  PORT: Joi.number().default(4000),
+  /** 与 CRA 共用 .env.defaults 时通常为 webpack 端口（如 3000），勿当作 Express 监听端口 */
+  PORT: Joi.number().default(3000),
+  /** 后端 HTTP 监听端口（与 apps/web 的 PORT 分离） */
+  BACKEND_PORT: Joi.number().default(4000),
 
   // 数据库配置（可选，因为 Trading API 和 GraphQL 不需要数据库）
   DATABASE_URL: Joi.string().optional(),
@@ -92,6 +96,37 @@ const envSchema = Joi.object({
     Joi.string().allow('')
   ).optional(),
   FEEDATA_EXTERNAL_API_KEY: Joi.string().allow('').optional(),
+  /** 自建适配/BFF 基址：优先于此发请求（POST JSON），由适配层转 Blockaid 等并返回统一 JSON */
+  FEEDATA_ADAPTER_URL: Joi.alternatives().try(Joi.string().uri(), Joi.string().allow('')).optional(),
+  /** 仅请求 FEEDATA_ADAPTER_URL 时使用的 Bearer（可与 FEEDATA_EXTERNAL_API_KEY 不同） */
+  FEEDATA_ADAPTER_API_KEY: Joi.string().allow('').optional(),
+  /** 注册 POST /v1/fee-data-adapter/token-fees 本地参考 BFF（开发联调） */
+  FEEDATA_ADAPTER_REFERENCE_ENABLED: Joi.string().valid('true', 'false', '1', '0').optional(),
+  /**
+   * generic_get：GET ?chain=&token=（旧行为）
+   * proxy_json：POST { chain, chainId, address, token }，响应经 normalize（支持 feeData / blockaidFees 小数费率等）
+   * 留空且设置了 FEEDATA_ADAPTER_URL 时默认 proxy_json
+   */
+  FEEDATA_EXTERNAL_MODE: Joi.string()
+    .valid('generic_get', 'proxy_json', 'post_json', 'adapter', 'get', '')
+    .optional(),
+  FEEDATA_EXTERNAL_TIMEOUT_MS: Joi.number().min(1000).max(60000).optional(),
+  /** 本地与外部 API 均无 FeeData 时返回 0 bps 兜底（开发体验；生产慎用） */
+  FEEDATA_MISSING_USE_BENIGN_DEFAULT: Joi.string().valid('true', 'false', '1', '0').optional(),
+
+  /**
+   * 参考 BFF（/v1/fee-data-adapter/token-fees）内嵌 Blockaid：POST https://api.blockaid.io/v0/token/scan
+   * 与 blockaid-client-go 一致；密钥用 X-API-Key，勿暴露给浏览器。
+   */
+  BLOCKAID_API_KEY: Joi.string().allow('').optional(),
+  /** Go SDK 默认环境名；未设 BLOCKAID_API_KEY 时回退 */
+  BLOCKAID_CLIENT_API_KEY: Joi.string().allow('').optional(),
+  BLOCKAID_BASE_URL: Joi.alternatives().try(Joi.string().uri(), Joi.string().allow('')).optional(),
+  /** 设为 false/0 时参考路由不调用 Blockaid（仅 echo / stub） */
+  FEEDATA_ADAPTER_BLOCKAID_ENABLED: Joi.string().valid('true', 'false', '1', '0').optional(),
+
+  /** 为 true 时 token prefetch 始终跳过 Token 缓存检查并 batch 拉基础数据（旧行为，负载高） */
+  PREFETCH_TOKEN_BASIC_FORCE: Joi.string().valid('true', 'false', '1', '0').optional(),
 
   // ProtectionInfo 外部 API 配置（Blockaid、Token Sniffer 等安全检测）
   PROTECTION_EXTERNAL_API_ENABLED: Joi.boolean().default(true),
@@ -130,6 +165,22 @@ const envSchema = Joi.object({
     Joi.string().uri(),
     Joi.string().allow('')
   ).optional(),
+
+  /** POST /api/quote：alpha-router（默认，SOR）| local（兜底 generateQuote）| proxy-official（转发官方 URA） */
+  UNIFIED_ROUTING_QUOTE_PROVIDER: Joi.string()
+    .valid('local', 'proxy-official', 'proxy', 'alpha-router', 'alpha', 'sor', '')
+    .optional()
+    .allow(''),
+  /** 官方 Unified Routing 报价 URL（POST JSON，与 apps/web slice 请求体一致）；空字符串等同未设，用代码默认 */
+  UNIFIED_ROUTING_OFFICIAL_QUOTE_URL: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
+  UNIFIED_ROUTING_QUOTE_PROXY_TIMEOUT_MS: Joi.number().min(1000).max(120000).optional(),
+
+  /** ConnectRPC 未实现端点转发上游（http-proxy target，仅 origin；与前端 apiBaseUrlV2 同源不含 /v2 路径） */
+  CONNECT_RPC_PRODUCTION_GATEWAY_URL: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
 }).unknown();
 
 // 验证环境变量
@@ -156,6 +207,7 @@ export const config = {
   // 基础配置
   NODE_ENV: envVars.NODE_ENV,
   PORT: envVars.PORT,
+  BACKEND_PORT: envVars.BACKEND_PORT,
   IS_PRODUCTION: envVars.NODE_ENV === 'production',
   IS_DEVELOPMENT: envVars.NODE_ENV === 'development',
 
@@ -241,6 +293,32 @@ export const config = {
     externalApiEnabled: envVars.FEEDATA_EXTERNAL_API_ENABLED,
     externalApiUrl: envVars.FEEDATA_EXTERNAL_API_URL,
     externalApiKey: envVars.FEEDATA_EXTERNAL_API_KEY,
+    adapterUrl: typeof envVars.FEEDATA_ADAPTER_URL === 'string' ? envVars.FEEDATA_ADAPTER_URL.trim() : '',
+    adapterApiKey:
+      typeof envVars.FEEDATA_ADAPTER_API_KEY === 'string' && envVars.FEEDATA_ADAPTER_API_KEY.length > 0
+        ? envVars.FEEDATA_ADAPTER_API_KEY
+        : undefined,
+    adapterReferenceEnabled:
+      envVars.FEEDATA_ADAPTER_REFERENCE_ENABLED === 'true' ||
+      envVars.FEEDATA_ADAPTER_REFERENCE_ENABLED === '1',
+    externalMode: envVars.FEEDATA_EXTERNAL_MODE ?? '',
+    externalTimeoutMs: envVars.FEEDATA_EXTERNAL_TIMEOUT_MS ?? 5000,
+    missingUseBenignDefault:
+      envVars.FEEDATA_MISSING_USE_BENIGN_DEFAULT === 'true' ||
+      envVars.FEEDATA_MISSING_USE_BENIGN_DEFAULT === '1',
+    blockaidApiKey: (() => {
+      const a = typeof envVars.BLOCKAID_API_KEY === 'string' ? envVars.BLOCKAID_API_KEY.trim() : ''
+      const b =
+        typeof envVars.BLOCKAID_CLIENT_API_KEY === 'string' ? envVars.BLOCKAID_CLIENT_API_KEY.trim() : ''
+      return a || b || ''
+    })(),
+    blockaidBaseUrl: (() => {
+      const raw = typeof envVars.BLOCKAID_BASE_URL === 'string' ? envVars.BLOCKAID_BASE_URL.trim() : ''
+      return raw || 'https://api.blockaid.io'
+    })(),
+    adapterBlockaidEnabled:
+      envVars.FEEDATA_ADAPTER_BLOCKAID_ENABLED !== 'false' &&
+      envVars.FEEDATA_ADAPTER_BLOCKAID_ENABLED !== '0',
   },
 
   // ProtectionInfo 外部 API 配置
@@ -267,6 +345,25 @@ export const config = {
   defaults: {
     defaultNativeTokenPriceUSD: envVars.DEFAULT_NATIVE_TOKEN_PRICE_USD,
   },
+
+  /** Unified Routing POST /api/quote 模式（见 UNIFIED_ROUTING_QUOTE_PROVIDER；未设时默认 alpha-router） */
+  unifiedRoutingQuote: {
+    provider: (envVars.UNIFIED_ROUTING_QUOTE_PROVIDER || 'alpha-router').trim() || 'alpha-router',
+    /** 与 apps/web 一致：报价路径恒为 base + `/quote`（见 slice）；本默认按「base 含 /api」对齐本地 http://127.0.0.1:4000/api + /quote */
+    officialQuoteUrl:
+      (envVars.UNIFIED_ROUTING_OFFICIAL_QUOTE_URL || '').trim() ||
+      'https://interface.gateway.uniswap.org/api/quote',
+    proxyTimeoutMs: envVars.UNIFIED_ROUTING_QUOTE_PROXY_TIMEOUT_MS ?? 45_000,
+  },
+
+  /** ConnectRPC /v2 未命中时转发目标（见 routes/connectrpc/proxy.ts） */
+  connectRpcProxy: {
+    productionGatewayUrl: (() => {
+      const raw = (envVars.CONNECT_RPC_PRODUCTION_GATEWAY_URL || '').trim()
+      const base = raw || 'https://interface.gateway.uniswap.org'
+      return base.replace(/\/$/, '')
+    })(),
+  },
 } as const;
 
 // 类型导出
@@ -277,6 +374,7 @@ if (config.IS_DEVELOPMENT) {
   console.log('🔧 开发环境配置:', {
     NODE_ENV: config.NODE_ENV,
     PORT: config.PORT,
+    BACKEND_PORT: config.BACKEND_PORT,
     DATABASE_HOST: config.database.host,
     REDIS_HOST: config.redis.host,
     DOMAIN: config.domain,
@@ -287,7 +385,7 @@ if (config.IS_DEVELOPMENT) {
 if (config.IS_PRODUCTION) {
   console.log('🚀 生产环境配置:', {
     NODE_ENV: config.NODE_ENV,
-    PORT: config.PORT,
+    BACKEND_PORT: config.BACKEND_PORT,
     ENABLE_METRICS: config.metrics.enabled,
     ENABLE_COMPRESSION: config.compression.enabled,
   });

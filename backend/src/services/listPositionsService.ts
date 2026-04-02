@@ -13,7 +13,7 @@
 import logger from '../utils/logger.js'
 import { ListPositionsConfig, DEFAULT_LIST_POSITIONS_CONFIG, loadListPositionsConfig } from './config/listPositionsConfig.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
-import { getCached, setCached, hasCached } from '../graphql/utils/graphQLcache.js'
+import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
 import { getListPositionsTTLMs } from './routeCacheTTL.js'
 import type { ListPositionsRequest } from '../types/connectrpc.js'
 import { ListPositionsResponse } from '@uniswap/client-pools/dist/pools/v1/api_pb.js'
@@ -338,7 +338,7 @@ async function fetchPositionsFromLocalData(
 export async function getListPositions(
   request: Partial<ListPositionsRequest>,
   config?: Partial<ListPositionsConfig>,
-  clientOptions?: import('../graphql/client.js').ChainApolloClientOptions
+  clientOptions?: import('../graphql/chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<ListPositionsResponse> {
   try {
     // Load configuration

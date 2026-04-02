@@ -19,7 +19,7 @@ export function ExploreModal(): JSX.Element {
       hideHandlebar
       renderBehindBottomInset
       renderBehindTopInset
-      backgroundColor={colors.surface1.val}
+      backgroundColor={colors.surface1!.val}
       name={ModalName.Explore}
       onClose={onClose}
     >

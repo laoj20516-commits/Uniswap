@@ -1096,7 +1096,7 @@ export async function getTokenTransactions(
   tokenAddress: string,
   protocolVersion: ProtocolVersion,
   options: TransactionOptions,
-  clientOptions?: import('../client.js').ChainApolloClientOptions
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<PoolTransaction[]> {
   const lowerAddress = tokenAddress.toLowerCase()
   const config = loadTransactionsConfig()

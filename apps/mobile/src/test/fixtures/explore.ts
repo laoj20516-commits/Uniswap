@@ -3,6 +3,7 @@ import { Token } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/t
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { token } from 'uniswap/src/test/fixtures'
 import { createFixture } from 'uniswap/src/test/utils'
+import { Address } from 'viem'
 
 type TokenItemDataOptions = {
   token: Token | null
@@ -17,7 +18,7 @@ export const tokenItemData = createFixture<TokenItemData, TokenItemDataOptions>(
     name: t?.name ?? defaultToken.name,
     logoUrl: t?.project?.logo?.url ?? defaultToken.project.logo.url,
     chainId: UniverseChainId.Mainnet,
-    address: t?.address ?? defaultToken.address,
+    address: ((t?.address ?? defaultToken.address) as Address) ?? null,
     symbol: t?.symbol ?? defaultToken.symbol,
   }
 })

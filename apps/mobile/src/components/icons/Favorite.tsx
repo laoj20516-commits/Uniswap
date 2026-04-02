@@ -13,10 +13,10 @@ const ANIMATION_CONFIG = { duration: DELAY }
 
 export const Favorite = ({ isFavorited, size }: FavoriteButtonProps): JSX.Element => {
   const colors = useSporeColors()
-  const unfilledColor = colors.neutral2.val
+  const unfilledColor = colors.neutral2!.val
 
   const getColor = useCallback(
-    () => (isFavorited ? colors.accent1.val : unfilledColor),
+    () => (isFavorited ? colors.accent1!.val : unfilledColor),
     [isFavorited, colors.accent1, unfilledColor],
   )
 

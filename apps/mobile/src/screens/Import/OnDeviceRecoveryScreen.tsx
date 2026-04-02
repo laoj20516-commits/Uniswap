@@ -30,6 +30,7 @@ import { ImportType, OnboardingEntryPoint } from 'uniswap/src/types/onboarding'
 import { OnboardingScreens } from 'uniswap/src/types/screens/mobile'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 import { getCloudProviderName } from 'uniswap/src/utils/cloud-backup/getCloudProviderName'
+import { Address } from 'viem'
 import { logger } from 'utilities/src/logger/logger'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
@@ -55,7 +56,7 @@ export function OnDeviceRecoveryScreen({
   )
   const hideSplashScreen = useHideSplashScreen()
 
-  const [selectedMnemonicId, setSelectedMnemonicId] = useState<string>()
+  const [selectedMnemonicId, setSelectedMnemonicId] = useState<Address>()
   const [selectedRecoveryWalletInfos, setSelectedRecoveryWalletInfos] = useState<RecoveryWalletInfo[]>([])
 
   const [hasAnySignificantWallets, setHasAnySignificantWallets] = useState(false)
@@ -72,7 +73,7 @@ export function OnDeviceRecoveryScreen({
 
   const clearNonSelectedStoredMnemonics = async (): Promise<void> => {
     await Promise.all(
-      mnemonicIds.map(async (mnemonicId: string) => {
+      mnemonicIds.map(async (mnemonicId: Address) => {
         if (mnemonicId !== selectedMnemonicId) {
           return Keyring.removeMnemonic(mnemonicId)
         }
@@ -85,7 +86,7 @@ export function OnDeviceRecoveryScreen({
     const storedAddresses = await Keyring.getAddressesForStoredPrivateKeys()
     await Promise.all(
       storedAddresses.map((address) => {
-        if (!selectedRecoveryWalletInfos.find((walletInfo) => areAddressesEqual(walletInfo.address, address))) {
+        if (!selectedRecoveryWalletInfos.find((walletInfo) => areAddressesEqual(walletInfo.address as Address, address as Address))) {
           return Keyring.removePrivateKey(address)
         }
         return Promise.resolve()
@@ -134,7 +135,7 @@ export function OnDeviceRecoveryScreen({
             type: AccountType.SignerMnemonic,
             mnemonicId: selectedMnemonicId,
             name: t('onboarding.wallet.defaultName', { number: index + 1 }),
-            address: walletInfo.address,
+            address: walletInfo.address as Address,
             derivationIndex: walletInfo.derivationIndex,
             timeImportedMs: dayjs().valueOf(),
             pushNotificationsEnabled: true,

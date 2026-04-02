@@ -232,7 +232,7 @@ export async function getHistoricalProtocolVolume(
   version: ProtocolVersion,
   duration: HistoryDuration,
   currency: Currency = CurrencyEnum.Usd,
-  clientOptions?: import('../client.js').ChainApolloClientOptions
+  clientOptions?: import('../chainApolloClientOptionsFromContext.js').ChainApolloClientOptions
 ): Promise<Array<{ timestamp: number; value: number; currency: Currency }>> {
   try {
     const chainId = getChainId(chain)

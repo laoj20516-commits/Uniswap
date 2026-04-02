@@ -1,4 +1,5 @@
-// Explicit re-exports so webpack/SWC reliably sees named exports (export * can be stripped incorrectly in some chains).
+// `.js` specifiers: required for consumers with `moduleResolution: "NodeNext"` (e.g. backend).
+// Jest/Webpack: apps/web uses `jest-permit2-resolver.cjs` + craco to map `./foo.js` → `foo.ts`.
 export * from './signatureTransfer.js'
 export * from './providers/index.js'
 export {

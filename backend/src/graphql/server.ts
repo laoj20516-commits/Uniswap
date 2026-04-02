@@ -8,6 +8,9 @@
  * - variables.logLevel 或 header x-graphql-log-level → context.logLevel
  * - variables.subgraphQueryTimeout（毫秒）→ context.subgraphQueryTimeout（供 resolvers 传给 graphql/client）
  * - 未传则使用 env（GRAPHQL_LOG_LEVEL、SUBGRAPH_QUERY_TIMEOUT 等）。
+ *
+ * 解析层防护（graphQLHttpRequestGuards）：POST body 校验 variables 为对象、体积/深度/键数上限。
+ * Schema：scalar EthereumAddress 等与前端同源（packages/uniswap/.../schema.graphql → yarn generate:backend-schema）；抽样审计见 createGraphQLResponseAuditPlugin。
  */
 
 import { ApolloServer, HeaderMap, BaseContext } from '@apollo/server'
@@ -33,6 +36,16 @@ import { generateRequestId, generateShortHash } from '../services/hash-helpers.j
 import type { ErrorContext } from './utils/validation.js'
 import { createDnsUtils } from '../utils/dnsUtils.js'
 import { getCurrentTimestamp, formatTimestamp, formatInterval } from '../services/time-helpers/index.js'
+import { validateAndNormalizeGraphQLHttpBody } from './graphQLHttpRequestGuards.js'
+import { createGraphQLResponseAuditPlugin } from './plugins/graphQLResponseAuditPlugin.js'
+
+/** Apollo HTTP POST body（guard 之后 query / variables 已规范化） */
+type GraphQLHttpPostBody = {
+  query?: string
+  operationName?: string
+  variables: Record<string, unknown>
+  extensions?: Record<string, unknown>
+}
 
 /** Executable schema for both Apollo Server and WebSocket subscriptions (graphql-ws) */
 export function getGraphQLSchema(): GraphQLSchema {
@@ -67,6 +80,31 @@ export function buildCacheDataSource(chain: Chain): GraphQLContext['cacheDataSou
   }
 }
 
+/**
+ * 进程内 GraphQL 执行（meta / OG 等）使用的 context，与 HTTP /v1/graphql 请求路径一致的数据源与缓存。
+ * 不经过 Apollo HTTP 层，避免 axios 自调用。
+ */
+export async function buildInternalGraphQLContext(params: {
+  chain: Chain
+  requestOrigin?: string
+}): Promise<GraphQLContext> {
+  const unifiedDataSourceStructure = await getUnifiedDataSourceForRequest()
+  const tokenIndex = buildTokenIndex(unifiedDataSourceStructure)
+  const requestId = `internal-meta-${generateShortHash(generateRequestId(), 16)}`
+  const logLevel = getGraphQLLogLevel()
+  return {
+    requestId,
+    unifiedDataSourceStructure,
+    tokenIndex,
+    cacheDataSource: buildCacheDataSource(params.chain),
+    shouldLogDebug: logLevel === 'debug',
+    logLevel,
+    subgraphQueryTimeout: getSubgraphQueryTimeoutFromRequest(undefined),
+    requestOrigin: params.requestOrigin,
+    body: { source: 'internal-meta-web' },
+  }
+}
+
 /** 获取统一数据源：优先 manager，失败则 getUnifiedDataSource，再失败则返回默认空结构 */
 async function getUnifiedDataSourceForRequest(): Promise<UnifiedDataSourceStructure> {
   try {
@@ -78,7 +116,7 @@ async function getUnifiedDataSourceForRequest(): Promise<UnifiedDataSourceStruct
     } else {
       logger.debug('UnifiedDataSourceManager not initialized, using direct service call')
     }
-    return (await getUnifiedDataSource()) ?? DEFAULT_EMPTY_UNIFIED_DATA_SOURCE
+    return (getUnifiedDataSource()) ?? DEFAULT_EMPTY_UNIFIED_DATA_SOURCE
   } catch (dataSourceError) {
     logger.error('Error getting unified data source, using empty fallback', {
       error: dataSourceError instanceof Error ? dataSourceError.message : String(dataSourceError),
@@ -314,6 +352,7 @@ export async function createApolloServer(): Promise<ApolloServer<GraphQLContext>
       return error
     },
     plugins: [
+      createGraphQLResponseAuditPlugin<GraphQLContext>(),
       {
         async requestDidStart(initialRequestContext: GraphQLRequestContext<GraphQLContext>) {
           // Log request start with initial context information
@@ -351,15 +390,8 @@ export async function createApolloServer(): Promise<ApolloServer<GraphQLContext>
   logger.info('Apollo Server started successfully')
   logger.info(`Subgraph URL: ${graphQLConfig.UNISWAP_V3_SUBGRAPH_URL}`)
 
-  // Initialize UnifiedDataSourceManager
-  const manager = getUnifiedDataSourceManager()
-  const initSuccess = await manager.initialize()
-  if (initSuccess) {
-    const stats = manager.getStats()
-    logger.info('UnifiedDataSourceManager: Initialized successfully', stats)
-  } else {
-    logger.warn('UnifiedDataSourceManager: Initialized with fallback empty data source')
-  }
+  // Initialize UnifiedDataSourceManager（成功/失败/回退日志在 manager.initialize() 内已打一条，此处不再重复）
+  await getUnifiedDataSourceManager().initialize()
 
   // Log resolver info for debugging
   logger.debug('Apollo Server resolvers loaded', {
@@ -431,12 +463,9 @@ export async function getApolloMiddleware() {
         bodyString: req.body ? JSON.stringify(req.body).substring(0, 200) : 'no body',
       })
 
-      // Extract chain from request variables
-      const body = req.body || {}
-
-      // Validate request body
-      if (!body || typeof body !== 'object') {
-        logger.warn('GraphQL request: Invalid body format', { body })
+      const rawBody = req.body
+      if (!rawBody || typeof rawBody !== 'object' || Array.isArray(rawBody)) {
+        logger.warn('GraphQL request: Invalid body format', { body: rawBody })
         return res.status(400).json({
           errors: [{
             message: 'Invalid request body. Expected JSON object with query field.',
@@ -444,6 +473,16 @@ export async function getApolloMiddleware() {
           }]
         })
       }
+
+      const guard = validateAndNormalizeGraphQLHttpBody(rawBody as Record<string, unknown>)
+      if (!guard.ok) {
+        logger.warn('GraphQL request: body guard rejected', { message: guard.message })
+        return res.status(400).json({
+          errors: [{ message: guard.message, extensions: { code: guard.extensionsCode } }],
+        })
+      }
+      const body = guard.body as GraphQLHttpPostBody
+      req.body = body
 
       // Check if query is present
       if (!body.query && !body.operationName) {

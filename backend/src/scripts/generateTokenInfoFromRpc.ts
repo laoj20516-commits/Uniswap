@@ -16,6 +16,8 @@
  *       --report-missing：仅报告当前 tokenInfoFromRpc.json 相对数据源的缺失项，不写入文件。
  *       --fill-missing：读现有 tokenInfoFromRpc.json，只对缺失项拉 RPC（或 --from-list-only 时从 list 取）并合并写回，不覆盖已有条目。
  * Output: server/src/web/tokenInfoFromRpc.json
+ *
+ * 生成后可运行 yarn enrich:local-tokens-from-rpc，用本文件回写 localTokens.json 中的占位符 symbol/name/decimals。
  */
 
 import fs from 'fs'
@@ -357,12 +359,27 @@ function getErrorMessage(err: unknown): string {
   return String(err)
 }
 
+type TokenInfoTriple = { decimals: number; symbol: string; name: string }
+
+async function callOptional<T>(fn: () => Promise<T>): Promise<{ ok: true; value: T } | { ok: false; error: string }> {
+  try {
+    const value = await fn()
+    return { ok: true, value }
+  } catch (err) {
+    return { ok: false, error: getErrorMessage(err) }
+  }
+}
+
 async function fetchTokenInfoFromRpc(
   _chainId: number,
   address: string,
-  provider: ReturnType<typeof getRpcProviderByChainId>
-): Promise<{ ok: true; data: { decimals: number; symbol: string; name: string } } | { ok: false; error: string }> {
+  provider: ReturnType<typeof getRpcProviderByChainId>,
+  fallback?: TokenInfoTriple
+): Promise<{ ok: true; data: TokenInfoTriple; source: 'rpc' | 'fallback' | 'mixed' } | { ok: false; error: string }> {
   if (!provider || !address) {
+    if (fallback) {
+      return { ok: true, data: fallback, source: 'fallback' }
+    }
     return { ok: false, error: !provider ? 'no provider' : 'no address' }
   }
   try {
@@ -375,8 +392,39 @@ async function fetchTokenInfoFromRpc(
     const d = typeof decimals === 'number' ? decimals : (decimals as { toNumber?: () => number })?.toNumber?.() ?? 18
     const s = (symbol ?? '').toString().trim() || 'UNKNOWN'
     const n = (name ?? '').toString().trim() || 'Unknown Token'
-    return { ok: true, data: { decimals: d, symbol: s, name: n } }
+    return { ok: true, data: { decimals: d, symbol: s, name: n }, source: 'rpc' }
   } catch (err) {
+    // Fallback: attempt each field independently so partial ABI failures don't become hard fails.
+    const contract = new Contract(address, ERC20_ABI, provider)
+    const [decimalsRes, symbolRes, nameRes] = await Promise.all([
+      callOptional(() => contract.decimals()),
+      callOptional(() => contract.symbol()),
+      callOptional(() => contract.name()),
+    ])
+
+    const onchainDecimals =
+      decimalsRes.ok
+        ? typeof decimalsRes.value === 'number'
+          ? decimalsRes.value
+          : (decimalsRes.value as { toNumber?: () => number })?.toNumber?.()
+        : undefined
+    const onchainSymbol = symbolRes.ok ? (symbolRes.value ?? '').toString().trim() : ''
+    const onchainName = nameRes.ok ? (nameRes.value ?? '').toString().trim() : ''
+
+    const resolvedDecimals = Number.isFinite(onchainDecimals as number) ? Number(onchainDecimals) : fallback?.decimals ?? 18
+    const resolvedSymbol = onchainSymbol || fallback?.symbol || 'UNKNOWN'
+    const resolvedName = onchainName || fallback?.name || 'Unknown Token'
+
+    const hasOnchainField = decimalsRes.ok || symbolRes.ok || nameRes.ok
+    const hasFallback = !!fallback
+    if (hasOnchainField || hasFallback) {
+      return {
+        ok: true,
+        data: { decimals: resolvedDecimals, symbol: resolvedSymbol, name: resolvedName },
+        source: hasOnchainField && hasFallback ? 'mixed' : hasOnchainField ? 'rpc' : 'fallback',
+      }
+    }
+
     return { ok: false, error: getErrorMessage(err) }
   }
 }
@@ -909,36 +957,78 @@ async function main(): Promise<void> {
   }
   let done = 0
   let failed = 0
+  let fallbackOnly = 0
+  let fallbackMixed = 0
+  let skippedByNoProvider = 0
   const maxLoggedFailures = 5
   let loggedFailures = 0
 
-  for (let i = 0; i < entriesToFetch.length; i += CONCURRENCY) {
-    const batch = entriesToFetch.slice(i, i + CONCURRENCY)
-    const providerByChain = new Map<number, ReturnType<typeof getRpcProviderByChainId>>()
-    for (const { chainId } of batch) {
-      if (!providerByChain.has(chainId)) {
-        providerByChain.set(chainId, getRpcProviderByChainId(chainId))
+  // Build provider whitelist before processing batches (entry-level pre-filter).
+  const fallbackInfoByKey = await getListOnlyData()
+  const uniqueChainIds = Array.from(new Set(entriesToFetch.map((e) => e.chainId)))
+  const providerByChain = new Map<number, ReturnType<typeof getRpcProviderByChainId>>()
+  for (const chainId of uniqueChainIds) {
+    providerByChain.set(chainId, getRpcProviderByChainId(chainId))
+  }
+  const allowedChainIds = new Set<number>(
+    uniqueChainIds.filter((chainId) => !!providerByChain.get(chainId))
+  )
+  const disallowedChainIds = uniqueChainIds.filter((chainId) => !allowedChainIds.has(chainId))
+  if (disallowedChainIds.length > 0) {
+    console.log(`   RPC 白名单链过滤: 跳过无 provider 的链 ${disallowedChainIds.join(', ')}`)
+  }
+
+  const preFilteredEntries: { chainId: number; address: string }[] = []
+  for (const entry of entriesToFetch) {
+    if (allowedChainIds.has(entry.chainId)) {
+      preFilteredEntries.push(entry)
+      continue
+    }
+    const key = toKey(entry.chainId, entry.address)
+    const fallback = fallbackInfoByKey[key]
+    if (fallback) {
+      result[key] = fallback
+      done += 1
+      fallbackOnly += 1
+      skippedByNoProvider += 1
+    } else {
+      failed += 1
+      skippedByNoProvider += 1
+      if (loggedFailures < maxLoggedFailures) {
+        console.error(`   [fail] chainId=${entry.chainId} address=${entry.address} error=no provider (no fallback)`)
+        loggedFailures += 1
       }
     }
+  }
+  entriesToFetch = preFilteredEntries
+
+  for (let i = 0; i < entriesToFetch.length; i += CONCURRENCY) {
+    const batch = entriesToFetch.slice(i, i + CONCURRENCY)
     const outcomes = await Promise.all(
       batch.map(async ({ chainId, address }) => {
         const provider = providerByChain.get(chainId) ?? getRpcProviderByChainId(chainId)
-        const res = await fetchTokenInfoFromRpc(chainId, address, provider)
+        const key = toKey(chainId, address)
+        const fallback = fallbackInfoByKey[key]
+        const res = await fetchTokenInfoFromRpc(chainId, address, provider, fallback)
         if (res.ok) {
-          result[toKey(chainId, address)] = res.data
-          return { status: 'ok' as const }
+          result[key] = res.data
+          return { status: 'ok' as const, source: res.source }
         }
         if (loggedFailures < maxLoggedFailures) {
           console.error(`   [fail] chainId=${chainId} address=${address} error=${res.error}`)
           loggedFailures += 1
         }
-        return { status: 'fail' as const }
+        return { status: 'fail' as const, source: 'rpc' as const }
       })
     )
     done += outcomes.filter((o) => o.status === 'ok').length
     failed += outcomes.filter((o) => o.status === 'fail').length
+    fallbackOnly += outcomes.filter((o) => o.status === 'ok' && o.source === 'fallback').length
+    fallbackMixed += outcomes.filter((o) => o.status === 'ok' && o.source === 'mixed').length
     if ((i + CONCURRENCY) % 80 === 0 || i + CONCURRENCY >= entriesToFetch.length) {
-      console.log(`   Progress: ${Math.min(i + CONCURRENCY, entriesToFetch.length)}/${entriesToFetch.length} (ok: ${done}, fail: ${failed})`)
+      console.log(
+        `   Progress: ${Math.min(i + CONCURRENCY, entriesToFetch.length)}/${entriesToFetch.length} (ok: ${done}, fail: ${failed}, fallbackOnly: ${fallbackOnly}, fallbackMixed: ${fallbackMixed})`
+      )
     }
     if (i + CONCURRENCY < entriesToFetch.length) {
       await new Promise((r) => setTimeout(r, DELAY_MS_BETWEEN_BATCHES))
@@ -973,7 +1063,9 @@ async function main(): Promise<void> {
   }
   fs.writeFileSync(outputPath, JSON.stringify(result, null, 2), 'utf-8')
   console.log(`   Output: ${outputPath}`)
-  console.log(`   Entries: ${entryCount} (failed: ${failed})`)
+  console.log(
+    `   Entries: ${entryCount} (failed: ${failed}, fallbackOnly: ${fallbackOnly}, fallbackMixed: ${fallbackMixed}, skippedNoProvider: ${skippedByNoProvider})`
+  )
   console.log('\n✅ Done. 运行时 getTokenInfo 将优先使用此文件。\n')
 }
 

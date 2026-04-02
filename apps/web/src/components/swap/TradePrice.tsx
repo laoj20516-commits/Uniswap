@@ -53,7 +53,7 @@ export default function TradePrice({ price }: TradePriceProps) {
     [setShowInverted, showInverted],
   )
 
-  const text = `${'1 ' + labelInverted + ' = ' + formattedPrice ?? '-'} ${label}`
+  const text = `1 ${labelInverted} = ${formattedPrice} ${label}`
 
   return (
     <StyledPriceContainer

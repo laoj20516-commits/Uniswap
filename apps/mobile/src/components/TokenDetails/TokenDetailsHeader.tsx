@@ -41,7 +41,7 @@ export const TokenDetailsHeader = memo(function _TokenDetailsHeader(): JSX.Eleme
         chainId={fromGraphQLChain(token?.chain) ?? undefined}
         name={token?.name ?? undefined}
         symbol={token?.symbol ?? undefined}
-        url={project?.logoUrl ?? undefined}
+        url={project?.logo?.url ?? undefined}
         size={iconSizes.icon48}
       />
 

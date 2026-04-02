@@ -48,7 +48,7 @@ function _RecipientSelect({
   const [showQRScanner, setShowQRScanner] = useState(false)
   const [checkSpeedBumps, setCheckSpeedBumps] = useState(false)
   const [selectedRecipient, setSelectedRecipient] = useState(recipient)
-  const { sections, loading } = useFilteredRecipientSections(pattern)
+  const { sections, loading } = useFilteredRecipientSections(pattern, undefined, chainId)
 
   useEffect(() => {
     if (focusInput) {

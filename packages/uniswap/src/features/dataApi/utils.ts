@@ -25,7 +25,6 @@ import {
   isNativeCurrencyAddress,
 } from 'uniswap/src/utils/currencyId'
 import { sortKeysRecursively } from 'utilities/src/primitives/objects'
-import { getProxiedImageUrl } from 'uniswap/src/utils/getProxiedImageUrl'
 
 // Type aliases for global types
 type Nullable<T> = T | null
@@ -81,13 +80,10 @@ export function tokenProjectToCurrencyInfos(
           return null
         }
 
-        // Proxy external image URLs to avoid CORS issues
-        const proxiedLogoUrl = logoUrl ? getProxiedImageUrl(logoUrl) : null
-
         const currencyInfo = buildCurrencyInfo({
           currency,
           currencyId: currencyId(currency),
-          logoUrl: proxiedLogoUrl,
+          logoUrl: logoUrl ?? null,
           safetyInfo: getCurrencySafetyInfo(safetyLevel, protectionInfo),
         })
 
@@ -253,16 +249,14 @@ export function gqlTokenToCurrencyInfo(token: GqlTokenLike): CurrencyInfo | null
     return null
   }
 
-  // Proxy external image URLs to avoid CORS issues (support both project.logo.url and project.logoUrl)
-  // TokenQuery's project type omits logo; schema has both logo and logoUrl, so we allow logo at runtime
+  // Support both project.logo.url and project.logoUrl (TokenQuery project type may omit logo at compile time)
   const projectWithLogo = project as { logo?: { url?: string } | null; logoUrl?: string | null } | undefined
-  const rawLogoUrl = projectWithLogo?.logo?.url ?? projectWithLogo?.logoUrl
-  const proxiedLogoUrl = rawLogoUrl ? getProxiedImageUrl(rawLogoUrl) : null
+  const rawLogoUrl = projectWithLogo?.logo?.url ?? projectWithLogo?.logoUrl ?? null
 
   return buildCurrencyInfo({
     currency,
     currencyId: currencyId(currency),
-    logoUrl: proxiedLogoUrl,
+    logoUrl: rawLogoUrl,
     safetyInfo: getCurrencySafetyInfo(
       project?.safetyLevel,
       protectionInfo as NonNullable<NonNullable<TokenQuery['token']>>['protectionInfo'],

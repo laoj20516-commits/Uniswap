@@ -51,6 +51,73 @@ export interface RedisClusterConfig {
   commandTimeout?: number
   /** 启用离线队列 */
   enableOfflineQueue?: boolean
+  /** NAT 映射：把集群返回的节点地址重写到宿主机可达地址 */
+  natMap?: Record<string, { host: string; port: number }>
+}
+
+function parseHostPort(value: string): { host: string; port: number } | null {
+  const [host, portStr] = value.trim().split(':')
+  const port = Number(portStr)
+  if (!host || Number.isNaN(port) || port <= 0) {
+    return null
+  }
+  return { host, port }
+}
+
+/**
+ * 支持两种 NAT 映射来源：
+ * 1) REDIS_CLUSTER_NAT_MAP=172.18.0.2:7000=127.0.0.1:7000,redis-cluster-7001:7001=127.0.0.1:7001
+ * 2) 自动推导（当 startup nodes 使用 127.0.0.1/localhost 时，把常见容器内地址映射回 127.0.0.1:同端口）
+ */
+function buildClusterNatMap(nodes: Array<{ host: string; port: number }>): Record<string, { host: string; port: number }> {
+  const natMap: Record<string, { host: string; port: number }> = {}
+
+  const natMapEnv = process.env.REDIS_CLUSTER_NAT_MAP
+  if (natMapEnv && natMapEnv.trim() !== '') {
+    for (const pair of natMapEnv.split(',')) {
+      const [from, to] = pair.split('=')
+      if (!from || !to) {
+        continue
+      }
+      const fromParsed = parseHostPort(from)
+      const toParsed = parseHostPort(to)
+      if (!fromParsed || !toParsed) {
+        continue
+      }
+      natMap[`${fromParsed.host}:${fromParsed.port}`] = toParsed
+    }
+  }
+
+  const natEnabled = process.env.REDIS_CLUSTER_NAT_ENABLED !== 'false'
+  if (!natEnabled) {
+    return natMap
+  }
+
+  const startupOnLocalhost = nodes.some((n) => n.host === '127.0.0.1' || n.host === 'localhost')
+  if (!startupOnLocalhost) {
+    return natMap
+  }
+
+  // 自动映射常见 Docker bridge 地址和容器名，避免 ioredis 跟随 MOVED 到宿主机不可达地址。
+  // 仅映射 172.17.0.x–172.24.0.x（常见 user-defined bridge /24），与 scripts/start-redis-cluster.mjs 创建的网络一致；
+  // 若子网仍不同，请设置 REDIS_CLUSTER_NAT_MAP。
+  const dockerBridgePrefixes = ['172.17.0', '172.18.0', '172.19.0', '172.20.0', '172.21.0', '172.22.0', '172.23.0', '172.24.0']
+  for (const node of nodes) {
+    for (const prefix of dockerBridgePrefixes) {
+      for (let i = 2; i <= 254; i++) {
+        const dockerBridgeKey = `${prefix}.${i}:${node.port}`
+        if (!natMap[dockerBridgeKey]) {
+          natMap[dockerBridgeKey] = { host: '127.0.0.1', port: node.port }
+        }
+      }
+    }
+    const containerHostKey = `redis-cluster-${node.port}:${node.port}`
+    if (!natMap[containerHostKey]) {
+      natMap[containerHostKey] = { host: '127.0.0.1', port: node.port }
+    }
+  }
+
+  return natMap
 }
 
 /**
@@ -94,6 +161,7 @@ export function getRedisClusterConfig(): RedisClusterConfig | null {
     // ✅ 优化：统一超时配置，与其他 Redis 模块保持一致（120秒，降低预热写入超时）
     commandTimeout: Number(process.env.REDIS_COMMAND_TIMEOUT || 120000),
     enableOfflineQueue: process.env.REDIS_ENABLE_OFFLINE_QUEUE !== 'false',
+    natMap: buildClusterNatMap(nodes),
   }
 }
 
@@ -132,32 +200,38 @@ export function createRedisClusterClient(customConfig?: Partial<RedisClusterConf
         maxRetriesPerRequest: 3,
       },
       maxRedirections: config.maxRedirections,
+      natMap: config.natMap,
       clusterRetryStrategy: (times: number) => {
         const delay = Math.min(times * config.retryDelay!, 3000)
         return delay
       },
     })
 
-    // 监听集群事件
+    // 监听集群事件（ioredis 在拓扑抖动时可能传入缺少 options 的 node，避免读 host 触发 uncaughtException）
+    const nodeEndpoint = (node: { options?: { host?: string; port?: number } } | undefined) => ({
+      host: node?.options?.host ?? 'unknown',
+      port: node?.options?.port,
+    })
+
     cluster.on('+node', (node) => {
-      void logInfo('[Redis Cluster] Node connected', {
-        host: node.options.host,
-        port: node.options.port,
-      })
+      void logInfo('[Redis Cluster] Node connected', nodeEndpoint(node))
     })
 
     cluster.on('-node', (node) => {
-      void logWarn('[Redis Cluster] Node disconnected', {
-        host: node.options.host,
-        port: node.options.port,
-      })
+      void logWarn('[Redis Cluster] Node disconnected', nodeEndpoint(node))
     })
 
     cluster.on('node error', (err, node) => {
       void logError('[Redis Cluster] Node error', {
-        host: node.options.host,
-        port: node.options.port,
-        error: err.message,
+        ...nodeEndpoint(node),
+        error: err instanceof Error ? err.message : String(err ?? 'unknown'),
+      })
+    })
+
+    // 避免 ClusterAllFailedError 等以「Unhandled error event」刷 stderr（ioredis 在槽位刷新失败时会 emit）
+    cluster.on('error', (err) => {
+      void logError('[Redis Cluster] Cluster error', {
+        error: err instanceof Error ? err.message : String(err),
       })
     })
 
@@ -178,6 +252,7 @@ export function createRedisClusterClient(customConfig?: Partial<RedisClusterConf
     void logInfo('[Redis Cluster] Cluster client created', {
       nodesCount: config.nodes?.length || 0,
       nodes: config.nodes?.map((n) => `${n.host}:${n.port}`) || [],
+      natMapSize: config.natMap ? Object.keys(config.natMap).length : 0,
     })
 
     return cluster

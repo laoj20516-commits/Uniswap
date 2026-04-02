@@ -5,6 +5,7 @@ import { UseQueryResult } from '@tanstack/react-query'
 import { getRewards } from '@uniswap/client-pools/dist/pools/v1/api-PoolsService_connectquery'
 import { GetRewardsRequest, GetRewardsResponse } from '@uniswap/client-pools/dist/pools/v1/api_pb'
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
+import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 
 /**
  * ConnectRPC GetRewards: fetch pool rewards for wallet and/or chains.
@@ -19,5 +20,6 @@ export function useGetPoolsRewards(
   return useQuery(getRewards, input, {
     transport: uniswapGetTransport,
     enabled: restQueryEnabled(input, enabled),
+    callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
   })
 }

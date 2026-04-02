@@ -311,7 +311,7 @@ export function HomeScreen(props?: AppStackScreenProp<MobileScreens.Home>): JSX.
     backgroundColor: interpolateColor(
       currentScrollValue.value,
       [0, headerHeightDiff],
-      [colors.surface1.val, colors.surface1.val],
+      [colors.surface1!.val, colors.surface1!.val],
     ),
   }))
 
@@ -350,8 +350,8 @@ export function HomeScreen(props?: AppStackScreenProp<MobileScreens.Home>): JSX.
             style={[
               TAB_STYLES.tabBar,
               {
-                backgroundColor: colors.surface1.get(),
-                borderBottomColor: colors.surface3.get(),
+                backgroundColor: colors.surface1!.get(),
+                borderBottomColor: colors.surface3!.get(),
                 paddingLeft: spacing.spacing12,
               },
             ]}

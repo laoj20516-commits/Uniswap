@@ -66,6 +66,7 @@ import { OnRampTransactionDetailsResolvers } from './OnRampTransactionDetailsRes
 import { OffRampTransactionDetailsResolvers } from './OffRampTransactionDetailsResolver.js'
 import { PortfolioResolvers, TokenBalanceResolvers } from './PortfolioResolver.js'
 import { AWSJSONResolver } from './AWSJSONResolver.js'
+import { EthereumAddressScalar } from '../scalars/ethereumAddressScalar.js'
 import { NetworkFeeResolvers } from './NetworkFeeResolver.js'
 import { StatusResolvers } from './StatusResolver.js'
 import { MutationResolvers } from './MutationResolver.js'
@@ -85,6 +86,7 @@ export const resolvers = {
   Mutation: MutationResolvers.Mutation, // assetActivity, heartbeat, unsubscribe
   Subscription: SubscriptionResolvers.Subscription, // onAssetActivity
   AWSJSON: AWSJSONResolver,
+  EthereumAddress: EthereumAddressScalar,
   V3Pool: V3PoolResolvers.V3Pool,
   V2Pair: V2PairResolvers.V2Pair,
   V4Pool: V4PoolResolvers.V4Pool,

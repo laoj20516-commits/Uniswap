@@ -20,6 +20,7 @@ type NFTCollectionItemProps = {
 
 export function SearchNFTCollectionItem({ collection, searchContext }: NFTCollectionItemProps): JSX.Element {
   const { name, address, chainId, isVerified, imageUrl } = collection
+  const displayName = name ?? ''
   const dispatch = useDispatch()
   const navigation = useAppStackNavigation()
 
@@ -31,7 +32,7 @@ export function SearchNFTCollectionItem({ collection, searchContext }: NFTCollec
     if (searchContext) {
       sendAnalyticsEvent(MobileEventName.ExploreSearchResultClicked, {
         query: searchContext.query,
-        name,
+        name: displayName,
         chain: chainId,
         address,
         type: 'collection',
@@ -47,7 +48,7 @@ export function SearchNFTCollectionItem({ collection, searchContext }: NFTCollec
           type: SearchResultType.NFTCollection,
           chainId,
           address,
-          name,
+          name: displayName,
           imageUrl,
           isVerified,
         },
@@ -70,13 +71,13 @@ export function SearchNFTCollectionItem({ collection, searchContext }: NFTCollec
             <NFTViewer uri={imageUrl} />
           ) : (
             <Text color="$neutral1" numberOfLines={1} textAlign="center">
-              {name.slice(0, 1)}
+              {displayName.slice(0, 1)}
             </Text>
           )}
         </Flex>
         <Flex shrink>
           <Text color="$neutral1" numberOfLines={1} variant="body1">
-            {name}
+            {displayName}
           </Text>
         </Flex>
         <Flex grow alignItems="flex-start" width="$spacing36">

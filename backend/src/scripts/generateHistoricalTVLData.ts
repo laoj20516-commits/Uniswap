@@ -17,7 +17,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath, pathToFileURL } from 'url'
+import { pathToFileURL } from 'url'
 import { ApolloClient, NormalizedCacheObject, ApolloQueryResult } from '@apollo/client'
 import { createChainApolloClient } from '../graphql/client.js'
 import { GET_TOKEN_DAY_DATA_QUERY, GET_TOKEN_DAY_DATA_SIMPLE_QUERY, GET_TOKEN_TVL_QUERY, GET_TOKEN_EXISTS_QUERY } from '../graphql/queries/tokenQueries.js'
@@ -39,6 +39,7 @@ import { getLocalTokens } from '../graphql/services/localDataService.js'
 import { isNativeTokenAddress, getPriceFetchAddress, getNativeAddress } from '../graphql/utils/validation.js'
 import { normalizeTimestampToUnix, getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
 import { getBackendWebDir, getBackendScriptsDir } from '../utils/runtimePaths.js'
+import { mirrorNativeTokenTimeSeriesToWrappedInPlace } from './mirrorHistoricalTokenSeriesNativeToWrapped.js'
 
 // Try to import cli-progress, fallback to simple logging if not available
 let cliProgress: typeof import('cli-progress') | null = null
@@ -60,6 +61,27 @@ const subgraphSchemaCache = new Map<Chain, { supportsPriceUSD: boolean; supports
  */
 const errorCounts = new Map<string, number>()
 let firstErrorLogged = false
+const chainIdMismatchWarned = new Set<string>()
+
+function getCanonicalChainId(chain: Chain): number {
+  return getChainId(chain)
+}
+
+function warnChainIdMismatchOnce(chain: Chain, rawChainId: number | string | undefined, tokenAddress: string): void {
+  if (rawChainId == null) return
+  const canonicalChainId = getCanonicalChainId(chain)
+  const rawChainIdNumber = Number(rawChainId)
+  if (!Number.isFinite(rawChainIdNumber) || rawChainIdNumber !== canonicalChainId) {
+    const key = `${chain}:${tokenAddress.toLowerCase()}:${String(rawChainId)}->${canonicalChainId}`
+    if (chainIdMismatchWarned.has(key)) return
+    chainIdMismatchWarned.add(key)
+    logger.warn(
+      `Token chainId mismatch detected for ${chain}:${tokenAddress.substring(0, 8)}... (raw=${String(
+        rawChainId
+      )}, canonical=${canonicalChainId}). Using canonical chainId.`
+    )
+  }
+}
 
 /**
  * Check if subgraph supports priceUSD field (cached)
@@ -1037,7 +1059,7 @@ async function generateHistoricalTVLData(): Promise<void> {
     // Check chain configuration (if chains config is provided)
     if (config.chains) {
       const chain = token.chain as Chain
-      const chainId = token.chainId || getChainId(chain)
+      const chainId = getCanonicalChainId(chain)
       const chainIdStr = String(chainId)
       const chainName = chain // Use chain name as key (ETHEREUM, POLYGON, etc.)
 
@@ -1060,7 +1082,7 @@ async function generateHistoricalTVLData(): Promise<void> {
     ? filteredTokens.filter((token: LocalTokenDataSource) => {
         const chain = token.chain as Chain
         const address = token.address
-        const chainId = token.chainId || getChainId(chain)
+        const chainId = getCanonicalChainId(chain)
 
         if (!chain || !address || !chainId) {
           return false
@@ -1075,8 +1097,8 @@ async function generateHistoricalTVLData(): Promise<void> {
     tokensNeedingUpdate = tokensNeedingUpdate.sort((a: LocalTokenDataSource, b: LocalTokenDataSource) => {
       const chainA = a.chain as Chain
       const chainB = b.chain as Chain
-      const chainIdA = String(a.chainId || getChainId(chainA))
-      const chainIdB = String(b.chainId || getChainId(chainB))
+      const chainIdA = String(getCanonicalChainId(chainA))
+      const chainIdB = String(getCanonicalChainId(chainB))
       const chainNameA = chainA
       const chainNameB = chainB
 
@@ -1138,12 +1160,14 @@ async function generateHistoricalTVLData(): Promise<void> {
       try {
         const chain = token.chain as Chain
         const address = token.address
-        const chainId = token.chainId || getChainId(chain)
+        const chainId = getCanonicalChainId(chain)
 
         if (!chain || !address || !chainId) {
           skippedCount++
           return
         }
+
+        warnChainIdMismatchOnce(chain, token.chainId, address)
 
         // Fetch historical TVL data
         const result = await fetchTokenHistoricalTVL(chain, address, config.maxDays)
@@ -1257,6 +1281,15 @@ async function generateHistoricalTVLData(): Promise<void> {
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true })
       logger.debug(`Created directory: ${dir}`)
+    }
+
+    const mirrorResult = mirrorNativeTokenTimeSeriesToWrappedInPlace(
+      historicalTVLData as unknown as Record<string, Record<string, unknown[]>>,
+    )
+    if (mirrorResult.keysWritten > 0) {
+      logger.info(
+        `Mirrored native historical TVL to wrapped-native keys: ${mirrorResult.keysWritten} chain(s) updated`,
+      )
     }
 
     fs.writeFileSync(

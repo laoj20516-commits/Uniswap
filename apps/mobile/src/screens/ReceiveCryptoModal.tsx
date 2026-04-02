@@ -105,7 +105,7 @@ export function ReceiveCryptoModal({ route }: AppStackScreenProp<typeof ModalNam
       extendOnKeyboardVisible
       hideKeyboardOnDismiss
       hideKeyboardOnSwipeDown
-      backgroundColor={colors.surface1.val}
+      backgroundColor={colors.surface1!.val}
       name={ModalName.ReceiveCryptoModal}
       onClose={onClose}
     >

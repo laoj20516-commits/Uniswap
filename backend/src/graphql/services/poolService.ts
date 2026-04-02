@@ -29,7 +29,7 @@ import {
 import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
 import { AddressValidator } from '../utils/validation.js'
 import { buildQuotePoolInfo, buildQuoteV2PairOutput } from './quotePoolOutputBuilders.js'
-import { getLocalPoolsByChainId, getLocalPoolsForTokenPair } from './localDataService.js'
+import { getLocalPoolsForTokenPair } from './localDataService.js'
 import {
   isValidSqrtPriceX96,
   deriveSqrtPriceX96FromToken0Price,
@@ -234,24 +234,31 @@ function transformLocalPoolToPoolInfo(
       return null
     }
 
-    const { match, isToken0First } = poolMatchesRequest(chain, tokenIn, tokenOut, poolToken0, poolToken1)
+    const { match } = poolMatchesRequest(chain, tokenIn, tokenOut, poolToken0, poolToken1)
     quoteDebugLog('transformLocalPoolToPoolInfo after poolMatchesRequest', {
       poolId: localPool.id,
       match,
-      isToken0First,
     })
     if (!match) {
       quoteDebugLog('transformLocalPoolToPoolInfo: skip (no match)', { poolId: localPool.id })
       return null
     }
 
-    // ✅ buildRouteAndQuote / calculateV3Output 约定：price = token1/token0，且未按 isToken0In 翻转，故 PoolInfo 必须统一为 token0=tokenIn、token1=tokenOut
-    const outToken0Id = tokenIn
-    const outToken1Id = tokenOut
-    const token0Data = isToken0First ? localPool.token0 : localPool.token1
-    const token1Data = isToken0First ? localPool.token1 : localPool.token0
+    // ✅ 必须与链上池合约一致：token0/token1 与 slot0.sqrtPriceX96 的 canonical 顺序相同（见 quoteService.multihop transform 注释）。
+    //    若改为 token0=tokenIn、token1=tokenOut 却不重算 sqrt，refreshPoolsStateFromChain 写入的链上 sqrt 会与 metadata 错位，
+    //    导致 isToken0In / zeroForOne 与 SwapMath 不一致（例如 ETH→USDC 出现天文数字输出）。
+    const token0Data = localPool.token0
+    const token1Data = localPool.token1
     if (!token0Data || !token1Data) {
       quoteDebugLog('transformLocalPoolToPoolInfo: skip (missing token0Data/token1Data)', {
+        poolId: localPool.id,
+      })
+      return null
+    }
+    const poolToken0Addr = getPoolTokenAddressFromToken(token0Data)
+    const poolToken1Addr = getPoolTokenAddressFromToken(token1Data)
+    if (!poolToken0Addr || !poolToken1Addr) {
+      quoteDebugLog('transformLocalPoolToPoolInfo: skip (missing pool token addresses)', {
         poolId: localPool.id,
       })
       return null
@@ -263,20 +270,16 @@ function transformLocalPoolToPoolInfo(
       usedChainIdOpt: chainIdOpt != null,
     })
 
-    // ✅ 输出约定 token0=tokenIn、token1=tokenOut，故 price=token1/token0；先得到该顺序下的 token0Price（用于推导 sqrtPrice）
     const rawP0 = extractNumericValue(localPool.token0Price)
     const rawP1 = extractNumericValue(localPool.token1Price)
-    const priceForSqrt = isToken0First ? rawP0 : rawP1
-    const priceForSqrtAlt = isToken0First ? rawP1 : rawP0
 
-    // ✅ 无 sqrtPrice 时从 token0Price/token1Price 推导；推导出的 sqrtPrice 必须对应 (token0=tokenIn, token1=tokenOut) 的 price=tokenOut/tokenIn
     const resolvedSqrtPrice = ((): string => {
       try {
         const fromPool = extractNumericValue(localPool.sqrtPrice as string | number | undefined)
         if (isValidSqrtPriceX96(fromPool)) return fromPool
-        const fromToken0 = deriveSqrtPriceX96FromToken0Price(priceForSqrt)
+        const fromToken0 = deriveSqrtPriceX96FromToken0Price(rawP0)
         if (isValidSqrtPriceX96(fromToken0)) return fromToken0
-        return deriveSqrtPriceX96FromToken1Price(priceForSqrtAlt)
+        return deriveSqrtPriceX96FromToken1Price(rawP1)
       } catch (sqrtError) {
         logger.debug('poolService', 'transformLocalPoolToPoolInfo', 'sqrtPrice derivation failed', {
           poolId: localPool.id,
@@ -286,29 +289,16 @@ function transformLocalPoolToPoolInfo(
       }
     })()
 
-    // ✅ 输出 PoolInfo 约定 token0=tokenIn、token1=tokenOut；token0Price = token1/token0（即 tokenOut 每单位 tokenIn）
-    // 当 !isToken0First 时池子顺序为 token0=tokenOut、token1=tokenIn，需交换 pool 的 token0Price/token1Price 再填入
-    const rawToken0Price = extractNumericValue(localPool.token0Price)
-    const rawToken1Price = extractNumericValue(localPool.token1Price)
     const p0USD = Number(extractNumericValue(token0Data.priceUSD as string | number | undefined)) || 0
     const p1USD = Number(extractNumericValue(token1Data.priceUSD as string | number | undefined)) || 0
-    let outToken0Price: string
-    let outToken1Price: string
-    if (isToken0First) {
-      outToken0Price = rawToken0Price
-      outToken1Price = rawToken1Price
-    } else {
-      outToken0Price = rawToken1Price
-      outToken1Price = rawToken0Price
-    }
-    // 当池子无 token0Price/token1Price 或为 0 时，用 priceUSD 推导（与 convert/Token.market 一致，避免错误价格如 306591000）
+    let outToken0Price = rawP0
+    let outToken1Price = rawP1
     if ((!outToken0Price || outToken0Price === '0' || parseFloat(outToken0Price) <= 0) && p0USD > 0 && p1USD > 0) {
       const ratio = p0USD / p1USD
       outToken0Price = String(ratio)
       outToken1Price = ratio > 0 ? String(1 / ratio) : '0'
     }
 
-    // 若 sqrtPrice 仍无效但已有正确的 token0Price（含 priceUSD 回退），用其重新推导 sqrtPrice
     let finalSqrtPrice = resolvedSqrtPrice
     if (!isValidSqrtPriceX96(finalSqrtPrice) && outToken0Price && parseFloat(outToken0Price) > 0) {
       try {
@@ -325,22 +315,22 @@ function transformLocalPoolToPoolInfo(
         : undefined
     quoteDebugLog('transformLocalPoolToPoolInfo: returning PoolInfo', {
       poolId: localPool.id,
-      outToken0Id,
-      outToken1Id,
+      poolToken0Addr,
+      poolToken1Addr,
     })
     return buildQuotePoolInfo({
-      id: localPool.id || `${outToken0Id}-${outToken1Id}`,
+      id: localPool.id || `${poolToken0Addr}-${poolToken1Addr}`,
       chainId,
       poolAddress,
       token0: {
-        id: outToken0Id,
+        id: poolToken0Addr,
         decimals: safeToNumber(extractNumericValue(token0Data.decimals as string | number | undefined), 18),
         priceUSD: String(p0USD || '0'),
         symbol: token0Data.symbol,
         name: token0Data.name,
       },
       token1: {
-        id: outToken1Id,
+        id: poolToken1Addr,
         decimals: safeToNumber(extractNumericValue(token1Data.decimals as string | number | undefined), 18),
         priceUSD: String(p1USD || '0'),
         symbol: token1Data.symbol,

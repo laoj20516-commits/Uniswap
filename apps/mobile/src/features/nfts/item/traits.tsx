@@ -30,16 +30,16 @@ export function NFTTraitCard({
 
   return (
     <Flex
-      backgroundColor={colors.surface2.val}
+      backgroundColor={colors.surface2!.val}
       borderRadius="$rounded16"
       gap="$spacing4"
       px="$spacing16"
       py="$spacing12"
     >
-      <Text style={{ color: titleTextColor ?? colors.neutral2.get() }} variant="body3">
+      <Text style={{ color: titleTextColor ?? colors.neutral2!.get() }} variant="body3">
         {trait.name && trait.name.charAt(0).toUpperCase() + trait.name.slice(1).toLowerCase()}
       </Text>
-      <Text color={colors.neutral1.val} variant="subheading2">
+      <Text color={colors.neutral1!.val} variant="subheading2">
         {formatTraitValue(trait)}
       </Text>
     </Flex>

@@ -17,25 +17,46 @@ import { Router, type Request, type Response } from 'express';
 import { randomBytes } from 'crypto';
 import { parseSafe } from '../../types/scalars.js';
 import { logger } from '../../utils/logger.js';
-import { validateAndLogResponse, parseRequestBody, validateSwappableTokensOrdering } from '../../utils/validateTradingApiResponse.js';
+import {
+  validateAndLogResponse,
+  validateSwappableTokensOrdering,
+  type ScreenRequest,
+} from '../../utils/validateTradingApiResponse.js';
+import { parseTradingApiPostBody, toValidationErrorResponse } from './parseTradingApiRequest.js';
 // Import LocalTokenDataSource to ensure type consistency with dataSource.types.ts
 import type {
+  ApprovalRequest,
+  CheckApprovalLPRequest,
+  ClaimLPFeesRequest,
+  ClaimLPRewardsRequest,
+  CreateLPPositionRequest,
+  CreateSendRequest,
+  CreateSwap5792Request,
   CreateSwap5792Response,
+  CreateSwap7702Request,
   CreateSwap7702Response,
   CreateSwapRequest,
   ClassicQuote,
+  DecreaseLPPositionRequest,
   DutchOrderInfo,
   DutchOrderInfoV3,
   DutchQuote,
   DutchQuoteV3,
-  PriorityQuote,
+  IncreaseLPPositionRequest,
+  IndicativeQuoteRequest,
   IndicativeQuoteResponse,
   IndicativeQuoteToken,
+  LimitOrderQuoteRequest,
   LimitOrderQuoteResponse,
+  MigrateLPPositionRequest,
+  OrderRequest,
+  PriorityQuote,
   Quote,
   QuoteRequest,
   QuoteResponse,
   TransactionRequest5792,
+  WalletCheckDelegationRequestBody,
+  WalletEncode7702RequestBody,
 } from '../../types/tradingApi.js';
 import { ChainId, Routing, TradeType } from '../../types/tradingApi.js';
 import {
@@ -98,6 +119,10 @@ import { validateSlippageTolerance, validateDeadline } from './utils/validateTra
 import { parseAndValidateChainId } from './utils/parseQueryParams.js'
 import { generateRequestId } from '../../services/hash-helpers.js';
 import { generateNonceNumber, generateEncodedOrder } from '../../services/quoteService.orderUtils.js';
+import {
+  getAllSupportedChainsInfo,
+  findSupportedChainInfoFromTradingApiList,
+} from '../../services/chainInfoService.js';
 
 const router = Router();
 
@@ -208,12 +233,9 @@ function mapV3OrderInfoToDutchOrderInfoV3(
 router.post('/v1/check_approval', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp()
   try {
-    const parsed = parseRequestBody(req.body, 'ApprovalRequest')
+    const parsed = parseTradingApiPostBody<ApprovalRequest>(req, 'ApprovalRequest')
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      })
+      return res.status(400).json(toValidationErrorResponse(parsed)!)
     }
     const requestBody = parsed.data
 
@@ -316,13 +338,10 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     if (process.env.VERBOSE_LOGS === 'true') {
       logger.debug('x-universal-router-version', { universalRouterVersion });
     }
-    const parsed = parseRequestBody(req.body, 'QuoteRequest');
+    const parsed = parseTradingApiPostBody<QuoteRequest>(req, 'QuoteRequest');
     if (!parsed.success) {
       logger.warn('POST /v1/quote validation failed', { requestId, detail: parsed.error });
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -360,6 +379,20 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     let chain: GraphQLChain
     try {
       chain = AddressValidator.validateChainFromChainId(chainId, 'tokenInChainId')
+    } catch (error) {
+      if (error instanceof AddressValidator.ValidationError) {
+        return res.status(400).json({
+          errorCode: 'RequestValidationError',
+          detail: error.message,
+        })
+      }
+      throw error
+    }
+
+    // ✅ tokenOutChainId：与 tokenIn 同级的 GraphQL / 后端链校验（跨链 quote 时两端 chainId 都必须合法）
+    const tokenOutChainIdNum = toChainIdNumber(requestBody.tokenOutChainId)
+    try {
+      AddressValidator.validateChainFromChainId(tokenOutChainIdNum, 'tokenOutChainId')
     } catch (error) {
       if (error instanceof AddressValidator.ValidationError) {
         return res.status(400).json({
@@ -484,14 +517,11 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     // ✅ 语义约定（与 token-list-bridge-utils verify.ts / types 一致）：
     //    NATIVE_ADDRESS_FOR_TRADING_API (0x0000) + tokenInChainId=1 = L1 ETH（主网 1 原生），跨桥起点。
     //    请求中保留 0x0000，不替换为符号，以便 bridge/swappable 用 bridgeInfo[destChainId].tokenAddress 解析 L2。
-    const tokenInChainIdNum = toChainIdNumber(requestBody.tokenInChainId);
-    const tokenOutChainIdNum = toChainIdNumber(requestBody.tokenOutChainId);
-
     // protocols: user-selected quote types (V2, V3, V4, UniswapX) from frontend TradeRoutingPreferenceScreen,
     // filtered by chain in useProtocolsForChain; used to request those quote types from quoteService.
     const quoteServiceRequest = {
       tokenIn: requestBody.tokenIn,
-      tokenInChainId: tokenInChainIdNum,
+      tokenInChainId: chainId,
       tokenOut: requestBody.tokenOut,
       tokenOutChainId: tokenOutChainIdNum,
       amount: requestBody.amount,
@@ -501,7 +531,6 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
           routingType,
           protocols: requestBody.protocols,
           recipient: requestBody.swapper,
-          enableUniversalRouter: true,
           enableFeeOnTransferFeeFetching: false,
         },
       ],
@@ -841,12 +870,9 @@ router.post('/v1/order', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
 
-    const parsed = parseRequestBody(req.body, 'OrderRequest');
+    const parsed = parseTradingApiPostBody<OrderRequest>(req, 'OrderRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -975,12 +1001,9 @@ router.post('/v1/swap', async (req: Request, res: Response) => {
     if (process.env.VERBOSE_LOGS === 'true') {
       logger.debug('x-universal-router-version', { universalRouterVersion });
     }
-    const parsed = parseRequestBody(req.body, 'CreateSwapRequest');
+    const parsed = parseTradingApiPostBody<CreateSwapRequest>(req, 'CreateSwapRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -1138,12 +1161,9 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
 
-    const parsed = parseRequestBody(req.body, 'IndicativeQuoteRequest');
+    const parsed = parseTradingApiPostBody<IndicativeQuoteRequest>(req, 'IndicativeQuoteRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -1177,7 +1197,6 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
           routingType: 'CLASSIC' as const,
           protocols: [],
           recipient: UNCONNECTED_ADDRESS,
-          enableUniversalRouter: true,
           enableFeeOnTransferFeeFetching: false,
         },
       ],
@@ -1271,12 +1290,9 @@ router.post('/v1/send', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
 
-    const parsed = parseRequestBody(req.body, 'CreateSendRequest');
+    const parsed = parseTradingApiPostBody<CreateSendRequest>(req, 'CreateSendRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -1345,10 +1361,14 @@ router.post('/v1/send', async (req: Request, res: Response) => {
  */
 router.get('/v1/bridging/chains', (_req: Request, res: Response) => {
   const chains = getBridgingChainsFromLocalMappings()
-  res.status(200).json({
+  const payload = {
     requestId: generateRequestId(),
     chains,
-  })
+  }
+  if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+    validateAndLogResponse(payload, 'BridgingChainsResponse', 'get_bridging_chains')
+  }
+  res.status(200).json(payload)
 })
 
 /**
@@ -1627,12 +1647,9 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
 
-    const parsed = parseRequestBody(req.body, 'LimitOrderQuoteRequest');
+    const parsed = parseTradingApiPostBody<LimitOrderQuoteRequest>(req, 'LimitOrderQuoteRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -1665,7 +1682,6 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
           routingType: 'CLASSIC' as const,
           protocols: [],
           recipient: requestBody.swapper,
-          enableUniversalRouter: true,
           enableFeeOnTransferFeeFetching: false,
         },
       ],
@@ -1753,7 +1769,6 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
               routingType: 'LIMIT_ORDER' as const,
               protocols: [],
               recipient: requestBody.swapper,
-              enableUniversalRouter: true,
               enableFeeOnTransferFeeFetching: false,
             },
           ],
@@ -1916,12 +1931,9 @@ router.post('/v1/lp/approve', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'CheckApprovalLPRequest');
+    const parsed = parseTradingApiPostBody<CheckApprovalLPRequest>(req, 'CheckApprovalLPRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -1975,12 +1987,9 @@ router.post('/v1/lp/create', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'CreateLPPositionRequest');
+    const parsed = parseTradingApiPostBody<CreateLPPositionRequest>(req, 'CreateLPPositionRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2035,12 +2044,9 @@ router.post('/v1/lp/increase', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'IncreaseLPPositionRequest');
+    const parsed = parseTradingApiPostBody<IncreaseLPPositionRequest>(req, 'IncreaseLPPositionRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2092,12 +2098,9 @@ router.post('/v1/lp/decrease', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'DecreaseLPPositionRequest');
+    const parsed = parseTradingApiPostBody<DecreaseLPPositionRequest>(req, 'DecreaseLPPositionRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2149,12 +2152,9 @@ router.post('/v1/lp/claim', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'ClaimLPFeesRequest');
+    const parsed = parseTradingApiPostBody<ClaimLPFeesRequest>(req, 'ClaimLPFeesRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2206,12 +2206,9 @@ router.post('/v1/lp/migrate', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'MigrateLPPositionRequest');
+    const parsed = parseTradingApiPostBody<MigrateLPPositionRequest>(req, 'MigrateLPPositionRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2263,12 +2260,9 @@ router.post('/v1/lp/claim_rewards', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'ClaimLPRewardsRequest');
+    const parsed = parseTradingApiPostBody<ClaimLPRewardsRequest>(req, 'ClaimLPRewardsRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2320,12 +2314,9 @@ router.post('/v1/wallet/encode_7702', async (req: Request, res: Response) => {
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'WalletEncode7702RequestBody');
+    const parsed = parseTradingApiPostBody<WalletEncode7702RequestBody>(req, 'WalletEncode7702RequestBody');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2380,12 +2371,9 @@ router.post('/v1/wallet/check_delegation', async (req: Request, res: Response) =
   try {
 
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'WalletCheckDelegationRequestBody');
+    const parsed = parseTradingApiPostBody<WalletCheckDelegationRequestBody>(req, 'WalletCheckDelegationRequestBody');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2436,12 +2424,9 @@ router.post('/v1/swap_5792', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
     getUniversalRouterVersion(req); // 与 api.json 一致，接受可选 header
-    const parsed = parseRequestBody(req.body, 'CreateSwap5792Request');
+    const parsed = parseTradingApiPostBody<CreateSwap5792Request>(req, 'CreateSwap5792Request');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2542,12 +2527,9 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
   try {
     getUniversalRouterVersion(req); // 与 api.json 一致，接受可选 header
     // Extract and validate request body
-    const parsed = parseRequestBody(req.body, 'CreateSwap7702Request');
+    const parsed = parseTradingApiPostBody<CreateSwap7702Request>(req, 'CreateSwap7702Request');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
@@ -2725,12 +2707,9 @@ router.post('/v1/screen', async (req: Request, res: Response) => {
   });
 
   try {
-    const parsed = parseRequestBody(req.body, 'ScreenRequest');
+    const parsed = parseTradingApiPostBody<ScreenRequest>(req, 'ScreenRequest');
     if (!parsed.success) {
-      return res.status(400).json({
-        errorCode: 'RequestValidationError',
-        detail: parsed.error,
-      });
+      return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
     const trimmedAddress = requestBody.address.trim();
@@ -2773,6 +2752,10 @@ router.post('/v1/screen', async (req: Request, res: Response) => {
       duration: `${duration}ms`,
     });
 
+    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+      validateAndLogResponse(response, 'ScreenResponse', 'screen');
+    }
+
     res.status(200).json(response);
   } catch (error) {
     const duration = getCurrentTimestamp() - startTime;
@@ -2792,30 +2775,22 @@ router.post('/v1/screen', async (req: Request, res: Response) => {
 // ============================================================================
 // Chain Info Endpoints
 // ============================================================================
+//
+// 前端实际链配置以 packages/uniswap/src/features/chains/chainInfo.ts（UNIVERSE_CHAIN_INFO）为准；
+// App 不通过 Trading API 拉链列表。本组为可选 HTTP 镜像，与「GET /v1/chains 的 chains 数组」严格同源：
+// getAllSupportedChainsInfo()（主网 GQL 列表，与 chainInfoService 注释一致）。
 
-/**
- * GET /v1/chains
- *
- * Get all supported chains information
- * Returns chain information that matches frontend UniverseChainInfo interface structure
- *
- * @returns Array of chain information objects matching frontend UniverseChainInfo structure
- */
-router.get('/v1/chains', async (req: Request, res: Response) => {
+router.get('/v1/chains', (_req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
-    const { getAllSupportedChainsInfo } = await import('../../services/chainInfoService.js');
-    const chainsInfo = getAllSupportedChainsInfo();
-
+    const chains = getAllSupportedChainsInfo();
     const duration = getCurrentTimestamp() - startTime;
-    logger.info('GET /v1/chains: Success', {
-      chainCount: chainsInfo.length,
-      duration: `${duration}ms`,
-    });
-
-    res.status(200).json({
-      chains: chainsInfo,
-    });
+    logger.info('GET /v1/chains: Success', { chainCount: chains.length, duration: `${duration}ms` });
+    const payload = { chains };
+    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+      validateAndLogResponse(payload, 'ChainsListResponse', 'get_chains');
+    }
+    res.status(200).json(payload);
   } catch (error) {
     const duration = getCurrentTimestamp() - startTime;
     logger.error('GET /v1/chains: Error', {
@@ -2830,52 +2805,36 @@ router.get('/v1/chains', async (req: Request, res: Response) => {
   }
 });
 
-/**
- * GET /v1/chains/:chainId
- *
- * Get chain information by chain ID
- * Returns chain information that matches frontend UniverseChainInfo interface structure
- *
- * @param chainId - Chain ID (number)
- * @returns Chain information object matching frontend UniverseChainInfo structure
- */
-router.get('/v1/chains/:chainId', async (req: Request, res: Response) => {
+router.get('/v1/chains/:chainId', (req: Request & { params: { chainId: string } }, res: Response) => {
   const startTime = getCurrentTimestamp();
   try {
-    const chainIdParam = req.params.chainId;
-    const chainId = parseInt(chainIdParam, 10);
+    const chainIdParam = req.params.chainId ?? '';
+    const chainId = Number.parseInt(chainIdParam, 10);
 
-    if (isNaN(chainId) || chainId <= 0) {
-      logger.warn('GET /v1/chains/:chainId: Invalid chainId parameter', {
-        chainIdParam,
-        chainId,
-      });
+    if (Number.isNaN(chainId) || chainId <= 0) {
+      logger.warn('GET /v1/chains/:chainId: Invalid chainId parameter', { chainIdParam, chainId });
       return res.status(400).json({
         errorCode: 'RequestValidationError',
         detail: `Invalid chainId parameter: ${chainIdParam}. Must be a positive integer.`,
       });
     }
 
-    const { getChainInfoFromChainId } = await import('../../services/chainInfoService.js');
-    const chainInfo = getChainInfoFromChainId(chainId);
-
-    if (!chainInfo) {
-      logger.warn('GET /v1/chains/:chainId: Chain not found', {
-        chainId,
-      });
+    const chain = findSupportedChainInfoFromTradingApiList(chainId);
+    if (!chain) {
+      logger.warn('GET /v1/chains/:chainId: Chain not in supported list (same as GET /v1/chains)', { chainId });
       return res.status(404).json({
         errorCode: 'NotFound',
-        detail: `Chain with chainId ${chainId} not found.`,
+        detail: `Chain with chainId ${chainId} not found in supported chains list.`,
       });
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info('GET /v1/chains/:chainId: Success', {
-      chainId,
-      duration: `${duration}ms`,
-    });
-
-    res.status(200).json(chainInfo);
+    logger.info('GET /v1/chains/:chainId: Success', { chainId, duration: `${duration}ms` });
+    const payload = { chain };
+    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+      validateAndLogResponse(payload, 'ChainByIdResponse', 'get_chain_by_id');
+    }
+    res.status(200).json(payload);
   } catch (error) {
     const duration = getCurrentTimestamp() - startTime;
     logger.error('GET /v1/chains/:chainId: Error', {

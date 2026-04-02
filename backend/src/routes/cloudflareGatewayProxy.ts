@@ -124,7 +124,7 @@ function createServiceProxy(serviceName: string) {
           // Unitags requires specific CORS headers
           const corsHeaders = serviceName === 'unitags'
             ? 'Content-Type, Authorization, x-uni-sig, X-API-Key'
-            : 'Content-Type, Authorization, X-API-Key, Connect-Protocol-Version, Connect-Timeout, Connect-Content-Encoding'
+            : 'Content-Type, Authorization, X-API-Key, Connect-Protocol-Version, Connect-Timeout, Connect-Timeout-Ms, Connect-Content-Encoding'
           proxyRes.headers['access-control-allow-headers'] = corsHeaders
           proxyRes.headers['access-control-allow-credentials'] = 'true'
         }

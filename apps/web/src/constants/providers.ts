@@ -1,6 +1,6 @@
 import AppJsonRpcProvider from 'rpc/AppJsonRpcProvider'
 import ConfiguredJsonRpcProvider from 'rpc/ConfiguredJsonRpcProvider'
-import { getRpcProxyUrl } from 'constants/rpcProxy'
+import { getOrderedJsonRpcHttpUrls } from 'constants/rpcProxy'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { SUPPORTED_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
 import { getPollingIntervalForChain } from 'uniswap/src/features/transactions/hooks/usePollingIntervalByChain'
@@ -8,11 +8,12 @@ import { getPollingIntervalForChain } from 'uniswap/src/features/transactions/ho
 function getAppProvider(chainId: UniverseChainId) {
   const info = getChainInfo(chainId)
   const pollingInterval = getPollingIntervalForChain(chainId)
-  const rpcUrl = getRpcProxyUrl(chainId)
+  const urls = getOrderedJsonRpcHttpUrls(chainId)
   return new AppJsonRpcProvider(
-    [
-      new ConfiguredJsonRpcProvider(rpcUrl, { chainId, name: info.interfaceName }, pollingInterval),
-    ],
+    urls.map(
+      (rpcUrl) =>
+        new ConfiguredJsonRpcProvider(rpcUrl, { chainId, name: info.interfaceName }, pollingInterval),
+    ),
   )
 }
 

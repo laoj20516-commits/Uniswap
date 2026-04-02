@@ -22,6 +22,7 @@ import { FrontendSupportedProtocol } from 'uniswap/src/features/transactions/swa
 import { MAX_AUTO_SLIPPAGE_TOLERANCE } from 'uniswap/src/constants/transactions'
 import { getSwapFee } from 'uniswap/src/features/transactions/swap/types/getSwapFee'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import type { WrapTrade } from 'uniswap/src/features/transactions/swap/types/wrapTrade'
 
 type Maybe<T> = T | null | undefined
 
@@ -302,7 +303,7 @@ export type Trade<
   TInput extends Currency = Currency,
   TOutput extends Currency = Currency,
   TTradeType extends TradeType = TradeType,
-> = ClassicTrade<TInput, TOutput, TTradeType> | UniswapXTrade | BridgeTrade
+> = ClassicTrade<TInput, TOutput, TTradeType> | UniswapXTrade | BridgeTrade | WrapTrade
 
 export type TradeWithSlippage = Exclude<Trade, BridgeTrade>
 

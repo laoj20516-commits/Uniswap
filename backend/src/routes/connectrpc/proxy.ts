@@ -8,7 +8,8 @@
  * Usage:
  * - If an endpoint is implemented locally (in connectrpc/index.ts), it is
  *   handled by the registered app.all('/v2/...') route and never reaches this proxy.
- * - Any other /v2/* request is forwarded to https://interface.gateway.uniswap.org/v2
+ * - Any other /v2/* request is forwarded to CONNECT_RPC_PRODUCTION_GATEWAY_URL (config.connectRpcProxy) with path /v2/...
+ *   (same host family as frontend getCloudflareApiBaseUrl()/v2 — see packages/uniswap/src/constants/urls.ts)
  *
  * Locally handled (NOT proxied) — 10 endpoints:
  *   1. /v2/uniswap.explore.v1.ExploreStatsService/ExploreStats
@@ -32,9 +33,10 @@
 import type { Request, Response } from 'express'
 import http from 'http'
 import { createProxyMiddleware } from 'http-proxy-middleware'
+import { config } from '../../config/env.js'
 import { logger } from '../../utils/logger.js'
 
-const PRODUCTION_GATEWAY_URL = 'https://interface.gateway.uniswap.org'
+const PRODUCTION_GATEWAY_URL = config.connectRpcProxy.productionGatewayUrl
 
 /**
  * Create a proxy middleware for unhandled ConnectRPC v2 endpoints
@@ -47,17 +49,24 @@ export function createConnectRpcProxyMiddleware() {
   return createProxyMiddleware({
     target: PRODUCTION_GATEWAY_URL,
     changeOrigin: true,
-    // Preserve the original path (e.g., /v2/...)
+    // Express mounts this middleware at app.use('/v2', ...), so pathRewrite receives req.url
+    // *without* the /v2 prefix (e.g. /uniswap.explore.v1.ExploreStatsService/ExploreStats).
+    // The production gateway expects the full ConnectRPC path /v2/{package}.{v}.{Service}/{Method},
+    // matching the frontend transport baseUrl + RPC path (packages/uniswap/src/data/rest/base.ts).
     pathRewrite: (path: string) => {
-      // Keep the path as-is, just forward to production
-      // Example: /v2/uniswap.explore.v1.ExploreStatsService/ExploreStats
-      //          -> /v2/uniswap.explore.v1.ExploreStatsService/ExploreStats
-      return path
+      const p = path.startsWith('/') ? path : `/${path}`
+      if (p.startsWith('/v2')) {
+        return p
+      }
+      if (p === '/' || p === '') {
+        return '/v2'
+      }
+      return `/v2${p}`
     },
     // Use 'on' property for event handlers (http-proxy-middleware v3+)
     // Note: Type definitions are complex, using type assertions for callback parameters
     on: {
-      proxyReq: (proxyReq: http.ClientRequest, req: Request, res: Response) => {
+      proxyReq: (_proxyReq: http.ClientRequest, req: Request, _res: Response) => {
         // Forward all original headers
         // ConnectRPC uses specific headers like Connect-Protocol-Version, etc.
         if (process.env.NODE_ENV === 'development') {
@@ -77,7 +86,7 @@ export function createConnectRpcProxyMiddleware() {
           proxyRes.headers['access-control-allow-origin'] = '*'
           proxyRes.headers['access-control-allow-methods'] = 'GET, POST, PUT, DELETE, OPTIONS'
           proxyRes.headers['access-control-allow-headers'] =
-            'Content-Type, Authorization, X-API-Key, Connect-Protocol-Version, Connect-Timeout, Connect-Content-Encoding'
+            'Content-Type, Authorization, X-API-Key, Connect-Protocol-Version, Connect-Timeout, Connect-Timeout-Ms, Connect-Content-Encoding'
           proxyRes.headers['access-control-allow-credentials'] = 'true'
         }
 

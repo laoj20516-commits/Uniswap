@@ -32,7 +32,7 @@ import {
 import { getTokenProtectionInfo } from '../services/protectionInfoService.js'
 import { getTokenFeeData } from '../services/feeDataService.js'
 import { getTokenTransactions } from '../services/transactionsService.js'
-import { getChainApolloClientOptionsFromContext } from '../client.js'
+import { getChainApolloClientOptionsFromContext } from '../chainApolloClientOptionsFromContext.js'
 import logger from '../../utils/logger.js'
 import { getAbsoluteLogoUrl } from '../../utils/logoUrl.js'
 import { getLogoUrlForToken } from '../../utils/getLogoUrlForToken.js'
@@ -111,7 +111,7 @@ export function createTokenResolverErrorContext(
       // Override with current operation-specific data
       operation,
       requestId: ctx.requestId,
-      chain: ctx.cacheDataSource.chain,
+      chain: ctx.cacheDataSource?.chain,
       userId: ctx.userId,
       ipAddress: ctx.ipAddress,
       featureFlags: ctx.featureFlags,
@@ -569,7 +569,7 @@ function logErrorWithContext(
   logger.error(`TokenResolver: ${operation} failed`, {
     ...graphQLContext.graphQLContextData,
     requestId: graphQLContext.requestId,
-    chain: graphQLContext.cacheDataSource.chain,
+    chain: graphQLContext.cacheDataSource?.chain,
     userId: graphQLContext.userId,
     ipAddress: graphQLContext.ipAddress,
     featureFlags: graphQLContext.featureFlags,
@@ -597,7 +597,7 @@ async function measurePerformance<T>(
       logger.warn(`TokenResolver: ${operation} took ${duration}ms (slow)`, {
         ...(graphQLContext.graphQLContextData || {}),
         requestId: graphQLContext.requestId,
-        chain: graphQLContext.cacheDataSource.chain,
+        chain: graphQLContext.cacheDataSource?.chain,
         userId: graphQLContext.userId,
         ipAddress: graphQLContext.ipAddress,
         featureFlags: graphQLContext.featureFlags,
@@ -613,7 +613,7 @@ async function measurePerformance<T>(
     logger.error(`TokenResolver: ${operation} failed after ${duration}ms`, {
       ...(graphQLContext.graphQLContextData || {}),
       requestId: graphQLContext.requestId,
-      chain: graphQLContext.cacheDataSource.chain,
+      chain: graphQLContext.cacheDataSource?.chain,
       userId: graphQLContext.userId,
       ipAddress: graphQLContext.ipAddress,
       featureFlags: graphQLContext.featureFlags,
@@ -866,7 +866,7 @@ function validateAmountForCache(amount: unknown, cacheKey: string, graphQLContex
       logger.warn('TokenResolver.withCache: Invalid Amount value (NaN/Infinity) in cached data, clearing cache', {
         ...graphQLContext.graphQLContextData,
         requestId: graphQLContext.requestId,
-        chain: graphQLContext.cacheDataSource.chain,
+        chain: graphQLContext.cacheDataSource?.chain,
         userId: graphQLContext.userId,
         ipAddress: graphQLContext.ipAddress,
         featureFlags: graphQLContext.featureFlags,
@@ -905,7 +905,7 @@ function validateAmountForCache(amount: unknown, cacheKey: string, graphQLContex
     logger.warn('TokenResolver.withCache: Invalid values (NaN/Infinity) detected in cached data, clearing cache', {
       ...graphQLContext.graphQLContextData,
       requestId: graphQLContext.requestId,
-      chain: graphQLContext.cacheDataSource.chain,
+      chain: graphQLContext.cacheDataSource?.chain,
       userId: graphQLContext.userId,
       ipAddress: graphQLContext.ipAddress,
       featureFlags: graphQLContext.featureFlags,
@@ -957,7 +957,7 @@ async function CacheHelper<T>(
       logger.warn(`TokenResolver.withCache: Fetched data contains invalid values (NaN/Infinity), not caching`, {
         ...graphQLContext.graphQLContextData,
         requestId: graphQLContext.requestId,
-        chain: graphQLContext.cacheDataSource.chain,
+        chain: graphQLContext.cacheDataSource?.chain,
         userId: graphQLContext.userId,
         ipAddress: graphQLContext.ipAddress,
         featureFlags: graphQLContext.featureFlags,

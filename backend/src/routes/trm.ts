@@ -13,6 +13,7 @@
 
 import { Router, type Request, type Response } from 'express'
 import { logger } from '../utils/logger.js'
+import { validateAndLogResponse } from '../utils/validateTradingApiResponse.js'
 import { screenAddress } from './tradingApi/services/trmService.js'
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../utils/validateRequestBody.js'
 
@@ -51,6 +52,10 @@ router.post('/v1/screen', async (req: Request, res: Response) => {
       chain: chain ?? undefined,
       block: response.block,
     })
+
+    if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
+      validateAndLogResponse(response, 'ScreenResponse', 'screen')
+    }
 
     res.status(200).json(response)
   } catch (error) {

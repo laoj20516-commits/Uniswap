@@ -109,9 +109,10 @@ interface ResolvedFieldCacheKeyEntry {
  * parent 可为 ResolversParentTypes['Token']，id 格式为 "chain:address" 或含 chain/address 字段。
  */
 function getChainAddressFromTokenParent(
-  ds: CacheDataSourceLike,
+  ds: CacheDataSourceLike | null | undefined,
   parent: ResolvedFieldParent
 ): { chain: Chain; address: string } | null {
+  if (!ds) return null
   const p = parent as { chain?: Chain; address?: string; id?: string } | null | undefined
   if (!p) return null
   const chain = (p.chain ?? ds.chain) as Chain
@@ -130,6 +131,7 @@ function queryWithChain<A extends { chain?: Chain }>(
   build: (ds: CacheDataSourceLike, a: A, chain: Chain) => string
 ): KeyBuilder {
   return (ds, _parent, args) => {
+    if (!ds) return null
     const a = cast(args)
     if (!a) return null
     const chain = (a.chain ?? ds.chain) as Chain
@@ -148,6 +150,7 @@ function queryWithoutChain<A>(
   build: (ds: CacheDataSourceLike, a: A) => string
 ): KeyBuilder {
   return (ds, _parent, args) => {
+    if (!ds) return null
     const a = cast(args)
     if (!a || !required(a)) return null
     return build(ds, a)
@@ -615,9 +618,10 @@ for (const fieldName of SUPPORTED_SUBSCRIPTION_FIELD_KEYS) {
  */
 export function getResolvedFieldCacheKey(
   info: GraphQLResolveInfo,
-  cacheDataSource: CacheDataSourceLike,
+  cacheDataSource: CacheDataSourceLike | null | undefined,
   parent: ResolvedFieldParent
 ): string | null {
+  if (cacheDataSource == null) return null
   const parentTypeName = info.parentType?.name ?? ''
   const fieldName = info.fieldName ?? ''
   const key = `${parentTypeName}.${fieldName}`
@@ -641,9 +645,10 @@ export function getResolvedFieldCacheKey(
  */
 export function getCachedForResolvedField<T>(
   info: GraphQLResolveInfo,
-  cacheDataSource: CacheDataSourceLike,
+  cacheDataSource: CacheDataSourceLike | null | undefined,
   parent: ResolvedFieldParent
 ): T | null {
+  if (cacheDataSource == null) return null
   const cacheKey = getResolvedFieldCacheKey(info, cacheDataSource, parent)
   if (!cacheKey) return null
   return cacheDataSource.getCached<T>(cacheKey)

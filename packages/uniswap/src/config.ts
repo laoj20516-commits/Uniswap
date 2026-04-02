@@ -7,6 +7,7 @@ import {
   APPSFLYER_APP_ID,
   DATADOG_CLIENT_TOKEN,
   DATADOG_PROJECT_ID,
+  DATA_API_URL_OVERRIDE,
   FOR_API_URL_OVERRIDE,
   GRAPHQL_URL_OVERRIDE,
   INCLUDE_PROTOTYPE_FEATURES,
@@ -27,7 +28,17 @@ import {
   WALLETCONNECT_PROJECT_ID_DEV,
 } from 'react-native-dotenv'
 import { isNonJestDev } from 'utilities/src/environment/constants'
-import { LOCAL_STATSIG_CLIENT_SDK_KEY } from 'uniswap/src/features/gating/constants'
+import { resolveStatsigApiKeyFromInputs } from 'uniswap/src/features/gating/statsigLocalResolution'
+import {
+  getDocumentHostname,
+  resolveBackendAffixedPath as resolveBackendAffixedPathFromEnv,
+} from 'uniswap/src/utils/backendAffixedPath'
+
+/** 见 {@link resolveBackendAffixedPathFromEnv}；绑定 env + document hostname。 */
+function resolveBackendAffixedPath(path: string): string {
+  const raw = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
+  return resolveBackendAffixedPathFromEnv(path, raw, getDocumentHostname())
+}
 
 /**
  * Naming requirements for different environments:
@@ -48,6 +59,8 @@ export interface Config {
   appsflyerAppId: string
   datadogClientToken: string
   datadogProjectId: string
+  /** ConnectRPC Data API 根 URL（含 service 名）；空则 urls 回退 gateway */
+  dataApiServiceUrlOverride: string
   isE2ETest: boolean
   forApiUrlOverride: string
   graphqlUrlOverride: string
@@ -87,32 +100,36 @@ const _config: Config = {
   amplitudeProxyUrlOverride: (() => {
     const explicit = process.env.AMPLITUDE_PROXY_URL_OVERRIDE || AMPLITUDE_PROXY_URL_OVERRIDE
     if (explicit) return explicit
-    const base = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
-    return base ? (base === '/' ? '/v1/amplitude-proxy' : base.replace(/\/$/, '') + '/v1/amplitude-proxy') : ''
+    return resolveBackendAffixedPath('/v1/amplitude-proxy')
   })(),
   apiBaseUrlOverride: (() => {
     const explicit = process.env.API_BASE_URL_OVERRIDE || API_BASE_URL_OVERRIDE
     if (explicit) return explicit
-    const base = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
-    return base ? (base === '/' ? '/api' : base.replace(/\/$/, '') + '/api') : ''
+    return resolveBackendAffixedPath('/api')
   })(),
   apiBaseUrlV2Override: (() => {
     const explicit = process.env.API_BASE_URL_V2_OVERRIDE || API_BASE_URL_V2_OVERRIDE
     if (explicit) return explicit
-    const base = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
-    return base ? (base === '/' ? '/api/v2' : base.replace(/\/$/, '') + '/api/v2') : ''
+    return resolveBackendAffixedPath('/api/v2')
   })(),
   appsflyerApiKey: process.env.APPSFLYER_API_KEY || APPSFLYER_API_KEY,
   appsflyerAppId: process.env.APPSFLYER_APP_ID || APPSFLYER_APP_ID,
   datadogClientToken:
     process.env.REACT_APP_DATADOG_CLIENT_TOKEN || process.env.DATADOG_CLIENT_TOKEN || DATADOG_CLIENT_TOKEN,
   datadogProjectId: process.env.REACT_APP_DATADOG_PROJECT_ID || process.env.DATADOG_PROJECT_ID || DATADOG_PROJECT_ID,
+  dataApiServiceUrlOverride: (() => {
+    const explicit =
+      process.env.REACT_APP_DATA_API_URL_OVERRIDE ||
+      process.env.DATA_API_URL_OVERRIDE ||
+      DATA_API_URL_OVERRIDE
+    if (explicit) return explicit
+    return resolveBackendAffixedPath('/v2/data.v1.DataApiService')
+  })(),
   isE2ETest: process.env.IS_E2E_TEST?.toLowerCase() === 'true' || IS_E2E_TEST?.toLowerCase() === 'true',
   forApiUrlOverride: (() => {
     const explicit = process.env.FOR_API_URL_OVERRIDE || FOR_API_URL_OVERRIDE
     if (explicit) return explicit
-    const base = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
-    return base ? (base === '/' ? '/api/for' : base.replace(/\/$/, '') + '/api/for') : ''
+    return resolveBackendAffixedPath('/api/for')
   })(),
   graphqlUrlOverride: (() => {
     const explicit =
@@ -120,9 +137,7 @@ const _config: Config = {
       process.env.GRAPHQL_URL_OVERRIDE ||
       GRAPHQL_URL_OVERRIDE
     if (explicit) return explicit
-    const base =
-      process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
-    return base ? (base === '/' ? '/v1/graphql' : base.replace(/\/$/, '') + '/v1/graphql') : ''
+    return resolveBackendAffixedPath('/v1/graphql')
   })(),
   requestOriginOverride:
     process.env.REACT_APP_APP_ORIGIN_OVERRIDE ||
@@ -149,23 +164,25 @@ const _config: Config = {
     const base = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
     return base ? '' : QUICKNODE_ENDPOINT_TOKEN
   })(),
-  scantasticApiUrlOverride: process.env.SCANTASTIC_API_URL_OVERRIDE || SCANTASTIC_API_URL_OVERRIDE,
+  scantasticApiUrlOverride: (() => {
+    const explicit = process.env.SCANTASTIC_API_URL_OVERRIDE || SCANTASTIC_API_URL_OVERRIDE
+    if (explicit) return explicit
+    return resolveBackendAffixedPath('/v2/scantastic')
+  })(),
   statsigApiKey: (() => {
     const explicit =
-      process.env.REACT_APP_STATSIG_API_KEY || process.env.STATSIG_API_KEY || STATSIG_API_KEY
-    if (explicit) return explicit
-    const proxyOverride =
-      process.env.STATSIG_PROXY_URL_OVERRIDE || STATSIG_PROXY_URL_OVERRIDE || ''
-    const isLocalProxy =
-      proxyOverride && (proxyOverride.includes('localhost') || proxyOverride.endsWith('/v1/statsig-proxy'))
-    if (isLocalProxy) return LOCAL_STATSIG_CLIENT_SDK_KEY
-    const backendBase = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
-    const isLocalBackend =
-      backendBase.length > 0 &&
-      /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(backendBase.replace(/\/$/, ''))
-    return isLocalBackend ? LOCAL_STATSIG_CLIENT_SDK_KEY : ''
+      process.env.REACT_APP_STATSIG_API_KEY || process.env.STATSIG_API_KEY || STATSIG_API_KEY || ''
+    return resolveStatsigApiKeyFromInputs({
+      explicitApiKey: explicit,
+      proxyOverride: process.env.STATSIG_PROXY_URL_OVERRIDE || STATSIG_PROXY_URL_OVERRIDE || '',
+      backendBase: process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || '',
+    })
   })(),
-  statsigProxyUrlOverride: process.env.STATSIG_PROXY_URL_OVERRIDE || STATSIG_PROXY_URL_OVERRIDE,
+  statsigProxyUrlOverride: (() => {
+    const explicit = process.env.STATSIG_PROXY_URL_OVERRIDE || STATSIG_PROXY_URL_OVERRIDE
+    if (explicit) return explicit
+    return resolveBackendAffixedPath('/v1/statsig-proxy')
+  })(),
   tradingApiKey: process.env.REACT_APP_TRADING_API_KEY || process.env.TRADING_API_KEY || TRADING_API_KEY,
   tradingApiUrlOverride: (() => {
     const explicit =
@@ -173,9 +190,7 @@ const _config: Config = {
       process.env.TRADING_API_URL_OVERRIDE ||
       TRADING_API_URL_OVERRIDE
     if (explicit) return explicit
-    const base =
-      process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
-    return base ? (base === '/' ? '/api/trading' : base.replace(/\/$/, '') + '/api/trading') : ''
+    return resolveBackendAffixedPath('/api/trading')
   })(),
   tradingApiWebTestEnv: process.env.REACT_APP_TRADING_API_TEST_ENV || '',
   uniswapApiKey: process.env.UNISWAP_API_KEY || UNISWAP_API_KEY,
@@ -187,8 +202,7 @@ const _config: Config = {
   unitagsApiUrlOverride: (() => {
     const explicit = process.env.UNITAGS_API_URL_OVERRIDE || UNITAGS_API_URL_OVERRIDE
     if (explicit) return explicit
-    const base = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
-    return base ? (base === '/' ? '/api/unitags' : base.replace(/\/$/, '') + '/api/unitags') : ''
+    return resolveBackendAffixedPath('/api/unitags')
   })(),
   walletConnectProjectId: (() => {
     const explicit =

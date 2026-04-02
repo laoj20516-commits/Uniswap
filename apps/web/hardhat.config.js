@@ -5,7 +5,7 @@ import { ChainId } from '@uniswap/sdk-core'
 // Load environment variables from .env.defaults (shared config)
 require('dotenv').config({ path: '../../.env.defaults' })
 
-const ORIGIN = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://127.0.0.1:3000'
+const ORIGIN = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://localhost:3000'
 const forkingConfig = {
   httpHeaders: {
     Origin: ORIGIN, // infura allowlists requests by origin

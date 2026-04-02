@@ -7,6 +7,10 @@
  */
 
 import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
+import { parseServiceEnvBool } from './parseServiceEnvBool.js'
+
+/** @deprecated Use parseServiceEnvBool from parseServiceEnvBool.ts; kept for existing tests/imports. */
+export const parseExploreStatsEnvBool = parseServiceEnvBool
 
 /**
  * Explore Stats Configuration
@@ -26,6 +30,12 @@ export interface ExploreStatsConfig {
   maxTokenLimit: number
   /** Enable caching of explore stats */
   enableCache: boolean
+  /**
+   * When true, if the in-memory entry is past TTL but still present, return it immediately
+   * and recompute in the background (single-flight per cache key). Full data (price history, APR, etc.)
+   * is unchanged; avoids blocking on ALL_NETWORKS recomputation after every TTL expiry.
+   */
+  staleWhileRevalidate: boolean
   /** Cache TTL in milliseconds */
   cacheTTL: number
   /** Enable validation of response data */
@@ -67,6 +77,7 @@ export const DEFAULT_EXPLORE_STATS_CONFIG: ExploreStatsConfig = {
   defaultTokenLimit: 100,
   maxTokenLimit: 500,
   enableCache: true,
+  staleWhileRevalidate: true,
   cacheTTL: CACHE_TTL.EXPLORE_STATS,
   enableValidation: true,
   enableDetailedLogging: false,
@@ -131,6 +142,8 @@ export function normalizeExploreStatsConfig(config: ExploreStatsConfig): Explore
  * - All PoolStats fields: ✅ Fully configurable
  * - TokenStats base fields: ✅ Fully configurable
  * - TokenStats priceHistory: ⚠️ Optional (controlled by EXPLORE_STATS_INCLUDE_PRICE_HISTORY)
+ *
+ * Booleans: set to `true`/`1`/`yes` to enable, `false`/`0`/`no` to disable (matches backend/env.example).
  */
 export function loadExploreStatsConfig(): ExploreStatsConfig {
   const raw: ExploreStatsConfig = {
@@ -138,20 +151,21 @@ export function loadExploreStatsConfig(): ExploreStatsConfig {
     maxPoolLimit: parseInt(process.env.EXPLORE_STATS_MAX_POOL_LIMIT || '200', 10),
     defaultTokenLimit: parseInt(process.env.EXPLORE_STATS_DEFAULT_TOKEN_LIMIT || '100', 10),
     maxTokenLimit: parseInt(process.env.EXPLORE_STATS_MAX_TOKEN_LIMIT || '500', 10),
-    enableCache: process.env.EXPLORE_STATS_ENABLE_CACHE !== 'false',
+    enableCache: parseServiceEnvBool('EXPLORE_STATS_ENABLE_CACHE', true),
+    staleWhileRevalidate: parseServiceEnvBool('EXPLORE_STATS_STALE_WHILE_REVALIDATE', true),
     cacheTTL: process.env.EXPLORE_STATS_CACHE_TTL ? parseInt(process.env.EXPLORE_STATS_CACHE_TTL, 10) : CACHE_TTL.EXPLORE_STATS,
-    enableValidation: process.env.EXPLORE_STATS_ENABLE_VALIDATION !== 'false',
-    enableDetailedLogging: process.env.EXPLORE_STATS_ENABLE_DETAILED_LOGGING === 'true',
-    sortPoolsByTvl: process.env.EXPLORE_STATS_SORT_POOLS_BY_TVL !== 'false',
-    sortTokensByVolume: process.env.EXPLORE_STATS_SORT_TOKENS_BY_VOLUME !== 'false',
-    includeTokenStats: process.env.EXPLORE_STATS_INCLUDE_TOKEN_STATS !== 'false',
-    includePoolStats: process.env.EXPLORE_STATS_INCLUDE_POOL_STATS !== 'false',
-    filterTestnets: process.env.EXPLORE_STATS_FILTER_TESTNETS !== 'false',
-    filterSpamTokens: process.env.EXPLORE_STATS_FILTER_SPAM_TOKENS !== 'false',
-    includePriceHistory: process.env.EXPLORE_STATS_INCLUDE_PRICE_HISTORY !== 'false',
-    fetchPriceHistoryFromGraphQL: process.env.EXPLORE_STATS_FETCH_PRICE_HISTORY_FROM_GRAPHQL !== 'false',
-    includeMultiPeriodVolume: process.env.EXPLORE_STATS_INCLUDE_MULTI_PERIOD_VOLUME !== 'false',
-    includeBoostedApr: process.env.EXPLORE_STATS_INCLUDE_BOOSTED_APR !== 'false',
+    enableValidation: parseServiceEnvBool('EXPLORE_STATS_ENABLE_VALIDATION', true),
+    enableDetailedLogging: parseServiceEnvBool('EXPLORE_STATS_ENABLE_DETAILED_LOGGING', false),
+    sortPoolsByTvl: parseServiceEnvBool('EXPLORE_STATS_SORT_POOLS_BY_TVL', true),
+    sortTokensByVolume: parseServiceEnvBool('EXPLORE_STATS_SORT_TOKENS_BY_VOLUME', true),
+    includeTokenStats: parseServiceEnvBool('EXPLORE_STATS_INCLUDE_TOKEN_STATS', true),
+    includePoolStats: parseServiceEnvBool('EXPLORE_STATS_INCLUDE_POOL_STATS', true),
+    filterTestnets: parseServiceEnvBool('EXPLORE_STATS_FILTER_TESTNETS', true),
+    filterSpamTokens: parseServiceEnvBool('EXPLORE_STATS_FILTER_SPAM_TOKENS', true),
+    includePriceHistory: parseServiceEnvBool('EXPLORE_STATS_INCLUDE_PRICE_HISTORY', true),
+    fetchPriceHistoryFromGraphQL: parseServiceEnvBool('EXPLORE_STATS_FETCH_PRICE_HISTORY_FROM_GRAPHQL', true),
+    includeMultiPeriodVolume: parseServiceEnvBool('EXPLORE_STATS_INCLUDE_MULTI_PERIOD_VOLUME', true),
+    includeBoostedApr: parseServiceEnvBool('EXPLORE_STATS_INCLUDE_BOOSTED_APR', true),
   }
   return normalizeExploreStatsConfig(raw)
 }

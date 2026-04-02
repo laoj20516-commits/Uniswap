@@ -24,6 +24,12 @@ export function isTestnetChainId(_chainId: any): boolean {
   return false
 }
 
+export function createChainApolloClient(_chain: any, _protocolVersion?: any, _options?: any): any {
+  return {
+    query: async () => ({ data: null }),
+  }
+}
+
 // 默认导出一个空对象，避免被误用时抛错
 export default {}
 

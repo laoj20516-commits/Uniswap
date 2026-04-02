@@ -16,6 +16,7 @@ import { useCurrencyInfo, useNativeCurrencyInfo } from 'uniswap/src/features/tok
 import { BridgeTokenButton } from 'uniswap/src/features/transactions/components/InsufficientNativeTokenWarning/BridgeTokenButton'
 import { BuyNativeTokenButton } from 'uniswap/src/features/transactions/components/InsufficientNativeTokenWarning/BuyNativeTokenButton'
 import { currencyIdToAddress } from 'uniswap/src/utils/currencyId'
+import { Address } from 'viem'
 import { useActiveAccountAddress } from 'wallet/src/features/wallet/hooks'
 
 export function BuyNativeTokenModal({
@@ -28,13 +29,18 @@ export function BuyNativeTokenModal({
   const currencyInfo = useCurrencyInfo(currencyId)
   const { onClose } = useReactNavigationModal()
 
+  if (!activeAddress || !activeAddress.startsWith('0x') || !nativeCurrencyInfo) {
+    return null
+  }
+  const accountAddress = activeAddress as Address
+
   const { data: bridgingTokenWithHighestBalance } = useBridgingTokenWithHighestBalance({
-    address: activeAddress ?? '',
-    currencyAddress: currencyIdToAddress(nativeCurrencyInfo?.currencyId ?? ''),
+    address: accountAddress,
+    currencyAddress: currencyIdToAddress(nativeCurrencyInfo.currencyId) as Address,
     currencyChainId: chainId,
   })
 
-  if (!nativeCurrencyInfo || !currencyInfo) {
+  if (!currencyInfo) {
     return null
   }
 

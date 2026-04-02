@@ -29,7 +29,7 @@ export function PriceText({ maxWidth }: { loading: boolean; maxWidth?: number })
 
   return (
     <AnimatedDecimalNumber
-      decimalPartColor={shouldFadePortfolioDecimals ? colors.neutral3.val : colors.neutral1.val}
+      decimalPartColor={shouldFadePortfolioDecimals ? colors.neutral3!.val : colors.neutral1!.val}
       maxWidth={maxWidth}
       number={price}
       separator={decimalSeparator}
@@ -45,10 +45,10 @@ export function RelativeChangeText({ loading }: { loading: boolean }): JSX.Eleme
   const relativeChange = useLineChartRelativeChange()
 
   const styles = useAnimatedStyle(() => ({
-    color: relativeChange.value.value >= 0 ? colors.statusSuccess.val : colors.statusCritical.val,
+    color: relativeChange.value.value >= 0 ? colors.statusSuccess!.val : colors.statusCritical!.val,
   }))
   const caretStyle = useAnimatedStyle(() => ({
-    color: relativeChange.value.value >= 0 ? colors.statusSuccess.val : colors.statusCritical.val,
+    color: relativeChange.value.value >= 0 ? colors.statusSuccess!.val : colors.statusCritical!.val,
     transform: [{ rotate: relativeChange.value.value >= 0 ? '180deg' : '0deg' }],
   }))
 

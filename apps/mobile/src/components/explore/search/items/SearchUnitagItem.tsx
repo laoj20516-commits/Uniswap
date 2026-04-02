@@ -20,7 +20,7 @@ export function SearchUnitagItem({ searchResult, searchContext }: SearchUnitagIt
   const { address, unitag } = searchResult
   const { avatar } = useAvatar(address)
 
-  const displayName = { name: unitag, type: DisplayNameType.Unitag }
+  const displayName = { name: unitag ?? '', type: DisplayNameType.Unitag }
 
   return (
     <SearchWalletItemBase searchContext={searchContext} searchResult={searchResult}>

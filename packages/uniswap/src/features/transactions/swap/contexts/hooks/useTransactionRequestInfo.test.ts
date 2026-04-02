@@ -1,4 +1,3 @@
-import { renderHook } from '@testing-library/react-hooks'
 import { providers } from 'ethers/lib/ethers'
 import { useTradingApiSwapQuery } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiSwapQuery'
 import { AccountMeta, AccountType } from 'uniswap/src/features/accounts/types'
@@ -13,18 +12,34 @@ import { SwapData } from 'uniswap/src/features/transactions/swap/review/services
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
 import { ETH, WETH } from 'uniswap/src/test/fixtures'
 import { createMockDerivedSwapInfo, createMockTokenApprovalInfo } from 'uniswap/src/test/fixtures/transactions/swap'
+import { renderHookWithProviders } from 'uniswap/src/test/render'
 
 jest.mock('uniswap/src/data/apiClients/tradingApi/useTradingApiSwapQuery')
 jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/usePermit2Signature')
 jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/useWrapTransactionRequest')
-jest.mock('uniswap/src/features/gas/hooks')
+jest.mock('uniswap/src/features/gas/hooks', () => {
+  const actual = jest.requireActual<typeof import('uniswap/src/features/gas/hooks')>('uniswap/src/features/gas/hooks')
+  return {
+    ...actual,
+    useTransactionGasFee: jest.fn(),
+  }
+})
 jest.mock('uniswap/src/features/transactions/swap/hooks/useV4SwapEnabled')
 jest.mock('uniswap/src/features/gating/hooks', () => {
+  const actual = jest.requireActual<typeof import('uniswap/src/features/gating/hooks')>(
+    'uniswap/src/features/gating/hooks',
+  )
   return {
-    ...jest.requireActual('uniswap/src/features/gating/hooks'),
+    ...actual,
     useDynamicConfigValue: jest.fn().mockImplementation((config: unknown, key: unknown, defaultVal: unknown) => {
       return defaultVal
     }),
+    // Avoid Statsig client warnings while still exercising real `useActiveGasStrategy` / `useShadowGasStrategies` (not ready → defaults).
+    useStatsigClientStatus: jest.fn(() => ({
+      isStatsigLoading: false,
+      isStatsigReady: false,
+      isStatsigUninitialized: true,
+    })),
   }
 })
 
@@ -84,7 +99,7 @@ describe('useTransactionRequestInfo', () => {
     mockUseTransactionGasFee.mockReturnValue(mockWrapGasFee)
     mockUseV4SwapEnabled.mockReturnValue(true)
 
-    const { result } = renderHook(() =>
+    const { result } = renderHookWithProviders(() =>
       useTransactionRequestInfo({
         derivedSwapInfo: mockDerivedSwapInfo,
         tokenApprovalInfo: createMockTokenApprovalInfo(),
@@ -111,7 +126,7 @@ describe('useTransactionRequestInfo', () => {
     mockUseTransactionGasFee.mockReturnValue({ error: null, isLoading: false })
     mockUseV4SwapEnabled.mockReturnValue(true)
 
-    const { result } = renderHook(() =>
+    const { result } = renderHookWithProviders(() =>
       useTransactionRequestInfo({
         derivedSwapInfo: mockDerivedSwapInfo,
         tokenApprovalInfo: createMockTokenApprovalInfo(),

@@ -7,10 +7,11 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isTestnetChain } from 'uniswap/src/features/chains/utils'
 import { isMobileApp } from 'utilities/src/platform'
 import { logger } from 'utilities/src/logger/logger'
-import { getProxiedImageUrl } from 'uniswap/src/utils/getProxiedImageUrl'
 
 interface TokenLogoProps {
   url?: string | null
+  /** 主图 404 时按序再试（如 Uniswap assets 本地镜像路径） */
+  fallbackSrcs?: string[]
   symbol?: string
   name?: string | null
   chainId?: UniverseChainId | null
@@ -25,6 +26,7 @@ const BORDER_OFFSET = 4
 
 export const TokenLogo = memo(function _TokenLogo({
   url,
+  fallbackSrcs,
   symbol,
   name,
   chainId,
@@ -85,15 +87,10 @@ export const TokenLogo = memo(function _TokenLogo({
     </Flex>
   )
 
-  // 统一处理所有外部图片 URL，确保通过代理（作为最后一道防线）
-  // 这样可以确保无论 URL 来自哪里（GraphQL、硬编码、后端等），都会通过代理
-  const proxiedUrl = url ? getProxiedImageUrl(url) : undefined
-
   // 调试日志：追踪 logoUrl 传递
   if (process.env.NODE_ENV === 'development') {
     logger.debug('TokenLogo', 'TokenLogo', 'Rendering token image', {
       originalUrl: url,
-      proxiedUrl,
       symbol,
       chainId,
       hasUrl: !!url,
@@ -104,6 +101,7 @@ export const TokenLogo = memo(function _TokenLogo({
     <UniversalImage
       allowLocalUri={true}
       fallback={fallback}
+      fallbackSrcs={fallbackSrcs}
       size={{ height: tokenSize, width: tokenSize }}
       style={{
         image: {
@@ -112,7 +110,7 @@ export const TokenLogo = memo(function _TokenLogo({
         },
       }}
       testID="token-image"
-      uri={proxiedUrl ?? undefined}
+      uri={url ?? undefined}
       onLoad={() => {
         if (process.env.NODE_ENV === 'development') {
           logger.debug('TokenLogo', 'TokenLogo', 'Image loaded successfully', {

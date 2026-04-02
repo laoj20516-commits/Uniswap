@@ -3,6 +3,8 @@
  *
  * Matches packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.ts
  * All built-in and custom scalars, mapped to their actual values.
+ *
+ * 后端 `process.env` 布尔解析不属于本文件；见 `backend/src/services/config/parseServiceEnvBool.ts`。
  */
 
 /**

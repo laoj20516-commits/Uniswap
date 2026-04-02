@@ -1,5 +1,5 @@
-import 'utilities/jest-package-mocks'
-import 'ui/jest-package-mocks'
+import 'utilities/jest-package-mocks.cjs'
+import 'ui/jest-package-mocks.cjs'
 import 'uniswap/jest-package-mocks'
 import 'wallet/jest-package-mocks'
 

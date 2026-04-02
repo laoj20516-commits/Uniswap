@@ -15,8 +15,7 @@ import {
   FiatCurrencyInfo,
   FiatOnRampCurrency,
 } from 'uniswap/src/features/fiatOnRamp/types'
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { getFiatCurrencyComponents } from 'utilities/src/format/localeBased'
+import { getFiatCurrencyComponents } from 'utils/formatNumbers'
 
 type FiatOnRampCurrencyInfo = {
   meldSupportedFiatCurrency: FiatCurrencyInfo

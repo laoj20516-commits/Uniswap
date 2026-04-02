@@ -91,6 +91,14 @@ export function getChainInfo(chainId: UniverseChainId): UniverseChainInfo {
   return UNIVERSE_CHAIN_INFO[chainId]
 }
 
+/** Fee-on-transfer detector used by swap tax estimation; aligned with chain RPC config in UNIVERSE_CHAIN_INFO. */
+export function getFeeOnTransferDetectorAddress(chainId?: UniverseChainId): string | undefined {
+  if (chainId === undefined || chainId === null) {
+    return undefined
+  }
+  return getChainInfo(chainId).feeOnTransferDetectorAddress
+}
+
 // Source: https://marketplace.quicknode.com/chains_and_networks
 export function getQuicknodeChainId(chainId: UniverseChainId): string {
   switch (chainId) {
@@ -227,6 +235,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     supportsInterfaceClientSideRouting: true,
     supportsGasEstimates: true,
     supportsV4: true,
+    feeOnTransferDetectorAddress: '0x19C97dc2a25845C7f9d1d519c8C2d4809c58b43f',
     wrappedNativeCurrency: {
       name: 'Wrapped Ether',
       symbol: 'WETH',
@@ -277,6 +286,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     supportsInterfaceClientSideRouting: true,
     supportsGasEstimates: true,
     supportsV4: true,
+    feeOnTransferDetectorAddress: '0x64CF365CC5CCf5E64380bc05Acd5df7D0618c118',
     urlParam: 'arbitrum',
     rpcUrls: {
       [RPCType.Public]: { http: [getQuicknodeEndpointUrl(UniverseChainId.ArbitrumOne)] },
@@ -345,6 +355,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     supportsInterfaceClientSideRouting: true,
     supportsGasEstimates: true,
     supportsV4: true,
+    feeOnTransferDetectorAddress: '0xBF2B9F6A6eCc4541b31ab2dCF8156D33644Ca3F3',
     urlParam: 'avalanche',
     wrappedNativeCurrency: {
       name: 'Wrapped AVAX',
@@ -405,6 +416,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     assetRepoNetworkName: 'base',
     stablecoins: [USDC_BASE],
     infuraPrefix: 'base-mainnet',
+    feeOnTransferDetectorAddress: '0x331f6D0AAB4A1F039f0d75A613a7F1593DbDE1BB',
     wrappedNativeCurrency: {
       name: 'Wrapped Ether',
       symbol: 'WETH',
@@ -522,6 +534,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     supportsInterfaceClientSideRouting: true,
     supportsGasEstimates: true,
     supportsV4: true,
+    feeOnTransferDetectorAddress: '0x331f6D0AAB4A1F039f0d75A613a7F1593DbDE1BB',
     urlParam: 'bnb',
     wrappedNativeCurrency: {
       name: 'Wrapped BNB',
@@ -573,6 +586,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     supportsInterfaceClientSideRouting: true,
     supportsGasEstimates: true,
     supportsV4: false,
+    feeOnTransferDetectorAddress: '0x3dfF0145E68a5880EAbE8F56b6Bc30C4AdCF3413',
     urlParam: 'celo',
     rpcUrls: {
       [RPCType.Public]: { http: [getQuicknodeEndpointUrl(UniverseChainId.Celo)] },
@@ -697,6 +711,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     supportsInterfaceClientSideRouting: true,
     supportsGasEstimates: true,
     supportsV4: true,
+    feeOnTransferDetectorAddress: '0xa7c17505B43955A474fb6AFE61E093907a7567c9',
     urlParam: 'optimism',
     wrappedNativeCurrency: {
       name: 'Wrapped Ether',
@@ -754,6 +769,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     supportsInterfaceClientSideRouting: true,
     supportsGasEstimates: true,
     supportsV4: true,
+    feeOnTransferDetectorAddress: '0x92bCCCb6c8c199AAcA38408621E38Ab6dBfA00B5',
     urlParam: 'polygon',
     wrappedNativeCurrency: {
       name: 'Wrapped POL',

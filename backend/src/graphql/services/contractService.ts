@@ -79,6 +79,9 @@ export function normalizeContractForIContract(
  * 从 GraphQL ContractInput 规范化得到 IContractShape。
  * 用于 portfolios(lookupTokens)、token 等接收 ContractInput 的查询参数统一处理。
  */
-export function normalizeFromContractInput(input: ContractInput): IContractShape {
+export function normalizeFromContractInput(input: ContractInput | null | undefined): IContractShape {
+  if (input == null || typeof input !== 'object') {
+    return normalizeContractForIContract(undefined, undefined)
+  }
   return normalizeContractForIContract(input.chain, input.address)
 }

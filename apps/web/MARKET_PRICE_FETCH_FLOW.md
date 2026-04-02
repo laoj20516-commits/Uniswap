@@ -286,7 +286,6 @@ const priceB = tradeB.routes[0]?.midPrice
     {
       "protocols": ["V2", "V3", "MIXED"],
       "routingType": "CLASSIC",
-      "enableUniversalRouter": true,
       "enableFeeOnTransferFeeFetching": true
     }
   ],

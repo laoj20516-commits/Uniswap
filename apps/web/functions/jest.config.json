@@ -1,5 +1,9 @@
 {
   "setupFilesAfterEnv": ["<rootDir>/setupAfterEnv.ts"],
+  "moduleNameMapper": {
+    "^shared-cloud/(.*)$": "<rootDir>/../src/shared-cloud/$1",
+    "^utils/(.*)$": "<rootDir>/utils/$1"
+  },
   "preset": "ts-jest",
   "transform": {
     "'^.+\\.(ts|tsx)?$'": "ts-jest",

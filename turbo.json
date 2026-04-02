@@ -1,5 +1,8 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "remoteCache": {
+    "enabled": true
+  },
   "tasks": {
     "prepare": {
       "inputs": [
@@ -300,6 +303,58 @@
       ],
       "dependsOn": ["^build"]
     },
+    "@laotl5342/v2-core#full-compile": {
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        ".waffle.json",
+        "contracts/**/*.sol",
+        "scripts/full-compile-build.mjs"
+      ],
+      "outputs": [
+        "build/**",
+        "abis/IUniswapV2Pair.json"
+      ],
+      "dependsOn": []
+    },
+    "@laotl5342/v2-core#build": {
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        ".waffle.json",
+        "contracts/**/*.sol",
+        "scripts/full-compile-build.mjs",
+        "tsup.config.ts",
+        "test/**/*.ts"
+      ],
+      "outputs": [
+        "build/**",
+        "abis/IUniswapV2Pair.json",
+        "dist/**"
+      ],
+      "dependsOn": []
+    },
+    "@uniswap/interface#build": {
+      "dependsOn": [
+        "@laotl5342/v2-core#build",
+        "^build"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "craco.config.cjs",
+        "public/**",
+        "src/**/*.ts",
+        "src/**/*.tsx",
+        "src/**/*.js",
+        "src/**/*.jsx",
+        "src/**/*.json",
+        "tsconfig.json"
+      ],
+      "outputs": [
+        "build/**"
+      ]
+    },
     "uniswap#watch": {
       "cache": false,
       "persistent": true,
@@ -360,6 +415,69 @@
         "@uniswap/interface#build"
       ]
     },
+    "backend#typecheck": {
+      "dependsOn": [
+        "prepare",
+        "^typecheck",
+        "^build"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsconfig.json",
+        "tsconfig.*.json",
+        "src/**/*.ts",
+        "public/**/*.json",
+        "../config/tsconfig/backend.json",
+        "../packages/uniswap/tsconfig.json",
+        "../packages/uniswap/src/**/*.ts"
+      ],
+      "outputs": []
+    },
+    "backend#test": {
+      "dependsOn": [
+        "^prepare",
+        "@uniswap/smart-order-router#build"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "jest.config.js",
+        "tsconfig.json",
+        "tsconfig.test.json",
+        "src/**/*.ts",
+        "../config/jest-presets/jest/backend/**"
+      ],
+      "outputs": [],
+      "env": [
+        "CI",
+        "NODE_OPTIONS",
+        "JEST_FORCE_EXIT"
+      ],
+      "cache": false
+    },
+    "backend#test:jest": {
+      "dependsOn": [
+        "^prepare",
+        "@uniswap/smart-order-router#build"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "jest.config.js",
+        "tsconfig.json",
+        "tsconfig.test.json",
+        "src/**/*.ts",
+        "../config/jest-presets/jest/backend/**"
+      ],
+      "outputs": [],
+      "env": [
+        "CI",
+        "NODE_OPTIONS",
+        "JEST_FORCE_EXIT"
+      ],
+      "cache": false
+    },
     "@uniswap/routing-api#build": {
       "inputs": [
         "yarn.lock",
@@ -377,6 +495,52 @@
         "lib/types/v3/**"
       ],
       "dependsOn": [
+        "^build"
+      ]
+    },
+    "@uniswap/routing-api#test": {
+      "dependsOn": [
+        "^prepare",
+        "@uniswap/smart-order-router#build"
+      ],
+      "outputs": []
+    },
+    "@uniswap/routing-api#test:unit": {
+      "dependsOn": [
+        "^prepare",
+        "@uniswap/smart-order-router#build"
+      ],
+      "outputs": []
+    },
+    "@uniswap/routing-api#test:integ": {
+      "dependsOn": [
+        "^prepare",
+        "@uniswap/smart-order-router#build"
+      ],
+      "outputs": []
+    },
+    "@uniswap/routing-api#test:e2e": {
+      "dependsOn": [
+        "^prepare",
+        "@uniswap/smart-order-router#build"
+      ],
+      "outputs": []
+    },
+    "@uniswap/smart-order-router#build": {
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsconfig.json",
+        "tsconfig.module.json",
+        "src/**/*.ts",
+        "src/abis/**/*.json"
+      ],
+      "outputs": [
+        "build/**",
+        "src/types/**"
+      ],
+      "dependsOn": [
+        "@laotl5342/v2-core#build",
         "^build"
       ]
     },

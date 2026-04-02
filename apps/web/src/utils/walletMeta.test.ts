@@ -1,6 +1,7 @@
 import type { ExternalProvider } from '@ethersproject/providers'
 import { JsonRpcProvider } from '@ethersproject/providers'
 import type WalletConnectProvider from '@walletconnect/ethereum-provider'
+import { getInjectedWalletBranding } from 'utils/injectedWalletBranding'
 import { getWalletMeta, WalletMeta, WalletType } from 'utils/walletMeta'
 
 class MockJsonRpcProvider extends JsonRpcProvider {
@@ -63,7 +64,12 @@ const testCases: [MockJsonRpcProvider, WalletMeta | undefined][] = [
   ],
   [
     new MockInjectedProvider({ isMetaMask: true }),
-    { type: WalletType.INJECTED, agent: 'MetaMask (Injected)', name: 'MetaMask' },
+    {
+      type: WalletType.INJECTED,
+      agent: 'MetaMask (Injected)',
+      name: 'MetaMask',
+      ...getInjectedWalletBranding('MetaMask')!,
+    },
   ],
   [
     new MockInjectedProvider({ isTest: true, isMetaMask: true }),
@@ -71,11 +77,21 @@ const testCases: [MockJsonRpcProvider, WalletMeta | undefined][] = [
   ],
   [
     new MockInjectedProvider({ isCoinbaseWallet: true, qrUrl: undefined }),
-    { type: WalletType.INJECTED, agent: 'CoinbaseWallet (Injected)', name: 'CoinbaseWallet' },
+    {
+      type: WalletType.INJECTED,
+      agent: 'CoinbaseWallet (Injected)',
+      name: 'CoinbaseWallet',
+      ...getInjectedWalletBranding('CoinbaseWallet')!,
+    },
   ],
   [
     new MockInjectedProvider({ isCoinbaseWallet: true, qrUrl: true }),
-    { type: WalletType.INJECTED, agent: 'CoinbaseWallet qrUrl (Injected)', name: 'CoinbaseWallet' },
+    {
+      type: WalletType.INJECTED,
+      agent: 'CoinbaseWallet qrUrl (Injected)',
+      name: 'CoinbaseWallet',
+      ...getInjectedWalletBranding('CoinbaseWallet')!,
+    },
   ],
   [
     new MockInjectedProvider({ isA: true, isB: false }),

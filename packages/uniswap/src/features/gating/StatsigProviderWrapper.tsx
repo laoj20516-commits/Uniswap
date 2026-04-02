@@ -9,6 +9,7 @@ import {
 } from 'uniswap/src/features/gating/sdk/statsig'
 import { statsigBaseConfig } from 'uniswap/src/features/gating/statsigBaseConfig'
 import { logger } from 'utilities/src/logger/logger'
+import { getOrCreatePersistedAnonymousUserId } from 'utilities/src/statsig/getOrCreatePersistedAnonymousUserId'
 import { Flex } from 'ui/src/components/layout'
 import { SpinningLoader } from 'ui/src/loading/SpinningLoader'
 
@@ -41,9 +42,10 @@ export function StatsigProviderWrapper({
   storageProvider,
   user,
 }: Readonly<StatsigProviderWrapperProps>): ReactNode {
+  // Statsig allows optional userID, but a stable per-device id avoids bucketing every anonymous user together.
   const safeUser: StatsigUser = {
     ...user,
-    userID: user?.userID || 'mock-user-id',
+    userID: user?.userID || getOrCreatePersistedAnonymousUserId(),
   }
 
   const [retryKey, setRetryKey] = useState(0)

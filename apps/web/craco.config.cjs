@@ -1,5 +1,7 @@
 /* eslint-env node */
 /* eslint-disable security/detect-child-process */
+// CRA 环境加载：由 Yarn patch（.yarn/patches/react-scripts-*.patch）改写 config/env.js，仅加载 monorepo 根 .env.defaults
+
 const CaseSensitivePathsPlugin = require('case-sensitive-paths-webpack-plugin')
 const { execSync } = require('child_process')
 const { readFileSync } = require('fs')
@@ -41,6 +43,27 @@ function getEnvValue(key) {
     return process.env[key]
   }
   return envDefaults[key]
+}
+
+/**
+ * CRA / monorepo 根 .env.defaults：根路径部署时空 PUBLIC_URL 须配合绝对 publicPath（/），
+ * 否则深链（/explore/...）下 <script src="./static/..."> 会请求到错误 URL，得到 HTML → Unexpected token '<'。
+ * 子路径部署设 PUBLIC_URL=/my-app；需相对路径（如 file://）可设 PUBLIC_URL=.
+ */
+function getProductionWebpackPublicPath() {
+  const pub = getEnvValue('PUBLIC_URL')
+  if (pub === undefined || pub === null || String(pub).trim() === '') {
+    return '/'
+  }
+  const s = String(pub).trim()
+  if (/^https?:\/\//i.test(s)) {
+    return s.endsWith('/') ? s : `${s}/`
+  }
+  const base = s.replace(/\/$/, '')
+  if (base === '' || base === '.') {
+    return './'
+  }
+  return `${base}/`
 }
 
 let commitHash = getEnvValue('REACT_APP_GIT_COMMIT_HASH') || 'unknown'
@@ -118,6 +141,9 @@ module.exports = {
         testEnvironmentOptions: {
           url: 'http://localhost/',
         },
+        // 与 package.json 里的 `jest.moduleNameMapper` 合并。monorepo 短路径（如 hooks/foo）必须用 ^...$ 锚定，
+        // 否则正则会匹配 node_modules 内任意包含该子串的路径（例：wagmi/.../hooks/useConnect.js → 错指到应用层 hook）。
+        // 约定见 .cursor/rules/writing-tests.mdc「Jest moduleNameMapper short paths」。
         moduleNameMapper: {
           ...(jestConfig.moduleNameMapper || {}),
           'd3-array': '<rootDir>/../../node_modules/d3-array/dist/d3-array.min.js',
@@ -206,9 +232,9 @@ module.exports = {
       if (!webpackConfig.output) {
         webpackConfig.output = {}
       }
-      // 只在未设置时配置 publicPath
+      // 只在未设置时配置 publicPath（生产环境遵循 PUBLIC_URL，见 getProductionWebpackPublicPath）
       if (webpackConfig.output.publicPath === undefined) {
-        webpackConfig.output.publicPath = isProduction ? './' : '/'
+        webpackConfig.output.publicPath = isProduction ? getProductionWebpackPublicPath() : '/'
       }
 
       webpackConfig.resolve.extensions.unshift('.web.tsx')

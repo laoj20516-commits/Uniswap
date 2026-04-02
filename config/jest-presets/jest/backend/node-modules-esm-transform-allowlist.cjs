@@ -1,0 +1,28 @@
+'use strict'
+/**
+ * Backend Jest：需要转译的 node_modules（发布为纯 ESM 的 `.js`，例如 Buf protobuf）。
+ *
+ * 用 `.cjs` 扩展名：与 `packages/utilities/jest-package-mocks.cjs` 等一致，保证在
+ * `"type": "module"` 的包或 ESM 的 `jest.config` 里仍可用 `require()` 拉取，避免
+ * “Must use import to load ES Module”。
+ *
+ * `transformIgnorePatterns` 默认忽略整个 node_modules；此处用负向前瞻放行白名单。
+ * Windows 下路径为 `\node_modules\@scope\pkg\`：scoped 包在 `node_modules` 之后直接是
+ * `@uniswap`，不能写成 `[/\\]@uniswap`（会永远放不进白名单 → 不转译 → import 报错）。
+ */
+
+/** @type {string} Jest `transform`：见 babel-protobuf-cjs-transform.cjs */
+const protobufNodeModulesTransform = require.resolve('./babel-protobuf-cjs-transform.cjs')
+
+/**
+ * 与 `backend/jest.config.js` 里对 `.js` 的 transform 键配合：命中白名单路径时才转译。
+ * @type {string[]}
+ */
+const transformIgnorePatterns = [
+  '[/\\\\]node_modules[/\\\\](?!(@uniswap[/\\\\](?:client-pools|client-explore|client-search)|@bufbuild[/\\\\]protobuf|lodash-es)([/\\\\]|$))',
+]
+
+module.exports = {
+  protobufNodeModulesTransform,
+  transformIgnorePatterns,
+}

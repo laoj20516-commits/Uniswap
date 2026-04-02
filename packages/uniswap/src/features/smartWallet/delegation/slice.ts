@@ -28,6 +28,14 @@ export const delegationSlice = createSlice({
 })
 
 export const { updateDelegatedState, setActiveChainId } = delegationSlice.actions
+
+/** Delegated contract address for EIP-7702-style flows, keyed by chain id string. */
+export function selectDelegationAddressForChain(
+  state: { delegation: DelegatedState },
+  chainId: number,
+): string | undefined {
+  return state.delegation.delegations[String(chainId)]
+}
 export const delegationReducer = delegationSlice.reducer
 
 // Create a listener middleware for delegation events

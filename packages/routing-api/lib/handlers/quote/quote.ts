@@ -219,7 +219,6 @@ export class QuoteHandler extends APIGLambdaHandler<
         permitExpiration,
         permitAmount,
         permitSigDeadline,
-        enableUniversalRouter,
         quoteSpeed,
         debugRoutingConfig,
         unicornSecret,
@@ -275,8 +274,6 @@ export class QuoteHandler extends APIGLambdaHandler<
 
     const protocols = QuoteHandler.protocolsFromRequest(
       chainId,
-      tokenInAddress,
-      tokenOutAddress,
       universalRouterVersion,
       protocolsStr,
       forceCrossProtocol
@@ -383,7 +380,6 @@ export class QuoteHandler extends APIGLambdaHandler<
       tradeType: type,
       universalRouterVersion,
       slippageTolerance,
-      enableUniversalRouter,
       portionBips,
       portionRecipient,
       portionAmount,
@@ -518,7 +514,58 @@ export class QuoteHandler extends APIGLambdaHandler<
     try {
       priceImpact = trade.priceImpact
     } catch (error) {
-      log.error({ error }, 'Error calculating price impact')
+      const debugPriceImpact = process.env.ROUTING_API_DEBUG_PRICE_IMPACT === 'true'
+      const symbolFromCurrency = (value: unknown): string | undefined => {
+        if (value && typeof value === 'object' && 'symbol' in value && typeof value.symbol === 'string') {
+          return value.symbol
+        }
+        return undefined
+      }
+      const routeCurrencyPathSymbols = (routeValue: unknown): Array<string | undefined> => {
+        if (!routeValue || typeof routeValue !== 'object' || !('path' in routeValue)) {
+          return []
+        }
+        const pathValue = routeValue.path
+        if (!Array.isArray(pathValue)) {
+          return []
+        }
+        return pathValue.map((currency: unknown) => symbolFromCurrency(currency))
+      }
+      const routePoolsForDiagnostics = (routeValue: unknown) => {
+        if (!routeValue || typeof routeValue !== 'object' || !('pools' in routeValue) || !Array.isArray(routeValue.pools)) {
+          return []
+        }
+        return routeValue.pools.map((pool: unknown, poolIndex) => ({
+          poolIndex,
+          chainId: pool && typeof pool === 'object' && 'chainId' in pool ? pool.chainId : undefined,
+          token0: pool && typeof pool === 'object' && 'token0' in pool ? symbolFromCurrency(pool.token0) : undefined,
+          token1: pool && typeof pool === 'object' && 'token1' in pool ? symbolFromCurrency(pool.token1) : undefined,
+          currency0: pool && typeof pool === 'object' && 'currency0' in pool ? symbolFromCurrency(pool.currency0) : undefined,
+          currency1: pool && typeof pool === 'object' && 'currency1' in pool ? symbolFromCurrency(pool.currency1) : undefined,
+        }))
+      }
+      const tradeSwapsForDiagnostics =
+        debugPriceImpact
+          ? (trade?.swaps?.map((swap, swapIndex) => ({
+              swapIndex,
+              inputAmountCurrency: swap.inputAmount?.currency?.symbol,
+              outputAmountCurrency: swap.outputAmount?.currency?.symbol,
+              routeInputCurrency: swap.route?.input?.symbol,
+              routeOutputCurrency: swap.route?.output?.symbol,
+              routeCurrencyPath: routeCurrencyPathSymbols(swap.route),
+              routePools: routePoolsForDiagnostics(swap.route),
+            })) ?? [])
+          : undefined
+      log.error(
+        {
+          error,
+          chainId,
+          blockNumber,
+          debugPriceImpact,
+          tradeSwapsForDiagnostics,
+        },
+        'Error calculating price impact'
+      )
       metric.putMetric('ErrorCalculatingPriceImpact', 1, MetricLoggerUnit.Count)
     }
 
@@ -786,8 +833,6 @@ export class QuoteHandler extends APIGLambdaHandler<
 
   static protocolsFromRequest(
     chainId: ChainId,
-    tokenInAddress: string,
-    tokenOutAddress: string,
     universalRouterVersion: UniversalRouterVersion,
     requestedProtocols?: string[] | string,
     forceCrossProtocol?: boolean
@@ -796,18 +841,6 @@ export class QuoteHandler extends APIGLambdaHandler<
 
     if (requestedProtocols) {
       let protocols: Protocol[] = []
-
-      // TODO: route-459 - make sure we understand the root cause and revert this tech-debt
-      //       we are only doing this because we don't know why cached routes don't refresh in case of all protocols
-      if (
-        chainId === ChainId.UNICHAIN &&
-        ((tokenInAddress.toLowerCase() === '0x9151434b16b9763660705744891fa906f660ecc5' &&
-          tokenOutAddress.toLowerCase() === '0x078d782b760474a361dda0af3839290b0ef57ad6') ||
-          (tokenInAddress.toLowerCase() === '0x078d782b760474a361dda0af3839290b0ef57ad6' &&
-            tokenOutAddress.toLowerCase() === '0x9151434b16b9763660705744891fa906f660ecc5'))
-      ) {
-        return [Protocol.V4]
-      }
 
       for (const protocolStr of requestedProtocols) {
         switch (protocolStr.toUpperCase()) {

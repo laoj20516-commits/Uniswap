@@ -41,7 +41,7 @@ import type { NFTCollectionDataSourceStructure, NFTAssetDataSourceStructure } fr
 import type { PoolTransaction } from '../services/transactionsService.js'
 import type { GraphQLResolveInfo } from 'graphql'
 import type { GraphQLContext } from '../server.js'
-import { getChainApolloClientOptionsFromContext } from '../client.js'
+import { getChainApolloClientOptionsFromContext } from '../chainApolloClientOptionsFromContext.js'
 import { getCachedForResolvedField } from '../utils/resolveFieldCache.js'
 import { createConnection, createEmptyConnection } from '../utils/pagination.js'
 import type { PaginationArgs } from '../utils/pagination.js'

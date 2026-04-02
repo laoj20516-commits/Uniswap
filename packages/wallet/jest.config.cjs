@@ -35,4 +35,7 @@ module.exports = {
     '@tamagui/core': '@tamagui/core/native-test',
     '@tamagui/web': '@tamagui/core/native-test',
   },
+  // Permit2 SDK uses NodeNext-style relative ".js" imports in TS source.
+  // Custom resolver rewrites those local .js specifiers to .ts during tests.
+  resolver: require.resolve('./jest-permit2-resolver.cjs'),
 }

@@ -19,6 +19,7 @@ import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
+import { Address } from 'viem'
 import { DDRumManualTiming } from 'utilities/src/logger/datadog/datadogEvents'
 import { usePerformanceLogger } from 'utilities/src/logger/usePerformanceLogger'
 import { isAndroid } from 'utilities/src/platform'
@@ -43,12 +44,17 @@ const ESTIMATED_TOKEN_ITEM_HEIGHT = 64
 
 export const TokenBalanceList = forwardRef<FlatList<TokenBalanceListRow>, TokenBalanceListProps>(
   function _TokenBalanceList({ owner, onPressToken, isExternalProfile = false, ...rest }, ref): JSX.Element {
+    const ownerAddress = owner as Address
     return (
-      <TokenBalanceListContextProvider isExternalProfile={isExternalProfile} owner={owner} onPressToken={onPressToken}>
+      <TokenBalanceListContextProvider
+        isExternalProfile={isExternalProfile}
+        owner={ownerAddress}
+        onPressToken={onPressToken}
+      >
         <TokenBalanceListInner
           ref={ref}
           isExternalProfile={isExternalProfile}
-          owner={owner}
+          owner={ownerAddress}
           onPressToken={onPressToken}
           {...rest}
         />
@@ -107,7 +113,7 @@ const TokenBalanceListInner = forwardRef<FlatList<TokenBalanceListRow>, TokenBal
         <RefreshControl
           progressViewOffset={insets.top + (isAndroid && headerHeight ? headerHeight + TAB_BAR_HEIGHT : 0)}
           refreshing={refreshing ?? false}
-          tintColor={colors.neutral3.get()}
+          tintColor={colors.neutral3!.get()}
           onRefresh={onRefresh}
         />
       )

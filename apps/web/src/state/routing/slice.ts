@@ -5,6 +5,7 @@ import {
   ClassicAPIConfig,
   GetQuoteArgs,
   INTERNAL_ROUTER_PREFERENCE_PRICE,
+  LimitOrderAPIConfig,
   QuoteIntent,
   QuoteMethod,
   QuoteState,
@@ -18,6 +19,7 @@ import {
   UniswapXv2Config,
   UniswapXv3Config,
 } from 'state/routing/types'
+import { isQuoteLimitMarketPriceForceLimitOrderEnabled } from 'state/routing/quoteLimitMarketEnv'
 import { isExactInput, transformQuoteToTrade } from 'state/routing/utils'
 import { trace } from 'tracing/trace'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
@@ -30,11 +32,15 @@ const UNISWAP_GATEWAY_DNS_URL = getUniswapGatewayDnsUrl()
 
 const protocols: Protocol[] = [Protocol.V2, Protocol.V3, Protocol.MIXED]
 
-// routing API quote query params: https://github.com/Uniswap/routing-api/blob/main/lib/handlers/quote/schema/quote-schema.ts
-const DEFAULT_QUERY_PARAMS = {
-  // this should be removed once BE fixes issue where enableUniversalRouter is required for fees to work
-  enableUniversalRouter: true,
+function resolveQuoteIntent(args: GetQuoteArgs): QuoteIntent {
+  if (args.quoteIntent !== undefined) {
+    return args.quoteIntent
+  }
+  return args.routerPreference === INTERNAL_ROUTER_PREFERENCE_PRICE ? QuoteIntent.Pricing : QuoteIntent.Quote
 }
+
+// routing API quote query params: https://github.com/Uniswap/routing-api/blob/main/lib/handlers/quote/schema/quote-schema.ts
+const DEFAULT_QUERY_PARAMS = {}
 
 /**
  * 验证响应是否为有效的 URAQuoteResponse
@@ -58,7 +64,19 @@ function isValidURAQuoteResponse(data: unknown): data is URAQuoteResponse {
   }
 
   const quoteObj = quote as Record<string, unknown>
-  // 只检查必需字段，可选字段不检查
+
+  if (response.routing === URAQuoteType.LIMIT_ORDER) {
+    const allQuotes = response.allQuotes
+    if (!Array.isArray(allQuotes) || allQuotes.length === 0) {
+      return false
+    }
+    const hasLimitAnchor =
+      ('limitPrice' in quoteObj && quoteObj.limitPrice != null && quoteObj.limitPrice !== '') ||
+      ('quoteId' in quoteObj && quoteObj.quoteId != null && quoteObj.quoteId !== '')
+    return hasLimitAnchor
+  }
+
+  // Classic / spot quotes: nested classic shape on `quote`
   return (
     'blockNumber' in quoteObj &&
     'amount' in quoteObj &&
@@ -86,7 +104,22 @@ function getRoutingAPIConfig(args: GetQuoteArgs): RoutingConfig {
     routerPreference,
     protocolPreferences,
     routingType,
+    tokenInChainId,
+    tokenOutChainId,
   } = args
+
+  const quoteIntent = resolveQuoteIntent(args)
+  if (
+    quoteIntent === QuoteIntent.LimitMarketPrice &&
+    isQuoteLimitMarketPriceForceLimitOrderEnabled() &&
+    tokenInChainId === tokenOutChainId
+  ) {
+    const limitOrderConfig: LimitOrderAPIConfig = {
+      routingType: URAQuoteType.LIMIT_ORDER,
+      ...(account ? { swapper: account } : {}),
+    }
+    return [limitOrderConfig]
+  }
 
   const uniswapX: UniswapXConfig = {
     useSyntheticQuotes: uniswapXForceSyntheticQuotes,
@@ -182,10 +215,7 @@ export const routingApi = createApi({
             amount,
             sendPortionEnabled,
             type: isExactInput(tradeType) ? 'EXACT_INPUT' : 'EXACT_OUTPUT',
-            intent:
-              args.routerPreference === INTERNAL_ROUTER_PREFERENCE_PRICE
-                ? QuoteIntent.Pricing
-                : QuoteIntent.Quote,
+            intent: resolveQuoteIntent(args),
             configs: getRoutingAPIConfig(args), // 路由配置数组，告诉后端需要哪些类型的报价
             useUniswapX: args.routerPreference === RouterPreference.X,
             swapper: args.account,

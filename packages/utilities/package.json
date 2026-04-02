@@ -58,20 +58,20 @@
     "typescript": "5.3.3"
   },
   "main": "src/index.ts",
-  "type": "module",
   "private": true,
   "scripts": {
     "build": "tsc -b tsconfig.build.json",
-    "watch": "tsc -b tsconfig.build.json --watch",
-    "check:deps:usage": "depcheck && yarn check-promise-version",
     "check-promise-version": "../../scripts/check-promise-version.sh",
+    "check:deps:usage": "depcheck && yarn check-promise-version",
     "format": "../../scripts/prettier.sh",
     "lint": "eslint . --ext ts,tsx --max-warnings=0",
     "lint:fix": "eslint . --ext ts,tsx --fix",
     "test": "jest --config jest.config.cjs",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b",
+    "watch": "tsc -b tsconfig.build.json --watch"
   },
   "sideEffects": [
     "*.css"
-  ]
+  ],
+  "type": "module"
 }

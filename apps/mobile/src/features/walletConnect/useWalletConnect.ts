@@ -15,6 +15,7 @@ import {
   WalletConnectSigningRequest,
 } from 'src/features/walletConnect/walletConnectSlice'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
+import { Address } from 'viem'
 import { ScannerModalState } from 'wallet/src/components/QRCodeScanner/constants'
 
 interface WalletConnect {
@@ -25,7 +26,7 @@ interface WalletConnect {
   hasPendingSessionError: boolean
 }
 
-export function useWalletConnect(address: Maybe<string>): WalletConnect {
+export function useWalletConnect(address: Maybe<Address>): WalletConnect {
   const selectSessions = useMemo(() => makeSelectSessions(), [])
   const sessions = useSelector((state: MobileState) => selectSessions(state, address)) ?? []
   const pendingRequests = useSelector(selectPendingRequests)

@@ -10,6 +10,7 @@ import {
 } from '@uniswap/client-search/dist/search/v1/api_pb'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { restQueryEnabled, uniswapPostTransport } from 'uniswap/src/data/rest/base'
+import { CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 import { parseProtectionInfo, parseSafetyLevel } from 'uniswap/src/data/rest/utils'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { buildCurrency, buildCurrencyInfo, getCurrencySafetyInfo } from 'uniswap/src/features/dataApi/utils'
@@ -22,6 +23,8 @@ import { currencyId } from 'uniswap/src/utils/currencyId'
  * @param input - SearchTokensRequest (query, chainIds, searchType, page, size, ...)
  * @param enabled - whether the query is enabled (default true). Query runs only when restQueryEnabled(input, enabled)
  * @returns UseQueryResult<SearchTokensResponse, ConnectError>
+ *
+ * Client timeout: CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS（connect-rpc-short-timeout-ms.json，默认 30s），非 Explore/pools 长超时。
  */
 export function useSearchTokensQuery({
   input,
@@ -33,6 +36,7 @@ export function useSearchTokensQuery({
   return useQuery(searchTokens, input, {
     transport: uniswapPostTransport,
     enabled: restQueryEnabled(input, enabled),
+    callOptions: { timeoutMs: CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS },
   })
 }
 

@@ -1,4 +1,5 @@
 import { TradeType } from '@uniswap/sdk-core'
+import { WrapTrade } from 'uniswap/src/features/transactions/swap/types/wrapTrade'
 import { useMemo } from 'react'
 import { useAccountMeta, useUniswapContextSelector } from 'uniswap/src/contexts/UniswapContext'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
@@ -12,6 +13,7 @@ import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPri
 import { usePriceUXEnabled } from 'uniswap/src/features/transactions/swap/hooks/usePriceUXEnabled'
 import { useTrade } from 'uniswap/src/features/transactions/swap/hooks/useTrade'
 import { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
+import { TradeWithStatus } from 'uniswap/src/features/transactions/swap/types/trade'
 import { getWrapType, isWrapAction } from 'uniswap/src/features/transactions/swap/utils/wrap'
 import { TransactionState } from 'uniswap/src/features/transactions/types/transactionState'
 import { CurrencyField } from 'uniswap/src/types/currency'
@@ -111,9 +113,9 @@ export function useDerivedSwapInfo({
     isV4HookPoolsEnabled,
   }
 
-  const trade = useTrade(tradeParams)
+  const tradeFromApi = useTrade(tradeParams)
 
-  const displayableTrade = trade.trade ?? trade.indicativeTrade
+  const displayableTrade = tradeFromApi.trade ?? tradeFromApi.indicativeTrade
 
   const priceUXEnabled = usePriceUXEnabled()
   const displayableTradeOutputAmount = priceUXEnabled
@@ -142,6 +144,34 @@ export function useDerivedSwapInfo({
       displayableTradeOutputAmount,
     ],
   )
+
+  const trade = useMemo((): TradeWithStatus => {
+    if (!isWrap || !isWrapAction(wrapType)) {
+      return tradeFromApi
+    }
+    const inputAmt = currencyAmounts[CurrencyField.INPUT]
+    const outputAmt = currencyAmounts[CurrencyField.OUTPUT]
+    if (!inputAmt || !outputAmt) {
+      return tradeFromApi
+    }
+    const wrapTrade = new WrapTrade({
+      wrapType,
+      tradeType: isExactIn ? TradeType.EXACT_INPUT : TradeType.EXACT_OUTPUT,
+      inputAmount: inputAmt,
+      outputAmount: outputAmt,
+      chainId,
+    })
+    return {
+      ...tradeFromApi,
+      trade: wrapTrade,
+      isLoading: false,
+      error: null,
+      indicativeTrade: undefined,
+      isIndicativeLoading: false,
+    }
+  }, [isWrap, wrapType, chainId, isExactIn, tradeFromApi, currencyAmounts])
+
+  const displayableTradeForReceive = trade.trade ?? trade.indicativeTrade
 
   const inputCurrencyUSDValue = useUSDCValue(currencyAmounts[CurrencyField.INPUT])
   const outputCurrencyUSDValue = useUSDCValue(currencyAmounts[CurrencyField.OUTPUT])
@@ -175,7 +205,7 @@ export function useDerivedSwapInfo({
       wrapType,
       selectingCurrencyField,
       txId,
-      outputAmountUserWillReceive: displayableTrade?.quoteOutputAmountUserWillReceive,
+      outputAmountUserWillReceive: displayableTradeForReceive?.quoteOutputAmountUserWillReceive,
     }
   }, [
     chainId,
@@ -191,6 +221,6 @@ export function useDerivedSwapInfo({
     trade,
     txId,
     wrapType,
-    displayableTrade,
+    displayableTradeForReceive,
   ])
 }

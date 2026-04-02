@@ -3,19 +3,19 @@ import 'sideEffects'
 import 'utils/polyfills' // 确保 polyfills 在其他导入之前加载
 
 import { getDeviceId } from '@amplitude/analytics-browser'
+import { getOrCreatePersistedAnonymousUserId } from 'utilities/src/statsig/getOrCreatePersistedAnonymousUserId'
 import { datadogRum } from '@datadog/browser-rum'
 import { PortalProvider } from '@tamagui/portal'
 import { QueryClientPersistProvider } from 'components/PersistQueryClient'
-import Web3Provider, { Web3ProviderUpdater } from 'components/Web3Provider'
+import Web3Provider, { WalletCapabilitiesEffects, Web3ProviderUpdater } from 'components/Web3Provider'
 import { WebUniswapProvider } from 'components/Web3Provider/WebUniswapContext'
 import { Permit2Provider } from 'contexts/Permit2Context'
 import { ApolloPersistProvider } from 'graphql/data/apollo/ApolloPersistProvider'
 import { AssetActivityProvider } from 'graphql/data/apollo/AssetActivityProvider'
 import { TokenBalancesProvider } from 'graphql/data/apollo/TokenBalancesProvider'
 import { useAccount } from 'hooks/useAccount'
-import { ConnectionProvider } from 'hooks/useConnect'
+import { ConnectionProvider } from 'hooks/connectionProvider'
 import { LanguageProvider } from 'i18n/LanguageProvider'
-import { BlockNumberProvider } from 'lib/hooks/useBlockNumber'
 import App from 'pages/App'
 import { PropsWithChildren, StrictMode, useEffect, useMemo } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -89,12 +89,14 @@ function GraphqlProviders({ children }: Readonly<{ children: React.ReactNode }>)
 }
 function StatsigProvider({ children }: Readonly<PropsWithChildren>) {
   const account = useAccount()
+  const amplitudeDeviceId = getDeviceId()
   const statsigUser: StatsigUser = useMemo(
     () => ({
-      userID: getDeviceId() || 'mock-user-id', // 保证 userID 始终有值
+      // Prefer Amplitude device id when initialized; else per-browser persisted UUID (see StatsigProviderWrapper fallback).
+      userID: amplitudeDeviceId || getOrCreatePersistedAnonymousUserId(),
       customIDs: { address: account.address ?? '' },
     }),
-    [account.address],
+    [account.address, amplitudeDeviceId],
   )
 
   useEffect(() => {
@@ -117,6 +119,8 @@ function StatsigProvider({ children }: Readonly<PropsWithChildren>) {
 
   return (
     <StatsigProviderWrapper user={statsigUser} onInit={onStatsigInit}>
+      {/* Must stay under StatsigProviderWrapper so useFeatureFlag (e.g. wallet capabilities) has a client */}
+      <WalletCapabilitiesEffects />
       {children}
     </StatsigProviderWrapper>
   )
@@ -149,17 +153,15 @@ createRoot(container).render(
                           <WebUniswapProvider>
                             <GraphqlProviders>
                               <LocalizationContextProvider>
-                                <BlockNumberProvider>
-                                  <PortalProvider>
-                                    <Permit2Provider>
-                                      <ConnectionProvider>
-                                        <Updaters />
-                                        <ThemedGlobalStyle />
-                                        <App />
-                                      </ConnectionProvider>
-                                    </Permit2Provider>
-                                  </PortalProvider>
-                                </BlockNumberProvider>
+                                <PortalProvider>
+                                  <Permit2Provider>
+                                    <ConnectionProvider>
+                                      <Updaters />
+                                      <ThemedGlobalStyle />
+                                      <App />
+                                    </ConnectionProvider>
+                                  </Permit2Provider>
+                                </PortalProvider>
                               </LocalizationContextProvider>
                             </GraphqlProviders>
                           </WebUniswapProvider>

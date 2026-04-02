@@ -19,8 +19,8 @@ import {
   ADDITIONAL_WIDTH_FOR_ANIMATIONS,
   AnimatedCharStyles,
   DIGIT_HEIGHT,
+  DIGIT_MAX_WIDTH,
   NUMBER_ARRAY,
-  NUMBER_WIDTH_ARRAY,
 } from 'uniswap/src/components/AnimatedNumber/AnimatedNumber'
 import { TopAndBottomGradient } from 'uniswap/src/components/AnimatedNumber/TopAndBottomGradient'
 import { FiatCurrencyInfo } from 'uniswap/src/features/fiatOnRamp/types'
@@ -119,7 +119,8 @@ const RollNumber = ({
   currency: FiatCurrencyInfo
 }): JSX.Element => {
   const colors = useSporeColors()
-  const numberColor = getEmphasizedNumberColor(index, commaIndex, colors.neutral1.val, colors.neutral3.val)
+  const DIGIT_WIDTH_ARRAY = NUMBER_ARRAY.map(() => DIGIT_MAX_WIDTH)
+  const numberColor = getEmphasizedNumberColor(index, commaIndex, colors.neutral1!.val, colors.neutral3!.val)
 
   const animatedDigit = useDerivedValue(() => {
     const char = chars.value[index - (commaIndex - decimalPlace.value)]
@@ -149,7 +150,7 @@ const RollNumber = ({
   }, [animatedDigit, shouldAnimate])
 
   const animatedWrapperStyle = useAnimatedStyle(() => {
-    const digitWidth = animatedDigit.value !== undefined ? NUMBER_WIDTH_ARRAY[animatedDigit.value] ?? 0 : 0
+    const digitWidth = animatedDigit.value !== undefined ? DIGIT_WIDTH_ARRAY[animatedDigit.value] ?? 0 : 0
     const rowWidth = digitWidth + ADDITIONAL_WIDTH_FOR_ANIMATIONS - 7
 
     return {
@@ -192,7 +193,7 @@ const RollNumber = ({
         style={[
           animatedFontStyle,
           AnimatedFontStyles.fontStyle,
-          { height: DIGIT_HEIGHT, backgroundColor: colors.surface1.val },
+          { height: DIGIT_HEIGHT, backgroundColor: colors.surface1!.val },
         ]}
       >
         {currency.decimalSeparator}
@@ -208,7 +209,7 @@ const RollNumber = ({
           style={[
             animatedFontStyle,
             AnimatedFontStyles.fontStyle,
-            { height: DIGIT_HEIGHT, backgroundColor: colors.surface1.val },
+            { height: DIGIT_HEIGHT, backgroundColor: colors.surface1!.val },
           ]}
         >
           {currency.groupingSeparator}
@@ -226,7 +227,7 @@ const RollNumber = ({
         },
       ]}
     >
-      <MemoizedNumbers backgroundColor={colors.surface1.val} color={numberColor} hidePlaceholder={hidePlaceholder} />
+      <MemoizedNumbers backgroundColor={colors.surface1!.val} color={numberColor} hidePlaceholder={hidePlaceholder} />
     </Animated.View>
   )
 }
@@ -293,6 +294,7 @@ function PriceExplorerAnimatedNumber({
   onAnimatedNumberReady: () => void
 }): JSX.Element {
   const colors = useSporeColors()
+  const DIGIT_WIDTH_ARRAY = NUMBER_ARRAY.map(() => DIGIT_MAX_WIDTH)
   const hideShimmer = useSharedValue(false)
   const scale = useSharedValue(1)
   const offset = useSharedValue(0)
@@ -301,7 +303,7 @@ function PriceExplorerAnimatedNumber({
       opacity: price.value.value > 0 && hideShimmer.value ? 0 : 1,
       position: 'absolute',
       zIndex: 1000,
-      backgroundColor: colors.surface1.val,
+      backgroundColor: colors.surface1!.val,
     }
   })
 
@@ -315,8 +317,8 @@ function PriceExplorerAnimatedNumber({
     () => {
       return Number(
         [0, ...price.formatted.value.split('')].reduce((accumulator, currentValue) => {
-          if (NUMBER_WIDTH_ARRAY[Number(currentValue)]) {
-            return Number(accumulator) + Number(NUMBER_WIDTH_ARRAY[Number(currentValue)])
+          if (DIGIT_WIDTH_ARRAY[Number(currentValue)]) {
+            return Number(accumulator) + Number(DIGIT_WIDTH_ARRAY[Number(currentValue)])
           }
           return accumulator
         }),
@@ -344,7 +346,7 @@ function PriceExplorerAnimatedNumber({
   const currencySymbol = (
     <Text
       allowFontScaling={false}
-      style={[AnimatedFontStyles.fontStyle, { height: DIGIT_HEIGHT, color: colors.neutral1.val }]}
+      style={[AnimatedFontStyles.fontStyle, { height: DIGIT_HEIGHT, color: colors.neutral1!.val }]}
     >
       {currency.fullSymbol}
     </Text>
@@ -353,7 +355,7 @@ function PriceExplorerAnimatedNumber({
   const lessThanSymbol = (
     <Animated.Text
       allowFontScaling={false}
-      style={[AnimatedFontStyles.fontStyle, { height: DIGIT_HEIGHT, color: colors.neutral1.val }, lessThanStyle]}
+      style={[AnimatedFontStyles.fontStyle, { height: DIGIT_HEIGHT, color: colors.neutral1!.val }, lessThanStyle]}
     >
       {'<'}
     </Animated.Text>

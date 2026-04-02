@@ -7,15 +7,13 @@
 
 import fs from 'fs'
 import path from 'path'
-import dotenv from 'dotenv'
+import { createRequire } from 'module'
 import { DEFAULT_NATIVE_ADDRESS } from '../constants/chainAddresses.js'
 import { ApolloClient, InMemoryCache, createHttpLink } from '@apollo/client/core/index.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 
-// Load .env.defaults so ENABLE_COINGECKO_PRICE_API etc. are available when run via `yarn add:missing-token-prices`
-const cwd = process.cwd()
-dotenv.config({ path: path.resolve(cwd, '.env.defaults'), override: false })
-dotenv.config({ path: path.resolve(cwd, '..', '.env.defaults'), override: false })
+const require = createRequire(import.meta.url)
+require('../../../scripts/load-env-defaults.cjs')()
 
 const LOCAL_TOKENS_PATH = path.join(getBackendWebDir(), 'localTokens.json')
 const MISSING_PRICE_TOKENS_PATH = path.join(getBackendWebDir(), 'missingPriceTokens.json')

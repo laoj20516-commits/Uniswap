@@ -25,4 +25,13 @@ module.exports = {
     './jest-setup.js',
     '../../node_modules/react-native-gesture-handler/jestSetup.js',
   ],
+  moduleNameMapper: {
+    ...preset.moduleNameMapper,
+    '^react-native-device-info$': '<rootDir>/src/test/mocks/react-native-device-info.ts',
+    '^react-native-gesture-handler$': '<rootDir>/src/test/mocks/react-native-gesture-handler.ts',
+    '^react-native-reanimated$': '<rootDir>/src/test/mocks/react-native-reanimated.ts',
+    '^expo-blur$': '<rootDir>/src/test/mocks/expo-blur.ts',
+    '^ui/src/components/icons$': '<rootDir>/src/test/mocks/ui-icons.ts',
+  },
+  resolver: '../../packages/wallet/jest-permit2-resolver.cjs',
 }

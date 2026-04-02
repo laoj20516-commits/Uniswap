@@ -1,6 +1,10 @@
-import { ICache } from '@uniswap/smart-order-router/build/main/providers/cache'
+import type {
+  CacheBatchKey,
+  CacheCompositeKey,
+  ICache,
+} from '@uniswap/smart-order-router/build/main/providers/cache'
 import { Pair } from '@laotl5342/v2-sdk'
-import { BatchGetItemInput, DocumentClient } from 'aws-sdk/clients/dynamodb'
+import { DocumentClient } from 'aws-sdk/clients/dynamodb'
 import { log, metric, MetricLoggerUnit } from '@uniswap/smart-order-router'
 import { MarshalledPair, PairMarshaller } from '../../../marshalling'
 
@@ -19,25 +23,38 @@ export class V2DynamoCache implements ICache<{ pair: Pair; block?: number }> {
     })
   }
 
-  // TODO: ROUTE-81 & ROUTE-84 - once smart-order-router updates the ICache.batchGet API to take in
-  // composite key as part of ROUTE-83, then we can leverage the batchGet Dynamo call
-  // for both caching-pool-provider and token-properties-provider
-  // Prior to completion of ROUTE-81 & ROUTE-84, this function is not being called anywhere.
-  async batchGet(keys: Set<string>): Promise<Record<string, { pair: Pair; block?: number | undefined } | undefined>> {
+  private toCompositeKey(key: CacheBatchKey): CacheCompositeKey | undefined {
+    if (typeof key !== 'string') {
+      return key
+    }
+    const [cacheKey, blockText] = key.split(':', 2)
+    const parsedBlock = Number(blockText)
+    if (!cacheKey || !Number.isFinite(parsedBlock)) {
+      return undefined
+    }
+    return { cacheKey, block: parsedBlock }
+  }
+
+  private toRecordKey(key: CacheCompositeKey): string {
+    return `${key.cacheKey}:${key.block}`
+  }
+
+  async batchGet(keys: Set<CacheBatchKey>): Promise<Record<string, { pair: Pair; block?: number | undefined } | undefined>> {
     const records: Record<string, { pair: Pair; block?: number | undefined } | undefined> = {}
-    const batchGetParams: BatchGetItemInput = {
+    const compositeKeys = Array.from(keys)
+      .map((key) => this.toCompositeKey(key))
+      .filter((key): key is CacheCompositeKey => key !== undefined)
+    if (compositeKeys.length === 0) {
+      return records
+    }
+
+    const batchGetParams: DocumentClient.BatchGetItemInput = {
       RequestItems: {
         [this.tableName]: {
-          Keys: Array.from(keys).map((key) => {
-            // TODO: ROUTE-83 fix the ICache.batchGet to allow passing in composite key type
-            // instead of a simple string type
-            // then fix the key destructuring here
-            const [cacheKey, block] = key.split(':', 2)
-            return {
-              cacheKey: { S: cacheKey },
-              block: { N: block },
-            }
-          }),
+          Keys: compositeKeys.map((key) => ({
+            cacheKey: key.cacheKey,
+            block: key.block,
+          })),
         },
       },
     }
@@ -52,14 +69,15 @@ export class V2DynamoCache implements ICache<{ pair: Pair; block?: number }> {
     return (
       result.Responses?.[this.tableName]
         ?.map((item) => {
-          const key = item.cacheKey.S!
-          const block = parseInt(item.block.N!)
-          const itemBinary = item.item.B!
+          const key = String(item.cacheKey)
+          const block = Number(item.block)
+          const itemBinary = item.item as Buffer
           const pairBuffer = Buffer.from(itemBinary)
           const pairJson: MarshalledPair = JSON.parse(pairBuffer.toString())
+          const recordKey = this.toRecordKey({ cacheKey: key, block })
 
           return {
-            [key]: {
+            [recordKey]: {
               pair: PairMarshaller.unmarshal(pairJson),
               block,
             },

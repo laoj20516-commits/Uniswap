@@ -4,7 +4,7 @@ import { LocalizationContextState } from 'uniswap/src/features/language/Localiza
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
 import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { BridgeTransactionInfo } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 import { SwapTypeTransactionInfo } from 'wallet/src/features/transactions/SummaryCards/DetailsModal/types'
 import { getAmountsFromTrade } from 'wallet/src/features/transactions/getAmountsFromTrade'
 
@@ -101,12 +101,22 @@ export function getFormattedSwapRatio({
   return formattedLine
 }
 
-export function hasInterfaceFees({ swapTimestampMs }: { swapTimestampMs: number }): boolean {
+export function hasInterfaceFees({
+  swapTimestampMs,
+  isUniswapXOrder,
+}: {
+  swapTimestampMs: number
+  isUniswapXOrder?: boolean
+}): boolean {
   const beforeInterfaceFeeSwitch = swapTimestampMs < INTERFACE_FEE_SWITCH_TIMESTAMP
   if (beforeInterfaceFeeSwitch) {
     return false
   }
 
-  // TODO (WALL-4189): blocked on backend, decided to not show fees for now so hard-codeed to always return false
-  return false
+  // Interface fees apply to classic swaps; UniswapX orders do not use this fee model.
+  if (isUniswapXOrder) {
+    return false
+  }
+
+  return true
 }

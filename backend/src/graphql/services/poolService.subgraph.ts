@@ -2,7 +2,7 @@
  * Pool Service - External Subgraph
  *
  * 统一走外部 Subgraph 获取池子数据，供需要链上/子图数据的场景使用。
- * 报价流程在 QUOTE_USE_SUBGRAPH_FIRST=true 时会先调本模块，再回退到本地数据。
+ * 报价在 QUOTE_USE_SUBGRAPH_FIRST=true 且非 USE_LOCAL_ONLY 时会先调本模块；否则仅用本地池（见 quoteService.getPoolsForQuote）。
  *
  * V3 池走 V3 子图（UNISWAP_V3_SUBGRAPH_URL / 按链），V2 池走 V2 子图（UNISWAP_V2_SUBGRAPH_URL / 按链），
  * 这样本地部署的 packages/uniswap-v2-subgraph 可通过 UNISWAP_V2_SUBGRAPH_URL 专门为报价提供 V2 pairs。

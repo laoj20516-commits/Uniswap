@@ -23,6 +23,7 @@ import { OnboardingScreens } from 'uniswap/src/types/screens/mobile'
 import { areAddressesEqual, getValidAddress } from 'uniswap/src/utils/addresses'
 import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
 import { normalizeTextInput } from 'utilities/src/primitives/string'
+import { Address } from 'viem'
 import { createViewOnlyAccount } from 'wallet/src/features/onboarding/createViewOnlyAccount'
 import { createAccountsActions } from 'wallet/src/features/wallet/create/createAccountsSaga'
 import { useAccounts } from 'wallet/src/features/wallet/hooks'
@@ -89,13 +90,14 @@ export function WatchWalletScreen({ navigation, route: { params } }: Props): JSX
   const { address: resolvedAddress, name } = useENS({
     nameOrAddress: normalizedValue,
     autocompleteDomain: !hasSuffixIncluded,
+    chainId: defaultChainId,
   })
   const validAddress = getValidAddress(normalizedValue, true, false)
   const { isSmartContractAddress, loading } = useIsSmartContractAddress(
     (validAddress || resolvedAddress) ?? undefined,
     defaultChainId,
   )
-  const address = isSmartContractAddress ? (validAddress || resolvedAddress) ?? undefined : undefined
+  const address = isSmartContractAddress ? ((validAddress || resolvedAddress) as Address | undefined) : undefined
   // Allow smart contracts with non-null balances
   const { data: balancesById } = usePortfolioBalances({
     address,
@@ -107,7 +109,8 @@ export function WatchWalletScreen({ navigation, route: { params } }: Props): JSX
 
   const walletExists = Object.keys(initialAccounts.current).some(
     (accountAddress) =>
-      areAddressesEqual(accountAddress, resolvedAddress) || areAddressesEqual(accountAddress, validAddress),
+      areAddressesEqual(accountAddress as Address, resolvedAddress as Address | null) ||
+      areAddressesEqual(accountAddress as Address, validAddress as Address | null),
   )
 
   // Form validation.
@@ -124,7 +127,7 @@ export function WatchWalletScreen({ navigation, route: { params } }: Props): JSX
 
   const onSubmit = useCallback(async () => {
     if (isValid && value) {
-      const viewOnlyAddress = resolvedAddress || normalizedValue
+      const viewOnlyAddress = (resolvedAddress || normalizedValue) as Address
       const viewOnlyAccount = createViewOnlyAccount(viewOnlyAddress)
 
       dispatch(

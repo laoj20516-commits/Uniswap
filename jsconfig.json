@@ -1,0 +1,42 @@
+{
+  "compilerOptions": {
+    "noEmit": true,
+    "disableSizeLimit": true
+  },
+  "exclude": [
+    "**/node_modules",
+    "**/dist",
+    "**/build",
+    "**/.turbo",
+    "**/.next",
+    "**/coverage",
+    "**/.yarn/cache",
+    "**/.yarn/unplugged",
+    "**/storybook-static",
+    "**/.wrangler",
+    "**/.tamagui",
+    "**/target",
+    "**/ios/Pods",
+    "**/ios/build",
+    "**/android/.gradle",
+    "**/android/build",
+    "**/android/app/build",
+    "**/.expo",
+    "**/__generated__",
+    "**/playwright-report",
+    "**/test-results",
+    "apps/web/coverage",
+    "apps/web/functions/coverage",
+    "packages/ethers-rs-mobile",
+    "packages/permit2-sdk/lib",
+    "packages/permit2-sdk/permit2",
+    "packages/permit2/lib",
+    "packages/swap-router-contracts/typechain-types",
+    "packages/token-list-bridge-utils/INPUT_URL",
+    "packages/uniswap-v2-subgraph",
+    "packages/uniswap-v3-subgraph",
+    "packages/uniswap-v4-subgraph",
+    "packages/v4-periphery/lib",
+    "packages/volume-subgraphs"
+  ]
+}

@@ -5,6 +5,7 @@ import { UseQueryResult } from '@tanstack/react-query'
 import { getPosition } from '@uniswap/client-pools/dist/pools/v1/api-PoolsService_connectquery'
 import { GetPositionRequest, GetPositionResponse } from '@uniswap/client-pools/dist/pools/v1/api_pb'
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
+import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 
 /**
  * ConnectRPC GetPosition: fetch a single position by chainId, protocolVersion, pairAddress, owner.
@@ -19,5 +20,6 @@ export function useGetPositionQuery(
   return useQuery(getPosition, input, {
     transport: uniswapGetTransport,
     enabled: restQueryEnabled(input, enabled),
+    callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
   })
 }

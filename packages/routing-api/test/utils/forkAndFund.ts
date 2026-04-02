@@ -1,3 +1,4 @@
+import '@nomiclabs/hardhat-ethers'
 import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { Currency, CurrencyAmount } from '@laotl5342/sdk-core'
 import hre from 'hardhat'

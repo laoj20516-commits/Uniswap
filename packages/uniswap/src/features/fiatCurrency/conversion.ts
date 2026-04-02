@@ -4,6 +4,7 @@ import { Currency, useConvertQuery } from 'uniswap/src/data/graphql/uniswap-data
 import { FiatCurrency } from 'uniswap/src/features/fiatCurrency/constants'
 import { getFiatCurrencyCode, useAppFiatCurrency } from 'uniswap/src/features/fiatCurrency/hooks'
 import { LocalizationContextState } from 'uniswap/src/features/language/LocalizationContext'
+import type { BridgedFiatNumberType } from 'uniswap/src/features/language/numberTypeBridge'
 import { FiatNumberType } from 'utilities/src/format/types'
 
 type Maybe<T> = T | null | undefined
@@ -86,7 +87,7 @@ export interface FiatConverter {
   convertFiatAmount: (amount: number) => { amount: number; currency: FiatCurrency }
   convertFiatAmountFormatted: (
     fromAmount: Maybe<number | string>,
-    numberType: FiatNumberType,
+    numberType: BridgedFiatNumberType,
     placeholder?: string,
   ) => string
   conversionRate?: number
@@ -137,7 +138,7 @@ export function useFiatConverter({
     [conversionRate, outputCurrency, toCurrency],
   )
   const convertFiatAmountFormattedInner = useCallback(
-    (fromAmount: Maybe<number | string>, numberType: FiatNumberType, placeholder = '-'): string => {
+    (fromAmount: Maybe<number | string>, numberType: BridgedFiatNumberType, placeholder = '-'): string => {
       if (fromAmount === undefined || fromAmount === null) {
         return placeholder
       }
@@ -148,7 +149,7 @@ export function useFiatConverter({
 
       return formatNumberOrString({
         value: converted.amount,
-        type: numberType,
+        type: numberType as FiatNumberType,
         currencyCode,
         placeholder,
       })

@@ -224,9 +224,49 @@ export const FALLBACK_RPC_URLS_EXTRA: Partial<Record<ChainId, string[]>> = {
 };
 
 /**
+ * 本地 / 内网节点（Anvil、Hardhat fork、归档节点）：
+ * - RPC_LOCAL_NODE_URL：非 exclusive 时**插到列表最前**，与 RPC_URL_* 并存时优先打本地。
+ * - RPC_LOCAL_NODE_EXCLUSIVE=true：列表**仅**含 RPC_LOCAL_NODE_URL、RPC_URL_${chainId}、RPC_URL、MAINNET_RPC_URL（仅 chain 1），
+ *   不再拼接 QuickNode 与 FALLBACK_*；适合整站只连一条 fork。若上述皆空则回退到完整默认列表并打 warn。
+ */
+function isRpcLocalNodeExclusive(): boolean {
+  const v = process.env.RPC_LOCAL_NODE_EXCLUSIVE
+  return v === 'true' || v === '1'
+}
+
+function trimEnv(key: string): string {
+  return (process.env[key] ?? '').trim()
+}
+
+/**
+ * 从环境变量解析「第一跳」RPC（已 trim；空串视为未设置）。
+ *
+ * 主网特判：若 `MAINNET_RPC_URL` 与 `RPC_URL_1` **同时非空且不同**，优先 `MAINNET_RPC_URL`。
+ * 这样在 `.env` 里只改 `MAINNET_RPC_URL`（如 Anvil fork）即可覆盖 `.env.defaults` 里已填的 `RPC_URL_1`，
+ * 无需在运行配置里「清空」`RPC_URL_1`。若两者需以 `RPC_URL_1` 为准，请让 `MAINNET_RPC_URL` 与其相同或留空。
+ *
+ * 其他链：`RPC_URL_${chainId}` → `RPC_URL`。
+ */
+export function getEnvOverrideRpcUrl(chainId: ChainId | number): string | null {
+  const chainIdEnum = chainId as ChainId
+  const generic = trimEnv('RPC_URL')
+  if (chainIdEnum !== MAINNET_CHAIN_ID) {
+    const per = trimEnv(`RPC_URL_${chainIdEnum}`)
+    return per || generic || null
+  }
+  const mainnet = trimEnv('MAINNET_RPC_URL')
+  const r1 = trimEnv('RPC_URL_1')
+  if (mainnet && r1 && mainnet !== r1) {
+    return mainnet
+  }
+  return r1 || mainnet || generic || null
+}
+
+/**
  * 按前端 orderedTransportUrls 顺序返回 RPC URL 列表：interface → default → public → fallback，去重。
- * 顺序：env 覆盖(RPC_URL_${chainId}/RPC_URL/MAINNET_RPC_URL) → QuickNode → Default(FALLBACK_RPC_URLS) → Fallback(FALLBACK_RPC_URLS_EXTRA)。
- * 代理时按此顺序依次尝试，直到某条返回 2xx 或全部失败。
+ * 顺序（默认）：
+ *   RPC_LOCAL_NODE_URL（若设）→ getEnvOverrideRpcUrl（主网见函数注释）→ QuickNode → Default → Extra。
+ * RPC_LOCAL_NODE_EXCLUSIVE=true 时：仅 RPC_LOCAL_NODE_URL + getEnvOverrideRpcUrl，无 QuickNode 与公共 Fallback（除非回退）。
  *
  * 与前端类型一致：返回 string[]（ChainRPCUrls.http / orderedTransportUrls），可能为空数组，绝不返回 undefined。
  *
@@ -245,12 +285,22 @@ export function getOrderedRpcUrls(chainId: ChainId | number): string[] {
     }
   };
 
-  const envKey = `RPC_URL_${chainIdEnum}`;
-  const fromEnv =
-    process.env[envKey] ||
-    process.env.RPC_URL ||
-    (chainIdEnum === MAINNET_CHAIN_ID ? process.env.MAINNET_RPC_URL || null : null);
-  add(fromEnv);
+  const localNode = process.env.RPC_LOCAL_NODE_URL?.trim() || null;
+
+  if (isRpcLocalNodeExclusive()) {
+    add(localNode);
+    add(getEnvOverrideRpcUrl(chainIdEnum));
+    if (out.length > 0) {
+      return out;
+    }
+    logger.warn('[rpc] RPC_LOCAL_NODE_EXCLUSIVE is set but no RPC URLs resolved; falling back to default ordered list', {
+      chainId: chainIdEnum,
+    });
+  } else if (localNode) {
+    add(localNode);
+  }
+
+  add(getEnvOverrideRpcUrl(chainIdEnum));
 
   try {
     add(getQuicknodeEndpointUrl(chainId));

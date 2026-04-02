@@ -607,40 +607,16 @@ export async function getTokenProjectData(
 /**
  * Batch get multiple token project data
  *
- * Optimized for large batches (e.g., ExploreStats with 91+ tokens)
- * - Increased batch size from 10 to 50 for better parallelism
- * - Uses prefetching to warm up cache before fetching
+ * ExploreStats / ConnectRPC 可能传入 100+ 合约：下方按 batch 调用 getTokenProjectData 已限流。
+ * 不再对大批量调用 prefetchTokenData：prefetch 内部会对每个 token 并行挂 getTokenProjectData +
+ * getTokenMarketData，200 token ≈ 400 路并发，易拖死 Node / 长时间停在 getExploreStats 日志之后。
  */
 export async function getMultipleTokenProjectData(
   tokens: Array<{ chain: Chain; address: string; metadata?: { totalValueLockedUSD?: string; volumeUSD?: string; symbol?: string; name?: string } }>
 ): Promise<Map<string, TokenProjectData | null>> {
   const results = new Map<string, TokenProjectData | null>()
 
-  // For large batches, prefetch token project data to warm up cache
-  if (tokens.length > 20) {
-    try {
-      const { prefetchTokenData } = await import('../utils/prefetch.js')
-      // Prefetch project data (not market data, as it's not needed for ExploreStats)
-      await prefetchTokenData(
-        tokens.map((t) => ({ chain: t.chain, address: t.address })),
-        {
-          prefetchBasicData: true, // 预取基础数据（symbol, name, decimals等）
-          prefetchProject: true,
-          prefetchMarket: true,
-          prefetchImage: false, // Logo URLs are handled separately
-          parallel: true,
-        }
-      )
-    } catch (error) {
-      // Prefetch failure is non-critical, continue with normal fetching
-      logger.debug('getMultipleTokenProjectData: Prefetch failed, continuing with normal fetch', {
-        error: error instanceof Error ? error.message : String(error),
-      })
-    }
-  }
-
   // Fetch in parallel with optimized concurrency limit
-  // Increased batch size from 10 to 50 for better parallelism (especially after prefetch)
   const batchSize = tokens.length > 50 ? 50 : Math.max(10, Math.ceil(tokens.length / 5))
   for (let i = 0; i < tokens.length; i += batchSize) {
     const batch = tokens.slice(i, i + batchSize)

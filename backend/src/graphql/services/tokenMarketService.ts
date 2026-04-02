@@ -66,6 +66,30 @@ import { getCoinGeckoPlatform, getCoinGeckoNativeTokenId } from '../../constants
  */
 export type TokenDuration = HistoryDuration
 
+const HISTORICAL_FALLBACK_WARN_WINDOW_MS = 5 * 60 * 1000
+const HISTORICAL_FALLBACK_WARN_EVERY_N = 25
+const historicalFallbackWarnStats = new Map<string, { windowStartMs: number; count: number }>()
+
+function logHistoricalFallbackAggregated(chain: Chain, chainId: number, tokenAddress: string, duration: TokenDuration): void {
+  const nowMs = getCurrentTimestamp()
+  const key = `${chainId}:${duration}`
+  const stats = historicalFallbackWarnStats.get(key)
+  if (!stats || nowMs - stats.windowStartMs > HISTORICAL_FALLBACK_WARN_WINDOW_MS) {
+    historicalFallbackWarnStats.set(key, { windowStartMs: nowMs, count: 1 })
+    logger.warn(
+      `TokenMarket: historical price fallback is stale; using outdated data for ${chain} (chainId: ${chainId}) over ${duration}. sample=${tokenAddress}`
+    )
+    return
+  }
+
+  stats.count += 1
+  if (stats.count % HISTORICAL_FALLBACK_WARN_EVERY_N === 0) {
+    logger.warn(
+      `TokenMarket: historical price fallback still stale for ${chain} (chainId: ${chainId}) over ${duration}. aggregatedCount=${stats.count}`
+    )
+  }
+}
+
 /**
  * Helper function to create Amount object compatible with frontend generated types
  * Frontend Amount uses Maybe<Currency> (Currency | undefined), but we always provide currency
@@ -537,7 +561,7 @@ async function fetchPriceHistoryFromLocalData(
         // If we have data but it's too old, still use it as fallback (better than nothing)
         // But only if we have at least 2 points
         if (historicalPriceData.length >= 2) {
-          logger.debug(`TokenMarket: Historical price data is too old (oldest: ${new Date(historicalPriceData[0].timestamp * 1000).toISOString()}, newest: ${new Date(historicalPriceData[historicalPriceData.length - 1].timestamp * 1000).toISOString()}, cutoff: ${new Date(cutoffTimestamp * 1000).toISOString()}), but using it as fallback for ${chain} (chainId: ${chainId}):${tokenAddress} over ${duration}`)
+          logHistoricalFallbackAggregated(chain, chainId, tokenAddress, duration)
           // Update the newest data point to current time to make it more relevant
           const updatedData = [...historicalPriceData]
           updatedData[updatedData.length - 1] = {

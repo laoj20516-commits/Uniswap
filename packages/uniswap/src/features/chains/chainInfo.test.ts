@@ -1,5 +1,7 @@
 import { config } from 'uniswap/src/config'
 import {
+  getChainInfo,
+  getFeeOnTransferDetectorAddress,
   getQuicknodeChainId,
   getQuicknodeChainIdPathSuffix,
   getQuicknodeEndpointUrl,
@@ -110,5 +112,23 @@ describe('getQuicknodeChainId', () => {
   it('throws error for unsupported chain', () => {
     // We intentionally pass a value that is not a valid UniverseChainId to test this error path
     expect(() => getQuicknodeChainId(999999 as UniverseChainId)).toThrow('Chain 999999 does not have a corresponding QuickNode chain ID')
+  })
+})
+
+describe('getFeeOnTransferDetectorAddress', () => {
+  it('returns undefined when chainId is undefined', () => {
+    expect(getFeeOnTransferDetectorAddress(undefined)).toBeUndefined()
+  })
+
+  it('returns the same address as chainInfo.feeOnTransferDetectorAddress for chains that define it', () => {
+    const withDetector = UniverseChainId.Mainnet
+    expect(getFeeOnTransferDetectorAddress(withDetector)).toBe(
+      getChainInfo(withDetector).feeOnTransferDetectorAddress,
+    )
+    expect(getFeeOnTransferDetectorAddress(withDetector)).toBe('0x19C97dc2a25845C7f9d1d519c8C2d4809c58b43f')
+  })
+
+  it('returns undefined for chains without a deployed detector', () => {
+    expect(getFeeOnTransferDetectorAddress(UniverseChainId.Blast)).toBeUndefined()
   })
 })

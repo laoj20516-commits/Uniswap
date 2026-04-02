@@ -5,7 +5,7 @@
  * Implements hybrid strategy: prioritize local data, fallback to external API
  */
 
-import axios from 'axios'
+import { config } from '../../config/env.js'
 import logger from '../../utils/logger.js'
 import { getChainId } from '../client.js'
 // Import types from frontend generated types for consistency
@@ -27,7 +27,28 @@ import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currency
 
 // External API configuration
 const EXTERNAL_API_TIMEOUT = 5000 // 5 seconds timeout for external API calls
-const EXTERNAL_API_ENABLED = process.env.FEEDATA_EXTERNAL_API_ENABLED !== 'false' // Default to enabled
+
+function isFeeDataExternalApiEnabled(): boolean {
+  if (config.feeData.externalApiEnabled === false) {
+    return false
+  }
+  if (process.env.FEEDATA_EXTERNAL_API_ENABLED === 'false') {
+    return false
+  }
+  return true
+}
+
+/** 本地/外部均无数据时的兜底：0 bps + 非可疑布尔值（与「无 fee 字段」不同，避免前端/日志长期 no data） */
+function createBenignDefaultFeeData(): FeeData {
+  return {
+    sellFeeBps: '0',
+    buyFeeBps: '0',
+    feeTakenOnTransfer: false,
+    externalTransferFailed: false,
+    sellReverted: false,
+    __typename: GraphQLTypename.FeeData,
+  }
+}
 
 /**
  * Format feeBps for display (simplified version for logging)
@@ -57,128 +78,45 @@ function formatFeeBpsForLogging(feeBps: string | undefined): string | undefined 
 }
 
 /**
- * Fetch FeeData from external API (e.g., Blockaid)
- * This function attempts to fetch fee data from external APIs that provide
- * fee detection services. If the API is not configured or fails, returns null.
+ * 外部 FeeData：经 feeDataExternalAdapter（模式 + JSON 归一化），支持直连简单 GET 或自建 BFF（POST）。
  */
 async function fetchFeeDataFromExternalAPI(
   chain: Chain,
   tokenAddress: string
 ): Promise<FeeData | null> {
-  // Early return if external API is disabled or not configured
-  if (!EXTERNAL_API_ENABLED) {
+  if (!isFeeDataExternalApiEnabled()) {
     logger.debug(`FeeData: External API disabled, skipping for ${chain}:${tokenAddress}`)
     return null
   }
 
-  const externalApiUrl = process.env.FEEDATA_EXTERNAL_API_URL
-  if (!externalApiUrl) {
+  const { fetchFeeDataViaExternalAdapter, resolveFeeDataExternalMode } = await import(
+    './feeDataExternalAdapter.js'
+  )
+  const chainId = getChainId(chain)
+  const apiUrl =
+    typeof config.feeData.externalApiUrl === 'string' ? config.feeData.externalApiUrl.trim() : ''
+  const adapterUrl = config.feeData.adapterUrl ?? ''
+  if (!apiUrl && !adapterUrl) {
     logger.debug(`FeeData: External API URL not configured, skipping for ${chain}:${tokenAddress}`)
     return null
   }
 
-  try {
-    const chainId = getChainId(chain)
-    const lowerAddress = tokenAddress.toLowerCase()
+  const mode = resolveFeeDataExternalMode(config.feeData.externalMode, adapterUrl)
+  const apiKey =
+    typeof config.feeData.externalApiKey === 'string' && config.feeData.externalApiKey.length > 0
+      ? config.feeData.externalApiKey
+      : undefined
+  const adapterApiKey = config.feeData.adapterApiKey
 
-    logger.debug(`FeeData: Attempting to fetch from external API for ${chain}:${lowerAddress}`)
-
-    // Call external API (timeout is handled externally in getTokenFeeData)
-    const response = await axios.get(externalApiUrl, {
-      params: {
-        chain: chainId,
-        token: lowerAddress,
-      },
-      headers: {
-        ...(process.env.FEEDATA_EXTERNAL_API_KEY && {
-          Authorization: `Bearer ${process.env.FEEDATA_EXTERNAL_API_KEY}`,
-        }),
-        'Content-Type': 'application/json',
-      },
-      timeout: EXTERNAL_API_TIMEOUT,
-      validateStatus: (status) => status >= 200 && status < 500, // Accept 4xx as valid responses
-    })
-
-    // Handle non-200 responses
-    if (response.status !== 200) {
-      logger.debug(`FeeData: External API returned status ${response.status} for ${chain}:${lowerAddress}`)
-      return null
-    }
-
-    const data = response.data
-
-    // Validate and map feeBps values (string | null | undefined)
-    const validateFeeBps = (value: number | string | null | undefined): string | null | undefined => {
-      if (value === null || value === undefined) {
-        return value === null ? null : undefined
-      }
-      const numValue = safeParseFloat(value)
-      if (numValue === null) {
-        logger.debug(`FeeData: Invalid feeBps value (NaN/Infinity), skipping: ${value}`)
-        return null
-      }
-      return String(numValue)
-    }
-
-    // Map to FeeData type from dataSource.types.ts
-    const feeData: FeeData = {
-      sellFeeBps: validateFeeBps(data.sellFeeBps),
-      buyFeeBps: validateFeeBps(data.buyFeeBps),
-      feeTakenOnTransfer: data.feeTakenOnTransfer ?? null,
-      externalTransferFailed: data.externalTransferFailed ?? null,
-      sellReverted: data.sellReverted ?? null,
-      __typename: GraphQLTypename.FeeData,
-    }
-
-    // Validate that we have at least one meaningful field
-    if (
-      (feeData.sellFeeBps === undefined || feeData.sellFeeBps === null || feeData.sellFeeBps === '') &&
-      (feeData.buyFeeBps === undefined || feeData.buyFeeBps === null || feeData.buyFeeBps === '') &&
-      (feeData.feeTakenOnTransfer === null || feeData.feeTakenOnTransfer === undefined) &&
-      (feeData.externalTransferFailed === null || feeData.externalTransferFailed === undefined) &&
-      (feeData.sellReverted === null || feeData.sellReverted === undefined)
-    ) {
-      logger.debug(`FeeData: External API returned empty fee data for ${chain}:${lowerAddress}`)
-      return null
-    }
-
-    // Log formatted fee values for better readability
-    logger.debug(`FeeData: Successfully fetched fee data from external API for ${chain}:${lowerAddress}`, {
-      sellFeeBps: feeData.sellFeeBps,
-      sellFeePercentage: formatFeeBpsForLogging(feeData.sellFeeBps ?? undefined),
-      buyFeeBps: feeData.buyFeeBps,
-      buyFeePercentage: formatFeeBpsForLogging(feeData.buyFeeBps ?? undefined),
-      feeTakenOnTransfer: feeData.feeTakenOnTransfer,
-      externalTransferFailed: feeData.externalTransferFailed,
-      sellReverted: feeData.sellReverted,
-    })
-
-    return feeData
-  } catch (error) {
-    // Log errors at debug level (expected to fail sometimes)
-    const errorMessage = error instanceof Error ? error.message : String(error)
-    const isNetworkError = errorMessage.includes('timeout') ||
-                          errorMessage.includes('ECONNREFUSED') ||
-                          errorMessage.includes('ENOTFOUND')
-
-    if (isNetworkError) {
-      logger.debug(`FeeData: External API network error for ${chain}:${tokenAddress}`, {
-        error: errorMessage,
-      })
-    } else if (axios.isAxiosError(error)) {
-      const status = error.response?.status
-      logger.debug(`FeeData: External API error for ${chain}:${tokenAddress}`, {
-        status,
-        error: errorMessage,
-      })
-    } else {
-      logger.debug(`FeeData: External API error for ${chain}:${tokenAddress}`, {
-        error: errorMessage,
-      })
-    }
-
-    return null
-  }
+  return fetchFeeDataViaExternalAdapter(chain, tokenAddress, chainId, {
+    enabled: true,
+    externalApiUrl: apiUrl,
+    adapterUrl,
+    apiKey,
+    adapterApiKey,
+    mode,
+    timeoutMs: config.feeData.externalTimeoutMs ?? EXTERNAL_API_TIMEOUT,
+  })
 }
 
 
@@ -326,7 +264,9 @@ export async function getTokenFeeData(
       // 外部 API 使用超时保护（原生 '' 不请求外部）
       addressForKey === '' ? Promise.resolve(null) : Promise.race([
         fetchFeeDataFromExternalAPI(chain, addressForKey),
-        new Promise<null>((resolve) => setTimeout(() => resolve(null), EXTERNAL_API_TIMEOUT)),
+        new Promise<null>((resolve) =>
+          setTimeout(() => resolve(null), config.feeData.externalTimeoutMs ?? EXTERNAL_API_TIMEOUT),
+        ),
       ]),
     ])
 
@@ -348,7 +288,12 @@ export async function getTokenFeeData(
           note: 'Subgraph fallback disabled. Only using local data and external API.',
         })
       }
-      feeData = null
+      if (config.feeData.missingUseBenignDefault) {
+        feeData = createBenignDefaultFeeData()
+        logger.debug(`FeeData: Using benign default (0 bps) for ${feeDataCacheKey} (FEEDATA_MISSING_USE_BENIGN_DEFAULT)`)
+      } else {
+        feeData = null
+      }
     }
 
     // ✅ 使用全局缓存系统（与 TokenResolver.feeData 共享）

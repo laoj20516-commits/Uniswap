@@ -10,6 +10,7 @@ import {
 } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
 
 import { uniswapGetTransport } from 'uniswap/src/data/rest/base'
+import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS, ONE_MINUTE_MS } from 'utilities/src/time/time'
 import { parseProtectionInfo, parseSafetyLevel } from 'uniswap/src/data/rest/utils'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
@@ -29,7 +30,8 @@ export function useTokenRankingsQuery(
   return useQuery(tokenRankings, input, {
     transport: uniswapGetTransport,
     enabled,
-    staleTime: 60_000, // 60 秒内不重复请求，避免 Strict Mode 重复挂载导致多次请求
+    staleTime: ONE_MINUTE_MS, // 与 utilities ONE_MINUTE_MS 对齐；避免 Strict Mode 重复挂载导致多次请求
+    callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
   })
 }
 

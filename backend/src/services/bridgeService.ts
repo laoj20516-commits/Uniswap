@@ -103,7 +103,7 @@ interface BridgeServiceConfig {
  * 加载桥接服务配置
  */
 function loadBridgeServiceConfig(): BridgeServiceConfig {
-  const enabled = process.env.BRIDGE_SERVICE_ENABLED !== 'false'
+  const enabled = process.env.BRIDGE_SERVICE_ENABLED?.trim().toLowerCase() === 'true'
   const defaultTimeout = parseInt(process.env.BRIDGE_SERVICE_TIMEOUT || '5000', 10)
 
   // 配置桥接提供商
@@ -112,28 +112,29 @@ function loadBridgeServiceConfig(): BridgeServiceConfig {
       name: 'socket',
       apiUrl: process.env.SOCKET_API_URL || 'https://api.socket.tech/v2/quote',
       apiKey: process.env.SOCKET_API_KEY,
-      enabled: process.env.SOCKET_ENABLED !== 'false',
+      enabled: process.env.SOCKET_ENABLED?.trim().toLowerCase() === 'true',
       timeout: parseInt(process.env.SOCKET_TIMEOUT || '5000', 10),
     },
     {
       name: 'lifi',
       apiUrl: process.env.LIFI_API_URL || 'https://li.quest/v1/quote',
       apiKey: process.env.LIFI_API_KEY,
-      enabled: process.env.LIFI_ENABLED !== 'false',
+      enabled: process.env.LIFI_ENABLED?.trim().toLowerCase() === 'true',
       timeout: parseInt(process.env.LIFI_TIMEOUT || '5000', 10),
     },
     {
       name: 'stargate',
       apiUrl: process.env.STARGATE_API_URL,
       apiKey: process.env.STARGATE_API_KEY,
-      enabled: process.env.STARGATE_ENABLED !== 'false',
+      // Opt-in: no default API URL; avoid treating unset env as enabled (unlike Socket/LI.FI).
+      enabled: process.env.STARGATE_ENABLED?.trim().toLowerCase() === 'true',
       timeout: parseInt(process.env.STARGATE_TIMEOUT || '5000', 10),
     },
     {
       name: 'across',
       apiUrl: process.env.ACROSS_API_URL || 'https://app.across.to/api',
       apiKey: process.env.ACROSS_INTEGRATOR_ID,
-      enabled: process.env.ACROSS_ENABLED !== 'false',
+      enabled: process.env.ACROSS_ENABLED?.trim().toLowerCase() === 'true',
       timeout: parseInt(process.env.ACROSS_TIMEOUT || '8000', 10),
     },
   ]
@@ -142,8 +143,8 @@ function loadBridgeServiceConfig(): BridgeServiceConfig {
     enabled,
     providers: providers.filter((p) => p.enabled),
     defaultTimeout,
-    usePlaceholderFallback: process.env.BRIDGE_USE_PLACEHOLDER_FALLBACK !== 'false',
-    enableLocalDataPriority: process.env.BRIDGE_ENABLE_LOCAL_DATA_PRIORITY !== 'false',
+    usePlaceholderFallback: process.env.BRIDGE_USE_PLACEHOLDER_FALLBACK?.trim().toLowerCase() === 'true',
+    enableLocalDataPriority: process.env.BRIDGE_ENABLE_LOCAL_DATA_PRIORITY?.trim().toLowerCase() === 'true',
     defaultBridgeFeeBps: parseInt(process.env.BRIDGE_DEFAULT_FEE_BPS || '10', 10), // 默认 0.1%
     defaultBridgeFillTimeMs: parseInt(process.env.BRIDGE_DEFAULT_FILL_TIME_MS || '300000', 10), // 默认 5 分钟
   }

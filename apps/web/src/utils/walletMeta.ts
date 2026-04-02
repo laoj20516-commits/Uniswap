@@ -6,6 +6,8 @@ import type {
 } from '@ethersproject/providers'
 import type WalletConnectProvider from '@walletconnect/ethereum-provider'
 
+import { getInjectedWalletBranding } from 'utils/injectedWalletBranding'
+
 function isWeb3Provider(provider: JsonRpcProvider | FallbackProvider): provider is Web3Provider {
   return 'provider' in provider
 }
@@ -27,6 +29,7 @@ export enum WalletType {
  * v2: @see https://docs.walletconnect.com/2.0/specs/clients/core/pairing/data-structures#metadata
  *
  * For Injected wallets, the name is derived from the `is*` properties on the provider (eg `isCoinbaseWallet`).
+ * Known wallets also get description, url, and icons aligned with WalletConnect peer metadata.
  */
 export interface WalletMeta {
   type: WalletType
@@ -80,11 +83,14 @@ function getInjectedMeta(provider: ExternalProvider & Record<string, unknown>): 
     names.push('qrUrl')
   }
 
+  const primaryName = names[0]
+  const branding = getInjectedWalletBranding(primaryName)
+
   return {
     type: WalletType.INJECTED,
     agent: [...names, '(Injected)'].join(' '),
-    name: names[0],
-    // TODO(WEB-2914): Populate description, url, and icons for known wallets.
+    name: primaryName,
+    ...branding,
   }
 }
 

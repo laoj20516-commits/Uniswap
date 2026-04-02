@@ -1,3 +1,4 @@
+import { ChainSwitchErrorCallout } from 'components/ChainSwitch/ChainSwitchErrorCallout'
 import { useAccount } from 'hooks/useAccount'
 import useSelectChain from 'hooks/useSelectChain'
 import { useCallback, useRef } from 'react'
@@ -47,7 +48,8 @@ export const ChainSelector = ({ hideArrow }: ChainSelectorProps) => {
   const isUnsupportedConnectedChain = account.isConnected && !isSupportedChain(account.chainId)
 
   return (
-    <Flex px="$spacing8">
+    <Flex px="$spacing8" gap="$spacing8" alignItems="flex-end">
+      <ChainSwitchErrorCallout variant="compact" />
       <NetworkFilter
         selectedChain={chainId ?? null}
         onPressChain={onSelectChain}

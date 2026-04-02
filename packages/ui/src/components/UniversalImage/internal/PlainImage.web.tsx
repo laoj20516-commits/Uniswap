@@ -1,11 +1,33 @@
-import { useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { PlainImageProps, UniversalImageResizeMode } from 'ui/src/components/UniversalImage/types'
 import { Flex } from 'ui/src/components/layout/Flex'
 import { isTestEnv } from 'utilities/src/environment/env'
 import { logger } from 'utilities/src/logger/logger'
 
-export function PlainImage({ uri, size, fallback, resizeMode, style, testID, onLoad }: PlainImageProps): JSX.Element {
+export function PlainImage({
+  uri,
+  fallbackSrcs = [],
+  size,
+  fallback,
+  resizeMode,
+  style,
+  testID,
+  onLoad,
+}: PlainImageProps): JSX.Element {
+  const candidates = useMemo(() => {
+    const list = [uri, ...fallbackSrcs].filter(Boolean)
+    return [...new Set(list)]
+  }, [uri, fallbackSrcs])
+
+  const [srcIndex, setSrcIndex] = useState(0)
   const [hasError, setHasError] = useState(false)
+
+  useEffect(() => {
+    setSrcIndex(0)
+    setHasError(false)
+  }, [uri, fallbackSrcs])
+
+  const currentSrc = candidates[srcIndex] ?? uri
 
   // TODO cover all cases better
   const objectFit =
@@ -15,16 +37,16 @@ export function PlainImage({ uri, size, fallback, resizeMode, style, testID, onL
 
   const imgElement = (
     <img
+      key={`${currentSrc}-${srcIndex}`}
       height={size.height}
-      src={uri}
+      src={currentSrc}
       style={{ objectFit, aspectRatio: size.aspectRatio, ...style }}
       width={size.width}
       onError={(e) => {
-        // 调试日志：记录图片加载失败
-        if (process.env.NODE_ENV === 'development' && uri) {
+        if (process.env.NODE_ENV === 'development' && currentSrc) {
           const target = e.target as HTMLImageElement
           logger.warn('PlainImage', 'PlainImage', 'Image load failed', {
-            uri,
+            uri: currentSrc,
             src: target?.src,
             currentSrc: target?.currentSrc,
             naturalWidth: target?.naturalWidth,
@@ -32,15 +54,20 @@ export function PlainImage({ uri, size, fallback, resizeMode, style, testID, onL
             complete: target?.complete,
             error: e,
             testID,
+            candidateIndex: srcIndex,
+            candidateCount: candidates.length,
           })
         }
-        setHasError(true)
+        if (srcIndex < candidates.length - 1) {
+          setSrcIndex((i) => i + 1)
+        } else {
+          setHasError(true)
+        }
       }}
       onLoad={() => {
-        // 调试日志：记录图片加载成功
-        if (process.env.NODE_ENV === 'development' && uri) {
+        if (process.env.NODE_ENV === 'development' && currentSrc) {
           logger.debug('PlainImage', 'PlainImage', 'Image loaded successfully', {
-            uri,
+            uri: currentSrc,
             testID,
           })
         }

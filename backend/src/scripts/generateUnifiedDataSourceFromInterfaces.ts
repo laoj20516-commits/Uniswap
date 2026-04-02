@@ -7,8 +7,7 @@
  * 2. 运行 consolidateDataSource：
  *    - 合并 localTokens.json、localPools.json、localPortfolios.json 等
  *    - 校验 tokens/pools/portfolios 符合 generated 接口的最小结构
- *    - 按 unifiedDataSource.schema.json 验证
- *    - 写出 unifiedDataSource.json
+ *    - 写出 unifiedDataSource.json（结构校验依赖 dataSourceInterfaces.generated.ts）
  *
  * 产出 unifiedDataSource.json 的结构完全符合 dataSourceInterfaces.generated.ts 的接口定义，
  * 可直接被 localDataService 和 GraphQL Resolver 使用。

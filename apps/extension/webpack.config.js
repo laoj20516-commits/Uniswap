@@ -303,7 +303,7 @@ module.exports = (env) => {
     plugins: [
       // Load environment variables from .env.defaults (shared config)
       new DotenvPlugin({
-        path: '../../.env.defaults',
+        path: path.resolve(__dirname, '../../.env.defaults'),
       }),
       new DefinePlugin({
         __DEV__: NODE_ENV === 'development' ? 'true' : 'false',

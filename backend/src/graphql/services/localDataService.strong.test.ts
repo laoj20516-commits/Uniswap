@@ -1,53 +1,55 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void) => void
-declare const beforeEach: (fn: () => void) => void
-declare const afterAll: (fn: () => void) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toEqual: (expected: any) => void
-  toBeDefined: () => void
-  toHaveLength: (expected: number) => void
-}
-declare const jest: { mock: (path: string, factory: () => any) => void }
-
+/**
+ * ESM + --experimental-vm-modules：`jest.mock` 不会在静态 `import` 之前生效。
+ * 使用 `jest.unstable_mockModule` + 动态 `import`，与 connectrpc / getPoolService 测试一致。
+ */
+import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import fs from 'fs'
 import path from 'path'
 
-const fixtureDir = path.join(
-  process.cwd(),
-  'backend',
-  'src',
-  'graphql',
-  'services',
-  '__fixtures__',
-  'localDataService-runtime',
-)
+/** Jest cwd is backend/; avoid import.meta so ts-jest need not target ESM-only module modes. */
+const fixtureDir = path.join(process.cwd(), 'src/graphql/services/__fixtures__/localDataService-runtime')
 
-jest.mock('../../utils/runtimePaths.js', () => ({
-  getBackendWebDir: () => fixtureDir,
-  getAppsWebPublicDir: () => fixtureDir,
-}))
+let clearCaches: () => void
+let getLocalTokens: () => any[]
+let getLocalToken: (chain: any, address: string) => any
+let getLocalLogoPath: (chain: any, address: string) => string | null
+let getLocalPoolsByChainId: (chainId: number) => any[]
+let getLocalPool: (chainId: number, address: string) => any
+let getLocalPoolTicks: (chainId: number, address: string) => any
+let getLocalHistoricalPrice: (chain: any, address: string) => any
+let getLocalHistoricalTVL: (chain: any, address: string) => any
+let createLocalDataSourceApi: (opts?: { preload?: boolean }) => any
+let getPoolIdToAddressMap: (chainId: number) => Record<string, string>
+let getLocalTransactionsByChainAndVersion: (...args: any[]) => any[]
 
-jest.mock('../../services/listsStore.js', () => ({
-  getDefaultListTokensAsLocal: () => [],
-  clearListCache: () => undefined,
-}))
+beforeAll(async () => {
+  await jest.unstable_mockModule('../../utils/runtimePaths.js', () => ({
+    __esModule: true,
+    getBackendWebDir: () => fixtureDir,
+    getAppsWebPublicDir: () => fixtureDir,
+  }))
 
-import {
-  clearCaches,
-  getLocalTokens,
-  getLocalToken,
-  getLocalLogoPath,
-  getLocalPoolsByChainId,
-  getLocalPool,
-  getLocalPoolTicks,
-  getLocalHistoricalPrice,
-  getLocalHistoricalTVL,
-  createLocalDataSourceApi,
-  getPoolIdToAddressMap,
-  getLocalTransactionsByChainAndVersion,
-} from './localDataService.js'
+  await jest.unstable_mockModule('../../services/listsStore.js', () => ({
+    __esModule: true,
+    getDefaultListTokensAsLocal: () => [],
+    clearListCache: () => undefined,
+  }))
+
+  const mod = await import('./localDataService.js')
+  clearCaches = mod.clearCaches
+  getLocalTokens = mod.getLocalTokens
+  getLocalToken = mod.getLocalToken
+  getLocalLogoPath = mod.getLocalLogoPath
+  getLocalPoolsByChainId = mod.getLocalPoolsByChainId
+  getLocalPool = mod.getLocalPool
+  getLocalPoolTicks = mod.getLocalPoolTicks
+  getLocalHistoricalPrice = mod.getLocalHistoricalPrice
+  getLocalHistoricalTVL = mod.getLocalHistoricalTVL
+  createLocalDataSourceApi = mod.createLocalDataSourceApi
+  getPoolIdToAddressMap = mod.getPoolIdToAddressMap
+  getLocalTransactionsByChainAndVersion = mod.getLocalTransactionsByChainAndVersion
+})
 
 function writeJson(fileName: string, data: unknown): void {
   fs.mkdirSync(fixtureDir, { recursive: true })
@@ -197,12 +199,13 @@ afterAll(() => {
 })
 
 describe('localDataService strong assertions', () => {
-  it('token merge priority is unified > local > stable > tokenlist', () => {
+  it('token merge: unified/local seed map; stablecoins override symbol/name/decimals; tokenlist fills only missing keys', () => {
     const tokens = getLocalTokens()
     const byAddress = new Map(tokens.map((t) => [String(t.address).toLowerCase(), t]))
 
     expect(tokens.length >= 6).toBe(true)
-    expect(byAddress.get(TOKEN_X.toLowerCase())?.symbol).toBe('U_X')
+    // TOKEN_X 在 unified 为 U_X，stablecoins 同址写入 S_X → 字段级覆盖后 symbol 为 S_X（见 getLocalTokens 第 3 步）
+    expect(byAddress.get(TOKEN_X.toLowerCase())?.symbol).toBe('S_X')
     expect(byAddress.get(TOKEN_Y.toLowerCase())?.symbol).toBe('L_Y')
     expect(byAddress.get(TOKEN_Z.toLowerCase())?.symbol).toBe('S_Z')
     expect(byAddress.get(TOKEN_W.toLowerCase())?.symbol).toBe('T_W')

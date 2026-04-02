@@ -28,7 +28,6 @@ async function main() {
     routingPreference: 'CLASSIC',
     configs: [
       {
-        enableUniversalRouter: true,
         enableFeeOnTransferFeeFetching: true,
       },
     ],

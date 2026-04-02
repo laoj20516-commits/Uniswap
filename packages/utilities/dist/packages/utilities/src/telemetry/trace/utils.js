@@ -1,5 +1,5 @@
 import { logger } from 'utilities/src/logger/logger';
-import { isInterface } from 'utilities/src/platform';
+import { isWeb } from 'utilities/src/platform';
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { analytics } from 'utilities/src/telemetry/analytics/analytics';
 /**
@@ -10,17 +10,19 @@ export function getEventHandlers(child, consumedProps, triggers, eventName, elem
     const eventHandlers = {};
     for (const event of triggers) {
         eventHandlers[event] = (eventHandlerArgs) => {
-            // Some interface elements don't have handlers defined.
-            // TODO(WEB-4252): Potentially can remove isInterface check once web is fully converted to tamagui
-            if (!child.props[event] && !isInterface) {
+            const props = child.props;
+            const pressHandler = typeof props.onPress === 'function' ? props.onPress : undefined;
+            const domHandler = typeof props[event] === 'function' ? props[event] : undefined;
+            // Web Trace uses onClick; Tamagui / RN-web typically expose onPress only.
+            const originalHandler = domHandler ?? (isWeb && event === 'onClick' ? pressHandler : undefined);
+            if (!originalHandler) {
                 logger.info('trace/utils.ts', 'getEventHandlers', 'Found a null handler while logging an event', {
                     eventName,
                     ...consumedProps,
                     ...properties,
                 });
             }
-            // call child event handler with original arguments
-            child.props[event]?.apply(child, [eventHandlerArgs]);
+            originalHandler?.apply(child, [eventHandlerArgs]);
             // augment handler with analytics logging
             analytics.sendEvent(eventName, {
                 element,

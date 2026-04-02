@@ -11,8 +11,10 @@
  *   └── req.body    → 请求体
  *         ↓
  *   parseRequest(req, options)
- *   ├── ConnectRPC     → parseConnectMessage
- *   ├── TradingAPI    → parseRequestBody (validateTradingApiResponse)
+ *   ├── ConnectRPC     → parseConnectMessage（仅 query.message + req.body，与前端 Connect transport 及 routes/connectrpc 约定一致；忽略 mergeOrder）
+ *   ├── TradingAPI    → mergeRequestSources 后 → validateTradingApiResponse.parseRequestBody（Zod）。
+ *   │                    POST JSON 路由请用 `routes/tradingApi/parseTradingApiRequest.parseTradingApiPostBody`，
+ *   │                    内部固定 `apiType: 'TradingAPI'`、`mergeOrder: ['body']`；400 体用 `toValidationErrorResponse`。
  *   ├── TRM           → TRMScreenRequestSchema
  *   ├── Permit2       → Permit2SubmitRequestSchema
  *   ├── Solana        → SolanaApproveRequestSchema
@@ -84,9 +86,15 @@ export interface ParseRequestOptions {
   requestType?: ConnectRpcRequestType | TradingRequestType | string
   /** Custom 模式时传入的 Zod schema */
   schema?: z.ZodType<unknown>
-  /** 合并优先级，靠后覆盖靠前；默认 params < query < body */
+  /**
+   * 合并优先级，靠后覆盖靠前；默认 params → query → body。
+   * ConnectRPC 不使用此字段（合并规则固定为 validateConnectRpc.parseConnectMessage：仅 message 查询参数 JSON + body）。
+   */
   mergeOrder?: Array<'params' | 'query' | 'body'>
-  /** 是否解包代理包装的 body（{ body: string | object }），默认 true */
+  /**
+   * 是否解包代理包装的 body（{ body: string | object }），默认 true。
+   * ConnectRPC 与前端 `packages/uniswap/src/data/rest` 一致：普通 JSON body 不受影响；仅在有嵌套 `body` 键时解包。
+   */
   unwrapBody?: boolean
 }
 
@@ -228,8 +236,9 @@ function formatZodError(issues: z.ZodIssue[]): string {
  * @returns { success, data } 或 { success, error }
  *
  * @example
- * // ConnectRPC
+ * // ConnectRPC（与 parseConnectRpcRequest 等价）
  * const parsed = parseRequest(req, { apiType: 'ConnectRPC', requestType: 'ExploreStatsRequest' });
+ * const parsed2 = parseConnectRpcRequest(req, 'ExploreStatsRequest');
  *
  * // Trading API
  * const parsed = parseRequest(req, { apiType: 'TradingAPI', requestType: 'QuoteRequest' });
@@ -244,25 +253,28 @@ export function parseRequest<T = Record<string, unknown>>(
   req: Request,
   options: ParseRequestOptions
 ): ParseRequestResult<T> {
+  if (options.apiType === 'ConnectRPC') {
+    if (!options.requestType) {
+      return { success: false, error: 'ConnectRPC requires requestType' }
+    }
+    let body: unknown = req.body
+    if (options.unwrapBody !== false) {
+      body = unwrapRequestBody(body)
+    }
+    const rawMessage = typeof req.query?.message === 'string' ? req.query.message : undefined
+    const result = parseConnectMessage(
+      rawMessage,
+      body,
+      options.requestType as ConnectRpcRequestType
+    )
+    return result.success
+      ? { success: true, data: result.data as T }
+      : { success: false, error: result.error }
+  }
+
   const merged = mergeRequestSources(req, options)
 
   switch (options.apiType) {
-    case 'ConnectRPC': {
-      const rawMessage = typeof req.query?.message === 'string' ? req.query.message : undefined
-      const body = merged
-      if (!options.requestType) {
-        return { success: false, error: 'ConnectRPC requires requestType' }
-      }
-      const result = parseConnectMessage(
-        rawMessage,
-        body,
-        options.requestType as ConnectRpcRequestType
-      )
-      return result.success
-        ? { success: true, data: result.data as T }
-        : { success: false, error: result.error }
-    }
-
     case 'TradingAPI': {
       if (!options.requestType) {
         return { success: false, error: 'TradingAPI requires requestType' }
@@ -351,6 +363,24 @@ export function parseRequest<T = Record<string, unknown>>(
       return { success: false, error: `Unknown apiType: ${options.apiType}` }
     }
   }
+}
+
+/**
+ * ConnectRPC 专用：与 `validateConnectRpc.parseConnectMessage` 及 `routes/connectrpc/index.ts` 行为一致。
+ * - 仅 `req.query.message`（URL 编码的 JSON）与 `req.body` 参与合并；不把 `req.query` 其余键、`req.params` 混入请求体（与前端 `packages/uniswap/src/data/rest/base.ts` Connect transport 一致）。
+ * - `unwrapBody: false`：传入 `parseConnectMessage` 的 body 为原始 `req.body`，与旧版直传 `req.body` 一致（`routes/connectrpc` 各端点均使用）。
+ * - `unwrapBody` 未传或为 true：先 `unwrapRequestBody`，便于统一网关解包 `{ body: string | object }` 包装。
+ */
+export function parseConnectRpcRequest<T = Record<string, unknown>>(
+  req: Request,
+  requestType: ConnectRpcRequestType,
+  options?: Pick<ParseRequestOptions, 'unwrapBody'>
+): ParseRequestResult<T> {
+  return parseRequest<T>(req, {
+    apiType: 'ConnectRPC',
+    requestType,
+    unwrapBody: options?.unwrapBody,
+  })
 }
 
 /**

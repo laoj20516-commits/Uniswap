@@ -7,6 +7,8 @@
  */
 
 import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
+import { isLocalDataOnlyMode } from '../../config/localDataPreference.js'
+import { parseServiceEnvBool } from './parseServiceEnvBool.js'
 
 /**
  * List Positions Configuration
@@ -47,10 +49,10 @@ export const DEFAULT_LIST_POSITIONS_CONFIG: ListPositionsConfig = {
   enableCache: true,
   cacheTTL: CACHE_TTL.LIST_POSITIONS,
   enableValidation: true,
-  enableDetailedLogging: false,
+  enableDetailedLogging: true,
   filterTestnets: true,
-  includeHiddenByDefault: false,
-  useSubgraph: false,
+  includeHiddenByDefault: true,
+  useSubgraph: true,
   fallbackToLocalData: true,
   subgraphTimeout: 10000, // 10 seconds
   maxPositionsPerChain: 1000,
@@ -63,14 +65,29 @@ export function loadListPositionsConfig(): ListPositionsConfig {
   return {
     defaultPageSize: parseInt(process.env.LIST_POSITIONS_DEFAULT_PAGE_SIZE || '50', 10),
     maxPageSize: parseInt(process.env.LIST_POSITIONS_MAX_PAGE_SIZE || '200', 10),
-    enableCache: process.env.LIST_POSITIONS_ENABLE_CACHE !== 'false',
+    enableCache: parseServiceEnvBool('LIST_POSITIONS_ENABLE_CACHE', DEFAULT_LIST_POSITIONS_CONFIG.enableCache),
     cacheTTL: process.env.LIST_POSITIONS_CACHE_TTL ? parseInt(process.env.LIST_POSITIONS_CACHE_TTL, 10) : CACHE_TTL.LIST_POSITIONS,
-    enableValidation: process.env.LIST_POSITIONS_ENABLE_VALIDATION !== 'false',
-    enableDetailedLogging: process.env.LIST_POSITIONS_ENABLE_DETAILED_LOGGING === 'true',
-    filterTestnets: process.env.LIST_POSITIONS_FILTER_TESTNETS !== 'false',
-    includeHiddenByDefault: process.env.LIST_POSITIONS_INCLUDE_HIDDEN_BY_DEFAULT === 'true',
-    useSubgraph: process.env.LIST_POSITIONS_USE_SUBGRAPH === 'true',
-    fallbackToLocalData: process.env.LIST_POSITIONS_FALLBACK_TO_LOCAL_DATA !== 'false',
+    enableValidation: parseServiceEnvBool('LIST_POSITIONS_ENABLE_VALIDATION', DEFAULT_LIST_POSITIONS_CONFIG.enableValidation),
+    enableDetailedLogging: parseServiceEnvBool(
+      'LIST_POSITIONS_ENABLE_DETAILED_LOGGING',
+      DEFAULT_LIST_POSITIONS_CONFIG.enableDetailedLogging
+    ),
+    filterTestnets: parseServiceEnvBool('LIST_POSITIONS_FILTER_TESTNETS', DEFAULT_LIST_POSITIONS_CONFIG.filterTestnets),
+    includeHiddenByDefault: parseServiceEnvBool(
+      'LIST_POSITIONS_INCLUDE_HIDDEN_BY_DEFAULT',
+      DEFAULT_LIST_POSITIONS_CONFIG.includeHiddenByDefault
+    ),
+    useSubgraph: (() => {
+      const raw = process.env.LIST_POSITIONS_USE_SUBGRAPH
+      if (raw !== undefined && raw !== '') {
+        return parseServiceEnvBool('LIST_POSITIONS_USE_SUBGRAPH', DEFAULT_LIST_POSITIONS_CONFIG.useSubgraph)
+      }
+      return isLocalDataOnlyMode() ? false : DEFAULT_LIST_POSITIONS_CONFIG.useSubgraph
+    })(),
+    fallbackToLocalData: parseServiceEnvBool(
+      'LIST_POSITIONS_FALLBACK_TO_LOCAL_DATA',
+      DEFAULT_LIST_POSITIONS_CONFIG.fallbackToLocalData
+    ),
     subgraphTimeout: parseInt(process.env.LIST_POSITIONS_SUBGRAPH_TIMEOUT || '10000', 10),
     maxPositionsPerChain: parseInt(process.env.LIST_POSITIONS_MAX_POSITIONS_PER_CHAIN || '1000', 10),
   }

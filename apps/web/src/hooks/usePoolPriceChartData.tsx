@@ -13,14 +13,29 @@ import {
   usePoolPriceHistoryQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { isSameAddress } from 'utilities/src/addresses'
+import {
+  GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS,
+  GRAPHQL_POOL_CHART_DUMMY_POOL_ID,
+} from 'graphql/poolChartQueryConstants'
 
 export type PDPChartQueryVars = {
-  addressOrId: string
+  poolId: string
+  poolAddress: string
   chain: Chain
   duration: HistoryDuration
   isV2: boolean
   isV3: boolean
   isV4: boolean
+}
+
+function skipPoolChartVariables(v: PDPChartQueryVars | undefined): boolean {
+  if (!v) {
+    return true
+  }
+  if (v.isV4) {
+    return !v.poolId || v.poolId === GRAPHQL_POOL_CHART_DUMMY_POOL_ID
+  }
+  return !v.poolAddress || v.poolAddress === GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS
 }
 
 export function usePoolPriceChartData(
@@ -29,7 +44,7 @@ export function usePoolPriceChartData(
   protocolVersion: ProtocolVersion,
   sortedCurrencyAAddress: string,
 ): ChartQueryResult<PriceChartData, ChartType.PRICE> {
-  const { data, loading } = usePoolPriceHistoryQuery({ variables, skip: !variables?.addressOrId })
+  const { data, loading } = usePoolPriceHistoryQuery({ variables, skip: skipPoolChartVariables(variables) })
   return useMemo(() => {
     const { priceHistory } = data?.v2Pair ?? data?.v3Pool ?? data?.v4Pool ?? {}
 

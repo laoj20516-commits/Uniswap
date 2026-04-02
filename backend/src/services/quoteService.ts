@@ -36,6 +36,7 @@ import { generateRequestId } from './hash-helpers.js'
 import { safeToNumber } from './math-helpers/index.js'
 import { getPoolsFromLocalData } from '../graphql/services/poolService.js'
 import { fetchPoolsFromSubgraph } from '../graphql/services/poolService.subgraph.js'
+import { isLocalDataOnlyMode } from '../config/localDataPreference.js'
 import { getPriceInUsdFromChainAndAddress } from '../graphql/services/currencyService.js'
 import { UNKNOWN_TOKEN_SYMBOL } from '../graphql/utils/validation.js'
 import { resolveCurrencyForPoolLookup, mapPoolIdsToRequestCurrencies } from './currencyForPools.js'
@@ -43,15 +44,16 @@ import { refreshPoolsStateFromChain } from './quoteService.livePoolState.js'
 import { computeClassicPortionFields } from './quoteService.portion.js'
 
 /**
- * 获取报价用池子数据：可选优先使用子图（生产环境实时价格），否则使用本地静态数据。
- * 当 QUOTE_USE_SUBGRAPH_FIRST=true 时先请求子图，有结果则用；失败或为空则回退到本地。
+ * 获取报价用池子数据。
+ * - USE_LOCAL_ONLY=true：仅用本地 unified 池数据（与 index 启动说明一致，忽略 QUOTE_USE_SUBGRAPH_FIRST）。
+ * - 否则：QUOTE_USE_SUBGRAPH_FIRST=true 时先子图，失败或为空再本地。
  */
 async function getPoolsForQuote(
   chainId: number,
   tokenIn: string,
   tokenOut: string
 ): Promise<Awaited<ReturnType<typeof getPoolsFromLocalData>>> {
-  if (process.env.QUOTE_USE_SUBGRAPH_FIRST === 'true') {
+  if (!isLocalDataOnlyMode() && process.env.QUOTE_USE_SUBGRAPH_FIRST === 'true') {
     try {
       const result = await fetchPoolsFromSubgraph(chainId, tokenIn, tokenOut)
       if (result.v3Pools.length > 0 || result.v2Pools.length > 0) {
@@ -148,6 +150,7 @@ import type {
   UniswapXv3Config,
 } from './quoteService.types.js'
 import {
+  DEFAULT_NATIVE_ADDRESS,
   getChainFromChainId,
   getStablecoinSymbolByChain,
   NATIVE_ADDRESS_FOR_TRADING_API,
@@ -181,25 +184,48 @@ const SUPPORTED_ROUTING_TYPES: readonly RoutingType[] = [
 ] as const
 
 const NATIVE_PLACEHOLDER_LOWER = NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()
+const DEFAULT_NATIVE_LOWER = DEFAULT_NATIVE_ADDRESS.toLowerCase()
+
+function normalizeRouteTokenDecimalsRaw(raw: unknown): number {
+  if (typeof raw === 'number' && Number.isFinite(raw)) {
+    return raw
+  }
+  const n = Number.parseInt(String(raw ?? ''), 10)
+  return Number.isFinite(n) ? n : 0
+}
 
 /**
  * 修正 route 中无效的 token decimals（ERC20 的 decimals 为 0 或稳定币 decimals 错误会导致前端显示「1 ETH = 306591000 USDC」等错误）。
  * - decimals===0：用 getStablecoinSymbolByChain + STABLECOIN_DECIMALS_BY_KEY 或 DEFAULT_ERC20_DECIMALS 替换。
  * - 已知稳定币但 decimals 与预期不符（如 USDC 返回 18）：强制改为 STABLECOIN_DECIMALS_BY_KEY 中的值。
  */
-function sanitizeRouteTokenDecimals(
+export function sanitizeRouteTokenDecimals(
   route: Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]>,
 ): Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]> {
   const fix = (token: { address: string; symbol: string; decimals: number; chainId: number }): number => {
     const addr = (token.address ?? '').toLowerCase()
-    if (addr === NATIVE_PLACEHOLDER_LOWER || addr === '') return token.decimals
-    const chain = getChainFromChainId(token.chainId)
-    const stablecoinKey = chain ? getStablecoinSymbolByChain(chain, token.address) : undefined
+    const currentDec = normalizeRouteTokenDecimalsRaw(token.decimals)
+    const cidRaw = token.chainId as unknown
+    const cid = typeof cidRaw === 'number' && Number.isFinite(cidRaw) ? cidRaw : Number(cidRaw)
+    const chain = Number.isFinite(cid) ? getChainFromChainId(cid) : null
+
+    // 原生占位：若子图/缓存写成 0，前端会当成 0 decimals，限价市价 executionPrice 会炸；统一至少 18（EVM 原生）。
+    if (addr === NATIVE_PLACEHOLDER_LOWER || addr === DEFAULT_NATIVE_LOWER || addr === '') {
+      return currentDec > 0 ? currentDec : 18
+    }
+
+    const stablecoinKey =
+      chain && token.address ? getStablecoinSymbolByChain(chain, token.address) : undefined
     if (stablecoinKey && stablecoinKey in STABLECOIN_DECIMALS_BY_KEY) {
       const expected = STABLECOIN_DECIMALS_BY_KEY[stablecoinKey]
-      if (token.decimals === 0 || token.decimals !== expected) return expected
+      if (currentDec === 0 || currentDec !== expected) {
+        return expected
+      }
+      return currentDec
     }
-    if (token.decimals > 0) return token.decimals
+    if (currentDec > 0) {
+      return currentDec
+    }
     return DEFAULT_ERC20_DECIMALS
   }
   return route.map((hop) =>
@@ -243,7 +269,7 @@ function sanitizeRouteTokenDecimals(
  * 与 buildClassicQuoteData / BRIDGE 内嵌 Classic 一致：每 1 个 base（10^baseDecimals）对应的 quote 代币 raw 数量。
  * pricePerBaseUnitRaw = (10^tokenInDecimals * quote) / amount（整数除法）。
  */
-function computeClassicMarketPrice(params: {
+export function computeClassicMarketPrice(params: {
   amount: string
   quote: string
   tokenInChainId: number
@@ -280,6 +306,42 @@ function computeClassicMarketPrice(params: {
   }
 }
 
+function isQuoteLimitMarketPriceForceLimitOrderEnabled(): boolean {
+  const v = process.env.QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER
+  return v === 'true' || v === '1'
+}
+
+function parsePoolTokenDecimals(raw: number | string | undefined): number | undefined {
+  if (raw === undefined || raw === null) {
+    return undefined
+  }
+  const n = typeof raw === 'number' ? raw : parseInt(String(raw), 10)
+  if (!Number.isFinite(n) || n < 0 || n > 255) {
+    return undefined
+  }
+  return n
+}
+
+/**
+ * `buildRouteAndQuote` 返回的 `quote` 字符串对应的精度：EXACT_INPUT 为末跳输出代币；EXACT_OUTPUT 为首跳输入代币。
+ * 当 getTokenInfo/稳定币映射与池子 tokenOut 不一致时，以池子为准，避免 classic.quoteDecimals=18 而 quote 实为 USDC(6) 导致 limitPrice=0。
+ */
+function quoteDecimalsFromRouteHops(
+  route: Array<Array<V3PoolInRoute | V2PoolInRoute | V4PoolInRoute>>,
+  isExactInput: boolean,
+): number | undefined {
+  const seg = route[0]
+  if (!seg?.length) {
+    return undefined
+  }
+  if (isExactInput) {
+    const last = seg[seg.length - 1]
+    return parsePoolTokenDecimals(last.tokenOut.decimals)
+  }
+  const first = seg[0]
+  return parsePoolTokenDecimals(first.tokenIn.decimals)
+}
+
 /**
  * 生成报价（主函数）
  * 根据请求的路由类型（CLASSIC, DUTCH_LIMIT, DUTCH_V2, DUTCH_V3, PRIORITY）生成相应的报价
@@ -302,6 +364,7 @@ export async function generateQuote(
       amount,
       type,
       configs,
+      intent,
     } = request
 
     // 输入验证
@@ -332,7 +395,6 @@ export async function generateQuote(
         protocols: configs
           .map((c) => ('protocols' in c && c.protocols) || [])
           .flat(),
-        enableUniversalRouter: configs.some((c) => 'enableUniversalRouter' in c && c.enableUniversalRouter),
         enableFeeOnTransferFeeFetching: configs.some(
           (c) => 'enableFeeOnTransferFeeFetching' in c && c.enableFeeOnTransferFeeFetching
         ),
@@ -347,6 +409,58 @@ export async function generateQuote(
         supportedTypes: SUPPORTED_ROUTING_TYPES,
       })
       finalRoutingType = 'CLASSIC'
+    }
+
+    const isLimitMarketPriceIntent = intent === 'limit_market_price'
+
+    if (isLimitMarketPriceIntent) {
+      logger.info('quoteService', 'generateQuote', 'limit_market_price intent: reference quote for limits UI', {
+        requestId,
+        intent,
+        tokenIn,
+        tokenOut,
+        tokenInChainId,
+        tokenOutChainId,
+        amount,
+        type,
+        routingTypeFromFirstConfig: routingType,
+        finalRoutingTypeBeforeAlign: finalRoutingType,
+        configRoutingTypes: configs?.map((c) => (c as { routingType?: string }).routingType),
+      })
+    }
+
+    // limit_market_price + same-chain: optional env forces LIMIT_ORDER (pairs with web REACT_APP_QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER).
+    // Otherwise align to LIMIT_ORDER only when configs include LIMIT_ORDER (URA multi-config).
+    if (isLimitMarketPriceIntent) {
+      const sameChain = tokenInChainId === tokenOutChainId
+      const hasLimitOrderConfig =
+        !!configs?.some((c) => (c as { routingType?: string }).routingType === 'LIMIT_ORDER')
+      const forceLimitOrder = sameChain && isQuoteLimitMarketPriceForceLimitOrderEnabled()
+
+      if (forceLimitOrder) {
+        if (finalRoutingType !== 'LIMIT_ORDER') {
+          logger.info('quoteService', 'generateQuote', 'limit_market_price intent: forcing LIMIT_ORDER (QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER)', {
+            requestId,
+            previousFinalRoutingType: finalRoutingType,
+          })
+        }
+        finalRoutingType = 'LIMIT_ORDER'
+      } else if (sameChain && hasLimitOrderConfig) {
+        if (finalRoutingType !== 'LIMIT_ORDER') {
+          logger.info('quoteService', 'generateQuote', 'limit_market_price intent: aligning to LIMIT_ORDER branch (config contains LIMIT_ORDER)', {
+            requestId,
+            previousFinalRoutingType: finalRoutingType,
+          })
+        }
+        finalRoutingType = 'LIMIT_ORDER'
+      } else {
+        logger.debug('quoteService', 'generateQuote', 'limit_market_price intent: staying on spot routing (no LIMIT_ORDER config entry, or cross-chain)', {
+          requestId,
+          finalRoutingType,
+          sameChain,
+          hasLimitOrderConfig,
+        })
+      }
     }
 
     // DUTCH_LIMIT is the routing type used by frontend (URAQuoteType.DUTCH_V1 = 'DUTCH_LIMIT')
@@ -406,7 +520,7 @@ export async function generateQuote(
       getTokenInfo(tokenOut, tokenOutChainId),
       getGasPrice(tokenInChainId),
       getCurrentBlockNumber(tokenInChainId),
-      // 只有非 BRIDGE 路由才需要 pools；优先子图（QUOTE_USE_SUBGRAPH_FIRST=true 时用生产环境实时价格），否则本地数据
+      // 只有非 BRIDGE 路由才需要 pools；USE_LOCAL_ONLY 时仅本地池，否则可由 QUOTE_USE_SUBGRAPH_FIRST 先子图
       routingType !== 'BRIDGE'
         ? getPoolsForQuote(tokenInChainId, tokenInForPools, tokenOutForPools)
         : Promise.resolve({ v3Pools: [], v2Pools: [] }),
@@ -529,16 +643,17 @@ export async function generateQuote(
       }
     }
 
-    const tokenInDecimals = tokenInInfoResult.decimals
+    let tokenInDecimals = tokenInInfoResult.decimals
     const tokenInSymbol = tokenInInfoResult.symbol
-    const tokenOutDecimals = tokenOutInfoResult.decimals
+    let tokenOutDecimals = tokenOutInfoResult.decimals
     const tokenOutSymbol = tokenOutInfoResult.symbol
 
     // ✅ 从子图获取池子信息（BRIDGE 路由不需要池子，跳过此步骤）
     // 注意：pools 已经在上面并行获取了
+    let buildRouteMs = 0
     if (routingType !== 'BRIDGE') {
       if (pools.v3Pools.length === 0 && pools.v2Pools.length === 0 && !v4RouteResult) {
-        logger.warn('quoteService', 'generateQuote', 'No pools found for token pair', {
+        logger.info('quoteService', 'generateQuote', 'No direct pools in local data for token pair; continuing with multi-hop', {
           tokenIn,
           tokenOut,
           tokenInForPools,
@@ -546,11 +661,11 @@ export async function generateQuote(
           tokenInChainId,
           routingType,
           ...(tokenInChainId === 137
-            ? { hint: 'Polygon (137): add WMATIC/USDC (or native 0x1010) pools to server unifiedDataSource.json pools array for quotes' }
+            ? { hint: 'Polygon (137): add WMATIC/USDC (or native 0x1010) pools to localPools.json (default source for quote pools); optional: enable UNIFIED_DATA_SOURCE_INCLUDE_POOLS=1 to embed pools in unifiedDataSource.json' }
             : tokenInChainId === 8453
-              ? { hint: 'Base (8453): unifiedDataSource.json has Base tokens but no Base pools; add WETH-USDC etc. to pools array for quotes' }
+              ? { hint: 'Base (8453): ensure localPools.json includes Base pools (for example WETH-USDC); optional: enable UNIFIED_DATA_SOURCE_INCLUDE_POOLS=1 to embed pools in unifiedDataSource.json' }
               : tokenInChainId === 196
-                ? { hint: 'X Layer (196 / XLAYER): ensure unifiedDataSource/localPools has pools for this token pair; token addresses must match (native/wrapped variants are tried)' }
+                ? { hint: 'X Layer (196 / XLAYER): ensure localPools.json has pools for this token pair; token addresses must match (native/wrapped variants are tried)' }
                 : {}),
         })
         logger.info('quoteService', 'generateQuote', 'Continuing to multi-hop route search without direct pools', {
@@ -584,9 +699,11 @@ export async function generateQuote(
         tokenOutSymbol,
         amount,
         isExactInput,
-        true
+        true,
+        tokenInForPools,
+        tokenOutForPools,
       ))
-      const buildRouteMs = getCurrentTimestamp() - routeStartTime
+      buildRouteMs = getCurrentTimestamp() - routeStartTime
       if (buildRouteMs > 500) {
         logger.warn('quoteService', 'generateQuote', 'Slow route building detected', {
           routeDuration: buildRouteMs,
@@ -607,7 +724,16 @@ export async function generateQuote(
       if (routeResult.route.length > 0 && routeResult.quote !== '0') {
         route = routeResult.route
         quote = routeResult.quote
-        quoteDecimals = routeResult.quoteDecimals
+        const hopDec = quoteDecimalsFromRouteHops(route, isExactInput)
+        if (hopDec != null) {
+          if (isExactInput) {
+            tokenOutDecimals = hopDec
+          } else {
+            tokenInDecimals = hopDec
+          }
+        }
+        // `quote` 始终是「对侧」raw：EXACT_INPUT → 输出代币精度；EXACT_OUTPUT → 输入代币精度。
+        quoteDecimals = isExactInput ? tokenOutDecimals.toString() : tokenInDecimals.toString()
 
         logger.debug('quoteService', 'generateQuote', 'Route found', {
           tokenIn,
@@ -621,7 +747,17 @@ export async function generateQuote(
         // 没有找到任何路径或报价为 0（预期情况：该交易对在本地数据中无池或无多跳路径时）
         route = routeResult.route
         quote = routeResult.quote
-        quoteDecimals = routeResult.quoteDecimals
+        if (route.length > 0) {
+          const hopDecZero = quoteDecimalsFromRouteHops(route, isExactInput)
+          if (hopDecZero != null) {
+            if (isExactInput) {
+              tokenOutDecimals = hopDecZero
+            } else {
+              tokenInDecimals = hopDecZero
+            }
+          }
+        }
+        quoteDecimals = isExactInput ? tokenOutDecimals.toString() : tokenInDecimals.toString()
 
         logger.warn('quoteService', 'generateQuote', 'No route found or quote is zero (expected when pair has no pool or multi-hop path in local data)', {
           tokenIn,
@@ -865,10 +1001,12 @@ export async function generateQuote(
       return {
         routing: 'DUTCH_LIMIT', // 前端期望 DUTCH_LIMIT (URAQuoteType.DUTCH_V1 = 'DUTCH_LIMIT')
         quote: dutchQuote,
+        classicRouteEndpointsUseWrappedNative: true,
         allQuotes: [
           {
             routing: 'CLASSIC',
             quote: classicQuoteData,
+            classicRouteEndpointsUseWrappedNative: true,
             allQuotes: [],
           },
         ],
@@ -908,10 +1046,12 @@ export async function generateQuote(
       return {
         routing: 'DUTCH_V2',
         quote: dutchV2Quote,
+        classicRouteEndpointsUseWrappedNative: true,
         allQuotes: [
           {
             routing: 'CLASSIC',
             quote: classicQuoteData,
+            classicRouteEndpointsUseWrappedNative: true,
             allQuotes: [],
           },
         ],
@@ -965,10 +1105,12 @@ export async function generateQuote(
         return {
           routing: 'DUTCH_V3',
           quote: dutchV3Quote,
+          classicRouteEndpointsUseWrappedNative: true,
           allQuotes: [
             {
               routing: 'CLASSIC',
               quote: classicQuoteData,
+              classicRouteEndpointsUseWrappedNative: true,
               allQuotes: [],
             },
           ],
@@ -1022,10 +1164,12 @@ export async function generateQuote(
       return {
         routing: 'PRIORITY',
         quote: priorityQuote,
+        classicRouteEndpointsUseWrappedNative: true,
         allQuotes: [
           {
             routing: 'CLASSIC',
             quote: classicQuoteData,
+            classicRouteEndpointsUseWrappedNative: true,
             allQuotes: [],
           },
         ],
@@ -1252,10 +1396,12 @@ export async function generateQuote(
       const response: URAQuoteResponse = {
         routing: 'BRIDGE',
         quote: bridgeQuote,
+        classicRouteEndpointsUseWrappedNative: true,
         allQuotes: [
           {
             routing: 'CLASSIC',
             quote: classicQuoteData,
+            classicRouteEndpointsUseWrappedNative: true,
             allQuotes: [],
           },
         ],
@@ -1320,22 +1466,58 @@ export async function generateQuote(
 
     // Handle LIMIT_ORDER routing
     if (finalRoutingType === 'LIMIT_ORDER') {
-      const { swapper } = getSwapperAndRecipient()
-      const classicQuoteData = await buildClassicQuoteData()
-
-      // Calculate limit price from classic quote (output/input ratio)
-      const amountBN = BigNumber.from(amount)
-      const quoteBN = BigNumber.from(classicQuoteData.quote)
-      // limitPrice = quote / amount (adjusted for decimals)
-      const decimalsDiff = tokenOutDecimals - tokenInDecimals
-      let limitPrice: BigNumber
-      if (decimalsDiff >= 0) {
-        limitPrice = quoteBN.mul(BigNumber.from(10).pow(decimalsDiff)).div(amountBN)
+      if (isLimitMarketPriceIntent) {
+        logger.info('quoteService', 'generateQuote', 'LIMIT_ORDER branch: limit_market_price intent bound — anchor limit quote from classic route', {
+          requestId,
+          tokenIn,
+          tokenOut,
+        })
       } else {
-        limitPrice = quoteBN.div(amountBN.mul(BigNumber.from(10).pow(-decimalsDiff)))
+        logger.debug('quoteService', 'generateQuote', 'LIMIT_ORDER branch: intent is not limit_market_price (execution / generic LIMIT_ORDER)', {
+          requestId,
+          intent: intent ?? 'quote',
+        })
       }
 
-      const limitOrderQuote: LimitOrderQuoteData = await generateLimitOrderQuote(request, classicQuoteData, swapper, limitPrice.toString())
+      const { swapper } = getSwapperAndRecipient()
+      const classicQuoteData = buildClassicQuoteData()
+
+      const parseLimitDecimals = (raw: string | undefined, fallback: number): number => {
+        if (raw === undefined || raw === '') {
+          return fallback
+        }
+        const n = parseInt(String(raw), 10)
+        if (!Number.isFinite(n) || n < 0 || n > 255) {
+          return fallback
+        }
+        return n
+      }
+
+      // limitPrice：与 generateLimitOrderQuote / priceFromLimitOrderQuote 使用同一套 decimals（classic 响应里的 amountDecimals / quoteDecimals），
+      // 避免 route 层 quoteDecimals 与 tokenOutDecimals 临时变量不一致时出现天文数字。
+      const amountBN = BigNumber.from(amount)
+      const quoteBN = BigNumber.from(classicQuoteData.quote)
+      const dIn = parseLimitDecimals(classicQuoteData.amountDecimals, tokenInDecimals)
+      const dOut = parseLimitDecimals(classicQuoteData.quoteDecimals, tokenOutDecimals)
+      let limitPrice: BigNumber
+      if (type === 'EXACT_INPUT') {
+        const den = amountBN.mul(BigNumber.from(10).pow(dOut))
+        limitPrice = den.isZero() ? BigNumber.from(0) : quoteBN.mul(BigNumber.from(10).pow(dIn)).div(den)
+      } else {
+        // EXACT_OUTPUT：amount 为 output raw，classicQuoteData.quote 为 input raw；同上式但分子分母对调 raw 角色
+        const den = quoteBN.mul(BigNumber.from(10).pow(dOut))
+        limitPrice = den.isZero() ? BigNumber.from(0) : amountBN.mul(BigNumber.from(10).pow(dIn)).div(den)
+      }
+
+      const tLimitOrderEncode = getCurrentTimestamp()
+      const limitOrderQuote: LimitOrderQuoteData = await generateLimitOrderQuote(
+        request,
+        classicQuoteData,
+        swapper,
+        limitPrice.toString(),
+        isLimitMarketPriceIntent ? { syncAmountsWithClassic: true } : undefined,
+      )
+      const limitOrderEncodeMs = getCurrentTimestamp() - tLimitOrderEncode
 
       logger.info('quoteService', 'generateQuote', 'LIMIT_ORDER quote generated', {
         requestId,
@@ -1344,14 +1526,26 @@ export async function generateQuote(
         tokenInChainId,
         tokenOutChainId,
       })
+      logger.info('quoteService', 'generateQuote', 'Phase timing summary (rpc/route/encode)', {
+        requestId,
+        tokenInChainId,
+        routingType: finalRoutingType,
+        parallelFetchMs,
+        refreshPoolsMs,
+        buildRouteMs,
+        limitOrderEncodeMs,
+        totalMs: getCurrentTimestamp() - startTime,
+      })
 
       const response: URAQuoteResponse = {
         routing: 'LIMIT_ORDER',
         quote: limitOrderQuote,
+        classicRouteEndpointsUseWrappedNative: true,
         allQuotes: [
           {
             routing: 'CLASSIC',
             quote: classicQuoteData,
+            classicRouteEndpointsUseWrappedNative: true,
             allQuotes: [],
           },
         ],
@@ -1365,10 +1559,15 @@ export async function generateQuote(
     // Performance optimization: buildClassicQuoteData is synchronous, no need for await
     const quoteData = buildClassicQuoteData()
 
-    // 当 configs 中 enableUniversalRouter 为 true 时，编码 Universal Router 的 commands/inputs
+    let universalEncodeMs = 0
+    let v4EncodeMs = 0
+    let swapRouterEncodeMs = 0
+
+    // 默认编码 Universal Router 的 commands/inputs
     const config0 = request.configs?.[0]
-    if (config0 && 'enableUniversalRouter' in config0 && config0.enableUniversalRouter && quoteData.route.length > 0 && quoteData.quote !== '0') {
+    if (quoteData.route.length > 0 && quoteData.quote !== '0') {
       try {
+        const tUR = getCurrentTimestamp()
         const universalEncoded = await encodeUniversalRouterFromClassicQuote(quoteData, {
           recipient: quoteData.output?.recipient ?? quoteData.swapper,
           slippageTolerance: quoteData.slippage,
@@ -1378,6 +1577,7 @@ export async function generateQuote(
         if (universalEncoded) {
           quoteData.universalRouter = universalEncoded
         }
+        universalEncodeMs = getCurrentTimestamp() - tUR
       } catch (err) {
         logger.warn('quoteService', 'generateQuote', 'Universal Router encode failed (non-blocking)', {
           error: err instanceof Error ? err.message : String(err),
@@ -1388,6 +1588,7 @@ export async function generateQuote(
     const firstHop = quoteData.route[0]?.[0]
     if (firstHop && 'type' in firstHop && firstHop.type === 'v4-pool' && quoteData.route.length > 0 && quoteData.quote !== '0') {
       try {
+        const tV4 = getCurrentTimestamp()
         const { encodeV4RouterUnlockFromQuote } = await import('./v4RouterEncodeService.js')
         const config0 = request.configs?.[0]
         const v4Encoded = await encodeV4RouterUnlockFromQuote(quoteData, {
@@ -1400,6 +1601,7 @@ export async function generateQuote(
           quoteData.v4Router = { calldata: v4Encoded.calldata, value: v4Encoded.value, routerAddress: v4Encoded.routerAddress }
           quoteData.methodParameters = { calldata: v4Encoded.calldata, value: v4Encoded.value }
         }
+        v4EncodeMs = getCurrentTimestamp() - tV4
       } catch (err) {
         logger.warn('quoteService', 'generateQuote', 'V4 Router encode failed (non-blocking)', {
           error: err instanceof Error ? err.message : String(err),
@@ -1415,6 +1617,7 @@ export async function generateQuote(
         slippageTolerance: quoteData.slippage,
         deadline: typeof config0 === 'object' && config0 != null && 'deadline' in config0 && typeof (config0 as { deadline?: number }).deadline === 'number' ? (config0 as { deadline?: number }).deadline : undefined,
       }
+      const tSwapEncode = getCurrentTimestamp()
       try {
         const swapRoute = await getSwapRouteFromClassicQuote(quoteData, swapOptions)
         if (swapRoute?.methodParameters) {
@@ -1447,6 +1650,7 @@ export async function generateQuote(
           })
         }
       }
+      swapRouterEncodeMs = getCurrentTimestamp() - tSwapEncode
     }
 
     // ✅ 验证报价是否有效
@@ -1478,10 +1682,23 @@ export async function generateQuote(
       hasQuote: quoteData.quote !== '0',
       isValid: hasValidQuote,
     })
+    logger.info('quoteService', 'generateQuote', 'Phase timing summary (rpc/route/encode)', {
+      requestId,
+      tokenInChainId,
+      routingType: finalRoutingType,
+      parallelFetchMs,
+      refreshPoolsMs,
+      buildRouteMs,
+      universalEncodeMs,
+      v4EncodeMs,
+      swapRouterEncodeMs,
+      totalMs: getCurrentTimestamp() - startTime,
+    })
 
     return {
       routing: 'CLASSIC',
       quote: quoteData,
+      classicRouteEndpointsUseWrappedNative: true,
       allQuotes: [],
     }
   } catch (error) {

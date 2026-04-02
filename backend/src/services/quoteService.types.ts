@@ -28,7 +28,6 @@ export interface ClassicAPIConfig {
   permitExpiration?: number
   permitAmount?: string
   permitSigDeadline?: number
-  enableUniversalRouter?: boolean
   deadline?: number
   minSplits?: number
   forceCrossProtocol?: boolean
@@ -187,6 +186,9 @@ export function isUniswapXPriorityOrdersConfig(
   return config !== undefined && config.routingType === 'PRIORITY'
 }
 
+/** Matches apps/web `QuoteIntent` / Unified Routing API `intent` field. */
+export type UnifiedQuoteIntent = 'quote' | 'pricing' | 'limit_market_price'
+
 export interface QuoteRequest {
   tokenIn: string
   tokenInChainId: number
@@ -194,7 +196,12 @@ export interface QuoteRequest {
   tokenOutChainId: number
   amount: string
   type: 'EXACT_INPUT' | 'EXACT_OUTPUT'
-  intent?: 'Quote' | 'Pricing'
+  /**
+   * - `limit_market_price`: limit UI reference pricing. `generateQuote` logs dedicated lines; if any `configs[]`
+   *   has `routingType: 'LIMIT_ORDER'` (same-chain), final routing aligns to the LIMIT_ORDER branch.
+   *   Otherwise stays on CLASSIC/DUTCH_* (spot reference) — see quoteService.
+   */
+  intent?: UnifiedQuoteIntent
   configs: RoutingConfig[]
 }
 
@@ -446,6 +453,13 @@ export interface ClassicQuoteData {
   quoteDecimals: string
   quoteGasAdjusted: string
   quoteGasAdjustedDecimals: string
+  /**
+   * Per-hop pools from the router/SOR. Token addresses follow **on-chain** pools: when the client
+   * requests native currency, hops use **wrapped native** (e.g. WETH on Ethereum) in `tokenIn` /
+   * `tokenOut`, not a separate “native-only” pool token. Web must align `Currency` (native) with
+   * these endpoints when building `@uniswap/v3-sdk` `Route` — see `apps/web` `getTradeCurrencies` /
+   * `alignNativeEndpointsWithClassicRoute` in `state/routing/utils.ts`.
+   */
   route: Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]>
   routeString: string
   gasUseEstimate?: string
@@ -485,7 +499,7 @@ export interface ClassicQuoteData {
   txFailureReasons?: Array<{ reason?: string }>
   priceImpact?: number
   aggregatedOutputs?: Array<{ token?: string; amount?: string; recipient?: string }>
-  /** 当 configs 中 enableUniversalRouter 为 true 时，由 backend 填充；供前端调用 UniversalRouter.execute */
+  /** 由 backend 默认填充；供前端调用 UniversalRouter.execute */
   universalRouter?: { commands: string; inputs: string[]; deadline: number; routerAddress?: string | null }
   /** 报价来源：v2/v3 用 SwapRouter02 或 UniversalRouter；v4 用 V4RouterWithNative.unlock */
   quoteSource?: 'v2' | 'v3' | 'v4'
@@ -738,6 +752,12 @@ export interface URAQuoteResponse {
   routing: 'CLASSIC' | 'DUTCH_LIMIT' | 'DUTCH_V2' | 'DUTCH_V3' | 'PRIORITY' | 'BRIDGE' | 'LIMIT_ORDER' | 'WRAP' | 'UNWRAP'
   quote: ClassicQuoteData | DutchOrderQuoteData | DutchOrderV2QuoteData | DutchOrderV3QuoteData | PriorityOrderQuoteData | BridgeQuoteData | WrapUnwrapQuoteData | LimitOrderQuoteData
   allQuotes: Array<URAQuoteResponse>
+  /**
+   * When `true`, any embedded classic `quote.route` uses **wrapped native** at pool endpoints when
+   * the user requested native — same as {@link ClassicQuoteData.route}. Clients still map
+   * Native ↔ Wrapped for SDK route construction; this flag documents the contract for tooling.
+   */
+  classicRouteEndpointsUseWrappedNative?: boolean
 }
 
 // ============================================================================
@@ -832,6 +852,15 @@ export interface LimitOrderQuoteData {
   }
   tradeType?: 'EXACT_INPUT' | 'EXACT_OUTPUT'
   limitPrice: string // The limit price for the order
+  /**
+   * When set (e.g. limit_market_price anchor), reference price must use this exact ratio — same raw
+   * amounts as nested CLASSIC `amount` / `quote` for EXACT_INPUT (inputRaw/outputRaw).
+   */
+  classicReferenceAmounts?: { inputRaw: string; outputRaw: string }
+  /** 与嵌套 CLASSIC `midPriceFormatted` 一致（每 1 单位 input → output，toFixed(6)） */
+  midPriceFormatted?: string
+  /** 倒数同规则，供反转价格展示 */
+  midPriceFormattedInverted?: string
   gasFee?: string
   gasFeeUSD?: string
   gasUseEstimate?: string

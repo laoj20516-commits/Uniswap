@@ -28,6 +28,7 @@ import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 import { isAndroid } from 'utilities/src/platform'
 import { selectHasUsedExplore } from 'wallet/src/features/behaviorHistory/selectors'
 import { TokenMetadataDisplayType } from 'wallet/src/features/wallet/types'
+import { Address } from 'viem'
 
 const ESTIMATED_ITEM_SIZE = 68
 
@@ -120,7 +121,7 @@ export const HomeExploreTab = memo(
         <RefreshControl
           progressViewOffset={insets.top + (isAndroid && headerHeight ? headerHeight + TAB_BAR_HEIGHT : 0)}
           refreshing={refreshing ?? false}
-          tintColor={colors.neutral3.get()}
+          tintColor={colors.neutral3!.get()}
           onRefresh={onRefresh}
         />
       )
@@ -190,7 +191,8 @@ function gqlTokenToTokenItemData(
   }
 
   const { name, symbol, address, chain, project } = token
-  const { logoUrl, markets } = project
+  const logoUrl = project.logo?.url
+  const { markets } = project
   const tokenProjectMarket = markets?.[0]
 
   const chainId = fromGraphQLChain(chain)
@@ -201,7 +203,7 @@ function gqlTokenToTokenItemData(
 
   return {
     chainId,
-    address: address ?? null,
+    address: (address as Address) ?? null,
     name,
     symbol,
     logoUrl,

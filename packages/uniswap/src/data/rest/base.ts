@@ -1,14 +1,34 @@
-import { StreamResponse, Transport, UnaryResponse } from '@connectrpc/connect'
+import { Interceptor, StreamResponse, Transport, UnaryResponse } from '@connectrpc/connect'
 import { ConnectTransportOptions, createConnectTransport } from '@connectrpc/connect-web'
 import { config } from 'uniswap/src/config'
 import { BASE_UNISWAP_HEADERS } from 'uniswap/src/data/apiClients/createApiClient'
+import { isTestEnv } from 'utilities/src/environment/env'
 import { isMobileApp } from 'utilities/src/platform'
+
+/** Connect protocol timeout (ms), digits only — set by @connectrpc when callOptions.timeoutMs is used. */
+const CONNECT_TIMEOUT_MS_HEADER = 'Connect-Timeout-Ms'
+/** Alias for gateways / CORS lists that expect this name; value matches Connect-Timeout-Ms. */
+const CONNECT_TIMEOUT_HEADER = 'Connect-Timeout'
+
+/**
+ * Ensures the legacy-style Connect-Timeout header is present whenever Connect-Timeout-Ms is set
+ * (e.g. exploreStats callOptions.timeoutMs), so proxies and preflight allowlists see an explicit deadline.
+ */
+function connectTimeoutMirrorInterceptor(): Interceptor {
+  return (next) => (request) => {
+    const timeoutMs = request.header.get(CONNECT_TIMEOUT_MS_HEADER)
+    if (timeoutMs !== null && timeoutMs !== '') {
+      request.header.set(CONNECT_TIMEOUT_HEADER, timeoutMs)
+    }
+    return next(request)
+  }
+}
 
 /**
  * 获取 ConnectRPC baseUrl
  * 只认本地：不请求 interface.gateway.uniswap.org。
  * - 有 apiBaseUrlV2Override 时用 override（REACT_APP_BACKEND_BASE_URL 或 API_BASE_URL_V2_OVERRIDE）
- * - 否则本地开发用 http://localhost:${port}/v2（由 setupProxy 代理到后端）
+ * - 否则本地开发用当前页 origin + /v2（与 README 一致请用 http://localhost:3000，勿与 127.0.0.1 混用）
  * - 其余情况用相对路径 /v2（同源后端）
  */
 function getConnectRpcBaseUrl(): string {
@@ -16,8 +36,10 @@ function getConnectRpcBaseUrl(): string {
     return config.apiBaseUrlV2Override.replace(/\/$/, '')
   }
   if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
-    const port = window.location.port || '3000'
-    return `http://localhost:${port}/v2`
+    // 必须与当前页 host 一致：用 127.0.0.1 打开时若写死 localhost，浏览器会当成跨域（Origin 与请求 URL 不同）
+    const { protocol, hostname, port } = window.location
+    const portPart = port ? `:${port}` : ':3000'
+    return `${protocol}//${hostname}${portPart}/v2`
   }
   return '/v2'
 }
@@ -25,24 +47,52 @@ function getConnectRpcBaseUrl(): string {
 export function createConnectTransportWithDefaults(
   options: Partial<ConnectTransportOptions> = {},
 ): Transport {
+  const { interceptors: optionInterceptors = [], ...restOptions } = options
   const baseUrl = getConnectRpcBaseUrl()
 
-  // 开发环境调试：输出 baseUrl 配置
-  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+  // 开发环境调试：输出 baseUrl 配置（Jest 使用 localhost URL，勿打 console 以免 jest-fail-on-console）
+  if (
+    !isTestEnv() &&
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
     console.log('[ConnectRPC] baseUrl configured:', baseUrl)
   }
 
   // 开发环境调试：输出完整的 transport 配置
-  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+  if (
+    !isTestEnv() &&
+    typeof window !== 'undefined' &&
+    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+  ) {
     console.log('[ConnectRPC] createConnectTransport config:', {
       baseUrl,
-      useHttpGet: options.useHttpGet,
-      fullConfig: { baseUrl, ...options },
+      useHttpGet: restOptions.useHttpGet,
+      fullConfig: { baseUrl, ...restOptions },
     })
+  }
+
+  const interceptors: Interceptor[] = [connectTimeoutMirrorInterceptor()]
+
+  if (isMobileApp) {
+    interceptors.push(
+      (next) =>
+        (request): Promise<UnaryResponse | StreamResponse> => {
+          // Set all base headers from BASE_UNISWAP_HEADERS
+          // This ensures mobile apps include the same headers as web requests
+          Object.entries(BASE_UNISWAP_HEADERS).forEach(([key, value]) => {
+            if (value) {
+              request.header.set(key, value)
+            }
+          })
+          return next(request)
+        },
+    )
   }
 
   return createConnectTransport({
     baseUrl,
+    ...restOptions,
     // Mobile app needs to manually set headers
     //
     // 为什么需要设置 headers？
@@ -65,22 +115,7 @@ export function createConnectTransportWithDefaults(
     //    - x-request-source: 标识请求来源（'uniswap-web', 'uniswap-ios', 'uniswap-android'）
     //    - x-app-version: 应用版本号（用于跟踪、调试和兼容性检查）
     //    - Origin: API 源 URL（仅在移动端设置，用于 CORS 验证）
-    interceptors: isMobileApp
-      ? [
-          (next) =>
-            (request): Promise<UnaryResponse | StreamResponse> => {
-              // Set all base headers from BASE_UNISWAP_HEADERS
-              // This ensures mobile apps include the same headers as web requests
-              Object.entries(BASE_UNISWAP_HEADERS).forEach(([key, value]) => {
-                if (value) {
-                  request.header.set(key, value)
-                }
-              })
-              return next(request)
-            },
-        ]
-      : [],
-    ...options,
+    interceptors: [...interceptors, ...optionInterceptors],
   })
 }
 

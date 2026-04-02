@@ -1,26 +1,11 @@
 {
   "name": "uniswap-v4-subgraph",
   "version": "1.0.0",
-  "repository": "https://github.com/Uniswap/v4-subgraph",
-  "license": "GPL-3.0-or-later",
-  "type": "module",
-  "exports": {
-    "./abis/*": "./abis/*"
-  },
-  "scripts": {
-    "lint": "eslint . --ext .ts",
-    "lint:fix": "eslint . --ext .ts --fix",
-    "build": "run-s codegen && graph build",
-    "build:docker": "docker build -t matchstick .",
-    "buildonly": "graph build",
-    "deploy:local": "node deploy-local.mjs",
-    "deploy:alchemy": "graph deploy --node https://subgraphs.alchemy.com/api/subgraphs/deploy --ipfs https://ipfs.satsuma.xyz",
-    "codegen": "graph codegen --output-dir src/types/",
-    "test": "graph test -d",
-    "test:no-tty": "docker run -i --rm --mount type=bind,source=$INIT_CWD,target=/matchstick matchstick",
-    "prepare": "husky install",
-    "generate-subgraph": "ts-node scripts/generate-subgraph.ts",
-    "update-networks": "ts-node scripts/update-networks.ts"
+  "dependencies": {
+    "graph": "^0.2.0",
+    "husky": "8.0.3",
+    "lint-staged": "^15.2.7",
+    "yaml": "^2.3.4"
   },
   "devDependencies": {
     "@graphprotocol/graph-cli": "^0.98.1",
@@ -37,12 +22,10 @@
     "prettier": "^1.18.2",
     "typescript": "^3.5.2"
   },
-  "dependencies": {
-    "graph": "^0.2.0",
-    "husky": "8.0.3",
-    "lint-staged": "^15.2.7",
-    "yaml": "^2.3.4"
+  "exports": {
+    "./abis/*": "./abis/*"
   },
+  "license": "GPL-3.0-or-later",
   "lint-staged": {
     "*.{js,ts}": [
       "eslint --fix",
@@ -51,5 +34,22 @@
     "*.{json,md}": [
       "prettier --write"
     ]
-  }
+  },
+  "repository": "https://github.com/Uniswap/v4-subgraph",
+  "scripts": {
+    "build": "run-s codegen && graph build",
+    "build:docker": "docker build -t matchstick .",
+    "buildonly": "graph build",
+    "codegen": "graph codegen --output-dir src/types/",
+    "deploy:alchemy": "graph deploy --node https://subgraphs.alchemy.com/api/subgraphs/deploy --ipfs https://ipfs.satsuma.xyz",
+    "deploy:local": "node deploy-local.mjs",
+    "generate-subgraph": "ts-node scripts/generate-subgraph.ts",
+    "lint": "eslint . --ext .ts",
+    "lint:fix": "eslint . --ext .ts --fix",
+    "prepare": "husky install",
+    "test": "graph test -d",
+    "test:no-tty": "docker run -i --rm --mount type=bind,source=$INIT_CWD,target=/matchstick matchstick",
+    "update-networks": "ts-node scripts/update-networks.ts"
+  },
+  "type": "module"
 }

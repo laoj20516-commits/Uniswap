@@ -4,9 +4,9 @@
  * Route building and formatting utilities for quote service
  * Handles route construction and string generation
  *
- * ✅ 原生/0x0000 实现：buildRouteAndQuote 接收的 tokenIn/tokenOut 可能为 NATIVE_ADDRESS_FOR_TRADING_API；
- *    缓存键用请求体 tokenIn/tokenOut 仅小写；池子由 quoteService 用 tokenInForPools/tokenOutForPools（WETH）获取，
- *    多跳规范化与 native↔wrapped 匹配在 quoteService.multihop 中完成。
+ * ✅ 原生/0x0000：请求里 tokenIn/tokenOut 可能为 NATIVE_ADDRESS_FOR_TRADING_API；缓存键仍用请求地址（小写）。
+ *    池匹配与 classic `route` 里每跳的 `tokenIn`/`tokenOut.address` 必须使用链上真实地址（与池子 token0/token1 一致），
+ *    由调用方传入 `tokenInForRoute` / `tokenOutForRoute`（通常即 `resolveCurrencyForPoolLookup` 的 tokenInForPools/tokenOutForPools）。
  */
 
 import { BigNumber } from '@ethersproject/bignumber'
@@ -19,7 +19,9 @@ import { hasCached } from '../graphql/utils/graphQLcache.js'
 import { getRouteCached, setRouteCached, getRouteTTLMsLive } from './routeCacheTTL.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import {
+  DEFAULT_NATIVE_ADDRESS,
   getChainFromChainId,
+  getNativeAndWrappedAddressesForPoolMatching,
   getStablecoinSymbolByChain,
 } from '../constants/chainAddresses.js'
 import { isNativeTokenAddress } from '../graphql/utils/validation.js'
@@ -35,6 +37,40 @@ import type {
   V2PoolInRoute,
   V4PoolInRoute,
 } from './quoteService.types.js'
+
+/**
+ * 子图/链上池的 token.id 可能是 WETH 合约地址，而路由侧已规范为 wrapped；或相反。
+ * 与 poolService.poolMatchesRequest 语义对齐，避免直连选池时 isToken0In 误判与「Token order mismatch」误报。
+ */
+function routeTokenMatchesPoolTokenId(chainId: number, routeAddr: string, poolTokenId: string): boolean {
+  const r = routeAddr.trim().toLowerCase()
+  const p = poolTokenId.trim().toLowerCase()
+  if (!r || !p) return false
+  if (r === p) return true
+  const { nativeAddress, wrappedAddress } = getNativeAndWrappedAddressesForPoolMatching(chainId)
+  const defNat = DEFAULT_NATIVE_ADDRESS.toLowerCase()
+  const rIsNativeish = r === nativeAddress || r === defNat
+  const pIsNativeish = p === nativeAddress || p === defNat
+  const rIsWrapped = r === wrappedAddress
+  const pIsWrapped = p === wrappedAddress
+  return (rIsWrapped && pIsNativeish) || (pIsWrapped && rIsNativeish)
+}
+
+function v3PoolSpansRoutePair(chainId: number, pool: PoolInfo, routeIn: string, routeOut: string): boolean {
+  const m = (route: string, tid: string) => routeTokenMatchesPoolTokenId(chainId, route, tid)
+  return (
+    (m(routeIn, pool.token0.id) && m(routeOut, pool.token1.id)) ||
+    (m(routeIn, pool.token1.id) && m(routeOut, pool.token0.id))
+  )
+}
+
+function v2PairSpansRoutePair(chainId: number, pair: V2PairFromSubgraph, routeIn: string, routeOut: string): boolean {
+  const m = (route: string, tid: string) => routeTokenMatchesPoolTokenId(chainId, route, tid)
+  return (
+    (m(routeIn, pair.token0.id) && m(routeOut, pair.token1.id)) ||
+    (m(routeIn, pair.token1.id) && m(routeOut, pair.token0.id))
+  )
+}
 import { calculateV3Output, isPositive, isValidSqrtPriceX96, stringToJSBIForTickMath, toBigIntSafeString } from './quoteService.calculations.js'
 import { calculateV2Output } from './quoteService.calculations.js'
 import { findMultiHopRoute } from './quoteService.multihop.js'
@@ -222,11 +258,18 @@ export async function buildRouteAndQuote(
   amount: string,
   isExactInput: boolean,
   /** 为 true 时跳过路由缓存读写，保证报价使用当前刷新的链上池状态（真实价格） */
-  useLivePoolState?: boolean
+  useLivePoolState?: boolean,
+  /**
+   * 与链上池一致的 hop 地址（原生请求时应为 wrapped native）。缺省则等于 `tokenIn` / `tokenOut`。
+   */
+  tokenInForRoute?: string,
+  tokenOutForRoute?: string,
 ): Promise<{ route: Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]>; quote: string; quoteDecimals: string }> {
   const config = loadQuoteServiceConfig()
   const startTime = getCurrentTimestamp()
   const skipRouteCache = useLivePoolState === true
+  const routeAddrIn = (tokenInForRoute ?? tokenIn).trim()
+  const routeAddrOut = (tokenOutForRoute ?? tokenOut).trim()
 
   // 输入验证
   if (!amount || amount.trim() === '') {
@@ -332,10 +375,10 @@ export async function buildRouteAndQuote(
     try {
       multiHopRoutePromise1 = findMultiHopRoute(
         tokenInChainId,
-        tokenIn,
+        routeAddrIn,
         tokenInDecimals,
         tokenInSymbol,
-        tokenOut,
+        routeAddrOut,
         tokenOutDecimals,
         tokenOutSymbol,
         amountBN.toString(),
@@ -443,14 +486,22 @@ export async function buildRouteAndQuote(
 
   // 优先使用 V3 池子（流动性更高）；仅使用 sqrtPrice 有效的池子，否则无法计算报价
   const v3PoolsWithValidPrice = pools.v3Pools.filter((p) => isValidSqrtPriceX96(p.sqrtPrice))
-  if (v3PoolsWithValidPrice.length > 0) {
-    const bestPool = v3PoolsWithValidPrice[0] // 选择 TVL 最高的池子
-    const isToken0In = bestPool.token0.id.toLowerCase() === tokenIn.toLowerCase()
+  // 子图/本地 JSON 均为链上 canonical token0/token1；按路由 in/out 过滤池子，并用 routeAddr* 与 pool.token0/1 比较得 isToken0In（native↔wrapped 等价）。
+  const v3PoolsForDirectRoute = v3PoolsWithValidPrice.filter((p) =>
+    v3PoolSpansRoutePair(tokenInChainId, p, routeAddrIn, routeAddrOut),
+  )
+  if (v3PoolsForDirectRoute.length > 0) {
+    const bestPool = v3PoolsForDirectRoute[0] // 查询已按 TVL 降序（子图）；本地顺序由 getLocalPoolsForTokenPair 决定
+    const isToken0In = routeTokenMatchesPoolTokenId(tokenInChainId, routeAddrIn, bestPool.token0.id)
 
     // 验证 token 顺序是否正确（用于调试和日志）
-    if (!isToken0In && bestPool.token1.id.toLowerCase() !== tokenIn.toLowerCase()) {
+    if (
+      !isToken0In &&
+      !routeTokenMatchesPoolTokenId(tokenInChainId, routeAddrIn, bestPool.token1.id)
+    ) {
       logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Token order mismatch in V3 pool', {
         tokenIn,
+        routeAddrIn,
         poolToken0: bestPool.token0.id,
         poolToken1: bestPool.token1.id,
         isToken0In,
@@ -473,11 +524,11 @@ export async function buildRouteAndQuote(
       )
       // 使用辅助函数构建路由，确保金额格式正确（原始格式，wei）
       poolRoute = buildV3PoolInRoute(
-        tokenIn,
+        routeAddrIn,
         tokenInChainId,
         tokenInDecimals,
         tokenInSymbol,
-        tokenOut,
+        routeAddrOut,
         tokenOutChainId,
         tokenOutDecimals,
         tokenOutSymbol,
@@ -513,11 +564,11 @@ export async function buildRouteAndQuote(
       )
       // 使用辅助函数构建路由，确保金额格式正确（原始格式，wei）
       poolRoute = buildV3PoolInRoute(
-        tokenIn,
+        routeAddrIn,
         tokenInChainId,
         tokenInDecimals,
         tokenInSymbol,
-        tokenOut,
+        routeAddrOut,
         tokenOutChainId,
         tokenOutDecimals,
         tokenOutSymbol,
@@ -545,8 +596,14 @@ export async function buildRouteAndQuote(
     routes.push([poolRoute])
   } else if (v2PoolsWithReserves.length > 0) {
     // 使用 V2 池子（仅 reserve 有效的池子，避免零储备导致报价为 0 或告警）
-    const bestPair = v2PoolsWithReserves[0]
-    const isToken0In = bestPair.token0.id.toLowerCase() === tokenIn.toLowerCase()
+    const v2PoolsForDirectRoute = v2PoolsWithReserves.filter((p) =>
+      v2PairSpansRoutePair(tokenInChainId, p, routeAddrIn, routeAddrOut),
+    )
+    if (v2PoolsForDirectRoute.length === 0) {
+      // 与 V3 一致：有储备但与路由 in/out 不一致的脏数据跳过，交给多跳
+    } else {
+    const bestPair = v2PoolsForDirectRoute[0]
+    const isToken0In = routeTokenMatchesPoolTokenId(tokenInChainId, routeAddrIn, bestPair.token0.id)
 
     const reserveIn = isToken0In ? BigNumber.from(bestPair.reserve0) : BigNumber.from(bestPair.reserve1)
     const reserveOut = isToken0In ? BigNumber.from(bestPair.reserve1) : BigNumber.from(bestPair.reserve0)
@@ -557,18 +614,18 @@ export async function buildRouteAndQuote(
     if (isExactInput) {
       const quote = calculateV2Output(amountBN, reserveIn, reserveOut, true, {
         chainId: tokenInChainId,
-        tokenInAddress: tokenIn,
+        tokenInAddress: routeAddrIn,
         tokenInDecimals,
-        tokenOutAddress: tokenOut,
+        tokenOutAddress: routeAddrOut,
         tokenOutDecimals,
       })
       // 使用辅助函数构建路由，确保金额格式正确（原始格式，wei）
       poolRoute = buildV2PoolInRoute(
-        tokenIn,
+        routeAddrIn,
         tokenInChainId,
         tokenInDecimals,
         tokenInSymbol,
-        tokenOut,
+        routeAddrOut,
         tokenOutChainId,
         tokenOutDecimals,
         tokenOutSymbol,
@@ -592,18 +649,18 @@ export async function buildRouteAndQuote(
     } else {
       const input = calculateV2Output(amountBN, reserveIn, reserveOut, false, {
         chainId: tokenInChainId,
-        tokenInAddress: tokenIn,
+        tokenInAddress: routeAddrIn,
         tokenInDecimals,
-        tokenOutAddress: tokenOut,
+        tokenOutAddress: routeAddrOut,
         tokenOutDecimals,
       })
       // 使用辅助函数构建路由，确保金额格式正确（原始格式，wei）
       poolRoute = buildV2PoolInRoute(
-        tokenIn,
+        routeAddrIn,
         tokenInChainId,
         tokenInDecimals,
         tokenInSymbol,
-        tokenOut,
+        routeAddrOut,
         tokenOutChainId,
         tokenOutDecimals,
         tokenOutSymbol,
@@ -627,6 +684,7 @@ export async function buildRouteAndQuote(
     }
 
     routes.push([poolRoute])
+    }
   }
 
   // 如果直接路径的报价为0，尝试多跳路由 - 使用统一的 isPositive 函数
@@ -638,6 +696,7 @@ export async function buildRouteAndQuote(
       poolsV3Raw: pools.v3Pools.length,
       poolsV2Raw: pools.v2Pools.length,
       poolsV3Valid: v3PoolsWithValidPrice.length,
+      poolsV3MatchingRoute: v3PoolsForDirectRoute.length,
       poolsV2WithReserves: v2PoolsWithReserves.length,
       directRouteLength: routes.length,
       hint: v3PoolsWithValidPrice.length === 0 && v2PoolsWithReserves.length === 0
@@ -659,10 +718,10 @@ export async function buildRouteAndQuote(
 
       multiHopRoutePromise2 = findMultiHopRoute(
         tokenInChainId,
-        tokenIn,
+        routeAddrIn,
         tokenInDecimals,
         tokenInSymbol,
-        tokenOut,
+        routeAddrOut,
         tokenOutDecimals,
         tokenOutSymbol,
         amountBN.toString(),

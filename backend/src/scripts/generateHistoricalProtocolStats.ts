@@ -18,7 +18,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath, pathToFileURL } from 'url'
+import { pathToFileURL } from 'url'
 import { ApolloQueryResult } from '@apollo/client'
 import { createChainApolloClient, getChainId } from '../graphql/client.js'
 import {
@@ -353,7 +353,7 @@ function mergeProtocolStatsByTimestamp(
   const statsByTimestamp = new Map<number, HistoricalProtocolStatsDataPointStructure>()
 
   // Merge stats from all versions
-  for (const [version, points] of statsPointsByVersion.entries()) {
+  for (const [, points] of statsPointsByVersion.entries()) {
     for (const point of points) {
       const existing = statsByTimestamp.get(point.timestamp)
       if (existing) {
@@ -824,26 +824,40 @@ async function generateHistoricalProtocolStats(): Promise<void> {
               existingMap.set(point.timestamp, point)
             })
 
-            // Add or update with new data (newer data will override older data for same timestamp)
+            // Add or update with new data (newer data overrides same timestamp)
+            let inserted = 0
+            let updated = 0
             chainStats.forEach((point) => {
+              if (existingMap.has(point.timestamp)) {
+                updated++
+              } else {
+                inserted++
+              }
               existingMap.set(point.timestamp, point)
             })
 
             // Convert back to array and sort
             historicalStats[chainIdStr] = Array.from(existingMap.values()).sort((a, b) => a.timestamp - b.timestamp)
 
-            const newPoints = chainStats.length
-            const existingPoints = existingChainData.length
-            const totalPoints = historicalStats[chainIdStr].length
-            logger.info(`Generated ${totalPoints} data points for chain ${chainId} (${newPoints} new, ${existingPoints} existing, ${totalPoints - existingPoints - newPoints} merged)`)
+            const finalCount = historicalStats[chainIdStr].length
+            logger.info(
+              `Generated protocol stats for chain ${chainId}: inserted=${inserted}, updated=${updated}, finalCount=${finalCount}`
+            )
           } else {
             historicalStats[chainIdStr] = chainStats
-            logger.info(`Generated ${chainStats.length} data points for chain ${chainId}`)
+            const inserted = chainStats.length
+            const updated = 0
+            const finalCount = chainStats.length
+            logger.info(
+              `Generated protocol stats for chain ${chainId}: inserted=${inserted}, updated=${updated}, finalCount=${finalCount}`
+            )
           }
         } else if (config.incrementalUpdate && existingChainData && Array.isArray(existingChainData) && existingChainData.length > 0) {
           // Keep existing data even if no new stats were generated
           historicalStats[chainIdStr] = existingChainData
-          logger.info(`Preserved ${existingChainData.length} existing data points for chain ${chainId} (no new data generated)`)
+          logger.info(
+            `Generated protocol stats for chain ${chainId}: inserted=0, updated=0, finalCount=${existingChainData.length} (no new data generated)`
+          )
         }
       } catch (error) {
         logger.error(`Error processing chain ${chainId}: ${error instanceof Error ? error.message : String(error)}`)

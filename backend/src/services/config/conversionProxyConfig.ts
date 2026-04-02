@@ -14,6 +14,7 @@
  */
 
 import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
+import { parseServiceEnvBool } from './parseServiceEnvBool.js'
 
 /**
  * Conversion Proxy Configuration
@@ -55,7 +56,7 @@ export const DEFAULT_CONVERSION_PROXY_CONFIG: ConversionProxyConfig = {
   enableCache: true, // Proxy requests should not be cached by default
   cacheTTL: CACHE_TTL.CONVERSION_PROXY, // 与统一缓存策略一致，enableCache 为 true 时生效
   enableValidation: true,
-  enableDetailedLogging: false,
+  enableDetailedLogging: true,
   requestTimeout: 30000, // 30 seconds
   maxRetries: 2,
   retryDelay: 1000, // 1 second
@@ -97,20 +98,19 @@ function parseIntEnv(value: string | undefined, radix = 10): number | undefined 
 export function loadConversionProxyConfig(): ConversionProxyConfig {
   const config = { ...DEFAULT_CONVERSION_PROXY_CONFIG }
 
-  if (process.env.CONVERSION_PROXY_ENABLE_CACHE !== undefined) {
-    config.enableCache = process.env.CONVERSION_PROXY_ENABLE_CACHE !== 'false'
-  }
+  config.enableCache = parseServiceEnvBool('CONVERSION_PROXY_ENABLE_CACHE', DEFAULT_CONVERSION_PROXY_CONFIG.enableCache)
 
   const cacheTTL = parseIntEnv(process.env.CONVERSION_PROXY_CACHE_TTL)
   if (cacheTTL !== undefined) config.cacheTTL = cacheTTL
 
-  if (process.env.CONVERSION_PROXY_ENABLE_VALIDATION !== undefined) {
-    config.enableValidation = process.env.CONVERSION_PROXY_ENABLE_VALIDATION !== 'false'
-  }
-
-  if (process.env.CONVERSION_PROXY_ENABLE_DETAILED_LOGGING === 'true') {
-    config.enableDetailedLogging = true
-  }
+  config.enableValidation = parseServiceEnvBool(
+    'CONVERSION_PROXY_ENABLE_VALIDATION',
+    DEFAULT_CONVERSION_PROXY_CONFIG.enableValidation
+  )
+  config.enableDetailedLogging = parseServiceEnvBool(
+    'CONVERSION_PROXY_ENABLE_DETAILED_LOGGING',
+    DEFAULT_CONVERSION_PROXY_CONFIG.enableDetailedLogging
+  )
 
   const requestTimeout = parseIntEnv(process.env.CONVERSION_PROXY_REQUEST_TIMEOUT)
   if (requestTimeout !== undefined) config.requestTimeout = requestTimeout
@@ -136,9 +136,7 @@ export function loadConversionProxyConfig(): ConversionProxyConfig {
     config.blockedUrlPatterns = process.env.CONVERSION_PROXY_BLOCKED_URL_PATTERNS.split(',').map((p) => p.trim())
   }
 
-  if (process.env.CONVERSION_PROXY_ENABLE_CORS !== undefined) {
-    config.enableCors = process.env.CONVERSION_PROXY_ENABLE_CORS !== 'false'
-  }
+  config.enableCors = parseServiceEnvBool('CONVERSION_PROXY_ENABLE_CORS', DEFAULT_CONVERSION_PROXY_CONFIG.enableCors)
 
   const maxHeaders = parseIntEnv(process.env.CONVERSION_PROXY_MAX_HEADERS)
   if (maxHeaders !== undefined) config.maxHeaders = maxHeaders

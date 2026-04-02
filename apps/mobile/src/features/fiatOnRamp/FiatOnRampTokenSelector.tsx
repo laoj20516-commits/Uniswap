@@ -45,7 +45,7 @@ export function FiatOnRampTokenSelectorModal({
       hideKeyboardOnDismiss
       hideKeyboardOnSwipeDown
       renderBehindBottomInset
-      backgroundColor={colors.surface1.val}
+      backgroundColor={colors.surface1!.val}
       name={ModalName.FiatOnRampTokenSelector}
       snapPoints={FOR_MODAL_SNAP_POINTS}
       onClose={onClose}

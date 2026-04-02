@@ -35,6 +35,7 @@ import { WidgetType } from 'uniswap/src/types/widgets'
 import { buildCurrencyId, buildNativeCurrencyId } from 'uniswap/src/utils/currencyId'
 import { openUri } from 'uniswap/src/utils/linking'
 import { logger } from 'utilities/src/logger/logger'
+import { Address } from 'viem'
 import { ScantasticParams } from 'wallet/src/features/scantastic/types'
 import { getContractManager, getProviderManager } from 'wallet/src/features/wallet/context'
 import { selectAccounts, selectActiveAccount, selectActiveAccountAddress } from 'wallet/src/features/wallet/selectors'
@@ -146,7 +147,7 @@ export function* handleUniswapAppDeepLink(path: string, url: string, linkSource:
 
     const isInternal = Boolean(accounts?.[accountAddress])
     if (isInternal) {
-      yield* put(setAccountAsActive(accountAddress))
+      yield* put(setAccountAsActive(accountAddress as Address))
     } else {
       yield* call(navigate, MobileScreens.ExternalProfile, {
         address: accountAddress,
@@ -211,7 +212,7 @@ export function* handleDeepLink(action: ReturnType<typeof openDeepLink>) {
       case DeepLinkAction.ShowTransactionAfterFiatOnRamp:
       case DeepLinkAction.ShowTransactionAfterFiatOffRampScreen:
       case DeepLinkAction.SwapScreen: {
-        const validUserAddress = yield* call(parseAndValidateUserAddress, deepLinkAction.data.userAddress)
+        const validUserAddress = (yield* call(parseAndValidateUserAddress as any, deepLinkAction.data.userAddress)) as Address
         yield* put(setAccountAsActive(validUserAddress))
         switch (deepLinkAction.action) {
           case DeepLinkAction.TransactionScreen: {
@@ -247,7 +248,7 @@ export function* handleDeepLink(action: ReturnType<typeof openDeepLink>) {
         break
       }
       case DeepLinkAction.FiatOnRampScreen: {
-        const validUserAddress = yield* call(parseAndValidateUserAddress, deepLinkAction.data.userAddress)
+        const validUserAddress = (yield* call(parseAndValidateUserAddress as any, deepLinkAction.data.userAddress)) as Address
         yield* put(setAccountAsActive(validUserAddress))
         yield* call(handleGoToFiatOnRampDeepLink)
         break
@@ -330,7 +331,7 @@ export function* handleWalletConnectDeepLink(wcUri: string) {
   yield* put(setDidOpenFromDeepLink(true))
 }
 
-export function* parseAndValidateUserAddress(userAddress: string | null) {
+export function* parseAndValidateUserAddress(userAddress: string | null): Generator<unknown, Address, unknown> {
   if (!userAddress) {
     throw new Error('No `userAddress` provided')
   }
@@ -344,7 +345,7 @@ export function* parseAndValidateUserAddress(userAddress: string | null) {
     throw new Error('User address supplied in path does not exist in wallet')
   }
 
-  return matchingAccount.address
+  return matchingAccount.address as Address
 }
 
 function* handleScantasticDeepLink(scantasticQueryParams: string): Generator {
@@ -401,7 +402,9 @@ function* handleUwuLinkDeepLink(uri: string): Generator {
     const providerManager = yield* call(getProviderManager)
     const contractManager = yield* call(getContractManager)
 
-    const uwuLinkTxnRequest = yield* call(getFormattedUwuLinkTxnRequest, {
+    const uwuLinkTxnRequest = (yield* call(
+      getFormattedUwuLinkTxnRequest as any,
+      {
       request: parsedUwulinkRequest,
       activeAccount,
       allowList: {
@@ -410,7 +413,8 @@ function* handleUwuLinkDeepLink(uri: string): Generator {
       },
       providerManager,
       contractManager,
-    })
+      },
+    )) as Awaited<ReturnType<typeof getFormattedUwuLinkTxnRequest>>
 
     yield* put(addRequest(uwuLinkTxnRequest.request))
   } catch {

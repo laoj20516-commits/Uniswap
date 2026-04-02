@@ -163,8 +163,7 @@ export function useTransactionGasFee(
     immediateGcTime: pollingIntervalForChain + 15 * ONE_SECOND_MS,
   })
 
-  // TODO(WALL-6421): Remove spread once GasFeeResult shape is decoupled from state fields
-  return useMemo(() => ({ ...data, error, isLoading }), [data, error, isLoading])
+  return useMemo((): GasFeeResult => ({ ...data, error, isLoading }), [data, error, isLoading])
 }
 
 export function useUSDValueOfGasFee(

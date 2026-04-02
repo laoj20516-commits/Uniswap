@@ -82,9 +82,13 @@ export async function prefetchTokenData(
     ...DEFAULT_OPTIONS,
     ...options
   }
-  // 默认启用基础数据预取，确保代币基础信息（symbol, name, decimals等）被缓存
+  // 默认走「缓存优先」：仅对未命中 Token 缓存的合约再 batch 拉基础数据，减轻后端压力。
+  // 显式传入 prefetchBasicData: true 或设置 PREFETCH_TOKEN_BASIC_FORCE=true 时，跳过缓存检查（旧行为）。
   // ✅ 显式类型注解，确保 prefetchOpts 的类型与 PrefetchOptions 一致
-  let { prefetchBasicData = true, ...prefetchOpts } = opts
+  let { prefetchBasicData: explicitPrefetchBasic, ...prefetchOpts } = opts
+  const forceBasicPrefetch =
+    process.env.PREFETCH_TOKEN_BASIC_FORCE === 'true' || process.env.PREFETCH_TOKEN_BASIC_FORCE === '1'
+  let prefetchBasicData = explicitPrefetchBasic === true || forceBasicPrefetch
   const typedPrefetchOpts: Required<PrefetchOptions> = prefetchOpts
 
   if (tokens.length === 0) {

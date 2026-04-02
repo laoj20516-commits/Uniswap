@@ -219,7 +219,7 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
 
   if (showIPWarning) {
     return (
-      <Modal backgroundColor={colors.surface1.val} name={ModalName.OtpInputExpired} onClose={onClose}>
+      <Modal backgroundColor={colors.surface1!.val} name={ModalName.OtpInputExpired} onClose={onClose}>
         <Flex centered gap="$spacing16" px="$spacing16" py="$spacing12">
           <Flex centered backgroundColor="$surface2" borderRadius="$rounded12" p="$spacing12">
             <Wifi color="$neutral2" size="$icon.24" />
@@ -242,7 +242,7 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
 
   if (expired) {
     return (
-      <Modal backgroundColor={colors.surface1.val} name={ModalName.OtpInputExpired} onClose={onClose}>
+      <Modal backgroundColor={colors.surface1!.val} name={ModalName.OtpInputExpired} onClose={onClose}>
         <Flex centered gap="$spacing16" px="$spacing16" py="$spacing12">
           <Flex centered backgroundColor="$surface2" borderRadius="$rounded12" p="$spacing12">
             <LinkBrokenHorizontal color="$neutral2" size="$icon.24" />
@@ -263,7 +263,7 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
 
   if (OTP) {
     return (
-      <Modal backgroundColor={colors.surface1.val} name={ModalName.OtpScanInput} onClose={onClose}>
+      <Modal backgroundColor={colors.surface1!.val} name={ModalName.OtpScanInput} onClose={onClose}>
         <Flex centered gap="$spacing16" px="$spacing16" py="$spacing12">
           <Flex centered backgroundColor="$accent2" borderRadius="$rounded12" p="$spacing12">
             <Laptop color="$accent1" size="$icon.24" />
@@ -286,7 +286,7 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
 
   if (error) {
     return (
-      <Modal backgroundColor={colors.surface1.val} name={ModalName.OtpScanInput} onClose={onClose}>
+      <Modal backgroundColor={colors.surface1!.val} name={ModalName.OtpScanInput} onClose={onClose}>
         <Flex centered gap="$spacing16" px="$spacing16" py="$spacing12">
           <Flex centered backgroundColor="$accent2" borderRadius="$rounded12" p="$spacing12">
             <AlertTriangleFilled color="$statusCritical" size="$icon.24" />
@@ -308,7 +308,7 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
   const renderDeviceDetails = Boolean(device || browser)
 
   return (
-    <Modal backgroundColor={colors.surface1.val} name={ModalName.Scantastic} onClose={onClose}>
+    <Modal backgroundColor={colors.surface1!.val} name={ModalName.Scantastic} onClose={onClose}>
       <Flex centered gap="$spacing16" px="$spacing16" py="$spacing12">
         <Flex centered backgroundColor="$accent2" borderRadius="$rounded12" p="$spacing12">
           <Laptop color="$accent1" size="$icon.24" />

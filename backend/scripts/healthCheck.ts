@@ -3,7 +3,7 @@
 import axios from 'axios';
 import { config } from '../src/config/env.js';
 
-const BASE_URL = `http://localhost:${config.PORT}`;
+const BASE_URL = `http://localhost:${config.BACKEND_PORT}`;
 
 async function checkHealth() {
   console.log('🏥 开始健康检查...\n');

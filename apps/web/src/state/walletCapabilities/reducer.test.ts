@@ -152,7 +152,7 @@ describe('walletCapabilities reducer', () => {
   describe('isAtomicBatchingSupported helper', () => {
     it('should correctly identify supported status values', () => {
       // One store, multiple dispatches to avoid repeated createStore (was 5 stores per run)
-      const testCases: Array<{ chainId: string; atomicStatus: string | undefined; expected: boolean }> = [
+      const testCases: Array<{ chainId: string; atomicStatus?: string; expected: boolean }> = [
         { chainId: '0x1', atomicStatus: 'supported', expected: true },
         { chainId: '0x2', atomicStatus: 'ready', expected: true },
         { chainId: '0x3', atomicStatus: 'unsupported', expected: false },

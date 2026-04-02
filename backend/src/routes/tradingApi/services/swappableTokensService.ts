@@ -3,8 +3,9 @@
  *
  * Service for fetching swappable tokens for the Trading API.
  * Handles both native token cross-chain bridging and regular token listing.
- * Token list (and bridgeInfo) is read from chainified list (chainifiedTokenList) — server web tokenlist.json
- * or packages/default-token-list/build. Same-chain list is built here using config + createSwappableToken.
+ * Token list (and bridgeInfo) 来自 chainifiedTokenList：web tokenlist.json、TOKENLIST_JSON_PATH、
+ * token-list-bridge-utils/output（CHAINIFIED_TOKENLIST_STRICT_LOCAL 时可禁用 default-token-list 回落）。
+ * Same-chain list is built here using config + createSwappableToken.
  */
 
 import { logger } from '../../../utils/logger.js'

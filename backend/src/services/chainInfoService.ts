@@ -256,6 +256,15 @@ export function getAllSupportedChainsInfo(): Array<Partial<UniverseChainInfo>> {
 }
 
 /**
+ * 与 GET /v1/chains 返回的 `chains` 数组同源；用于 GET /v1/chains/:chainId，避免「列表里没有但单项能查到」与前端主网列表不一致。
+ */
+export function findSupportedChainInfoFromTradingApiList(chainId: number): Partial<UniverseChainInfo> | null {
+  const list = getAllSupportedChainsInfo()
+  const hit = list.find((c) => c.id === chainId)
+  return hit ?? null
+}
+
+/**
  * Get chain information by chain ID (for API responses)
  *
  * 🎯 用于 API 响应，返回完全匹配前端 UniverseChainInfo 接口的链信息

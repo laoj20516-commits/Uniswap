@@ -26,6 +26,8 @@ declare module 'react-native-dotenv' {
   export const API_BASE_URL_V2_OVERRIDE: string
   export const FOR_API_URL_OVERRIDE: string
   export const GRAPHQL_URL_OVERRIDE: string
+  /** ConnectRPC Data API base（如 https://host/v2/data.v1.DataApiService）；留空则由 config 按 BACKEND_BASE 推导 */
+  export const DATA_API_URL_OVERRIDE: string
   export const SCANTASTIC_API_URL_OVERRIDE: string
   export const STATSIG_API_KEY: string
   export const STATSIG_PROXY_URL_OVERRIDE: string

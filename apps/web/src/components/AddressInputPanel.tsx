@@ -89,7 +89,7 @@ export default function AddressInputPanel({
   const { chainId } = useAccount()
   const theme = useTheme()
 
-  const { address, loading, name } = useENS({ nameOrAddress: value })
+  const { address, loading, name } = useENS({ nameOrAddress: value, chainId })
 
   const handleInput = useCallback(
     (event: ChangeEvent<HTMLInputElement>) => {

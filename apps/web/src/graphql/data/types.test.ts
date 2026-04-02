@@ -2,9 +2,6 @@ import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
 import { DAI, USDC_MAINNET, nativeOnChain } from 'uniswap/src/constants/tokens'
 
-jest.mock('uniswap/src/utils/getProxiedImageUrl', () => ({
-  getProxiedImageUrl: (url: string | null | undefined) => url ?? null,
-}))
 import {
   Chain,
   ProtectionResult,

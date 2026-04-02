@@ -4,6 +4,7 @@ import { skipToken, useQuery } from '@tanstack/react-query'
 import { providers } from 'ethers/lib/ethers'
 import { Address as ViemAddress } from 'viem'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { resolveEnsNameToChainAddress } from 'uniswap/src/features/ens/ensForwardResolve'
 import { createEthersProvider } from 'uniswap/src/features/providers/createEthersProvider'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
@@ -38,8 +39,8 @@ async function getNameFetch(address: string, provider: providers.JsonRpcProvider
   return areAddressesEqual(fwdAddr as `0x${string}`, address as `0x${string}`) ? name : null
 }
 
-async function getAddressFetch(name: string, provider: providers.JsonRpcProvider) {
-  return await provider.resolveName(name)
+async function getAddressFetch(name: string, resolutionChainId: UniverseChainId): Promise<string | null> {
+  return resolveEnsNameToChainAddress(name, resolutionChainId)
 }
 
 async function getAvatarFetch(address: string, provider: providers.JsonRpcProvider) {
@@ -51,8 +52,10 @@ async function getAvatarFetch(address: string, provider: providers.JsonRpcProvid
 
 async function getTextFetch(key: string, name: string, provider: providers.JsonRpcProvider) {
   const resolver = await provider.getResolver(name)
-  const text = resolver?.getText(key)
-  return text ?? null
+  if (!resolver) {
+    return null
+  }
+  return (await resolver.getText(key)) ?? null
 }
 
 async function getOnChainEnsFetch(params: EnsLookupParams): Promise<string | null> {
@@ -68,7 +71,7 @@ async function getOnChainEnsFetch(params: EnsLookupParams): Promise<string | nul
     case EnsLookupType.Name:
       return await getNameFetch(nameOrAddress, provider)
     case EnsLookupType.Address:
-      return await getAddressFetch(nameOrAddress, provider)
+      return await getAddressFetch(nameOrAddress, params.chainId)
     case EnsLookupType.Avatar:
       return await getAvatarFetch(nameOrAddress, provider)
     case EnsLookupType.Description:
@@ -80,12 +83,17 @@ async function getOnChainEnsFetch(params: EnsLookupParams): Promise<string | nul
   }
 }
 
-function useEnsQuery(type: EnsLookupType, nameOrAddress?: string | null) {
+function useEnsQuery(
+  type: EnsLookupType,
+  nameOrAddress?: string | null,
+  resolutionChainId?: UniverseChainId,
+) {
+  const chainIdForLookup = resolutionChainId ?? UniverseChainId.Mainnet
   return useQuery<string | null>({
-    queryKey: [ReactQueryCacheKey.OnchainENS, type, nameOrAddress],
+    queryKey: [ReactQueryCacheKey.OnchainENS, type, nameOrAddress, chainIdForLookup],
     queryFn: nameOrAddress
       ? async (): ReturnType<typeof getOnChainEnsFetch> =>
-          await getOnChainEnsFetch({ type, nameOrAddress, chainId: UniverseChainId.Mainnet })
+          await getOnChainEnsFetch({ type, nameOrAddress, chainId: chainIdForLookup })
       : skipToken,
     staleTime: 5 * ONE_MINUTE_MS,
   })
@@ -120,8 +128,13 @@ export function useENSNames(addresses: Address[]): { data: Record<string, string
 export function useENSName(address?: Address) {
   return useEnsQuery(EnsLookupType.Name, address)
 }
-export function useAddressFromEns(maybeName: string | null) {
-  return useEnsQuery(EnsLookupType.Address, maybeName)
+/**
+ * Forward-resolve ENS name → address on L1. For `UniverseChainId.Solana`, the result is a **Base58** pubkey
+ * string (not `0x…`). Callers should validate with `isSolanaAddress` from `utilities/src/addresses` (or Solana SDK),
+ * not `getValidAddress` (EVM-only).
+ */
+export function useAddressFromEns(maybeName: string | null, resolutionChainId?: UniverseChainId) {
+  return useEnsQuery(EnsLookupType.Address, maybeName, resolutionChainId)
 }
 export function useENSAvatar(address?: string | null) {
   return useEnsQuery(EnsLookupType.Avatar, address)

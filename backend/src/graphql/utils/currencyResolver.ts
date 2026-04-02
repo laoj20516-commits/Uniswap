@@ -112,7 +112,7 @@ export function isNativeByChainAndAddress(
   if (address == null || (typeof address === 'string' && address.trim() === '')) return true
   const chain = getChainFromChainId(chainId)
   if (!chain) return false
-  return address.trim().toLowerCase() === getNativeAddress(chain).toLowerCase()
+  return isNativeTokenAddress(address, chain)
 }
 
 // ============================================================================

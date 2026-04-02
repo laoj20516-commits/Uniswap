@@ -1,0 +1,4 @@
+# Hosted / gateway V4 subgraphs often expose Token.priceUSD; repo schema omits it.
+extend type Token {
+  priceUSD: BigDecimal!
+}

@@ -10,7 +10,11 @@ import { OnChainTokenFeeFetcher } from '@uniswap/smart-order-router/build/main/p
 import { UniGraphQLProvider } from '../../../../lib/graphql/graphql-provider'
 import { metric } from '@uniswap/smart-order-router/build/main/util/metric'
 
-dotenv.config()
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const { envDefaultsPathFrom } = require('../../../../scripts/resolve-repo-env-defaults.cjs') as {
+  envDefaultsPathFrom: (startDir: string) => string
+}
+dotenv.config({ path: envDefaultsPathFrom(__dirname) })
 
 const BULLET = new Token(
   ChainId.MAINNET,

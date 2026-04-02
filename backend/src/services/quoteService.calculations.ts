@@ -930,3 +930,29 @@ export function computeMidPriceFormatted(
   }
 }
 
+/**
+ * 与 {@link computeMidPriceFormatted} 互为倒数（每 1 单位 output 对应 input 人类比 toFixed(6)），供限价反转展示。
+ */
+export function computeMidPriceFormattedInverted(
+  amountRaw: string,
+  quoteRaw: string,
+  tokenInDecimals: number,
+  tokenOutDecimals: number
+): string | undefined {
+  try {
+    const amountBN = BigNumber.from(amountRaw)
+    const quoteBN = BigNumber.from(quoteRaw)
+    if (!quoteBN.gt(0)) return undefined
+    const amountHuman = formatUnits(amountBN, tokenInDecimals)
+    const quoteHuman = formatUnits(quoteBN, tokenOutDecimals)
+    const amountNum = parseFloat(amountHuman)
+    const quoteNum = parseFloat(quoteHuman)
+    if (!Number.isFinite(amountNum) || !Number.isFinite(quoteNum) || quoteNum <= 0) return undefined
+    const ratio = amountNum / quoteNum
+    if (!Number.isFinite(ratio)) return undefined
+    return ratio.toFixed(6)
+  } catch {
+    return undefined
+  }
+}
+

@@ -36,6 +36,8 @@ import { loadTrmConfig } from '../../routes/tradingApi/config/trmConfig.js'
 import { TIME_INTERVALS } from '../../services/time-helpers/index.js'
 import { isSolanaChain } from './chainService.js'
 import { isValidAddress } from '../utils/validation.js'
+import { mapNativePlaceholderToAddress } from '../../constants/chainAddresses.js'
+import type { Chain as CoreChain } from '../../types/chain.js'
 // Cache configuration
 /** 当 getTokenProject 超时时，仍缓存 on-chain + fee 结果，使用较短 TTL 便于稍后重试拿到完整数据 */
 const PROTECTION_TIMEOUT_FALLBACK_TTL_MS = TIME_INTERVALS.MINUTE // 1 分钟
@@ -560,13 +562,14 @@ export async function getTokenProtectionInfo(
     name?: string
   }
 ): Promise<ProtectionInfo | null> {
-  // Validate inputs
-  if (!tokenAddress || typeof tokenAddress !== 'string') {
+  if (tokenAddress == null || typeof tokenAddress !== 'string') {
     logger.warn('ProtectionInfo: Invalid tokenAddress provided', { tokenAddress, chain })
     return null
   }
 
-  const addressForKey = isSolanaChain(chain) ? tokenAddress.trim() : tokenAddress.toLowerCase().trim()
+  const trimmed = tokenAddress.trim()
+  const resolved = mapNativePlaceholderToAddress(trimmed, chain as CoreChain)
+  const addressForKey = isSolanaChain(chain) ? resolved.trim() : resolved.toLowerCase().trim()
 
   // Validate address format (supports EVM 0x and Solana base58)
   if (!isValidAddress(addressForKey, chain as ChainEnum)) {

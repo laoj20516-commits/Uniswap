@@ -5,10 +5,8 @@ import {
   TokenWebQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { Data } from 'utils/cache'
-import { createApolloClient } from '../client'
-
-/** 与 src/constants/tokens 一致，避免导入主应用模块 */
-const NATIVE_CHAIN_ID = 'NATIVE'
+import { NATIVE_CHAIN_ID } from '../../src/constants/tokens'
+import client from '../client'
 
 const convertTokenAddress = (networkName: string, tokenAddress: string) => {
   if (tokenAddress === NATIVE_CHAIN_ID) {
@@ -24,17 +22,11 @@ const convertTokenAddress = (networkName: string, tokenAddress: string) => {
   return tokenAddress
 }
 
-export default async function getToken(
-  networkName: string,
-  tokenAddress: string,
-  url: string,
-  env?: Record<string, unknown>,
-) {
+export default async function getToken(networkName: string, tokenAddress: string, url: string) {
   const origin = new URL(url).origin
   const image = origin + '/api/image/tokens/' + networkName + '/' + tokenAddress
   const uppercaseNetworkName = networkName.toUpperCase()
   const convertedTokenAddress = convertTokenAddress(uppercaseNetworkName, tokenAddress)
-  const client = createApolloClient(origin, env)
   const { data } = await client.query<TokenWebQuery>({
     query: TokenWebDocument,
     variables: {

@@ -18,7 +18,7 @@ import { useLocalizationContext } from 'uniswap/src/features/language/Localizati
 import { Language } from 'uniswap/src/features/language/constants'
 import { useCurrentLanguage, useCurrentLanguageInfo } from 'uniswap/src/features/language/hooks'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 
 const StatsRow = memo(function _StatsRow({
   label,
@@ -47,7 +47,7 @@ const StatsRow = memo(function _StatsRow({
 const TokenDetailsMarketData = memo(function _TokenDetailsMarketData(): JSX.Element {
   const { t } = useTranslation()
   const colors = useSporeColors()
-  const defaultTokenColor = colors.neutral3.get()
+  const defaultTokenColor = colors.neutral3!.get()
   const { convertFiatAmountFormatted } = useLocalizationContext()
 
   const { currencyId, tokenColor } = useTokenDetailsContext()
@@ -179,8 +179,8 @@ export const TokenDetailsStats = memo(function _TokenDetailsStats(): JSX.Element
             <LongText
               gap="$spacing2"
               initialDisplayedLines={5}
-              linkColor={tokenColor ?? colors.neutral1.val}
-              readMoreOrLessColor={tokenColor ?? colors.neutral2.val}
+              linkColor={tokenColor ?? colors.neutral1!.val}
+              readMoreOrLessColor={tokenColor ?? colors.neutral2!.val}
               text={currentDescription.trim()}
             />
           </Flex>

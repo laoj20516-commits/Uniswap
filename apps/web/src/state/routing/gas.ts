@@ -7,11 +7,11 @@ import { Erc20, Weth } from 'uniswap/src/abis/types'
 import WETH_ABI from 'uniswap/src/abis/weth.json'
 import { WRAPPED_NATIVE_CURRENCY } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { WRAP_FALLBACK_GAS_LIMIT_IN_GWEI } from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/constants'
+import {
+  getApproveFallbackGasUnits,
+  getWrapFallbackGasUnits,
+} from 'uniswap/src/features/transactions/swap/review/services/swapTxAndGasInfoService/constants'
 import { getContract } from 'utilities/src/contracts/getContract'
-
-// TODO(UniswapX): add fallback gas limits per chain? l2s have higher costs
-const APPROVE_FALLBACK_GAS_LIMIT_IN_GWEI = 65_000
 
 export async function getApproveInfo(
   account: string | undefined,
@@ -60,7 +60,7 @@ export async function getApproveInfo(
     approveGasUseEstimate = (await provider.estimateGas({ from: account, ...approveTx })).toNumber()
   } catch (_) {
     // estimateGas will error if the account doesn't have sufficient token balance, but we should show an estimated cost anyway
-    approveGasUseEstimate = APPROVE_FALLBACK_GAS_LIMIT_IN_GWEI
+    approveGasUseEstimate = getApproveFallbackGasUnits(currency.chainId)
   }
 
   return { needsApprove: true, approveGasEstimateUSD: approveGasUseEstimate * usdCostPerGas }
@@ -92,7 +92,7 @@ export async function getWrapInfo(
     // estimateGas will error if the account doesn't have sufficient ETH balance, but we should show an estimated cost anyway
     wrapGasUseEstimate = (await provider.estimateGas({ from: account, ...wethTx })).toNumber()
   } catch (_) {
-    wrapGasUseEstimate = WRAP_FALLBACK_GAS_LIMIT_IN_GWEI
+    wrapGasUseEstimate = getWrapFallbackGasUnits(chainId)
   }
 
   return { needsWrap: true, wrapGasEstimateUSD: wrapGasUseEstimate * usdCostPerGas }

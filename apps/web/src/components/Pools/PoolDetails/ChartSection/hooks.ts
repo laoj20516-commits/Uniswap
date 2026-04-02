@@ -16,6 +16,10 @@ import {
   TimestampedAmount,
   usePoolVolumeHistoryQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import {
+  GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS,
+  GRAPHQL_POOL_CHART_DUMMY_POOL_ID,
+} from 'graphql/poolChartQueryConstants'
 
 export function usePDPPriceChartData(
   variables: PDPChartQueryVars,
@@ -29,9 +33,12 @@ export function usePDPPriceChartData(
 export function usePDPVolumeChartData(
   variables: PDPChartQueryVars,
 ): ChartQueryResult<SingleHistogramData, ChartType.VOLUME> {
+  const skipVolume = variables.isV4
+    ? !variables.poolId || variables.poolId === GRAPHQL_POOL_CHART_DUMMY_POOL_ID
+    : !variables.poolAddress || variables.poolAddress === GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS
   const { data, loading } = usePoolVolumeHistoryQuery({
     variables,
-    skip: !variables.addressOrId || variables.addressOrId === '',
+    skip: skipVolume,
   })
 
   return useMemo(() => {

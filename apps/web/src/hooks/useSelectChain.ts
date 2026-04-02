@@ -1,37 +1,49 @@
 import { popupRegistry } from 'components/Popups/registry'
 import { PopupType } from 'components/Popups/types'
 import { useSwitchChain } from 'hooks/useSwitchChain'
+import { useSetAtom } from 'jotai'
 import { useCallback } from 'react'
+import { chainSwitchErrorAtom } from 'state/chainSwitchError'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { logger } from 'utilities/src/logger/logger'
 import { UserRejectedRequestError } from 'viem'
 
 export default function useSelectChain() {
   const switchChain = useSwitchChain()
+  const setChainSwitchError = useSetAtom(chainSwitchErrorAtom)
 
   return useCallback(
     async (targetChain: UniverseChainId) => {
       try {
         await switchChain(targetChain)
+        setChainSwitchError({ kind: 'idle' })
         return true
       } catch (error) {
-        if (
-          !error?.message?.includes(
-            "Request of type 'wallet_switchEthereumChain' already pending",
-          ) &&
-          !(error instanceof UserRejectedRequestError) /* request already pending */
-        ) {
-          logger.warn('useSelectChain', 'useSelectChain', error.message)
+        const message = error instanceof Error ? error.message : String(error)
+        const isPendingDuplicate = message.includes(
+          "Request of type 'wallet_switchEthereumChain' already pending",
+        )
+        const isUserRejected = error instanceof UserRejectedRequestError
+
+        if (!isPendingDuplicate && !isUserRejected) {
+          logger.warn('useSelectChain', 'useSelectChain', message)
+
+          setChainSwitchError({
+            kind: 'failed',
+            targetChainId: targetChain,
+            message,
+          })
 
           popupRegistry.addPopup(
             { failedSwitchNetwork: targetChain, type: PopupType.FailedSwitchNetwork },
             'failed-network-switch',
           )
+        } else {
+          setChainSwitchError({ kind: 'idle' })
         }
-        // TODO(WEB-3306): This UX could be improved to show an error state.
         return false
       }
     },
-    [switchChain],
+    [switchChain, setChainSwitchError],
   )
 }

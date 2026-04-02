@@ -1,0 +1,13 @@
+input Pool_filter {
+  totalValueLockedUSD_gt: String
+}
+
+type Query {
+  pools(
+    first: Int!
+    skip: Int!
+    orderBy: String
+    orderDirection: String
+    where: Pool_filter
+  ): [Pool!]!
+}

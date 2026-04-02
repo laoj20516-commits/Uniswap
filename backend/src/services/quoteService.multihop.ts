@@ -18,7 +18,7 @@ import { LocalGraphRouteProvider, type LocalGraphPool, type MixedRouteTrade } fr
 import { Pair } from '@laotl5342/v2-sdk'
 import { FeeAmount, Pool, TICK_SPACINGS, TickMath, nearestUsableTick } from '@laotl5342/v3-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
-import { logger } from '../utils/logger.js'
+import { logger, logDebugWithDevWarnAndStderr } from '../utils/logger.js'
 import { getLocalPoolsByChainId, getLocalPoolsForTokenPair } from '../graphql/services/localDataService.js'
 import {
   getWrappedNativeAddressByChainIdSync,
@@ -297,10 +297,11 @@ function transformLocalPoolToPoolInfo(
       poolTokenAddressMatches(poolToken1, lowerTokenIn, chainId)
     if (!forwardMatch && !reverseMatch) return null
 
-    // 确定 token0 和 token1 基于输入顺序
-    const isToken0First = poolTokenAddressMatches(poolToken0, lowerTokenIn, chainId)
-    const token0 = isToken0First ? localPool.token0 : localPool.token1
-    const token1 = isToken0First ? localPool.token1 : localPool.token0
+    // ✅ 必须保持与子图/链上 pool 相同的 canonical token0/token1（地址序），不随路由 in/out 交换。
+    // sqrtPrice、token0Price、token1Price 均相对于该顺序；若仅交换 metadata 而不重算 sqrt（见 poolService 里成对的 priceForSqrt 逻辑），
+    // 则第一跳 V3 的 sqrt 与 zeroForOne 不一致，会导致报价/中间价数量级错误（限价页「市场价」依赖第一跳）。
+    const token0 = localPool.token0
+    const token1 = localPool.token1
 
     // 确保 token0 和 token1 存在
     if (!token0 || !token1) {
@@ -602,8 +603,10 @@ function transformLocalPoolToGraphPool(localPool: LocalPoolDataSource, chainId: 
     }
 
     const fee = normalizeV3FeeAmount(localPool.feeTier)
-    const liquidity = extractNumericValue(localPool.liquidity || localPool.totalLiquidity || '0')
-    const sqrtPriceX96 = deriveV3SqrtRatioX96FromLocalPoolData(localPool)
+    const liquidityRaw = extractNumericValue(localPool.liquidity || localPool.totalLiquidity || '0')
+    const liquidity = toBigIntSafeString(liquidityRaw)
+    const sqrtPriceRaw = deriveV3SqrtRatioX96FromLocalPoolData(localPool)
+    const sqrtPriceX96 = toBigIntSafeString(sqrtPriceRaw)
     if (!fee || liquidity === '0' || !isValidSqrtPriceX96(sqrtPriceX96)) {
       return null
     }
@@ -626,13 +629,75 @@ function transformLocalPoolToGraphPool(localPool: LocalPoolDataSource, chainId: 
     )
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error)
-    logger.debug('quoteService.multihop', 'transformLocalPoolToGraphPool', 'Skipping pool (graph transform failed)', {
-      chainId,
-      pool: poolHint,
-      error: msg,
-    })
+    logDebugWithDevWarnAndStderr(
+      'quoteService.multihop',
+      'transformLocalPoolToGraphPool',
+      'Skipping pool (graph transform failed)',
+      {
+        chainId,
+        pool: poolHint,
+        error: msg,
+      },
+      `[multihop][graph-transform-skip]`,
+      `multihop:graph-transform-skip:${chainId}:${poolHint}:${msg}`
+    )
     return null
   }
+}
+
+type GraphPoolPrecleanStats = {
+  totalRawPools: number
+  keptPools: number
+  droppedV3ZeroLiquidity: number
+  normalizedV3LiquidityDecimals: number
+  normalizedV3SqrtPriceDecimals: number
+}
+
+function precleanLocalPoolsForGraph(rawPools: LocalPoolDataSource[]): {
+  pools: LocalPoolDataSource[]
+  stats: GraphPoolPrecleanStats
+} {
+  const stats: GraphPoolPrecleanStats = {
+    totalRawPools: rawPools.length,
+    keptPools: 0,
+    droppedV3ZeroLiquidity: 0,
+    normalizedV3LiquidityDecimals: 0,
+    normalizedV3SqrtPriceDecimals: 0,
+  }
+  const pools: LocalPoolDataSource[] = []
+
+  for (const pool of rawPools) {
+    const protocolVersion = String(pool.protocolVersion ?? 'V3').toUpperCase()
+    if (protocolVersion !== 'V3') {
+      pools.push(pool)
+      continue
+    }
+
+    const liquidityRaw = extractNumericValue(pool.liquidity ?? pool.totalLiquidity ?? '0').trim()
+    const liquidity = toBigIntSafeString(liquidityRaw)
+    if (liquidity === '0') {
+      stats.droppedV3ZeroLiquidity += 1
+      continue
+    }
+    if (liquidityRaw.includes('.') && liquidity !== liquidityRaw) {
+      stats.normalizedV3LiquidityDecimals += 1
+    }
+
+    const sqrtRaw = extractNumericValue(pool.sqrtPrice ?? '').trim()
+    const sqrtPrice = toBigIntSafeString(sqrtRaw)
+    if (sqrtRaw.includes('.') && sqrtPrice !== sqrtRaw) {
+      stats.normalizedV3SqrtPriceDecimals += 1
+    }
+
+    pools.push({
+      ...pool,
+      liquidity,
+      sqrtPrice,
+    })
+  }
+
+  stats.keptPools = pools.length
+  return { pools, stats }
 }
 
 function getLocalGraphPoolsForChain(chainId: number): LocalGraphPool[] {
@@ -643,14 +708,35 @@ function getLocalGraphPoolsForChain(chainId: number): LocalGraphPool[] {
   }
 
   const rawPools = getLocalPoolsByChainId(chainId)
+  const { pools: precleanedPools, stats: precleanStats } = precleanLocalPoolsForGraph(rawPools)
+  const precleanTouchedCount =
+    precleanStats.droppedV3ZeroLiquidity +
+    precleanStats.normalizedV3LiquidityDecimals +
+    precleanStats.normalizedV3SqrtPriceDecimals
+  if (precleanTouchedCount > 0) {
+    logDebugWithDevWarnAndStderr(
+      'quoteService.multihop',
+      'getLocalGraphPoolsForChain',
+      'Local pools pre-cleaned before graph transform',
+      {
+        chainId,
+        ...precleanStats,
+      },
+      '[multihop][pool-preclean]',
+      `multihop:pool-preclean:${chainId}:${precleanStats.totalRawPools}:${precleanTouchedCount}`,
+      true,
+      30000,
+      true
+    )
+  }
   // 与 quoteService.blockchain.getCurrentBlockNumber 一致：从本地池 createdAtBlockNumber 取最大值，供 getCachedBlockNumberForChain 复用
-  const blockNumbers = rawPools
+  const blockNumbers = precleanedPools
     .map((pool: LocalPoolDataSource) => pool.createdAtBlockNumber ?? null)
     .filter((bn): bn is number => typeof bn === 'number' && bn > 0)
   const maxBlockNumber =
     blockNumbers.length > 0 ? String(Math.max(...blockNumbers)) : undefined
 
-  const pools = rawPools
+  const pools = precleanedPools
     .map((pool) => transformLocalPoolToGraphPool(pool, chainId))
     .filter((pool): pool is LocalGraphPool => pool !== null)
 

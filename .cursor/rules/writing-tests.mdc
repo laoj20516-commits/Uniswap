@@ -184,6 +184,22 @@ jest.mock('packages/uniswap/...', () => ({
 - Respect the testing configuration of each package
 - For shared components, test in their own package, not in consuming packages
 
+### Jest `moduleNameMapper` short paths (`apps/web`)
+
+Jest treats each `moduleNameMapper` key as a **regular expression**. If you map a monorepo-style bare import such as `hooks/useConnect` **without** anchoring, the pattern matches any module path that merely **contains** that substring.
+
+That breaks real packages under `node_modules` whose resolved paths include the same segment—for example `wagmi/dist/esm/hooks/useConnect.js` was incorrectly rewritten to the app’s `src/hooks/useConnect.tsx`, so `import { useConnect } from 'wagmi'` inside `connectionProvider.tsx` resolved to the **app** hook and caused `useConnect must be used within a ConnectionProvider` at runtime in tests.
+
+**Rule:** For app-owned short specifiers like `hooks/…` or `@/hooks/…`, always use **start/end anchors**: `^hooks/useConnect$`, `^@/hooks/useConnect$`, etc. Live config: [apps/web/package.json](mdc:apps/web/package.json) (`jest.moduleNameMapper`). When adding new entries, follow the same pattern.
+
+## Runtime Normalization Baseline
+
+- Source of truth: follow `D:/my-uniswap-interface-main/.cursor/rules/runtime-hardening.mdc`.
+- In test changes, lock runtime-hardening behavior with assertions for:
+  - deterministic invalid-input returns (`null` / `[]`),
+  - consistent behavior across string/number ID variants,
+  - no fallback to unintended lookup keys (e.g. empty/undefined keys).
+
 ## Implementation Checklist
 
 When implementing tests (frontend or backend), verify:
@@ -196,3 +212,4 @@ When implementing tests (frontend or backend), verify:
 6. ✅ Tests fail when they should (verify with a temporary bug)
 7. ✅ Test file structure matches source (e.g. `foo.test.ts` next to `foo.ts`; `*.integration.test.ts` for API tests)
 8. ✅ Import paths follow monorepo conventions (backend: use `.js` extensions in imports when required by config)
+9. ✅ If you touch `apps/web` Jest `moduleNameMapper` entries for `hooks/…` or `@/hooks/…`, keys use `^…$` anchors so `node_modules` paths are not hijacked (see **Jest `moduleNameMapper` short paths** above)

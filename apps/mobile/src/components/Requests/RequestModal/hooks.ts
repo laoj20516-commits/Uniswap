@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { Address } from 'viem'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { GasFeeResult } from 'uniswap/src/features/gas/types'
@@ -13,7 +14,7 @@ export function useHasSufficientFunds({
   gasFee,
   value,
 }: {
-  account?: string
+  account?: Address
   chainId?: UniverseChainId
   gasFee: GasFeeResult
   value?: string

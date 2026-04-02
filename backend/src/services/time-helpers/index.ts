@@ -241,6 +241,37 @@ export const REASONABLE_UNIX_TIMESTAMP_BOUNDS = {
 } as const
 
 /**
+ * 将 `historicalProtocolStats.json`（及同类协议级历史）中的 `timestamp` 规范为 **日历 Unix 秒**，
+ * 用于与 `getPreviousDayTimestamp()` 等「真实时间窗口」比较。
+ *
+ * 数据源常见形态：
+ * - 已是秒且在 {@link REASONABLE_UNIX_TIMESTAMP_BOUNDS} 内 → 原样取整
+ * - 毫秒（除以 1000 后落入合理范围）→ 转为秒
+ * - 微秒（除以 1e6 后落入合理范围）→ 转为秒
+ * - 合成序号、过小/过大且无法映射到日历 → 返回 `null`，由调用方使用时间序 **序数回退**（如取排序后倒数第二点）
+ *
+ * 与 {@link normalizeTimestampToUnix} 区别：本函数不做「天数 × 86400」等启发式，避免误解释协议导出文件中的非标准刻度。
+ */
+export function normalizeProtocolHistoricalTimestampToUnixSeconds(raw: number): number | null {
+  if (!Number.isFinite(raw) || raw <= 0) {
+    return null
+  }
+  const { MIN, MAX } = REASONABLE_UNIX_TIMESTAMP_BOUNDS
+  if (raw >= MIN && raw <= MAX) {
+    return Math.floor(raw)
+  }
+  const fromMs = raw / 1000
+  if (fromMs >= MIN && fromMs <= MAX) {
+    return Math.floor(fromMs)
+  }
+  const fromUs = raw / 1_000_000
+  if (fromUs >= MIN && fromUs <= MAX) {
+    return Math.floor(fromUs)
+  }
+  return null
+}
+
+/**
  * 毫秒转秒（Unix 时间戳）
  * @param ms 毫秒时间戳
  * @returns 秒时间戳

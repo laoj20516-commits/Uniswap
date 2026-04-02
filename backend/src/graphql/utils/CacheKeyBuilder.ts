@@ -327,6 +327,8 @@ export const CLEANUP_NAME_TO_KEY_PREFIX: Readonly<Record<string, string | CacheK
   tokenRankings: 'tokenRankings',
   listPools: CacheKeyTypeEnum.LIST_POOLS,
   getPair: CacheKeyTypeEnum.GET_PAIR,
+  /** Connect GetPool：键格式 getPool:chainId:poolId:protocolVersion（见 CacheKeys.getPool） */
+  getPool: 'getPool',
   getRewards: CacheKeyTypeEnum.GET_REWARDS,
   getPosition: 'position',
   listPositions: 'position',
@@ -1542,6 +1544,17 @@ export class CacheKeyBuilder {
   }
 
   /**
+   * 生成 V2Pair.totalLiquidityPercentChange24h 缓存键
+   * Schema: V2Pair { totalLiquidityPercentChange24h: Amount }
+   */
+  static v2PairTotalLiquidityPercentChange24h(params: V2PairFieldCacheKeyParams): string {
+    const { chain, address } = params
+    const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
+    const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
+    return `v2PairTotalLiquidityPercentChange24h:${normalizedChain}:${addressForKey}`
+  }
+
+  /**
    * 生成 V2Pair.cumulativeVolume 缓存键（CacheLayer.LAYER2/LAYER3）
    * Schema: V2Pair { cumulativeVolume(duration: HistoryDuration!): Amount }
    * 参数类型：V2PairFieldCacheKeyParams & V2PairCumulativeVolumeArgs（与 graphql.queries、schema.ts 一致）
@@ -1586,11 +1599,18 @@ export class CacheKeyBuilder {
    * 按实际请求解析：chain/address 来自父 V2Pair，first/timestampCursor 来自字段参数
    */
   static v2PairTransactions(params: V2PairFieldCacheKeyParams & V2PairTransactionsArgs): string {
-    const { chain, address, first, timestampCursor } = params
+    const { chain, address, first, timestampCursor, orderBy, asc, after } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
     const parts = [`v2PairTransactions:${normalizedChain}:${addressForKey}:first:${first}`]
     if (timestampCursor !== undefined && timestampCursor !== null) parts.push(`timestampCursor:${timestampCursor}`)
+    if (orderBy !== undefined && orderBy !== null && String(orderBy) !== '') {
+      parts.push(`orderBy:${String(orderBy)}`)
+    }
+    if (asc === true) parts.push('asc:true')
+    if (after !== undefined && after !== null && after !== '') {
+      parts.push(`after:${encodeURIComponent(after)}`)
+    }
     return parts.join(':')
   }
 
@@ -2288,6 +2308,7 @@ export class CacheKeyBuilder {
     filterSpamTokens?: boolean
     includePriceHistory?: boolean
     includeBoostedApr?: boolean
+    exploreStatsDetailLevel?: 'summary' | 'full'
   }): string {
     const { chainId, ...configParams } = params
 
@@ -2311,6 +2332,9 @@ export class CacheKeyBuilder {
     if (configParams.filterSpamTokens !== undefined) configParts.push(`filterSpamTokens:${configParams.filterSpamTokens}`)
     if (configParams.includePriceHistory !== undefined) configParts.push(`includePriceHistory:${configParams.includePriceHistory}`)
     if (configParams.includeBoostedApr !== undefined) configParts.push(`includeBoostedApr:${configParams.includeBoostedApr}`)
+    if (configParams.exploreStatsDetailLevel !== undefined) {
+      configParts.push(`exploreStatsDetailLevel:${configParams.exploreStatsDetailLevel}`)
+    }
 
     // 生成配置哈希（使用简单的字符串哈希）
     const configString = configParts.join('|')
@@ -2336,12 +2360,10 @@ export class CacheKeyBuilder {
 
   /**
    * 生成 Protocol Stats 缓存键（CacheLayer.LAYER2）
-   * 格式: protocolStats:chainId
-   * chainId 可以是具体的链 ID（如 "1"）或 "ALL_NETWORKS"
+   * 格式: protocolStats:chainId（chainId 为数字链 ID 或 ALL_NETWORKS）
    */
   static protocolStats(params: { chainId: string }): string {
-    const { chainId } = params
-    return `protocolStats:${chainId}`
+    return `protocolStats:${params.chainId}`
   }
 
   /**
@@ -2390,6 +2412,16 @@ export class CacheKeyBuilder {
       return `${CacheKeyTypeEnum.GET_PAIR}:${chainId}:${t0}:${t1}`
     }
     throw new Error('GetPairCacheKeyParams: Either pairAddress or both token0Address and token1Address must be provided.')
+  }
+
+  /**
+   * 生成 Get Pool 缓存键（CacheLayer.LAYER2）
+   * 格式: getPool:chainId:poolId:protocolVersion（protocolVersion 为 proto 枚举数值，UNSPECIFIED=0）
+   */
+  static getPool(params: { chainId: number; poolId: string; protocolVersion: number }): string {
+    const { chainId, poolId, protocolVersion } = params
+    const normalized = poolId.toLowerCase().trim()
+    return `getPool:${chainId}:${normalized}:${protocolVersion}`
   }
 
   /**
@@ -3046,6 +3078,7 @@ export const CacheKeys = {
   historicalProtocolStats: CacheKeyBuilder.historicalProtocolStats,
   // 新增的方法
   v2Pair: CacheKeyBuilder.v2Pair,
+  v2PairTotalLiquidityPercentChange24h: CacheKeyBuilder.v2PairTotalLiquidityPercentChange24h,
   v2PairCumulativeVolume: CacheKeyBuilder.v2PairCumulativeVolume,
   v2PairHistoricalVolume: CacheKeyBuilder.v2PairHistoricalVolume,
   v2PairPriceHistory: CacheKeyBuilder.v2PairPriceHistory,
@@ -3091,6 +3124,7 @@ export const CacheKeys = {
   tokenRankings: CacheKeyBuilder.tokenRankings,
   searchTokens: CacheKeyBuilder.searchTokens,
   getPair: CacheKeyBuilder.getPair,
+  getPool: CacheKeyBuilder.getPool,
   getRewards: CacheKeyBuilder.getRewards,
   getPosition: CacheKeyBuilder.getPosition,
   listPositions: CacheKeyBuilder.listPositions,

@@ -1,5 +1,9 @@
-// server/ormconfig.ts
-import 'dotenv/config';
+// server/ormconfig.ts — 与 index.ts 一致：仅从 monorepo 根 .env.defaults 加载
+import dotenv from 'dotenv'
+import path from 'path'
+import { getRepoRootDir } from './utils/runtimePaths.js'
+
+dotenv.config({ path: path.join(getRepoRootDir(), '.env.defaults'), override: false })
 import { DataSource } from 'typeorm';
 import { PermitSigEntity } from './entities/PermitSig.js';
 import { TransactionEntity } from './entities/Transaction.js';

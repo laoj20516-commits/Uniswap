@@ -66,8 +66,8 @@ export function RecipientScanModal({ onSelectRecipient, onClose }: Props): JSX.E
   return (
     <Modal
       fullScreen
-      handlebarColor={colors.surface3.val}
-      backgroundColor={colors.surface1.val}
+      handlebarColor={colors.surface3!.val}
+      backgroundColor={colors.surface1!.val}
       name={ModalName.WalletConnectScan}
       onClose={onClose}
     >
@@ -86,7 +86,7 @@ export function RecipientScanModal({ onSelectRecipient, onClose }: Props): JSX.E
           borderWidth="$spacing1"
           p="$spacing16"
           paddingEnd="$spacing24"
-          backgroundColor={colors.DEP_backgroundOverlay.val}
+          backgroundColor={colors.DEP_backgroundOverlay!.val}
           testID={TestID.QRCodeModalToggle}
           onPress={onPressBottomToggle}
         >

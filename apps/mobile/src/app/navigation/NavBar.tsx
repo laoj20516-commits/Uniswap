@@ -77,7 +77,7 @@ export function NavBar(): JSX.Element {
     <>
       <Flex opacity={isDarkMode ? 1 : 0.3} overflow="hidden" pointerEvents="none" style={StyleSheet.absoluteFill}>
         <LinearGradient
-          colors={[opacify(50, colors.black.val), opacify(0, colors.black.val)]}
+          colors={[opacify(50, colors.black!.val), opacify(0, colors.black!.val)]}
           end={[0, 0.8]}
           height="100%"
           start={[0, 1]}
@@ -247,7 +247,7 @@ function ExploreTabBarButton({ activeScale = 0.98, onLayout, isNarrow }: Explore
         backgroundColor: '$surface1',
         style: {
           borderWidth: 1,
-          borderColor: colors.surface3.val,
+          borderColor: colors.surface3!.val,
         },
       }
 

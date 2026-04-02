@@ -11,6 +11,10 @@ import { PriceChartType } from 'components/Charts/utils'
 import { DropdownSelector } from 'components/DropdownSelector'
 import { DataQuality } from 'components/Tokens/TokenDetails/ChartSection/util'
 import { ZERO_ADDRESS } from 'constants/misc'
+import {
+  GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS,
+  GRAPHQL_POOL_CHART_DUMMY_POOL_ID,
+} from 'graphql/poolChartQueryConstants'
 import { usePoolPriceChartData } from 'hooks/usePoolPriceChartData'
 import {
   getCurrencyAddressWithWrap,
@@ -111,13 +115,16 @@ export function LiquidityRangeInput({
     HistoryDuration.Month,
   )
 
+  const isV4Chart = protocolVersion === ProtocolVersion.V4
+  const rawPoolKey = poolId ?? ''
   const priceData = usePoolPriceChartData(
-    // If the Pool doesn't exist, the poolId is undefined and we skip this query.
+    // If the Pool doesn't exist, poolId is empty and we skip this query.
     {
-      addressOrId: poolId,
+      poolId: isV4Chart ? rawPoolKey : GRAPHQL_POOL_CHART_DUMMY_POOL_ID,
+      poolAddress: isV4Chart ? GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS : rawPoolKey,
       chain: chainInfo.backendChain.chain,
       duration: selectedHistoryDuration,
-      isV4: protocolVersion === ProtocolVersion.V4,
+      isV4: isV4Chart,
       isV3: protocolVersion === ProtocolVersion.V3,
       isV2: false,
     },

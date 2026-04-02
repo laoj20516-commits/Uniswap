@@ -4,6 +4,8 @@ import { getCurrencySymbolDisplayType } from 'constants/localCurrencies'
 import usePrevious from 'hooks/usePrevious'
 import { useCallback, useMemo } from 'react'
 import { Bound } from 'state/mint/v3/actions'
+import type { BridgedNumberType } from 'utils/numberTypeBridge'
+import { normalizeBridgedNumberType } from 'utils/numberTypeBridge'
 import { DEFAULT_LOCAL_CURRENCY, FiatCurrency } from 'uniswap/src/features/fiatCurrency/constants'
 import { useAppFiatCurrency } from 'uniswap/src/features/fiatCurrency/hooks'
 import { useLocalizationContext } from 'uniswap/src/features/language/LocalizationContext'
@@ -359,6 +361,8 @@ const fiatGasPriceFormatter: FormatterRule[] = [
   { upperBound: Infinity, formatterOptions: SHORTHAND_CURRENCY_TWO_DECIMALS },
 ]
 
+const fiatStandardFormatter: FormatterRule[] = [{ upperBound: Infinity, formatterOptions: TWO_DECIMALS_CURRENCY }]
+
 const fiatTokenQuantityFormatter: FormatterRule[] = [
   { exact: 0, formatterOptions: TWO_DECIMALS_CURRENCY },
   ...fiatGasPriceFormatter,
@@ -450,6 +454,8 @@ const wholeNumberFormatter: FormatterRule[] = [
   { upperBound: Infinity, formatterOptions: NO_DECIMALS },
 ]
 
+const percentageFormatter: FormatterRule[] = [{ upperBound: Infinity, formatterOptions: TWO_DECIMALS_NO_TRAILING_ZEROS }]
+
 export enum NumberType {
   // used for token quantities in non-transaction contexts (e.g. portfolio balances)
   TokenNonTx = 'token-non-tx',
@@ -481,6 +487,9 @@ export enum NumberType {
 
   // fiat prices everywhere except Token Details flow
   FiatTokenPrice = 'fiat-token-price',
+
+  // fiat number that uses standard formatting without any specific rules
+  FiatStandard = 'fiat-standard',
 
   // fiat values for rewards
   FiatRewards = 'fiat-rewards',
@@ -514,9 +523,14 @@ export enum NumberType {
 
   // whole number formatting
   WholeNumber = 'whole-number',
+
+  // percentage formatting (without % suffix)
+  Percentage = 'percentage',
 }
 
-type FormatterType = NumberType | FormatterRule[]
+type FormatterRuleKey = keyof typeof TYPE_TO_FORMATTER_RULES
+export type WebNumberType = BridgedNumberType<FormatterRuleKey>
+type FormatterType = WebNumberType | FormatterRule[]
 const TYPE_TO_FORMATTER_RULES = {
   [NumberType.TokenNonTx]: tokenNonTxFormatter,
   [NumberType.TokenQuantityStats]: tokenQuantityStatsFormatter,
@@ -526,6 +540,7 @@ const TYPE_TO_FORMATTER_RULES = {
   [NumberType.SwapDetailsAmount]: swapDetailsAmountFormatter,
   [NumberType.FiatTokenQuantity]: fiatTokenQuantityFormatter,
   [NumberType.FiatTokenDetails]: fiatTokenDetailsFormatter,
+  [NumberType.FiatStandard]: fiatStandardFormatter,
   [NumberType.ChartFiatValue]: chartFiatValueFormatter,
   [NumberType.ChartVolumePriceScale]: chartVolumePriceScale,
   [NumberType.FiatTokenPrice]: fiatTokenPricesFormatter,
@@ -539,6 +554,23 @@ const TYPE_TO_FORMATTER_RULES = {
   [NumberType.NFTToken]: nftTokenFormatter,
   [NumberType.FiatNFTToken]: fiatNftTokenFormatter,
   [NumberType.WholeNumber]: wholeNumberFormatter,
+  [NumberType.Percentage]: percentageFormatter,
+}
+const FORMATTER_RULE_KEYS = new Set<FormatterRuleKey>(
+  Object.keys(TYPE_TO_FORMATTER_RULES) as FormatterRuleKey[],
+)
+const DEFAULT_FORMATTER_RULES = TYPE_TO_FORMATTER_RULES[NumberType.TokenNonTx]
+
+function resolveRules(type: FormatterType): FormatterRule[] {
+  if (Array.isArray(type)) {
+    return type
+  }
+  const normalizedType = normalizeBridgedNumberType(
+    type,
+    FORMATTER_RULE_KEYS,
+    NumberType.TokenNonTx as FormatterRuleKey,
+  )
+  return TYPE_TO_FORMATTER_RULES[normalizedType] ?? DEFAULT_FORMATTER_RULES
 }
 
 function getFormatterRule(
@@ -546,7 +578,7 @@ function getFormatterRule(
   type: FormatterType,
   conversionRate?: number,
 ): FormatterRule {
-  const rules = Array.isArray(type) ? type : TYPE_TO_FORMATTER_RULES[type]
+  const rules = resolveRules(type)
   for (const rule of rules) {
     const shouldConvertInput = rule.formatterOptions.currency && conversionRate
     const convertedInput = shouldConvertInput ? input * conversionRate : input
@@ -559,7 +591,11 @@ function getFormatterRule(
     }
   }
 
-  throw new Error(`formatter for type ${type} not configured correctly for value ${input}`)
+  // Never crash the page for malformed runtime values; use a deterministic fallback formatter.
+  // This path can be reached when a caller passes NaN/Infinity or invalid converted values.
+  // eslint-disable-next-line no-console
+  console.error(`[formatter] fallback rule used for type ${String(type)} and value ${String(input)}`)
+  return rules[rules.length - 1] ?? { upperBound: Infinity, formatterOptions: NO_DECIMALS }
 }
 
 interface FormatNumberOptions {
@@ -572,7 +608,7 @@ interface FormatNumberOptions {
   forceShowCurrencySymbol?: boolean
 }
 
-function formatNumber({
+export function formatNumber({
   input,
   type = NumberType.TokenNonTx,
   placeholder = '-',
@@ -595,6 +631,10 @@ function formatNumber({
         : `${placeholder}${currencySymbol}`
     }
 
+    return placeholder
+  }
+
+  if (!Number.isFinite(input)) {
     return placeholder
   }
 
@@ -621,6 +661,55 @@ function formatNumber({
   return (
     (prefix ?? '') + new Intl.NumberFormat(locale, formatterOptions).format(hardCodedInputValue)
   )
+}
+
+export type FiatCurrencyComponents = {
+  groupingSeparator: string
+  decimalSeparator: string
+  symbol: string
+  fullSymbol: string
+  symbolAtFront: boolean
+}
+
+export function getFiatCurrencyComponents(locale: string, currencyCode: string): FiatCurrencyComponents {
+  const format = new Intl.NumberFormat(locale, {
+    notation: 'standard',
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
+    currency: currencyCode,
+    style: 'currency',
+  })
+
+  const parts = format.formatToParts(1000000.0)
+  let groupingSeparator = ','
+  let decimalSeparator = '.'
+  let symbol = ''
+  let fullSymbol = ''
+  let symbolAtFront = true
+
+  parts.forEach((part, index) => {
+    if (part.type === 'group') {
+      groupingSeparator = part.value
+    } else if (part.type === 'decimal') {
+      decimalSeparator = part.value
+    } else if (part.type === 'currency') {
+      symbol = part.value
+      fullSymbol = symbol
+      symbolAtFront = index === 0
+      const nextPart = symbolAtFront ? parts[index + 1] : parts[index - 1]
+      if (nextPart?.type === 'literal') {
+        fullSymbol = symbolAtFront ? symbol + nextPart.value : nextPart.value + symbol
+      }
+    }
+  })
+
+  return {
+    groupingSeparator,
+    decimalSeparator,
+    symbol,
+    fullSymbol,
+    symbolAtFront,
+  }
 }
 
 interface FormatCurrencyAmountOptions {

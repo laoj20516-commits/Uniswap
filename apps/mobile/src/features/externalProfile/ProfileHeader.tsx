@@ -80,7 +80,7 @@ export const ProfileHeader = memo(function ProfileHeader({ address }: ProfileHea
   // Wait for avatar, then render avatar extracted colors or unicon colors if no avatar
   const fixedGradientColors: [string, string] = useMemo(() => {
     if (avatarLoading || (hasAvatar && !avatarColors)) {
-      return [colors.surface1.val, colors.surface1.val]
+      return [colors.surface1!.val, colors.surface1!.val]
     }
     if (hasAvatar && avatarColors && avatarColors.base) {
       return [avatarColors.base, avatarColors.base]
@@ -177,7 +177,7 @@ export const ProfileHeader = memo(function ProfileHeader({ address }: ProfileHea
               size={HEADER_ICON_SIZE}
               variant="heading3"
             />
-            {bio ? <LongText color={colors.neutral2.val} initialDisplayedLines={2} text={bio} /> : null}
+            {bio ? <LongText color={colors.neutral2!.val} initialDisplayedLines={2} text={bio} /> : null}
           </Flex>
           {(twitter || showENSName) && (
             <ScrollView horizontal contentContainerStyle={{ px: '$spacing24' }} showsHorizontalScrollIndicator={false}>

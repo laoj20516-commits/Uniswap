@@ -1,0 +1,28 @@
+---
+description: Runtime hardening baseline for input normalization and safe fallback behavior in service/data-source entry paths.
+alwaysApply: true
+---
+# Runtime Hardening Baseline
+
+Apply these rules to runtime code paths (services, data-source APIs, route handlers, resolvers).
+
+- Use centralized normalization helpers for repeated argument handling (for example `chainId`, addresses, IDs).
+- Keep normalization behavior consistent across equivalent API branches; avoid per-branch ad-hoc coercion.
+- For malformed inputs, return deterministic safe values (`null` / `[]`) at entry boundaries instead of relying on implicit coercion.
+- Do not "fix" issues by broad permissiveness that can silently return wrong data.
+- Prefer explicit failure over silent misread: avoid fallback to unintended lookup keys such as empty-string/`undefined` keys.
+- Preserve behavior parity between direct API methods and generic dispatch methods (`getDataSource`-style branches).
+- When parsing external/local JSON at runtime, log parse failures explicitly so data corruption is observable.
+
+## Implementation Guardrails
+
+- Prefer `normalizeXxx(...)` helpers over inline `Number(...)`, `String(...)`, `toLowerCase()` scatter.
+- Validate before use for string-only operations (`trim`, `toLowerCase`) and numeric parsing (`parseInt`, `Number`).
+- Keep fallback semantics strict and deterministic; avoid hidden branch-specific defaults that mask bad input.
+
+## Test Expectations For Runtime Changes
+
+- Add or update tests that lock:
+  - invalid input deterministic returns (`null` / `[]`),
+  - string/number variants of IDs produce the same behavior,
+  - no accidental fallback to empty/undefined lookup keys.

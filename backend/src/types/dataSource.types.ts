@@ -1591,8 +1591,7 @@ export type PoolDataWithId = PoolDataWrapper & {
  * Unified Data Source Types
  * ============================================================================
  *
- * Types for unifiedDataSource.json file structure
- * Matches unifiedDataSource.schema.json
+ * Types for unifiedDataSource.json file structure（与 `dataSourceInterfaces` / consolidate 脚本一致）
  */
 
 /**
@@ -1637,7 +1636,7 @@ export interface ActivityDataSource {
 
 /**
  * 统一数据源元数据结构
- * 匹配 unifiedDataSource.schema.json 中的 Metadata 定义
+ * 与 unifiedDataSource.json / consolidateDataSource 产出一致
  */
 export interface UnifiedDataSourceMetadata {
   /** 版本信息 */
@@ -1650,7 +1649,7 @@ export interface UnifiedDataSourceMetadata {
 
 /**
  * 统一数据源结构
- * 匹配 unifiedDataSource.schema.json 和 unifiedDataSource.json 文件结构
+ * 与 unifiedDataSource.json 文件结构一致
  */
 export interface UnifiedDataSourceStructure {
   /** 元数据 */

@@ -10,20 +10,25 @@ import {
   formatNumberOrString,
   formatPercent,
 } from 'utilities/src/format/localeBased'
-import { NumberType } from 'utilities/src/format/types'
+import { NumberType } from 'utilities/src/format/numberTypeBridge'
 
 export function mockLocalizedFormatter(locale: Locale): LocalizationContextState {
   return {
     conversionRate: 1,
     formatCurrencyAmount(input): string {
-      return formatCurrencyAmount({ ...input, amount: input.value, locale })
+      return formatCurrencyAmount({
+        ...input,
+        amount: input.value,
+        locale,
+        type: input.type as NumberType | undefined,
+      })
     },
     formatNumberOrString(input): string {
       return formatNumberOrString({
         ...input,
         price: input.value,
         locale,
-        type: input.type || NumberType.TokenNonTx,
+        type: (input.type as NumberType | undefined) ?? NumberType.TokenNonTx,
       })
     },
     formatPercent(value): string {
@@ -63,19 +68,10 @@ export function mockFiatConverter({
         placeholder,
       })
     },
-    formatNumberOrString(_: {
-      value: Maybe<string | number>
-      type?: NumberType | undefined
-      currencyCode?: string | undefined
-      placeholder?: string | undefined
-    }): string {
+    formatNumberOrString(_: Parameters<LocalizationContextState['formatNumberOrString']>[0]): string {
       throw new Error('Function not implemented.')
     },
-    formatCurrencyAmount(_: {
-      value: CurrencyAmount<Currency> | null | undefined
-      type?: NumberType | undefined
-      placeholder?: string | undefined
-    }): string {
+    formatCurrencyAmount(_: Parameters<LocalizationContextState['formatCurrencyAmount']>[0]): string {
       throw new Error('Function not implemented.')
     },
     formatPercent(_: Maybe<string | number>): string {

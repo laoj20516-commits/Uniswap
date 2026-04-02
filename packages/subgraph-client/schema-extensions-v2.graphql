@@ -1,0 +1,4 @@
+# Many hosted V2 subgraphs expose Token.priceUSD; the repo v2-tokens schema omits it.
+extend type Token {
+  priceUSD: BigDecimal!
+}

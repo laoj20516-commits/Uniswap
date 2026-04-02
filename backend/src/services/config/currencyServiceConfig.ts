@@ -180,7 +180,7 @@ export const DEFAULT_CURRENCY_SERVICE_CONFIG: CurrencyServiceConfig = {
   // 缓存配置
   enableCache: true,
   cacheTTL: TTL_PRESETS.LONG, // 1 hour (汇率变化频率较低)
-  enableDetailedLogging: false,
+  enableDetailedLogging: true,
   useExpiredCacheFallback: true,
   maxExpiredCacheAge: TTL_PRESETS.VERY_LONG, // 24 hours
 
@@ -234,7 +234,7 @@ export function loadCurrencyServiceConfig(): CurrencyServiceConfig {
   const config: CurrencyServiceConfig = {
     // 缓存配置
     enableCache: process.env.CURRENCY_SERVICE_ENABLE_CACHE !== undefined
-      ? process.env.CURRENCY_SERVICE_ENABLE_CACHE !== 'false'
+      ? process.env.CURRENCY_SERVICE_ENABLE_CACHE !== 'true'
       : D.enableCache,
 
     cacheTTL: parseEnvInt('CURRENCY_SERVICE_CACHE_TTL', D.cacheTTL),
@@ -242,18 +242,18 @@ export function loadCurrencyServiceConfig(): CurrencyServiceConfig {
     enableDetailedLogging: process.env.CURRENCY_SERVICE_ENABLE_DETAILED_LOGGING === 'true',
 
     useExpiredCacheFallback: process.env.CURRENCY_SERVICE_USE_EXPIRED_CACHE_FALLBACK !== undefined
-      ? process.env.CURRENCY_SERVICE_USE_EXPIRED_CACHE_FALLBACK !== 'false'
+      ? process.env.CURRENCY_SERVICE_USE_EXPIRED_CACHE_FALLBACK !== 'true'
       : D.useExpiredCacheFallback,
 
     maxExpiredCacheAge: parseEnvInt('CURRENCY_SERVICE_MAX_EXPIRED_CACHE_AGE', D.maxExpiredCacheAge),
 
     // 本地数据源配置
     enableLocalDataPriority: process.env.CURRENCY_SERVICE_ENABLE_LOCAL_DATA_PRIORITY !== undefined
-      ? process.env.CURRENCY_SERVICE_ENABLE_LOCAL_DATA_PRIORITY !== 'false'
+      ? process.env.CURRENCY_SERVICE_ENABLE_LOCAL_DATA_PRIORITY !== 'true'
       : D.enableLocalDataPriority,
 
     enableAutomaticFiatCalculation: process.env.CURRENCY_SERVICE_ENABLE_AUTOMATIC_FIAT_CALCULATION !== undefined
-      ? process.env.CURRENCY_SERVICE_ENABLE_AUTOMATIC_FIAT_CALCULATION !== 'false'
+      ? process.env.CURRENCY_SERVICE_ENABLE_AUTOMATIC_FIAT_CALCULATION !== 'true'
       : D.enableAutomaticFiatCalculation,
 
     maxRecursionDepth: parseEnvInt('CURRENCY_SERVICE_MAX_RECURSION_DEPTH', D.maxRecursionDepth),
@@ -267,7 +267,7 @@ export function loadCurrencyServiceConfig(): CurrencyServiceConfig {
 
     // 速率限制保护
     enableRateLimitProtection: process.env.CURRENCY_SERVICE_ENABLE_RATE_LIMIT_PROTECTION !== undefined
-      ? process.env.CURRENCY_SERVICE_ENABLE_RATE_LIMIT_PROTECTION !== 'false'
+      ? process.env.CURRENCY_SERVICE_ENABLE_RATE_LIMIT_PROTECTION !== 'true'
       : D.enableRateLimitProtection,
 
     minApiCallInterval: parseEnvInt('CURRENCY_SERVICE_MIN_API_CALL_INTERVAL', D.minApiCallInterval),

@@ -5,6 +5,10 @@
  * external API integration, chain-specific risk databases, and on-chain analysis.
  */
 
+import { ChainId } from '../../../types/tradingApi.js'
+import { getEnvOverrideRpcUrl } from '../../../utils/rpcConfig.js'
+import { parseServiceEnvBool } from '../../../services/config/parseServiceEnvBool.js'
+
 /**
  * External TRM API Configuration
  */
@@ -75,7 +79,7 @@ export interface TrmServiceConfig {
 export function loadTrmConfig(): TrmServiceConfig {
   return {
     externalApi: {
-      enabled: process.env.TRM_EXTERNAL_API_ENABLED === 'true',
+      enabled: parseServiceEnvBool('TRM_EXTERNAL_API_ENABLED', false),
       // Note: TRM Labs API endpoint may vary. Common endpoints:
       // - https://api.trmlabs.com/v1/screen (may not exist)
       // - https://api.trmlabs.com/v1/addresses/screen
@@ -102,9 +106,9 @@ export function loadTrmConfig(): TrmServiceConfig {
       ],
     },
     onChainAnalysis: {
-      enabled: process.env.TRM_ONCHAIN_ANALYSIS_ENABLED === 'true',
+      enabled: parseServiceEnvBool('TRM_ONCHAIN_ANALYSIS_ENABLED', false),
       rpcUrls: {
-        ETHEREUM: process.env.RPC_URL_1 || process.env.MAINNET_RPC_URL || '',
+        ETHEREUM: getEnvOverrideRpcUrl(ChainId._1) || '',
         POLYGON: process.env.RPC_URL_137 || '',
         ARBITRUM: process.env.RPC_URL_42161 || '',
         OPTIMISM: process.env.RPC_URL_10 || '',
@@ -114,9 +118,9 @@ export function loadTrmConfig(): TrmServiceConfig {
       },
       analysisDepth: parseInt(process.env.TRM_ONCHAIN_ANALYSIS_DEPTH || '1000', 10),
       minTransactionCount: parseInt(process.env.TRM_ONCHAIN_ANALYSIS_MIN_TX || '10', 10),
-      patternDetection: process.env.TRM_ONCHAIN_ANALYSIS_PATTERNS === 'true',
+      patternDetection: parseServiceEnvBool('TRM_ONCHAIN_ANALYSIS_PATTERNS', false),
     },
-    enableCache: process.env.TRM_CACHE_ENABLED !== 'false',
+    enableCache: parseServiceEnvBool('TRM_CACHE_ENABLED', true),
     cacheTTL: parseInt(process.env.TRM_CACHE_TTL || '3600', 10),
   }
 }

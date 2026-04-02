@@ -1,17 +1,17 @@
 /**
  * Lists store: serves token lists for the frontend (e.g. GET /api/lists/default).
- * Single data source: server/src/web/tokenlist.json.
- * Interface allows swapping in Redis or another backend later.
+ * 默认：backend/src/web/tokenlist.json；TOKENLIST_JSON_PATH 指向 chainify 产物时可与 swappable / localDataService 对齐。
  */
 
 import fs from 'fs'
 import path from 'path'
 import { parseSafe } from '../types/scalars.js'
 import logger from '../utils/logger.js'
-import { getBackendWebDir } from '../utils/runtimePaths.js'
+import { getDefaultWebTokenListPath, resolveOptionalTokenListJsonPathFromEnv } from '../utils/tokenListCommitPath.js'
 
-const WEB_DATA_DIR = getBackendWebDir()
-const TOKENLIST_PATH = path.join(WEB_DATA_DIR, 'tokenlist.json')
+function resolvedTokenListPath(): string {
+  return resolveOptionalTokenListJsonPathFromEnv() ?? getDefaultWebTokenListPath()
+}
 
 /** TokenList-compatible shape (name, timestamp, version, tokens) for frontend @uniswap/token-lists */
 export type TokenListPayload = {
@@ -26,7 +26,7 @@ let fileCache: TokenListPayload | null = null
 function readTokenListFromFile(): TokenListPayload | null {
   if (fileCache) return fileCache
   try {
-    const resolved = path.resolve(TOKENLIST_PATH)
+    const resolved = path.resolve(resolvedTokenListPath())
     if (!fs.existsSync(resolved)) return null
     const raw = fs.readFileSync(resolved, 'utf-8')
     const data = parseSafe(raw)
@@ -49,7 +49,7 @@ function readTokenListFromFile(): TokenListPayload | null {
       return payload
     }
   } catch (err) {
-    logger.debug('listsStore: Failed to read tokenlist.json', { path: TOKENLIST_PATH, err })
+    logger.debug('listsStore: Failed to read tokenlist.json', { path: resolvedTokenListPath(), err })
   }
   return null
 }

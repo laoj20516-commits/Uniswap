@@ -2,10 +2,10 @@
 // For example: https://reactnavigation.org/docs/testing/
 
 import 'core-js' // necessary so setImmediate works in tests
-import 'utilities/jest-package-mocks'
+import 'utilities/jest-package-mocks.cjs'
 import 'uniswap/jest-package-mocks'
 import 'wallet/jest-package-mocks'
-import 'ui/jest-package-mocks'
+import 'ui/jest-package-mocks.cjs'
 
 import 'uniswap/src/i18n' // Uses real translations for tests
 
@@ -61,18 +61,9 @@ const NetInfoStateType = {
 }
 jest.mock('@react-native-community/netinfo', () => ({ ...mockRNCNetInfo, NetInfoStateType }))
 
-// from https://github.com/facebook/react-native/issues/28839#issuecomment-625453688
-jest.mock('react-native', () => {
-  const RN = jest.requireActual('react-native') // use original implementation, which comes with mocks out of the box
-
-  return RN
-})
-
 jest.mock('@react-navigation/elements', () => ({
   useHeaderHeight: jest.fn().mockImplementation(() => 200),
 }))
-
-require('react-native-reanimated').setUpTests()
 
 jest.mock('react-native/Libraries/Share/Share', () => ({
   share: jest.fn(),

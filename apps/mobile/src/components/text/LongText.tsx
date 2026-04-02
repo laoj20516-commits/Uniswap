@@ -23,8 +23,8 @@ export function LongText(props: LongTextProps): JSX.Element {
     initialDisplayedLines = 3,
     text,
     gap = '$spacing8',
-    color = colors.neutral1.val,
-    readMoreOrLessColor = colors.neutral2.val,
+    color = colors.neutral1!.val,
+    readMoreOrLessColor = colors.neutral2!.val,
     variant = 'body2',
     ...rest
   } = props

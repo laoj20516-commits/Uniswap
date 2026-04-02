@@ -20,6 +20,7 @@ import { WarningModal } from 'uniswap/src/components/modals/WarningModal/Warning
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
+import { Address } from 'viem'
 import { ErrorBoundary } from 'wallet/src/components/ErrorBoundary/ErrorBoundary'
 import { AccountDetails } from 'wallet/src/components/accounts/AccountDetails'
 import { useActiveAccount, useActiveAccountAddressWithThrow, useSignerAccounts } from 'wallet/src/features/wallet/hooks'
@@ -120,7 +121,7 @@ function RequestModal({ currRequest }: RequestModalProps): JSX.Element {
   }
 
   const isRequestFromSignerAccount = signerAccounts.some((account) =>
-    areAddressesEqual(account.address, currRequest.account),
+    areAddressesEqual(account.address, currRequest.account as Address),
   )
 
   if (!isRequestFromSignerAccount) {

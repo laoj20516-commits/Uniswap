@@ -7,7 +7,8 @@
  */
 
 import logger from '../../utils/logger.js'
-import { createChainApolloClient, type ChainApolloClientOptions } from '../client.js'
+import { createChainApolloClient } from '../client.js'
+import type { ChainApolloClientOptions } from '../chainApolloClientOptionsFromContext.js'
 import { getChainFromChainId } from '../../constants/chainAddresses.js'
 import { AddressValidator } from '../utils/validation.js'
 import {
