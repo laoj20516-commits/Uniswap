@@ -1,6 +1,6 @@
 import { StandardCurrency, TYPE_TO_FORMATTER_RULES, TwoDecimalsCurrency, } from 'utilities/src/format/localeBasedFormats';
 import { NumberType } from 'utilities/src/format/types';
-import { logger } from 'utilities/src/logger/logger';
+import { getLogger } from 'utilities/src/logger/logger';
 function getFormatterRule(input, type) {
     const { rules, defaultFormat } = TYPE_TO_FORMATTER_RULES[type];
     for (const rule of rules) {
@@ -9,7 +9,7 @@ function getFormatterRule(input, type) {
             return rule;
         }
     }
-    logger.error('Invalid input or misconfigured formatter rules for type', {
+    getLogger().error('Invalid input or misconfigured formatter rules for type', {
         tags: {
             file: 'localeBased',
             function: 'getFormatterRule',

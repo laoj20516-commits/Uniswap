@@ -12,6 +12,8 @@ export enum GraphQLTypename {
   AmountChange = 'AmountChange',
   ApplicationContract = 'ApplicationContract',
   AssetActivity = 'AssetActivity',
+  AssetActivityConnection = 'AssetActivityConnection',
+  AssetActivityEdge = 'AssetActivityEdge',
   BlockaidFees = 'BlockaidFees',
   DescriptionTranslations = 'DescriptionTranslations',
   Dimensions = 'Dimensions',

@@ -12,7 +12,7 @@ import { getFeeOnTransferDetectorAddress } from 'uniswap/src/features/chains/cha
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { isAddress } from 'utilities/src/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 function useFeeOnTransferDetectorContract(chainId?: UniverseChainId): FeeOnTransferDetector | null {
   const account = useAccount()
@@ -84,7 +84,7 @@ async function getSwapTaxes(
       })
     }
   } catch (e) {
-    logger.warn(
+    getLogger().warn(
       'useSwapTaxes',
       'getSwapTaxes',
       'Failed to get swap taxes for token(s):',
@@ -131,7 +131,7 @@ export function useSwapTaxes(
       })
       .catch((e) => {
         // Log error but don't update state to avoid invalid values
-        logger.warn('useSwapTaxes', 'getSwapTaxes', 'Failed to get taxes', e)
+        getLogger().warn('useSwapTaxes', 'getSwapTaxes', 'Failed to get taxes', e)
       })
   }, [fotDetector, inputTokenAddress, outputTokenAddress, chainId])
 

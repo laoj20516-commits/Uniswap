@@ -11,7 +11,7 @@
 import fs from 'fs'
 import path from 'path'
 import type { Request } from 'express'
-import { logger } from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { loadForServiceConfig } from '../config/forServiceConfig.js'
 import type { FORSupportedToken, FORSupportedTokensResponse } from '../forApi.types.js'
 import { getBackendWebDir } from '../../../utils/runtimePaths.js'
@@ -59,18 +59,18 @@ const DEFAULT_FIAT_CURRENCIES = [
 function loadSupportedTokens(): FORSupportedToken[] {
   try {
     if (!fs.existsSync(FOR_SUPPORTED_TOKENS_JSON)) {
-      logger.warn('FOR supported tokens: file not found', { path: FOR_SUPPORTED_TOKENS_JSON })
+      getLogger().warn('FOR supported tokens: file not found', { path: FOR_SUPPORTED_TOKENS_JSON })
       return []
     }
     const raw = fs.readFileSync(FOR_SUPPORTED_TOKENS_JSON, 'utf-8')
     const parsed = JSON.parse(raw) as FORSupportedToken[]
     if (!Array.isArray(parsed)) {
-      logger.warn('FOR supported tokens: invalid format, expected array', { path: FOR_SUPPORTED_TOKENS_JSON })
+      getLogger().warn('FOR supported tokens: invalid format, expected array', { path: FOR_SUPPORTED_TOKENS_JSON })
       return []
     }
     return parsed
   } catch (e) {
-    logger.warn('FOR supported tokens: read or parse failed', {
+    getLogger().warn('FOR supported tokens: read or parse failed', {
       path: FOR_SUPPORTED_TOKENS_JSON,
       error: e instanceof Error ? e.message : String(e),
     })

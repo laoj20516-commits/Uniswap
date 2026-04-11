@@ -10,7 +10,7 @@ import { Person } from 'ui/src/components/icons'
 import { fonts, iconSizes } from 'ui/src/theme'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ExtensionUnitagClaimScreens } from 'uniswap/src/types/screens/extension'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { extensionNftModalProps } from 'wallet/src/features/unitags/ChooseNftModal'
 import { UnitagChooseProfilePicContent } from 'wallet/src/features/unitags/UnitagChooseProfilePicContent'
 import { useAccountAddressFromUrlWithThrow } from 'wallet/src/features/wallet/hooks'
@@ -35,7 +35,7 @@ export function UnitagChooseProfilePicScreen(): JSX.Element {
 
   useEffect(() => {
     if (!unitag) {
-      logger.warn('UnitagChooseProfilePicScreen.tsx', 'render', 'unitag is empty when it should have a value')
+      getLogger().warn('UnitagChooseProfilePicScreen.tsx', 'render', 'unitag is empty when it should have a value')
     }
   }, [unitag])
 

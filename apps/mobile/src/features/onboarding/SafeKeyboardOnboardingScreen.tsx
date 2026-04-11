@@ -2,10 +2,8 @@ import { useHeaderHeight } from '@react-navigation/elements'
 import { LinearGradient } from 'expo-linear-gradient'
 import React, { PropsWithChildren } from 'react'
 import { ScrollViewProps, StyleSheet } from 'react-native'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
 import { SafeKeyboardScreen } from 'src/components/layout/SafeKeyboardScreen'
 import { Flex, GeneratedIcon, SpaceTokens, Text, TouchableArea, useMedia, useSporeColors } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { opacify } from 'ui/src/theme'
 
 type OnboardingScreenProps = {
@@ -95,16 +93,16 @@ export function SafeKeyboardOnboardingScreen({
       keyboardDismissMode={keyboardDismissMode}
       minHeightWhenKeyboardExpanded={minHeightWhenKeyboardExpanded}
     >
-      <AnimatedFlex
+      <Flex
         grow
         $short={{ gap: '$none' }}
-        entering={FadeIn}
-        exiting={FadeOut}
+        animation="fast"
+        animateEnterExit="fadeInOut"
         gap="$spacing16"
-        style={{ paddingTop: headerHeight }}
+        pt={headerHeight}
       >
         {page}
-      </AnimatedFlex>
+      </Flex>
     </SafeKeyboardScreen>
   )
 }

@@ -6,9 +6,17 @@ import { useTranslation } from 'react-i18next'
 import type { NativeSyntheticEvent, TextInput, TextInputProps, TextInputSelectionChangeEventData } from 'react-native'
 import { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated'
 import { useDispatch } from 'react-redux'
-import { Flex, FlexProps, Text, TouchableArea, isWeb, useIsShortMobileDevice, useSporeColors } from 'ui/src'
+import {
+  Flex,
+  FlexProps,
+  FlexReanimated,
+  Text,
+  TouchableArea,
+  isWeb,
+  useIsShortMobileDevice,
+  useSporeColors,
+} from 'ui/src'
 import { errorShakeAnimation } from 'ui/src/animations/errorShakeAnimation'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { useDynamicFontSizing } from 'ui/src/hooks/useDynamicFontSizing'
 import { fonts, spacing } from 'ui/src/theme'
 import { AmountInput } from 'uniswap/src/components/CurrencyInputPanel/AmountInput'
@@ -286,7 +294,12 @@ export const CurrencyInputPanel = memo(
         [onSetPresetValue],
       )
 
-      const refetchAnimationStyle = useRefetchAnimationStyle(props)
+      const refetchAnimationStyle = useRefetchAnimationStyle({
+        currencyAmount,
+        isLoading,
+        isIndicativeLoading,
+        valueIsIndicative,
+      })
 
       return (
         <TouchableArea
@@ -324,7 +337,7 @@ export const CurrencyInputPanel = memo(
                 {showFlippableRate && isInterfaceDesktop && <TokenRate />}
               </Flex>
             ) : null}
-            <AnimatedFlex
+            <FlexReanimated
               row
               alignItems="center"
               justifyContent={!currencyInfo ? 'flex-end' : 'space-between'}
@@ -343,7 +356,7 @@ export const CurrencyInputPanel = memo(
                   {fiatCurrencySymbol}
                 </Text>
               )}
-              <AnimatedFlex
+              <FlexReanimated
                 fill
                 grow
                 row
@@ -406,7 +419,7 @@ export const CurrencyInputPanel = memo(
                     </Text>
                   </TouchableArea>
                 )}
-              </AnimatedFlex>
+              </FlexReanimated>
               <Flex row alignItems="center">
                 <SelectTokenButton
                   selectedCurrencyInfo={currencyInfo}
@@ -415,7 +428,7 @@ export const CurrencyInputPanel = memo(
                   onPress={onShowTokenSelector}
                 />
               </Flex>
-            </AnimatedFlex>
+            </FlexReanimated>
             <Flex
               row
               alignItems="center"

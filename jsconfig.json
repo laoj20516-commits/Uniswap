@@ -3,6 +3,7 @@
     "noEmit": true,
     "disableSizeLimit": true
   },
+  "include": ["*.ts", "*.js", "*.mjs", "*.cjs"],
   "exclude": [
     "**/node_modules",
     "**/dist",
@@ -27,6 +28,7 @@
     "**/test-results",
     "apps/web/coverage",
     "apps/web/functions/coverage",
+    "backend/public/web",
     "packages/ethers-rs-mobile",
     "packages/permit2-sdk/lib",
     "packages/permit2-sdk/permit2",
@@ -37,6 +39,7 @@
     "packages/uniswap-v3-subgraph",
     "packages/uniswap-v4-subgraph",
     "packages/v4-periphery/lib",
-    "packages/volume-subgraphs"
+    "packages/volume-subgraphs",
+    "packages/uniswap/src/data/rest/fixtures/generated"
   ]
 }

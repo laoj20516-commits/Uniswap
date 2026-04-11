@@ -5,12 +5,13 @@
  * Handles transformation of pool transactions (SWAP, ADD, REMOVE) to GraphQL AssetActivity type
  */
 
-import type { Chain } from '../../types/chain.js'
+import { Chain } from '../../types/chain.js'
 import type { Currency, TransactionType, TransactionDirection, ActivityType, PoolTransactionType } from '../../types/graphql.js'
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import { TransactionType as TransactionTypeEnum, TransactionStatus as TransactionStatusEnum, TransactionDirection as TransactionDirectionEnum, TokenStandard as TokenStandardEnum, ActivityType as ActivityTypeEnum, PoolTransactionType as PoolTransactionTypeEnum, Currency as CurrencyEnum, GraphQLTypename } from '../../types/graphql.js'
+import { Buffer } from 'node:buffer'
 import type { PoolTransaction } from './transactionsService.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getCurrentTimestamp, getCurrentUnixTimestamp } from '../../services/time-helpers/index.js'
 
 /**
@@ -202,7 +203,7 @@ export function convertPoolTransactionToAssetActivity(
 
     // Validate account
     if (!account || account.trim() === '') {
-      logger.debug('assetActivityService: Missing account address', {
+      getLogger().debug('assetActivityService: Missing account address', {
         transactionId: poolTransaction.id,
       })
       return null
@@ -321,7 +322,7 @@ export function convertPoolTransactionToAssetActivity(
     }
 
     if (assetChanges.length === 0) {
-      logger.debug('assetActivityService: No asset changes created for transaction', {
+      getLogger().debug('assetActivityService: No asset changes created for transaction', {
         transactionId: poolTransaction.id,
         type: poolTransaction.type,
       })
@@ -349,7 +350,7 @@ export function convertPoolTransactionToAssetActivity(
 
     // If timestamp is invalid, use current timestamp as fallback
     if (typeof timestamp !== 'number' || isNaN(timestamp) || !isFinite(timestamp) || timestamp <= 0) {
-      logger.warn('assetActivityService: Invalid timestamp in PoolTransaction, using current timestamp', {
+      getLogger().warn('assetActivityService: Invalid timestamp in PoolTransaction, using current timestamp', {
         transactionId: poolTransaction.id,
         originalTimestamp: poolTransaction.timestamp,
       })
@@ -369,7 +370,7 @@ export function convertPoolTransactionToAssetActivity(
       id: `activity_${poolTransaction.id}`,
       timestamp, // Now guaranteed to be a valid non-null integer
       type: activityType, // Deprecated but required
-      chain: poolTransaction.chain,
+      chain: poolTransaction.chain ?? Chain.UnknownChain,
       details: transactionDetails,
       addresses: [account, derivedPoolAddress].filter((addr): addr is string => !!addr),
       __typename: GraphQLTypename.AssetActivity,
@@ -377,7 +378,7 @@ export function convertPoolTransactionToAssetActivity(
 
     return assetActivity
   } catch (error) {
-    logger.error('assetActivityService: Error converting PoolTransaction to AssetActivity', {
+    getLogger().error('assetActivityService: Error converting PoolTransaction to AssetActivity', {
       error: error instanceof Error ? error.message : String(error),
       transactionId: poolTransaction.id,
     })
@@ -399,5 +400,199 @@ export function convertPoolTransactionsToAssetActivities(
   return poolTransactions
     .map((tx) => convertPoolTransactionToAssetActivity(tx, poolAddress))
     .filter((activity): activity is ResolversParentTypes['AssetActivity'] => activity !== null)
+}
+
+/**
+ * `AssetActivity.details` is non-null in schema; list/subscription layers should omit partial DTOs
+ * (e.g. stale cache) instead of synthesizing placeholders.
+ */
+export function isAssetActivityWithValidDetails(
+  activity: ResolversParentTypes['AssetActivity'] | null | undefined,
+): boolean {
+  if (!activity || typeof activity !== 'object') {
+    return false
+  }
+  const d = (activity as { details?: unknown }).details
+  return d !== null && d !== undefined && typeof d === 'object'
+}
+
+const MAX_ASSET_ACTIVITY_PAGE_SIZE = 200
+const MAX_POOL_TX_FETCH_FIRST = 1000
+
+/**
+ * How many pool transactions to request per (chain, token, protocol) before merge/filter.
+ * Scales with page so deeper pages can still return up to `pageSize` valid activities after drops.
+ */
+export function resolveAssetActivityTxFetchFirst(page: number, pageSize: number): number {
+  const p = Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1
+  const ps = Number.isFinite(pageSize) && pageSize > 0 ? Math.floor(pageSize) : 25
+  const cappedPs = Math.min(ps, MAX_ASSET_ACTIVITY_PAGE_SIZE)
+  return Math.min(MAX_POOL_TX_FETCH_FIRST, Math.max(cappedPs * 2, p * cappedPs * 4))
+}
+
+/**
+ * `page` / `pageSize` apply to **valid** activities only (non-null `details` object).
+ * `sortedNewestFirst` should already be ordered by timestamp desc.
+ */
+export function paginateAssetActivitiesWithValidDetails(
+  sortedNewestFirst: ResolversParentTypes['AssetActivity'][],
+  page: number,
+  pageSize: number,
+): ResolversParentTypes['AssetActivity'][] {
+  const p = Number.isFinite(page) && page >= 1 ? Math.floor(page) : 1
+  const rawSize = Number.isFinite(pageSize) && pageSize > 0 ? Math.floor(pageSize) : 25
+  const size = Math.min(rawSize, MAX_ASSET_ACTIVITY_PAGE_SIZE)
+  const skipValid = (p - 1) * size
+  const out: ResolversParentTypes['AssetActivity'][] = []
+  let validSeen = 0
+  for (const act of sortedNewestFirst) {
+    if (!isAssetActivityWithValidDetails(act)) {
+      continue
+    }
+    if (validSeen < skipValid) {
+      validSeen++
+      continue
+    }
+    out.push(act)
+    if (out.length >= size) {
+      break
+    }
+  }
+  return out
+}
+
+/** Opaque cursor payload (JSON inside base64url). */
+export type AssetActivityCursorPayload = { t: number; id: string }
+
+/**
+ * Stable ordering: timestamp desc, then id desc (lexicographic).
+ * Use for merged lists so cursor pagination matches `page`/`pageSize` ordering.
+ */
+export function compareAssetActivitiesNewestFirst(
+  a: ResolversParentTypes['AssetActivity'],
+  b: ResolversParentTypes['AssetActivity'],
+): number {
+  const tsA = (a as { timestamp?: number }).timestamp ?? 0
+  const tsB = (b as { timestamp?: number }).timestamp ?? 0
+  if (tsB !== tsA) {
+    return tsB - tsA
+  }
+  const idA = String((a as { id?: string }).id ?? '')
+  const idB = String((b as { id?: string }).id ?? '')
+  return idB.localeCompare(idA)
+}
+
+export function sortAssetActivitiesNewestFirst(
+  activities: ResolversParentTypes['AssetActivity'][],
+): ResolversParentTypes['AssetActivity'][] {
+  return [...activities].sort(compareAssetActivitiesNewestFirst)
+}
+
+function virtualAssetActivityForCursor(payload: AssetActivityCursorPayload): ResolversParentTypes['AssetActivity'] {
+  return {
+    id: payload.id,
+    timestamp: payload.t,
+    __typename: GraphQLTypename.AssetActivity,
+  } as ResolversParentTypes['AssetActivity']
+}
+
+export function encodeAssetActivityCursor(activity: ResolversParentTypes['AssetActivity']): string {
+  const t = (activity as { timestamp?: number }).timestamp ?? 0
+  const id = String((activity as { id?: string }).id ?? '')
+  const payload = JSON.stringify({ t, id } satisfies AssetActivityCursorPayload)
+  return Buffer.from(payload, 'utf8').toString('base64url')
+}
+
+/**
+ * Invalid or malformed cursors return `null` (caller treats as no `after`).
+ */
+export function decodeAssetActivityCursor(cursor: string | null | undefined): AssetActivityCursorPayload | null {
+  if (cursor === null || cursor === undefined) {
+    return null
+  }
+  if (typeof cursor !== 'string' || cursor.trim() === '') {
+    return null
+  }
+  try {
+    const decoded = Buffer.from(cursor, 'base64url').toString('utf8')
+    const parsed: unknown = JSON.parse(decoded)
+    if (!parsed || typeof parsed !== 'object') {
+      return null
+    }
+    const rec = parsed as { t?: unknown; id?: unknown }
+    if (typeof rec.t !== 'number' || !Number.isFinite(rec.t)) {
+      return null
+    }
+    if (typeof rec.id !== 'string') {
+      return null
+    }
+    return { t: rec.t, id: rec.id }
+  } catch {
+    return null
+  }
+}
+
+/**
+ * When `after` is set, request more pool txs so deeper valid-only windows are reachable.
+ */
+export function resolveAssetActivityConnectionTxFetchFirst(first: number, hasAfter: boolean): number {
+  const base = resolveAssetActivityTxFetchFirst(1, first)
+  if (!hasAfter) {
+    return base
+  }
+  const rawFirst = Number.isFinite(first) && first > 0 ? Math.floor(first) : 25
+  const cappedFirst = Math.min(rawFirst, MAX_ASSET_ACTIVITY_PAGE_SIZE)
+  return Math.min(MAX_POOL_TX_FETCH_FIRST, Math.max(base, cappedFirst * 50))
+}
+
+export function paginateAssetActivitiesConnectionWithValidDetails(
+  sortedNewestFirst: ResolversParentTypes['AssetActivity'][],
+  options: { after: string | null | undefined; first: number },
+): {
+  edges: Array<{ node: ResolversParentTypes['AssetActivity']; cursor: string }>
+  pageInfo: {
+    hasNextPage: boolean
+    hasPreviousPage: boolean
+    startCursor?: string
+    endCursor?: string
+  }
+} {
+  const firstRaw = options.first
+  const first =
+    Number.isFinite(firstRaw) && firstRaw > 0 ? Math.min(Math.floor(firstRaw), MAX_ASSET_ACTIVITY_PAGE_SIZE) : 25
+
+  const decoded = decodeAssetActivityCursor(options.after)
+  const virtual = decoded ? virtualAssetActivityForCursor(decoded) : null
+  const hasPreviousPage = decoded !== null
+
+  const buffer: ResolversParentTypes['AssetActivity'][] = []
+  let hasNextPage = false
+
+  for (const act of sortedNewestFirst) {
+    if (!isAssetActivityWithValidDetails(act)) {
+      continue
+    }
+    if (virtual && compareAssetActivitiesNewestFirst(act, virtual) <= 0) {
+      continue
+    }
+    buffer.push(act)
+    if (buffer.length > first) {
+      hasNextPage = true
+      buffer.pop()
+      break
+    }
+  }
+
+  const edges = buffer.map((node) => ({ node, cursor: encodeAssetActivityCursor(node) }))
+
+  return {
+    edges,
+    pageInfo: {
+      hasNextPage,
+      hasPreviousPage,
+      startCursor: edges[0]?.cursor,
+      endCursor: edges[edges.length - 1]?.cursor,
+    },
+  }
 }
 

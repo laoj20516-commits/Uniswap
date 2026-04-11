@@ -62,7 +62,7 @@ import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
 import { isAddress } from 'utilities/src/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 import { calculateGasMargin } from 'utils/calculateGasMargin'
 import { buildCurrencyId, buildNativeCurrencyId } from 'uniswap/src/utils/currencyId'
@@ -939,7 +939,7 @@ export default function MigrateV2Pair() {
     !pair ||
     (pair && !pairAddressesLoading && !token0Address && !account.isConnecting)
   ) {
-    logger.warn('MigrateV2Pair', 'MigrateV2Pair', 'Invalid pair address', {
+    getLogger().warn('MigrateV2Pair', 'MigrateV2Pair', 'Invalid pair address', {
       token0Address,
       token1Address,
       chainId: account.chainId,

@@ -133,6 +133,7 @@
   "chart.candlestick": "Candlestick",
   "chart.error.pools": "Unable to display historical data for the current pool.",
   "chart.error.tokens": "Unable to display historical data for the current token.",
+  "chart.error.tokensPriceHistory": "No price history is available for this token.",
   "chart.line": "Line chart",
   "chart.missingData": "Missing chart data",
   "chart.price.label.close": "Close",

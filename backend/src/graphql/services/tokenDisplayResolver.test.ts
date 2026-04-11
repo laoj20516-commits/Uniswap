@@ -1,67 +1,70 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toEqual: (expected: any) => void
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+
+let resolveTokenDisplayInfo: typeof import('./tokenDisplayResolver.js').resolveTokenDisplayInfo
+let mockGetChainFromChainId: jest.Mock
+let mockCurrencyFromChainAndAddress: jest.Mock
+let mockIsNativeCurrency: jest.Mock
+let mockCacheToken: jest.Mock
+let mockHasCached: jest.Mock
+let mockGetCached: jest.Mock
+let mockGetLocalTokenForLookup: jest.Mock
+let mockAddressValidator: {
+  normalizeToken: jest.Mock
+  normalizeNative: jest.Mock
+  isChainOnlyForLookup: jest.Mock
 }
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-declare const jest: {
-  fn: () => any
-  mock: (moduleName: string, factory: () => any) => void
-}
 
-jest.mock('../../constants/chainAddresses.js', () => ({
-  getChainFromChainId: jest.fn(),
-}))
-
-jest.mock('../utils/currencyResolver.js', () => ({
-  currencyFromChainAndAddress: jest.fn(),
-  isNativeCurrency: jest.fn(),
-}))
-
-jest.mock('../utils/validation.js', () => ({
-  AddressValidator: {
+beforeAll(async () => {
+  mockGetChainFromChainId = jest.fn()
+  mockCurrencyFromChainAndAddress = jest.fn()
+  mockIsNativeCurrency = jest.fn()
+  mockCacheToken = jest.fn()
+  mockHasCached = jest.fn()
+  mockGetCached = jest.fn()
+  mockGetLocalTokenForLookup = jest.fn()
+  mockAddressValidator = {
     normalizeToken: jest.fn(),
     normalizeNative: jest.fn(),
     isChainOnlyForLookup: jest.fn(),
-  },
-}))
+  }
 
-jest.mock('../utils/CacheKeyBuilder.js', () => ({
-  CacheKeys: {
-    token: jest.fn(),
-  },
-}))
+  const chainActual = await import('../../constants/chainAddresses.js')
+  await jest.unstable_mockModule('../../constants/chainAddresses.js', () => ({
+    __esModule: true,
+    ...chainActual,
+    getChainFromChainId: mockGetChainFromChainId,
+  }))
 
-jest.mock('../utils/graphQLcache.js', () => ({
-  getCached: jest.fn(),
-  hasCached: jest.fn(),
-}))
+  await jest.unstable_mockModule('../utils/currencyResolver.js', () => ({
+    currencyFromChainAndAddress: mockCurrencyFromChainAndAddress,
+    isNativeCurrency: mockIsNativeCurrency,
+  }))
 
-jest.mock('./localDataService.js', () => ({
-  getLocalTokenForLookup: jest.fn(),
-}))
+  await jest.unstable_mockModule('../utils/validation.js', () => ({
+    AddressValidator: mockAddressValidator,
+  }))
 
-import { getChainFromChainId } from '../../constants/chainAddresses.js'
-import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
-import { AddressValidator } from '../utils/validation.js'
-import { CacheKeys } from '../utils/CacheKeyBuilder.js'
-import { getCached, hasCached } from '../utils/graphQLcache.js'
-import { getLocalTokenForLookup } from './localDataService.js'
-import { resolveTokenDisplayInfo } from './tokenDisplayResolver.js'
+  await jest.unstable_mockModule('../utils/CacheKeyBuilder.js', () => ({
+    CacheKeys: {
+      token: mockCacheToken,
+    },
+  }))
+
+  await jest.unstable_mockModule('../utils/graphQLcache.js', () => ({
+    getCached: mockGetCached,
+    hasCached: mockHasCached,
+  }))
+
+  await jest.unstable_mockModule('./localDataService.js', () => ({
+    getLocalTokenForLookup: mockGetLocalTokenForLookup,
+  }))
+
+  ;({ resolveTokenDisplayInfo } = await import('./tokenDisplayResolver.js'))
+})
 
 describe('tokenDisplayResolver', () => {
-  const mockGetChainFromChainId = getChainFromChainId as any
-  const mockCurrencyFromChainAndAddress = currencyFromChainAndAddress as any
-  const mockIsNativeCurrency = isNativeCurrency as any
-  const mockCacheToken = CacheKeys.token as any
-  const mockHasCached = hasCached as any
-  const mockGetCached = getCached as any
-  const mockGetLocalTokenForLookup = getLocalTokenForLookup as any
-  const mockAddressValidator = AddressValidator as any
-
   beforeEach(() => {
     mockGetChainFromChainId.mockReset()
     mockCurrencyFromChainAndAddress.mockReset()
@@ -148,9 +151,7 @@ describe('tokenDisplayResolver', () => {
     mockCurrencyFromChainAndAddress
       .mockReturnValueOnce({ currency: 'ETH' })
       .mockReturnValueOnce(null)
-    mockIsNativeCurrency
-      .mockReturnValueOnce(true)
-      .mockReturnValueOnce(false)
+    mockIsNativeCurrency.mockReturnValueOnce(true).mockReturnValueOnce(false)
     mockAddressValidator.normalizeToken.mockReturnValue('0xweth')
 
     resolveTokenDisplayInfo('native-eth', 'ETH', 'Ether', 1)

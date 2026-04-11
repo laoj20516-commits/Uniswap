@@ -25,7 +25,7 @@
 
 import { z } from 'zod';
 import { parseSafe } from '../types/scalars.js';
-import { logger } from './logger.js';
+import { getLogger } from './logger.js';
 
 /** 支持的 ConnectRPC 请求类型（用于日志与 Zod 校验） */
 export const CONNECT_RPC_REQUEST_TYPES = [
@@ -220,7 +220,7 @@ export function parseConnectMessage<T = Record<string, unknown>>(
     const decoded = decodeURIComponent(rawMessage);
     const parsed = parseSafe(decoded);
     if (parsed === null) {
-      logger.warn('ConnectRPC: Invalid JSON in message parameter', {
+      getLogger().warn('ConnectRPC: Invalid JSON in message parameter', {
         requestType: requestType ?? 'unknown',
       });
       return {
@@ -242,7 +242,7 @@ export function parseConnectMessage<T = Record<string, unknown>>(
     const result = schema.safeParse(merged);
     if (!result.success) {
       const errorDetail = formatZodError(result.error.issues);
-      logger.warn('ConnectRPC: Request validation failed', {
+      getLogger().warn('ConnectRPC: Request validation failed', {
         requestType,
         error: errorDetail,
       });
@@ -255,7 +255,7 @@ export function parseConnectMessage<T = Record<string, unknown>>(
   }
 
   if (requestType) {
-    logger.debug('ConnectRPC: Parsed message', { requestType, keys: Object.keys(merged) });
+    getLogger().debug('ConnectRPC: Parsed message', { requestType, keys: Object.keys(merged) });
   }
 
   return { success: true, data: merged as T };

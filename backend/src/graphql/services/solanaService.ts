@@ -9,7 +9,7 @@
  * Solana doesn't use Uniswap subgraph, so we fetch data from local sources or external APIs.
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import axios from 'axios'
 import { Chain as ChainType } from '../../types/chain.js'
 import { getLocalToken } from './localDataService.js'
@@ -95,7 +95,7 @@ function checkSolanaRateLimit(endpoint: 'general' | 'swapInstructions'): boolean
 
   // Check if limit exceeded
   if (window.count >= config.maxRequests) {
-    logger.debug('SolanaService: Rate limit exceeded', {
+    getLogger().debug('SolanaService: Rate limit exceeded', {
       endpoint,
       count: window.count,
       maxRequests: config.maxRequests,
@@ -233,7 +233,7 @@ export async function getSolanaTokenPrice(tokenMint: string): Promise<number | n
     // Check cache first
     const cached = priceCache.get(cacheKey)
     if (cached && getCurrentTimestamp() - cached.timestamp < PRICE_CACHE_TTL) {
-      logger.debug('SolanaService: Price cache HIT', { tokenMint: validatedAddress })
+      getLogger().debug('SolanaService: Price cache HIT', { tokenMint: validatedAddress })
       return cached.data
     }
 
@@ -254,7 +254,7 @@ export async function getSolanaTokenPrice(tokenMint: string): Promise<number | n
           if (!isNaN(price) && isFinite(price) && price > 0) {
             // Cache the result
             priceCache.set(cacheKey, { data: price, timestamp: getCurrentTimestamp() })
-            logger.debug('SolanaService: Fetched price from local data source', {
+            getLogger().debug('SolanaService: Fetched price from local data source', {
               tokenMint: validatedAddress,
               price,
             })
@@ -263,7 +263,7 @@ export async function getSolanaTokenPrice(tokenMint: string): Promise<number | n
         }
       }
     } catch (localError) {
-      logger.debug('SolanaService: Local data source lookup failed', {
+      getLogger().debug('SolanaService: Local data source lookup failed', {
         tokenMint: validatedAddress,
         error: localError instanceof Error ? localError.message : String(localError),
       })
@@ -275,7 +275,7 @@ export async function getSolanaTokenPrice(tokenMint: string): Promise<number | n
     if (process.env.ENABLE_JUPITER_API === 'true') {
       // Check rate limit before making request
       if (!checkSolanaRateLimit('general')) {
-        logger.debug('SolanaService: Rate limit exceeded for price API', {
+        getLogger().debug('SolanaService: Rate limit exceeded for price API', {
           tokenMint: validatedAddress,
         })
         return null
@@ -297,7 +297,7 @@ export async function getSolanaTokenPrice(tokenMint: string): Promise<number | n
           if (!isNaN(price) && isFinite(price) && price > 0) {
             // Cache the result
             priceCache.set(cacheKey, { data: price, timestamp: getCurrentTimestamp() })
-            logger.debug('SolanaService: Fetched price from Jupiter API', {
+            getLogger().debug('SolanaService: Fetched price from Jupiter API', {
               tokenMint: validatedAddress,
               price,
             })
@@ -305,21 +305,21 @@ export async function getSolanaTokenPrice(tokenMint: string): Promise<number | n
           }
         }
       } catch (jupiterError) {
-        logger.debug('SolanaService: Jupiter API failed', {
+        getLogger().debug('SolanaService: Jupiter API failed', {
           tokenMint: validatedAddress,
           error: jupiterError instanceof Error ? jupiterError.message : String(jupiterError),
         })
       }
     } else {
-      logger.debug('SolanaService: Jupiter API disabled (use ENABLE_JUPITER_API=true to enable)', {
+      getLogger().debug('SolanaService: Jupiter API disabled (use ENABLE_JUPITER_API=true to enable)', {
         tokenMint: validatedAddress,
       })
     }
 
-    logger.debug('SolanaService: No price data available', { tokenMint: validatedAddress })
+    getLogger().debug('SolanaService: No price data available', { tokenMint: validatedAddress })
     return null
   } catch (error) {
-    logger.debug('SolanaService: Failed to fetch token price', {
+    getLogger().debug('SolanaService: Failed to fetch token price', {
       tokenMint,
       error: error instanceof Error ? error.message : String(error),
     })
@@ -346,7 +346,7 @@ export async function getSolanaTokenInfo(tokenMint: string): Promise<{
     // Check cache first
     const cached = tokenInfoCache.get(cacheKey)
     if (cached && getCurrentTimestamp() - cached.timestamp < TOKEN_INFO_CACHE_TTL) {
-      logger.debug('SolanaService: Token info cache HIT', { tokenMint: validatedAddress })
+      getLogger().debug('SolanaService: Token info cache HIT', { tokenMint: validatedAddress })
       return cached.data
     }
 
@@ -365,7 +365,7 @@ export async function getSolanaTokenInfo(tokenMint: string): Promise<{
 
         // Cache the result
         tokenInfoCache.set(cacheKey, { data: tokenInfo, timestamp: getCurrentTimestamp() })
-        logger.debug('SolanaService: Fetched token info from local data source', {
+        getLogger().debug('SolanaService: Fetched token info from local data source', {
           tokenMint: validatedAddress,
           hasSymbol: !!tokenInfo.symbol,
           hasName: !!tokenInfo.name,
@@ -374,7 +374,7 @@ export async function getSolanaTokenInfo(tokenMint: string): Promise<{
         return tokenInfo
       }
     } catch (localError) {
-      logger.debug('SolanaService: Local data source lookup failed', {
+      getLogger().debug('SolanaService: Local data source lookup failed', {
         tokenMint: validatedAddress,
         error: localError instanceof Error ? localError.message : String(localError),
       })
@@ -386,7 +386,7 @@ export async function getSolanaTokenInfo(tokenMint: string): Promise<{
     if (process.env.ENABLE_JUPITER_API === 'true') {
       // Check rate limit before making request
       if (!checkSolanaRateLimit('general')) {
-        logger.debug('SolanaService: Rate limit exceeded for token info API', {
+        getLogger().debug('SolanaService: Rate limit exceeded for token info API', {
           tokenMint: validatedAddress,
         })
         return undefined as unknown as {
@@ -417,19 +417,19 @@ export async function getSolanaTokenInfo(tokenMint: string): Promise<{
 
           // Cache the result
           tokenInfoCache.set(cacheKey, { data: tokenInfo, timestamp: getCurrentTimestamp() })
-          logger.debug('SolanaService: Fetched token info from Jupiter API', {
+          getLogger().debug('SolanaService: Fetched token info from Jupiter API', {
             tokenMint: validatedAddress,
           })
           return tokenInfo
         }
       } catch (jupiterError) {
-        logger.debug('SolanaService: Jupiter API failed', {
+        getLogger().debug('SolanaService: Jupiter API failed', {
           tokenMint: validatedAddress,
           error: jupiterError instanceof Error ? jupiterError.message : String(jupiterError),
         })
       }
     } else {
-      logger.debug('SolanaService: Jupiter API disabled (use ENABLE_JUPITER_API=true to enable)', {
+      getLogger().debug('SolanaService: Jupiter API disabled (use ENABLE_JUPITER_API=true to enable)', {
         tokenMint: validatedAddress,
       })
     }
@@ -439,12 +439,12 @@ export async function getSolanaTokenInfo(tokenMint: string): Promise<{
       address: validatedAddress,
       decimals: 9, // Default to 9 decimals for Solana tokens
     }
-    logger.debug('SolanaService: Returning minimal token info', {
+    getLogger().debug('SolanaService: Returning minimal token info', {
       tokenMint: validatedAddress,
     })
     return minimalInfo
   } catch (error) {
-    logger.debug('SolanaService: Failed to fetch token info', {
+    getLogger().debug('SolanaService: Failed to fetch token info', {
       tokenMint,
       error: error instanceof Error ? error.message : String(error),
     })
@@ -484,7 +484,7 @@ export async function getSolanaQuote(
     const cached = quoteCache.get(cacheKey)
     const QUOTE_CACHE_TTL = msToSeconds(TTL_PRESETS.THIRTY_SECONDS) // 30 seconds for quotes
     if (cached && getCurrentTimestamp() - cached.timestamp < QUOTE_CACHE_TTL) {
-      logger.debug('SolanaService: Quote cache HIT', {
+      getLogger().debug('SolanaService: Quote cache HIT', {
         inputMint: validatedInputMint,
         outputMint: validatedOutputMint,
       })
@@ -497,7 +497,7 @@ export async function getSolanaQuote(
     if (process.env.ENABLE_JUPITER_API === 'true') {
       // Check rate limit before making request
       if (!checkSolanaRateLimit('general')) {
-        logger.debug('SolanaService: Rate limit exceeded for quote API', {
+        getLogger().debug('SolanaService: Rate limit exceeded for quote API', {
           inputMint: validatedInputMint,
           outputMint: validatedOutputMint,
         })
@@ -534,7 +534,7 @@ export async function getSolanaQuote(
 
           // Cache the result
           quoteCache.set(cacheKey, { data: quote, timestamp: getCurrentTimestamp() })
-          logger.debug('SolanaService: Fetched quote from Jupiter API', {
+          getLogger().debug('SolanaService: Fetched quote from Jupiter API', {
             inputMint: validatedInputMint,
             outputMint: validatedOutputMint,
             apiType,
@@ -542,26 +542,26 @@ export async function getSolanaQuote(
           return quote
         }
       } catch (jupiterError) {
-        logger.debug('SolanaService: Jupiter API failed for quote', {
+        getLogger().debug('SolanaService: Jupiter API failed for quote', {
           inputMint: validatedInputMint,
           outputMint: validatedOutputMint,
           error: jupiterError instanceof Error ? jupiterError.message : String(jupiterError),
         })
       }
     } else {
-      logger.debug('SolanaService: Jupiter API disabled (use ENABLE_JUPITER_API=true to enable)', {
+      getLogger().debug('SolanaService: Jupiter API disabled (use ENABLE_JUPITER_API=true to enable)', {
         inputMint: validatedInputMint,
         outputMint: validatedOutputMint,
       })
     }
 
-    logger.debug('SolanaService: No quote data available', {
+    getLogger().debug('SolanaService: No quote data available', {
       inputMint: validatedInputMint,
       outputMint: validatedOutputMint,
     })
     return null
   } catch (error) {
-    logger.debug('SolanaService: Failed to fetch quote', {
+    getLogger().debug('SolanaService: Failed to fetch quote', {
       inputMint,
       outputMint,
       error: error instanceof Error ? error.message : String(error),
@@ -598,7 +598,7 @@ export async function getSolanaSwapInstructions(
 
     // Check rate limit for swap-instructions (1 RPS)
     if (!checkSolanaRateLimit('swapInstructions')) {
-      logger.debug('SolanaService: Rate limit exceeded for swap-instructions', {
+      getLogger().debug('SolanaService: Rate limit exceeded for swap-instructions', {
         userPublicKey: validatedUserKey,
       })
       return null
@@ -632,7 +632,7 @@ export async function getSolanaSwapInstructions(
 
         const swapData = response.data
         if (swapData && swapData.swapTransaction) {
-          logger.debug('SolanaService: Fetched swap instructions from Jupiter API', {
+          getLogger().debug('SolanaService: Fetched swap instructions from Jupiter API', {
             userPublicKey: validatedUserKey,
             apiType,
           })
@@ -643,24 +643,24 @@ export async function getSolanaSwapInstructions(
           }
         }
       } catch (jupiterError) {
-        logger.debug('SolanaService: Jupiter API failed for swap instructions', {
+        getLogger().debug('SolanaService: Jupiter API failed for swap instructions', {
           userPublicKey: validatedUserKey,
           apiType,
           error: jupiterError instanceof Error ? jupiterError.message : String(jupiterError),
         })
       }
     } else {
-      logger.debug('SolanaService: Jupiter API disabled (use ENABLE_JUPITER_API=true to enable)', {
+      getLogger().debug('SolanaService: Jupiter API disabled (use ENABLE_JUPITER_API=true to enable)', {
         userPublicKey: validatedUserKey,
       })
     }
 
-    logger.debug('SolanaService: No swap instructions available', {
+    getLogger().debug('SolanaService: No swap instructions available', {
       userPublicKey: validatedUserKey,
     })
     return null
   } catch (error) {
-    logger.debug('SolanaService: Failed to fetch swap instructions', {
+    getLogger().debug('SolanaService: Failed to fetch swap instructions', {
       userPublicKey,
       error: error instanceof Error ? error.message : String(error),
     })

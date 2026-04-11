@@ -229,6 +229,7 @@ enum HistoryDuration {
     SUBGRAPH_V2
     SUBGRAPH_V3
     SUBGRAPH_V4
+    UNISWAP_X
   }
 
   enum ProtectionAttackType {
@@ -406,6 +407,16 @@ interface IAmount {
     assetChanges: [AssetChange]! @deprecated(reason: "use assetChanges field in details")
     details: ActivityDetails!
     addresses: [String!]
+  }
+
+  type AssetActivityConnection {
+    pageInfo: PageInfo!
+    edges: [AssetActivityEdge!]!
+  }
+
+  type AssetActivityEdge {
+    cursor: String!
+    node: AssetActivity!
   }
 
   type BlockaidFees {
@@ -860,6 +871,7 @@ type NftAssetOwner {
     tokenBalances: [TokenBalance]
     nftBalances(chain: Chain, filter: NftBalancesFilterInput, after: String, first: Int, before: String, last: Int): NftBalanceConnection
     assetActivities(page: Int, pageSize: Int, includeOffChain: Boolean, onRampTransactionsAuth: OnRampTransactionsAuth, onRampTransactionIDs: [String!], offRampTransactionIDs: [String!], chains: [Chain!], includeBridging: Boolean, _fs: AssetActivitySwitch): [AssetActivity]
+    assetActivitiesConnection(after: String, first: Int, includeOffChain: Boolean, onRampTransactionsAuth: OnRampTransactionsAuth, onRampTransactionIDs: [String!], offRampTransactionIDs: [String!], chains: [Chain!], includeBridging: Boolean, _fs: AssetActivitySwitch): AssetActivityConnection
   }
 
   type ProtectionInfo {
@@ -1012,8 +1024,8 @@ type NftAssetOwner {
     token: Token!
     price: Amount
     priceSource: PriceSource!
-    totalValueLocked: Amount
-    fullyDilutedValuation: Amount
+    totalValueLocked(currency: Currency): Amount
+    fullyDilutedValuation(currency: Currency): Amount
     historicalVolume(duration: HistoryDuration!): [TimestampedAmount]
     historicalTvl(duration: HistoryDuration!): [TimestampedAmount]
     priceHistory(duration: HistoryDuration!, maxLength: Int): [TimestampedAmount]

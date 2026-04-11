@@ -39,10 +39,9 @@ export type Permit2Message = {
 
 /**
  * Permit2 官方合约地址（在所有EVM链上都是相同的）
- * 这是Uniswap团队部署的通用合约地址
  * 参考: https://docs.uniswap.org/contracts/permit2/reference/deployments
  */
-export const PERMIT2_ADDRESS = getAddress('0x000000000022D473030F116dDEE9F6B43aC78BA3')
+export const PERMIT2_ADDRESS = getAddress('0x000000000022d473030f116ddee9f6b43ac78ba3')
 
 /**
  * 获取指定链上的Permit2合约地址

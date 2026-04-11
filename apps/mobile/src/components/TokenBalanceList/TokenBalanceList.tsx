@@ -5,14 +5,13 @@ import { ReactNavigationPerformanceView } from '@shopify/react-native-performanc
 import { forwardRef, memo, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlatList, RefreshControl } from 'react-native'
-import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated'
+import Animated from 'react-native-reanimated'
 import { navigate } from 'src/app/navigation/rootNavigation'
 import { useAppStackNavigation } from 'src/app/navigation/types'
 import { TokenBalanceItemContextMenu } from 'src/components/TokenBalanceList/TokenBalanceItemContextMenu'
 import { useAdaptiveFooter } from 'src/components/home/hooks'
 import { TAB_BAR_HEIGHT, TAB_VIEW_SCROLL_THROTTLE, TabProps } from 'src/components/layout/TabHelpers'
 import { Flex, Loader, useSporeColors } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { zIndexes } from 'ui/src/theme'
 import { BaseCard } from 'uniswap/src/components/BaseCard/BaseCard'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
@@ -198,9 +197,9 @@ const HeaderComponent = memo(function _HeaderComponent(): JSX.Element | null {
   const hasErrorWithCachedValues = !!balancesById && networkStatus === NetworkStatus.error
 
   return hasErrorWithCachedValues ? (
-    <AnimatedFlex entering={FadeInDown} exiting={FadeOut} px="$spacing24" py="$spacing8">
+    <Flex animation="fast" animateEnterExit="fadeInDownFadeOut" px="$spacing24" py="$spacing8">
       <BaseCard.InlineErrorState title={t('home.tokens.error.fetch')} onRetry={refetch} />
-    </AnimatedFlex>
+    </Flex>
   ) : null
 })
 

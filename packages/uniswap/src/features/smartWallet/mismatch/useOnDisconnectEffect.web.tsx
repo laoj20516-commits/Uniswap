@@ -1,8 +1,10 @@
 import { useMemo } from 'react'
 import { useDispatch } from 'react-redux'
 import { setHasShownMismatchToast } from 'uniswap/src/features/behaviorHistory/slice'
+import { isTestEnv } from 'utilities/src/environment/env'
 import { isExtension } from 'utilities/src/platform'
 import { useEvent } from 'utilities/src/react/hooks'
+import type { UseAccountEffectParameters } from 'wagmi'
 import { useAccountEffect } from 'wagmi'
 
 export function useOnDisconnectEffectWeb(): void {
@@ -12,7 +14,10 @@ export function useOnDisconnectEffectWeb(): void {
     dispatch(setHasShownMismatchToast(false))
   })
 
-  const value = useMemo(() => {
+  const value = useMemo((): UseAccountEffectParameters => {
+    if (isTestEnv()) {
+      return {}
+    }
     return {
       onConnect: handleResetToastState,
       onDisconnect: handleResetToastState,

@@ -9,7 +9,7 @@ import {
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 interface FeeTierDistribution {
   isLoading: boolean
@@ -143,7 +143,7 @@ function usePoolTVL(token0: Token | undefined, token1: Token | undefined) {
     }
 
     if (isSubgraphStaleData?.isV3SubgraphStale) {
-      logger.info('useFeeTierDistribution', 'usePoolTVL', `Subgraph stale`)
+      getLogger().info('useFeeTierDistribution', 'usePoolTVL', `Subgraph stale`)
       return {
         isLoading: loading,
         error,

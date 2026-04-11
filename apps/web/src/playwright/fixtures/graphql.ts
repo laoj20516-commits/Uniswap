@@ -1,8 +1,8 @@
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { test as base } from '@playwright/test'
+import { test as base, type Route } from '@playwright/test'
 import path from 'path'
 import { Mocks } from 'playwright/mocks/mocks'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 type GraphqlFixture = {
   graphql: {
@@ -33,8 +33,34 @@ type InterceptConfig = {
 
 const interceptConfigs = new Map<string, InterceptConfig>()
 
+/** 与 setupProxy 一致：生产 gateway + 本地 localhost/127.0.0.1 同源 /v1/graphql */
+export function isPlaywrightGraphqlRequestUrl(url: string | URL): boolean {
+  try {
+    const u = typeof url === 'string' ? new URL(url) : url
+    const p = u.pathname.replace(/\/$/, '') || '/'
+    if (!p.endsWith('/v1/graphql')) {
+      return false
+    }
+    const h = u.hostname.toLowerCase()
+    if (h === 'localhost' || h === '127.0.0.1') {
+      return true
+    }
+    if (h.endsWith('uniswap.org')) {
+      return true
+    }
+    return false
+  } catch {
+    return false
+  }
+}
+
 export const test = base.extend<GraphqlFixture>({
   async graphql({ page }, use) {
+    // Enables isPlaywrightEnv() in the app (DevFlags, test-only branches).
+    await page.addInitScript(() => {
+      ;(window as unknown as { __playwright__binding__?: boolean }).__playwright__binding__ = true
+    })
+
     interceptConfigs.clear()
 
     const intercept = async (
@@ -47,7 +73,7 @@ export const test = base.extend<GraphqlFixture>({
 
     const waitForResponse = async (operationName: string) => {
       await page.waitForResponse((response) => {
-        if (!response.request().url().includes('graphql')) {
+        if (!isPlaywrightGraphqlRequestUrl(response.request().url())) {
           return false
         }
 
@@ -61,7 +87,7 @@ export const test = base.extend<GraphqlFixture>({
       })
     }
 
-    await page.route(/(?:interface|beta).(gateway|api).uniswap.org\/v1\/graphql/, async (route) => {
+    const graphqlRouteHandler = async (route: Route) => {
       const request = route.request()
       const postData = request.postData()
       if (!postData) {
@@ -88,10 +114,12 @@ export const test = base.extend<GraphqlFixture>({
         return route.continue()
       } catch (error) {
         // eslint-disable-next-line no-console
-        logger.debug('graphql', 'intercept', 'GraphQL intercept error:', error)
+        getLogger().debug('graphql', 'intercept', 'GraphQL intercept error:', error)
         return route.continue()
       }
-    })
+    }
+
+    await page.route((url) => isPlaywrightGraphqlRequestUrl(url), graphqlRouteHandler)
 
     await use({ intercept, waitForResponse })
   },

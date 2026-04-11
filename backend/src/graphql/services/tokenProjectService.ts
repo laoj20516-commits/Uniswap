@@ -6,9 +6,11 @@
  *
  * ✅ 仅使用本地数据源，不调用外部 API
  * Only uses local data sources, no external API calls
+ *
+ * @see {@link ./localDataService.ts} 列表/合并 token 源 = 元数据为主；行情见 tokenMarketService + historical*.json
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getTokenProject } from '../../utils/getTokenProject.js'
 import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
@@ -332,7 +334,7 @@ async function getLocalProjectData(
           // Retry once after clearing cache
           const retryToken = await getLocalTokenLazy(chain, tokenAddress)
           if (retryToken) {
-            logger.debug(`TokenProject: Found token after cache clear for ${chain}:${tokenAddress}`)
+            getLogger().debug(`TokenProject: Found token after cache clear for ${chain}:${tokenAddress}`)
             localToken = retryToken
           }
         } catch (error) {
@@ -357,7 +359,7 @@ async function getLocalProjectData(
 
       // Only log in verbose mode - local data lookups are expected and normal
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`TokenProject: Found project data in local source for ${chain}:${tokenAddress}`, {
+        getLogger().debug(`TokenProject: Found project data in local source for ${chain}:${tokenAddress}`, {
           hasProjectLogo: !!localToken.project.logoURI,
           hasTokenLogo: !!localToken.logoURI,
           hasDescription: !!localToken.project.description,
@@ -375,14 +377,14 @@ async function getLocalProjectData(
         logoURI: localToken.logoURI,
       }
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`TokenProject: Found token-level logo for ${chain}:${tokenAddress}`)
+        getLogger().debug(`TokenProject: Found token-level logo for ${chain}:${tokenAddress}`)
       }
       return { data: normalizeLocalProjectData(tokenLevelProject, chain, localToken.address ?? tokenAddress ?? ''), resolvedAddress: localToken.address ?? tokenAddress ?? '' }
     }
 
     return null
   } catch (error) {
-    logger.debug(`TokenProject: Error reading local project data: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().debug(`TokenProject: Error reading local project data: ${error instanceof Error ? error.message : String(error)}`)
     return null
   }
 }
@@ -502,12 +504,12 @@ export async function getTokenProjectData(
     const ageMs = getCurrentTimestamp() - cached.timestamp
     if (ageMs < cacheTTLMs) {
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`TokenProject: Cache HIT (fresh) for ${cacheKey}${isNativeRequest ? ' (native token, long-term cache)' : ''}`)
+        getLogger().debug(`TokenProject: Cache HIT (fresh) for ${cacheKey}${isNativeRequest ? ' (native token, long-term cache)' : ''}`)
       }
       return cached.data
     }
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`TokenProject: Cache exists but stale (age: ${Math.round(ageMs / 1000)}s) for ${cacheKey}, will use as fallback if API fails`)
+      getLogger().debug(`TokenProject: Cache exists but stale (age: ${Math.round(ageMs / 1000)}s) for ${cacheKey}, will use as fallback if API fails`)
     }
   }
 
@@ -529,13 +531,13 @@ export async function getTokenProjectData(
     if (!localProjectData) {
       // No local data - log for debugging
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`TokenProject: No local data for ${cacheKey}`)
+        getLogger().debug(`TokenProject: No local data for ${cacheKey}`)
       }
 
     } else {
       // Local data exists
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`TokenProject: Using local data for ${cacheKey}`)
+        getLogger().debug(`TokenProject: Using local data for ${cacheKey}`)
       }
     }
 
@@ -557,7 +559,7 @@ export async function getTokenProjectData(
     const dataSource = localProjectData ? 'local' : 'project'
     // Only log in verbose mode - successful fetches are expected and normal
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`TokenProject: Fetched and cached data for ${cacheKey} (source: ${dataSource})`)
+      getLogger().debug(`TokenProject: Fetched and cached data for ${cacheKey} (source: ${dataSource})`)
     }
     return projectData as unknown as TokenProjectData
   } catch (error) {
@@ -565,26 +567,26 @@ export async function getTokenProjectData(
     if (cached && getCurrentTimestamp() - cached.timestamp <= staleTTLMs) {
       if (process.env.VERBOSE_LOGS === 'true') {
         const ageMs = getCurrentTimestamp() - cached.timestamp
-        logger.debug(`TokenProject: Error fetching project data, using stale cache for ${cacheKey} (age: ${Math.round(ageMs / 1000)}s)`)
+        getLogger().debug(`TokenProject: Error fetching project data, using stale cache for ${cacheKey} (age: ${Math.round(ageMs / 1000)}s)`)
       }
       return cached.data
     }
 
-    logger.error(`TokenProject: Error fetching project data for ${cacheKey}:`, error)
+    getLogger().error(`TokenProject: Error fetching project data for ${cacheKey}:`, error)
 
       // Try to return local data as fallback even if other sources failed
       try {
         const fallbackResult = await getLocalProjectData(chain, tokenAddress)
         if (fallbackResult) {
           if (process.env.VERBOSE_LOGS === 'true') {
-            logger.debug(`TokenProject: Using local data as fallback for ${cacheKey}`)
+            getLogger().debug(`TokenProject: Using local data as fallback for ${cacheKey}`)
           }
           return getProjectData(fallbackResult.data as unknown as Partial<TokenProjectData>, null, tokenProjectOptions) as unknown as TokenProjectData
         }
       } catch (localError) {
         // Only log in verbose mode - fallback failures are expected in some cases
         if (process.env.VERBOSE_LOGS === 'true') {
-          logger.debug(`TokenProject: Local data fallback also failed for ${cacheKey}`)
+          getLogger().debug(`TokenProject: Local data fallback also failed for ${cacheKey}`)
         }
       }
 

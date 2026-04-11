@@ -15,6 +15,7 @@ import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingC
 import { useImportableAccounts } from 'wallet/src/features/onboarding/hooks/useImportableAccounts'
 import { useSelectAccounts } from 'wallet/src/features/onboarding/hooks/useSelectAccounts'
 import { BackupType } from 'wallet/src/features/wallet/accounts/types'
+import type { Address } from 'viem'
 
 export function SelectWallets({ flow }: { flow: ExtensionOnboardingFlow }): JSX.Element {
   const { t } = useTranslation()
@@ -25,7 +26,9 @@ export function SelectWallets({ flow }: { flow: ExtensionOnboardingFlow }): JSX.
 
   const { data: generatedAddresses } = useAsyncData(getGeneratedAddresses)
 
-  const { importableAccounts, isLoading, showError, refetch } = useImportableAccounts(generatedAddresses)
+  const { importableAccounts, isLoading, showError, refetch } = useImportableAccounts(
+    generatedAddresses as Address[] | undefined,
+  )
 
   const { selectedAddresses, toggleAddressSelection } = useSelectAccounts(importableAccounts)
 

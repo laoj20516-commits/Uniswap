@@ -9,8 +9,7 @@ import { OnboardingStackParamList } from 'src/app/navigation/types'
 import { Screen } from 'src/components/layout/Screen'
 import { useHideSplashScreen } from 'src/features/splashScreen/useHideSplashScreen'
 import { TermsOfService } from 'src/screens/Onboarding/TermsOfService'
-import { Button, Flex, Text, TouchableArea } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
+import { Button, Flex, FlexReanimated, Text, TouchableArea } from 'ui/src'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
@@ -21,7 +20,7 @@ import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { ImportType, OnboardingEntryPoint } from 'uniswap/src/types/onboarding'
 import { OnboardingScreens, UnitagScreens } from 'uniswap/src/types/screens/mobile'
 import { isDevEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { LANDING_ANIMATION_DURATION, LandingBackground } from 'wallet/src/components/landing/LandingBackground'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
@@ -63,7 +62,7 @@ export function LandingScreen({ navigation }: Props): JSX.Element {
         try {
           await generateOnboardingAccount()
         } catch (e) {
-          logger.error(e, {
+          getLogger().error(e, {
             tags: { file: 'LandingScreen.tsx', function: 'onPressCreateWallet' },
           })
         }
@@ -92,7 +91,7 @@ export function LandingScreen({ navigation }: Props): JSX.Element {
           <Flex shrink height="100%" width="100%">
             <LandingBackground navigationEventConsumer={navigation} />
           </Flex>
-          <AnimatedFlex grow height="auto" style={actionButtonsStyle}>
+          <FlexReanimated grow height="auto" style={actionButtonsStyle}>
             <Flex grow $short={{ gap: '$spacing16' }} gap="$spacing24" mx="$spacing16">
               <Trace logPress element={ElementName.CreateAccount}>
                 <Flex centered row>
@@ -141,7 +140,7 @@ export function LandingScreen({ navigation }: Props): JSX.Element {
                 <TermsOfService />
               </Flex>
             </Flex>
-          </AnimatedFlex>
+          </FlexReanimated>
         </Flex>
       </Screen>
     </ReactNavigationPerformanceView>

@@ -1,5 +1,5 @@
-import { PropsWithChildren } from 'react'
-import { GetProps, Text as TamaguiText, isWeb, styled } from 'tamagui'
+import { type PropsWithChildren, type Ref } from 'react'
+import { GetProps, Text as TamaguiText, isWeb, styled, type TamaguiTextElement } from 'tamagui'
 import { Flex } from 'ui/src/components/layout'
 import { HiddenFromScreenReaders } from 'ui/src/components/text/HiddenFromScreenReaders'
 import { useEnableFontScaling } from 'ui/src/components/text/useEnableFontScaling'
@@ -188,9 +188,13 @@ const getTextComponent = (variant: TextProps['variant']): typeof TextFrame => {
  * Use this component instead of the default React Native <Text> component anywhere text shows up throughout the app, so we can use the design system values for colors and sizes, and make sure all text looks and behaves the same way
  * @param loading Whether the text inside the component is still loading or not. Set this to true if whatever content goes inside the <Text> component is coming from a variable that might still be loading. This prop is optional and defaults to false. This prop can also be set to "no-shimmer" to enable a loading state without the shimmer effect.
  * @param loadingPlaceholderText - The text that the loader's size will be derived from. Pick something that's close to the same length as the final text is expected to be, e.g. if it's a ticker symbol, "XXX" might be a good placeholder text. This prop is optional and defaults to "000.00".
+ * For Reanimated-driven `style` (and related animation props), use `AnimatedText` instead of `Text`.
  */
 export const Text = TextFrame.styleable<TextProps>(
-  ({ loading = false, allowFontScaling, loadingPlaceholderText = '000.00', ...rest }: TextProps, ref): JSX.Element => {
+  (
+    { loading = false, allowFontScaling, loadingPlaceholderText = '000.00', ...rest }: TextProps,
+    ref: Ref<TamaguiTextElement>,
+  ): JSX.Element => {
     const enableFontScaling = useEnableFontScaling(allowFontScaling)
     const TextComponent = getTextComponent(rest.variant)
 

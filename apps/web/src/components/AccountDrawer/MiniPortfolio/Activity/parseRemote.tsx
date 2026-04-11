@@ -49,7 +49,7 @@ import {
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import i18n from 'uniswap/src/i18n'
 import { isAddress, isSameAddress } from 'utilities/src/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
 
 type TransactionChanges = {
@@ -251,7 +251,7 @@ function getSwapTitle(
   const supportedSentChain = supportedChainIdFromGQLChain(sent.asset.chain)
   const supportedReceivedChain = supportedChainIdFromGQLChain(received.asset.chain)
   if (!supportedSentChain || !supportedReceivedChain) {
-    logger.error(new Error('Invalid activity from unsupported chain received from GQL'), {
+    getLogger().error(new Error('Invalid activity from unsupported chain received from GQL'), {
       tags: {
         file: 'parseRemote',
         function: 'getSwapTitle',
@@ -820,7 +820,7 @@ function parseFiatOnRampTransaction(activity: TransactionActivity | FiatOnRampAc
   const chainId = supportedChainIdFromGQLChain(activity.chain)
   if (!chainId) {
     const error = new Error('Invalid activity from unsupported chain received from GQL')
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'parseRemote',
         function: 'parseRemote',
@@ -853,7 +853,7 @@ function parseFiatOnRampTransaction(activity: TransactionActivity | FiatOnRampAc
   } else if (activity.details.__typename === 'TransactionDetails') {
     const assetChange = activity.details.assetChanges[0]
     if (assetChange?.__typename !== 'OnRampTransfer') {
-      logger.error('Unexpected asset change type, expected OnRampTransfer', {
+      getLogger().error('Unexpected asset change type, expected OnRampTransfer', {
         tags: {
           file: 'parseRemote',
           function: 'parseRemote',
@@ -882,7 +882,7 @@ function parseFiatOnRampTransaction(activity: TransactionActivity | FiatOnRampAc
     }
   } else {
     const error = new Error('Invalid Fiat On Ramp activity type received from GQL')
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'parseRemote',
         function: 'parseFiatOnRampTransaction',
@@ -913,7 +913,7 @@ function parseFiatOffRampTransaction(
   const chainId = supportedChainIdFromGQLChain(activity.chain)
   if (!chainId) {
     const error = new Error('Invalid activity from unsupported chain received from GQL')
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'parseRemote', function: 'parseFiatOffRampTransaction' },
       extra: { activity },
     })
@@ -1001,7 +1001,7 @@ function parseRemoteActivity(
 
     const supportedChain = supportedChainIdFromGQLChain(assetActivity.chain)
     if (!supportedChain) {
-      logger.error(new Error('Invalid activity from unsupported chain received from GQL'), {
+      getLogger().error(new Error('Invalid activity from unsupported chain received from GQL'), {
         tags: {
           file: 'parseRemote',
           function: 'parseRemoteActivity',
@@ -1033,7 +1033,7 @@ function parseRemoteActivity(
     )
     return { ...defaultFields, ...parsedFields }
   } catch (e) {
-    logger.debug('parseRemote', 'parseRemoteActivity', 'Failed to parse remote activity', {
+    getLogger().debug('parseRemote', 'parseRemoteActivity', 'Failed to parse remote activity', {
       error: e,
       extra: { assetActivity },
     })

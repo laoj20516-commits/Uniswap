@@ -9,15 +9,29 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { formatUnits } from '@ethersproject/units'
 import JSBI from 'jsbi'
+import {
+  deriveSqrtPriceX96FromToken0Price,
+  deriveSqrtPriceX96FromToken1Price,
+  deriveSqrtRatioX96FromPoolFields,
+  isValidSqrtPriceX96,
+} from '@laotl5342/subgraph-math'
 import { CurrencyAmount, Token } from '@laotl5342/sdk-core'
 import { Pair, _997, _1000, BASIS_POINTS as V2_BASIS_POINTS } from '@laotl5342/v2-sdk'
 import { FeeAmount, SwapMath, TickMath } from '@laotl5342/v3-sdk'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { safeToNumber } from './math-helpers/index.js'
 import { getErrorMessage } from './error-helpers.js'
 import { getChainFromChainId, getNativeAddress, getWrappedNativeAddressByChainIdSync } from '../constants/chainAddresses.js'
 import type { LocalPoolDataSource } from '../types/dataSource.types.js'
 import type { PoolInfo, V2PairFromSubgraph } from './quoteService.types.js'
+
+/** 与 `@laotl5342/subgraph-math` 一致 */
+export {
+  isValidSqrtPriceX96,
+  deriveSqrtPriceX96FromToken0Price,
+  deriveSqrtPriceX96FromToken1Price,
+  deriveSqrtRatioX96FromPoolFields,
+}
 
 /** 基点数量（与 v2-sdk BASIS_POINTS 一致），用于 Dutch 等需 10000 基点的计算 */
 const BASIS_POINTS_NUM = Number(V2_BASIS_POINTS.toString())
@@ -42,14 +56,6 @@ const CENTS_PER_DOLLAR = 100 // 美分/美元转换
 // ============================================================================
 // 辅助函数
 // ============================================================================
-
-/**
- * 验证 sqrtPriceX96 格式是否有效（空、0、0x0 视为无效，无法用于报价计算）
- * 导出供 routeUtils / multihop 过滤本地池数据使用。
- */
-export function isValidSqrtPriceX96(sqrtPriceX96: string | undefined): boolean {
-  return !!(sqrtPriceX96 && sqrtPriceX96.trim() !== '' && sqrtPriceX96.trim() !== '0' && sqrtPriceX96.trim() !== '0x0')
-}
 
 /**
  * 将 sqrtRatioX96 / liquidity 等字段转为前端 BigInt 可接受的整数字符串，
@@ -79,52 +85,6 @@ export function isPositive(value: BigNumber): boolean {
 /** 请求中的 decimals 合法范围（与前端一致）；0 为有效值（部分代币） */
 export function isValidRequestDecimals(d: number): boolean {
   return typeof d === 'number' && Number.isInteger(d) && d >= 0 && d <= 255 && !Number.isNaN(d)
-}
-
-// 推导 sqrtPriceX96 时使用的缩放，避免 sqrt(price)*1e18 超过 Number.MAX_SAFE_INTEGER（本地 token0Price 常为数千）
-const SQRT_PRICE_SCALE = 1e12
-
-/**
- * 从 token0Price 推导 sqrtPriceX96，供本地无 sqrtPrice 的 V3 池报价使用。
- * token0Price = 池子中 token0 以 token1 计的价格；unifiedDataSource 中为 number（如 3261.67）。
- * 使用 SQRT_PRICE_SCALE 避免大价格时溢出，保证本地数据（localDataService / unifiedDataSource.json）可正确推导。
- */
-export function deriveSqrtPriceX96FromToken0Price(token0PriceStr: string | undefined): string {
-  try {
-    const raw = token0PriceStr?.trim()
-    if (!raw || raw === '0') return '0'
-    const priceNum = parseFloat(raw)
-    if (!Number.isFinite(priceNum) || priceNum <= 0) return '0'
-    const sqrtPriceNum = Math.sqrt(priceNum)
-    if (!Number.isFinite(sqrtPriceNum) || sqrtPriceNum <= 0) return '0'
-    const scaled = Math.floor(sqrtPriceNum * SQRT_PRICE_SCALE)
-    if (!Number.isFinite(scaled) || scaled <= 0 || scaled > Number.MAX_SAFE_INTEGER) return '0'
-    return BigNumber.from(scaled)
-      .mul(Q96)
-      .div(SQRT_PRICE_SCALE)
-      .toString()
-  } catch {
-    return '0'
-  }
-}
-
-/**
- * 从 token1Price 推导 sqrtPriceX96（price = 1/token1Price => sqrtPrice = Q96/sqrt(token1Price)）。
- * 当 token0Price 缺失或为 0 时，可用此函数作为回退。与 unifiedDataSource 的 token1Price 兼容。
- */
-export function deriveSqrtPriceX96FromToken1Price(token1PriceStr: string | undefined): string {
-  try {
-    const raw = token1PriceStr?.trim()
-    if (!raw || raw === '0') return '0'
-    const priceNum = parseFloat(raw)
-    if (!Number.isFinite(priceNum) || priceNum <= 0) return '0'
-    const sqrtPriceNum = Math.sqrt(priceNum)
-    const sqrtPriceScaled = Math.floor(sqrtPriceNum * SQRT_PRICE_SCALE)
-    if (!Number.isFinite(sqrtPriceScaled) || sqrtPriceScaled <= 0 || sqrtPriceScaled > Number.MAX_SAFE_INTEGER) return '0'
-    return Q96.mul(BigNumber.from(SQRT_PRICE_SCALE)).div(BigNumber.from(sqrtPriceScaled)).toString()
-  } catch {
-    return '0'
-  }
 }
 
 // ============================================================================
@@ -199,54 +159,18 @@ export function getTickAtSqrtRatioX96Safe(sqrtRatioX96: string): number | null {
   }
 }
 
-/** 读取本地池 JSON 字段（number / string / Amount.value）为数值字符串，与 quoteService.multihop extractNumericValue 一致 */
-function localPoolFieldNumericString(value: unknown): string {
-  if (value === null || value === undefined || value === '') {
-    return '0'
-  }
-  if (typeof value === 'number') {
-    return value.toString()
-  }
-  if (typeof value === 'string') {
-    return value
-  }
-  if (typeof value === 'object' && value !== null && 'value' in value) {
-    return localPoolFieldNumericString((value as { value: unknown }).value)
-  }
-  return '0'
-}
-
 /**
  * 从本地池数据源推导 V3 风格 sqrtPriceX96（Q64.96 整数字符串）。
- * 与链上 slot0.sqrtPriceX96 及 v3-sdk Pool 一致；供 multihop 与 getLocalPools tick 规范化共用（单一数据源）。
+ * 核心逻辑在 `@laotl5342/subgraph-math` 的 `deriveSqrtRatioX96FromPoolFields`；此处仅绑定 `LocalPoolDataSource`。
  */
 export function deriveV3SqrtRatioX96FromLocalPoolData(localPool: LocalPoolDataSource): string {
-  try {
-    const fromPool = localPoolFieldNumericString(localPool.sqrtPrice || '0')
-    if (isValidSqrtPriceX96(fromPool)) return fromPool
-
-    const token0PriceStr = localPoolFieldNumericString(localPool.token0Price)
-    const fromToken0 = deriveSqrtPriceX96FromToken0Price(token0PriceStr)
-    if (isValidSqrtPriceX96(fromToken0)) return fromToken0
-
-    const token1PriceStr = localPoolFieldNumericString(localPool.token1Price)
-    const fromToken1 = deriveSqrtPriceX96FromToken1Price(token1PriceStr)
-    if (isValidSqrtPriceX96(fromToken1)) return fromToken1
-
-    const supply0 = localPoolFieldNumericString(localPool.token0Supply)
-    const supply1 = localPoolFieldNumericString(localPool.token1Supply)
-    if (supply0 && supply1 && parseFloat(supply0) > 0 && parseFloat(supply1) > 0) {
-      const ratio = parseFloat(supply1) / parseFloat(supply0)
-      if (Number.isFinite(ratio) && ratio > 0) {
-        const derived = deriveSqrtPriceX96FromToken0Price(String(ratio))
-        if (isValidSqrtPriceX96(derived)) return derived
-      }
-    }
-  } catch {
-    return '0'
-  }
-
-  return '0'
+  return deriveSqrtRatioX96FromPoolFields({
+    sqrtPrice: localPool.sqrtPrice,
+    token0Price: localPool.token0Price,
+    token1Price: localPool.token1Price,
+    token0Supply: localPool.token0Supply,
+    token1Supply: localPool.token1Supply,
+  })
 }
 
 /**
@@ -326,14 +250,14 @@ export function calculateV3Output(
 ): BigNumber {
   try {
     if (!isPositive(amountIn)) {
-      logger.warn('quoteService.calculations', 'calculateV3Output', 'amountIn is zero or negative', {
+      getLogger().warn('quoteService.calculations', 'calculateV3Output', 'amountIn is zero or negative', {
         amountIn: amountIn.toString(),
       })
       return BigNumber.from(0)
     }
 
     if (!isValidSqrtPriceX96(sqrtPriceX96)) {
-      logger.warn('quoteService.calculations', 'calculateV3Output', 'sqrtPriceX96 is invalid', {
+      getLogger().warn('quoteService.calculations', 'calculateV3Output', 'sqrtPriceX96 is invalid', {
         sqrtPriceX96,
       })
       return BigNumber.from(0)
@@ -366,7 +290,7 @@ export function calculateV3Output(
       } else {
         const num = parseFloat(sqrtPriceStr)
         if (!Number.isFinite(num) || num <= 0 || num > Number.MAX_SAFE_INTEGER) {
-          logger.warn('quoteService.calculations', 'calculateV3Output', 'sqrtPriceX96 out of range', {
+          getLogger().warn('quoteService.calculations', 'calculateV3Output', 'sqrtPriceX96 out of range', {
             sqrtPriceX96: sqrtPriceStr.slice(0, 40),
           })
           return BigNumber.from(0)
@@ -374,14 +298,14 @@ export function calculateV3Output(
         sqrtPrice = BigNumber.from(Math.floor(num).toString())
       }
     } catch {
-      logger.warn('quoteService.calculations', 'calculateV3Output', 'sqrtPriceX96 parse failed', {
+      getLogger().warn('quoteService.calculations', 'calculateV3Output', 'sqrtPriceX96 parse failed', {
         sqrtPriceX96: sqrtPriceStr.slice(0, 40),
       })
       return BigNumber.from(0)
     }
 
     if (sqrtPrice.eq(0)) {
-      logger.warn('quoteService.calculations', 'calculateV3Output', 'sqrtPrice is zero', {
+      getLogger().warn('quoteService.calculations', 'calculateV3Output', 'sqrtPrice is zero', {
         sqrtPriceX96,
       })
       return BigNumber.from(0)
@@ -390,7 +314,7 @@ export function calculateV3Output(
     // price = (sqrtPriceX96/2^96)^2；整数运算下若 sqrtPrice 过小则 price 会向下取整为 0（常见于池价 token1/token0 极低或 SwapMath 未命中时的回退路径）
     const price = sqrtPrice.mul(sqrtPrice).div(Q96).div(Q96)
     if (!price.gt(0)) {
-      logger.warn('quoteService.calculations', 'calculateV3Output', 'price rounded to zero (sqrtPrice too small for fixed-point)', {
+      getLogger().warn('quoteService.calculations', 'calculateV3Output', 'price rounded to zero (sqrtPrice too small for fixed-point)', {
         sqrtPriceX96: sqrtPriceX96?.slice(0, 50),
         sqrtPriceDecimal: sqrtPrice.toString().slice(0, 30),
       })
@@ -420,7 +344,7 @@ export function calculateV3Output(
         return isPositive(amountInAdjusted) ? amountInAdjusted : BigNumber.from(0)
       }
     } catch (arithmeticError) {
-      logger.warn('quoteService.calculations', 'calculateV3Output', 'V3 arithmetic overflow or error', {
+      getLogger().warn('quoteService.calculations', 'calculateV3Output', 'V3 arithmetic overflow or error', {
         error: getErrorMessage(arithmeticError),
         isExactInput,
       })
@@ -428,7 +352,7 @@ export function calculateV3Output(
     }
   } catch (error) {
     const errMsg = getErrorMessage(error)
-    logger.error('quoteService.calculations', 'calculateV3Output', 'Failed to calculate V3 output', {
+    getLogger().error('quoteService.calculations', 'calculateV3Output', 'Failed to calculate V3 output', {
       error: errMsg,
       sqrtPriceX96: typeof sqrtPriceX96 === 'string' ? sqrtPriceX96.slice(0, 50) : sqrtPriceX96,
       fee,
@@ -466,14 +390,14 @@ export function calculateV2Output(
   try {
     // 输入验证
     if (!isPositive(amountIn)) {
-      logger.warn('quoteService.calculations', 'calculateV2Output', 'amountIn is zero or negative', {
+      getLogger().warn('quoteService.calculations', 'calculateV2Output', 'amountIn is zero or negative', {
         amountIn: amountIn.toString(),
       })
       return BigNumber.from(0)
     }
 
     if (!isPositive(reserveIn) || !isPositive(reserveOut)) {
-      logger.warn('quoteService.calculations', 'calculateV2Output', 'Reserves are zero or negative', {
+      getLogger().warn('quoteService.calculations', 'calculateV2Output', 'Reserves are zero or negative', {
         reserveIn: reserveIn.toString(),
         reserveOut: reserveOut.toString(),
       })
@@ -502,7 +426,7 @@ export function calculateV2Output(
           return BigNumber.from(inputAmount.quotient.toString())
         }
       } catch (pairErr) {
-        logger.warn('quoteService.calculations', 'calculateV2Output', 'Pair path failed, falling back to formula', {
+        getLogger().warn('quoteService.calculations', 'calculateV2Output', 'Pair path failed, falling back to formula', {
           error: getErrorMessage(pairErr),
         })
       }
@@ -517,7 +441,7 @@ export function calculateV2Output(
       const denominator = reserveIn.mul(feeDen).add(amountInWithFee)
 
       if (denominator.eq(0)) {
-        logger.warn('quoteService.calculations', 'calculateV2Output', 'Denominator is zero in EXACT_INPUT calculation')
+        getLogger().warn('quoteService.calculations', 'calculateV2Output', 'Denominator is zero in EXACT_INPUT calculation')
         return BigNumber.from(0)
       }
 
@@ -538,7 +462,7 @@ export function calculateV2Output(
       return isPositive(amountInRequired) ? amountInRequired : BigNumber.from(0)
     }
   } catch (error) {
-    logger.error('quoteService.calculations', 'calculateV2Output', 'Failed to calculate V2 output', {
+    getLogger().error('quoteService.calculations', 'calculateV2Output', 'Failed to calculate V2 output', {
       error: getErrorMessage(error),
     })
     return BigNumber.from(0)
@@ -578,7 +502,7 @@ export function calculateSingleHopQuote(
     const isToken1Out = poolAddressesEqual(poolToken1, lowerTokenOut, chainId)
 
     if (!isToken0In && !isToken1In) {
-      logger.warn('quoteService.calculations', 'calculateSingleHopQuote', 'tokenIn not found in V3 pool', {
+      getLogger().warn('quoteService.calculations', 'calculateSingleHopQuote', 'tokenIn not found in V3 pool', {
         tokenIn,
         poolToken0: v3Pool.token0.id,
         poolToken1: v3Pool.token1.id,
@@ -587,7 +511,7 @@ export function calculateSingleHopQuote(
     }
 
     if (!isToken0Out && !isToken1Out) {
-      logger.warn('quoteService.calculations', 'calculateSingleHopQuote', 'tokenOut not found in V3 pool', {
+      getLogger().warn('quoteService.calculations', 'calculateSingleHopQuote', 'tokenOut not found in V3 pool', {
         tokenOut,
         poolToken0: v3Pool.token0.id,
         poolToken1: v3Pool.token1.id,
@@ -599,7 +523,7 @@ export function calculateSingleHopQuote(
     const isReverseSwap = isToken1In && isToken0Out
 
     if (!isForwardSwap && !isReverseSwap) {
-      logger.warn('quoteService.calculations', 'calculateSingleHopQuote', 'Invalid swap direction in V3 pool', {
+      getLogger().warn('quoteService.calculations', 'calculateSingleHopQuote', 'Invalid swap direction in V3 pool', {
         tokenIn,
         tokenOut,
         poolToken0: v3Pool.token0.id,
@@ -620,7 +544,7 @@ export function calculateSingleHopQuote(
 
     if (process.env.NODE_ENV === 'development' &&
         (tokenInDecimals !== poolTokenInDecimals || tokenOutDecimals !== poolTokenOutDecimals)) {
-      logger.debug('quoteService.calculations', 'calculateSingleHopQuote', 'Decimals: using request or pool fallback', {
+      getLogger().debug('quoteService.calculations', 'calculateSingleHopQuote', 'Decimals: using request or pool fallback', {
         tokenIn,
         tokenOut,
         requestTokenInDecimals: tokenInDecimals,
@@ -639,14 +563,14 @@ export function calculateSingleHopQuote(
         const Q96_SQUARED = Q96.mul(Q96)
         sqrtPriceToUse = Q96_SQUARED.div(sqrtPriceBN).toString()
         if (!isPositive(BigNumber.from(sqrtPriceToUse))) {
-          logger.warn('quoteService.calculations', 'calculateSingleHopQuote', 'Reversed sqrtPrice is zero', {
+          getLogger().warn('quoteService.calculations', 'calculateSingleHopQuote', 'Reversed sqrtPrice is zero', {
             originalSqrtPrice: v3Pool.sqrtPrice,
             reversedSqrtPrice: sqrtPriceToUse,
           })
           return BigNumber.from(0)
         }
       } else {
-        logger.warn('quoteService.calculations', 'calculateSingleHopQuote', 'sqrtPrice is zero, cannot reverse', {
+        getLogger().warn('quoteService.calculations', 'calculateSingleHopQuote', 'sqrtPrice is zero, cannot reverse', {
           sqrtPrice: v3Pool.sqrtPrice,
         })
         return BigNumber.from(0)
@@ -658,7 +582,7 @@ export function calculateSingleHopQuote(
     }
 
     if (process.env.NODE_ENV === 'development') {
-      logger.debug('quoteService.calculations', 'calculateSingleHopQuote', 'V3 price calculation', {
+      getLogger().debug('quoteService.calculations', 'calculateSingleHopQuote', 'V3 price calculation', {
         tokenIn,
         tokenOut,
         isForwardSwap,
@@ -693,7 +617,7 @@ export function calculateSingleHopQuote(
   const isToken1Out = poolAddressesEqual(poolToken1, lowerTokenOut, chainId)
 
   if (!isToken0In && !isToken1In) {
-    logger.warn('quoteService.calculations', 'calculateSingleHopQuote', 'tokenIn not found in V2 pair', {
+    getLogger().warn('quoteService.calculations', 'calculateSingleHopQuote', 'tokenIn not found in V2 pair', {
       tokenIn,
       poolToken0: v2Pair.token0.id,
       poolToken1: v2Pair.token1.id,
@@ -702,7 +626,7 @@ export function calculateSingleHopQuote(
   }
 
   if (!isToken0Out && !isToken1Out) {
-    logger.warn('quoteService.calculations', 'calculateSingleHopQuote', 'tokenOut not found in V2 pair', {
+    getLogger().warn('quoteService.calculations', 'calculateSingleHopQuote', 'tokenOut not found in V2 pair', {
       tokenOut,
       poolToken0: v2Pair.token0.id,
       poolToken1: v2Pair.token1.id,
@@ -714,7 +638,7 @@ export function calculateSingleHopQuote(
   const reserveOut = isToken0In ? BigNumber.from(v2Pair.reserve1) : BigNumber.from(v2Pair.reserve0)
 
   if ((isToken0In && !isToken1Out) || (isToken1In && !isToken0Out)) {
-    logger.warn('quoteService.calculations', 'calculateSingleHopQuote', 'Token direction mismatch in V2 pair', {
+    getLogger().warn('quoteService.calculations', 'calculateSingleHopQuote', 'Token direction mismatch in V2 pair', {
       tokenIn,
       tokenOut,
       poolToken0: v2Pair.token0.id,
@@ -735,7 +659,7 @@ export function calculateSingleHopQuote(
 
   if (process.env.NODE_ENV === 'development' &&
       (tokenInDecimals !== poolTokenInDecimals || tokenOutDecimals !== poolTokenOutDecimals)) {
-    logger.debug('quoteService.calculations', 'calculateSingleHopQuote', 'V2: request vs pool decimals', {
+    getLogger().debug('quoteService.calculations', 'calculateSingleHopQuote', 'V2: request vs pool decimals', {
       tokenIn,
       tokenOut,
       requestTokenInDecimals: tokenInDecimals,
@@ -840,14 +764,14 @@ export function calculateGasCostInOutputToken(
  */
 export function calculateMpsPerPriorityFeeWei(amount: BigNumber, priorityFeeWei: BigNumber): BigNumber {
   if (priorityFeeWei.eq(0)) {
-    logger.warn('quoteService.calculations', 'calculateMpsPerPriorityFeeWei', 'priorityFeeWei is zero, returning 0', {
+    getLogger().warn('quoteService.calculations', 'calculateMpsPerPriorityFeeWei', 'priorityFeeWei is zero, returning 0', {
       amount: amount.toString(),
     })
     return BigNumber.from(0)
   }
 
   if (amount.eq(0)) {
-    logger.debug('quoteService.calculations', 'calculateMpsPerPriorityFeeWei', 'amount is zero, returning 0')
+    getLogger().debug('quoteService.calculations', 'calculateMpsPerPriorityFeeWei', 'amount is zero, returning 0')
     return BigNumber.from(0)
   }
 
@@ -859,7 +783,7 @@ export function calculateMpsPerPriorityFeeWei(amount: BigNumber, priorityFeeWei:
     const priorityFeeScaled = priorityFeeWei.mul(BigNumber.from(10).pow(ETH_DECIMALS))
 
     if (priorityFeeScaled.eq(0)) {
-      logger.warn('quoteService.calculations', 'calculateMpsPerPriorityFeeWei', 'priorityFeeScaled is zero after scaling', {
+      getLogger().warn('quoteService.calculations', 'calculateMpsPerPriorityFeeWei', 'priorityFeeScaled is zero after scaling', {
         amount: amount.toString(),
         priorityFeeWei: priorityFeeWei.toString(),
       })
@@ -870,7 +794,7 @@ export function calculateMpsPerPriorityFeeWei(amount: BigNumber, priorityFeeWei:
 
     return isPositive(mpsPerPriorityFeeWei) ? mpsPerPriorityFeeWei : BigNumber.from(0)
   } catch (error) {
-    logger.error('quoteService.calculations', 'calculateMpsPerPriorityFeeWei', 'Failed to calculate mpsPerPriorityFeeWei', {
+    getLogger().error('quoteService.calculations', 'calculateMpsPerPriorityFeeWei', 'Failed to calculate mpsPerPriorityFeeWei', {
       error: getErrorMessage(error),
       amount: amount.toString(),
       priorityFeeWei: priorityFeeWei.toString(),

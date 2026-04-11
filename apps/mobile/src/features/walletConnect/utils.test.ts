@@ -304,13 +304,14 @@ describe(parseSendCallsRequest, () => {
       calls: [
         {
           to: '0x1234567890123456789012345678901234567890',
-          data: '0xabcdef',
+          data: '0xabcdef12',
           value: '0x0',
         },
       ],
       chainId: '0x01',
-      id: 'test-batch-id',
+      id: '0x0000000000000000000000000000000000000000000000000000000000000001',
       version: '2.0.0',
+      atomicRequired: true,
       capabilities: {
         eip155: {
           methods: ['eth_sendTransaction'],
@@ -337,6 +338,7 @@ describe(parseSendCallsRequest, () => {
       capabilities: sendCallsParams.capabilities,
       id: sendCallsParams.id,
       version: sendCallsParams.version,
+      atomicRequired: true,
       dapp: {
         name: mockDapp.name,
         url: mockDapp.url,
@@ -352,11 +354,12 @@ describe(parseSendCallsRequest, () => {
       calls: [
         {
           to: '0x1234567890123456789012345678901234567890',
-          data: '0xabcdef',
+          data: '0xabcdef12',
           value: '0x0',
         },
       ],
       version: '2.0.0',
+      atomicRequired: true,
     }
 
     const fallbackAddress = '0x000000000000000000000000000000000000dEaD' as Address
@@ -386,7 +389,7 @@ describe(parseGetCallsStatusRequest, () => {
   }
 
   it('parses wallet_getCallsStatus request correctly', () => {
-    const requestId = 'test-batch-id'
+    const requestId = '0x0000000000000000000000000000000000000000000000000000000000000001'
     const account = TEST_ADDRESS
 
     const result = parseGetCallsStatusRequest(mockTopic, mockInternalId, mockChainId, mockDapp, [requestId], account)

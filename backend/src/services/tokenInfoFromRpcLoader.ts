@@ -12,7 +12,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { parseSafe } from '../types/scalars.js'
 import { getBackendWebDir, resolveFirstExistingPath } from '../utils/runtimePaths.js'
 
@@ -35,7 +35,7 @@ function loadMap(): Record<string, TokenInfoFromRpc> {
   const filePath = getTokenInfoFromRpcFilePath()
   if (!filePath) {
     cachedMap = {}
-    logger.debug('tokenInfoFromRpcLoader: tokenInfoFromRpc.json not found, getTokenInfo will use chainified list / RPC')
+    getLogger().debug('tokenInfoFromRpcLoader: tokenInfoFromRpc.json not found, getTokenInfo will use chainified list / RPC')
     return cachedMap
   }
   try {
@@ -43,10 +43,10 @@ function loadMap(): Record<string, TokenInfoFromRpc> {
     const parsed = parseSafe(raw)
     cachedMap = parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, TokenInfoFromRpc>) : {}
     const count = Object.keys(cachedMap).length
-    logger.info(`tokenInfoFromRpcLoader: loaded server/src/web/tokenInfoFromRpc.json (${count} tokens), getTokenInfo will use it first`)
+    getLogger().info(`tokenInfoFromRpcLoader: loaded server/src/web/tokenInfoFromRpc.json (${count} tokens), getTokenInfo will use it first`)
   } catch (e) {
     cachedMap = {}
-    logger.warn('tokenInfoFromRpcLoader: failed to load tokenInfoFromRpc.json', { path: filePath, error: e instanceof Error ? e.message : String(e) })
+    getLogger().warn('tokenInfoFromRpcLoader: failed to load tokenInfoFromRpc.json', { path: filePath, error: e instanceof Error ? e.message : String(e) })
   }
   return cachedMap
 }

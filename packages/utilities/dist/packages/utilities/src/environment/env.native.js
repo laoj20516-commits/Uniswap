@@ -41,4 +41,11 @@ export function isBrowserRouterEnabled() {
 export function isRemoteReportingEnabled() {
     return process.env.REACT_APP_ANALYTICS_ENABLED === 'true';
 }
+/**
+ * Read a `REACT_APP_*` value at runtime. Uses dynamic `process.env[key]` so callers stay compatible with
+ * Babel `transform-inline-environment-variables` (static `process.env.REACT_APP_FOO` is frozen at compile time in some bundles).
+ */
+export function readReactAppEnvVar(key) {
+    return process.env[key];
+}
 //# sourceMappingURL=env.native.js.map

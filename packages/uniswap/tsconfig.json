@@ -1,5 +1,8 @@
 {
   "extends": "../../config/tsconfig/app.json",
+  "exclude": [
+    "src/data/rest/fixtures/generated"
+  ],
   "include": [
     "src/**/*.ts",
     "src/**/*.d.ts",
@@ -23,10 +26,21 @@
   "compilerOptions": {
     "types": [
       "chrome",
-      "jest"
+      "jest",
+      "node"
     ],
+    // Align tsserver with `tsc`: child `paths` replaces the parent's entirely; duplicate base aliases + sdk-core.
+    "preserveSymlinks": false,
     "paths": {
-      "@uniswap/sdk-core": ["../../packages/sdk-core/src"]
+      "ui": ["packages/ui/src/index.ts"],
+      "ui/*": ["packages/ui/*"],
+      "uniswap": ["packages/uniswap"],
+      "uniswap/*": ["packages/uniswap/*"],
+      "utilities": ["packages/utilities"],
+      "utilities/*": ["packages/utilities/*"],
+      "wallet": ["packages/wallet"],
+      "wallet/*": ["packages/wallet/*"],
+      "@uniswap/sdk-core": ["packages/sdk-core/src"]
     }
   }
 }

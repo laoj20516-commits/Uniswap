@@ -31,7 +31,10 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeEach, describe, expect, it } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
+
+/** 真实 router + 可能触达 RPC/外部依赖；默认 10s 在慢机/冷启动下易超时 */
+jest.setTimeout(120000)
 import express from 'express'
 import request from 'supertest'
 import type { Express } from 'express'

@@ -13,7 +13,7 @@
 
 import axios, { type AxiosError } from 'axios'
 import crypto from 'crypto'
-import logger from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { getCurrentTimestamp } from '../../../services/time-helpers/index.js'
 
 const FOR_GATEWAY_BASE = 'https://for.interface.gateway.uniswap.org'
@@ -79,7 +79,7 @@ async function fetchMoonPaySellTransaction(externalTransactionId: string): Promi
   const secretKey = process.env.MOONPAY_SECRET_KEY
 
   if (!apiKey || !secretKey) {
-    logger.debug('offRampTransferDetailsService: MoonPay API keys not configured, skipping fallback')
+    getLogger().debug('offRampTransferDetailsService: MoonPay API keys not configured, skipping fallback')
     return null
   }
 
@@ -98,9 +98,9 @@ async function fetchMoonPaySellTransaction(externalTransactionId: string): Promi
 
     if (res.status !== 200 || !res.data) {
       if (res.status === 404) {
-        logger.debug('offRampTransferDetailsService: MoonPay sell transaction not found', { externalTransactionId })
+        getLogger().debug('offRampTransferDetailsService: MoonPay sell transaction not found', { externalTransactionId })
       } else {
-        logger.debug('offRampTransferDetailsService: MoonPay API error', {
+        getLogger().debug('offRampTransferDetailsService: MoonPay API error', {
           status: res.status,
           externalTransactionId,
         })
@@ -111,7 +111,7 @@ async function fetchMoonPaySellTransaction(externalTransactionId: string): Promi
     return res.data
   } catch (err) {
     const axiosErr = err as AxiosError
-    logger.debug('offRampTransferDetailsService: MoonPay API request failed', {
+    getLogger().debug('offRampTransferDetailsService: MoonPay API request failed', {
       externalTransactionId,
       message: axiosErr.message,
     })
@@ -135,7 +135,7 @@ function mapMoonPayToResponse(tx: MoonPaySellTransaction): OffRampTransferDetail
     tx.baseCurrency?.metadata?.contractAddress ?? '0x0000000000000000000000000000000000000000'
 
   if (!baseCurrencyCode || !depositWalletAddress) {
-    logger.debug('offRampTransferDetailsService: MoonPay tx missing required fields', {
+    getLogger().debug('offRampTransferDetailsService: MoonPay tx missing required fields', {
       baseCurrencyCode,
       depositWalletAddress: !!depositWalletAddress,
     })
@@ -170,7 +170,7 @@ async function callGatewayOffRampTransferDetails(sessionId: string): Promise<Off
     })
 
     if (res.status !== 200) {
-      logger.debug('offRampTransferDetailsService: Gateway returned non-200', {
+      getLogger().debug('offRampTransferDetailsService: Gateway returned non-200', {
         status: res.status,
         sessionId: sessionId.slice(0, 8) + '...',
       })
@@ -182,18 +182,18 @@ async function callGatewayOffRampTransferDetails(sessionId: string): Promise<Off
       return null
     }
     if (data.errorCode) {
-      logger.debug('offRampTransferDetailsService: Gateway returned errorCode', { errorCode: data.errorCode })
+      getLogger().debug('offRampTransferDetailsService: Gateway returned errorCode', { errorCode: data.errorCode })
       return null
     }
     if (!data.chainId || !data.depositWalletAddress || !data.baseCurrencyCode) {
-      logger.debug('offRampTransferDetailsService: Gateway response missing required fields')
+      getLogger().debug('offRampTransferDetailsService: Gateway response missing required fields')
       return null
     }
 
     return data as OffRampTransferDetailsResponse
   } catch (err) {
     const axiosErr = err as AxiosError
-    logger.debug('offRampTransferDetailsService: Gateway request failed', {
+    getLogger().debug('offRampTransferDetailsService: Gateway request failed', {
       sessionId: sessionId.slice(0, 8) + '...',
       message: axiosErr.message,
     })

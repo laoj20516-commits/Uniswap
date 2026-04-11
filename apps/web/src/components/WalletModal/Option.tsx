@@ -26,7 +26,7 @@ import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileWeb } from 'utilities/src/platform'
 import type { Connector } from 'wagmi'
 
@@ -193,7 +193,7 @@ export function Option({
               break
           }
         } catch (e) {
-          logger.debug(
+          getLogger().debug(
             'Option',
             'handleWalletConnection',
             '[Option.tsx] handleWalletConnection error',

@@ -38,7 +38,7 @@
  * 所有缓存预热均使用 CacheKeys.query({ field, ...args }) 与 Query*Args 类型显式对齐，不预热字段级。
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getCurrentTimestamp, getCurrentUnixTimestamp } from '../../services/time-helpers/index.js'
 import { prefetchTokensFromPools, extractTokensFromPools } from './prefetch.js'
 import { AddressValidator, filterTokenPairsWithValidChainAddress, SUPPORTED_CHAINS_FOR_LOCAL_DATA } from './validation.js'
@@ -215,7 +215,7 @@ export async function warmupTopPoolsCache(chain: Chain, limit = 10): Promise<voi
     // Check if already cached (skip warmup if already cached)
     const cached = getCached<LocalPoolDataSource[]>(cacheKey)
     if (cached && cached.length > 0) {
-      logger.debug(`CacheWarmup: Top pools already cached for ${chain}, skipping warmup`, {
+      getLogger().debug(`CacheWarmup: Top pools already cached for ${chain}, skipping warmup`, {
         chain,
         limit,
         cachedCount: cached.length,
@@ -223,7 +223,7 @@ export async function warmupTopPoolsCache(chain: Chain, limit = 10): Promise<voi
       return
     }
 
-    logger.debug(`CacheWarmup: Warming up top pools cache for ${chain}`, { limit })
+    getLogger().debug(`CacheWarmup: Warming up top pools cache for ${chain}`, { limit })
 
     // Get pools from local data service only
     let pools: LocalPoolDataSource[] = []
@@ -246,10 +246,10 @@ export async function warmupTopPoolsCache(chain: Chain, limit = 10): Promise<voi
 
         // Take top N pools
         pools = sortedPools.slice(0, limit)
-        logger.debug(`CacheWarmup: Found ${pools.length} V3 pools from local data for ${chain}`)
+        getLogger().debug(`CacheWarmup: Found ${pools.length} V3 pools from local data for ${chain}`)
       }
     } catch (localError) {
-      logger.debug(`CacheWarmup: Failed to get pools from local data for ${chain}`, {
+      getLogger().debug(`CacheWarmup: Failed to get pools from local data for ${chain}`, {
         error: localError instanceof Error ? localError.message : String(localError),
       })
     }
@@ -292,7 +292,7 @@ export async function warmupTopPoolsCache(chain: Chain, limit = 10): Promise<voi
       setCached(cacheKey, poolData, CACHE_TTL.POOL_LIST)
       // ✅ 仅在详细日志模式下输出，减少日志噪音（缓存预热是正常操作）
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`CacheWarmup: Cached ${poolData.length} top V3 pools for ${chain}`, {
+        getLogger().debug(`CacheWarmup: Cached ${poolData.length} top V3 pools for ${chain}`, {
           chain,
           poolsCount: poolData.length,
           limit,
@@ -313,13 +313,13 @@ export async function warmupTopPoolsCache(chain: Chain, limit = 10): Promise<voi
           parallel: true,
         }
       ).catch((error: unknown) => {
-        logger.debug(`CacheWarmup: Token prefetch failed for ${chain} (non-critical)`, {
+        getLogger().debug(`CacheWarmup: Token prefetch failed for ${chain} (non-critical)`, {
           error: error instanceof Error ? error.message : String(error),
         })
       })
     } else {
       // Log when no pools found (use debug level to reduce noise, but still log for debugging)
-      logger.debug(`CacheWarmup: No V3 pools found for ${chain}, caching empty array`, {
+      getLogger().debug(`CacheWarmup: No V3 pools found for ${chain}, caching empty array`, {
         chain,
         limit,
         source: 'local',
@@ -329,7 +329,7 @@ export async function warmupTopPoolsCache(chain: Chain, limit = 10): Promise<voi
       setCached(cacheKey, [], CACHE_TTL.POOL_LIST)
     }
   } catch (error) {
-    logger.warn(`CacheWarmup: Failed to warmup top pools cache for ${chain}`, {
+    getLogger().warn(`CacheWarmup: Failed to warmup top pools cache for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
       errorStack: error instanceof Error ? error.stack : undefined,
       chain,
@@ -347,7 +347,7 @@ export async function warmupMultipleChains(
 ): Promise<void> {
   const { topPoolsLimit = 10 } = options
 
-  logger.debug(`CacheWarmup: Starting cache warmup for ${chains.length} chains`, {
+  getLogger().debug(`CacheWarmup: Starting cache warmup for ${chains.length} chains`, {
     chains,
     topPoolsLimit,
   })
@@ -356,7 +356,7 @@ export async function warmupMultipleChains(
   const warmupPromises = chains.map((chain) => warmupTopPoolsCache(chain, topPoolsLimit))
   await Promise.allSettled(warmupPromises)
 
-  logger.debug(`CacheWarmup: Completed cache warmup for ${chains.length} chains`)
+  getLogger().debug(`CacheWarmup: Completed cache warmup for ${chains.length} chains`)
 }
 
 /**
@@ -366,7 +366,7 @@ export async function warmupMultipleChains(
  */
 export async function warmupV2PairCache(chain: Chain, limit = 10): Promise<void> {
   try {
-    logger.debug(`CacheWarmup: Warming up V2 pair cache for ${chain}`, { limit, source: 'local' })
+    getLogger().debug(`CacheWarmup: Warming up V2 pair cache for ${chain}`, { limit, source: 'local' })
 
     // ✅ 从本地数据源获取 V2 pairs
     let pairs: LocalPoolDataSource[] = []
@@ -387,16 +387,16 @@ export async function warmupV2PairCache(chain: Chain, limit = 10): Promise<void>
         })
 
         pairs = sortedPairs.slice(0, limit)
-        logger.debug(`CacheWarmup: Found ${pairs.length} V2 pairs from local data for ${chain}`)
+        getLogger().debug(`CacheWarmup: Found ${pairs.length} V2 pairs from local data for ${chain}`)
       }
     } catch (localError) {
-      logger.debug(`CacheWarmup: Failed to get V2 pairs from local data for ${chain}`, {
+      getLogger().debug(`CacheWarmup: Failed to get V2 pairs from local data for ${chain}`, {
         error: localError instanceof Error ? localError.message : String(localError),
       })
     }
 
     if (pairs.length === 0) {
-      logger.debug(`CacheWarmup: No V2 pairs found for ${chain}, skipping warmup`)
+      getLogger().debug(`CacheWarmup: No V2 pairs found for ${chain}, skipping warmup`)
       return
     }
 
@@ -449,7 +449,7 @@ export async function warmupV2PairCache(chain: Chain, limit = 10): Promise<void>
           parallel: true,
         }).catch(() => {})
       } catch (error) {
-        logger.debug(`CacheWarmup: Failed to cache V2 pair for ${chain}`, {
+        getLogger().debug(`CacheWarmup: Failed to cache V2 pair for ${chain}`, {
           pairId: pair.id,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -459,7 +459,7 @@ export async function warmupV2PairCache(chain: Chain, limit = 10): Promise<void>
     if (cachedCount > 0) {
       // ✅ 仅在详细日志模式下输出，减少日志噪音（缓存预热是正常操作）
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`CacheWarmup: Cached ${cachedCount} V2 pairs for ${chain}`, {
+        getLogger().debug(`CacheWarmup: Cached ${cachedCount} V2 pairs for ${chain}`, {
           chain,
           pairsCount: cachedCount,
           limit,
@@ -468,7 +468,7 @@ export async function warmupV2PairCache(chain: Chain, limit = 10): Promise<void>
       }
     }
   } catch (error) {
-    logger.debug(`CacheWarmup: Error warming up V2 pair cache for ${chain}`, {
+    getLogger().debug(`CacheWarmup: Error warming up V2 pair cache for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -485,11 +485,11 @@ export async function warmupTopV2PairsCache(chain: Chain, limit = 10): Promise<v
     const cacheKey = CacheKeys.query({ field: 'topV2Pairs', ...args })
     const cached = getCached<LocalPoolDataSource[]>(cacheKey)
     if (cached && cached.length > 0) {
-      logger.debug(`CacheWarmup: Top V2 pairs already cached for ${chain}, skipping warmup`)
+      getLogger().debug(`CacheWarmup: Top V2 pairs already cached for ${chain}, skipping warmup`)
       return
     }
 
-    logger.debug(`CacheWarmup: Warming up top V2 pairs cache for ${chain}`, { limit })
+    getLogger().debug(`CacheWarmup: Warming up top V2 pairs cache for ${chain}`, { limit })
     let pairs: LocalPoolDataSource[] = []
 
     try {
@@ -505,10 +505,10 @@ export async function warmupTopV2PairsCache(chain: Chain, limit = 10): Promise<v
           return tvlB - tvlA
         })
         pairs = sortedPairs.slice(0, limit)
-        logger.debug(`CacheWarmup: Found ${pairs.length} V2 pairs from local data for ${chain}`)
+        getLogger().debug(`CacheWarmup: Found ${pairs.length} V2 pairs from local data for ${chain}`)
       }
     } catch (localError) {
-      logger.debug(`CacheWarmup: Failed to get V2 pairs from local data for ${chain}`, {
+      getLogger().debug(`CacheWarmup: Failed to get V2 pairs from local data for ${chain}`, {
         error: localError instanceof Error ? localError.message : String(localError),
       })
     }
@@ -538,7 +538,7 @@ export async function warmupTopV2PairsCache(chain: Chain, limit = 10): Promise<v
       setCached(cacheKey, pairData, CACHE_TTL.POOL_LIST)
       // ✅ 仅在详细日志模式下输出，减少日志噪音（缓存预热是正常操作）
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`CacheWarmup: Cached ${pairData.length} top V2 pairs for ${chain}`, {
+        getLogger().debug(`CacheWarmup: Cached ${pairData.length} top V2 pairs for ${chain}`, {
           chain,
           pairsCount: pairData.length,
           limit,
@@ -558,7 +558,7 @@ export async function warmupTopV2PairsCache(chain: Chain, limit = 10): Promise<v
       }).catch(() => {})
     } else {
       // Log when no pairs found (important for debugging)
-      logger.info(`CacheWarmup: No V2 pairs found for ${chain}, caching empty array`, {
+      getLogger().info(`CacheWarmup: No V2 pairs found for ${chain}, caching empty array`, {
         chain,
         limit,
         source: 'local',
@@ -567,7 +567,7 @@ export async function warmupTopV2PairsCache(chain: Chain, limit = 10): Promise<v
       setCached(cacheKey, [], CACHE_TTL.POOL_LIST)
     }
   } catch (error) {
-    logger.warn(`CacheWarmup: Failed to warmup top V2 pairs cache for ${chain}`, {
+    getLogger().warn(`CacheWarmup: Failed to warmup top V2 pairs cache for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -580,7 +580,7 @@ export async function warmupTopV2PairsCache(chain: Chain, limit = 10): Promise<v
  */
 export async function warmupV3PoolCache(chain: Chain, limit = 10): Promise<void> {
   try {
-    logger.debug(`CacheWarmup: Warming up V3 pool cache for ${chain}`, { limit, source: 'local' })
+    getLogger().debug(`CacheWarmup: Warming up V3 pool cache for ${chain}`, { limit, source: 'local' })
 
     // ✅ 从本地数据源获取 V3 pools
     let pools: LocalPoolDataSource[] = []
@@ -601,16 +601,16 @@ export async function warmupV3PoolCache(chain: Chain, limit = 10): Promise<void>
         })
 
         pools = sortedPools.slice(0, limit)
-        logger.debug(`CacheWarmup: Found ${pools.length} V3 pools from local data for ${chain}`)
+        getLogger().debug(`CacheWarmup: Found ${pools.length} V3 pools from local data for ${chain}`)
       }
     } catch (localError) {
-      logger.debug(`CacheWarmup: Failed to get V3 pools from local data for ${chain}`, {
+      getLogger().debug(`CacheWarmup: Failed to get V3 pools from local data for ${chain}`, {
         error: localError instanceof Error ? localError.message : String(localError),
       })
     }
 
     if (pools.length === 0) {
-      logger.debug(`CacheWarmup: No V3 pools found for ${chain}, skipping warmup`)
+      getLogger().debug(`CacheWarmup: No V3 pools found for ${chain}, skipping warmup`)
       return
     }
 
@@ -659,7 +659,7 @@ export async function warmupV3PoolCache(chain: Chain, limit = 10): Promise<void>
           parallel: true,
         }).catch(() => {})
       } catch (error) {
-        logger.debug(`CacheWarmup: Failed to cache V3 pool for ${chain}`, {
+        getLogger().debug(`CacheWarmup: Failed to cache V3 pool for ${chain}`, {
           poolId: pool.id,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -669,7 +669,7 @@ export async function warmupV3PoolCache(chain: Chain, limit = 10): Promise<void>
     if (cachedCount > 0) {
       // ✅ 仅在详细日志模式下输出，减少日志噪音（缓存预热是正常操作）
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`CacheWarmup: Cached ${cachedCount} V3 pools for ${chain}`, {
+        getLogger().debug(`CacheWarmup: Cached ${cachedCount} V3 pools for ${chain}`, {
           chain,
           poolsCount: cachedCount,
           limit,
@@ -678,7 +678,7 @@ export async function warmupV3PoolCache(chain: Chain, limit = 10): Promise<void>
       }
     }
   } catch (error) {
-    logger.debug(`CacheWarmup: Error warming up V3 pool cache for ${chain}`, {
+    getLogger().debug(`CacheWarmup: Error warming up V3 pool cache for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -691,7 +691,7 @@ export async function warmupV3PoolCache(chain: Chain, limit = 10): Promise<void>
  */
 export async function warmupV4PoolCache(chain: Chain, limit = 10): Promise<void> {
   try {
-    logger.debug(`CacheWarmup: Warming up V4 pool cache for ${chain}`, { limit, source: 'local' })
+    getLogger().debug(`CacheWarmup: Warming up V4 pool cache for ${chain}`, { limit, source: 'local' })
 
     // ✅ 从本地数据源获取 V4 pools
     let pools: LocalPoolDataSource[] = []
@@ -712,16 +712,16 @@ export async function warmupV4PoolCache(chain: Chain, limit = 10): Promise<void>
         })
 
         pools = sortedPools.slice(0, limit)
-        logger.debug(`CacheWarmup: Found ${pools.length} V4 pools from local data for ${chain}`)
+        getLogger().debug(`CacheWarmup: Found ${pools.length} V4 pools from local data for ${chain}`)
       }
     } catch (localError) {
-      logger.debug(`CacheWarmup: Failed to get V4 pools from local data for ${chain}`, {
+      getLogger().debug(`CacheWarmup: Failed to get V4 pools from local data for ${chain}`, {
         error: localError instanceof Error ? localError.message : String(localError),
       })
     }
 
     if (pools.length === 0) {
-      logger.debug(`CacheWarmup: No V4 pools found for ${chain}, skipping warmup`)
+      getLogger().debug(`CacheWarmup: No V4 pools found for ${chain}, skipping warmup`)
       return
     }
 
@@ -775,7 +775,7 @@ export async function warmupV4PoolCache(chain: Chain, limit = 10): Promise<void>
           parallel: true,
         }).catch(() => {})
       } catch (error) {
-        logger.debug(`CacheWarmup: Failed to cache V4 pool for ${chain}`, {
+        getLogger().debug(`CacheWarmup: Failed to cache V4 pool for ${chain}`, {
           poolId: pool.poolId || pool.id,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -785,7 +785,7 @@ export async function warmupV4PoolCache(chain: Chain, limit = 10): Promise<void>
     if (cachedCount > 0) {
       // ✅ 仅在详细日志模式下输出，减少日志噪音（缓存预热是正常操作）
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`CacheWarmup: Cached ${cachedCount} V4 pools for ${chain}`, {
+        getLogger().debug(`CacheWarmup: Cached ${cachedCount} V4 pools for ${chain}`, {
           chain,
           poolsCount: cachedCount,
           limit,
@@ -794,7 +794,7 @@ export async function warmupV4PoolCache(chain: Chain, limit = 10): Promise<void>
       }
     }
   } catch (error) {
-    logger.debug(`CacheWarmup: Error warming up V4 pool cache for ${chain}`, {
+    getLogger().debug(`CacheWarmup: Error warming up V4 pool cache for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -835,7 +835,7 @@ function getTopLocalPoolsForConnectWarmup(
 export async function warmupConnectRpcGetPoolCache(chain: Chain, limit = 10): Promise<void> {
   try {
     const chainIdNum = getChainId(chain)
-    logger.debug(`CacheWarmup: Warming up ConnectRPC GetPool cache for ${chain}`, { limit, source: 'local' })
+    getLogger().debug(`CacheWarmup: Warming up ConnectRPC GetPool cache for ${chain}`, { limit, source: 'local' })
 
     const [getPoolMod, getPoolConfigMod, typesPb] = await Promise.all([
       import('../../services/getPoolService.js'),
@@ -848,7 +848,7 @@ export async function warmupConnectRpcGetPoolCache(chain: Chain, limit = 10): Pr
     const config = loadGetPoolConfig()
 
     if (!config.enableCache) {
-      logger.debug(`CacheWarmup: GetPool enableCache=false, skipping Connect GetPool warmup for ${chain}`)
+      getLogger().debug(`CacheWarmup: GetPool enableCache=false, skipping Connect GetPool warmup for ${chain}`)
       return
     }
 
@@ -865,7 +865,7 @@ export async function warmupConnectRpcGetPoolCache(chain: Chain, limit = 10): Pr
         )
         warmed++
       } catch (error) {
-        logger.debug(`CacheWarmup: Connect GetPool V3 warmup skipped/failed`, {
+        getLogger().debug(`CacheWarmup: Connect GetPool V3 warmup skipped/failed`, {
           chain,
           poolId,
           error: error instanceof Error ? error.message : String(error),
@@ -884,7 +884,7 @@ export async function warmupConnectRpcGetPoolCache(chain: Chain, limit = 10): Pr
         )
         warmed++
       } catch (error) {
-        logger.debug(`CacheWarmup: Connect GetPool V4 warmup skipped/failed`, {
+        getLogger().debug(`CacheWarmup: Connect GetPool V4 warmup skipped/failed`, {
           chain,
           poolId,
           error: error instanceof Error ? error.message : String(error),
@@ -893,7 +893,7 @@ export async function warmupConnectRpcGetPoolCache(chain: Chain, limit = 10): Pr
     }
 
     if (warmed > 0 && process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`CacheWarmup: Connect GetPool cache warmed for ${chain}`, {
+      getLogger().debug(`CacheWarmup: Connect GetPool cache warmed for ${chain}`, {
         chain,
         warmed,
         v3Candidates: v3Pools.length,
@@ -902,10 +902,10 @@ export async function warmupConnectRpcGetPoolCache(chain: Chain, limit = 10): Pr
       })
     }
     if (v3Pools.length === 0 && v4Pools.length === 0) {
-      logger.debug(`CacheWarmup: No local V3/V4 pools for Connect GetPool warmup on ${chain}, skipping`)
+      getLogger().debug(`CacheWarmup: No local V3/V4 pools for Connect GetPool warmup on ${chain}, skipping`)
     }
   } catch (error) {
-    logger.debug(`CacheWarmup: Error warming up Connect GetPool cache for ${chain}`, {
+    getLogger().debug(`CacheWarmup: Error warming up Connect GetPool cache for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -922,11 +922,11 @@ export async function warmupTopV4PoolsCache(chain: Chain, limit = 10): Promise<v
     const cacheKey = CacheKeys.query({ field: 'topV4Pools', ...args })
     const cached = getCached<LocalPoolDataSource[]>(cacheKey)
     if (cached && cached.length > 0) {
-      logger.debug(`CacheWarmup: Top V4 pools already cached for ${chain}, skipping warmup`)
+      getLogger().debug(`CacheWarmup: Top V4 pools already cached for ${chain}, skipping warmup`)
       return
     }
 
-    logger.debug(`CacheWarmup: Warming up top V4 pools cache for ${chain}`, { limit })
+    getLogger().debug(`CacheWarmup: Warming up top V4 pools cache for ${chain}`, { limit })
     let pools: LocalPoolDataSource[] = []
 
     try {
@@ -943,10 +943,10 @@ export async function warmupTopV4PoolsCache(chain: Chain, limit = 10): Promise<v
           return tvlB - tvlA
         })
         pools = sortedPools.slice(0, limit)
-        logger.debug(`CacheWarmup: Found ${pools.length} V4 pools from local data for ${chain}`)
+        getLogger().debug(`CacheWarmup: Found ${pools.length} V4 pools from local data for ${chain}`)
       }
     } catch (localError) {
-      logger.debug(`CacheWarmup: Failed to get V4 pools from local data for ${chain}`)
+      getLogger().debug(`CacheWarmup: Failed to get V4 pools from local data for ${chain}`)
     }
 
     if (pools.length > 0) {
@@ -974,7 +974,7 @@ export async function warmupTopV4PoolsCache(chain: Chain, limit = 10): Promise<v
       setCached(cacheKey, poolData, CACHE_TTL.POOL_LIST)
       // ✅ 仅在详细日志模式下输出，减少日志噪音（缓存预热是正常操作）
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`CacheWarmup: Cached ${poolData.length} top V4 pools for ${chain}`, {
+        getLogger().debug(`CacheWarmup: Cached ${poolData.length} top V4 pools for ${chain}`, {
           chain,
           poolsCount: poolData.length,
           limit,
@@ -992,7 +992,7 @@ export async function warmupTopV4PoolsCache(chain: Chain, limit = 10): Promise<v
       }).catch(() => {})
     } else {
       // Log when no pools found (use debug level to reduce noise, but still log for debugging)
-      logger.debug(`CacheWarmup: No V4 pools found for ${chain}, caching empty array`, {
+      getLogger().debug(`CacheWarmup: No V4 pools found for ${chain}, caching empty array`, {
         chain,
         limit,
         source: 'local',
@@ -1002,7 +1002,7 @@ export async function warmupTopV4PoolsCache(chain: Chain, limit = 10): Promise<v
       setCached(cacheKey, [], CACHE_TTL.POOL_LIST)
     }
   } catch (error) {
-    logger.warn(`CacheWarmup: Failed to warmup top V4 pools cache for ${chain}`, {
+    getLogger().warn(`CacheWarmup: Failed to warmup top V4 pools cache for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -1035,11 +1035,11 @@ export async function warmupTransactionsCache(
     }
     const cached = getCached<LocalTransactionDataSource[]>(cacheKey)
     if (cached && cached.length > 0) {
-      logger.debug(`CacheWarmup: ${version} transactions already cached for ${chain}, skipping warmup`)
+      getLogger().debug(`CacheWarmup: ${version} transactions already cached for ${chain}, skipping warmup`)
       return
     }
 
-    logger.debug(`CacheWarmup: Warming up ${version} transactions cache for ${chain}`, { limit })
+    getLogger().debug(`CacheWarmup: Warming up ${version} transactions cache for ${chain}`, { limit })
     let transactions: LocalTransactionDataSource[] = []
 
     try {
@@ -1053,16 +1053,16 @@ export async function warmupTransactionsCache(
           return tsB - tsA
         })
         transactions = sorted.slice(0, limit)
-        logger.debug(`CacheWarmup: Found ${transactions.length} ${version} transactions from local data for ${chain}`)
+        getLogger().debug(`CacheWarmup: Found ${transactions.length} ${version} transactions from local data for ${chain}`)
       }
     } catch (localError) {
-      logger.debug(`CacheWarmup: Failed to get ${version} transactions from local data for ${chain}`)
+      getLogger().debug(`CacheWarmup: Failed to get ${version} transactions from local data for ${chain}`)
     }
 
     if (transactions.length > 0) {
       const cleanedTransactions = cleanArray(transactions, (tx) => cleanTransactionData(tx as TransactionDataInput, chain))
       setCached(cacheKey, cleanedTransactions, CACHE_TTL.TRANSACTIONS)
-      logger.info(`CacheWarmup: Cached ${cleanedTransactions.length} ${version} transactions for ${chain}`, {
+      getLogger().info(`CacheWarmup: Cached ${cleanedTransactions.length} ${version} transactions for ${chain}`, {
         chain,
         version,
         transactionsCount: cleanedTransactions.length,
@@ -1071,7 +1071,7 @@ export async function warmupTransactionsCache(
       })
     } else {
       // Log when no transactions found (use debug level to reduce noise, but still log for debugging)
-      logger.debug(`CacheWarmup: No ${version} transactions found for ${chain}, caching empty array`, {
+      getLogger().debug(`CacheWarmup: No ${version} transactions found for ${chain}, caching empty array`, {
         chain,
         version,
         limit,
@@ -1082,7 +1082,7 @@ export async function warmupTransactionsCache(
       setCached(cacheKey, [], CACHE_TTL.TRANSACTIONS)
     }
   } catch (error) {
-    logger.warn(`CacheWarmup: Failed to warmup ${version} transactions cache for ${chain}`, {
+    getLogger().warn(`CacheWarmup: Failed to warmup ${version} transactions cache for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -1096,7 +1096,7 @@ export async function warmupTransactionsCache(
  */
 export async function warmupTokenCache(chain: Chain, limit = 50): Promise<void> {
   try {
-    logger.debug(`CacheWarmup: Warming up top tokens cache for ${chain}`, { limit, source: 'local' })
+    getLogger().debug(`CacheWarmup: Warming up top tokens cache for ${chain}`, { limit, source: 'local' })
 
     const allPools: LocalPoolDataSource[] = []
     try {
@@ -1113,7 +1113,7 @@ export async function warmupTokenCache(chain: Chain, limit = 50): Promise<void> 
         allPools.push(...sortedPools.slice(0, limit))
       }
     } catch (localError) {
-      logger.debug(`CacheWarmup: Failed to get pools for token warmup for ${chain}`, {
+      getLogger().debug(`CacheWarmup: Failed to get pools for token warmup for ${chain}`, {
         error: localError instanceof Error ? localError.message : String(localError),
         source: 'local',
       })
@@ -1136,7 +1136,7 @@ export async function warmupTokenCache(chain: Chain, limit = 50): Promise<void> 
                 address: t.address,
               } as ContractInput
             } catch (error: unknown) {
-              logger.debug('CacheWarmup: Invalid chain in extracted token, skipping', {
+              getLogger().debug('CacheWarmup: Invalid chain in extracted token, skipping', {
                 chain: t.chain,
             address: t.address,
                 error: error instanceof Error ? error.message : String(error),
@@ -1155,13 +1155,13 @@ export async function warmupTokenCache(chain: Chain, limit = 50): Promise<void> 
           useFullQuery: true,
           context: {},
         }).catch((error) => {
-          logger.debug(`CacheWarmup: Failed to prefetch token basic data for ${chain}`, {
+          getLogger().debug(`CacheWarmup: Failed to prefetch token basic data for ${chain}`, {
             error: error instanceof Error ? error.message : String(error),
             source: 'local',
           })
         })
 
-        logger.info(`CacheWarmup: Prefetched ${tokens.length} tokens for ${chain} (Query root: tokens/token)`, {
+        getLogger().info(`CacheWarmup: Prefetched ${tokens.length} tokens for ${chain} (Query root: tokens/token)`, {
           chain,
           tokensCount: tokens.length,
           source: 'local',
@@ -1176,13 +1176,13 @@ export async function warmupTokenCache(chain: Chain, limit = 50): Promise<void> 
           pageSize: 100,
           orderBy: TokenSortableField.Popularity,
         })
-        logger.debug(`CacheWarmup: Generated topTokens cache key (will be cached by resolver on first query): ${topTokensCacheKey}`, {
+        getLogger().debug(`CacheWarmup: Generated topTokens cache key (will be cached by resolver on first query): ${topTokensCacheKey}`, {
           chain,
           cacheKey: topTokensCacheKey,
           source: 'local',
         })
       } else {
-        logger.info(`CacheWarmup: No tokens found for ${chain}, caching empty array`, {
+        getLogger().info(`CacheWarmup: No tokens found for ${chain}, caching empty array`, {
           chain,
           limit,
           source: 'local',
@@ -1199,7 +1199,7 @@ export async function warmupTokenCache(chain: Chain, limit = 50): Promise<void> 
       }
     }
   } catch (error) {
-    logger.warn(`CacheWarmup: Failed to warmup top tokens cache for ${chain}`, {
+    getLogger().warn(`CacheWarmup: Failed to warmup top tokens cache for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
       source: 'local',
     })
@@ -1213,7 +1213,7 @@ export async function warmupTokenCache(chain: Chain, limit = 50): Promise<void> 
  */
 export async function warmupTokenFeeDataCache(chain: Chain): Promise<void> {
   try {
-    logger.debug(`CacheWarmup: Warming up token fee data cache for ${chain} (Redis Layer3)`)
+    getLogger().debug(`CacheWarmup: Warming up token fee data cache for ${chain} (Redis Layer3)`)
     const { getTTLByKeySync } = await import('./CacheTTL.js')
 
     const allPools: LocalPoolDataSource[] = []
@@ -1228,7 +1228,7 @@ export async function warmupTokenFeeDataCache(chain: Chain): Promise<void> {
         allPools.push(...sortedPools.slice(0, 20))
       }
     } catch (localError) {
-      logger.debug(`CacheWarmup: Failed to get pools for fee data warmup for ${chain}`)
+      getLogger().debug(`CacheWarmup: Failed to get pools for fee data warmup for ${chain}`)
     }
 
     if (allPools.length > 0) {
@@ -1248,7 +1248,7 @@ export async function warmupTokenFeeDataCache(chain: Chain): Promise<void> {
           }
           return false
         } catch (error) {
-          logger.debug(`CacheWarmup: Failed to cache fee data for token ${token.address}`, {
+          getLogger().debug(`CacheWarmup: Failed to cache fee data for token ${token.address}`, {
             error: error instanceof Error ? error.message : String(error),
           })
           return false
@@ -1259,7 +1259,7 @@ export async function warmupTokenFeeDataCache(chain: Chain): Promise<void> {
       cachedCount = results.filter((r: PromiseSettledResult<boolean>) => r.status === 'fulfilled' && r.value === true).length
 
       if (cachedCount > 0) {
-        logger.info(`CacheWarmup: Cached fee data for ${cachedCount} tokens on ${chain} (memory + Redis mirror when enabled)`, {
+        getLogger().info(`CacheWarmup: Cached fee data for ${cachedCount} tokens on ${chain} (memory + Redis mirror when enabled)`, {
           chain,
           tokensCount: tokens.length,
           feeDataCached: cachedCount,
@@ -1267,7 +1267,7 @@ export async function warmupTokenFeeDataCache(chain: Chain): Promise<void> {
       }
     }
   } catch (error) {
-    logger.warn(`CacheWarmup: Failed to warmup token fee data cache for ${chain}`, {
+    getLogger().warn(`CacheWarmup: Failed to warmup token fee data cache for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -1376,16 +1376,16 @@ export async function warmupTokenMarketCache(chain: Chain, limit = 100): Promise
       }
     }
     if (cachedUsd > 0 || cachedEth > 0) {
-      logger.debug(
+      getLogger().debug(
         `CacheWarmup: Token.market warmed on ${chain} (USD: ${cachedUsd}, ETH: ${cachedEth}; Redis mirror when enabled)`
       )
     } else if (tokens.length > 0) {
-      logger.debug(`CacheWarmup: Token.market: 0 tokens warmed for ${chain} (${tokens.length} tokens checked, none had price/TVL from local data)`, {
+      getLogger().debug(`CacheWarmup: Token.market: 0 tokens warmed for ${chain} (${tokens.length} tokens checked, none had price/TVL from local data)`, {
         note: 'Add market.price or market.totalValueLocked in unifiedDataSource.tokens, or entries in historicalPrice.json for this chain to warm.',
       })
     }
   } catch (error) {
-    logger.debug(`CacheWarmup: warmupTokenMarketCache failed for ${chain}`, {
+    getLogger().debug(`CacheWarmup: warmupTokenMarketCache failed for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -1418,7 +1418,7 @@ export async function warmupTokenChartCache(chain: Chain, limit = 20): Promise<v
       for (const duration of CHART_WARMUP_DURATIONS) {
         try {
           const baseMarketKey = CacheKeys.tokenMarket({ chain, address, currency })
-          const ohlcKey = `${baseMarketKey}:ohlc:${duration}`
+          const ohlcKey = CacheKeys.tokenMarketOhlc({ chain, address, currency, duration })
           if (getCached<unknown>(ohlcKey) == null) {
             const ohlcData = await getTokenOHLC(chain, address, duration, currency)
             if (ohlcData && ohlcData.length > 0) {
@@ -1427,7 +1427,7 @@ export async function warmupTokenChartCache(chain: Chain, limit = 20): Promise<v
                 id: item.id ?? `${item.timestamp}_${currency}`,
                 __typename: GraphQLTypename.TimestampedOhlc,
               }))
-              const ttl = getTTLByKeySync(CacheKeys.tokenPriceHistory({ chain, address, currency, duration })) ?? CACHE_TTL.TOKEN_MARKET
+              const ttl = getTTLByKeySync(ohlcKey) ?? CACHE_TTL.TOKEN_MARKET
               setCached(ohlcKey, mapped, ttl)
               ohlcCount++
             }
@@ -1475,17 +1475,17 @@ export async function warmupTokenChartCache(chain: Chain, limit = 20): Promise<v
             }
           }
         } catch (err) {
-          logger.debug(`CacheWarmup: Token chart warmup failed for ${chain}:${address} duration ${duration}`, {
+          getLogger().debug(`CacheWarmup: Token chart warmup failed for ${chain}:${address} duration ${duration}`, {
             error: err instanceof Error ? err.message : String(err),
           })
         }
       }
     }
     if (ohlcCount > 0 || priceHistoryCount > 0 || volumeCount > 0 || tvlCount > 0) {
-      logger.debug(`CacheWarmup: Token chart warmed on ${chain} (ohlc: ${ohlcCount}, priceHistory: ${priceHistoryCount}, historicalVolume: ${volumeCount}, historicalTvl: ${tvlCount})`)
+      getLogger().debug(`CacheWarmup: Token chart warmed on ${chain} (ohlc: ${ohlcCount}, priceHistory: ${priceHistoryCount}, historicalVolume: ${volumeCount}, historicalTvl: ${tvlCount})`)
     }
   } catch (error) {
-    logger.debug(`CacheWarmup: warmupTokenChartCache failed for ${chain}`, {
+    getLogger().debug(`CacheWarmup: warmupTokenChartCache failed for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -1516,10 +1516,10 @@ export async function warmupTokenProtectionInfoCache(chain: Chain, limit = 30): 
       if (r.status === 'fulfilled' && r.value.cached) cached++
     }
     if (cached > 0) {
-      logger.debug(`CacheWarmup: Token.protectionInfo warmed for ${cached} tokens on ${chain} (Redis mirror when enabled)`)
+      getLogger().debug(`CacheWarmup: Token.protectionInfo warmed for ${cached} tokens on ${chain} (Redis mirror when enabled)`)
     }
   } catch (error) {
-    logger.debug(`CacheWarmup: warmupTokenProtectionInfoCache failed for ${chain}`, {
+    getLogger().debug(`CacheWarmup: warmupTokenProtectionInfoCache failed for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -1605,10 +1605,10 @@ export async function warmupMetaCache(chain: Chain, tokenLimit = 50, poolLimit =
     }
 
     if (tokenCount > 0 || poolCount > 0) {
-      logger.debug(`CacheWarmup: Meta cache warmed for ${chain} (${tokenCount} tokens, ${poolCount} pools)`)
+      getLogger().debug(`CacheWarmup: Meta cache warmed for ${chain} (${tokenCount} tokens, ${poolCount} pools)`)
     }
   } catch (error) {
-    logger.debug(`CacheWarmup: warmupMetaCache failed for ${chain}`, {
+    getLogger().debug(`CacheWarmup: warmupMetaCache failed for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -1679,14 +1679,14 @@ export async function warmupTokenTransactionsCache(chain: Chain, limit = 20): Pr
     }
 
     if (cachedV2 > 0 || cachedV3 > 0 || cachedV4 > 0) {
-      logger.debug(`CacheWarmup: Token.v*Transactions warmed for ${chain}`, {
+      getLogger().debug(`CacheWarmup: Token.v*Transactions warmed for ${chain}`, {
         v2: cachedV2,
         v3: cachedV3,
         v4: cachedV4,
       })
     }
   } catch (error) {
-    logger.debug(`CacheWarmup: warmupTokenTransactionsCache failed for ${chain}`, {
+    getLogger().debug(`CacheWarmup: warmupTokenTransactionsCache failed for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -1699,7 +1699,7 @@ export async function warmupTokenTransactionsCache(chain: Chain, limit = 20): Pr
  */
 export async function warmupPopularTokensCache(): Promise<void> {
   try {
-    logger.info('CacheWarmup: Starting popular tokens cache warmup', {
+    getLogger().info('CacheWarmup: Starting popular tokens cache warmup', {
       source: 'local',
     })
 
@@ -1707,7 +1707,7 @@ export async function warmupPopularTokensCache(): Promise<void> {
 
     const commonTokens = DEFAULT_WARMUP_CONFIG.commonTokens
     if (commonTokens?.enabled === false) {
-      logger.debug('CacheWarmup: Popular tokens warmup disabled via config', { source: 'local' })
+      getLogger().debug('CacheWarmup: Popular tokens warmup disabled via config', { source: 'local' })
       return
     }
 
@@ -1715,7 +1715,7 @@ export async function warmupPopularTokensCache(): Promise<void> {
     if (!tokenConfig || Object.keys(tokenConfig).length === 0) {
       // ✅ 改为 debug 级别，因为这是正常的（如果没有配置 popular tokens）
       // Changed to debug level, as this is normal (if no popular tokens are configured)
-      logger.debug('CacheWarmup: No popular tokens configured to warmup', {
+      getLogger().debug('CacheWarmup: No popular tokens configured to warmup', {
         source: 'local',
         note: 'This is normal if you haven\'t configured popular tokens. System will still warmup tokens from pools.',
       })
@@ -1735,11 +1735,11 @@ export async function warmupPopularTokensCache(): Promise<void> {
     }
 
     if (tokensToWarmup.length === 0) {
-      logger.debug('CacheWarmup: No popular tokens to warmup', { source: 'local' })
+      getLogger().debug('CacheWarmup: No popular tokens to warmup', { source: 'local' })
       return
     }
 
-    logger.info(`CacheWarmup: Warming up ${tokensToWarmup.length} popular tokens`, {
+    getLogger().info(`CacheWarmup: Warming up ${tokensToWarmup.length} popular tokens`, {
       tokensCount: tokensToWarmup.length,
       tokens: tokensToWarmup.slice(0, 10).map((t) => `${t.chain}:${t.symbol || t.address}`),
       source: 'local',
@@ -1748,12 +1748,12 @@ export async function warmupPopularTokensCache(): Promise<void> {
     // ✅ 显式预热 Query 根 token(chain, address)，参数与 QueryTokenArgs 一致
     await Promise.allSettled(tokensToWarmup.map((t) => warmupTokenQueryCache(t.chain, t.address)))
 
-    logger.info(`CacheWarmup: Completed popular tokens cache warmup (Query root: token)`, {
+    getLogger().info(`CacheWarmup: Completed popular tokens cache warmup (Query root: token)`, {
       tokensCount: tokensToWarmup.length,
       source: 'local',
     })
   } catch (error) {
-    logger.warn('CacheWarmup: Failed to warmup popular tokens cache', {
+    getLogger().warn('CacheWarmup: Failed to warmup popular tokens cache', {
       error: error instanceof Error ? error.message : String(error),
       source: 'local',
     })
@@ -1781,7 +1781,7 @@ export async function warmupDnsCache(): Promise<void> {
     try {
       dnsUtils = createDnsUtils()
     } catch (initError) {
-      logger.warn('CacheWarmup: Failed to initialize DNS utils (non-critical)', {
+      getLogger().warn('CacheWarmup: Failed to initialize DNS utils (non-critical)', {
         error: initError instanceof Error ? initError.message : String(initError),
         note: 'DNS warmup will be skipped. System will still work normally.',
       })
@@ -1807,7 +1807,7 @@ export async function warmupDnsCache(): Promise<void> {
     if (ipfsGatewayUrl && (ipfsGatewayUrl.includes('localhost') || ipfsGatewayUrl.includes('127.0.0.1'))) {
       const localIpfsSkip = ['cloudflare-ipfs.com', 'ipfs.io', 'dweb.link', 'gateway.pinata.cloud']
       localIpfsSkip.forEach((h) => skipHosts.add(h.toLowerCase()))
-      logger.debug('CacheWarmup: Using local IPFS gateway, skipping DNS for public IPFS hostnames', {
+      getLogger().debug('CacheWarmup: Using local IPFS gateway, skipping DNS for public IPFS hostnames', {
         IPFS_GATEWAY_URL: ipfsGatewayUrl,
         skipped: localIpfsSkip,
       })
@@ -1815,13 +1815,13 @@ export async function warmupDnsCache(): Promise<void> {
     const commonHostnames = allHostnames.filter((h) => !skipHosts.has(h.toLowerCase()))
 
     if (skipHosts.size > 0) {
-      logger.debug('CacheWarmup: Skipping DNS warmup for hostnames (DNS_WARMUP_SKIP_HOSTS)', {
+      getLogger().debug('CacheWarmup: Skipping DNS warmup for hostnames (DNS_WARMUP_SKIP_HOSTS)', {
         skipped: Array.from(skipHosts),
         note: 'Ensure token logos are downloaded locally (npm run download:token-logos) if using these CDNs.',
       })
     }
 
-    logger.info('CacheWarmup: Starting DNS cache warmup', {
+    getLogger().info('CacheWarmup: Starting DNS cache warmup', {
       hostnames: commonHostnames,
       hostnameCount: commonHostnames.length,
       note: 'Local token-logos files are prioritized. DNS is only needed for fallback CDN requests.',
@@ -1830,9 +1830,9 @@ export async function warmupDnsCache(): Promise<void> {
     // 预热系统 DNS 健康检查
     try {
       await dnsUtils.checkSystemDnsHealth()
-      logger.debug('CacheWarmup: System DNS health check completed', {})
+      getLogger().debug('CacheWarmup: System DNS health check completed', {})
     } catch (error) {
-      logger.debug('CacheWarmup: System DNS health check failed (non-critical)', {
+      getLogger().debug('CacheWarmup: System DNS health check failed (non-critical)', {
         error: error instanceof Error ? error.message : String(error),
       })
     }
@@ -1855,7 +1855,7 @@ export async function warmupDnsCache(): Promise<void> {
       .map((r) => (r.status === 'fulfilled' ? r.value.server : null))
       .filter(Boolean)
 
-    logger.debug('CacheWarmup: Fallback DNS servers health check completed', {
+    getLogger().debug('CacheWarmup: Fallback DNS servers health check completed', {
       healthyServers,
       totalChecked: fallbackDnsServers.length,
     })
@@ -1895,7 +1895,7 @@ export async function warmupDnsCache(): Promise<void> {
       .map((r) => (r.status === 'fulfilled' ? r.value : null))
       .filter(Boolean) as Array<{ hostname: string; success: false; error: string; errorCode?: string; errorName?: string }>
 
-    logger.info('CacheWarmup: DNS cache warmup completed', {
+    getLogger().info('CacheWarmup: DNS cache warmup completed', {
       totalHostnames: commonHostnames.length,
       resolved: resolved.length,
       failed: failed.length,
@@ -1907,7 +1907,7 @@ export async function warmupDnsCache(): Promise<void> {
     if (failed.length > 0) {
       // ✅ 使用 warn 级别，确保失败信息可见，但标记为非关键；消息中直接打出失败域名
       const failedHostnames = failed.map((f) => f.hostname).join(', ')
-      logger.warn(`CacheWarmup: Some DNS resolutions failed (non-critical): ${failedHostnames}`, {
+      getLogger().warn(`CacheWarmup: Some DNS resolutions failed (non-critical): ${failedHostnames}`, {
         failedCount: failed.length,
         failedHostnames: failed.map((f) => f.hostname),
         failedDetails: failed.map((f) => ({
@@ -1924,13 +1924,13 @@ export async function warmupDnsCache(): Promise<void> {
         suggestion: 'If DNS failures persist, ensure network connectivity and DNS server availability. Local token-logos files (backend/src/web/token-logos) will be used instead.',
       })
     } else {
-      logger.debug('CacheWarmup: All DNS resolutions succeeded', {
+      getLogger().debug('CacheWarmup: All DNS resolutions succeeded', {
         resolvedCount: resolved.length,
         resolvedHostnames: resolved.map((r) => `${r.hostname} -> ${r.ip}`),
       })
     }
   } catch (error) {
-    logger.warn('CacheWarmup: Failed to warmup DNS cache (non-critical)', {
+    getLogger().warn('CacheWarmup: Failed to warmup DNS cache (non-critical)', {
       error: error instanceof Error ? error.message : String(error),
       note: 'DNS resolution will work on-demand. This failure does not affect system functionality.',
     })
@@ -1967,26 +1967,26 @@ export async function warmupExploreStatsCache(forceRefresh = false): Promise<voi
     if (!forceRefresh) {
       const swr = getCachedStaleAware<ExploreStatsResponse>(cacheKey)
       if (swr && !swr.isStale && swr.data != null) {
-        logger.debug('CacheWarmup: ExploreStats ALL_NETWORKS already cached (fresh), skipping warmup', {
+        getLogger().debug('CacheWarmup: ExploreStats ALL_NETWORKS already cached (fresh), skipping warmup', {
           cacheKey: CacheKeys.parse(cacheKey),
         })
         return
       }
     }
     const startMs = getCurrentTimestamp()
-    logger.info('CacheWarmup: Warming up ExploreStats cache (ALL_NETWORKS)', {
+    getLogger().info('CacheWarmup: Warming up ExploreStats cache (ALL_NETWORKS)', {
       cacheKey: CacheKeys.parse(cacheKey),
       forceRefresh,
     })
     await getExploreStats(ALL_NETWORKS_ARG, config)
     const durationMs = getCurrentTimestamp() - startMs
-    logger.info('CacheWarmup: ExploreStats warmup completed', {
+    getLogger().info('CacheWarmup: ExploreStats warmup completed', {
       chainId: ALL_NETWORKS_ARG,
       durationMs,
       durationSeconds: (durationMs / 1000).toFixed(2),
     })
   } catch (error) {
-    logger.warn('CacheWarmup: Failed to warmup ExploreStats cache (non-critical)', {
+    getLogger().warn('CacheWarmup: Failed to warmup ExploreStats cache (non-critical)', {
       chainId: ALL_NETWORKS_ARG,
       error: error instanceof Error ? error.message : String(error),
       note: 'First ExploreStats request may be slow. Subsequent requests will use cache.',
@@ -2007,7 +2007,7 @@ export async function warmupSwappableTokensCache(options: { forceRefresh?: boole
     const { getSwappableTokensService } = await import('../../routes/tradingApi/services/swappableTokensService.js')
     const nativeTokenIn = NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()
     const startMs = getCurrentTimestamp()
-    logger.info('CacheWarmup: Starting SwappableTokens cache warmup', {
+    getLogger().info('CacheWarmup: Starting SwappableTokens cache warmup', {
       chainCount: chains.length,
       forceRefresh,
     })
@@ -2016,7 +2016,7 @@ export async function warmupSwappableTokensCache(options: { forceRefresh?: boole
         const chainId = getChainId(chain)
         const cacheKey = CacheKeys.swappableTokensByRequest({ tokenIn: nativeTokenIn, tokenInChainId: chainId })
         if (!forceRefresh && getCached<unknown>(cacheKey)) {
-          logger.debug('CacheWarmup: SwappableTokens already cached, skipping', { chain, chainId, cacheKey })
+          getLogger().debug('CacheWarmup: SwappableTokens already cached, skipping', { chain, chainId, cacheKey })
           return
         }
         await getSwappableTokensService({ tokenIn: nativeTokenIn, tokenInChainId: chainId })
@@ -2025,7 +2025,7 @@ export async function warmupSwappableTokensCache(options: { forceRefresh?: boole
     const fulfilled = results.filter((r) => r.status === 'fulfilled').length
     const rejected = results.filter((r) => r.status === 'rejected').length
     const durationMs = getCurrentTimestamp() - startMs
-    logger.info('CacheWarmup: SwappableTokens warmup completed', {
+    getLogger().info('CacheWarmup: SwappableTokens warmup completed', {
       chainCount: chains.length,
       fulfilled,
       rejected,
@@ -2034,7 +2034,7 @@ export async function warmupSwappableTokensCache(options: { forceRefresh?: boole
     if (rejected > 0) {
       results.forEach((r, i) => {
         if (r.status === 'rejected') {
-          logger.debug('CacheWarmup: SwappableTokens warmup failed for chain', {
+          getLogger().debug('CacheWarmup: SwappableTokens warmup failed for chain', {
             chain: chains[i],
             error: r.reason instanceof Error ? r.reason.message : String(r.reason),
           })
@@ -2042,7 +2042,7 @@ export async function warmupSwappableTokensCache(options: { forceRefresh?: boole
       })
     }
   } catch (error) {
-    logger.warn('CacheWarmup: Failed to warmup SwappableTokens cache (non-critical)', {
+    getLogger().warn('CacheWarmup: Failed to warmup SwappableTokens cache (non-critical)', {
       error: error instanceof Error ? error.message : String(error),
       note: 'First /v1/swappable_tokens request may be slow. Subsequent requests will use cache.',
     })
@@ -2070,7 +2070,7 @@ export function startExploreStatsWarmupCron(): void {
   }
   const enabled = getEnvBoolean('EXPLORE_STATS_WARMUP_CRON_ENABLED', true)
   if (!enabled) {
-    logger.debug('CacheWarmup: ExploreStats warmup cron disabled (EXPLORE_STATS_WARMUP_CRON_ENABLED=false)')
+    getLogger().debug('CacheWarmup: ExploreStats warmup cron disabled (EXPLORE_STATS_WARMUP_CRON_ENABLED=false)')
     return
   }
   const intervalMs = getEnvNumber('EXPLORE_STATS_WARMUP_INTERVAL_MS', DEFAULT_EXPLORE_STATS_WARMUP_INTERVAL_MS)
@@ -2084,7 +2084,7 @@ export function startExploreStatsWarmupCron(): void {
     tick()
     setInterval(tick, intervalMs)
   }, firstDelayMs)
-  logger.info('CacheWarmup: ExploreStats warmup cron started', {
+  getLogger().info('CacheWarmup: ExploreStats warmup cron started', {
     intervalMs,
     intervalMinutes: (intervalMs / 60_000).toFixed(1),
     firstDelayMs,
@@ -2102,7 +2102,7 @@ export function startExploreStatsWarmupCron(): void {
  */
 export async function warmupTokenProjectCache(chain: Chain, limit = 50): Promise<void> {
   try {
-    logger.debug(`CacheWarmup: Warming up TokenProject cache for ${chain}`, { limit, source: 'local' })
+    getLogger().debug(`CacheWarmup: Warming up TokenProject cache for ${chain}`, { limit, source: 'local' })
 
     // ✅ 从本地数据源获取 tokens
     let tokensToWarmup: Array<{ chain: Chain; address: string }> = []
@@ -2160,14 +2160,14 @@ export async function warmupTokenProjectCache(chain: Chain, limit = 50): Promise
         )
       }
     } catch (localError) {
-      logger.debug(`CacheWarmup: Failed to get tokens for TokenProject warmup for ${chain}`, {
+      getLogger().debug(`CacheWarmup: Failed to get tokens for TokenProject warmup for ${chain}`, {
         error: localError instanceof Error ? localError.message : String(localError),
         source: 'local',
       })
     }
 
     if (tokensToWarmup.length === 0) {
-      logger.debug(`CacheWarmup: No tokens found for TokenProject warmup for ${chain}`, {
+      getLogger().debug(`CacheWarmup: No tokens found for TokenProject warmup for ${chain}`, {
         chain,
         limit,
         source: 'local',
@@ -2226,7 +2226,7 @@ export async function warmupTokenProjectCache(chain: Chain, limit = 50): Promise
         }
       } catch (error) {
         // Continue with next token if project data fetch fails
-        logger.debug(`CacheWarmup: Failed to cache TokenProject data for token ${token.address}`, {
+        getLogger().debug(`CacheWarmup: Failed to cache TokenProject data for token ${token.address}`, {
           error: error instanceof Error ? error.message : String(error),
           source: 'local',
         })
@@ -2236,7 +2236,7 @@ export async function warmupTokenProjectCache(chain: Chain, limit = 50): Promise
     await Promise.allSettled(projectCachePromises)
 
     if (projectCachedCount > 0 && redisCachedCount === 0) {
-      logger.debug(`CacheWarmup: TokenProject Redis write count 0 for ${chain} (queue may have been full or direct write failed)`, {
+      getLogger().debug(`CacheWarmup: TokenProject Redis write count 0 for ${chain} (queue may have been full or direct write failed)`, {
         chain,
         projectCachedCount,
         tokensToWarmupLength: tokensToWarmup.length,
@@ -2244,7 +2244,7 @@ export async function warmupTokenProjectCache(chain: Chain, limit = 50): Promise
       })
     }
 
-    logger.info(`CacheWarmup: Prefetched TokenProject data for ${projectCachedCount} tokens on ${chain} (${redisCachedCount} in Redis)`, {
+    getLogger().info(`CacheWarmup: Prefetched TokenProject data for ${projectCachedCount} tokens on ${chain} (${redisCachedCount} in Redis)`, {
       chain,
       tokensCount: tokensToWarmup.length,
       projectDataCached: projectCachedCount,
@@ -2254,7 +2254,7 @@ export async function warmupTokenProjectCache(chain: Chain, limit = 50): Promise
       source: 'local',
     })
   } catch (error) {
-    logger.warn(`CacheWarmup: Failed to warmup TokenProject cache for ${chain}`, {
+    getLogger().warn(`CacheWarmup: Failed to warmup TokenProject cache for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
       source: 'local',
     })
@@ -2291,15 +2291,16 @@ export async function warmupTokenProjectTokensCache(): Promise<void> {
         return acc
       }, {})
 
-      const results = await batchQueryTokensByChainsAndAddressesMultiChain(chains, tokenAddresses as Record<number, import('../../types/graphql.js').IContract[]>, {
+      const batchOutcome = await batchQueryTokensByChainsAndAddressesMultiChain(chains, tokenAddresses as Record<number, import('../../types/graphql.js').IContract[]>, {
         batchSize: 50,
         concurrency: 5,
         enableCache: true,
         cacheTTL: getTTLByKeySync(cacheKey),
         useFullQuery: true,
       })
-      if (!results?.length) continue
+      if (!batchOutcome.success || batchOutcome.data.length === 0) continue
 
+      const results = batchOutcome.data
       const tokensArray = results.flatMap(({ chain, contracts }) =>
         contracts.map((contract) => {
           // ✅ 支持原生 token：address 可为 ''
@@ -2330,10 +2331,10 @@ export async function warmupTokenProjectTokensCache(): Promise<void> {
       }
     }
     if (warmed > 0) {
-      logger.debug(`CacheWarmup: TokenProject.tokens warmed for ${warmed} projectIds`, { projectIds: POPULAR_PROJECT_IDS, source: 'local' })
+      getLogger().debug(`CacheWarmup: TokenProject.tokens warmed for ${warmed} projectIds`, { projectIds: POPULAR_PROJECT_IDS, source: 'local' })
     }
   } catch (error) {
-    logger.debug('CacheWarmup: warmupTokenProjectTokensCache failed (non-critical)', {
+    getLogger().debug('CacheWarmup: warmupTokenProjectTokensCache failed (non-critical)', {
       error: error instanceof Error ? error.message : String(error),
       source: 'local',
     })
@@ -2355,7 +2356,7 @@ export async function warmupTopTokensCache(chain: Chain, page = 1, pageSize = 10
     const cacheKey = CacheKeys.query({ field: 'topTokens', ...args })
     const cached = getCached<unknown[]>(cacheKey)
     if (cached && cached.length > 0) {
-      logger.debug(`CacheWarmup: topTokens already cached for ${chain}, skipping warmup`)
+      getLogger().debug(`CacheWarmup: topTokens already cached for ${chain}, skipping warmup`)
       return
     }
     const tokens = getLocalTokens()
@@ -2377,10 +2378,10 @@ export async function warmupTopTokensCache(chain: Chain, page = 1, pageSize = 10
     }))
     setCached(cacheKey, tokenList, CACHE_TTL.TOKEN)
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`CacheWarmup: Cached topTokens for ${chain}`, { count: tokenList.length })
+      getLogger().debug(`CacheWarmup: Cached topTokens for ${chain}`, { count: tokenList.length })
     }
   } catch (error) {
-    logger.debug(`CacheWarmup: warmupTopTokensCache failed for ${chain}`, {
+    getLogger().debug(`CacheWarmup: warmupTopTokensCache failed for ${chain}`, {
       error: error instanceof Error ? error.message : String(error),
     })
   }
@@ -2401,7 +2402,7 @@ export async function warmupTokenQueryCache(chain: Chain, address: string): Prom
     const tokenData = result?.[0]
     if (tokenData) setCached(cacheKey, tokenData, CACHE_TTL.TOKEN)
   } catch (error) {
-    logger.debug(`CacheWarmup: warmupTokenQueryCache failed for ${chain}:${address}`, { error: error instanceof Error ? error.message : String(error) })
+    getLogger().debug(`CacheWarmup: warmupTokenQueryCache failed for ${chain}:${address}`, { error: error instanceof Error ? error.message : String(error) })
   }
 }
 
@@ -2420,7 +2421,7 @@ export async function warmupTokensQueryCache(contracts: ContractInput[]): Promis
     const result = await queryTokens(contracts, { batchSize: 50, concurrency: 5, enableCache: true, cacheTTL: CACHE_TTL.TOKEN, useFullQuery: true, context: {} })
     if (result?.length) setCached(cacheKey, result, CACHE_TTL.TOKEN)
   } catch (error) {
-    logger.debug('CacheWarmup: warmupTokensQueryCache failed', { error: error instanceof Error ? error.message : String(error) })
+    getLogger().debug('CacheWarmup: warmupTokensQueryCache failed', { error: error instanceof Error ? error.message : String(error) })
   }
 }
 
@@ -2440,7 +2441,7 @@ export async function warmupTokenProjectsQueryCache(contracts: ContractInput[]):
     const list = projects.filter(Boolean)
     if (list.length) setCached(cacheKey, list, CACHE_TTL.TOKEN)
   } catch (error) {
-    logger.debug('CacheWarmup: warmupTokenProjectsQueryCache failed', { error: error instanceof Error ? error.message : String(error) })
+    getLogger().debug('CacheWarmup: warmupTokenProjectsQueryCache failed', { error: error instanceof Error ? error.message : String(error) })
   }
 }
 
@@ -2450,13 +2451,16 @@ export async function warmupTokenProjectsQueryCache(contracts: ContractInput[]):
  */
 export async function warmupIsV3SubgraphStaleCache(chain: Chain): Promise<void> {
   try {
+    if (!AddressValidator.isChainApplicableForV3SubgraphStaleness(chain)) {
+      return
+    }
     const args: QueryIsV3SubgraphStaleArgs = { chain }
     const cacheKey = CacheKeys.query({ field: 'isV3SubgraphStale', ...args })
     const existing = getCached<boolean>(cacheKey)
     if (existing !== null && existing !== undefined) return
     setCached(cacheKey, false, CACHE_TTL.TOKEN)
   } catch (error) {
-    logger.debug(`CacheWarmup: warmupIsV3SubgraphStaleCache failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
+    getLogger().debug(`CacheWarmup: warmupIsV3SubgraphStaleCache failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
   }
 }
 
@@ -2531,7 +2535,7 @@ export async function warmupHistoricalProtocolVolumeCache(
 
     setCached(cacheKey, transformedResult, CACHE_TTL.SUBGRAPH_META)
   } catch (error) {
-    logger.debug(`CacheWarmup: warmupHistoricalProtocolVolumeCache failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
+    getLogger().debug(`CacheWarmup: warmupHistoricalProtocolVolumeCache failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
   }
 }
 
@@ -2546,7 +2550,7 @@ export async function warmupDailyProtocolTvlCache(chain: Chain, version: Protoco
     if (getCached<unknown>(cacheKey) != null) return
     setCached(cacheKey, [], CACHE_TTL.TOKEN)
   } catch (error) {
-    logger.debug(`CacheWarmup: warmupDailyProtocolTvlCache failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
+    getLogger().debug(`CacheWarmup: warmupDailyProtocolTvlCache failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
   }
 }
 
@@ -2574,7 +2578,7 @@ export async function warmupV3PoolsForTokenPairCache(chain: Chain, maxPairs = 5)
       setCached(cacheKey, [], CACHE_TTL.POOL_LIST)
     }
   } catch (error) {
-    logger.debug(`CacheWarmup: warmupV3PoolsForTokenPairCache failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
+    getLogger().debug(`CacheWarmup: warmupV3PoolsForTokenPairCache failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
   }
 }
 
@@ -2602,7 +2606,7 @@ export async function warmupV4PoolsForTokenPairCache(chain: Chain, maxPairs = 5)
       setCached(cacheKey, [], CACHE_TTL.POOL_LIST)
     }
   } catch (error) {
-    logger.debug(`CacheWarmup: warmupV4PoolsForTokenPairCache failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
+    getLogger().debug(`CacheWarmup: warmupV4PoolsForTokenPairCache failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
   }
 }
 
@@ -2651,12 +2655,12 @@ export async function warmupBundleCache(): Promise<void> {
     const { getBundle } = await import('../services/currencyService.js')
     const bundle = await getBundle()
     if (bundle?.ethPriceUSD) {
-      logger.debug('CacheWarmup: currency:ETH warmed', { ethPriceUSD: bundle.ethPriceUSD })
+      getLogger().debug('CacheWarmup: currency:ETH warmed', { ethPriceUSD: bundle.ethPriceUSD })
     } else {
-      logger.debug('CacheWarmup: warmupBundleCache skipped (no local ETH price)')
+      getLogger().debug('CacheWarmup: warmupBundleCache skipped (no local ETH price)')
     }
   } catch (e) {
-    logger.debug('CacheWarmup: warmupBundleCache failed', {
+    getLogger().debug('CacheWarmup: warmupBundleCache failed', {
       error: e instanceof Error ? e.message : String(e),
     })
   }
@@ -2677,7 +2681,7 @@ export function startPeriodicBundleWarmup(): void {
   periodicBundleWarmupTimer = setInterval(() => {
     void warmupBundleCache()
   }, PERIODIC_BUNDLE_WARMUP_INTERVAL_MS)
-  logger.debug('CacheWarmup: started periodic currency:ETH warmup', {
+  getLogger().debug('CacheWarmup: started periodic currency:ETH warmup', {
     intervalMs: PERIODIC_BUNDLE_WARMUP_INTERVAL_MS,
     intervalMinutes: (PERIODIC_BUNDLE_WARMUP_INTERVAL_MS / 60000).toFixed(1),
   })
@@ -2695,9 +2699,9 @@ export async function warmupExchangeRateCache(): Promise<void> {
   for (const { from, to } of EXCHANGE_RATE_WARMUP_PAIRS) {
     try {
       await convertCurrency({ currency: from, value: 1 }, to)
-      logger.debug('CacheWarmup: exchangeRate cache warmed', { from, to })
+      getLogger().debug('CacheWarmup: exchangeRate cache warmed', { from, to })
     } catch (e) {
-      logger.debug('CacheWarmup: warmupExchangeRateCache entry failed', {
+      getLogger().debug('CacheWarmup: warmupExchangeRateCache entry failed', {
         from,
         to,
         error: e instanceof Error ? e.message : String(e),
@@ -2738,14 +2742,14 @@ export async function warmupConvertCache(): Promise<void> {
         __typename: GraphQLTypename.Amount,
       }
       setCached(cacheKey, amount, convertTtl)
-      logger.debug('CacheWarmup: convert cache warmed', {
+      getLogger().debug('CacheWarmup: convert cache warmed', {
         cacheKey,
         from: fromAmount.currency,
         to: toCurrency,
         value: result.value,
       })
     } catch (e) {
-      logger.debug('CacheWarmup: warmupConvertCache entry failed', {
+      getLogger().debug('CacheWarmup: warmupConvertCache entry failed', {
         args,
         error: e instanceof Error ? e.message : String(e),
       })
@@ -2808,7 +2812,7 @@ export async function warmupQueryFieldStubCaches(chain: Chain): Promise<void> {
     const nftActKey = CacheKeys.query({ field: 'nftActivity', ...nftActArgs })
     if (getCached<unknown>(nftActKey) === null) setCached(nftActKey, { edges: [], pageInfo: {} }, stubTtl)
   } catch (error) {
-    logger.debug(`CacheWarmup: warmupQueryFieldStubCaches failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
+    getLogger().debug(`CacheWarmup: warmupQueryFieldStubCaches failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
   }
 }
 
@@ -2829,9 +2833,9 @@ export async function warmupOnStartup(): Promise<void> {
     const warmupRedisTimeout = getEnvNumber('WARMUP_REDIS_WAIT_TIMEOUT_MS', 15000)
     const redisReady = await waitForRedisReady({ timeoutMs: warmupRedisTimeout, pollIntervalMs: 300 })
     if (redisReady) {
-      logger.debug('CacheWarmup: Redis ready, Layer3 warmup data will be written to Redis')
+      getLogger().debug('CacheWarmup: Redis ready, Layer3 warmup data will be written to Redis')
     } else {
-      logger.debug('CacheWarmup: Redis not ready within timeout, Layer3 warmup data will use memory fallback')
+      getLogger().debug('CacheWarmup: Redis not ready within timeout, Layer3 warmup data will use memory fallback')
       process.env.REDIS_WARMUP_GATE_CLOSED = 'true'
     }
 
@@ -2856,7 +2860,7 @@ export async function warmupOnStartup(): Promise<void> {
     const warmupProfile = getWarmupProfile()
     const isMinimalWarmup = warmupProfile === 'minimal'
 
-    logger.info('CacheWarmup: Starting optimized startup cache warmup', {
+    getLogger().info('CacheWarmup: Starting optimized startup cache warmup', {
       warmupProfile,
       chains: mainnetChains,
       poolLimit,
@@ -2880,7 +2884,7 @@ export async function warmupOnStartup(): Promise<void> {
         ;(dnsWarmupTask as Promise<void> & { taskName?: string; priority?: number }).priority = 0
         warmupPromises.push(dnsWarmupTask)
       } catch (error) {
-        logger.warn('CacheWarmup: Failed to initialize DNS warmup task (non-critical)', {
+        getLogger().warn('CacheWarmup: Failed to initialize DNS warmup task (non-critical)', {
           error: error instanceof Error ? error.message : String(error),
           note: 'DNS warmup will be skipped. System will still work normally.',
         })
@@ -2895,7 +2899,7 @@ export async function warmupOnStartup(): Promise<void> {
         ;(exploreStatsTask as Promise<void> & { taskName?: string; priority?: number }).priority = 1
         warmupPromises.push(exploreStatsTask)
       } catch (error) {
-        logger.warn('CacheWarmup: Failed to initialize ExploreStats warmup task (non-critical)', {
+        getLogger().warn('CacheWarmup: Failed to initialize ExploreStats warmup task (non-critical)', {
           error: error instanceof Error ? error.message : String(error),
         })
       }
@@ -2908,7 +2912,7 @@ export async function warmupOnStartup(): Promise<void> {
       ;(swappableTokensTask as Promise<void> & { taskName?: string; priority?: number }).priority = 1
       warmupPromises.push(swappableTokensTask)
     } catch (error) {
-      logger.warn('CacheWarmup: Failed to initialize SwappableTokens warmup task (non-critical)', {
+      getLogger().warn('CacheWarmup: Failed to initialize SwappableTokens warmup task (non-critical)', {
         error: error instanceof Error ? error.message : String(error),
       })
     }
@@ -3170,7 +3174,7 @@ export async function warmupOnStartup(): Promise<void> {
   const failureCount = taskResults.filter((r) => r.status === 'rejected').length
 
   // ✅ 优化后的日志输出，包含更多有用信息
-  logger.info('CacheWarmup: Completed optimized startup cache warmup', {
+  getLogger().info('CacheWarmup: Completed optimized startup cache warmup', {
     duration: `${duration}ms`,
     durationSeconds: `${(duration / 1000).toFixed(2)}s`,
     totalTasks: taskResults.length,
@@ -3196,7 +3200,7 @@ export async function warmupOnStartup(): Promise<void> {
       return acc
     }, {} as Record<string, Array<{ task: string; error?: string }>>)
 
-    logger.warn('CacheWarmup: Some warmup tasks failed', {
+    getLogger().warn('CacheWarmup: Some warmup tasks failed', {
       failedTasks: failedByPriority,
       totalFailed: failureCount,
       note: 'This is non-critical. System will continue to work normally. High priority tasks should be investigated.',
@@ -3218,7 +3222,7 @@ export async function warmupOnStartup(): Promise<void> {
   // 4. tokenLimit 等见 DEFAULT_WARMUP_CONFIG / WARMUP_MAX_TOKENS
   } catch (error) {
     // ✅ 捕获所有初始化错误，确保即使预热失败也不会影响服务器启动
-    logger.error('CacheWarmup: Critical error during warmup initialization', {
+    getLogger().error('CacheWarmup: Critical error during warmup initialization', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
       errorName: error instanceof Error ? error.name : typeof error,

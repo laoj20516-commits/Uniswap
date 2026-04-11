@@ -24,7 +24,7 @@ import {
 } from 'uniswap/src/features/portfolio/slice/slice'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const APPROXIMATE_EQUALITY_THRESHOLD_PERCENT = 0.02 // 2%
 
@@ -46,7 +46,7 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
           return response
         }
 
-        logger.debug(
+        getLogger().debug(
           'getInstantTokenBalanceUpdateApolloLink.ts',
           'getInstantTokenBalanceUpdateApolloLink',
           '[ITBU] Maybe overriding token balance in apollo response',
@@ -54,7 +54,7 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
         )
 
         if (!response?.data?.portfolios) {
-          logger.warn(
+          getLogger().warn(
             'getInstantTokenBalanceUpdateApolloLink.ts',
             'getInstantTokenBalanceUpdateApolloLink',
             '[ITBU] Unexpected response from `PortfolioBalances` query',
@@ -67,7 +67,7 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
         const tokenBalances = data?.portfolios?.[0]?.tokenBalances
 
         if (!tokenBalances) {
-          logger.warn(
+          getLogger().warn(
             'getInstantTokenBalanceUpdateApolloLink.ts',
             'getInstantTokenBalanceUpdateApolloLink',
             '[ITBU] No `tokenBalances` array found in `PortfolioBalances` response',
@@ -95,7 +95,7 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
           const chainId = fromGraphQLChain(tokenBalance.token?.chain)
 
           if (!chainId) {
-            logger.warn(
+            getLogger().warn(
               'getInstantTokenBalanceUpdateApolloLink.ts',
               'getInstantTokenBalanceUpdateApolloLink',
               '[ITBU] No `chain` found for token',
@@ -118,7 +118,7 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
           const onchainBalance = onchainBalancesByCurrencyId.get(currencyId)
 
           if (!onchainBalance?.quantity) {
-            logger.warn(
+            getLogger().warn(
               'getInstantTokenBalanceUpdateApolloLink.ts',
               'getInstantTokenBalanceUpdateApolloLink',
               '[ITBU] No `onchainBalance.quantity` found for token',
@@ -138,7 +138,7 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
               : false
 
           if (areQuantitiesAproximatelyEqual) {
-            logger.debug(
+            getLogger().debug(
               'getInstantTokenBalanceUpdateApolloLink.ts',
               'getInstantTokenBalanceUpdateApolloLink',
               '[ITBU] Quantities are aproximately equal, removing from store',
@@ -158,7 +158,7 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
 
           tokenBalance.quantity = onchainQuantity
 
-          logger.debug(
+          getLogger().debug(
             'getInstantTokenBalanceUpdateApolloLink.ts',
             'getInstantTokenBalanceUpdateApolloLink',
             '[ITBU] Overriding quantity',
@@ -186,7 +186,7 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
           const denominatedValue = onchainBalancesByCurrencyId.get(currencyId)?.denominatedValue ?? null
 
           if (onchainBalanceQuantity === undefined) {
-            logger.warn(
+            getLogger().warn(
               'getInstantTokenBalanceUpdateApolloLink.ts',
               'getInstantTokenBalanceUpdateApolloLink',
               '[ITBU] No `onchainBalance.quantity` found for token',
@@ -213,7 +213,7 @@ export function getInstantTokenBalanceUpdateApolloLink({ reduxStore }: { reduxSt
 
         return response
       } catch (error) {
-        logger.error(error, {
+        getLogger().error(error, {
           tags: {
             file: 'getInstantTokenBalanceUpdateApolloLink.ts',
             function: 'getInstantTokenBalanceUpdateApolloLink',
@@ -245,7 +245,7 @@ export function createTokenBalanceRef({
   })?.token
 
   if (!token) {
-    logger.warn('getInstantTokenBalanceUpdateApolloLink.ts', 'createTokenBalance', '[ITBU] No `token` found', {
+    getLogger().warn('getInstantTokenBalanceUpdateApolloLink.ts', 'createTokenBalance', '[ITBU] No `token` found', {
       currencyId,
     })
     return null
@@ -254,7 +254,7 @@ export function createTokenBalanceRef({
   // This must match our graphql backend ID generation.
   const tokenBalanceId = generateEntityId('TokenBalance', [ownerAddress, token.id, Currency.Usd])
 
-  logger.debug(
+  getLogger().debug(
     'getInstantTokenBalanceUpdateApolloLink.ts',
     'createTokenBalanceRef',
     `[ITBU]Calling apolloCache.writeFragment for ${currencyId}`,
@@ -287,7 +287,7 @@ export function createTokenBalanceRef({
   })
 
   if (!newTokenBalanceRef) {
-    logger.warn(
+    getLogger().warn(
       'getInstantTokenBalanceUpdateApolloLink.ts',
       'createTokenBalanceRef',
       '[ITBU] Failed to write `newTokenBalanceRef`',
@@ -329,7 +329,7 @@ function createTokenBalance({
   })
 
   if (!newTokenBalance) {
-    logger.warn(
+    getLogger().warn(
       'getInstantTokenBalanceUpdateApolloLink.ts',
       'createTokenBalance',
       '[ITBU] Failed to read `newTokenBalance` from cache',

@@ -15,7 +15,7 @@ import { selectCurrentLanguage } from 'uniswap/src/features/settings/selectors'
 import { setCurrentLanguage, updateLanguage } from 'uniswap/src/features/settings/slice'
 import i18n from 'uniswap/src/i18n'
 import { getDeviceLocales } from 'utilities/src/device/locales'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileApp } from 'utilities/src/platform'
 
 export function* appLanguageWatcherSaga() {
@@ -39,7 +39,7 @@ function* appLanguageSaga(action: ReturnType<typeof updateLanguage>) {
   try {
     yield* call([i18n, i18n.changeLanguage], localeToSet)
   } catch (error) {
-    logger.warn('language/saga', 'appLanguageSaga', 'Sync of language setting state and i18n instance failed')
+    getLogger().warn('language/saga', 'appLanguageSaga', 'Sync of language setting state and i18n instance failed')
   }
 
   if (isMobileApp) {
@@ -73,7 +73,7 @@ function getDeviceLanguage(): Language {
 function restartAppIfRTL(currentLocale: Locale) {
   const isRtl = i18n.dir(currentLocale) === 'rtl'
   if (isRtl !== I18nManager.isRTL) {
-    logger.debug('saga.ts', 'restartAppIfRTL', `Changing RTL to ${isRtl} for locale ${currentLocale}`)
+    getLogger().debug('saga.ts', 'restartAppIfRTL', `Changing RTL to ${isRtl} for locale ${currentLocale}`)
     I18nManager.forceRTL(isRtl)
 
     // Need to restart to apply RTL changes

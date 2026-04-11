@@ -4,7 +4,7 @@ import '@walletconnect/react-native-compat'
 import { registerWCClientForPushNotifications } from 'src/features/walletConnect/api'
 import { config } from 'uniswap/src/config'
 import { isBetaEnv, isDevEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // Export the wallet instance that will be initialized
 export let wcWeb3Wallet: IWalletKit
@@ -57,7 +57,7 @@ export async function initializeWeb3Wallet(): Promise<void> {
     await registerWCClientForPushNotifications(clientId)
     wcWeb3WalletReadyResolve?.()
   } catch (e) {
-    logger.error(e, {
+    getLogger().error(e, {
       tags: { file: 'walletConnect/walletConnectClient', function: 'initializeWeb3Wallet' },
     })
     wcWeb3WalletReadyReject(e)

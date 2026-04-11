@@ -46,42 +46,8 @@ if (!global.__fbBatchedBridgeConfig) {
     localModulesConfig: [],
   }
 }
-jest.mock('react-native-reanimated', () => {
-  const Reanimated = {
-    default: {
-      call: () => {},
-      createAnimatedComponent: (Component) => Component,
-    },
-    createAnimatedComponent: (Component) => Component,
-    useSharedValue: (initial) => ({ value: initial }),
-    useAnimatedStyle: (updater) => updater(),
-    useDerivedValue: (updater) => ({ value: updater() }),
-    useAnimatedProps: (updater) => updater(),
-    useAnimatedReaction: jest.fn(),
-    useAnimatedScrollHandler: jest.fn(),
-    withTiming: (value) => value,
-    withSpring: (value) => value,
-    withDelay: (_delay, value) => value,
-    withRepeat: (value) => value,
-    withSequence: (...values) => values[values.length - 1],
-    cancelAnimation: jest.fn(),
-    runOnJS: (fn) => fn,
-    runOnUI: (fn) => fn,
-    addWhitelistedUIProps: jest.fn(),
-    addWhitelistedNativeProps: jest.fn(),
-    interpolate: jest.fn((value) => value),
-    interpolateColor: jest.fn(() => '#000000'),
-    Easing: {
-      linear: jest.fn((v) => v),
-      ease: jest.fn((v) => v),
-      in: jest.fn((v) => v),
-      out: jest.fn((v) => v),
-      inOut: jest.fn((v) => v),
-      bezier: jest.fn(() => jest.fn((v) => v)),
-    },
-  }
-  return Reanimated
-})
+// Reanimated stub: use jest-preset `moduleNameMapper` → `jest-react-native-reanimated-shim.cjs` only.
+// Do not call `jest.mock('react-native-reanimated', () => require(shim))` here — it recurses with the mapper.
 jest.mock('react-native/Libraries/TurboModule/TurboModuleRegistry', () => ({
   get: () => null,
   getEnforcing: (name) => {

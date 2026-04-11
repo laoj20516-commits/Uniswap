@@ -16,7 +16,7 @@
 import { Router, type Request, type Response } from 'express';
 import { randomBytes } from 'crypto';
 import { parseSafe } from '../../types/scalars.js';
-import { logger } from '../../utils/logger.js';
+import { getLogger } from '../../utils/logger.js';
 import {
   validateAndLogResponse,
   validateSwappableTokensOrdering,
@@ -96,8 +96,10 @@ import type { Chain as GraphQLChain } from '../../types/chain.js';
 import { loadSwappableTokensConfig, getBridgingChainsFromLocalMappings } from './config/swappableTokensConfig.js';
 import { MAX_TX_HASHES_PER_REQUEST } from './config/swapsConfig.js';
 import { checkApprovalService, checkApprovalLPService } from './services/approvalService.js';
-import { createSwapService, getGasEstimatesForClassicQuote, DEFAULT_GAS_STRATEGY } from './services/swapService.js';
-import type { GasStrategy, GasEstimate } from './services/swapService.js';
+// @trading-api-generator-preserve:imports-begin
+import { createSwapService, getGasEstimatesForClassicQuote } from './services/swapService.js';
+import { DEFAULT_GAS_STRATEGY, type GasEstimate, type GasStrategy } from './services/gasEstimates.js';
+// @trading-api-generator-preserve:imports-end
 import {
   createLPPositionService,
   increaseLPPositionService,
@@ -248,7 +250,7 @@ router.post('/v1/check_approval', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime
-    logger.info(`check_approval endpoint completed in ${duration}ms`, {
+    getLogger().info(`check_approval endpoint completed in ${duration}ms`, {
       chainId: requestBody.chainId,
       token: requestBody.token,
       walletAddress: requestBody.walletAddress,
@@ -258,7 +260,7 @@ router.post('/v1/check_approval', async (req: Request, res: Response) => {
     return res.status(200).json(response)
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime
-    logger.error(`Error in check_approval endpoint (${duration}ms):`, {
+    getLogger().error(`Error in check_approval endpoint (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
@@ -326,7 +328,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
   const requestId = generateRequestId('quote');
   const timings: { validationMs?: number; chainAddressesMs?: number; generateQuoteMs?: number; gasEstimatesMs?: number; responseBuildMs?: number } = {};
-  logger.info('POST /v1/quote start', {
+  getLogger().info('POST /v1/quote start', {
     requestId,
     tokenInChainId: req.body?.tokenInChainId,
     tokenOutChainId: req.body?.tokenOutChainId,
@@ -336,18 +338,18 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
   try {
     const universalRouterVersion = getUniversalRouterVersion(req);
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('x-universal-router-version', { universalRouterVersion });
+      getLogger().debug('x-universal-router-version', { universalRouterVersion });
     }
     const parsed = parseTradingApiPostBody<QuoteRequest>(req, 'QuoteRequest');
     if (!parsed.success) {
-      logger.warn('POST /v1/quote validation failed', { requestId, detail: parsed.error });
+      getLogger().warn('POST /v1/quote validation failed', { requestId, detail: parsed.error });
       return res.status(400).json(toValidationErrorResponse(parsed)!);
     }
     const requestBody = parsed.data;
 
     // 金额下界：必须 > 0（schema 仅校验为非负整数串）
     if (!requestBody.amount || requestBody.amount === '0') {
-      logger.warn('POST /v1/quote invalid amount', { requestId, amount: requestBody.amount });
+      getLogger().warn('POST /v1/quote invalid amount', { requestId, amount: requestBody.amount });
       return res.status(400).json({
         errorCode: 'RequestValidationError',
         detail: 'amount must be a positive integer string',
@@ -436,7 +438,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       const stablecoinInfo: { tokenIn?: string; tokenOut?: string } = {}
       if (isTokenInStablecoin && mappedTokenIn) stablecoinInfo.tokenIn = getStablecoinSymbolByChain(chain, mappedTokenIn)
       if (isTokenOutStablecoin && mappedTokenOut) stablecoinInfo.tokenOut = getStablecoinSymbolByChain(chain, mappedTokenOut)
-      logger.debug('Quote request token detection', {
+      getLogger().debug('Quote request token detection', {
         chainId,
         chain,
         tokenIn: requestBody.tokenIn,
@@ -459,7 +461,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     const tokenAddress = mappedTokenIn || mappedTokenOut || undefined
     const chainAddresses = await getChainAddresses(chainId, tokenAddress)
     timings.chainAddressesMs = getCurrentTimestamp() - tBeforeChainAddresses
-    logger.debug('Quote request chain addresses', {
+    getLogger().debug('Quote request chain addresses', {
       chainId,
       permit2Address: chainAddresses.permit2Address,
       reactor: chainAddresses.reactor,
@@ -545,7 +547,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       try {
         quoteServiceResponse = await generateQuote(quoteServiceRequest, { universalRouterVersion })
       } catch (dutchV2Error) {
-        logger.info('FASTEST: DUTCH_V2 failed, falling back to CLASSIC', {
+        getLogger().info('FASTEST: DUTCH_V2 failed, falling back to CLASSIC', {
           error: dutchV2Error instanceof Error ? dutchV2Error.message : String(dutchV2Error),
         })
         const classicQuoteServiceRequest = {
@@ -592,7 +594,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
       const v3Internal = quoteServiceResponse.quote as DutchOrderV3QuoteData;
       const v3Order = v3Internal.orderInfo;
       if (!v3Order.outputs?.length) {
-        logger.error('POST /v1/quote DUTCH_V3 response has no outputs', { requestId, routing: quoteServiceResponse.routing });
+        getLogger().error('POST /v1/quote DUTCH_V3 response has no outputs', { requestId, routing: quoteServiceResponse.routing });
         return res.status(500).json({
           errorCode: 'QuoteGenerationError',
           detail: 'Quote response has no outputs (DUTCH_V3). Please retry or use a different route.',
@@ -644,7 +646,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
 
       const pOrder = pInternal.orderInfo;
       if (!pOrder.outputs?.length) {
-        logger.error('POST /v1/quote PRIORITY response has no outputs', { requestId, routing: quoteServiceResponse.routing });
+        getLogger().error('POST /v1/quote PRIORITY response has no outputs', { requestId, routing: quoteServiceResponse.routing });
         return res.status(500).json({
           errorCode: 'QuoteGenerationError',
           detail: 'Quote response has no outputs (PRIORITY). Please retry or use a different route.',
@@ -734,7 +736,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
             (quote as ClassicQuote & { gasEstimates?: GasEstimate[] }).gasEstimates = gasEstimates;
           }
         } catch (gasErr) {
-          logger.warn('POST /v1/quote', 'Failed to attach gasEstimates to ClassicQuote', {
+          getLogger().warn('POST /v1/quote', 'Failed to attach gasEstimates to ClassicQuote', {
             requestId,
             error: gasErr instanceof Error ? gasErr.message : String(gasErr),
           });
@@ -823,7 +825,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`aggregator_quote completed in ${duration}ms`, {
+    getLogger().info(`aggregator_quote completed in ${duration}ms`, {
       requestId,
       routing: quoteServiceResponse.routing,
       durationMs: duration,
@@ -833,7 +835,7 @@ router.post('/v1/quote', async (req: Request, res: Response) => {
     return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in aggregator_quote (${duration}ms)`, {
+    getLogger().error(`Error in aggregator_quote (${duration}ms)`, {
       requestId,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
@@ -885,12 +887,12 @@ router.post('/v1/order', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`post_order completed in ${duration}ms`);
+    getLogger().info(`post_order completed in ${duration}ms`);
 
     return res.status(201).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in post_order (${duration}ms):`, {
+    getLogger().error(`Error in post_order (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -961,12 +963,12 @@ router.get('/v1/orders', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`get_order completed in ${duration}ms`);
+    getLogger().info(`get_order completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in get_order (${duration}ms):`, {
+    getLogger().error(`Error in get_order (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -999,7 +1001,7 @@ router.post('/v1/swap', async (req: Request, res: Response) => {
   try {
     const universalRouterVersion = getUniversalRouterVersion(req);
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('x-universal-router-version', { universalRouterVersion });
+      getLogger().debug('x-universal-router-version', { universalRouterVersion });
     }
     const parsed = parseTradingApiPostBody<CreateSwapRequest>(req, 'CreateSwapRequest');
     if (!parsed.success) {
@@ -1027,12 +1029,12 @@ router.post('/v1/swap', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`create_swap_transaction completed in ${duration}ms`);
+    getLogger().info(`create_swap_transaction completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in create_swap_transaction (${duration}ms):`, {
+    getLogger().error(`Error in create_swap_transaction (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -1122,12 +1124,12 @@ router.get('/v1/swaps', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`get_swaps completed in ${duration}ms`);
+    getLogger().info(`get_swaps completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in get_swaps (${duration}ms):`, {
+    getLogger().error(`Error in get_swaps (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -1243,11 +1245,11 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
       }
 
       const duration = getCurrentTimestamp() - startTime;
-      logger.info(`indicative_quote completed in ${duration}ms`);
+      getLogger().info(`indicative_quote completed in ${duration}ms`);
 
       return res.status(200).json(response);
     } catch (quoteError) {
-      logger.error('Failed to generate indicative quote:', {
+      getLogger().error('Failed to generate indicative quote:', {
         error: quoteError instanceof Error ? quoteError.message : String(quoteError),
         stack: quoteError instanceof Error ? quoteError.stack : undefined,
       });
@@ -1258,7 +1260,7 @@ router.post('/v1/indicative_quote', async (req: Request, res: Response) => {
     }
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in indicative_quote (${duration}ms):`, {
+    getLogger().error(`Error in indicative_quote (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -1327,12 +1329,12 @@ router.post('/v1/send', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`create_send completed in ${duration}ms`);
+    getLogger().info(`create_send completed in ${duration}ms`);
 
     return res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in create_send (${duration}ms):`, {
+    getLogger().error(`Error in create_send (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -1494,7 +1496,7 @@ async function handleSwappableTokensRequest(
 
     // ✅ 如果输入是原生资产符号，记录日志以便调试
     if (isNativeAssetSymbolResult) {
-      logger.debug('Swappable tokens request with native asset symbol', {
+      getLogger().debug('Swappable tokens request with native asset symbol', {
         tokenInRaw,
         nativeAssetSymbol: tokenInRaw,
         chain: finalChain,
@@ -1515,7 +1517,7 @@ async function handleSwappableTokensRequest(
       if (wrappedNativeAddress && tokenIn.toLowerCase() === wrappedNativeAddress.toLowerCase()) {
         isNativeToken = true
         tokenIn = NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()
-        logger.debug('Swappable tokens: treating wrapped native as native', {
+        getLogger().debug('Swappable tokens: treating wrapped native as native', {
           tokenInRaw: tokenInRaw || '',
           chain: finalChain,
           wrappedAddress: wrappedNativeAddress,
@@ -1564,7 +1566,7 @@ async function handleSwappableTokensRequest(
     }
 
     // ✅ 12. 记录请求信息（包括原生代币和稳定币检测结果）；稳定币时在同一条日志中体现，避免重复 debug
-    logger.debug('Swappable tokens request', {
+    getLogger().debug('Swappable tokens request', {
       chainName: finalChain,
       chainId: backendChainId,
       frontendChainId,
@@ -1594,13 +1596,13 @@ async function handleSwappableTokensRequest(
         const config = loadSwappableTokensConfig()
         const ordering = validateSwappableTokensOrdering(response, Array.from(config.configuredSubgraphChainIds))
         if (!ordering.valid) {
-          logger.warn('Swappable tokens ordering validation failed', { errors: ordering.errors })
+          getLogger().warn('Swappable tokens ordering validation failed', { errors: ordering.errors })
         }
       }
     }
 
     const duration = getCurrentTimestamp() - startTime
-    logger.info(`swappable_tokens endpoint completed in ${duration}ms`, {
+    getLogger().info(`swappable_tokens endpoint completed in ${duration}ms`, {
       chainName: finalChain,
       chainId: backendChainId,
       tokenInRaw: tokenInRaw || 'empty (defaulted to native)',
@@ -1614,7 +1616,7 @@ async function handleSwappableTokensRequest(
     res.status(200).json(response)
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in get_swappable_tokens (${duration}ms):`, {
+    getLogger().error(`Error in get_swappable_tokens (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -1745,7 +1747,7 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
         // ✅ Use formatUnits to format wei values for better logging readability
         // classicQuote.quote is in wei format, format it for human-readable logging
         const quoteFormatted = formatUnits(BigNumber.from(classicQuote.quote), tokenOutDecimals);
-        logger.debug('limit_order_quote', 'Calculated limitPrice from classic quote', {
+        getLogger().debug('limit_order_quote', 'Calculated limitPrice from classic quote', {
           amount: requestBody.amount,
           quoteWei: classicQuote.quote,
           quoteFormatted: `${quoteFormatted} (tokenOut)`,
@@ -1879,13 +1881,13 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
       }
 
       const duration = getCurrentTimestamp() - startTime;
-      logger.info(`get_limit_order_quote completed in ${duration}ms`);
+      getLogger().info(`get_limit_order_quote completed in ${duration}ms`);
 
       res.status(200).json(response);
       return;
     } catch (quoteError) {
       const detailMessage = quoteError instanceof Error ? quoteError.message : String(quoteError);
-      logger.error('Failed to generate limit order quote:', {
+      getLogger().error('Failed to generate limit order quote:', {
         error: detailMessage,
         stack: quoteError instanceof Error ? quoteError.stack : undefined,
       });
@@ -1896,7 +1898,7 @@ router.post('/v1/limit_order_quote', async (req: Request, res: Response) => {
     }
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in get_limit_order_quote (${duration}ms):`, {
+    getLogger().error(`Error in get_limit_order_quote (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -1945,12 +1947,12 @@ router.post('/v1/lp/approve', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`check_approval_lp completed in ${duration}ms`);
+    getLogger().info(`check_approval_lp completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in check_approval_lp (${duration}ms):`, {
+    getLogger().error(`Error in check_approval_lp (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2000,7 +2002,7 @@ router.post('/v1/lp/create', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`create_lp_position completed in ${duration}ms`);
+    getLogger().info(`create_lp_position completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
@@ -2011,7 +2013,7 @@ router.post('/v1/lp/create', async (req: Request, res: Response) => {
         detail: error.message,
       });
     }
-    logger.error(`Error in create_lp_position (${duration}ms):`, {
+    getLogger().error(`Error in create_lp_position (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2057,7 +2059,7 @@ router.post('/v1/lp/increase', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`increase_lp_position completed in ${duration}ms`);
+    getLogger().info(`increase_lp_position completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
@@ -2065,7 +2067,7 @@ router.post('/v1/lp/increase', async (req: Request, res: Response) => {
     if (error instanceof LPNotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in increase_lp_position (${duration}ms):`, {
+    getLogger().error(`Error in increase_lp_position (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2111,7 +2113,7 @@ router.post('/v1/lp/decrease', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`decrease_lp_position completed in ${duration}ms`);
+    getLogger().info(`decrease_lp_position completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
@@ -2119,7 +2121,7 @@ router.post('/v1/lp/decrease', async (req: Request, res: Response) => {
     if (error instanceof LPNotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in decrease_lp_position (${duration}ms):`, {
+    getLogger().error(`Error in decrease_lp_position (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2165,7 +2167,7 @@ router.post('/v1/lp/claim', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`claim_lp_fees completed in ${duration}ms`);
+    getLogger().info(`claim_lp_fees completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
@@ -2173,7 +2175,7 @@ router.post('/v1/lp/claim', async (req: Request, res: Response) => {
     if (error instanceof LPNotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in claim_lp_fees (${duration}ms):`, {
+    getLogger().error(`Error in claim_lp_fees (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2219,7 +2221,7 @@ router.post('/v1/lp/migrate', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`migrate_lp_position completed in ${duration}ms`);
+    getLogger().info(`migrate_lp_position completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
@@ -2227,7 +2229,7 @@ router.post('/v1/lp/migrate', async (req: Request, res: Response) => {
     if (error instanceof LPNotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in migrate_lp_position (${duration}ms):`, {
+    getLogger().error(`Error in migrate_lp_position (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2273,7 +2275,7 @@ router.post('/v1/lp/claim_rewards', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`claim_lp_rewards completed in ${duration}ms`);
+    getLogger().info(`claim_lp_rewards completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
@@ -2281,7 +2283,7 @@ router.post('/v1/lp/claim_rewards', async (req: Request, res: Response) => {
     if (error instanceof LPNotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in claim_lp_rewards (${duration}ms):`, {
+    getLogger().error(`Error in claim_lp_rewards (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2327,7 +2329,7 @@ router.post('/v1/wallet/encode_7702', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`wallet_encode_7702 completed in ${duration}ms`);
+    getLogger().info(`wallet_encode_7702 completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
@@ -2338,7 +2340,7 @@ router.post('/v1/wallet/encode_7702', async (req: Request, res: Response) => {
     if (error instanceof Encode7702NotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in wallet_encode_7702 (${duration}ms):`, {
+    getLogger().error(`Error in wallet_encode_7702 (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2384,7 +2386,7 @@ router.post('/v1/wallet/check_delegation', async (req: Request, res: Response) =
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`wallet_check_delegation completed in ${duration}ms`);
+    getLogger().info(`wallet_check_delegation completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
@@ -2392,7 +2394,7 @@ router.post('/v1/wallet/check_delegation', async (req: Request, res: Response) =
     if (error instanceof CheckDelegationNotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in wallet_check_delegation (${duration}ms):`, {
+    getLogger().error(`Error in wallet_check_delegation (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2453,7 +2455,7 @@ router.post('/v1/swap_5792', async (req: Request, res: Response) => {
     const swap = swapResponse.swap;
 
     if (!swap?.to || !swap?.data || swap?.chainId == null) {
-      logger.error('create_swap_5792_transaction: swap missing required fields', {
+      getLogger().error('create_swap_5792_transaction: swap missing required fields', {
         hasTo: Boolean(swap?.to),
         hasData: Boolean(swap?.data),
         hasChainId: swap?.chainId != null,
@@ -2489,12 +2491,12 @@ router.post('/v1/swap_5792', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`create_swap_5792_transaction completed in ${duration}ms`);
+    getLogger().info(`create_swap_5792_transaction completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error(`Error in create_swap_5792_transaction (${duration}ms):`, {
+    getLogger().error(`Error in create_swap_5792_transaction (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2556,7 +2558,7 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
     const swap = swapResponse.swap;
 
     if (!swap?.to || !swap?.data || swap?.chainId == null) {
-      logger.error('create_swap_7702_transaction: swap missing required fields', {
+      getLogger().error('create_swap_7702_transaction: swap missing required fields', {
         hasTo: Boolean(swap?.to),
         hasData: Boolean(swap?.data),
         hasChainId: swap?.chainId != null,
@@ -2610,7 +2612,7 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info(`create_swap_7702_transaction completed in ${duration}ms`);
+    getLogger().info(`create_swap_7702_transaction completed in ${duration}ms`);
 
     res.status(200).json(response);
   } catch (error: unknown) {
@@ -2621,7 +2623,7 @@ router.post('/v1/swap_7702', async (req: Request, res: Response) => {
     if (error instanceof Encode7702NotImplementedError) {
       return res.status(501).json({ errorCode: error.code, detail: error.message });
     }
-    logger.error(`Error in create_swap_7702_transaction (${duration}ms):`, {
+    getLogger().error(`Error in create_swap_7702_transaction (${duration}ms):`, {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2671,12 +2673,12 @@ router.get('/csrf-token', async (req: Request, res: Response) => {
     // Return token in response body (for client-side JavaScript access)
     res.json({ token });
 
-    logger.debug('CSRF token generated and sent', {
+    getLogger().debug('CSRF token generated and sent', {
       hasToken: !!token,
       tokenLength: token.length,
     });
   } catch (error: unknown) {
-    logger.error('Error generating CSRF token:', {
+    getLogger().error('Error generating CSRF token:', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     });
@@ -2697,7 +2699,7 @@ router.get('/csrf-token', async (req: Request, res: Response) => {
  */
 router.post('/v1/screen', async (req: Request, res: Response) => {
   const startTime = getCurrentTimestamp();
-  logger.debug('POST /v1/screen received', {
+  getLogger().debug('POST /v1/screen received', {
     method: req.method,
     path: req.path,
     originalUrl: req.originalUrl,
@@ -2728,7 +2730,7 @@ router.post('/v1/screen', async (req: Request, res: Response) => {
                          isNativeAssetSymbol(trimmedAddress); // ✅ 支持原生资产符号（ETH, MATIC, BNB, AVAX, MON）
 
     if (!isValidFormat) {
-      logger.debug('TRM screen: Address format validation warning (but allowing)', {
+      getLogger().debug('TRM screen: Address format validation warning (but allowing)', {
         address: trimmedAddress,
         note: 'Non-standard address format, but allowing for compatibility',
       });
@@ -2746,7 +2748,7 @@ router.post('/v1/screen', async (req: Request, res: Response) => {
     )
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.debug('TRM screen request (via Trading API proxy)', {
+    getLogger().debug('TRM screen request (via Trading API proxy)', {
       address: trimmedAddress,
       block: response.block,
       duration: `${duration}ms`,
@@ -2759,7 +2761,7 @@ router.post('/v1/screen', async (req: Request, res: Response) => {
     res.status(200).json(response);
   } catch (error) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error('Error in TRM screen endpoint (via Trading API proxy):', {
+    getLogger().error('Error in TRM screen endpoint (via Trading API proxy):', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
       duration: `${duration}ms`,
@@ -2785,7 +2787,7 @@ router.get('/v1/chains', (_req: Request, res: Response) => {
   try {
     const chains = getAllSupportedChainsInfo();
     const duration = getCurrentTimestamp() - startTime;
-    logger.info('GET /v1/chains: Success', { chainCount: chains.length, duration: `${duration}ms` });
+    getLogger().info('GET /v1/chains: Success', { chainCount: chains.length, duration: `${duration}ms` });
     const payload = { chains };
     if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
       validateAndLogResponse(payload, 'ChainsListResponse', 'get_chains');
@@ -2793,7 +2795,7 @@ router.get('/v1/chains', (_req: Request, res: Response) => {
     res.status(200).json(payload);
   } catch (error) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error('GET /v1/chains: Error', {
+    getLogger().error('GET /v1/chains: Error', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
       duration: `${duration}ms`,
@@ -2812,7 +2814,7 @@ router.get('/v1/chains/:chainId', (req: Request & { params: { chainId: string } 
     const chainId = Number.parseInt(chainIdParam, 10);
 
     if (Number.isNaN(chainId) || chainId <= 0) {
-      logger.warn('GET /v1/chains/:chainId: Invalid chainId parameter', { chainIdParam, chainId });
+      getLogger().warn('GET /v1/chains/:chainId: Invalid chainId parameter', { chainIdParam, chainId });
       return res.status(400).json({
         errorCode: 'RequestValidationError',
         detail: `Invalid chainId parameter: ${chainIdParam}. Must be a positive integer.`,
@@ -2821,7 +2823,7 @@ router.get('/v1/chains/:chainId', (req: Request & { params: { chainId: string } 
 
     const chain = findSupportedChainInfoFromTradingApiList(chainId);
     if (!chain) {
-      logger.warn('GET /v1/chains/:chainId: Chain not in supported list (same as GET /v1/chains)', { chainId });
+      getLogger().warn('GET /v1/chains/:chainId: Chain not in supported list (same as GET /v1/chains)', { chainId });
       return res.status(404).json({
         errorCode: 'NotFound',
         detail: `Chain with chainId ${chainId} not found in supported chains list.`,
@@ -2829,7 +2831,7 @@ router.get('/v1/chains/:chainId', (req: Request & { params: { chainId: string } 
     }
 
     const duration = getCurrentTimestamp() - startTime;
-    logger.info('GET /v1/chains/:chainId: Success', { chainId, duration: `${duration}ms` });
+    getLogger().info('GET /v1/chains/:chainId: Success', { chainId, duration: `${duration}ms` });
     const payload = { chain };
     if (process.env.NODE_ENV === 'development' || process.env.VALIDATE_RESPONSES === 'true') {
       validateAndLogResponse(payload, 'ChainByIdResponse', 'get_chain_by_id');
@@ -2837,7 +2839,7 @@ router.get('/v1/chains/:chainId', (req: Request & { params: { chainId: string } 
     res.status(200).json(payload);
   } catch (error) {
     const duration = getCurrentTimestamp() - startTime;
-    logger.error('GET /v1/chains/:chainId: Error', {
+    getLogger().error('GET /v1/chains/:chainId: Error', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
       duration: `${duration}ms`,

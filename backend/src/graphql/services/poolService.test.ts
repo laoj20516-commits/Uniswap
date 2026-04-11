@@ -1,52 +1,47 @@
+// @ts-nocheck — jest.Mock mockImplementation 与 UnknownFunction 在 ESM 下推断冲突
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toEqual: (expected: any) => void
-  toHaveLength: (expected: number) => void
-}
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-declare const jest: {
-  fn: () => any
-  mock: (moduleName: string, factory: () => any) => void
-}
-
-jest.mock('./localDataService.js', () => ({
-  getLocalPoolsForTokenPair: jest.fn(),
-  getLocalPoolsByChainId: jest.fn(),
-  getLocalToken: jest.fn(),
-  getLocalTokenForLookup: jest.fn(),
-}))
-
-jest.mock('./poolService.subgraph.js', () => ({
-  fetchPoolsFromSubgraph: jest.fn(),
-}))
-
-jest.mock('../utils/currencyResolver.js', () => ({
-  currencyFromChainAndAddress: jest.fn(),
-  isNativeCurrency: jest.fn(),
-}))
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import { DEFAULT_NATIVE_ADDRESS } from '../../constants/chainAddresses.js'
-import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
-import { getPoolsFromLocalData } from './poolService.js'
-import {
-  getLocalPoolsForTokenPair,
-  getLocalPoolsByChainId,
-  getLocalToken,
-  getLocalTokenForLookup,
-} from './localDataService.js'
+
+let getPoolsFromLocalData: typeof import('./poolService.js').getPoolsFromLocalData
+let mockGetLocalPoolsForTokenPair: jest.Mock
+let mockGetLocalPoolsByChainId: jest.Mock
+let mockGetLocalToken: jest.Mock
+let mockGetLocalTokenForLookup: jest.Mock
+let mockCurrencyFromChainAndAddress: jest.Mock
+let mockIsNativeCurrency: jest.Mock
+
+beforeAll(async () => {
+  mockGetLocalPoolsForTokenPair = jest.fn()
+  mockGetLocalPoolsByChainId = jest.fn()
+  mockGetLocalToken = jest.fn()
+  mockGetLocalTokenForLookup = jest.fn()
+  mockCurrencyFromChainAndAddress = jest.fn()
+  mockIsNativeCurrency = jest.fn()
+
+  const localStub = () => ({
+    getLocalPoolsForTokenPair: mockGetLocalPoolsForTokenPair,
+    getLocalPoolsByChainId: mockGetLocalPoolsByChainId,
+    getLocalToken: mockGetLocalToken,
+    getLocalTokenForLookup: mockGetLocalTokenForLookup,
+  })
+  await jest.unstable_mockModule('./localDataService.js', localStub)
+
+  await jest.unstable_mockModule('./poolService.subgraph.js', () => ({
+    fetchPoolsFromSubgraph: jest.fn(),
+  }))
+
+  await jest.unstable_mockModule('../utils/currencyResolver.js', () => ({
+    currencyFromChainAndAddress: mockCurrencyFromChainAndAddress,
+    isNativeCurrency: mockIsNativeCurrency,
+  }))
+
+  ;({ getPoolsFromLocalData } = await import('./poolService.js'))
+})
 
 describe('poolService', () => {
-  const mockGetLocalPoolsForTokenPair = getLocalPoolsForTokenPair as any
-  const mockGetLocalPoolsByChainId = getLocalPoolsByChainId as any
-  const mockGetLocalToken = getLocalToken as any
-  const mockGetLocalTokenForLookup = getLocalTokenForLookup as any
-  const mockCurrencyFromChainAndAddress = currencyFromChainAndAddress as any
-  const mockIsNativeCurrency = isNativeCurrency as any
-
   const WETH = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
   const USDC = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'
   const POOL = '0x1111111111111111111111111111111111111111'

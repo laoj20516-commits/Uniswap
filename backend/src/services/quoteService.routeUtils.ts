@@ -12,7 +12,7 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { formatUnits, parseUnits } from '@ethersproject/units'
 import { TickMath } from '@laotl5342/v3-sdk'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { safeToNumber, formatToString } from './math-helpers/index.js'
 import { getErrorMessage } from './error-helpers.js'
 import { hasCached } from '../graphql/utils/graphQLcache.js'
@@ -273,7 +273,7 @@ export async function buildRouteAndQuote(
 
   // 输入验证
   if (!amount || amount.trim() === '') {
-    logger.error('quoteService.routeUtils', 'buildRouteAndQuote', 'Amount is empty or invalid', { amount })
+    getLogger().error('quoteService.routeUtils', 'buildRouteAndQuote', 'Amount is empty or invalid', { amount })
     throw new Error('Amount is required and cannot be empty')
   }
 
@@ -291,7 +291,7 @@ export async function buildRouteAndQuote(
   } catch (error) {
     const errorMessage = getErrorMessage(error)
     if (!errorMessage.includes('Amount must be greater than 0')) {
-      logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Amount might be human-readable, attempting parseUnits', {
+      getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Amount might be human-readable, attempting parseUnits', {
         amount,
         amountDecimals,
         isExactInput,
@@ -302,7 +302,7 @@ export async function buildRouteAndQuote(
       amountBN = parseUnits(amount, amountDecimals)
       if (!isPositive(amountBN)) throw new Error('Amount must be greater than 0')
     } catch (parseError) {
-      logger.error('quoteService.routeUtils', 'buildRouteAndQuote', 'Failed to parse amount', {
+      getLogger().error('quoteService.routeUtils', 'buildRouteAndQuote', 'Failed to parse amount', {
         amount,
         error: getErrorMessage(parseError),
       })
@@ -337,7 +337,7 @@ export async function buildRouteAndQuote(
     if (hasCached(routeCacheKey)) {
       const cached = getRouteCached<{ route: Array<(V3PoolInRoute | V2PoolInRoute)[]>; quote: string; quoteDecimals: string }>(routeCacheKey)
       if (cached) {
-        logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Route cache HIT', {
+        getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Route cache HIT', {
           tokenIn,
           tokenOut,
           tokenInChainId,
@@ -360,7 +360,7 @@ export async function buildRouteAndQuote(
       }, config.routeTimeout)
     })
 
-    logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'No direct pools found, attempting multi-hop routing', {
+    getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'No direct pools found, attempting multi-hop routing', {
       tokenIn,
       tokenOut,
       tokenInChainId,
@@ -394,7 +394,7 @@ export async function buildRouteAndQuote(
       const multiHopResult = await Promise.race([
         multiHopRoutePromise1.catch((error) => {
           // 如果 findMultiHopRoute 失败，记录但不抛出（让超时处理）
-          logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route failed', {
+          getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route failed', {
             error: error instanceof Error ? error.message : String(error),
           })
           throw error
@@ -410,7 +410,7 @@ export async function buildRouteAndQuote(
       }
 
       if (multiHopResult.route.length > 0 && multiHopResult.quote !== '0') {
-        logger.info('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route found', {
+        getLogger().info('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route found', {
           tokenIn,
           tokenOut,
           tokenInChainId,
@@ -423,7 +423,7 @@ export async function buildRouteAndQuote(
         }
         return sanitized
       } else {
-        logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route not found or quote is zero', {
+        getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route not found or quote is zero', {
           tokenIn,
           tokenOut,
           tokenInChainId,
@@ -441,14 +441,14 @@ export async function buildRouteAndQuote(
       // Check if it's a timeout error
       const errorMessage = getErrorMessage(error)
       if (errorMessage.includes('timeout')) {
-        logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route building timeout', {
+        getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route building timeout', {
           tokenIn,
           tokenOut,
           tokenInChainId,
           timeout: config.routeTimeout,
         })
       } else {
-        logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Failed to find multi-hop route', {
+        getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Failed to find multi-hop route', {
           tokenIn,
           tokenOut,
           tokenInChainId,
@@ -499,7 +499,7 @@ export async function buildRouteAndQuote(
       !isToken0In &&
       !routeTokenMatchesPoolTokenId(tokenInChainId, routeAddrIn, bestPool.token1.id)
     ) {
-      logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Token order mismatch in V3 pool', {
+      getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Token order mismatch in V3 pool', {
         tokenIn,
         routeAddrIn,
         poolToken0: bestPool.token0.id,
@@ -541,7 +541,7 @@ export async function buildRouteAndQuote(
 
       // 使用 formatUnits 格式化用于调试日志
       if (process.env.NODE_ENV === 'development') {
-        logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V3 EXACT_INPUT calculation', {
+        getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V3 EXACT_INPUT calculation', {
           amountInWei: amountBN.toString(),
           amountInFormatted: formatUnits(amountBN, tokenInDecimals),
           quoteInWei: quote.toString(),
@@ -581,7 +581,7 @@ export async function buildRouteAndQuote(
 
       // 使用 formatUnits 格式化用于调试日志
       if (process.env.NODE_ENV === 'development') {
-        logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V3 EXACT_OUTPUT calculation', {
+        getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V3 EXACT_OUTPUT calculation', {
           amountOutWei: amountBN.toString(),
           amountOutFormatted: formatUnits(amountBN, tokenOutDecimals),
           inputInWei: input.toString(),
@@ -637,7 +637,7 @@ export async function buildRouteAndQuote(
 
       // 使用 formatUnits 格式化用于调试日志
       if (process.env.NODE_ENV === 'development') {
-        logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V2 EXACT_INPUT calculation', {
+        getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V2 EXACT_INPUT calculation', {
           amountInWei: amountBN.toString(),
           amountInFormatted: formatUnits(amountBN, tokenInDecimals),
           quoteInWei: quote.toString(),
@@ -672,7 +672,7 @@ export async function buildRouteAndQuote(
 
       // 使用 formatUnits 格式化用于调试日志
       if (process.env.NODE_ENV === 'development') {
-        logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V2 EXACT_OUTPUT calculation', {
+        getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'V2 EXACT_OUTPUT calculation', {
           amountOutWei: amountBN.toString(),
           amountOutFormatted: formatUnits(amountBN, tokenOutDecimals),
           inputInWei: input.toString(),
@@ -689,7 +689,7 @@ export async function buildRouteAndQuote(
 
   // 如果直接路径的报价为0，尝试多跳路由 - 使用统一的 isPositive 函数
   if (!isPositive(totalQuote)) {
-    logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Direct route quote is zero, attempting multi-hop routing', {
+    getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Direct route quote is zero, attempting multi-hop routing', {
       tokenIn,
       tokenOut,
       tokenInChainId,
@@ -733,7 +733,7 @@ export async function buildRouteAndQuote(
       const multiHopResult = await Promise.race([
         multiHopRoutePromise2.catch((error) => {
           // 如果 findMultiHopRoute 失败，记录但不抛出（让超时处理）
-          logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route failed', {
+          getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route failed', {
             error: error instanceof Error ? error.message : String(error),
           })
           throw error
@@ -753,7 +753,7 @@ export async function buildRouteAndQuote(
 
         // 如果多跳路由的报价更好，使用多跳路由 - 使用统一的 isPositive 函数
         if (isPositive(multiHopQuoteBN)) {
-          logger.info('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route found with better quote', {
+          getLogger().info('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route found with better quote', {
             tokenIn,
             tokenOut,
             tokenInChainId,
@@ -775,14 +775,14 @@ export async function buildRouteAndQuote(
       }
       const errorMessage = getErrorMessage(error)
       if (errorMessage.includes('timeout')) {
-        logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route building timeout when direct quote is zero', {
+        getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Multi-hop route building timeout when direct quote is zero', {
           tokenIn,
           tokenOut,
           tokenInChainId,
           timeout: config.routeTimeout,
         })
       } else {
-        logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Failed to find multi-hop route when direct quote is zero', {
+        getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Failed to find multi-hop route when direct quote is zero', {
           tokenIn,
           tokenOut,
           tokenInChainId,
@@ -812,7 +812,7 @@ export async function buildRouteAndQuote(
     // 根因修复：写入缓存前修正 route 内 decimals，避免后续命中时返回错误数据
     setRouteCached(routeCacheKey, { ...result, route: sanitizeRouteTokenDecimals(result.route) }, ttlMs)
     if (skipRouteCache) {
-      logger.debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Route cache WRITE (live)', {
+      getLogger().debug('quoteService.routeUtils', 'buildRouteAndQuote', 'Route cache WRITE (live)', {
         routeCacheKey,
         routeLength: routes.length,
         quote: result.quote,
@@ -827,7 +827,7 @@ export async function buildRouteAndQuote(
   // Performance monitoring: Log route building duration
   const duration = getCurrentTimestamp() - startTime
   if (duration > 500) {
-    logger.warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Slow route building detected', {
+    getLogger().warn('quoteService.routeUtils', 'buildRouteAndQuote', 'Slow route building detected', {
       duration,
       tokenIn,
       tokenOut,

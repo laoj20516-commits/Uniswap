@@ -19,6 +19,8 @@
  * - packages/uniswap/src/features/chains/types.ts (UniverseChainInfo interface)
  * - packages/uniswap/src/features/chains/chainInfo.ts (UNIVERSE_CHAIN_INFO)
  * Bridge/cross-chain data source: packages/token-list-bridge-utils (constants/bridgeLookup, bridgeChains)
+ *
+ * @see {@link ../graphql/services/localDataService.ts} `getLocalTokens` 在此仅用于链存在性校验与 chainId 枚举，不用代币行情字段
  */
 
 import type { Chain } from '../types/chain.js'
@@ -33,7 +35,7 @@ import {
   type WrappedNativeCurrencyInfo,
 } from '../types/chainInfo.types.js'
 import { getChainId } from '../graphql/client.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getChainFromChainId } from '../constants/chainAddresses.js'
 import { getLocalTokens } from '../graphql/services/localDataService.js'
 import { isUniverseChainId } from '../constants/chainAddresses.js'
@@ -60,7 +62,7 @@ export function getChainInfo(chain: Chain, chainId?: number): Partial<UniverseCh
   try {
     return getBackendChainInfo(chain, chainId)
   } catch (error) {
-    logger.error('chainInfoService: Failed to get chain info', {
+    getLogger().error('chainInfoService: Failed to get chain info', {
       chain,
       chainId,
       error: error instanceof Error ? error.message : String(error),
@@ -112,14 +114,14 @@ export function getChainInfoFromChainId(chainId: number): Partial<UniverseChainI
         // 如果本地数据中有该链，记录日志（可选）
         // If chain exists in local data, log (optional)
         if (hasChainInLocalData && process.env.VERBOSE_LOGS === 'true') {
-          logger.debug('chainInfoService: Chain found in local data', { chainId })
+          getLogger().debug('chainInfoService: Chain found in local data', { chainId })
         }
         return chainInfo
       }
     } catch (error) {
       // 如果从本地数据源获取失败，回退到硬编码配置
       // If getting from local data sources fails, fall back to hardcoded config
-      logger.debug('chainInfoService: Failed to verify chain in local data, using hardcoded config', {
+      getLogger().debug('chainInfoService: Failed to verify chain in local data, using hardcoded config', {
         chainId,
         error: error instanceof Error ? error.message : String(error),
       })
@@ -129,7 +131,7 @@ export function getChainInfoFromChainId(chainId: number): Partial<UniverseChainI
     // Fallback 2: Use hardcoded configuration
     return getBackendChainInfoFromChainId(chainId)
   } catch (error) {
-    logger.error('chainInfoService: Failed to get chain info from chainId', {
+    getLogger().error('chainInfoService: Failed to get chain info from chainId', {
       chainId,
       error: error instanceof Error ? error.message : String(error),
     })
@@ -150,7 +152,7 @@ export function getChainNativeCurrency(chain: Chain): NativeCurrencyInfo {
   try {
     return getNativeCurrencyInfo(chain)
   } catch (error) {
-    logger.error('chainInfoService: Failed to get native currency info', {
+    getLogger().error('chainInfoService: Failed to get native currency info', {
       chain,
       error: error instanceof Error ? error.message : String(error),
     })
@@ -171,7 +173,7 @@ export function getChainWrappedNativeCurrency(chain: Chain): WrappedNativeCurren
   try {
     return getWrappedNativeCurrencyInfo(chain)
   } catch (error) {
-    logger.error('chainInfoService: Failed to get wrapped native currency info', {
+    getLogger().error('chainInfoService: Failed to get wrapped native currency info', {
       chain,
       error: error instanceof Error ? error.message : String(error),
     })
@@ -229,7 +231,7 @@ export function getAllSupportedChainsInfo(): Array<Partial<UniverseChainInfo>> {
         }
       }
     } catch (error) {
-      logger.debug('chainInfoService: Failed to get chains from local data, falling back to hardcoded config', {
+      getLogger().debug('chainInfoService: Failed to get chains from local data, falling back to hardcoded config', {
         error: error instanceof Error ? error.message : String(error),
       })
     }
@@ -248,7 +250,7 @@ export function getAllSupportedChainsInfo(): Array<Partial<UniverseChainInfo>> {
 
     return chainsInfo
   } catch (error) {
-    logger.error('chainInfoService: Failed to get all supported chains info', {
+    getLogger().error('chainInfoService: Failed to get all supported chains info', {
       error: error instanceof Error ? error.message : String(error),
     })
     return []

@@ -1,3 +1,8 @@
+/**
+ * Token 展示字段（symbol/name）：GraphQL 缓存 + `getLocalTokenForLookup`，属列表合并元数据路径。
+ *
+ * @see {@link ./localDataService.ts} 列表类源 = 元数据为主；行情见 tokenMarketService + historical*.json
+ */
 import type { Maybe } from '../../constants/chainAddresses.js'
 import {
   getChainFromChainId,

@@ -183,7 +183,7 @@ import { Chain as ChainEnum } from '../types/chain.js'
 // chainInfo.types.ts imports chainAddresses.js, so we need to lazy import NetworkLayer
 import type { NetworkLayer as NetworkLayerType } from '../types/chainInfo.types.js'
 import { ChainId, getNativeSymbolForChainId } from '../types/tradingApi.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 // ✅ 与 packages/sdk-core/src/entities/types.ts 接口对齐：后端链/地址定义与 ICurrency、IToken、INativeCurrency 一致
 import type { ICurrency, IToken, INativeCurrency } from '@laotl5342/sdk-core'
 import { WETH9 } from '@laotl5342/sdk-core'
@@ -1573,7 +1573,7 @@ export async function getWrappedNativeAddressByChainId(chainId: number): Promise
       return getWrappedNativeAddressByChain(chain)
     }
   } catch (error) {
-    logger.debug('chainAddresses.ts:getWrappedNativeAddressByChainId', 'Failed to get wrapped native address by chain ID', {
+    getLogger().debug('chainAddresses.ts:getWrappedNativeAddressByChainId', 'Failed to get wrapped native address by chain ID', {
       chainId,
       error: error instanceof Error ? error.message : String(error),
     })

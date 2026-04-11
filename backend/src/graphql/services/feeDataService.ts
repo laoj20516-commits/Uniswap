@@ -6,7 +6,7 @@
  */
 
 import { config } from '../../config/env.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getChainId } from '../client.js'
 // Import types from frontend generated types for consistency
 import type { Chain } from '../../types/chain.js'
@@ -85,7 +85,7 @@ async function fetchFeeDataFromExternalAPI(
   tokenAddress: string
 ): Promise<FeeData | null> {
   if (!isFeeDataExternalApiEnabled()) {
-    logger.debug(`FeeData: External API disabled, skipping for ${chain}:${tokenAddress}`)
+    getLogger().debug(`FeeData: External API disabled, skipping for ${chain}:${tokenAddress}`)
     return null
   }
 
@@ -97,7 +97,7 @@ async function fetchFeeDataFromExternalAPI(
     typeof config.feeData.externalApiUrl === 'string' ? config.feeData.externalApiUrl.trim() : ''
   const adapterUrl = config.feeData.adapterUrl ?? ''
   if (!apiUrl && !adapterUrl) {
-    logger.debug(`FeeData: External API URL not configured, skipping for ${chain}:${tokenAddress}`)
+    getLogger().debug(`FeeData: External API URL not configured, skipping for ${chain}:${tokenAddress}`)
     return null
   }
 
@@ -135,7 +135,7 @@ async function fetchFeeDataFromLocalData(
     if (!localFeeData) {
       // ✅ 仅在详细日志模式输出，减少日志噪音
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`FeeData: No fee data found in local data source for ${chain}:${tokenAddress}`)
+        getLogger().debug(`FeeData: No fee data found in local data source for ${chain}:${tokenAddress}`)
       }
       return null
     }
@@ -149,7 +149,7 @@ async function fetchFeeDataFromLocalData(
       }
       const numValue = safeParseFloat(value)
       if (numValue === null) {
-        logger.debug(`FeeData: Invalid feeBps value from local data (NaN/Infinity), skipping: ${value}`)
+        getLogger().debug(`FeeData: Invalid feeBps value from local data (NaN/Infinity), skipping: ${value}`)
         return null
       }
       return String(numValue)
@@ -178,7 +178,7 @@ async function fetchFeeDataFromLocalData(
     ) {
       // ✅ 仅在详细日志模式输出，减少日志噪音
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`FeeData: Fee data exists in local source but all fields are undefined/empty for ${chain}:${tokenAddress}`)
+        getLogger().debug(`FeeData: Fee data exists in local source but all fields are undefined/empty for ${chain}:${tokenAddress}`)
       }
       return null
     }
@@ -187,7 +187,7 @@ async function fetchFeeDataFromLocalData(
     const sellFeeFormatted = formatFeeBpsForLogging(mappedFeeData.sellFeeBps ?? undefined)
     const buyFeeFormatted = formatFeeBpsForLogging(mappedFeeData.buyFeeBps ?? undefined)
 
-    logger.debug(`FeeData: Successfully fetched fee data from local data source for ${chain}:${tokenAddress}`, {
+    getLogger().debug(`FeeData: Successfully fetched fee data from local data source for ${chain}:${tokenAddress}`, {
       sellFeeBps: mappedFeeData.sellFeeBps,
       sellFeePercentage: sellFeeFormatted,
       buyFeeBps: mappedFeeData.buyFeeBps,
@@ -199,7 +199,7 @@ async function fetchFeeDataFromLocalData(
 
     return mappedFeeData
   } catch (error) {
-    logger.debug(`FeeData: Error fetching fee data from local data source for ${chain}:${tokenAddress}`, {
+    getLogger().debug(`FeeData: Error fetching fee data from local data source for ${chain}:${tokenAddress}`, {
       error: error instanceof Error ? error.message : String(error),
     })
     return null
@@ -218,7 +218,7 @@ export async function getTokenFeeData(
   tokenAddress: string
 ): Promise<FeeData | null> {
   if (tokenAddress != null && typeof tokenAddress !== 'string') {
-    logger.warn('FeeData: Invalid tokenAddress type', { tokenAddress, chain })
+    getLogger().warn('FeeData: Invalid tokenAddress type', { tokenAddress, chain })
     return null
   }
 
@@ -234,7 +234,7 @@ export async function getTokenFeeData(
 
   // 非空时做格式校验（支持 EVM 0x 与 Solana base58，原生 '' 不要求 0x）
   if (addressForKey !== '' && !isValidAddress(addressForKey, chain)) {
-    logger.warn('FeeData: Invalid token address format', { tokenAddress: addressForKey, chain })
+    getLogger().warn('FeeData: Invalid token address format', { tokenAddress: addressForKey, chain })
     return null
   }
 
@@ -244,7 +244,7 @@ export async function getTokenFeeData(
 
   const cached = getCached<FeeData | null>(feeDataCacheKey)
   if (cached !== null && cached !== undefined) {
-    logger.debug(`FeeData: Cache HIT for ${feeDataCacheKey}`, {
+    getLogger().debug(`FeeData: Cache HIT for ${feeDataCacheKey}`, {
       hasData: !!cached,
     })
     return cached
@@ -255,7 +255,7 @@ export async function getTokenFeeData(
     let feeData: FeeData | null = null
     let source: 'external' | 'subgraph' | 'local' = 'local'
 
-    logger.debug(`FeeData: Starting hybrid fetch for ${feeDataCacheKey}`)
+    getLogger().debug(`FeeData: Starting hybrid fetch for ${feeDataCacheKey}`)
 
     // ✅ 优化：并行查询本地数据和外部 API（提高性能）
     // 本地数据源最快，外部 API 有超时保护，可以并行执行
@@ -274,23 +274,23 @@ export async function getTokenFeeData(
     if (localDataResult.status === 'fulfilled' && localDataResult.value) {
       feeData = localDataResult.value
       source = 'local'
-      logger.debug(`FeeData: Successfully fetched from local data source for ${feeDataCacheKey}`)
+      getLogger().debug(`FeeData: Successfully fetched from local data source for ${feeDataCacheKey}`)
     } else if (externalApiResult.status === 'fulfilled' && externalApiResult.value) {
       // 优先级 2: 外部 API
       feeData = externalApiResult.value
       source = 'external'
-      logger.debug(`FeeData: Successfully fetched from external API for ${feeDataCacheKey}`)
+      getLogger().debug(`FeeData: Successfully fetched from external API for ${feeDataCacheKey}`)
     } else {
       // ✅ 不再从 subgraph 获取数据（根据用户要求）
       // ✅ 仅在详细日志模式输出，减少日志噪音
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug(`FeeData: No fee data available from local data or external API for ${feeDataCacheKey}`, {
+        getLogger().debug(`FeeData: No fee data available from local data or external API for ${feeDataCacheKey}`, {
           note: 'Subgraph fallback disabled. Only using local data and external API.',
         })
       }
       if (config.feeData.missingUseBenignDefault) {
         feeData = createBenignDefaultFeeData()
-        logger.debug(`FeeData: Using benign default (0 bps) for ${feeDataCacheKey} (FEEDATA_MISSING_USE_BENIGN_DEFAULT)`)
+        getLogger().debug(`FeeData: Using benign default (0 bps) for ${feeDataCacheKey} (FEEDATA_MISSING_USE_BENIGN_DEFAULT)`)
       } else {
         feeData = null
       }
@@ -308,7 +308,7 @@ export async function getTokenFeeData(
       setCached(feeDataCacheKey, feeData, cacheTTL)
     }
 
-    logger.debug(`FeeData: Fetched and cached data for ${feeDataCacheKey}`, {
+    getLogger().debug(`FeeData: Fetched and cached data for ${feeDataCacheKey}`, {
       hasData: !!feeData,
       source,
       cacheKey: feeDataCacheKey,
@@ -316,7 +316,7 @@ export async function getTokenFeeData(
 
     return feeData
   } catch (error) {
-    logger.error(`FeeData: Error fetching fee data for ${chain}:${addressForKey}:`, error)
+    getLogger().error(`FeeData: Error fetching fee data for ${chain}:${addressForKey}:`, error)
 
     // ✅ 不缓存 null 结果，让 TokenResolver 处理负缓存策略
     // 这样可以避免缓存键不匹配导致的性能问题

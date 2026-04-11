@@ -72,6 +72,8 @@ import type { OnRampServiceProvider } from '../../../packages/uniswap/src/data/g
 import type { OffRampServiceProvider } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { Maybe } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { Scalars } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { AssetActivityConnection } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { AssetActivityEdge } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { DescriptionTranslations } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { Dimensions } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { IAmount } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
@@ -521,6 +523,7 @@ import type { V2TransactionsQueryHookResult } from '../../../packages/uniswap/sr
 import type { V2TransactionsLazyQueryHookResult } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { V2TransactionsQueryResult } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 import type { TypeResolveFn } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
+import type { EthereumAddressScalarConfig } from '../../../packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks.js';
 
 
 // Enum definitions (extracted from frontend, but defined independently in backend)
@@ -728,7 +731,8 @@ enum NftStandard {
 enum PriceSource {
   SubgraphV2 = 'SUBGRAPH_V2',
   SubgraphV3 = 'SUBGRAPH_V3',
-  SubgraphV4 = 'SUBGRAPH_V4'
+  SubgraphV4 = 'SUBGRAPH_V4',
+  UniswapX = 'UNISWAP_X'
 }
 
 enum HighLow {
@@ -868,6 +872,8 @@ export type { OnRampServiceProvider };
 export type { OffRampServiceProvider };
 export type { Maybe };
 export type { Scalars };
+export type { AssetActivityConnection };
+export type { AssetActivityEdge };
 export type { DescriptionTranslations };
 export type { Dimensions };
 export type { IAmount };
@@ -1317,6 +1323,7 @@ export type { V2TransactionsQueryHookResult };
 export type { V2TransactionsLazyQueryHookResult };
 export type { V2TransactionsQueryResult };
 export type { TypeResolveFn };
+export type { EthereumAddressScalarConfig };
 
 // Re-export all enums
 export { Chain };

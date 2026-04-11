@@ -2,7 +2,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { RankingType } from 'uniswap/src/data/types'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { areAddressesEqual, getValidAddress } from 'uniswap/src/utils/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
 import { ExploreOrderBy } from 'wallet/src/features/wallet/types'
 
@@ -141,7 +141,7 @@ const slice = createSlice({
       const { address, hasBalanceOrActivity } = action.payload
       const id = getValidAddress(address, true)
       if (!id) {
-        logger.error('Unexpected call to `setHasBalanceOrActivity` with invalid `address`', {
+        getLogger().error('Unexpected call to `setHasBalanceOrActivity` with invalid `address`', {
           extra: { payload: action.payload },
           tags: { file: 'wallet/slice.ts', function: 'setHasBalanceOrActivity' },
         })
@@ -156,7 +156,7 @@ const slice = createSlice({
       const { address, smartWalletConsent } = action.payload
       const id = getValidAddress(address, true)
       if (!id) {
-        logger.error(new Error('Unexpected call to `setSmartWalletConsent` with invalid `address`'), {
+        getLogger().error(new Error('Unexpected call to `setSmartWalletConsent` with invalid `address`'), {
           extra: { payload: action.payload },
           tags: { file: 'wallet/slice.ts', function: 'setSmartWalletConsent' },
         })

@@ -1,7 +1,7 @@
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { getLocales } from 'expo-localization'
 import { DEFAULT_LANGUAGE_CODE, DEFAULT_LANGUAGE_TAG, DeviceLocale } from 'utilities/src/device/constants'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export function getDeviceLocales(): DeviceLocale[] {
   try {
@@ -11,7 +11,7 @@ export function getDeviceLocales(): DeviceLocale[] {
   } catch (e) {
     const isKnownError = e instanceof Error && e.message.includes('Unsupported ISO 3166 country')
     if (!isKnownError) {
-      logger.error(e, {
+      getLogger().error(e, {
         level: 'warn',
         tags: { file: 'utils.ts', function: 'getDeviceLocales' },
       })

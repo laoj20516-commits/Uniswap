@@ -1,14 +1,12 @@
 import React, { useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ListRenderItemInfo } from 'react-native'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
 import { SvgUri } from 'react-native-svg'
 import { Loader } from 'src/components/loading/loaders'
 import { useFiatOnRampContext } from 'src/features/fiatOnRamp/FiatOnRampContext'
 import { Flex, Text, TouchableArea, useSporeColors } from 'ui/src'
 import { AnimatedBottomSheetFlashList } from 'ui/src/components/AnimatedFlashList/AnimatedFlashList'
 import { Check } from 'ui/src/components/icons'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { fonts, spacing } from 'ui/src/theme'
 import { Modal } from 'uniswap/src/components/modals/Modal'
@@ -91,7 +89,7 @@ function CountrySelectorContent({ onSelectCountry, countryCode }: CountrySelecto
         onChangeText={setSearchText}
       />
       <Flex grow>
-        <AnimatedFlex grow entering={FadeIn} exiting={FadeOut}>
+        <Flex grow animation="fast" animateEnterExit="fadeInOut">
           {isLoading ? (
             <CountryListPlaceholder itemsCount={10} />
           ) : (
@@ -108,7 +106,7 @@ function CountrySelectorContent({ onSelectCountry, countryCode }: CountrySelecto
               windowSize={5}
             />
           )}
-        </AnimatedFlex>
+        </Flex>
       </Flex>
     </Flex>
   )

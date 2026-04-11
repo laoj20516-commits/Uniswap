@@ -12,7 +12,7 @@
  * - Caching with configurable TTL
  */
 
-import { logger } from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { getCached, setCached } from '../../../graphql/utils/graphQLcache.js'
 import { CacheKeys } from '../../../graphql/utils/CacheKeyBuilder.js'
 import { CACHE_TTL } from '../../../graphql/utils/CacheTTL.js'
@@ -144,7 +144,7 @@ export async function screenAddress(
   // Validate address format
   const isValidFormat = validateAddressFormat(trimmedAddress, finalConfig.strictValidation)
   if (!isValidFormat) {
-    logger.warn('TRM screen: Invalid address format', {
+    getLogger().warn('TRM screen: Invalid address format', {
       address: trimmedAddress,
       strictValidation: finalConfig.strictValidation,
     })
@@ -156,7 +156,7 @@ export async function screenAddress(
     const cacheKey = CacheKeys.trmScreen({ address: trimmedAddress })
     const cached = getCached<TrmScreenResponse>(cacheKey)
     if (cached) {
-      logger.debug('TRM screen: Cache HIT', {
+      getLogger().debug('TRM screen: Cache HIT', {
         address: trimmedAddress,
         block: cached.block,
         cacheKey,
@@ -175,7 +175,7 @@ export async function screenAddress(
       setCached(cacheKey, response, finalConfig.cacheTTL)
     }
 
-    logger.debug('TRM screen: Address whitelisted', {
+    getLogger().debug('TRM screen: Address whitelisted', {
       address: trimmedAddress,
     })
     return response
@@ -191,7 +191,7 @@ export async function screenAddress(
       setCached(cacheKey, response, finalConfig.cacheTTL)
     }
 
-    logger.warn('TRM screen: Address blocked (blacklist)', {
+    getLogger().warn('TRM screen: Address blocked (blacklist)', {
       address: trimmedAddress,
     })
     return response
@@ -215,7 +215,7 @@ export async function screenAddress(
           setCached(cacheKey, response, finalConfig.cacheTTL)
         }
 
-        logger.info('TRM screen: Address found in chain risk database', {
+        getLogger().info('TRM screen: Address found in chain risk database', {
           address: trimmedAddress,
           chain: request.chain,
           riskLevel: riskEntry.riskLevel,
@@ -226,7 +226,7 @@ export async function screenAddress(
         return response
       }
     } catch (error) {
-      logger.warn('TRM screen: Chain risk database check failed', {
+      getLogger().warn('TRM screen: Chain risk database check failed', {
         error: error instanceof Error ? error.message : String(error),
         address: trimmedAddress,
         chain: request.chain,
@@ -249,7 +249,7 @@ export async function screenAddress(
       if (apiResponse) {
         // If API returned an error (like 404), log it but continue to next check
         if (apiResponse.error) {
-          logger.warn('TRM screen: External API returned error, falling back to next check', {
+          getLogger().warn('TRM screen: External API returned error, falling back to next check', {
             address: trimmedAddress,
             error: apiResponse.error,
             block: apiResponse.block,
@@ -266,7 +266,7 @@ export async function screenAddress(
             setCached(cacheKey, response, finalConfig.cacheTTL)
           }
 
-          logger.info('TRM screen: External API screening completed', {
+          getLogger().info('TRM screen: External API screening completed', {
             address: trimmedAddress,
             block: apiResponse.block,
             riskScore: apiResponse.riskScore,
@@ -277,7 +277,7 @@ export async function screenAddress(
         }
       }
     } catch (error) {
-      logger.warn('TRM screen: External API check failed, falling back to next check', {
+      getLogger().warn('TRM screen: External API check failed, falling back to next check', {
         error: error instanceof Error ? error.message : String(error),
         address: trimmedAddress,
       })
@@ -303,7 +303,7 @@ export async function screenAddress(
           setCached(cacheKey, response, finalConfig.cacheTTL)
         }
 
-        logger.info('TRM screen: On-chain analysis completed', {
+        getLogger().info('TRM screen: On-chain analysis completed', {
           address: trimmedAddress,
           chain: request.chain,
           block: analysisResult.block,
@@ -315,7 +315,7 @@ export async function screenAddress(
         return response
       }
     } catch (error) {
-      logger.warn('TRM screen: On-chain analysis failed', {
+      getLogger().warn('TRM screen: On-chain analysis failed', {
         error: error instanceof Error ? error.message : String(error),
         address: trimmedAddress,
         chain: request.chain,
@@ -333,7 +333,7 @@ export async function screenAddress(
     setCached(cacheKey, response, finalConfig.cacheTTL)
   }
 
-  logger.debug('TRM screen: Address screened (no block)', {
+  getLogger().debug('TRM screen: Address screened (no block)', {
     address: trimmedAddress,
     chain: request.chain,
     checksPerformed: {

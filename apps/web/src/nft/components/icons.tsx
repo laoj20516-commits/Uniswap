@@ -294,8 +294,9 @@ export const BrokenLinkIcon = (props: SVGProps) => (
   </svg>
 )
 
-export const ApprovedCheckmarkIcon = (props: SVGProps) => (
+export const ApprovedCheckmarkIcon = React.forwardRef<SVGSVGElement, SVGProps>((props, ref) => (
   <svg
+    ref={ref}
     width="16"
     height="16"
     viewBox="0 0 16 16"
@@ -311,7 +312,8 @@ export const ApprovedCheckmarkIcon = (props: SVGProps) => (
       />
     </g>
   </svg>
-)
+))
+ApprovedCheckmarkIcon.displayName = 'ApprovedCheckmarkIcon'
 
 export const FilterIcon = (props: SVGProps) => (
   <svg

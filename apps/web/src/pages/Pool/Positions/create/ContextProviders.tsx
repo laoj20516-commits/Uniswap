@@ -46,7 +46,7 @@ import {
   parseErrorMessageTitle,
 } from 'uniswap/src/features/transactions/liquidity/utils'
 import { TransactionStep, TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 
 export function CreatePositionContextProvider({
@@ -223,7 +223,7 @@ export function CreateTxContextProvider({ children }: { children: React.ReactNod
       defaultTitle: 'unknown CheckLpApprovalQuery',
     })
 
-    logger.error(message, {
+    getLogger().error(message, {
       tags: {
         file: 'CreateTxContextProvider',
         function: 'useEffect',
@@ -306,7 +306,7 @@ export function CreateTxContextProvider({ children }: { children: React.ReactNod
       defaultTitle: 'unknown CreateLpPositionCalldataQuery',
     })
 
-    logger.error(message, {
+    getLogger().error(message, {
       tags: {
         file: 'CreateTxContextProvider',
         function: 'useEffect',

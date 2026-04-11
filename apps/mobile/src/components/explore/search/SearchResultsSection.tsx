@@ -1,7 +1,6 @@
 import React, { useCallback, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { ListRenderItemInfo } from 'react-native'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
 import { SearchResultsLoader } from 'src/components/explore/search/SearchResultsLoader'
 import { SectionHeaderText } from 'src/components/explore/search/SearchSectionHeader'
 import {
@@ -25,7 +24,6 @@ import {
 } from 'src/components/explore/search/utils'
 import { Flex, Text } from 'ui/src'
 import { AnimatedBottomSheetFlashList } from 'ui/src/components/AnimatedFlashList/AnimatedFlashList'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { BaseCard } from 'uniswap/src/components/BaseCard/BaseCard'
 import { useExploreSearchQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
@@ -43,7 +41,7 @@ import {
   WalletByAddressSearchResult,
 } from 'uniswap/src/features/search/SearchResult'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Address } from 'viem'
 
 const IGNORED_ERRORS = ['Subgraph provider undefined not supported']
@@ -190,13 +188,13 @@ export function SearchResultsSection({
     const filteredErrors = error.graphQLErrors.filter((e) => !IGNORED_ERRORS.includes(e.message))
     if (filteredErrors.length !== 0) {
       return (
-        <AnimatedFlex entering={FadeIn} exiting={FadeOut} pt="$spacing24">
+        <Flex animation="fast" animateEnterExit="fadeInOut" pt="$spacing24">
           <BaseCard.ErrorState
             retryButtonLabel={t('common.button.retry')}
             title={t('explore.search.error')}
             onRetry={onRetry}
           />
-        </AnimatedFlex>
+        </Flex>
       )
     }
   }
@@ -208,7 +206,7 @@ export function SearchResultsSection({
         key={selectedChain}
         estimatedItemSize={ESTIMATED_ITEM_SIZE}
         ListEmptyComponent={
-          <AnimatedFlex entering={FadeIn} exiting={FadeOut} gap="$spacing8" mx="$spacing20">
+          <Flex animation="fast" animateEnterExit="fadeInOut" gap="$spacing8" mx="$spacing20">
             <Text color="$neutral2" variant="body1">
               <Trans
                 components={{ highlight: <Text color="$neutral1" variant="body1" /> }}
@@ -216,7 +214,7 @@ export function SearchResultsSection({
                 values={{ searchQuery }}
               />
             </Text>
-          </AnimatedFlex>
+          </Flex>
         }
         data={sortedSearchResults}
         keyExtractor={getSearchResultId}
@@ -273,7 +271,7 @@ export const renderSearchItem = ({
     case SearchResultType.Etherscan:
       return <SearchEtherscanItem etherscanResult={searchResult} />
     default:
-      logger.warn(
+      getLogger().warn(
         'SearchResultsSection',
         'renderSearchItem',
         `Found invalid list item in search results: ${JSON.stringify(searchResult)}`,

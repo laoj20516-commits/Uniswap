@@ -2,7 +2,7 @@ import { Signer, providers as ethersProviders } from 'ethers'
 import { Task } from 'redux-saga'
 import { RPCType, UniverseChainId } from 'uniswap/src/features/chains/types'
 import { createEthersProvider } from 'uniswap/src/features/providers/createEthersProvider'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 enum ProviderStatus {
   Disconnected = 0,
@@ -109,7 +109,7 @@ export class ProviderManager {
   removeProviders(chainId: UniverseChainId): void {
     const providersInfo = this._providers[chainId]
     if (!providersInfo) {
-      logger.warn('ProviderManager', 'removeProviders', `Attempting to remove non-existent provider: ${chainId}`)
+      getLogger().warn('ProviderManager', 'removeProviders', `Attempting to remove non-existent provider: ${chainId}`)
       return
     }
 

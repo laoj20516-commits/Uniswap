@@ -3,16 +3,9 @@
 exports[`SplitLogo inline renders inline button 1`] = `
 <View
   cancelable={true}
-  collapsable={false}
   disabled={false}
   focusVisibleStyle={{}}
   focusable={true}
-  forwardedRef={[Function]}
-  jestAnimatedStyle={
-    {
-      "value": {},
-    }
-  }
   minPressDuration={0}
   onBlur={[Function]}
   onFocus={[Function]}
@@ -24,24 +17,27 @@ exports[`SplitLogo inline renders inline button 1`] = `
   onPressOut={[Function]}
   role="button"
   style={
-    {
-      "backgroundColor": "transparent",
-      "borderBottomLeftRadius": 12,
-      "borderBottomRightRadius": 12,
-      "borderTopLeftRadius": 12,
-      "borderTopRightRadius": 12,
-      "flexDirection": "column",
-      "opacity": 1,
-      "paddingBottom": 8,
-      "paddingLeft": 8,
-      "paddingRight": 8,
-      "paddingTop": 8,
-      "transform": [
-        {
-          "scale": 1,
-        },
-      ],
-    }
+    [
+      {
+        "backgroundColor": "transparent",
+        "borderBottomLeftRadius": 12,
+        "borderBottomRightRadius": 12,
+        "borderTopLeftRadius": 12,
+        "borderTopRightRadius": 12,
+        "flexDirection": "column",
+        "opacity": 1,
+        "paddingBottom": 8,
+        "paddingLeft": 8,
+        "paddingRight": 8,
+        "paddingTop": 8,
+        "transform": [
+          {
+            "scale": 1,
+          },
+        ],
+      },
+      {},
+    ]
   }
 >
   <View
@@ -115,7 +111,7 @@ exports[`SplitLogo inline renders inline button 1`] = `
       </RNSVGGroup>
     </RNSVGSvgView>
     <Text
-      allowFontScaling={true}
+      allowFontScaling={false}
       maxFontSizeMultiplier={1.2}
       onBlur={[Function]}
       onFocus={[Function]}
@@ -139,16 +135,9 @@ exports[`SplitLogo inline renders inline button 1`] = `
 exports[`SplitLogo renders without error 1`] = `
 <View
   cancelable={true}
-  collapsable={false}
   disabled={false}
   focusVisibleStyle={{}}
   focusable={true}
-  forwardedRef={[Function]}
-  jestAnimatedStyle={
-    {
-      "value": {},
-    }
-  }
   minPressDuration={0}
   onBlur={[Function]}
   onFocus={[Function]}
@@ -160,24 +149,27 @@ exports[`SplitLogo renders without error 1`] = `
   onPressOut={[Function]}
   role="button"
   style={
-    {
-      "backgroundColor": "rgba(255, 55, 199, 0.08)",
-      "borderBottomLeftRadius": 12,
-      "borderBottomRightRadius": 12,
-      "borderTopLeftRadius": 12,
-      "borderTopRightRadius": 12,
-      "flexDirection": "column",
-      "opacity": 1,
-      "paddingBottom": 8,
-      "paddingLeft": 8,
-      "paddingRight": 8,
-      "paddingTop": 8,
-      "transform": [
-        {
-          "scale": 1,
-        },
-      ],
-    }
+    [
+      {
+        "backgroundColor": "rgba(255, 55, 199, 0.08)",
+        "borderBottomLeftRadius": 12,
+        "borderBottomRightRadius": 12,
+        "borderTopLeftRadius": 12,
+        "borderTopRightRadius": 12,
+        "flexDirection": "column",
+        "opacity": 1,
+        "paddingBottom": 8,
+        "paddingLeft": 8,
+        "paddingRight": 8,
+        "paddingTop": 8,
+        "transform": [
+          {
+            "scale": 1,
+          },
+        ],
+      },
+      {},
+    ]
   }
 >
   <View
@@ -194,7 +186,7 @@ exports[`SplitLogo renders without error 1`] = `
     }
   >
     <Text
-      allowFontScaling={true}
+      allowFontScaling={false}
       maxFontSizeMultiplier={1.2}
       onBlur={[Function]}
       onFocus={[Function]}

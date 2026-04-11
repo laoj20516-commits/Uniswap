@@ -67,7 +67,7 @@ import { generateSwapTransactionSteps } from 'uniswap/src/features/transactions/
 import { isClassic } from 'uniswap/src/features/transactions/swap/utils/routing'
 import { getClassicQuoteFromResponse } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import { createSaga } from 'uniswap/src/utils/saga'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 import { didUserReject } from 'utils/swapErrorToUserReadableMessage'
 
@@ -225,7 +225,7 @@ function* swap(params: SwapParams) {
         return yield* uniswapXSwap({ ...params, swapTxContext, steps })
     }
   } catch (error) {
-    logger.error(error, { tags: { file: 'swapSaga', function: 'swap' } })
+    getLogger().error(error, { tags: { file: 'swapSaga', function: 'swap' } })
     onFailure(error)
   }
 }
@@ -293,7 +293,7 @@ function* classicSwap(
     } catch (error) {
       const displayableError = getDisplayableError(error, step)
       if (displayableError) {
-        logger.error(displayableError, { tags: { file: 'swapSaga', function: 'classicSwap' } })
+        getLogger().error(displayableError, { tags: { file: 'swapSaga', function: 'classicSwap' } })
       }
       const onPressRetry = params.getOnPressRetry(displayableError)
       onFailure(displayableError, onPressRetry)
@@ -358,7 +358,7 @@ function* uniswapXSwap(
         wrapStep ?? approvalRevocationSteps[0],
       )
       if (displayableError) {
-        logger.error(displayableError, { tags: { file: 'swapSaga', function: 'uniswapXSwap' } })
+        getLogger().error(displayableError, { tags: { file: 'swapSaga', function: 'uniswapXSwap' } })
       }
       onFailure(displayableError)
       return
@@ -385,7 +385,7 @@ function* uniswapXSwap(
       } catch (error) {
         const displayableError = getDisplayableError(error as Error, step)
         if (displayableError) {
-          logger.error(displayableError, { tags: { file: 'swapSaga', function: 'uniswapXSwap' } })
+          getLogger().error(displayableError, { tags: { file: 'swapSaga', function: 'uniswapXSwap' } })
         }
         onFailure(displayableError)
         return
@@ -405,7 +405,7 @@ function* uniswapXSwap(
     } catch (error) {
       const displayableError = getDisplayableError(error as Error, signStep)
       if (displayableError) {
-        logger.error(displayableError, { tags: { file: 'swapSaga', function: 'uniswapXSwap' } })
+        getLogger().error(displayableError, { tags: { file: 'swapSaga', function: 'uniswapXSwap' } })
       }
       onFailure(displayableError)
       return

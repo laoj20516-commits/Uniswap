@@ -9,7 +9,7 @@ import {
   type Token as SearchToken,
 } from '@uniswap/client-search/dist/search/v1/api_pb'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
-import { restQueryEnabled, uniswapPostTransport } from 'uniswap/src/data/rest/base'
+import { restQueryEnabled, uniswapPostTransport } from './base'
 import { CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 import { parseProtectionInfo, parseSafetyLevel } from 'uniswap/src/data/rest/utils'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'

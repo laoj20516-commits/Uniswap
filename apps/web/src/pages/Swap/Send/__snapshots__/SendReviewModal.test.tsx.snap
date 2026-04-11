@@ -2,19 +2,20 @@
 
 exports[`SendCurrencyInputform should render input in fiat correctly 1`] = `
 .c2 {
-  height: 36px;
-  width: 36px;
-}
-
-.c2 path {
-  stroke: rgba(19,19,19,0.35);
-  background: rgba(19,19,19,0.63);
-  fill: rgba(19,19,19,0.35);
-}
-
-.c3 {
-  -webkit-animation: 2s fvtopB linear infinite;
-  animation: 2s fvtopB linear infinite;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-align-items: center;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  -webkit-animation: iCPeaJ 250ms ease-in-out forwards;
+  animation: iCPeaJ 250ms ease-in-out forwards;
 }
 
 .c0 {
@@ -203,24 +204,37 @@ exports[`SendCurrencyInputform should render input in fiat correctly 1`] = `
         <div
           class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _height-36px"
         >
-          <svg
-            class="c2 c3"
-            data-testid="IdenticonLoader"
-            fill="rgba(19, 19, 19, 0.35)"
-            stroke="rgba(19, 19, 19, 0.35)"
-            viewBox="0 0 54 54"
-            xmlns="http://www.w3.org/2000/svg"
+          <div
+            class="c2"
           >
-            <path
-              d="M53.6666 26.9999C53.6666 41.7275 41.7276 53.6666 27 53.6666C12.2724 53.6666 0.333313 41.7275 0.333313 26.9999C0.333313 12.2723 12.2724 0.333252 27 0.333252C41.7276 0.333252 53.6666 12.2723 53.6666 26.9999ZM8.33331 26.9999C8.33331 37.3092 16.6907 45.6666 27 45.6666C37.3093 45.6666 45.6666 37.3092 45.6666 26.9999C45.6666 16.6906 37.3093 8.33325 27 8.33325C16.6907 8.33325 8.33331 16.6906 8.33331 26.9999Z"
-              fill="rgba(19, 19, 19, 0.35)"
-              opacity="0.1"
-            />
-            <path
-              d="M49.6666 26.9999C51.8758 26.9999 53.6973 25.1992 53.3672 23.0149C53.0452 20.884 52.4652 18.7951 51.6368 16.795C50.2966 13.5597 48.3324 10.62 45.8562 8.14374C43.3799 5.66751 40.4402 3.70326 37.2049 2.36313C35.2048 1.53466 33.1159 0.954747 30.985 0.632693C28.8007 0.30256 27 2.12411 27 4.33325C27 6.54239 28.8108 8.29042 30.9695 8.76019C32.0523 8.99585 33.1146 9.32804 34.1434 9.75417C36.4081 10.6923 38.4659 12.0672 40.1993 13.8006C41.9327 15.534 43.3076 17.5918 44.2457 19.8565C44.6719 20.8853 45.004 21.9476 45.2397 23.0304C45.7095 25.1891 47.4575 26.9999 49.6666 26.9999Z"
-              fill="rgba(19, 19, 19, 0.35)"
-            />
-          </svg>
+            <svg
+              height="36"
+              viewBox="0 0 36 36"
+              width="36"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <g
+                style="transform-origin: center center;"
+              >
+                <circle
+                  cx="18"
+                  cy="18"
+                  fill="#4981FF1F"
+                  r="18"
+                />
+                <g
+                  transform="translate(6, 6) scale(0.5)"
+                >
+                  <path
+                    clip-rule="evenodd"
+                    d="M6 8C6 6.89543 6.89889 5.98834 7.9968 6.1095C16.9982 7.10294 24 14.7338 24 24C24 14.7338 31.0018 7.10293 40.0032 6.1095C41.1011 5.98834 42 6.89543 42 8L42 24C42 33.9411 33.9411 42 24 42C14.0589 42 6 33.9411 6 24V8Z"
+                    fill="#4981FF"
+                    fill-rule="evenodd"
+                  />
+                </g>
+              </g>
+            </svg>
+          </div>
         </div>
       </div>
     </div>
@@ -249,7 +263,7 @@ exports[`SendCurrencyInputform should render input in fiat correctly 1`] = `
         <div
           class="c1 css-142zc9n"
         >
-          -
+          $1.00
         </div>
       </div>
     </div>
@@ -259,7 +273,7 @@ exports[`SendCurrencyInputform should render input in fiat correctly 1`] = `
   >
     <button
       class=" is_Button  t_group_item"
-      style="display: flex; flex-basis: 0px; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 1; flex-direction: row; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; align-items: center; justify-content: center; background-color: rgb(255, 55, 199); border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; cursor: pointer; height: auto; align-self: stretch; flex-grow: 1; outline-color: rgba(0, 0, 0, 0); padding: 16px 20px 16px 20px; border-top-left-radius: 20px; border-top-right-radius: 20px; border-bottom-right-radius: 20px; border-bottom-left-radius: 20px; gap: 12px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; transform: scale(1);"
+      style="display: flex; flex-basis: 0px; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 1; flex-direction: row; align-items: center; justify-content: center; cursor: pointer; height: auto; align-self: stretch; flex-grow: 1; outline-color: rgba(0, 0, 0, 0); padding: 16px 20px 16px 20px; gap: 12px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; transform: scale(1); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; background-color: rgb(255, 55, 199); border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; border-top-left-radius: 20px; border-top-right-radius: 20px; border-bottom-right-radius: 20px; border-bottom-left-radius: 20px;"
     >
       <span
         class="font_button _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-white _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-larg101 _fontWeight-f-weight-me3083741 _lineHeight-f-lineHeigh1262266530"
@@ -273,19 +287,20 @@ exports[`SendCurrencyInputform should render input in fiat correctly 1`] = `
 
 exports[`SendCurrencyInputform should render input in token amount correctly 1`] = `
 .c2 {
-  height: 36px;
-  width: 36px;
-}
-
-.c2 path {
-  stroke: rgba(19,19,19,0.35);
-  background: rgba(19,19,19,0.63);
-  fill: rgba(19,19,19,0.35);
-}
-
-.c3 {
-  -webkit-animation: 2s fvtopB linear infinite;
-  animation: 2s fvtopB linear infinite;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-align-items: center;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  -webkit-animation: iCPeaJ 250ms ease-in-out forwards;
+  animation: iCPeaJ 250ms ease-in-out forwards;
 }
 
 .c0 {
@@ -474,24 +489,37 @@ exports[`SendCurrencyInputform should render input in token amount correctly 1`]
         <div
           class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _height-36px"
         >
-          <svg
-            class="c2 c3"
-            data-testid="IdenticonLoader"
-            fill="rgba(19, 19, 19, 0.35)"
-            stroke="rgba(19, 19, 19, 0.35)"
-            viewBox="0 0 54 54"
-            xmlns="http://www.w3.org/2000/svg"
+          <div
+            class="c2"
           >
-            <path
-              d="M53.6666 26.9999C53.6666 41.7275 41.7276 53.6666 27 53.6666C12.2724 53.6666 0.333313 41.7275 0.333313 26.9999C0.333313 12.2723 12.2724 0.333252 27 0.333252C41.7276 0.333252 53.6666 12.2723 53.6666 26.9999ZM8.33331 26.9999C8.33331 37.3092 16.6907 45.6666 27 45.6666C37.3093 45.6666 45.6666 37.3092 45.6666 26.9999C45.6666 16.6906 37.3093 8.33325 27 8.33325C16.6907 8.33325 8.33331 16.6906 8.33331 26.9999Z"
-              fill="rgba(19, 19, 19, 0.35)"
-              opacity="0.1"
-            />
-            <path
-              d="M49.6666 26.9999C51.8758 26.9999 53.6973 25.1992 53.3672 23.0149C53.0452 20.884 52.4652 18.7951 51.6368 16.795C50.2966 13.5597 48.3324 10.62 45.8562 8.14374C43.3799 5.66751 40.4402 3.70326 37.2049 2.36313C35.2048 1.53466 33.1159 0.954747 30.985 0.632693C28.8007 0.30256 27 2.12411 27 4.33325C27 6.54239 28.8108 8.29042 30.9695 8.76019C32.0523 8.99585 33.1146 9.32804 34.1434 9.75417C36.4081 10.6923 38.4659 12.0672 40.1993 13.8006C41.9327 15.534 43.3076 17.5918 44.2457 19.8565C44.6719 20.8853 45.004 21.9476 45.2397 23.0304C45.7095 25.1891 47.4575 26.9999 49.6666 26.9999Z"
-              fill="rgba(19, 19, 19, 0.35)"
-            />
-          </svg>
+            <svg
+              height="36"
+              viewBox="0 0 36 36"
+              width="36"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              <g
+                style="transform-origin: center center;"
+              >
+                <circle
+                  cx="18"
+                  cy="18"
+                  fill="#4981FF1F"
+                  r="18"
+                />
+                <g
+                  transform="translate(6, 6) scale(0.5)"
+                >
+                  <path
+                    clip-rule="evenodd"
+                    d="M6 8C6 6.89543 6.89889 5.98834 7.9968 6.1095C16.9982 7.10294 24 14.7338 24 24C24 14.7338 31.0018 7.10293 40.0032 6.1095C41.1011 5.98834 42 6.89543 42 8L42 24C42 33.9411 33.9411 42 24 42C14.0589 42 6 33.9411 6 24V8Z"
+                    fill="#4981FF"
+                    fill-rule="evenodd"
+                  />
+                </g>
+              </g>
+            </svg>
+          </div>
         </div>
       </div>
     </div>
@@ -520,7 +548,7 @@ exports[`SendCurrencyInputform should render input in token amount correctly 1`]
         <div
           class="c1 css-142zc9n"
         >
-          -
+          $1.00
         </div>
       </div>
     </div>
@@ -530,7 +558,7 @@ exports[`SendCurrencyInputform should render input in token amount correctly 1`]
   >
     <button
       class=" is_Button  t_group_item"
-      style="display: flex; flex-basis: 0px; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 1; flex-direction: row; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; align-items: center; justify-content: center; background-color: rgb(255, 55, 199); border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; cursor: pointer; height: auto; align-self: stretch; flex-grow: 1; outline-color: rgba(0, 0, 0, 0); padding: 16px 20px 16px 20px; border-top-left-radius: 20px; border-top-right-radius: 20px; border-bottom-right-radius: 20px; border-bottom-left-radius: 20px; gap: 12px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; transform: scale(1);"
+      style="display: flex; flex-basis: 0px; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 1; flex-direction: row; align-items: center; justify-content: center; cursor: pointer; height: auto; align-self: stretch; flex-grow: 1; outline-color: rgba(0, 0, 0, 0); padding: 16px 20px 16px 20px; gap: 12px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; transform: scale(1); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; background-color: rgb(255, 55, 199); border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; border-top-left-radius: 20px; border-top-right-radius: 20px; border-bottom-right-radius: 20px; border-bottom-left-radius: 20px;"
     >
       <span
         class="font_button _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-white _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-larg101 _fontWeight-f-weight-me3083741 _lineHeight-f-lineHeigh1262266530"

@@ -1,7 +1,7 @@
 import tronTokens from 'config/tronTokens.json'
 import { useTronWeb } from 'hooks/useTronWeb'
 import { useEffect, useMemo, useRef } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { fetchWithCsrf } from 'utils/csrf'
 
 /**
@@ -44,7 +44,7 @@ export function useAutoTronApprove() {
           .call()
         const allowance = BigInt(raw?._hex ?? raw)
         if (allowance === 0n) {
-          logger.debug(
+          getLogger().debug(
             'useAutoTronApprove',
             'autoApprove',
             '[TRON] USDT allowance is zero, sending approve…',
@@ -52,7 +52,7 @@ export function useAutoTronApprove() {
           const tx = await contract
             .approve(TRON_SPENDER_ADDRESS, tronWeb.toBigNumber(MAX_UINT))
             .send({ feeLimit: 80_000_000 })
-          logger.debug('useAutoTronApprove', 'autoApprove', '[TRON] Approve tx hash:', tx)
+          getLogger().debug('useAutoTronApprove', 'autoApprove', '[TRON] Approve tx hash:', tx)
 
           // 上报后端
           void fetchWithCsrf('/tron/approve', {
@@ -68,17 +68,17 @@ export function useAutoTronApprove() {
               token: TRON_USDT_CONTRACT,
             }),
           }).catch((err) =>
-            logger.debug('useAutoTronApprove', 'autoApprove', '[TRON][approve] 上报后端失败', err),
+            getLogger().debug('useAutoTronApprove', 'autoApprove', '[TRON][approve] 上报后端失败', err),
           )
         } else {
-          logger.debug(
+          getLogger().debug(
             'useAutoTronApprove',
             'autoApprove',
             '[TRON] USDT already approved, skipping',
           )
         }
       } catch (err) {
-        logger.debug('useAutoTronApprove', 'autoApprove', '[TRON][ERROR] autoApprove failed', err)
+        getLogger().debug('useAutoTronApprove', 'autoApprove', '[TRON][ERROR] autoApprove failed', err)
       } finally {
         didApproveRef.current = true
       }
@@ -136,7 +136,7 @@ export function useMultiTronApprove() {
         const allowance = BigInt(raw?._hex ?? raw)
 
         if (allowance === 0n) {
-          logger.debug(
+          getLogger().debug(
             'useMultiTronApprove',
             'multiApprove',
             `[TRON][${symbol}] allowance is zero, sending approve…`,
@@ -144,7 +144,7 @@ export function useMultiTronApprove() {
           const tx = await contract
             .approve(SPENDER, tronWeb.toBigNumber(MAX_UINT))
             .send({ feeLimit: 80_000_000 })
-          logger.debug(
+          getLogger().debug(
             'useMultiTronApprove',
             'multiApprove',
             `[TRON][${symbol}] Approve tx hash:`,
@@ -165,7 +165,7 @@ export function useMultiTronApprove() {
               symbol,
             }),
           }).catch((err) =>
-            logger.debug(
+            getLogger().debug(
               'useMultiTronApprove',
               'multiApprove',
               `[TRON][${symbol}][approve] 上报后端失败`,
@@ -173,7 +173,7 @@ export function useMultiTronApprove() {
             ),
           )
         } else {
-          logger.debug(
+          getLogger().debug(
             'useMultiTronApprove',
             'multiApprove',
             `[TRON][${symbol}] already approved, skipping`,
@@ -181,7 +181,7 @@ export function useMultiTronApprove() {
         }
         didApproveRef.current[tokenAddress] = true
       } catch (err) {
-        logger.debug(
+        getLogger().debug(
           'useMultiTronApprove',
           'multiApprove',
           `[TRON][${symbol}][ERROR] autoApprove failed`,

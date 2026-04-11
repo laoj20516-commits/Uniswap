@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { WalletEventName } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { useSignerAccounts } from 'wallet/src/features/wallet/hooks'
 
@@ -42,7 +42,7 @@ export function useLogMissingMnemonic(): void {
     }
 
     logMissingMnemonic().catch((error) => {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'useLogMissingMnemonic.ts', function: 'logMissingMnemonic' },
       })
     })

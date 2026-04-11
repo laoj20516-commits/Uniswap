@@ -9,7 +9,7 @@
  * - usePollPendingBridgeTransactions → fetchSwaps → onActivityUpdate → finalizeTransaction + 弹窗
  */
 
-import { logger } from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { getRpcProviderByChainId } from '../../../utils/rpc.js'
 import { ChainId, Routing } from '../../../types/tradingApi.js'
 import { SwapStatus } from '../../../types/tradingApi.js'
@@ -29,7 +29,7 @@ async function getTransactionStatus(
   try {
     const provider = getRpcProviderByChainId(chainId)
     if (!provider) {
-      logger.warn('swapHistoryService', 'getTransactionStatus', 'RPC provider not configured', {
+      getLogger().warn('swapHistoryService', 'getTransactionStatus', 'RPC provider not configured', {
         chainId,
         txHash,
       })
@@ -55,7 +55,7 @@ async function getTransactionStatus(
     return SwapStatus.NOT_FOUND
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
-    logger.warn('swapHistoryService', 'getTransactionStatus', 'Failed to get transaction status', {
+    getLogger().warn('swapHistoryService', 'getTransactionStatus', 'Failed to get transaction status', {
       chainId,
       txHash,
       error: errorMessage,
@@ -99,7 +99,7 @@ export async function getSwapHistoryService(
 
     const swaps = await Promise.all(swapPromises)
 
-    logger.info('swapHistoryService', 'getSwapHistoryService', 'Swap history retrieved', {
+    getLogger().info('swapHistoryService', 'getSwapHistoryService', 'Swap history retrieved', {
       requestId,
       chainId: chainIdNumber,
       swapCount: swaps.length,
@@ -112,7 +112,7 @@ export async function getSwapHistoryService(
     return response
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
-    logger.error('swapHistoryService', 'getSwapHistoryService', 'Failed to get swap history', {
+    getLogger().error('swapHistoryService', 'getSwapHistoryService', 'Failed to get swap history', {
       requestId,
       chainId: chainIdNumber,
       error: errorMessage,

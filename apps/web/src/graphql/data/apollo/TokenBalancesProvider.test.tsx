@@ -4,9 +4,11 @@ import {
   useTokenBalancesQuery,
 } from 'graphql/data/apollo/AdaptiveTokenBalancesProvider'
 import { useAccount } from 'hooks/useAccount'
+import { createMockAppAccountConnected } from 'test-utils/appAccountTestDoubles'
 import { mocked } from 'test-utils/mocked'
 import { render, renderHook } from 'test-utils/render'
 import { Flex } from 'ui/src'
+import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
 // TODO(WEB-5370): Remove this delay + waitFor once we've integrated wallet's refetch logic
 jest.setTimeout(10000)
@@ -32,7 +34,12 @@ jest.mock('hooks/useAccount', () => ({
 
 describe('TokenBalancesProvider', () => {
   beforeEach(() => {
-    mocked(useAccount).mockReturnValue({ address: '0xaddress1', chainId: 1 } as any)
+    mocked(useAccount).mockReturnValue(
+      createMockAppAccountConnected({
+        address: '0xaddress1',
+        chainId: UniverseChainId.Mainnet,
+      }),
+    )
   })
 
   it('TokenBalancesProvider should not fetch balances without calls to useOnAssetActivitySubscription', async () => {
@@ -74,7 +81,12 @@ describe('TokenBalancesProvider', () => {
       rerender()
 
       // Balances should refetch when account changes
-      mocked(useAccount).mockReturnValue({ address: '0xaddress2', chainId: 1 } as any)
+      mocked(useAccount).mockReturnValue(
+        createMockAppAccountConnected({
+          address: '0xaddress2',
+          chainId: UniverseChainId.Mainnet,
+        }),
+      )
       rerender()
 
       await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(2), { timeout: 3500 })
@@ -111,7 +123,12 @@ describe('TokenBalancesProvider', () => {
       await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1), { timeout: 4000 })
 
       // Subsequent hover should trigger a fetch if the subscription has updated
-      mocked(useAccount).mockReturnValue({ address: '0xaddress2', chainId: 1 } as any)
+      mocked(useAccount).mockReturnValue(
+        createMockAppAccountConnected({
+          address: '0xaddress2',
+          chainId: UniverseChainId.Mainnet,
+        }),
+      )
       rerender(
         <PrefetchBalancesWrapper>
           <>hi</>

@@ -11,7 +11,7 @@ import { isLocalFileUri, uploadAndUpdateAvatarAfterClaim } from 'uniswap/src/fea
 import { UnitagClaim, UnitagClaimContext } from 'uniswap/src/features/unitags/types'
 import { parseUnitagErrorCode } from 'uniswap/src/features/unitags/utils'
 import { getUniqueId } from 'utilities/src/device/getUniqueId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * A custom async hook that handles the process of claiming a Unitag
@@ -81,7 +81,7 @@ export const useClaimUnitag = (): ((
       // Return success (no error)
       return { claimError: undefined }
     } catch (e) {
-      logger.error(e, { tags: { file: 'useClaimUnitag', function: 'claimUnitag' } })
+      getLogger().error(e, { tags: { file: 'useClaimUnitag', function: 'claimUnitag' } })
       return { claimError: t('unitags.claim.error.default') }
     }
   }

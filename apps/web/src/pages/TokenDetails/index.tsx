@@ -26,7 +26,7 @@ import { useDynamicMetatags } from 'pages/metatags'
 import { useEffect, useMemo } from 'react'
 import { Helmet } from 'react-helmet-async/lib/index'
 import { useTranslation } from 'react-i18next'
-import { useLocation, useNavigate, useParams } from 'react-router-dom'
+import { Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { formatTokenMetatagTitleName } from 'shared-cloud/metatags'
 import { useSporeColors } from 'ui/src'
 import { nativeOnChain } from 'uniswap/src/constants/tokens'
@@ -35,6 +35,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useChainIdFromUrlParam } from 'utils/chainParams'
 import { getNativeTokenDBAddress } from 'utils/nativeTokens'
+import { isAddress } from 'utilities/src/addresses'
 
 function useOnChainToken(address: string | undefined, chainId: UniverseChainId, skip: boolean) {
   const token = useCurrency(!skip ? address : undefined, chainId)
@@ -204,10 +205,29 @@ export default function TokenDetailsPage() {
 
   // redirect to /explore if token is not found
   useEffect(() => {
-    if (!tokenQuery.loading && !currency) {
-      navigate(`/explore?type=${ExploreTab.Tokens}&result=${ModalName.NotFound}`)
+    if (!isNativeFromUrl && tokenAddressFromRoute && !isAddress(tokenAddressFromRoute)) {
+      return
     }
-  }, [currency, tokenQuery.loading, navigate])
+    if (!tokenQuery.loading && !currency) {
+      navigate(`/explore?type=${ExploreTab.Tokens}&result=${ModalName.NotFound}`, { replace: true })
+    }
+  }, [
+    currency,
+    tokenQuery.loading,
+    navigate,
+    isNativeFromUrl,
+    tokenAddressFromRoute,
+  ])
+
+  // Malformed non-native address: sync redirect after hooks (stable for E2E; avoids waiting on GQL).
+  if (!isNativeFromUrl && tokenAddressFromRoute && !isAddress(tokenAddressFromRoute)) {
+    return (
+      <Navigate
+        to={`/explore?type=${ExploreTab.Tokens}&result=${ModalName.NotFound}`}
+        replace
+      />
+    )
+  }
 
   return (
     <>

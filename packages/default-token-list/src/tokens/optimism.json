@@ -1,0 +1,90 @@
+[
+  {
+    "name": "Wrapped Ether",
+    "address": "0x4200000000000000000000000000000000000006",
+    "symbol": "WETH",
+    "decimals": 18,
+    "chainId": 10,
+    "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+  },
+  {
+    "name": "Optimism",
+    "address": "0x4200000000000000000000000000000000000042",
+    "symbol": "OP",
+    "decimals": 18,
+    "chainId": 10,
+    "logoURI": "https://ethereum-optimism.github.io/data/OP/logo.png"
+  },
+  {
+    "name": "USDCoin",
+    "address": "0x0b2C639c533813f4Aa9D7837CAf62653d097Ff85",
+    "symbol": "USDC",
+    "decimals": 6,
+    "chainId": 10,
+    "logoURI": "https://ethereum-optimism.github.io/data/USDC/logo.png"
+  },
+  {
+    "name": "USDCoin (Bridged from Ethereum)",
+    "address": "0x7F5c764cBc14f9669B88837ca1490cCa17c31607",
+    "symbol": "USDC.e",
+    "decimals": 6,
+    "chainId": 10,
+    "logoURI": "https://ethereum-optimism.github.io/data/USDC/logo.png"
+  },
+  {
+    "name": "Velodrome Finance",
+    "address": "0x9560e827aF36c94D2Ac33a39bCE1Fe78631088Db",
+    "symbol": "VELO",
+    "decimals": 18,
+    "chainId": 10,
+    "logoURI": "https://assets.coingecko.com/coins/images/12538/standard/Logo_200x_200.png?1696512350"
+  },
+  {
+    "name": "LayerZero",
+    "address": "0x6985884C4392D348587B19cb9eAAf157F13271cd",
+    "symbol": "ZRO",
+    "decimals": 18,
+    "chainId": 10,
+    "logoURI": "https://assets.coingecko.com/coins/images/28206/standard/ftxG9_TJ_400x400.jpeg?1696527208"
+  },
+  {
+    "name": "Kujira",
+    "address": "0x3A18dcC9745eDcD1Ef33ecB93b0b6eBA5671e7Ca",
+    "symbol": "KUJI",
+    "decimals": 6,
+    "chainId": 10,
+    "logoURI": "https://assets.coingecko.com/coins/images/20685/standard/kuji-200x200.png"
+  },
+  {
+    "name": "CYBER",
+    "address": "0x14778860E937f509e651192a90589dE711Fb88a9",
+    "symbol": "CYBER",
+    "decimals": 18,
+    "chainId": 10,
+    "logoURI": "https://coin-images.coingecko.com/coins/images/31274/large/token.png?1715826754"
+  },
+  {
+    "name": "Worldcoin",
+    "address": "0xdC6fF44d5d932Cbd77B52E5612Ba0529DC6226F1",
+    "symbol": "WLD",
+    "decimals": 18,
+    "chainId": 10,
+    "logoURI": "https://coin-images.coingecko.com/coins/images/31069/large/worldcoin.jpeg?1696529903"
+  },
+  {
+    "name": "Derive",
+    "address": "0x33800De7E817A70A694F31476313A7c572BBa100",
+    "symbol": "DRV",
+    "decimals": 18,
+    "chainId": 10,
+    "logoURI": "https://coin-images.coingecko.com/coins/images/52889/large/Token_Logo.png?1734601695"
+  },
+  {
+    "name": "WalletConnect Token",
+    "address": "0xeF4461891DfB3AC8572cCf7C794664A8DD927945",
+    "symbol": "WCT",
+    "decimals": 18,
+    "chainId": 10,
+    "logoURI": "https://coin-images.coingecko.com/coins/images/50390/large/wc-token1.png?1727569464"
+  }
+]

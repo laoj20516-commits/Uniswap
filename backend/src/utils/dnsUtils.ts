@@ -13,7 +13,7 @@ import dns from 'dns'
 import { promisify } from 'util'
 import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
-import logger from './logger.js'
+import { getLogger } from './logger.js'
 import { getCurrentTimestamp } from '../services/time-helpers/index.js'
 
 // DNS 解析工具函数：dns.promises 直接返回 { address, family }，无需 promisify
@@ -106,7 +106,7 @@ async function checkSystemDnsHealth(): Promise<boolean> {
 
   const systemServers = dns.getServers()
   if (systemServers.length === 0 && process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-    logger.debug('dns-utils', 'checkSystemDnsHealth', 'dns.getServers() is empty, will try lookup (system default resolver)')
+    getLogger().debug('dns-utils', 'checkSystemDnsHealth', 'dns.getServers() is empty, will try lookup (system default resolver)')
   }
 
   // 依次尝试多个测试域名，任一成功即视为系统 DNS 可用
@@ -133,7 +133,7 @@ async function checkSystemDnsHealth(): Promise<boolean> {
                         getCurrentTimestamp() - systemDnsHealthCache.lastCheck >= SYSTEM_DNS_HEALTH_CHECK_TTL
   systemDnsHealthCache = { healthy: false, lastCheck: getCurrentTimestamp() }
   if (isFirstFailure && process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
-    logger.warn('dns-utils', 'checkSystemDnsHealth', 'System DNS check failed (all test hosts failed), will use fallback DNS', {
+    getLogger().warn('dns-utils', 'checkSystemDnsHealth', 'System DNS check failed (all test hosts failed), will use fallback DNS', {
       testHosts: DNS_TEST_HOSTS,
       dnsServersCount: systemServers.length,
     })
@@ -235,7 +235,7 @@ async function resolveHostname(hostname: string, retries = 5): Promise<string> {
           const methodName = methodIndex === 0 ? 'system-lookup' :
                             methodIndex === 1 ? 'system-resolve4' :
                             `fallback-dns-${FALLBACK_DNS_SERVERS[methodIndex - 2]}`
-          logger.info('dns-utils', 'resolveHostname', 'DNS resolved', {
+          getLogger().info('dns-utils', 'resolveHostname', 'DNS resolved', {
             hostname: trimmed,
             ip,
             attempt,

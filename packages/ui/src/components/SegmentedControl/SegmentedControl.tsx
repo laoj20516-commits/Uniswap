@@ -1,7 +1,9 @@
 import { cloneElement, useState } from 'react'
+import type { ReactNode } from 'react'
 import { AnimatePresence, ColorTokens, SpaceTokens, TabLayout, Tabs, TabsTabProps, styled } from 'tamagui'
 import { Flex } from 'ui/src/components/layout/Flex'
 import { Text } from 'ui/src/components/text/Text'
+import { Tooltip } from 'ui/src/components/tooltip/Tooltip'
 import { assert } from 'utilities/src/errors'
 import { isMobileApp, isWeb } from 'utilities/src/platform'
 
@@ -155,6 +157,14 @@ export interface SegmentedControlOption<T extends string = string> {
   display?: JSX.Element
   // Optional wrapper around the display element
   wrapper?: JSX.Element
+  /** When true, the segment is non-interactive and cannot be selected. */
+  disabled?: boolean
+  /**
+   * When the option is `disabled`, shown on hover/focus via the design-system tooltip.
+   * The trigger is the segment’s label or `display` region only (not the whole tablist row).
+   * Ignored when the option is not disabled.
+   */
+  disabledTooltip?: ReactNode
 }
 
 type SegmentedControlSize = 'small' | 'smallThumbnail' | 'default' | 'large' | 'largeThumbnail'
@@ -188,7 +198,10 @@ interface SegmentedControlProps<T extends string = string> {
  * @param selectedOption - The value of the currently selected option.
  * @param onSelectOption - Callback function to be called when an option is selected.
  * @param size - The size of the segmented control which affects the height and padding.
- * @param disabled - Whether the segmented control is disabled.
+ * @param disabled - Whether the entire segmented control is disabled.
+ *
+ * Per-option `disabled` and `disabledTooltip` on `SegmentedControlOption` allow individual
+ * segments to be inactive while explaining why (e.g. an unavailable chart mode).
  */
 export function SegmentedControl<T extends string = string>({
   options,
@@ -232,7 +245,11 @@ export function SegmentedControl<T extends string = string>({
       activationMode="manual"
       orientation="horizontal"
       value={selectedOption}
-      onValueChange={(option) => {
+      onValueChange={(option: string) => {
+        const next = options.find((o) => o.value === option)
+        if (disabled || next?.disabled) {
+          return
+        }
         onSelectOption(option as T)
       }}
     >
@@ -247,13 +264,92 @@ export function SegmentedControl<T extends string = string>({
         gap={gap}
       >
         {options.map((option, index) => {
-          const { value, display, wrapper } = option
+          const { value, display, wrapper, disabled: optionDisabledFlag, disabledTooltip } = option
+          const isOptionDisabled = Boolean(disabled || optionDisabledFlag)
+          const showDisabledTooltip = isOptionDisabled && Boolean(disabledTooltip)
+          // Native `disabled` on the tab uses pointer-events: none on web, which blocks hover on a
+          // child tooltip trigger. When we show `disabledTooltip`, keep the tab focusable for a11y
+          // but use `aria-disabled` and guard presses / value changes instead.
+          const tabNativeDisabled = isOptionDisabled && !showDisabledTooltip
+
+          const tooltipContent = (
+            <Tooltip.Content animationDirection="top">
+              {typeof disabledTooltip === 'string' ? (
+                <Text variant="body4">{disabledTooltip}</Text>
+              ) : (
+                disabledTooltip
+              )}
+              <Tooltip.Arrow />
+            </Tooltip.Content>
+          )
+
+          const segmentBody = display ? (
+            <Flex row centered justifyContent="center" alignItems="center" width="100%">
+              {showDisabledTooltip ? (
+                <Tooltip placement="top">
+                  <Tooltip.Trigger cursor="help" display="flex" alignSelf="center">
+                    <Flex
+                      row
+                      centered
+                      justifyContent="center"
+                      alignItems="center"
+                      opacity={isOptionDisabled ? 0.35 : 1}
+                    >
+                      {display}
+                    </Flex>
+                  </Tooltip.Trigger>
+                  {tooltipContent}
+                </Tooltip>
+              ) : (
+                <Flex
+                  row
+                  centered
+                  justifyContent="center"
+                  alignItems="center"
+                  opacity={isOptionDisabled ? 0.35 : 1}
+                  width="100%"
+                >
+                  {display}
+                </Flex>
+              )}
+            </Flex>
+          ) : showDisabledTooltip ? (
+            <Tooltip placement="top">
+              <Tooltip.Trigger cursor="help" display="flex" width="100%" justifyContent="center">
+                <Text
+                  color={getOptionTextColor(
+                    selectedOption === value,
+                    hoveredIndex === index,
+                    isOptionDisabled,
+                  )}
+                  userSelect="none"
+                  variant={size === 'large' ? 'buttonLabel3' : 'buttonLabel4'}
+                >
+                  {value}
+                </Text>
+              </Tooltip.Trigger>
+              {tooltipContent}
+            </Tooltip>
+          ) : (
+            <Text
+              color={getOptionTextColor(
+                selectedOption === value,
+                hoveredIndex === index,
+                isOptionDisabled,
+              )}
+              userSelect="none"
+              variant={size === 'large' ? 'buttonLabel3' : 'buttonLabel4'}
+            >
+              {value}
+            </Text>
+          )
 
           const optionButton = (
             <OptionButton
-              key={value}
               active={selectedOption === value}
-              disabled={disabled}
+              aria-disabled={showDisabledTooltip ? true : undefined}
+              cursor={showDisabledTooltip ? 'not-allowed' : undefined}
+              disabled={tabNativeDisabled}
               fullWidth={fullWidth}
               size={size}
               value={value}
@@ -261,30 +357,21 @@ export function SegmentedControl<T extends string = string>({
               onMouseEnter={() => setHoveredIndex(index)}
               onMouseLeave={() => setHoveredIndex(undefined)}
               onPress={() => {
-                onSelectOption(value)
+                if (!isOptionDisabled) {
+                  onSelectOption(value)
+                }
               }}
             >
-              {display ?? (
-                <Text
-                  color={getOptionTextColor(selectedOption === value, hoveredIndex === index, disabled)}
-                  userSelect="none"
-                  variant={size === 'large' ? 'buttonLabel3' : 'buttonLabel4'}
-                >
-                  {value}
-                </Text>
-              )}
+              {segmentBody}
             </OptionButton>
           )
 
-          if (wrapper) {
-            // To avoid perf issues, we expect the callsite to pass an instance of a component,
-            // not a functional component. As a result we can't render it with typical JSX and need
-            // to clone it here.
-            return cloneElement(wrapper, {
-              children: optionButton,
-            })
-          }
-          return optionButton
+          return wrapper
+            ? cloneElement(wrapper, {
+                key: value,
+                children: optionButton,
+              })
+            : cloneElement(optionButton, { key: value })
         })}
         <AnimatePresence>
           {activeAt && (

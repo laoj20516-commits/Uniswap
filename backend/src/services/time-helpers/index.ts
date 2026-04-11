@@ -11,7 +11,7 @@
 
 import { performance } from 'node:perf_hooks'
 
-import { logger } from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 
 /**
  * 内部唯一“系统时间”原语（毫秒）
@@ -536,7 +536,7 @@ class TimestampManager {
     if (enableTimeSync) {
       this.startNtpSync().catch((error) => {
         // 静默失败，不影响主流程
-        void logger.warn('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步启动失败', { error: String(error) })
+        void getLogger().warn('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步启动失败', { error: String(error) })
       })
     }
   }
@@ -585,14 +585,14 @@ class TimestampManager {
               if (Math.abs(offset) > MIN_OFFSET_THRESHOLD) {
                 this.timeOffset = offset
                 this.lastNtpSync = localTime
-                void logger.info('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步成功', {
+                void getLogger().info('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步成功', {
                   offset: `${offset}ms`,
                   serverTime: new Date(serverTime).toISOString(),
                   localTime: new Date(localTime).toISOString(),
                   threshold: `${MIN_OFFSET_THRESHOLD}ms`,
                 })
               } else {
-                void logger.info('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步偏移过小，忽略', {
+                void getLogger().info('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步偏移过小，忽略', {
                   offset: `${offset}ms`,
                   threshold: `${MIN_OFFSET_THRESHOLD}ms`,
                   note: '偏移可能由网络延迟导致，不应用校正',
@@ -607,9 +607,9 @@ class TimestampManager {
           }
         }
 
-        void logger.warn('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步失败：所有服务器不可用')
+        void getLogger().warn('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步失败：所有服务器不可用')
       } catch (error) {
-        void logger.warn('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步异常', { error: String(error) })
+        void getLogger().warn('time-helpers', 'TimestampManager', 'startNtpSync', 'NTP 同步异常', { error: String(error) })
       }
     }
 
@@ -715,7 +715,7 @@ class TimestampManager {
     // ✅ 如果启用时间同步，启动 NTP 同步
     if (config.enableTimeSync && !this.ntpSyncPromise) {
       this.startNtpSync().catch((error) => {
-        void logger.warn('time-helpers', 'TimestampManager', 'updateConfig', 'NTP 同步启动失败', { error: String(error) })
+        void getLogger().warn('time-helpers', 'TimestampManager', 'updateConfig', 'NTP 同步启动失败', { error: String(error) })
       })
     }
   }

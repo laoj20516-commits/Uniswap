@@ -4,6 +4,9 @@ import {
   TransactionRequest,
   UwuLinkErc20Request,
   WalletSendCallsEncodedRequest,
+  WalletSendCallsSequentialRequest,
+  isWalletSendCallsEncodedRequest,
+  isWalletSendCallsSequentialRequest,
 } from 'src/features/walletConnect/walletConnectSlice'
 import { call, put } from 'typed-redux-saga'
 import { AssetType } from 'uniswap/src/entities/assets'
@@ -11,13 +14,15 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { EthMethod, EthSignMethod } from 'uniswap/src/features/dappRequests/types'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
+import { GasFeeResult } from 'uniswap/src/features/gas/types'
 import { getEnabledChainIdsSaga } from 'uniswap/src/features/settings/saga'
 import { TransactionOriginType, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { DappInfo, UwULinkMethod, WalletConnectEvent } from 'uniswap/src/types/walletConnect'
 import { createSaga } from 'uniswap/src/utils/saga'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { addBatchedTransaction } from 'wallet/src/features/batchedTransactions/slice'
 import { SendCallsResult } from 'wallet/src/features/dappRequests/types'
+import { formatExternalTxnWithGasEstimates } from 'wallet/src/features/gas/formatExternalTxnWithGasEstimates'
 import {
   ExecuteTransactionParams,
   executeTransaction,
@@ -44,7 +49,15 @@ type SignTransactionParams = {
   method: EthMethod.EthSendTransaction | EthMethod.WalletSendCalls
   dapp: DappInfo
   chainId: UniverseChainId
-  request: TransactionRequest | UwuLinkErc20Request | WalletSendCallsEncodedRequest
+  request:
+    | TransactionRequest
+    | UwuLinkErc20Request
+    | WalletSendCallsEncodedRequest
+    | WalletSendCallsSequentialRequest
+  /** Bundled `wallet_sendCalls` (single tx). */
+  gasFee?: GasFeeResult
+  /** Sequential `wallet_sendCalls`: one estimate per call (aligned with `sequentialEthTransactions`). */
+  sequentialGasFees?: GasFeeResult[]
 }
 
 function* signWcRequest(params: SignMessageParams | SignTransactionParams) {
@@ -108,7 +121,62 @@ function* signWcRequest(params: SignMessageParams | SignTransactionParams) {
           chainId: txParams.chainId,
         }),
       )
-    } else if (method === EthMethod.WalletSendCalls && params.request.type === EthMethod.WalletSendCalls) {
+    } else if (method === EthMethod.WalletSendCalls && isWalletSendCallsSequentialRequest(params.request)) {
+      const wcRequest = params.request
+      const perTxGasFees = params.sequentialGasFees
+      const txHashes: string[] = []
+      for (let i = 0; i < wcRequest.sequentialEthTransactions.length; i++) {
+        const callEthTx = wcRequest.sequentialEthTransactions[i]
+        const rawTxn: providers.TransactionRequest = {
+          ...callEthTx,
+          chainId: params.chainId,
+          from: account.address,
+        }
+        const gasFeeForTx = perTxGasFees?.[i]
+        const txnWithGas =
+          gasFeeForTx?.params != null
+            ? formatExternalTxnWithGasEstimates({ transaction: rawTxn, gasFeeResult: gasFeeForTx })
+            : rawTxn
+        const sequentialExecParams: ExecuteTransactionParams = {
+          chainId: params.chainId,
+          account,
+          txId: `${wcRequest.encodedRequestId}:${i}`,
+          options: { request: txnWithGas },
+          typeInfo: {
+            type: TransactionType.SendCalls,
+            encodedTransaction: callEthTx,
+            encodedRequestId: wcRequest.encodedRequestId,
+            dappInfo: {
+              name: params.dapp.name,
+              address: (txnWithGas.to as string) ?? '',
+              icon: params.dapp.source === 'walletconnect' ? params.dapp.icon ?? undefined : params.dapp.icon,
+            },
+          },
+          transactionOriginType: TransactionOriginType.External,
+        }
+        const { transactionResponse } = yield* call(executeTransaction, sequentialExecParams)
+        txHashes.push(transactionResponse.hash)
+      }
+
+      result = { id: wcRequest.id, capabilities: {} }
+
+      yield* put(
+        addBatchedTransaction({
+          batchId: wcRequest.id,
+          txHashes,
+          requestId: wcRequest.encodedRequestId,
+          chainId: wcRequest.chainId,
+          atomic: false,
+        }),
+      )
+
+      yield* put(
+        pushNotification({
+          type: AppNotificationType.TransactionPending,
+          chainId: params.chainId,
+        }),
+      )
+    } else if (method === EthMethod.WalletSendCalls && isWalletSendCallsEncodedRequest(params.request)) {
       const txParams: ExecuteTransactionParams = {
         chainId: params.request.chainId,
         account,
@@ -132,6 +200,7 @@ function* signWcRequest(params: SignMessageParams | SignTransactionParams) {
           txHashes: [transactionResponse.hash],
           requestId: params.request.encodedRequestId,
           chainId: params.request.chainId,
+          atomic: true,
         }),
       )
 
@@ -163,7 +232,7 @@ function* signWcRequest(params: SignMessageParams | SignTransactionParams) {
         body: JSON.stringify({ method: params.method, response: result, chainId }),
         // TODO: consider adding analytics to track UwuLink usage
       }).catch((error) =>
-        logger.error(error, {
+        getLogger().error(error, {
           tags: { file: 'walletConnect/saga', function: 'signWcRequest/uwulink' },
         }),
       )
@@ -190,7 +259,7 @@ function* signWcRequest(params: SignMessageParams | SignTransactionParams) {
         address: account.address,
       }),
     )
-    logger.error(error, { tags: { file: 'walletConnect/saga', function: 'signWcRequest' } })
+    getLogger().error(error, { tags: { file: 'walletConnect/saga', function: 'signWcRequest' } })
   }
 }
 

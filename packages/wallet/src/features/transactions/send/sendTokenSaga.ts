@@ -13,7 +13,7 @@ import {
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { executeTransaction } from 'wallet/src/features/transactions/executeTransaction/executeTransactionSaga'
 import { SendTokenParams } from 'wallet/src/features/transactions/send/types'
 import { getContractManager, getProvider } from 'wallet/src/features/wallet/context'
@@ -49,9 +49,9 @@ export function* sendToken(params: Params) {
       toAddress: params.sendTokenParams.toAddress,
       amountUSD,
     })
-    logger.debug('transferTokenSaga', 'transferToken', 'Transfer submitted')
+    getLogger().debug('transferTokenSaga', 'transferToken', 'Transfer submitted')
   } catch (error) {
-    yield* call(logger.error, error, {
+    yield* call(getLogger().error, error, {
       tags: { file: 'transferTokenSaga', function: 'transferToken' },
     })
   }

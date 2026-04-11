@@ -25,9 +25,9 @@ import { useTDPContext } from 'pages/TokenDetails/TDPContext'
 import { useMemo, useState } from 'react'
 import { Trans } from 'react-i18next'
 import { Flex, SegmentedControl, SegmentedControlOption, styled, useMedia } from 'ui/src'
+import { exploreDetailChartHeightPx } from 'ui/src/theme'
 import { Chain } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 
-export const TDP_CHART_HEIGHT_PX = 356
 const TDP_CHART_SELECTOR_OPTIONS = [ChartType.PRICE, ChartType.VOLUME, ChartType.TVL] as const
 type TokenDetailsChartType = (typeof TDP_CHART_SELECTOR_OPTIONS)[number]
 
@@ -66,7 +66,11 @@ export type TDPChartState = {
   disableCandlestickUI: boolean
 }
 
-const InvalidChartMessage = () => <Trans i18nKey="chart.error.tokens" />
+function InvalidChartMessage({ chartType }: { chartType: ChartType }) {
+  const key =
+    chartType === ChartType.PRICE ? 'chart.error.tokensPriceHistory' : 'chart.error.tokens'
+  return <Trans i18nKey={key} />
+}
 
 /** Exported to `TDPContext` to fire queries on pageload. `TDPChartState` should be accessed through `useTDPContext` rather than this hook. */
 export function useCreateTDPChartState(
@@ -123,8 +127,10 @@ export default function ChartSection() {
       return (
         <ChartSkeleton
           type={activeQuery.chartType}
-          height={TDP_CHART_HEIGHT_PX}
-          errorText={activeQuery.loading ? undefined : <InvalidChartMessage />}
+          height={exploreDetailChartHeightPx}
+          errorText={
+            activeQuery.loading ? undefined : <InvalidChartMessage chartType={activeQuery.chartType} />
+          }
         />
       )
     }
@@ -135,7 +141,7 @@ export default function ChartSection() {
         return (
           <PriceChart
             data={activeQuery.entries}
-            height={TDP_CHART_HEIGHT_PX}
+            height={exploreDetailChartHeightPx}
             type={priceChartType}
             stale={stale}
           />
@@ -144,13 +150,13 @@ export default function ChartSection() {
         return (
           <VolumeChart
             data={activeQuery.entries}
-            height={TDP_CHART_HEIGHT_PX}
+            height={exploreDetailChartHeightPx}
             timePeriod={timePeriod}
             stale={stale}
           />
         )
       case ChartType.TVL:
-        return <LineChart data={activeQuery.entries} height={TDP_CHART_HEIGHT_PX} stale={stale} />
+        return <LineChart data={activeQuery.entries} height={exploreDetailChartHeightPx} stale={stale} />
     }
   }
 

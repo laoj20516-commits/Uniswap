@@ -30,7 +30,8 @@ describe('migration to v1', () => {
       { debug: false },
     )
     const result: any = await migrator(previousState, 1)
-    expect(result?.user?.userDeadline).toEqual(600)
+    // Legacy 1800s → 30 min → migrated to DEFAULT_DEADLINE_FROM_NOW (10 min); see migration1 + constants/misc.
+    expect(result?.user?.userDeadline).toEqual(10)
     expect(result?._persist.version).toEqual(1)
 
     expect(result?.user?.userLocale).toEqual(null)
@@ -50,12 +51,13 @@ describe('migration to v1', () => {
       },
       { debug: false },
     )
+    // Values in 60–86400 are treated as seconds → minutes; 18_000s = 300 min (non-default) must stay 300.
     const result: any = await migrator(
       {
         ...previousState,
         user: {
           ...previousState.user,
-          userDeadline: 300,
+          userDeadline: 18_000,
         },
       } as PersistAppStateV1,
       1,

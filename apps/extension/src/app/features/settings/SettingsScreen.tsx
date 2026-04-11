@@ -60,7 +60,7 @@ import { ConnectionCardLoggingName } from 'uniswap/src/features/telemetry/types'
 import { TestnetModeModal } from 'uniswap/src/features/testnets/TestnetModeModal'
 import { ExtensionScreens } from 'uniswap/src/types/screens/extension'
 import { isDevEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import noop from 'utilities/src/react/noop'
 import { CardType, IntroCard, IntroCardGraphicType } from 'wallet/src/components/introCards/IntroCard'
 import { SettingsLanguageModal } from 'wallet/src/components/settings/language/SettingsLanguageModal'
@@ -143,7 +143,7 @@ export function SettingsScreen(): JSX.Element {
     getIsDefaultProviderFromStorage()
       .then((newIsDefaultProvider) => setIsDefaultProvider(newIsDefaultProvider))
       .catch((e) =>
-        logger.error(e, {
+        getLogger().error(e, {
           tags: { file: 'PermissionsModal', function: 'fetchIsDefaultProvider' },
         }),
       )

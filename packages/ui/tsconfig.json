@@ -14,6 +14,10 @@
       "chrome",
       "jest",
       "cypress"
-    ]
+    ],
+    "paths": {
+      "@tamagui/web": ["node_modules/@tamagui/web/types/index.d.ts"],
+      "@tamagui/web/*": ["node_modules/@tamagui/web/types/*"]
+    }
   }
 }

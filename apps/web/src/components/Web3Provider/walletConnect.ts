@@ -1,5 +1,6 @@
-import { Z_INDEX } from 'theme/zIndex'
 import { isWebAndroid, isWebIOS } from 'utilities/src/platform'
+import { readReactAppEnvVar } from 'utilities/src/environment/env'
+import { UNISWAP_APP_URL, UNISWAP_WEB_URL } from 'uniswap/src/constants/urls'
 import { createConnector } from 'wagmi'
 import { walletConnect } from 'wagmi/connectors'
 
@@ -8,7 +9,27 @@ if (process.env.REACT_APP_WALLET_CONNECT_PROJECT_ID === undefined) {
 }
 const WALLET_CONNECT_PROJECT_ID = <string>process.env.REACT_APP_WALLET_CONNECT_PROJECT_ID
 
-const DOMAIN = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://localhost:3000'
+/** dApp origin for WalletConnect `metadata.url` — align with root `.env.defaults` / `scripts/sync-domain-env.js`. */
+const DOMAIN =
+  process.env.REACT_APP_DOMAIN ||
+  process.env.DOMAIN ||
+  process.env.REACT_APP_FRONTEND_URL ||
+  'http://localhost:3000'
+
+const WC_METADATA_ICON_URL = `${UNISWAP_WEB_URL}/favicon.png`
+
+const UNISWAP_WC_UNIVERSAL_LINK_BASE_ENV = 'REACT_APP_UNISWAP_WC_UNIVERSAL_LINK_BASE'
+
+/**
+ * HTTPS base for `{base}/wc?uri=...` (Uniswap Wallet “Uniswap Wallet” connector universal link).
+ *
+ * - **Default** `UNISWAP_APP_URL` (`https://uniswap.org/app`): required for **official Uniswap Wallet** (iOS/Android App Links / universal links are registered for that host).
+ * - **Override** (staging / self-hosted fork): set `REACT_APP_UNISWAP_WC_UNIVERSAL_LINK_BASE` to your own verified domain **without** trailing slash, after you configure Associated Domains / Digital Asset Links for your app build. Official store Uniswap Wallet will **not** open arbitrary hosts.
+ */
+function resolveUniswapWalletConnectUniversalLinkBase(): string {
+  const raw = readReactAppEnvVar(UNISWAP_WC_UNIVERSAL_LINK_BASE_ENV)?.trim().replace(/\/$/, '')
+  return raw !== undefined && raw !== '' ? raw : UNISWAP_APP_URL
+}
 
 export const walletTypeToAmplitudeWalletType = (connectionType?: string) => {
   switch (connectionType) {
@@ -33,19 +54,23 @@ export const walletTypeToAmplitudeWalletType = (connectionType?: string) => {
   }
 }
 
+/**
+ * Shared WalletConnect / EIP-6963 metadata for wagmi connectors.
+ * Relay traffic uses WSS inside the WalletConnect SDK (`wss://relay.walletconnect.*`); this file only sets projectId + metadata + Uniswap Wallet URIs.
+ *
+ * Reown AppKit modal tokens (`--w3m-*`, `--wui-*`) are **not** set on this object: wagmi’s
+ * `walletConnect()` options do not replace global `ThemeController` theming. They are applied when
+ * the app theme changes via `applyInterfaceThemeToWalletConnectModal` in `theme/walletConnectModalTheme.ts`
+ * (`ThemeController.setThemeVariables` / `setThemeMode`), called from `ThemeProvider` in `theme/index.tsx`.
+ * A one-time bootstrap also runs in `wagmiConfig.ts` (system light/dark) before `ThemeProvider` mounts.
+ */
 export const WC_PARAMS = {
   projectId: WALLET_CONNECT_PROJECT_ID,
   metadata: {
     name: 'Uniswap',
     description: 'Uniswap Interface',
     url: DOMAIN,
-    icons: ['https://app.uniswap.org/favicon.png'],
-  },
-  qrModalOptions: {
-    themeVariables: {
-      '--wcm-font-family': '"Inter custom", sans-serif',
-      '--wcm-z-index': Z_INDEX.modal.toString(),
-    },
+    icons: [WC_METADATA_ICON_URL],
   },
 }
 
@@ -59,7 +84,7 @@ export function uniswapWalletConnect() {
     config.emitter.on('message', ({ type, data }) => {
       if (type === 'display_uri') {
         // Emits custom wallet connect code, parseable by the Uniswap Wallet
-        const uniswapWalletUri = `https://uniswap.org/app/wc?uri=${data}`
+        const uniswapWalletUri = `${resolveUniswapWalletConnectUniversalLinkBase()}/wc?uri=${data}`
 
         // Emits custom event to display the Uniswap Wallet URI
         window.dispatchEvent(new MessageEvent('display_uniswap_uri', { data: uniswapWalletUri }))
@@ -78,7 +103,7 @@ export function uniswapWalletConnect() {
       id: 'uniswapWalletConnect',
       type: 'uniswapWalletConnect',
       name: 'Uniswap Wallet',
-      icon: 'https://app.uniswap.org/favicon.png',
+      icon: WC_METADATA_ICON_URL,
     }
   })
 }

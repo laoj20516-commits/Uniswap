@@ -1,5 +1,95 @@
 {
+  "typescript.tsdk": "node_modules/typescript/lib",
+  "typescript.enablePromptUseWorkspaceTsdk": true,
+  "typescript.preferences.goToSourceDefinition": false,
+  "javascript.preferences.goToSourceDefinition": false,
   "graphql-config.load.rootDir": "${workspaceFolder}",
+  "jest.runMode": {
+    "type": "on-demand",
+    "deferred": true
+  },
+  "jest.virtualFolders": [
+    {
+      "name": "web",
+      "rootPath": "apps/web",
+      "jestCommandLine": "yarn test"
+    },
+    {
+      "name": "web-functions",
+      "rootPath": "apps/web",
+      "jestCommandLine": "yarn test:cloud"
+    },
+    {
+      "name": "mobile",
+      "rootPath": "apps/mobile",
+      "jestCommandLine": "yarn test"
+    },
+    {
+      "name": "extension",
+      "rootPath": "apps/extension",
+      "jestCommandLine": "yarn test"
+    },
+    {
+      "name": "backend",
+      "rootPath": "backend",
+      "jestCommandLine": "yarn test:jest"
+    },
+    {
+      "name": "permit2-sdk",
+      "rootPath": "packages/permit2-sdk",
+      "jestCommandLine": "yarn test"
+    },
+    {
+      "name": "router-sdk",
+      "rootPath": "packages/router-sdk",
+      "jestCommandLine": "yarn test"
+    },
+    {
+      "name": "routing-api",
+      "rootPath": "packages/routing-api",
+      "jestCommandLine": "yarn jest test/jest/unit/"
+    },
+    {
+      "name": "sdk-core",
+      "rootPath": "packages/sdk-core",
+      "jestCommandLine": "yarn test"
+    },
+    {
+      "name": "smart-order-router",
+      "rootPath": "packages/smart-order-router",
+      "jestCommandLine": "yarn test"
+    },
+    {
+      "name": "token-lists",
+      "rootPath": "packages/token-lists",
+      "jestCommandLine": "yarn test"
+    },
+    {
+      "name": "ui",
+      "rootPath": "packages/ui",
+      "jestCommandLine": "yarn test"
+    },
+    {
+      "name": "uniswap",
+      "rootPath": "packages/uniswap",
+      "jestCommandLine": "yarn test"
+    },
+    {
+      "name": "uniswapx-sdk",
+      "rootPath": "packages/uniswapx-sdk",
+      "jestCommandLine": "yarn test:unit"
+    },
+    {
+      "name": "utilities",
+      "rootPath": "packages/utilities",
+      "jestCommandLine": "yarn test"
+    },
+    {
+      "name": "wallet",
+      "rootPath": "packages/wallet",
+      "jestCommandLine": "yarn test"
+    }
+  ],
   "editor.formatOnSave": false,
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "explicit"
@@ -13,6 +103,15 @@
     { "fileMatch": ["**/*schema*.json", "**/*.schema.json"], "url": "./.vscode/schemas/json-schema-draft-07-meta.json" },
     { "fileMatch": ["packages/uniswap/src/data/tradingApi/api.json"], "url": "https://raw.githubusercontent.com/OAI/OpenAPI-Specification/main/schemas/v3.0/schema.json" },
     { "fileMatch": ["**/INPUT_URL/**/*.tokenlist.json", "**/INPUT_URL/**/tokenlist.json"], "url": "./apps/web/public/external-tokenlist.schema.json" },
+    {
+      "fileMatch": ["**/packages/token-lists/test/schema/**/*.tokenlist.json"],
+      "schema": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "description": "Intentionally permissive: fixtures violate the real token list schema for Ajv tests; do not use for production lists.",
+        "type": "object",
+        "additionalProperties": true
+      }
+    },
     { "fileMatch": ["**/tokenlist.json", "**/*.tokenlist.json", "**/tokens.uniswap.json", "**/arbed_uniswap_labs.json", "**/*native_token_list.json"], "url": "./apps/web/public/tokenlist.schema.json" },
     { "fileMatch": ["packages/default-token-list/src/tokens/*.json"], "url": "./apps/web/public/token-array.schema.json" },
     { "fileMatch": ["**/rpcs.json"], "url": "./apps/web/public/rpcs.schema.json" },
@@ -56,7 +155,9 @@
     "packages/uniswap-v3-subgraph/**": true,
     "packages/uniswap-v4-subgraph/**": true,
     "packages/v4-periphery/lib/**": true,
-    "packages/volume-subgraphs/**": true
+    "packages/volume-subgraphs/**": true,
+    "packages/uniswap/src/data/rest/fixtures/generated/**": true,
+    "backend/public/web/**": true
   },
   "search.exclude": {
     "**/node_modules": true,
@@ -80,6 +181,8 @@
     "packages/uniswap-v3-subgraph": true,
     "packages/uniswap-v4-subgraph": true,
     "packages/v4-periphery/lib": true,
-    "packages/volume-subgraphs": true
+    "packages/volume-subgraphs": true,
+    "packages/uniswap/src/data/rest/fixtures/generated": true,
+    "backend/public/web": true
   }
 }

@@ -12,7 +12,7 @@ import { InlineWarningCard } from 'uniswap/src/components/InlineWarningCard/Inli
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { ModalName, UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useEvent } from 'utilities/src/react/hooks'
 import { didUserReject } from 'utils/swapErrorToUserReadableMessage'
 
@@ -50,7 +50,7 @@ export function LpIncentiveClaimModal({
         return
       }
 
-      logger.error(error, {
+      getLogger().error(error, {
         tags: {
           file: 'LpIncentiveClaimModal',
           function: 'useLpIncentiveClaimMutation',

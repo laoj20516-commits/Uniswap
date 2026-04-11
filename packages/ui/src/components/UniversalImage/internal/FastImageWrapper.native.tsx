@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native'
 import FastImage from 'react-native-fast-image'
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated'
 import { FastImageWrapperProps } from 'ui/src/components/UniversalImage/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export function FastImageWrapper({
   uri,
@@ -31,7 +31,7 @@ export function FastImageWrapper({
   }, [isLoaded, uri])
 
   if (!aspectRatio) {
-    logger.error(new Error('insufficient size information'), {
+    getLogger().error(new Error('insufficient size information'), {
       tags: {
         file: 'FastImageWrapper',
         function: 'FastImageWrapper',

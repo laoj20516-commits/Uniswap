@@ -6,7 +6,7 @@ import {
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { Data } from 'utils/cache'
 import { NATIVE_CHAIN_ID } from '../../src/constants/tokens'
-import client from '../client'
+import { getFunctionsApolloClient } from '../client'
 
 const convertTokenAddress = (networkName: string, tokenAddress: string) => {
   if (tokenAddress === NATIVE_CHAIN_ID) {
@@ -24,6 +24,7 @@ const convertTokenAddress = (networkName: string, tokenAddress: string) => {
 
 export default async function getToken(networkName: string, tokenAddress: string, url: string) {
   const origin = new URL(url).origin
+  const client = getFunctionsApolloClient(origin)
   const image = origin + '/api/image/tokens/' + networkName + '/' + tokenAddress
   const uppercaseNetworkName = networkName.toUpperCase()
   const convertedTokenAddress = convertTokenAddress(uppercaseNetworkName, tokenAddress)

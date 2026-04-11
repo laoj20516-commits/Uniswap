@@ -133,6 +133,7 @@
   "chart.candlestick": "K 线图",
   "chart.error.pools": "无法显示当前资金池的历史数据。",
   "chart.error.tokens": "无法显示当前代币的历史数据。",
+  "chart.error.tokensPriceHistory": "暂无该代币的价格历史数据。",
   "chart.line": "折线图",
   "chart.missingData": "缺少图表数据",
   "chart.price.label.close": "关闭",

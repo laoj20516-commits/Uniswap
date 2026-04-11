@@ -14,7 +14,7 @@
  * @see {@link ./localDataService.ts} For file reading utilities
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getCurrentTimestamp } from '../../services/time-helpers/index.js'
 import { getChainId } from '../client.js'
 import type { Chain } from '../../types/chain.js'
@@ -140,7 +140,7 @@ export class UnifiedDataSourceManager {
         this.initTimestamp = getCurrentTimestamp()
 
         const metadata = dataSource.metadata
-        logger.info('UnifiedDataSourceManager: Initialized successfully', {
+        getLogger().info('UnifiedDataSourceManager: Initialized successfully', {
           generatedAt: metadata.generatedAt,
           ...this.getStats(),
         })
@@ -152,11 +152,11 @@ export class UnifiedDataSourceManager {
         this.initialized = true
         this.initTimestamp = getCurrentTimestamp()
 
-        logger.warn('UnifiedDataSourceManager: Initialized with empty data source (fallback)')
+        getLogger().warn('UnifiedDataSourceManager: Initialized with empty data source (fallback)')
         return false
       }
     } catch (error) {
-      logger.error('UnifiedDataSourceManager: Initialization failed', {
+      getLogger().error('UnifiedDataSourceManager: Initialization failed', {
         error: error instanceof Error ? error.message : String(error),
       })
 
@@ -208,7 +208,7 @@ export class UnifiedDataSourceManager {
    */
   public getMetadata(): UnifiedDataSourceMetadata | null {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getMetadata called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getMetadata called before initialization')
       return null
     }
     return this.dataSource?.metadata || null
@@ -226,7 +226,7 @@ export class UnifiedDataSourceManager {
    */
   public getTokens(): LocalTokenDataSource[] {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getTokens called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getTokens called before initialization')
       return []
     }
     return this.dataSource?.tokens || []
@@ -286,7 +286,7 @@ export class UnifiedDataSourceManager {
    */
   public getPools(): LocalPoolDataSource[] {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getPools called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getPools called before initialization')
       return []
     }
     return this.dataSource?.pools || []
@@ -333,7 +333,7 @@ export class UnifiedDataSourceManager {
    */
   public getPortfolios(): LocalPortfolioDataSource[] {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getPortfolios called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getPortfolios called before initialization')
       return []
     }
     return this.dataSource?.portfolios || []
@@ -364,7 +364,7 @@ export class UnifiedDataSourceManager {
    */
   public getNFTs(): NFTAssetDataSourceStructure[] {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getNFTs called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getNFTs called before initialization')
       return []
     }
     return this.dataSource?.nfts || []
@@ -377,7 +377,7 @@ export class UnifiedDataSourceManager {
    */
   public getTransactions(): LocalTransactionDataSource[] {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getTransactions called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getTransactions called before initialization')
       return []
     }
     return this.dataSource?.transactions || []
@@ -390,7 +390,7 @@ export class UnifiedDataSourceManager {
    */
   public getFeeData(): FeeData[] {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getFeeData called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getFeeData called before initialization')
       return []
     }
     return this.dataSource?.feeData || []
@@ -403,7 +403,7 @@ export class UnifiedDataSourceManager {
    */
   public getRewards(): Record<string, Record<string, RewardsCampaignData>> {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getRewards called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getRewards called before initialization')
       return {}
     }
     return this.dataSource?.rewards || {}
@@ -416,7 +416,7 @@ export class UnifiedDataSourceManager {
    */
   public getActivities(): ActivityDataSource[] {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getActivities called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getActivities called before initialization')
       return []
     }
     return this.dataSource?.activities || []
@@ -429,7 +429,7 @@ export class UnifiedDataSourceManager {
    */
   public getTokenList(): TokenListDataSource | null {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getTokenList called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getTokenList called before initialization')
       return null
     }
     return this.dataSource?.tokenlist || null
@@ -448,7 +448,7 @@ export class UnifiedDataSourceManager {
    */
   public getHistoricalTVL(chainId: string, tokenAddress: string): HistoricalTVLDataPointStructure[] {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getHistoricalTVL called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getHistoricalTVL called before initialization')
       return []
     }
 
@@ -479,7 +479,7 @@ export class UnifiedDataSourceManager {
    */
   public getHistoricalPrice(chainId: string, tokenAddress: string): HistoricalPriceDataPointStructure[] {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getHistoricalPrice called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getHistoricalPrice called before initialization')
       return []
     }
 
@@ -510,7 +510,7 @@ export class UnifiedDataSourceManager {
    */
   public getHistoricalVolume(chainId: string, tokenAddress: string): HistoricalVolumeDataPointStructure[] {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getHistoricalVolume called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getHistoricalVolume called before initialization')
       return []
     }
 
@@ -540,7 +540,7 @@ export class UnifiedDataSourceManager {
    */
   public getHistoricalProtocolStats(chainId: string): HistoricalProtocolStatsDataPointStructure[] {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getHistoricalProtocolStats called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getHistoricalProtocolStats called before initialization')
       return []
     }
 
@@ -566,7 +566,7 @@ export class UnifiedDataSourceManager {
    */
   public getDataSource(): UnifiedDataSourceStructure | null {
     if (!this.isInitialized()) {
-      logger.warn('UnifiedDataSourceManager: getDataSource called before initialization')
+      getLogger().warn('UnifiedDataSourceManager: getDataSource called before initialization')
       return null
     }
     return this.dataSource
@@ -586,7 +586,7 @@ export class UnifiedDataSourceManager {
    * ```
    */
   public async reload(): Promise<boolean> {
-    logger.info('UnifiedDataSourceManager: Reloading data source...')
+    getLogger().info('UnifiedDataSourceManager: Reloading data source...')
     this.dataSource = null
     this.initialized = false
     this.initTimestamp = null

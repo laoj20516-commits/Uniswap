@@ -1,0 +1,17 @@
+[
+  {
+    "address": "0x5C69bEe701ef814a2B6a3EDD4B1652CB9cc5aA6f",
+    "earnings": "0x64",
+    "reasons": "socks,user"
+  },
+  {
+    "address": "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+    "earnings": "0xde0b6b3a7640000",
+    "reasons": "lp"
+  },
+  {
+    "address": "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC",
+    "earnings": "0x16345785d8a0000",
+    "reasons": "socks, lp, user"
+  }
+]

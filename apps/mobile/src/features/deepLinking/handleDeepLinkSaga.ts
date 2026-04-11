@@ -34,7 +34,7 @@ import { UwULinkRequest } from 'uniswap/src/types/walletConnect'
 import { WidgetType } from 'uniswap/src/types/widgets'
 import { buildCurrencyId, buildNativeCurrencyId } from 'uniswap/src/utils/currencyId'
 import { openUri } from 'uniswap/src/utils/linking'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Address } from 'viem'
 import { ScantasticParams } from 'wallet/src/features/scantastic/types'
 import { getContractManager, getProviderManager } from 'wallet/src/features/wallet/context'
@@ -265,7 +265,7 @@ export function* handleDeepLink(action: ReturnType<typeof openDeepLink>) {
     }
     yield* _sendAnalyticsEvent(deepLinkAction, coldStart)
   } catch (error) {
-    yield* call(logger.error, error, {
+    yield* call(getLogger().error, error, {
       tags: { file: 'handleDeepLinkSaga', function: 'handleDeepLink' },
       extra: { coldStart: action.payload.coldStart, url: action.payload.url },
     })
@@ -319,7 +319,7 @@ export function* handleWalletConnectDeepLink(wcUri: string) {
     try {
       yield* call(pairWithWalletConnectURI, wcUri)
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'handleDeepLinkSaga', function: 'handleWalletConnectDeepLink' },
         extra: { wcUri },
       })

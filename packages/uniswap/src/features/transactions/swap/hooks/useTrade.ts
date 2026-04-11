@@ -24,7 +24,7 @@ import { GasEstimate } from 'uniswap/src/data/tradingApi/types'
 import { GasFeeEstimates } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { areCurrencyIdsEqual, currencyId } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileApp } from 'utilities/src/platform'
 import { ONE_SECOND_MS, inXMinutesUnix } from 'utilities/src/time/time'
 
@@ -175,7 +175,7 @@ export function useTrade({
 
     // log end of fetching
     if (fetchStatus === 'idle' && lastReqStart) {
-      logger.info('useTrade', 'useTrade', 'Quote Latency', {
+      getLogger().info('useTrade', 'useTrade', 'Quote Latency', {
         quoteLatency: Date.now() - lastReqStart,
         chainIdIn: tokenInChainId,
         chainIdOut: tokenOutChainId,
@@ -211,11 +211,11 @@ export function useTrade({
     // Error logging
     // We use DataDog to catch network errors on Mobile
     if (error && (!isMobileApp || !(error instanceof FetchError)) && !isUSDQuote) {
-      logger.error(error, { tags: { file: 'useTrade', function: 'quote' }, extra: { ...quoteRequestArgs } })
+      getLogger().error(error, { tags: { file: 'useTrade', function: 'quote' }, extra: { ...quoteRequestArgs } })
     }
 
     if (data && !data.quote) {
-      logger.error(new Error('Unexpected empty Trading API response'), {
+      getLogger().error(new Error('Unexpected empty Trading API response'), {
         tags: { file: 'useTrade', function: 'quote' },
         extra: {
           quoteRequestArgs,

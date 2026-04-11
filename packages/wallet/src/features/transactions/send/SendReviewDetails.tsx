@@ -34,7 +34,7 @@ import { currencyAddress } from 'uniswap/src/utils/currencyId'
 import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 import { NumberType } from 'utilities/src/format/numberTypeBridge'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { AddressDisplay } from 'wallet/src/components/accounts/AddressDisplay'
 import { NFTTransfer } from 'wallet/src/components/nfts/NFTTransfer'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
@@ -76,7 +76,7 @@ export function SendReviewDetails({
   const triggerTransferPendingNotification = useCallback(() => {
     if (!currencyInInfo) {
       // This should never happen. Just keeping TS happy.
-      logger.error(new Error('Missing `currencyInInfo` when triggering transfer pending notification'), {
+      getLogger().error(new Error('Missing `currencyInInfo` when triggering transfer pending notification'), {
         tags: { file: 'SendReviewDetails.tsx', function: 'triggerTransferPendingNotification' },
       })
     } else {
@@ -291,7 +291,13 @@ export function SendReviewDetails({
                 </Text>
               </Flex>
             ) : (
-              <AddressDisplay address={recipient} captionVariant="body3" showAccountIcon={false} variant="heading3" />
+              <AddressDisplay
+                disableForcedWidth
+                address={recipient}
+                captionVariant="body3"
+                showAccountIcon={false}
+                variant="heading3"
+              />
             )}
             <AccountIcon
               address={recipient}

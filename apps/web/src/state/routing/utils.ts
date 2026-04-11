@@ -59,7 +59,7 @@ import { BIPS_BASE } from 'uniswap/src/constants/misc'
 import { isAvalanche, isBsc, isPolygon, nativeOnChain } from 'uniswap/src/constants/tokens'
 import { DEFAULT_NATIVE_ADDRESS } from 'uniswap/src/features/chains/chainInfo'
 import { NATIVE_ADDRESS_FOR_TRADING_API } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { toSlippagePercent } from 'utils/slippage'
 
 interface RouteResult {
@@ -110,7 +110,7 @@ export function computeRoutes(
       }
     })
   } catch (e) {
-    logger.warn('routing/utils', 'computeRoutes', 'Failed to compute routes', { error: e })
+    getLogger().warn('routing/utils', 'computeRoutes', 'Failed to compute routes', { error: e })
     return undefined
   }
 }

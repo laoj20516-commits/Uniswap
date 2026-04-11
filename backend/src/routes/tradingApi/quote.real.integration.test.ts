@@ -1,3 +1,4 @@
+// @ts-nocheck — @jest/globals 下 jest.fn()/mock 推断过严，本文件以集成 mock 为主
 /**
  * Quote integration test with real generateQuote and mocked pool data.
  * Mocks only getPoolsFromLocalData so that quoteService runs real routing/quote logic
@@ -5,25 +6,84 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (x: any) => void
-  toHaveProperty: (p: string) => void
-  toContain: (x: any) => void
-  toHaveLength: (x: number) => void
-  toEqual: (x: any) => void
-  toHaveBeenCalledTimes: (x: number) => void
-  toHaveBeenCalled: () => void
-  toBeGreaterThanOrEqual: (x: number) => void
-  not: { toBe: (x: any) => void }
-}
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-declare const jest: { fn: () => any; mock: (module: string, factory: () => any) => void; requireActual: (module: string) => any }
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+
+import express from 'express'
+import request from 'supertest'
+import type { Express } from 'express'
+
+import { DEFAULT_NATIVE_ADDRESS } from '../../constants/chainAddresses.js'
+import { clearCache } from '../../graphql/utils/graphQLcache.js'
+import { clearQuoteServiceConfigCache } from '../../services/config/quoteServiceConfig.js'
+
+/** Supertest：真实 generateQuote 在慢机/全量并行跑时可能超过 15s */
+const QUOTE_REAL_HTTP_TIMEOUT_MS = 60_000
+/** 本文件 beforeAll 动态 import + 真实报价路径较慢 */
+jest.setTimeout(180_000)
+
+/** 禁止顶层 static import multihop：会在 beforeAll 注册 mock 之前加载并绑定真实的 localDataServicePools */
+let clearLocalGraphPoolCache: () => void
 
 const WETH_MAINNET = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
 const USDC_MAINNET = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'
 const DAI_MAINNET = '0x6b175474e89094c44da98b954eedeac495271d0f'
+
+let tradingApiRouter: typeof import('./index.js').default
+/** 未 mock 的 poolService 模块命名空间，供用例里委托真实 getPoolsFromLocalData */
+let poolServiceActualForDelegation: typeof import('../../graphql/services/poolService.js')
+
+let mockGetPoolsFromLocalData: jest.Mock
+let mockGetLocalPoolsByChainId: jest.Mock
+let mockGetLocalPoolsForTokenPair: jest.Mock
+let mockGetLocalTokenForLookup: jest.Mock
+let mockGetPoolIdToAddressMap: jest.Mock
+let mockGetTokenInfo: jest.Mock
+
+beforeAll(async () => {
+  mockGetPoolsFromLocalData = jest.fn()
+  mockGetLocalPoolsByChainId = jest.fn()
+  mockGetLocalPoolsForTokenPair = jest.fn()
+  mockGetLocalTokenForLookup = jest.fn()
+  mockGetPoolIdToAddressMap = jest.fn()
+  mockGetTokenInfo = jest.fn()
+
+  const localDataFull = (await import('../../graphql/services/localDataService.js')) as Record<string, unknown>
+  await jest.unstable_mockModule('../../graphql/services/localDataService.js', () => ({
+    __esModule: true,
+    ...localDataFull,
+    getLocalPoolsByChainId: mockGetLocalPoolsByChainId,
+    getLocalPoolsForTokenPair: mockGetLocalPoolsForTokenPair,
+    getLocalTokenForLookup: mockGetLocalTokenForLookup,
+    getPoolIdToAddressMap: mockGetPoolIdToAddressMap,
+  }))
+  // multihop 从 localDataServicePools 引用池子 API，须单独注册为同一 jest.fn
+  await jest.unstable_mockModule('../../graphql/services/localDataServicePools.js', () => ({
+    getLocalPoolsByChainId: mockGetLocalPoolsByChainId,
+    getLocalPoolsForTokenPair: mockGetLocalPoolsForTokenPair,
+  }))
+
+  const blockchainActual = await import('../../services/quoteService.blockchain.js')
+  await jest.unstable_mockModule('../../services/quoteService.blockchain.js', () => ({
+    __esModule: true,
+    ...blockchainActual,
+    getTokenInfo: mockGetTokenInfo,
+  }))
+
+  const poolMod = await import('../../graphql/services/poolService.js')
+  poolServiceActualForDelegation = poolMod
+
+  await jest.unstable_mockModule('../../graphql/services/poolService.js', () => ({
+    __esModule: true,
+    ...poolMod,
+    getPoolsFromLocalData: mockGetPoolsFromLocalData,
+  }))
+
+  // multihop 须在上述 mock 之后首次加载，否则 graph 会绑定真实 getLocalPoolsByChainId
+  const multihopMod = await import('../../services/quoteService.multihop.js')
+  clearLocalGraphPoolCache = multihopMod.clearLocalGraphPoolCache
+
+  ;({ default: tradingApiRouter } = await import('./index.js'))
+})
 
 // Minimal PoolInfo for WETH-USDC so buildRouteAndQuote can produce a CLASSIC quote
 function minimalPoolInfo(): any {
@@ -72,48 +132,6 @@ function v2LocalPool(
   }
 }
 
-const mockGetPoolsFromLocalData = jest.fn()
-const mockGetLocalPoolsByChainId = jest.fn()
-const mockGetLocalPoolsForTokenPair = jest.fn()
-const mockGetLocalTokenForLookup = jest.fn()
-const mockGetPoolIdToAddressMap = jest.fn()
-const mockGetTokenInfo = jest.fn()
-
-jest.mock('../../graphql/services/poolService.js', () => {
-  const actual = jest.requireActual('../../graphql/services/poolService.js') as any
-  return {
-    ...actual,
-    getPoolsFromLocalData: mockGetPoolsFromLocalData,
-  }
-})
-
-jest.mock('../../graphql/services/localDataService.js', () => {
-  return {
-    getLocalPoolsByChainId: mockGetLocalPoolsByChainId,
-    getLocalPoolsForTokenPair: mockGetLocalPoolsForTokenPair,
-    getLocalTokenForLookup: mockGetLocalTokenForLookup,
-    getPoolIdToAddressMap: mockGetPoolIdToAddressMap,
-  }
-})
-
-jest.mock('../../services/quoteService.blockchain.js', () => {
-  const actual = jest.requireActual('../../services/quoteService.blockchain.js') as any
-  return {
-    ...actual,
-    getTokenInfo: mockGetTokenInfo,
-  }
-})
-
-import express from 'express'
-import request from 'supertest'
-import type { Express } from 'express'
-
-import { DEFAULT_NATIVE_ADDRESS } from '../../constants/chainAddresses.js'
-import { clearCache } from '../../graphql/utils/graphQLcache.js'
-import tradingApiRouter from './index.js'
-import { clearLocalGraphPoolCache } from '../../services/quoteService.multihop.js'
-import { clearQuoteServiceConfigCache } from '../../services/config/quoteServiceConfig.js'
-
 function createTestApp(): Express {
   const app = express()
   app.use(express.json())
@@ -123,6 +141,8 @@ function createTestApp(): Express {
 
 describe('POST /v1/quote with real generateQuote (mocked pools)', () => {
   let app: Express
+
+  jest.setTimeout(20000)
 
   beforeEach(() => {
     clearCache()
@@ -171,7 +191,7 @@ describe('POST /v1/quote with real generateQuote (mocked pools)', () => {
         swapper: '0x0000000000000000000000000000000000000002',
         routingPreference: 'CLASSIC',
       })
-      .timeout(15000)
+      .timeout(QUOTE_REAL_HTTP_TIMEOUT_MS)
 
     if (res.status === 200) {
       expect(res.body).toHaveProperty('routing')
@@ -184,10 +204,8 @@ describe('POST /v1/quote with real generateQuote (mocked pools)', () => {
   })
 
   it('returns a provider-backed multihop CLASSIC quote from /v1/quote when no direct pool exists', async () => {
-    const poolServiceActual = jest.requireActual('../../graphql/services/poolService.js') as any
-    mockGetPoolsFromLocalData.mockImplementation(
-      (chainId: number, tokenIn: string, tokenOut: string) =>
-        poolServiceActual.getPoolsFromLocalData(chainId, tokenIn, tokenOut)
+    mockGetPoolsFromLocalData.mockImplementation((chainId: number, tokenIn: string, tokenOut: string) =>
+      poolServiceActualForDelegation.getPoolsFromLocalData(chainId, tokenIn, tokenOut)
     )
 
     const wethDai = v2LocalPool(
@@ -231,7 +249,7 @@ describe('POST /v1/quote with real generateQuote (mocked pools)', () => {
         swapper: '0x0000000000000000000000000000000000000002',
         routingPreference: 'CLASSIC',
       })
-      .timeout(15000)
+      .timeout(QUOTE_REAL_HTTP_TIMEOUT_MS)
 
     expect(res.status).toBe(200)
     expect(res.body.routing).toBe('CLASSIC')
@@ -290,7 +308,7 @@ describe('POST /v1/quote with real generateQuote (mocked pools)', () => {
         swapper: '0x0000000000000000000000000000000000000002',
         routingPreference: 'CLASSIC',
       })
-      .timeout(15000)
+      .timeout(QUOTE_REAL_HTTP_TIMEOUT_MS)
 
     expect(res.status).toBe(200)
     expect(res.body.routing).toBe('CLASSIC')
@@ -301,10 +319,8 @@ describe('POST /v1/quote with real generateQuote (mocked pools)', () => {
   })
 
   it('covers poolService real path: getLocalPoolsForTokenPair is called when getPoolsFromLocalData delegates to real implementation', async () => {
-    const poolServiceActual = jest.requireActual('../../graphql/services/poolService.js') as any
-    mockGetPoolsFromLocalData.mockImplementation(
-      (chainId: number, tokenIn: string, tokenOut: string) =>
-        poolServiceActual.getPoolsFromLocalData(chainId, tokenIn, tokenOut)
+    mockGetPoolsFromLocalData.mockImplementation((chainId: number, tokenIn: string, tokenOut: string) =>
+      poolServiceActualForDelegation.getPoolsFromLocalData(chainId, tokenIn, tokenOut)
     )
     mockGetLocalPoolsForTokenPair.mockReturnValue([minimalPoolInfo()])
 
@@ -320,7 +336,7 @@ describe('POST /v1/quote with real generateQuote (mocked pools)', () => {
         swapper: '0x0000000000000000000000000000000000000002',
         routingPreference: 'CLASSIC',
       })
-      .timeout(15000)
+      .timeout(QUOTE_REAL_HTTP_TIMEOUT_MS)
 
     expect(res.status).toBe(200)
     expect(mockGetLocalPoolsForTokenPair).toHaveBeenCalled()

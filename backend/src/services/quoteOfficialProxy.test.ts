@@ -1,27 +1,39 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const beforeEach: (fn: () => void) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toEqual: (expected: any) => void
-  toContain: (expected: any) => void
-}
-declare const jest: { fn: (impl?: (...args: any[]) => any) => any; mock: (path: string, factory: () => any) => void }
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
-jest.mock('../utils/logger.js', () => ({
-  logger: {
+let proxyOfficialUnifiedRoutingQuote: typeof import('./quoteOfficialProxy.js').proxyOfficialUnifiedRoutingQuote
+
+beforeAll(async () => {
+  const logStub = {
     info: jest.fn(),
     error: jest.fn(),
-  },
-}))
+    debug: jest.fn(),
+    warn: jest.fn(),
+    http: jest.fn(),
+    verbose: jest.fn(),
+    silly: jest.fn(),
+  }
+  await jest.unstable_mockModule('../utils/logger.js', () => ({
+    __esModule: true,
+    default: logStub,
+    logger: logStub,
+    getLogger: () => logStub,
+    rawLogger: logStub,
+    logInfo: jest.fn(),
+    logWarn: jest.fn(),
+    logError: jest.fn(),
+    logDebug: jest.fn(),
+    logHttp: jest.fn(),
+    logVerbose: jest.fn(),
+  }))
 
-jest.mock('./unifiedRoutingQuoteMode.js', () => ({
-  getOfficialUnifiedRoutingQuoteUrl: () => 'https://official.example/quote',
-  getUnifiedRoutingQuoteProxyTimeoutMs: () => 1000,
-}))
+  await jest.unstable_mockModule('./unifiedRoutingQuoteMode.js', () => ({
+    getOfficialUnifiedRoutingQuoteUrl: () => 'https://official.example/quote',
+    getUnifiedRoutingQuoteProxyTimeoutMs: () => 1000,
+  }))
 
-import { proxyOfficialUnifiedRoutingQuote } from './quoteOfficialProxy.js'
+  ;({ proxyOfficialUnifiedRoutingQuote } = await import('./quoteOfficialProxy.js'))
+})
 
 describe('quoteOfficialProxy', () => {
   beforeEach(() => {

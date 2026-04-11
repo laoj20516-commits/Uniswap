@@ -15,7 +15,7 @@ import {
 } from 'src/background/messagePassing/types/requests'
 import { setSidePanelBehavior, setSidePanelOptions } from 'src/background/utils/chromeSidePanelUtils'
 import { readIsOnboardedFromStorage } from 'src/background/utils/persistedStateUtils'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 let isArcBrowser = false
 
@@ -105,7 +105,7 @@ async function onTabChange(): Promise<void> {
 }
 
 initApp().catch((error) => {
-  logger.error(error, {
+  getLogger().error(error, {
     tags: {
       file: 'background/background.ts',
       function: 'initApp',

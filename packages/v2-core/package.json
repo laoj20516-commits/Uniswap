@@ -1,0 +1,69 @@
+{
+  "name": "@laotl5342/v2-core",
+  "description": "Core contracts for the Uniswap V2 protocol (fork)",
+  "version": "1.0.1",
+  "devDependencies": {
+    "@types/chai": "^4.2.6",
+    "@types/mocha": "^5.2.7",
+    "@types/node": "^20.0.0",
+    "async": "2.6.4",
+    "chai": "^4.3.7",
+    "ethereum-waffle": "^2.4.1",
+    "ethereumjs-util": "^6.2.0",
+    "ganache-core": "2.13.2",
+    "level-ws": "1.0.0",
+    "merkle-patricia-tree": "2.3.2",
+    "mocha": "^6.2.3",
+    "prettier": "^1.19.1",
+    "solc": "0.5.16",
+    "ts-node": "^8.10.2",
+    "tsup": "8.5.0",
+    "typescript": "5.9.3",
+    "uuid": "7.0.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "exports": {
+    "./abis/IUniswapV2Pair.json": "./abis/IUniswapV2Pair.json",
+    "./build/IUniswapV2Pair.json": "./abis/IUniswapV2Pair.json",
+    "./build/UniswapV2Pair.json": "./build/UniswapV2Pair.json",
+    "./build/*": "./build/*"
+  },
+  "files": [
+    "abis",
+    "contracts",
+    "build"
+  ],
+  "homepage": "https://uniswap.org",
+  "keywords": [
+    "core",
+    "dex",
+    "ethereum",
+    "smart-contracts",
+    "uniswap",
+    "v2"
+  ],
+  "license": "GPL-3.0-or-later",
+  "repository": "laotl5342/v2-core",
+  "scripts": {
+    "build": "yarn full-compile && tsup",
+    "full-compile": "node scripts/full-compile-build.mjs",
+    "clean": "node -e \"const fs=require('fs');if(fs.existsSync('./build')){fs.rmSync('./build',{recursive:true,force:true});}\"",
+    "compile": "waffle .waffle.json",
+    "lint": "prettier ./test/*.ts --check",
+    "lint:fix": "prettier ./test/*.ts --write",
+    "precompile": "yarn clean",
+    "prepublishOnly": "yarn test",
+    "pretest": "yarn compile",
+    "test": "mocha",
+    "watch": "tsup --watch"
+  },
+  "typesVersions": {
+    "*": {
+      "build/*": [
+        "build/*"
+      ]
+    }
+  }
+}

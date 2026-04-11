@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useUnitagsUsernameQuery } from 'uniswap/src/data/apiClients/unitagsApi/useUnitagsUsernameQuery'
 import { useENS } from 'uniswap/src/features/ens/useENS'
 import { UNITAG_VALID_REGEX } from 'uniswap/src/features/unitags/constants'
+import { isPlaywrightEnv } from 'utilities/src/environment/env'
 import { ONE_MINUTE_MS } from 'utilities/src/time/time'
 
 const MIN_UNITAG_LENGTH = 3
@@ -49,7 +50,11 @@ export const useCanClaimUnitagName = (unitag: string | undefined): { error: stri
     params: unitagToSearch ? { username: unitagToSearch } : undefined,
     staleTime: 2 * ONE_MINUTE_MS,
   })
-  const { loading: ensLoading } = useENS({ nameOrAddress: unitagToSearch, autocompleteDomain: true })
+  // Playwright: forward ENS resolution hits mainnet RPC and can stall the claim flow (Continue stays disabled).
+  const { loading: ensLoading } = useENS({
+    nameOrAddress: isPlaywrightEnv() ? undefined : unitagToSearch,
+    autocompleteDomain: true,
+  })
   const loading = unitagLoading || ensLoading
 
   // This handles the case where the user has already checked a unitag, received an error, and proceeds to change their inputted text

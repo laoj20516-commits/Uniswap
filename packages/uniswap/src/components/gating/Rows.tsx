@@ -1,6 +1,7 @@
-import { useCallback } from 'react'
+import { useCallback, useMemo } from 'react'
 import { Flex, Input, Switch, Text } from 'ui/src'
 import { Experiments, LayerProperties, Layers } from 'uniswap/src/features/gating/experiments'
+import { mergeGateExposureOptions } from 'uniswap/src/features/gating/hooks'
 import { getOverrideAdapter, useExperiment, useLayer } from 'uniswap/src/features/gating/sdk/statsig'
 
 export function LayerRow({
@@ -10,7 +11,8 @@ export function LayerRow({
   value: Layers
   layerDefault?: unknown
 }): JSX.Element {
-  const { get: getLayerValue } = useLayer(layerName)
+  const exposureOpts = useMemo(() => mergeGateExposureOptions(undefined), [])
+  const { get: getLayerValue } = useLayer(layerName, exposureOpts)
 
   const value = Object.values(LayerProperties[layerName]).reduce(
     (acc, key) => ({ ...acc, [key]: getLayerValue(key) ?? layerDefault }),
@@ -28,7 +30,8 @@ export function LayerRow({
 }
 
 export function ExperimentRow({ value: experimentName }: { value: Experiments }): JSX.Element {
-  const { value } = useExperiment(experimentName)
+  const exposureOpts = useMemo(() => mergeGateExposureOptions(undefined), [])
+  const { value } = useExperiment(experimentName, exposureOpts)
 
   const overrideValue = useCallback(
     <T,>(newPairs: Record<string, T>) => {

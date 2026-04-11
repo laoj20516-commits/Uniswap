@@ -128,6 +128,11 @@ export type ShareNftArgs = {
   tokenId: string
 }
 
+export type NavigateToPoolDetailsArgs = {
+  chainId: UniverseChainId
+  poolId: string
+}
+
 export type WalletNavigationContextState = {
   navigateToAccountActivityList: () => void
   navigateToAccountTokenList: () => void
@@ -143,6 +148,7 @@ export type WalletNavigationContextState = {
   navigateToSend: (args: NavigateToSendFlowArgs) => void
   handleShareNft: (args: ShareNftArgs) => void
   handleShareToken: (args: ShareTokenArgs) => void
+  navigateToPoolDetails: (args: NavigateToPoolDetailsArgs) => void
 }
 
 export const WalletNavigationContext = createContext<WalletNavigationContextState | undefined>(undefined)

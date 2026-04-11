@@ -1,12 +1,14 @@
 const fs = require('fs')
 const path = require('path')
 
+/** NodeNext `./foo.js` → `.ts` for `permit2-sdk` + `utilities` (same as wallet / web Jest). */
+const permit2Resolve = require('../../../../packages/wallet/jest-permit2-resolver.cjs')
+
 const platformExtensions = ['native', 'ios', 'android']
 const targetExtensions = ['web', '']
 
 module.exports = (request, options) => {
-  const { defaultResolver } = options
-  const resolvedPath = defaultResolver(request, options)
+  const resolvedPath = permit2Resolve(request, options)
 
   const parsedPath = path.parse(resolvedPath)
   const isPlatformSpecific = platformExtensions.some((ext) => parsedPath.name.endsWith(`.${ext}`))

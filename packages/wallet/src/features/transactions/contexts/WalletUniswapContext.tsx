@@ -20,6 +20,7 @@ import { useGetGeneratePermitAsTransaction } from 'uniswap/src/features/transact
 import { prepareSwapFormState } from 'uniswap/src/features/transactions/types/transactionState'
 import { getLogger, logger } from 'utilities/src/logger/logger'
 import { useEvent } from 'utilities/src/react/hooks'
+import noop from 'utilities/src/react/noop'
 import { Address } from 'viem'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { getDelegationService } from 'wallet/src/features/smartWallet/delegation'
@@ -74,6 +75,7 @@ function WalletUniswapProviderInner({ children }: PropsWithChildren): JSX.Elemen
     navigateToExternalProfile,
     navigateToNftCollection,
     handleShareToken,
+    navigateToPoolDetails,
   } = useWalletNavigation()
   const showSwapNetworkNotification = useShowSwapNetworkNotification()
 
@@ -142,6 +144,7 @@ function WalletUniswapProviderInner({ children }: PropsWithChildren): JSX.Elemen
       navigateToSendFlow={navigateToSend}
       navigateToReceive={navigateToReceive}
       navigateToTokenDetails={navigateToTokenDetails}
+      navigateToPoolDetails={navigateToPoolDetails}
       navigateToExternalProfile={navigateToExternalProfile}
       navigateToNftCollection={navigateToNftCollection}
       handleShareToken={handleShareToken}

@@ -15,6 +15,15 @@ const util = require('util')
 global.TextEncoder = util.TextEncoder
 global.TextDecoder = util.TextDecoder
 
+// Jest uses `react-native` export conditions; `jest.requireActual('utilities/src/environment/env')` loads
+// `env.native.ts`, which imports `react-native-device-info` and crashes without a real native module.
+jest.mock('react-native-device-info', () => ({
+  __esModule: true,
+  default: {
+    getBundleId: jest.fn(() => 'com.uniswap.mobile'),
+  },
+}))
+
 jest.mock('expo-localization', () => ({
   getLocales: () => [
     {
@@ -32,14 +41,18 @@ jest.mock('expo-localization', () => ({
   ],
 }))
 
-jest.mock('utilities/src/environment/env', () => ({
-  isTestEnv: jest.fn(() => true),
-  isDevEnv: jest.fn(() => false),
-  isBetaEnv: jest.fn(() => false),
-  isProdEnv: jest.fn(() => false),
-  isRNDev: jest.fn(() => true),
-  isPlaywrightEnv: jest.fn(() => false),
-}))
+jest.mock('utilities/src/environment/env', () => {
+  const actual = jest.requireActual('utilities/src/environment/env')
+  return {
+    ...actual,
+    isTestEnv: jest.fn(() => true),
+    isDevEnv: jest.fn(() => false),
+    isBetaEnv: jest.fn(() => false),
+    isProdEnv: jest.fn(() => false),
+    isRNDev: jest.fn(() => true),
+    isPlaywrightEnv: jest.fn(() => false),
+  }
+})
 
 jest.mock('@datadog/browser-logs', () => ({
   datadogLogs: {
@@ -47,3 +60,33 @@ jest.mock('@datadog/browser-logs', () => ({
     logger: {},
   },
 }))
+
+// Real `@datadog/browser-rum` entry calls `defineGlobal(..., 'DD_RUM', ...)` (browser-core). Loading it
+// twice in one Jest process (e.g. duplicate resolution paths) triggers "SDK is loaded more than once".
+// Match `packages/utilities/src/logger/mocks.ts`: stub RUM so tests never execute that side effect.
+jest.mock('@datadog/browser-rum', () => ({
+  datadogRum: {
+    init: jest.fn(),
+    getInternalContext: jest.fn(() => undefined),
+    addError: jest.fn(),
+    addAction: jest.fn(),
+  },
+}))
+
+// Avoid real Amplitude init/network in Jest (async failures log after tests finish; leaks work).
+jest.mock('@amplitude/analytics-browser', () => {
+  const Identify = jest.fn().mockImplementation(() => ({
+    clearAll: jest.fn().mockReturnThis(),
+    postInsert: jest.fn().mockReturnThis(),
+    set: jest.fn().mockReturnThis(),
+  }))
+  return {
+    init: jest.fn(),
+    track: jest.fn(),
+    identify: jest.fn(),
+    setDeviceId: jest.fn(),
+    getUserId: jest.fn(() => undefined),
+    flush: jest.fn(),
+    Identify,
+  }
+})

@@ -12,13 +12,17 @@ export type ButtonVariantProps = {
   size?: ButtonSize
   variant?: ButtonVariant
   emphasis?: ButtonEmphasis
-  // TODO(WEB-6347): change variant name back to `disabled`
+  disabled?: boolean
+  /** @deprecated Use `disabled` instead */
   isDisabled?: boolean
+  /** When set with `disabled`, the button stays visually disabled but remains pressable */
+  onDisabledPress?: () => void
+  /** Used by frame variants (non-token custom color) */
+  'primary-color'?: string
   // Used for automatically setting the text color to the color that most contrasts with the custom background color provided
   'custom-background-color'?: FlexProps['backgroundColor']
 }
 
-// TODO(WEB-6347): don't allow people to set disabled prop until Tamagui issue resolved
 export type ButtonProps = Omit<CustomButtonFrameProps, 'variant' | 'disabled'> &
   ButtonVariantProps & {
     /**

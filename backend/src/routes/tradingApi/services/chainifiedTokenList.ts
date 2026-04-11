@@ -11,7 +11,7 @@
 import path from 'path'
 import { getTokenList } from '@laotl5342/token-list-bridge-utils'
 import type { TokenList, TokenInfo } from '@laotl5342/token-lists'
-import { logger } from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { resolveOptionalTokenListJsonPathFromEnv } from '../../../utils/tokenListCommitPath.js'
 import { getBackendWebDir, getPackagesDir, resolveFirstExistingPath } from '../../../utils/runtimePaths.js'
 
@@ -62,14 +62,14 @@ async function loadChainifiedTokenList(): Promise<TokenList | null> {
   if (cachedChainifiedTokenList) return cachedChainifiedTokenList
   const listPath = getTokenListPath()
   if (!listPath) {
-    logger.debug('chainifiedTokenList: tokenlist.json not found, skipping chainify source')
+    getLogger().debug('chainifiedTokenList: tokenlist.json not found, skipping chainify source')
     return null
   }
   try {
     cachedChainifiedTokenList = await getTokenList(listPath)
     return cachedChainifiedTokenList
   } catch (e) {
-    logger.debug('chainifiedTokenList: getTokenList failed', {
+    getLogger().debug('chainifiedTokenList: getTokenList failed', {
       path: listPath,
       error: e instanceof Error ? e.message : String(e),
     })

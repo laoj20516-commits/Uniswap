@@ -46,7 +46,16 @@
       "utilities/*": ["../../packages/utilities/src/*"]
     },
   },
-  "include": ["src/**/*", "src/**/*.json", ".storybook/preview.tsx", ".storybook/main.ts", "src/types/global.d.ts", "src/types/query.ts", "../../index.d.ts"],
+  "include": [
+    "src/**/*",
+    "src/**/*.json",
+    ".storybook/preview.tsx",
+    ".storybook/main.ts",
+    "src/types/global.d.ts",
+    "src/types/query.ts",
+    "../../index.d.ts",
+    "../../packages/routing-api/lib/util/hooksAddressesAllowlist.ts"
+  ],
   "exclude": ["node_modules", "build", ".wrangler", ".tamagui", "dist"],
   "references": [
     {

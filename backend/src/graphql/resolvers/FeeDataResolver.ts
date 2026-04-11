@@ -31,7 +31,7 @@
 
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import type { Maybe } from '../../types/graphql.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { safeParseFloat } from '../utils/cleanup.js'
 import type { GraphQLContext } from '../server.js'
 import { createTokenResolverErrorContext } from './Token_implements_IContract_Resolver.js'
@@ -56,7 +56,7 @@ function validateFeeBps(value: string | number | null | undefined, graphQLContex
     randomString,
   }, graphQLContext)
   if (value === null || value === undefined) {
-    logger.debug(`FeeData.${fieldName}: Missing value`, { ...errorContext, timestamp, randomString })
+    getLogger().debug(`FeeData.${fieldName}: Missing value`, { ...errorContext, timestamp, randomString })
     return undefined
   }
 
@@ -65,7 +65,7 @@ function validateFeeBps(value: string | number | null | undefined, graphQLContex
 
   // Empty string is invalid
   if (stringValue === '') {
-    logger.debug(`FeeData.${fieldName}: Empty string`, { ...errorContext, timestamp, randomString })
+    getLogger().debug(`FeeData.${fieldName}: Empty string`, { ...errorContext, timestamp, randomString })
     return undefined
   }
 
@@ -74,13 +74,13 @@ function validateFeeBps(value: string | number | null | undefined, graphQLContex
 
   // Check if parsing failed (NaN or Infinity)
   if (numValue === null) {
-    logger.warn(`FeeData.${fieldName}: Invalid feeBps value (NaN/Infinity)`, { ...errorContext, timestamp, randomString })
+    getLogger().warn(`FeeData.${fieldName}: Invalid feeBps value (NaN/Infinity)`, { ...errorContext, timestamp, randomString })
     return undefined
   }
 
   // Validate range: basis points should be between 0 and 10000 (0% to 100%)
   if (numValue < 0 || numValue > 10000) {
-    logger.warn(`FeeData.${fieldName}: FeeBps value out of valid range (0-10000)`, { ...errorContext, timestamp, randomString })
+    getLogger().warn(`FeeData.${fieldName}: FeeBps value out of valid range (0-10000)`, { ...errorContext, timestamp, randomString })
     return undefined
   }
 
@@ -114,19 +114,19 @@ export function formatFeeBpsForDisplay(feeBps: Maybe<string>, graphQLContext: Gr
     randomString,
   }, graphQLContext)
   if (!feeBps) {
-    logger.debug(`FeeData.${fieldName}: Missing feeBps`, { ...errorContext, timestamp, randomString })
+    getLogger().debug(`FeeData.${fieldName}: Missing feeBps`, { ...errorContext, timestamp, randomString })
     return undefined
   }
 
   const numValue = safeParseFloat(feeBps)
   if (numValue === null) {
-    logger.debug(`FeeData.${fieldName}: Invalid feeBps value for formatting`, { ...errorContext, timestamp, randomString })
+    getLogger().debug(`FeeData.${fieldName}: Invalid feeBps value for formatting`, { ...errorContext, timestamp, randomString })
     return undefined
   }
 
   // Validate range: basis points should be between 0 and 10000 (0% to 100%)
   if (numValue < 0 || numValue > 10000) {
-    logger.debug(`FeeData.${fieldName}: FeeBps value out of valid range (0-10000)`, { ...errorContext, timestamp, randomString })
+    getLogger().debug(`FeeData.${fieldName}: FeeBps value out of valid range (0-10000)`, { ...errorContext, timestamp, randomString })
     return undefined
   }
 
@@ -164,7 +164,7 @@ function validateBoolean(
   }, graphQLContext)
   // Explicitly check for null/undefined (not using !value to avoid treating false as missing)
   if (value === null || value === undefined) {
-    logger.debug(`FeeData.${fieldName}: Missing boolean value`, { ...errorContext, timestamp: generateTimestamp('unix'), randomString: Math.random().toString(36).substring(2, 9) })
+    getLogger().debug(`FeeData.${fieldName}: Missing boolean value`, { ...errorContext, timestamp: generateTimestamp('unix'), randomString: Math.random().toString(36).substring(2, 9) })
     return undefined
   }
 
@@ -183,7 +183,7 @@ function validateBoolean(
       return false
     }
     // Invalid string value
-    logger.debug(`FeeData.${fieldName}: Invalid boolean string value`, { ...errorContext, timestamp, randomString })
+    getLogger().debug(`FeeData.${fieldName}: Invalid boolean string value`, { ...errorContext, timestamp, randomString })
     return undefined
   }
 
@@ -193,7 +193,7 @@ function validateBoolean(
   }
 
   // Invalid type
-  logger.debug(`FeeData.${fieldName}: Invalid boolean value type`, { ...errorContext, timestamp, randomString })
+  getLogger().debug(`FeeData.${fieldName}: Invalid boolean value type`, { ...errorContext, timestamp, randomString })
   return undefined
 }
 
@@ -225,7 +225,7 @@ function createBooleanFieldResolver(
     }, graphQLContext)
 
     if (!parent) {
-      logger.debug(`FeeData.${fieldName}: Missing parent`, { ...errorContext, timestamp, randomString })
+      getLogger().debug(`FeeData.${fieldName}: Missing parent`, { ...errorContext, timestamp, randomString })
       return undefined
     }
 
@@ -264,12 +264,12 @@ export const FeeDataResolvers = {
         randomString,
       }, graphQLContext)
       if (!parent) {
-        logger.debug(`FeeData.${fieldName}: Missing parent`, { ...errorContext, timestamp, randomString })
+        getLogger().debug(`FeeData.${fieldName}: Missing parent`, { ...errorContext, timestamp, randomString })
         return undefined
       }
       const value = parent.sellFeeBps as Maybe<string>
       if (!value) {
-        logger.debug(`FeeData.${fieldName}: Missing sellFeeBps`, { ...errorContext, timestamp, randomString })
+        getLogger().debug(`FeeData.${fieldName}: Missing sellFeeBps`, { ...errorContext, timestamp, randomString })
         return undefined
       }
       const validated = validateFeeBps(value, graphQLContext, fieldName)
@@ -277,7 +277,7 @@ export const FeeDataResolvers = {
       // Log formatted value for debugging (using formatFeeBpsForDisplay for better readability)
       if (validated) {
         const formatted = formatFeeBpsForDisplay(validated, graphQLContext, fieldName)
-        logger.debug(`FeeData.${fieldName}: Validated and formatted`, { ...errorContext, timestamp, randomString, basisPoints: validated, percentage: formatted })
+        getLogger().debug(`FeeData.${fieldName}: Validated and formatted`, { ...errorContext, timestamp, randomString, basisPoints: validated, percentage: formatted })
       }
 
       return validated
@@ -311,12 +311,12 @@ export const FeeDataResolvers = {
         randomString,
       }, graphQLContext)
       if (!parent) {
-        logger.debug(`FeeData.${fieldName}: Missing parent`, { ...errorContext, timestamp, randomString })
+        getLogger().debug(`FeeData.${fieldName}: Missing parent`, { ...errorContext, timestamp, randomString })
         return undefined
       }
       const value = parent.buyFeeBps as Maybe<string>
       if (!value) {
-        logger.debug(`FeeData.${fieldName}: Missing buyFeeBps`, { ...errorContext, timestamp, randomString })
+        getLogger().debug(`FeeData.${fieldName}: Missing buyFeeBps`, { ...errorContext, timestamp, randomString })
         return undefined
       }
       const validated = validateFeeBps(value, graphQLContext, fieldName)
@@ -324,7 +324,7 @@ export const FeeDataResolvers = {
       // Log formatted value for debugging (using formatFeeBpsForDisplay for better readability)
       if (validated) {
         const formatted = formatFeeBpsForDisplay(validated, graphQLContext, fieldName)
-        logger.debug(`FeeData.${fieldName}: Validated and formatted`, { ...errorContext, timestamp, randomString, basisPoints: validated, percentage: formatted })
+        getLogger().debug(`FeeData.${fieldName}: Validated and formatted`, { ...errorContext, timestamp, randomString, basisPoints: validated, percentage: formatted })
       }
 
       return validated

@@ -1,7 +1,13 @@
 import StatusIcon from 'components/Identicon/StatusIcon'
 import { useAccount } from 'hooks/useAccount'
+import {
+  createMockAppAccountConnected,
+  createMockAppAccountDisconnected,
+} from 'test-utils/appAccountTestDoubles'
 import { mocked } from 'test-utils/mocked'
 import { render } from 'test-utils/render'
+import type { Address } from 'viem'
+import type { Connector } from 'wagmi'
 
 const ACCOUNT = '0x0'
 
@@ -17,10 +23,7 @@ jest.mock('../../hooks/useSocksBalance', () => ({
 describe('StatusIcon', () => {
   describe('with no account', () => {
     it('renders children in correct order', () => {
-      mocked(useAccount).mockReturnValue({
-        address: undefined,
-        connector: undefined,
-      } as unknown as ReturnType<typeof useAccount>)
+      mocked(useAccount).mockReturnValue(createMockAppAccountDisconnected())
       const component = render(<StatusIcon />)
       expect(component.getByTestId('StatusIconRoot')).toMatchSnapshot()
       expect(component.queryByTestId('MiniIcon')).not.toBeInTheDocument()
@@ -30,10 +33,13 @@ describe('StatusIcon', () => {
   describe('with account', () => {
     it('renders children in correct order', () => {
       jest.spyOn(console, 'error').mockImplementation(() => null)
-      mocked(useAccount).mockReturnValue({
-        address: ACCOUNT,
-        connector: { id: 'io.metamask' },
-      } as unknown as ReturnType<typeof useAccount>)
+      mocked(useAccount).mockReturnValue(
+        createMockAppAccountConnected({
+          address: ACCOUNT as Address,
+          chainId: 1,
+          connector: { id: 'io.metamask' } as Connector,
+        }),
+      )
 
       const component = render(<StatusIcon />)
       expect(component.getByTestId('StatusIconRoot')).toMatchSnapshot()
@@ -42,10 +48,13 @@ describe('StatusIcon', () => {
   })
 
   it('renders without mini icons', async () => {
-    mocked(useAccount).mockReturnValue({
-      address: ACCOUNT,
-      connector: { id: 'io.metamask' },
-    } as unknown as ReturnType<typeof useAccount>)
+    mocked(useAccount).mockReturnValue(
+      createMockAppAccountConnected({
+        address: ACCOUNT as Address,
+        chainId: 1,
+        connector: { id: 'io.metamask' } as Connector,
+      }),
+    )
 
     const component = render(<StatusIcon showMiniIcons={false} />)
     expect(component.queryByTestId('MiniIcon')).not.toBeInTheDocument()

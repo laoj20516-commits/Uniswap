@@ -3,10 +3,11 @@
  *
  * 优先级（按来源依次尝试，先得到的非零可信值胜出）：
  * - 价格：Subgraph → CoinGecko（需 ENABLE_COINGECKO_PRICE_API=true）→ localPools 显式价 → historicalPrice 最新点
- * - 成交量（volume / volume24H）：Subgraph（token.volumeUSD）→ localPools 汇总 → historicalVolume 最新点
+ * - 成交量（volume / volume24H / volumeUSD）：Subgraph（token.volumeUSD）→ localPools 汇总 → historicalVolume 最新点
  * - TVL：localPools 半池聚合 → Subgraph（token.totalValueLockedUSD）→ historicalTVL 最新点
+ * - 24h / 1h 涨跌幅：CoinGecko market_data → Subgraph 近两日 priceUSD → historicalPrice 序列推算（1h 仅在序列粒度 ≤2h 时用相邻点）
  *
- * 判定「需要补齐」：对应数值为 null/undefined、非有限数、或 === 0（feeData 等不处理）。
+ * 判定「需要补齐」：价/量/TVL 为 null/undefined、非有限数、或 === 0；涨跌幅仅在为 null/undefined 或非有限数时补齐（0% 视为有效已填）。
  *
  * Usage:
  *   cd backend && npx dotenv -e ../.env.defaults -- tsx src/scripts/enrichLocalTokensMarketFromSources.ts
@@ -24,6 +25,14 @@ import path from 'path'
 import { ApolloClient, InMemoryCache, createHttpLink, gql } from '@apollo/client/core/index.js'
 import { DEFAULT_NATIVE_ADDRESS } from '../constants/chainAddresses.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
+import {
+  pctChangeBetweenPrices,
+  needsFillPercentField,
+  needsFillTopLevelNumberField,
+  type HistPricePoint,
+  percentChangeFromHistoricalWindow,
+  percentChange1hFromGranularHistorical,
+} from './exploreTokenMarketPercentMath.js'
 
 const require = createRequire(import.meta.url)
 require('../../../scripts/load-env-defaults.cjs')()
@@ -111,11 +120,12 @@ const GET_TOKEN_MARKET = gql`
       derivedETH
     }
     tokenDayDatas(
-      first: 1
+      first: 2
       orderBy: date
       orderDirection: desc
       where: { token: $tokenId }
     ) {
+      date
       priceUSD
       volumeUSD
     }
@@ -243,11 +253,15 @@ type SubgraphMarket = {
   price: number | null
   volumeUsd: number | null
   tvlUsd: number | null
+  /** 由近两日 tokenDayDatas 的 priceUSD 推算 */
+  priceChangePct24h: number | null
 }
 
 async function fetchSubgraphMarket(chainKey: string, tokenIdLower: string): Promise<SubgraphMarket> {
   const client = getSubgraphClient(chainKey)
-  if (!client) return { price: null, volumeUsd: null, tvlUsd: null }
+  if (!client) {
+    return { price: null, volumeUsd: null, tvlUsd: null, priceChangePct24h: null }
+  }
   try {
     const { data, errors } = await client.query({
       query: GET_TOKEN_MARKET,
@@ -257,10 +271,16 @@ async function fetchSubgraphMarket(chainKey: string, tokenIdLower: string): Prom
       /* partial data may still exist */
     }
     const tok = data?.token as Record<string, unknown> | null | undefined
-    const day0 = (data?.tokenDayDatas as Array<Record<string, unknown>> | undefined)?.[0]
+    const days = (data?.tokenDayDatas as Array<Record<string, unknown>> | undefined) ?? []
+    const day0 = days[0]
+    const day1 = days[1]
     const priceFromDay = parsePositiveNum(day0?.priceUSD)
     const priceFromTok = parsePositiveNum(tok?.priceUSD)
     const price = priceFromDay ?? priceFromTok
+
+    const p0 = parsePositiveNum(day0?.priceUSD)
+    const p1 = parsePositiveNum(day1?.priceUSD)
+    const priceChangePct24h = p0 != null && p1 != null ? pctChangeBetweenPrices(p0, p1) : null
 
     const volTok = parsePositiveNum(tok?.volumeUSD)
     const volDay = parsePositiveNum(day0?.volumeUSD)
@@ -268,13 +288,19 @@ async function fetchSubgraphMarket(chainKey: string, tokenIdLower: string): Prom
 
     const tvlUsd = parsePositiveNum(tok?.totalValueLockedUSD)
 
-    return { price, volumeUsd, tvlUsd }
+    return { price, volumeUsd, tvlUsd, priceChangePct24h }
   } catch {
-    return { price: null, volumeUsd: null, tvlUsd: null }
+    return { price: null, volumeUsd: null, tvlUsd: null, priceChangePct24h: null }
   }
 }
 
-async function fetchCoinGeckoPrice(chainName: string, addressLower: string): Promise<number | null> {
+type CoinGeckoTokenMarket = {
+  price: number | null
+  priceChangePct24h: number | null
+  priceChangePct1h: number | null
+}
+
+async function fetchCoinGeckoTokenMarket(chainName: string, addressLower: string): Promise<CoinGeckoTokenMarket | null> {
   if (process.env.ENABLE_COINGECKO_PRICE_API !== 'true') return null
   const platform = COINGECKO_PLATFORM[chainName]
   if (!platform) return null
@@ -293,9 +319,32 @@ async function fetchCoinGeckoPrice(chainName: string, addressLower: string): Pro
       signal: AbortSignal.timeout(8000),
     })
     if (!res.ok) return null
-    const data = (await res.json()) as { market_data?: { current_price?: { usd?: number } } }
-    const p = data?.market_data?.current_price?.usd
-    return parsePositiveNum(p)
+    const data = (await res.json()) as {
+      market_data?: {
+        current_price?: { usd?: number }
+        price_change_percentage_24h?: number
+        price_change_percentage_1h?: number
+        price_change_percentage_1h_in_currency?: { usd?: number }
+      }
+    }
+    const md = data?.market_data
+    const price = parsePositiveNum(md?.current_price?.usd)
+    const priceChangePct24h =
+      typeof md?.price_change_percentage_24h === 'number' && Number.isFinite(md.price_change_percentage_24h)
+        ? md.price_change_percentage_24h
+        : null
+    let priceChangePct1h: number | null = null
+    if (typeof md?.price_change_percentage_1h === 'number' && Number.isFinite(md.price_change_percentage_1h)) {
+      priceChangePct1h = md.price_change_percentage_1h
+    } else if (
+      md?.price_change_percentage_1h_in_currency &&
+      typeof md.price_change_percentage_1h_in_currency === 'object'
+    ) {
+      const u = md.price_change_percentage_1h_in_currency.usd
+      if (typeof u === 'number' && Number.isFinite(u)) priceChangePct1h = u
+    }
+    if (price == null && priceChangePct24h == null && priceChangePct1h == null) return null
+    return { price, priceChangePct24h, priceChangePct1h }
   } catch {
     return null
   }
@@ -345,6 +394,25 @@ function setAmount(
   }
 }
 
+function setPercentAmount(
+  market: Record<string, unknown>,
+  field: 'pricePercentChange' | 'pricePercentChange24H' | 'pricePercentChange1Hour',
+  chainId: number,
+  addrLower: string,
+  value: number
+): void {
+  const id = `${chainId}:${addrLower}:${field}`
+  const cur = market[field] as Record<string, unknown> | undefined
+  if (!cur || typeof cur !== 'object') {
+    market[field] = { __typename: 'Amount', id, value, currency: 'USD' }
+  } else {
+    cur.value = value
+    if (!cur.id) cur.id = id
+    if (!cur.__typename) cur.__typename = 'Amount'
+    if (!cur.currency) cur.currency = 'USD'
+  }
+}
+
 async function run(): Promise<void> {
   const concurrency = Math.min(
     16,
@@ -374,7 +442,7 @@ async function run(): Promise<void> {
   }
   const poolAgg = buildPoolAggByToken(pools)
 
-  let histPrice: Record<string, Record<string, Array<{ value?: number; price?: number }>>> | null = null
+  let histPrice: Record<string, Record<string, HistPricePoint[]>> | null = null
   let histVol: Record<string, Record<string, Array<{ value?: number; price?: number }>>> | null = null
   let histTvl: Record<string, Record<string, Array<{ value?: number; price?: number }>>> | null = null
   try {
@@ -415,8 +483,13 @@ async function run(): Promise<void> {
       needsFillAmount((market.volume as { value?: number } | undefined)?.value) ||
       needsFillAmount((market.volume24H as { value?: number } | undefined)?.value)
     const needTvl = needsFillAmount((market.totalValueLocked as { value?: number } | undefined)?.value)
+    const needPct24 =
+      needsFillPercentField(market, 'pricePercentChange24H') ||
+      needsFillPercentField(market, 'pricePercentChange')
+    const needPct1h =
+      needsFillPercentField(market, 'pricePercentChange1Hour') || needsFillTopLevelNumberField(t, 'priceChange1h')
 
-    if (!needPrice && !needVol && !needTvl) continue
+    if (!needPrice && !needVol && !needTvl && !needPct24 && !needPct1h) continue
 
     const chainName = ensureChainName(t, chainId)
     const sk = CHAIN_ID_TO_SUBGRAPH_CHAIN[chainId]
@@ -426,10 +499,10 @@ async function run(): Promise<void> {
 
   const toRun = maxN != null && Number.isFinite(maxN) ? jobs.slice(0, maxN) : jobs
   console.log(
-    `🚀 enrichLocalTokensMarketFromSources: 待处理 ${toRun.length} 条（共 ${jobs.length} 条需补齐字段）, subgraph 并发=${concurrency}`
+    `🚀 enrichLocalTokensMarketFromSources: 待处理 ${toRun.length} 条（共 ${jobs.length} 条需补齐价/量/TVL/涨跌幅）, subgraph 并发=${concurrency}`
   )
   if (process.env.ENABLE_COINGECKO_PRICE_API === 'true') {
-    console.log('   CoinGecko 价格: 已启用')
+    console.log('   CoinGecko 价格与涨跌幅: 已启用')
   }
 
   let tokensTouched = 0
@@ -449,10 +522,24 @@ async function run(): Promise<void> {
       needsFillAmount((m.volume as { value?: number })?.value) ||
       needsFillAmount((m.volume24H as { value?: number })?.value)
     const needTvl = needsFillAmount((m.totalValueLocked as { value?: number })?.value)
+    const needPct24 =
+      needsFillPercentField(m, 'pricePercentChange24H') || needsFillPercentField(m, 'pricePercentChange')
+    const needPct1h =
+      needsFillPercentField(m, 'pricePercentChange1Hour') || needsFillTopLevelNumberField(token, 'priceChange1h')
 
-    let sub: SubgraphMarket = { price: null, volumeUsd: null, tvlUsd: null }
-    if (subgraphKey && (needPrice || needVol || needTvl)) {
+    let sub: SubgraphMarket = {
+      price: null,
+      volumeUsd: null,
+      tvlUsd: null,
+      priceChangePct24h: null,
+    }
+    if (subgraphKey && (needPrice || needVol || needTvl || needPct24)) {
       sub = await fetchSubgraphMarket(subgraphKey, addr)
+    }
+
+    let cg: CoinGeckoTokenMarket | null = null
+    if (process.env.ENABLE_COINGECKO_PRICE_API === 'true' && (needPrice || needPct24 || needPct1h)) {
+      cg = await fetchCoinGeckoTokenMarket(chainName, addr)
     }
 
     let touched = false
@@ -460,7 +547,7 @@ async function run(): Promise<void> {
     if (needPrice) {
       let p =
         sub.price ??
-        (await fetchCoinGeckoPrice(chainName, addr)) ??
+        cg?.price ??
         extractExplicitPoolPrice(chainId, addr, pools) ??
         latestHistoricalPoint(histPrice, chainId, addr, 'price')
       if (p != null) {
@@ -481,7 +568,13 @@ async function run(): Promise<void> {
       if (v != null) {
         setAmount(m, 'volume', chainId, addr, v)
         setAmount(m, 'volume24H', chainId, addr, v)
-        fieldWrites += 2
+        m.volumeUSD = {
+          __typename: 'Amount',
+          id: `${chainId}:${addr}:volumeUSD`,
+          value: v,
+          currency: 'USD',
+        }
+        fieldWrites += 3
         touched = true
       }
     }
@@ -497,6 +590,42 @@ async function run(): Promise<void> {
         token.totalValueLockedUSD = tvl
         fieldWrites += 1
         touched = true
+      }
+    }
+
+    if (needPct24) {
+      const pct24 =
+        cg?.priceChangePct24h ??
+        sub.priceChangePct24h ??
+        percentChangeFromHistoricalWindow(histPrice, chainId, addr, 86400)
+      if (pct24 != null && Number.isFinite(pct24)) {
+        if (needsFillPercentField(m, 'pricePercentChange24H')) {
+          setPercentAmount(m, 'pricePercentChange24H', chainId, addr, pct24)
+          fieldWrites += 1
+          touched = true
+        }
+        if (needsFillPercentField(m, 'pricePercentChange')) {
+          setPercentAmount(m, 'pricePercentChange', chainId, addr, pct24)
+          fieldWrites += 1
+          touched = true
+        }
+      }
+    }
+
+    if (needPct1h) {
+      const pct1h =
+        cg?.priceChangePct1h ?? percentChange1hFromGranularHistorical(histPrice, chainId, addr)
+      if (pct1h != null && Number.isFinite(pct1h)) {
+        if (needsFillPercentField(m, 'pricePercentChange1Hour')) {
+          setPercentAmount(m, 'pricePercentChange1Hour', chainId, addr, pct1h)
+          fieldWrites += 1
+          touched = true
+        }
+        if (needsFillTopLevelNumberField(token, 'priceChange1h')) {
+          token.priceChange1h = pct1h
+          fieldWrites += 1
+          touched = true
+        }
       }
     }
 

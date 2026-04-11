@@ -56,7 +56,7 @@ import {
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import i18n from 'uniswap/src/i18n'
 import { currencyIdToChain } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { fetchFORTransaction } from 'wallet/src/features/fiatOnRamp/api'
 import { attemptCancelTransaction } from 'wallet/src/features/transactions/cancelTransactionSaga'
@@ -89,7 +89,7 @@ const FINALIZED_BRIDGE_SWAP_STATUS = [
 const MIN_BRIDGE_WAIT_TIME = ONE_SECOND_MS * 3
 
 export function* transactionWatcher({ apolloClient }: { apolloClient: ApolloClient<NormalizedCacheObject> }) {
-  logger.debug('transactionWatcherSaga', 'transactionWatcher', 'Starting tx watcher')
+  getLogger().debug('transactionWatcherSaga', 'transactionWatcher', 'Starting tx watcher')
 
   // Start the order watcher to allow off-chain order updates to propagate to watchTransaction
   yield* fork(OrderWatcher.initialize)
@@ -126,7 +126,7 @@ export function* transactionWatcher({ apolloClient }: { apolloClient: ApolloClie
         yield* fork(watchTransaction, { transaction, apolloClient })
       }
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: {
           file: 'transactionWatcherSaga',
           function: 'watchTransaction',
@@ -157,7 +157,7 @@ export function* watchFiatOnRampTransaction(transaction: FORTransactionDetails) 
   const { id } = transaction
   let forceFetch = false
 
-  logger.debug('transactionWatcherSaga', 'watchFiatOnRampTransaction', 'Watching for updates for fiat onramp tx:', id)
+  getLogger().debug('transactionWatcherSaga', 'watchFiatOnRampTransaction', 'Watching for updates for fiat onramp tx:', id)
 
   try {
     while (true) {
@@ -181,7 +181,7 @@ export function* watchFiatOnRampTransaction(transaction: FORTransactionDetails) 
         updatedTransaction.typeInfo.type !== TransactionType.LocalOnRamp &&
         updatedTransaction.typeInfo.type !== TransactionType.LocalOffRamp
       ) {
-        logger.debug(
+        getLogger().debug(
           'transactionWatcherSaga',
           'watchFiatOnRampTransaction',
           `Updating transaction with id ${id} from status ${transaction.status} to ${updatedTransaction.status}`,
@@ -214,7 +214,7 @@ export function* watchFiatOnRampTransaction(transaction: FORTransactionDetails) 
       }
     }
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'transactionWatcherSaga', function: 'watchFiatOnRampTransaction' },
     })
   }
@@ -229,7 +229,7 @@ export function* watchTransaction({
 }): Generator<unknown> {
   const { chainId, id, hash } = transaction
 
-  logger.debug('transactionWatcherSaga', 'watchTransaction', 'Watching for updates for tx:', hash)
+  getLogger().debug('transactionWatcherSaga', 'watchTransaction', 'Watching for updates for tx:', hash)
   const provider = yield* call(getProvider, chainId)
   const options = isUniswapX(transaction) ? undefined : transaction.options
   const timeoutTask = yield* fork(handleTimeout, transaction, apolloClient, provider)
@@ -297,10 +297,10 @@ export function* watchTransaction({
 export async function waitForReceipt(
   hash: string,
   provider: providers.Provider,
-): Promise<providers.TransactionReceipt> {
+): Promise<providers.TransactionReceipt | null> {
   const txReceipt = await provider.waitForTransaction(hash)
   if (txReceipt) {
-    logger.debug('transactionWatcherSaga', 'waitForTransactionReceipt', 'Tx receipt received', hash)
+    getLogger().debug('transactionWatcherSaga', 'waitForTransactionReceipt', 'Tx receipt received', hash)
   }
   return txReceipt
 }
@@ -393,7 +393,7 @@ function* getFlashbotsTransactionStatus(transaction: TransactionDetails, hash: s
 
     switch (flashbotsReceipt.status) {
       case 'FAILED':
-        logger.warn(
+        getLogger().warn(
           'transactionWatcherSaga',
           'getFlashbotsTransactionStatus',
           `Flashbots Protect transaction failed with simulation error: ${flashbotsReceipt.simError}`,
@@ -409,7 +409,7 @@ function* getFlashbotsTransactionStatus(transaction: TransactionDetails, hash: s
         return undefined
     }
   } catch (error) {
-    logger.error('Error fetching Flashbots Protect transaction status', {
+    getLogger().error('Error fetching Flashbots Protect transaction status', {
       tags: {
         file: 'transactionWatcherSaga',
         function: 'getFlashbotsTransactionStatus',
@@ -444,7 +444,7 @@ function* waitForRemoteUpdate(transaction: TransactionDetails, provider: provide
 
   // At this point, the tx should either be a classic / bridge tx or a filled order, both of which have hashes
   if (!hash) {
-    logger.error(new Error('Watching for tx with no hash'), {
+    getLogger().error(new Error('Watching for tx with no hash'), {
       tags: {
         file: 'transactionWatcherSaga',
         function: 'watchTransaction',
@@ -463,6 +463,9 @@ function* waitForRemoteUpdate(transaction: TransactionDetails, provider: provide
   }
 
   const ethersReceipt = yield* call(waitForReceipt, hash, provider)
+  if (!ethersReceipt) {
+    return undefined
+  }
   const receipt = receiptFromEthersReceipt(ethersReceipt)
   const nativeCurrency = NativeCurrency.onChain(transaction.chainId)
 
@@ -520,7 +523,7 @@ function* waitForBridgingStatus(transaction: TransactionDetails) {
   yield* delay(MIN_BRIDGE_WAIT_TIME) // Wait minimum of 3 seconds before polling
   while (pollIndex < maxRetries) {
     const currentPollInterval = initialPollIntervalMs * Math.pow(backoffFactor, pollIndex)
-    logger.debug('transactionWatcherSaga', `[${txHash}] waitForBridgingStatus`, 'polling for status', {
+    getLogger().debug('transactionWatcherSaga', `[${txHash}] waitForBridgingStatus`, 'polling for status', {
       pollIndex,
       currentPollInterval,
     })
@@ -532,7 +535,7 @@ function* waitForBridgingStatus(transaction: TransactionDetails) {
     })
 
     const currentSwapStatus = data.swaps?.[0]?.status
-    logger.debug('transactionWatcherSaga', `[${txHash}] waitForBridgingStatus`, 'currentSwapStatus:', currentSwapStatus)
+    getLogger().debug('transactionWatcherSaga', `[${txHash}] waitForBridgingStatus`, 'currentSwapStatus:', currentSwapStatus)
     if (currentSwapStatus && FINALIZED_BRIDGE_SWAP_STATUS.includes(currentSwapStatus)) {
       swapStatus = currentSwapStatus
       break
@@ -551,7 +554,7 @@ function* waitForBridgingStatus(transaction: TransactionDetails) {
       updatedTransaction.status !== TransactionStatus.Pending &&
       updatedTransaction.typeInfo.type === TransactionType.Bridge
     ) {
-      logger.debug(
+      getLogger().debug(
         'transactionWatcherSaga',
         `[${transaction.id}] waitForBridgingStatus`,
         'Local update found: ',
@@ -562,7 +565,7 @@ function* waitForBridgingStatus(transaction: TransactionDetails) {
 
     pollIndex++
   }
-  logger.debug('transactionWatcherSaga', `[${transaction.id}] waitForBridgingStatus`, 'final swapStatus:', swapStatus)
+  getLogger().debug('transactionWatcherSaga', `[${transaction.id}] waitForBridgingStatus`, 'final swapStatus:', swapStatus)
   // If we didn't get a status after polling, assume it's failed
   return swapStatus ? SWAP_STATUS_TO_TX_STATUS[swapStatus] : TransactionStatus.Failed
 }
@@ -698,7 +701,7 @@ export function logTransactionEvent(actionData: ReturnType<typeof transactionAct
       const { orderHash } = payload
       // All local uniswapx swaps should be tracked in redux with an orderHash .
       if (!orderHash) {
-        logger.error(new Error('Attempting to log uniswapx swap event without a orderHash'), {
+        getLogger().error(new Error('Attempting to log uniswapx swap event without a orderHash'), {
           tags: {
             file: 'transactionWatcherSaga',
             function: 'logTransactionEvent',
@@ -717,7 +720,7 @@ export function logTransactionEvent(actionData: ReturnType<typeof transactionAct
     } else {
       // All successful classic swaps should be tracked in redux with a tx hash.
       if (status !== TransactionStatus.Failed && !hash) {
-        logger.error(new Error('Attempting to log swap event without a hash'), {
+        getLogger().error(new Error('Attempting to log swap event without a hash'), {
           tags: {
             file: 'transactionWatcherSaga',
             function: 'logTransactionEvent',
@@ -734,7 +737,7 @@ export function logTransactionEvent(actionData: ReturnType<typeof transactionAct
         sendAnalyticsEvent(SwapEventName.SWAP_TRANSACTION_FAILED, { ...baseProperties, hash })
         // Log to datadog
         if (type === TransactionType.Swap && status === TransactionStatus.Failed) {
-          logger.warn('swapFlowLoggers', 'logSwapFinalized', 'Onchain Swap Failure', {
+          getLogger().warn('swapFlowLoggers', 'logSwapFinalized', 'Onchain Swap Failure', {
             hash,
             chainId,
             quoteId,
@@ -787,7 +790,7 @@ export function logTransactionTimeout(transaction: TransactionDetails) {
     private_rpc: (isClassic(transaction) && transaction.options.submitViaPrivateRpc) ?? false,
   })
 
-  logger.warn('transactionWatcherSaga', 'logTransactionTimeout', 'Transaction timed out', {
+  getLogger().warn('transactionWatcherSaga', 'logTransactionTimeout', 'Transaction timed out', {
     chain_id: transaction.chainId,
     flashbots_enabled: flashbotsEnabled,
     flashbots_refund_percent: flashbotsRefundPercent,

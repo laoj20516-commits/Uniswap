@@ -12,9 +12,8 @@ export const DropdownButtonFrame = styled(CustomButtonFrame, {
       false: {},
     },
     emphasis: {
-      secondary: (_, { props }) => {
-        // @ts-expect-error we know isExpanded will be DropdownButtonProps['isExpanded']
-        const isExpanded = props.isExpanded as DropdownButtonProps['isExpanded']
+      secondary: (_unused: unknown, ctx: { props: Record<string, unknown> }) => {
+        const isExpanded = Boolean(ctx.props.isExpanded)
 
         if (!isExpanded) {
           return {}
@@ -29,9 +28,8 @@ export const DropdownButtonFrame = styled(CustomButtonFrame, {
           },
         }
       },
-      tertiary: (_, { props }) => {
-        // @ts-expect-error we know isExpanded will be DropdownButtonProps['isExpanded']
-        const isExpanded = props.isExpanded as DropdownButtonProps['isExpanded']
+      tertiary: (_unused: unknown, ctx: { props: Record<string, unknown> }) => {
+        const isExpanded = Boolean(ctx.props.isExpanded)
 
         if (!isExpanded) {
           return {}
@@ -41,9 +39,8 @@ export const DropdownButtonFrame = styled(CustomButtonFrame, {
           backgroundColor: '$transparent',
         }
       },
-      'text-only': (_, { props }) => {
-        // @ts-expect-error we know isExpanded will be DropdownButtonProps['isExpanded']
-        const isExpanded = props.isExpanded as DropdownButtonProps['isExpanded']
+      'text-only': (_unused: unknown, ctx: { props: Record<string, unknown> }) => {
+        const isExpanded = Boolean(ctx.props.isExpanded)
 
         if (!isExpanded) {
           return {}

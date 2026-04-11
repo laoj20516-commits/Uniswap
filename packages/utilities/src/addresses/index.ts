@@ -1,5 +1,5 @@
 import { getAddress } from '@ethersproject/address'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // Address, Maybe, Nullable are global from root index.d.ts. Use Address for all EVM addresses.
 
@@ -22,7 +22,8 @@ export function ensureLeading0x(input: string): Address {
   return (input.startsWith('0x') || input.startsWith('0X') ? input : `0x${input}`) as Address
 }
 
-const HEX_ADDRESS_REGEX = /^0x[0-9a-fA-F]{40}$/
+/** Accept `0x` or `0X` prefix before normalizing to lowercase. */
+const HEX_ADDRESS_REGEX = /^0[xX][0-9a-fA-F]{40}$/
 
 export enum AddressStringFormat {
   Lowercase = 0,
@@ -81,7 +82,7 @@ export function getValidAddress(
     return normalizeAddress(with0x, AddressStringFormat.Lowercase)
   } catch (error) {
     if (log) {
-      logger.warn('utilities/src/addresses', 'getValidAddress', (error as Error)?.message, {
+      getLogger().warn('utilities/src/addresses', 'getValidAddress', (error as Error)?.message, {
         data: address,
         stacktrace: new Error().stack,
       })
@@ -126,7 +127,7 @@ export function shortenAddress(address = '', chars = 4, charsEnd?: number): stri
   }
 
   if (chars <= 0 && charsEnd <= 0) {
-    logger.warn('utilities/src/addresses/index.ts', 'shortenAddress', 'chars and charsEnd must be positive integers')
+    getLogger().warn('utilities/src/addresses/index.ts', 'shortenAddress', 'chars and charsEnd must be positive integers')
     chars = 4
     charsEnd = 4
   }

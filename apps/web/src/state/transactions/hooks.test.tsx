@@ -12,6 +12,10 @@ import {
 import { clearAllTransactions, finalizeTransaction } from 'state/transactions/reducer'
 import { TransactionInfo, WebTransactionType } from 'state/transactions/types'
 import { TransactionType as UniswapTransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
+import {
+  createMockAppAccountChainOnly,
+  createMockAppAccountConnected,
+} from 'test-utils/appAccountTestDoubles'
 import { mocked } from 'test-utils/mocked'
 import { act, renderHook } from 'test-utils/render'
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
@@ -52,11 +56,12 @@ jest.mock('hooks/useAccount')
 
 describe('Transactions hooks', () => {
   beforeEach(() => {
-    mocked(useAccount).mockReturnValue({
-      chainId: UniverseChainId.Mainnet,
-      address: '0x123',
-      status: 'connected',
-    } as unknown as ReturnType<typeof useAccount>)
+    mocked(useAccount).mockReturnValue(
+      createMockAppAccountConnected({
+        address: '0x123',
+        chainId: UniverseChainId.Mainnet,
+      }),
+    )
 
     jest.useFakeTimers()
     store.dispatch(
@@ -138,9 +143,7 @@ describe('Transactions hooks', () => {
     })
 
     it('returns false when there is a pending approval but it is not for the current chain', () => {
-      mocked(useAccount).mockReturnValue({ chainId: UniverseChainId.Base } as ReturnType<
-        typeof useAccount
-      >)
+      mocked(useAccount).mockReturnValue(createMockAppAccountChainOnly(UniverseChainId.Base))
       addPendingTransaction(mockApprovalTransactionInfo)
       const { result } = renderHook(() =>
         useHasPendingApproval(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),
@@ -193,9 +196,7 @@ describe('Transactions hooks', () => {
     })
 
     it('returns false when there is a pending revocation but it is not for the current chain', () => {
-      mocked(useAccount).mockReturnValue({ chainId: UniverseChainId.Base } as ReturnType<
-        typeof useAccount
-      >)
+      mocked(useAccount).mockReturnValue(createMockAppAccountChainOnly(UniverseChainId.Base))
       addPendingTransaction(mockRevocationTransactionInfo)
       const { result } = renderHook(() =>
         useHasPendingRevocation(USDC_MAINNET, PERMIT2_ADDRESS_MAINNET),

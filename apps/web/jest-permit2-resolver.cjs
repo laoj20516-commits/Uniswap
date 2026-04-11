@@ -19,11 +19,20 @@ function isPermit2SdkSrcDir(basedir) {
   return n.includes('/permit2-sdk/src') || n.endsWith('/permit2-sdk/src')
 }
 
+/** `packages/utilities` uses `./foo.js` specifiers (NodeNext) like permit2-sdk; Jest must resolve to `.ts`. */
+function isUtilitiesSrcDir(basedir) {
+  if (typeof basedir !== 'string') {
+    return false
+  }
+  const n = basedir.replace(/\\/g, '/')
+  return n.includes('/utilities/src') || n.endsWith('/utilities/src')
+}
+
 module.exports = function permit2TsResolver(request, options) {
   const { defaultResolver } = options
 
   if (
-    isPermit2SdkSrcDir(options.basedir) &&
+    (isPermit2SdkSrcDir(options.basedir) || isUtilitiesSrcDir(options.basedir)) &&
     typeof request === 'string' &&
     /\.js$/.test(request)
   ) {

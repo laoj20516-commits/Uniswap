@@ -1,16 +1,19 @@
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
+import { useQueries } from '@tanstack/react-query'
 import { BigNumber, providers } from 'ethers/lib/ethers'
 import { useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
 import { isWeb } from 'ui/src'
 import { Warning, WarningAction, WarningLabel, WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { PollingInterval } from 'uniswap/src/constants/misc'
+import { createFetchGasFee } from 'uniswap/src/data/apiClients/uniswapApi/UniswapApiClient'
 import { useGasFeeQuery } from 'uniswap/src/data/apiClients/uniswapApi/useGasFeeQuery'
+import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { GasStrategy } from 'uniswap/src/data/tradingApi/types'
 import { AccountMeta } from 'uniswap/src/features/accounts/types'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { FormattedUniswapXGasFeeInfo, GasFeeResult } from 'uniswap/src/features/gas/types'
+import { FormattedUniswapXGasFeeInfo, GasFeeData, GasFeeResult } from 'uniswap/src/features/gas/types'
 import { hasSufficientFundsIncludingGas } from 'uniswap/src/features/gas/utils'
 import { DynamicConfigs, GasStrategies, GasStrategyType } from 'uniswap/src/features/gating/configs'
 import { useStatsigClientStatus } from 'uniswap/src/features/gating/hooks'
@@ -26,6 +29,8 @@ import { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/de
 import { UniswapXGasBreakdown } from 'uniswap/src/features/transactions/swap/types/swapTxAndGasInfo'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { NumberType } from 'utilities/src/format/types'
+import { useEvent } from 'utilities/src/react/hooks'
+import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 
 // Type aliases for global types
@@ -165,6 +170,53 @@ export function useTransactionGasFee(
 
   return useMemo((): GasFeeResult => ({ ...data, error, isLoading }), [data, error, isLoading])
 }
+
+/**
+ * Runs one gas-service query per transaction (same cache keys as `useTransactionGasFee`).
+ * Use for sequential `wallet_sendCalls` so each submission gets its own limit / fee params.
+ */
+export function useSequentialTransactionGasFees(
+  txs: providers.TransactionRequest[] | undefined,
+  skip: boolean,
+  refetchInterval?: PollingInterval,
+  fallbackGasLimit?: number,
+): GasFeeResult[] {
+  const chainId = txs?.[0]?.chainId as number | undefined
+  const pollingIntervalForChain = usePollingIntervalByChain(chainId)
+  const activeGasStrategy = useActiveGasStrategy(chainId, 'general')
+  const shadowGasStrategies = useShadowGasStrategies(chainId, 'general')
+  const fetchGasFee = useEvent(createFetchGasFee({ activeGasStrategy, shadowGasStrategies }))
+
+  const list = !skip && txs && txs.length > 0 ? txs : []
+
+  const queryResults = useQueries({
+    queries: list.map((tx) => ({
+      queryKey: [ReactQueryCacheKey.UniswapApi, uniswapUrls.gasServicePath, { tx, fallbackGasLimit }],
+      queryFn: (): Promise<GasFeeData> => fetchGasFee({ tx, fallbackGasLimit }),
+      enabled: Boolean(tx?.to && tx?.chainId),
+      refetchInterval,
+      staleTime: pollingIntervalForChain,
+      gcTime: pollingIntervalForChain + 15 * ONE_SECOND_MS,
+    })),
+  })
+
+  return useMemo(
+    () =>
+      queryResults.map(
+        (q): GasFeeResult => ({
+          value: q.data?.value,
+          displayValue: q.data?.displayValue,
+          params: q.data?.params,
+          gasEstimates: q.data?.gasEstimates,
+          error: q.error ?? null,
+          isLoading: q.isLoading,
+        }),
+      ),
+    [queryResults],
+  )
+}
+
+export { combineSequentialGasFeeResults } from 'uniswap/src/features/gas/utils'
 
 export function useUSDValueOfGasFee(
   chainId?: UniverseChainId,

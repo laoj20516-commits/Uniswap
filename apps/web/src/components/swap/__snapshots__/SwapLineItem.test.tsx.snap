@@ -35,8 +35,8 @@ exports[`SwapLineItem.tsx dutch order eth input 1`] = `
   pointer-events: none;
   visibility: hidden;
   opacity: 0;
-  -webkit-transition: visibility 150ms linear, opacity 150ms linear;
-  transition: visibility 150ms linear, opacity 150ms linear;
+  -webkit-transition: visibility 150ms linear,opacity 150ms linear;
+  transition: visibility 150ms linear,opacity 150ms linear;
   color: rgba(19,19,19,0.63);
 }
 
@@ -706,8 +706,8 @@ exports[`SwapLineItem.tsx dutch v2 order eth input 1`] = `
   pointer-events: none;
   visibility: hidden;
   opacity: 0;
-  -webkit-transition: visibility 150ms linear, opacity 150ms linear;
-  transition: visibility 150ms linear, opacity 150ms linear;
+  -webkit-transition: visibility 150ms linear,opacity 150ms linear;
+  transition: visibility 150ms linear,opacity 150ms linear;
   color: rgba(19,19,19,0.63);
 }
 
@@ -1380,8 +1380,8 @@ exports[`SwapLineItem.tsx exact input 1`] = `
   pointer-events: none;
   visibility: hidden;
   opacity: 0;
-  -webkit-transition: visibility 150ms linear, opacity 150ms linear;
-  transition: visibility 150ms linear, opacity 150ms linear;
+  -webkit-transition: visibility 150ms linear,opacity 150ms linear;
+  transition: visibility 150ms linear,opacity 150ms linear;
   color: rgba(19,19,19,0.63);
 }
 
@@ -2084,8 +2084,8 @@ exports[`SwapLineItem.tsx exact input api 1`] = `
   pointer-events: none;
   visibility: hidden;
   opacity: 0;
-  -webkit-transition: visibility 150ms linear, opacity 150ms linear;
-  transition: visibility 150ms linear, opacity 150ms linear;
+  -webkit-transition: visibility 150ms linear,opacity 150ms linear;
+  transition: visibility 150ms linear,opacity 150ms linear;
   color: rgba(19,19,19,0.63);
 }
 
@@ -2788,8 +2788,8 @@ exports[`SwapLineItem.tsx exact output 1`] = `
   pointer-events: none;
   visibility: hidden;
   opacity: 0;
-  -webkit-transition: visibility 150ms linear, opacity 150ms linear;
-  transition: visibility 150ms linear, opacity 150ms linear;
+  -webkit-transition: visibility 150ms linear,opacity 150ms linear;
+  transition: visibility 150ms linear,opacity 150ms linear;
   color: rgba(19,19,19,0.63);
 }
 
@@ -3537,8 +3537,8 @@ exports[`SwapLineItem.tsx fee on buy 1`] = `
   pointer-events: none;
   visibility: hidden;
   opacity: 0;
-  -webkit-transition: visibility 150ms linear, opacity 150ms linear;
-  transition: visibility 150ms linear, opacity 150ms linear;
+  -webkit-transition: visibility 150ms linear,opacity 150ms linear;
+  transition: visibility 150ms linear,opacity 150ms linear;
   color: rgba(19,19,19,0.63);
 }
 
@@ -4299,8 +4299,8 @@ exports[`SwapLineItem.tsx fee on sell 1`] = `
   pointer-events: none;
   visibility: hidden;
   opacity: 0;
-  -webkit-transition: visibility 150ms linear, opacity 150ms linear;
-  transition: visibility 150ms linear, opacity 150ms linear;
+  -webkit-transition: visibility 150ms linear,opacity 150ms linear;
+  transition: visibility 150ms linear,opacity 150ms linear;
   color: rgba(19,19,19,0.63);
 }
 
@@ -5059,8 +5059,8 @@ exports[`SwapLineItem.tsx preview exact in 1`] = `
   pointer-events: none;
   visibility: hidden;
   opacity: 0;
-  -webkit-transition: visibility 150ms linear, opacity 150ms linear;
-  transition: visibility 150ms linear, opacity 150ms linear;
+  -webkit-transition: visibility 150ms linear,opacity 150ms linear;
+  transition: visibility 150ms linear,opacity 150ms linear;
   color: rgba(19,19,19,0.63);
 }
 

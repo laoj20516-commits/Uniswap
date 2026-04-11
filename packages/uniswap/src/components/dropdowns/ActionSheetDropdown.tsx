@@ -3,7 +3,10 @@ import type { View } from 'react-native'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { GestureResponderEvent } from 'react-native'
 import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
-import { AnimatePresence, Flex, FlexProps, Portal, TouchableArea, isWeb, styled, useIsDarkMode } from 'ui/src'
+import { AnimatePresence, Portal, isWeb, styled } from 'tamagui'
+import { Flex, type FlexProps } from 'ui/src/components/layout'
+import { TouchableArea } from 'ui/src/components/touchable/TouchableArea/TouchableArea'
+import { useIsDarkMode } from 'ui/src/hooks/useIsDarkMode'
 import { RotatableChevron } from 'ui/src/components/icons/RotatableChevron'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { iconSizes, spacing, zIndexes } from 'ui/src/theme'
@@ -251,12 +254,16 @@ function DropdownContent({
   const scrollOffset = useSharedValue(0)
   const [contentHeight, setContentHeight] = useState(0)
 
+  // Object handler + explicit 'worklet' so Reanimated 3 web runtimes accept this (arrow-expression
+  // shorthand + undefined deps was surfaced as "not a worklet" in bundle).
   const scrollHandler = useAnimatedScrollHandler(
-    (event) => (scrollOffset.value = event.contentOffset.y),
-    // There seems to be a bug in `reanimated` that's causing the dependency array to not be automatically injected by the babel plugin,
-    // but it causes a crash when manually added on web. This is a workaround until the bug is fixed.
-    // The performance impact of not having the array is minimal on web, so this should be fine for now.
-    isWeb ? undefined : [scrollOffset],
+    {
+      onScroll: (event) => {
+        'worklet'
+        scrollOffset.value = event.contentOffset.y
+      },
+    },
+    [scrollOffset],
   )
 
   const containerProps = useMemo<FlexProps>(() => {

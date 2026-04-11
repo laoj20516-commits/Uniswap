@@ -1,11 +1,12 @@
 import '@testing-library/jest-native'
 
-import { ReactNode } from 'react'
-import { Text } from 'ui/src'
+import { ReactElement, ReactNode } from 'react'
+// Avoid `ui/src` barrel: it pulls Unicon → react-native-skia (ESM), which Jest does not transform.
+import { Text } from 'react-native'
 import { ActionSheetDropdown } from 'uniswap/src/components/dropdowns/ActionSheetDropdown'
 import { MenuItemProp } from 'uniswap/src/components/modals/ActionSheetModal'
 import { ON_PRESS_EVENT_PAYLOAD } from 'uniswap/src/test/fixtures'
-import { fireEvent, render, screen, waitFor, waitForElementToBeRemoved } from 'uniswap/src/test/test-utils'
+import { act, fireEvent, render, screen, waitFor } from 'uniswap/src/test/test-utils'
 
 jest.mock('react-native', () => {
   const actualReactNative = jest.requireActual('react-native')
@@ -33,6 +34,9 @@ jest.mock('tamagui', () => {
   return {
     ...actualTamagui,
     Portal: ({ children }: { children: ReactNode }): ReactNode => children,
+    // Real AnimatePresence keeps nodes mounted through exit animations; Reanimated/Moti stubs never
+    // finish, so `waitForElementToBeRemoved` times out. Sync passthrough matches closed/open props only.
+    AnimatePresence: ({ children }: { children: ReactNode }): ReactNode => children,
   }
 })
 
@@ -48,10 +52,30 @@ const options: MenuItemProp[] = [
   createOption('option3', 'Option 3'),
 ]
 
+/**
+ * Mount + flush `useTimeout(..., 0)` in ActionSheetBackdropWithContent.
+ * Fake timers + `runOnlyPendingTimers` inside `act` keeps `setShouldRender(true)` inside `act`
+ * (a bare `setTimeout(0)` flush can still leave that update outside `act`).
+ */
+function renderActionSheet(ui: ReactElement): ReturnType<typeof render> {
+  jest.useFakeTimers()
+  try {
+    const utils = render(ui)
+    act(() => {
+      jest.runOnlyPendingTimers()
+    })
+    return utils
+  } finally {
+    jest.useRealTimers()
+  }
+}
+
 const openDropdown = async (): Promise<void> => {
   const toggle = screen.getByTestId('dropdown-toggle')
 
-  fireEvent.press(toggle, ON_PRESS_EVENT_PAYLOAD)
+  await act(async () => {
+    fireEvent.press(toggle, ON_PRESS_EVENT_PAYLOAD)
+  })
 
   // Wait until is open
   await waitFor(() => expect(screen.queryByTestId('dropdown-content')).toBeTruthy())
@@ -59,13 +83,13 @@ const openDropdown = async (): Promise<void> => {
 
 describe(ActionSheetDropdown, () => {
   it('should render', () => {
-    const tree = render(<ActionSheetDropdown options={options} />)
+    const tree = renderActionSheet(<ActionSheetDropdown options={options} />)
 
     expect(tree).toMatchSnapshot()
   })
 
   it('opens the dropdown when the toggle is pressed', async () => {
-    render(<ActionSheetDropdown options={options} />)
+    renderActionSheet(<ActionSheetDropdown options={options} />)
 
     // Should be closed by default
     expect(screen.queryByTestId('dropdown-content')).toBeNull()
@@ -77,38 +101,46 @@ describe(ActionSheetDropdown, () => {
   })
 
   it('closes the dropdown after pressing on a backdrop', async () => {
-    const { getByTestId } = render(<ActionSheetDropdown options={options} />)
+    const { getByTestId } = renderActionSheet(<ActionSheetDropdown options={options} />)
     await openDropdown()
 
     const backdrop = getByTestId('dropdown-backdrop')
 
-    fireEvent.press(backdrop, ON_PRESS_EVENT_PAYLOAD)
+    await act(async () => {
+      fireEvent.press(backdrop, ON_PRESS_EVENT_PAYLOAD)
+    })
 
-    // Should be closed after pressing the backdrop
-    await waitForElementToBeRemoved(() => screen.queryByTestId('dropdown-content'))
+    await waitFor(() => {
+      expect(screen.queryByTestId('dropdown-content')).toBeNull()
+    })
   })
 
   it('closes the dropdown after pressing on an option', async () => {
-    const { getByTestId } = render(<ActionSheetDropdown options={options} />)
+    const { getByTestId } = renderActionSheet(<ActionSheetDropdown options={options} />)
 
     await openDropdown()
 
     const option = getByTestId('option1')
 
-    fireEvent.press(option, ON_PRESS_EVENT_PAYLOAD)
+    await act(async () => {
+      fireEvent.press(option, ON_PRESS_EVENT_PAYLOAD)
+    })
 
-    // Should be closed after pressing an option
-    await waitForElementToBeRemoved(() => screen.queryByTestId('dropdown-content'))
+    await waitFor(() => {
+      expect(screen.queryByTestId('dropdown-content')).toBeNull()
+    })
   })
 
   it('calls the onPress function of the option after pressing on an option', async () => {
-    const { getByTestId } = render(<ActionSheetDropdown options={options} />)
+    const { getByTestId } = renderActionSheet(<ActionSheetDropdown options={options} />)
 
     await openDropdown()
 
     const option = getByTestId('option3')
 
-    fireEvent.press(option, ON_PRESS_EVENT_PAYLOAD)
+    await act(async () => {
+      fireEvent.press(option, ON_PRESS_EVENT_PAYLOAD)
+    })
 
     await waitFor(() => {
       // Should call the onPress function of the option

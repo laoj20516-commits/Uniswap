@@ -4,7 +4,7 @@
  */
 
 import axios from 'axios'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import api from 'utils/api' // 导入配置好的api实例
 
 // 存储手动设置的 CSRF Token (用于 SSR 环境)
@@ -159,7 +159,7 @@ export function clearCsrfToken(): void {
   tokenPromise = null
 
   // eslint-disable-next-line no-console
-  logger.debug('csrf', 'clearCsrfToken', 'CSRF Token 已清空')
+  getLogger().debug('csrf', 'clearCsrfToken', 'CSRF Token 已清空')
 }
 
 /**

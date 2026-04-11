@@ -30,6 +30,19 @@ const { data } = useNftBalanceQuery({
 - 前端: `/v1/graphql`
 - 后端: `http://localhost:4000/v1/graphql`
 
+### GraphQL 订阅（WebSocket）与 craco / setupProxy 顺序（集成说明）
+
+浏览器里 `graphql-ws` 应连 **与页面同源** 的 `ws(s)://<dev-server-host>:<PORT>/v1/graphql`（例如 `:3000`），由 **webpack-dev-server** 把 HTTP `Upgrade` 转到后端 `:4000`，而不是让浏览器直连 `ws://…:4000`。
+
+实现上分为两块（同一 `http-proxy-middleware` 实例）：
+
+1. **`apps/web/src/setupProxy.js`**：`createProxyMiddleware({ ws: true, … })` 挂在 `app.use('/v1/graphql', …)`，并把 **`setupProxy.graphqlWsUpgrade = middleware.upgrade`** 供 Node 层转发 WebSocket。
+2. **`apps/web/craco.config.cjs`**：`devServer.setupMiddlewares` 里 **`devServer.httpServer.on('upgrade', …)`**，仅当 `pathname === '/v1/graphql'` 时调用 **`setupProxy.graphqlWsUpgrade`**，避免抢走 HMR 的 `/ws`。
+
+**顺序依赖（webpack-dev-server）**：在 `Server.setupMiddlewares()` 内部，会先调用 **`onBeforeSetupMiddleware`**（CRA 在这里 `require(setupProxy)(devServer.app)`），**之后**才调用用户配置的 **`setupMiddlewares`**（craco 注册 `upgrade`）。因此第二次 `require(setupProxy)` 读到的是已执行过 `setupProxy(app)` 的模块缓存，`graphqlWsUpgrade` 已为函数。若将来改成在 `setupProxy` 运行**之前**去读 `graphqlWsUpgrade`，会看到 `null` 并打印 craco 警告。
+
+相关代码：`setupProxy.js` 中 `/v1/graphql` 与 `graphqlWsUpgrade` 赋值；`craco.config.cjs` 中 `devServer.setupMiddlewares` 的 `upgrade` 处理。
+
 ---
 
 ## 2. API 代理 (`/api/*`)

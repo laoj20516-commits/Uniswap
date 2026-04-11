@@ -7,6 +7,9 @@ export type HiddenFromScreenReadersProps = PropsWithChildren<{
 }>
 
 export function HiddenFromScreenReaders({ children, style }: HiddenFromScreenReadersProps): JSX.Element {
-  // TODO(MOB-1533) Make hidden from screen reader functionality work with web too
-  return <Flex style={style}>{children}</Flex>
+  return (
+    <Flex accessibilityElementsHidden aria-hidden style={style}>
+      {children}
+    </Flex>
+  )
 }

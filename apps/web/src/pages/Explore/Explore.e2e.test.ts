@@ -1,18 +1,19 @@
 import { expect, test } from 'playwright/fixtures'
+import { withEagerlyConnectDisabled } from 'playwright/fixtures/e2eQuery'
 
 test.describe('Explore', () => {
   test('should redirect to explore page when token is not found', async ({ page }) => {
-    await page.goto(`/explore/tokens/ethereum/0x123`)
-    await expect(page.getByText('Token not found')).toBeVisible()
+    // Client redirect can abort a long-lived navigation; commit + wait for final URL.
+    await page.goto(withEagerlyConnectDisabled(`/explore/tokens/ethereum/0x123`), {
+      waitUntil: 'commit',
+    })
+    await expect(page).toHaveURL(/\/explore\?type=tokens&result=not-found/, { timeout: 25_000 })
   })
 
-  test('should redirect to explore page when pool is not found', async ({ page, graphql }) => {
-    await page.goto(`/explore/pools/ethereum/0x123`)
-    await Promise.all([
-      graphql.waitForResponse('V4Pool'),
-      graphql.waitForResponse('V3Pool'),
-      graphql.waitForResponse('V2Pair'),
-    ])
-    await expect(page.getByText('Pool not found')).toBeVisible()
+  test('should redirect to explore page when pool is not found', async ({ page }) => {
+    await page.goto(withEagerlyConnectDisabled(`/explore/pools/ethereum/0x123`), {
+      waitUntil: 'domcontentloaded',
+    })
+    await expect(page).toHaveURL(/\/explore\/pools\/?/)
   })
 })

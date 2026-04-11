@@ -3,6 +3,10 @@
  * (Monorepo 无 `uniswap/src/config`；避免引用不存在模块。)
  */
 
+import { resolveGraphQLHttpUrl } from '../../../utils/resolveGraphQLHttpUrl'
+
+export { resolveGraphQLHttpUrl }
+
 const REVALIDATE_TIMEOUT_MS = 10_000
 
 const MINIMAL_PING_QUERY = `query RevalidateConfigPing { __typename }`
@@ -17,55 +21,6 @@ export type ConfigDiagnostics = {
     REACT_APP_AWS_API_ENDPOINT: boolean
     REACT_APP_UNISWAP_BASE_API_URL: boolean
   }
-}
-
-/**
- * 解析用于健康检查的 GraphQL HTTP(S) URL，与 `functions/client.ts` 所用变量对齐，并兼容本地 `/v1/graphql`。
- *
- * @param origin 当前请求的 origin（如 https://app.uniswap.org）；用于把相对路径拼成绝对 URL（Worker 内 fetch 需要）。
- */
-export function resolveGraphQLHttpUrl(origin?: string): string | null {
-  const trim = (v: string | undefined) => v?.trim() || ''
-
-  const override = trim(process.env.GRAPHQL_URL_OVERRIDE)
-  if (override) {
-    return override
-  }
-
-  const reactGraphql = trim(process.env.REACT_APP_GRAPHQL_URL)
-  if (reactGraphql) {
-    if (reactGraphql.startsWith('http://') || reactGraphql.startsWith('https://')) {
-      return reactGraphql
-    }
-    if (reactGraphql.startsWith('/') && origin) {
-      try {
-        return new URL(reactGraphql, origin).toString()
-      } catch {
-        return null
-      }
-    }
-    return null
-  }
-
-  const aws = trim(process.env.REACT_APP_AWS_API_ENDPOINT)
-  if (aws) {
-    return aws
-  }
-
-  const base = trim(process.env.REACT_APP_UNISWAP_BASE_API_URL)
-  if (base) {
-    return `${base.replace(/\/$/, '')}/v1/graphql`
-  }
-
-  if (origin) {
-    try {
-      return new URL('/v1/graphql', origin).toString()
-    } catch {
-      return null
-    }
-  }
-
-  return 'http://localhost:4000/v1/graphql'
 }
 
 export function exportConfigDiagnostics(): ConfigDiagnostics {

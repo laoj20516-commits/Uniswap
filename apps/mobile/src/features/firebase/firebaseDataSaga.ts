@@ -9,7 +9,7 @@ import { Language } from 'uniswap/src/features/language/constants'
 import { getLocale } from 'uniswap/src/features/language/hooks'
 import { selectCurrentLanguage } from 'uniswap/src/features/settings/selectors'
 import { setCurrentLanguage } from 'uniswap/src/features/settings/slice'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { getKeys } from 'utilities/src/primitives/objects'
 import { Address } from 'viem'
 import {
@@ -33,9 +33,9 @@ function* initFirebase() {
   try {
     const firebaseAuth = auth()
     yield* call([firebaseAuth, 'signInAnonymously'])
-    logger.debug('initFirebaseSaga', 'initFirebase', 'Firebase initialization successful')
+    getLogger().debug('initFirebaseSaga', 'initFirebase', 'Firebase initialization successful')
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'firebaseDataSaga', function: 'initFirebase' },
     })
   }
@@ -70,7 +70,7 @@ function* syncNotificationsWithFirebase() {
   } catch (error) {
     // Permission denied error is expected for syncing when notifications are disabled
     if (!(error instanceof Error && error.message.includes('permission-denied'))) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'firebaseDataSaga', function: 'syncNotificationsWithFirebase' },
       })
     }
@@ -149,7 +149,7 @@ function* addAccountToFirebase(account: Account) {
       locale: currentLocale,
     })
   } catch (error) {
-    logger.error(error, { tags: { file: 'firebaseDataSaga', function: 'addAccountToFirebase' } })
+    getLogger().error(error, { tags: { file: 'firebaseDataSaga', function: 'addAccountToFirebase' } })
   }
 }
 
@@ -161,7 +161,7 @@ function* removeAccountFromFirebase(address: Address, notificationsEnabled: bool
     yield* call(deleteFirebaseMetadata, address)
     yield* call(disassociateFirebaseUidFromAddresses, [address])
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'firebaseDataSaga', function: 'removeAccountFromFirebase' },
     })
   }
@@ -175,7 +175,7 @@ function* renameAccountInFirebase(address: Address | undefined, newName: string)
   try {
     yield* call(maybeUpdateFirebaseMetadata, address, { name: newName })
   } catch (error) {
-    logger.error(error, { tags: { file: 'firebaseDataSaga', function: 'renameAccountInFirebase' } })
+    getLogger().error(error, { tags: { file: 'firebaseDataSaga', function: 'renameAccountInFirebase' } })
   }
 }
 
@@ -207,7 +207,7 @@ function* toggleFirebaseNotificationSettings({ address, enabled }: TogglePushNot
       }),
     )
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'firebaseDataSaga', function: 'toggleFirebaseNotificationSettings' },
     })
   }
@@ -272,7 +272,7 @@ async function updateFirebaseMetadata(address: Address, metadata: AccountMetadat
 
     await metadataRef.set(metadataWithDefinedPropsOnly, { merge: true })
   } catch (error) {
-    logger.error(error, { tags: { file: 'firebaseDataSaga', function: 'updateFirebaseMetadata' } })
+    getLogger().error(error, { tags: { file: 'firebaseDataSaga', function: 'updateFirebaseMetadata' } })
   }
 }
 

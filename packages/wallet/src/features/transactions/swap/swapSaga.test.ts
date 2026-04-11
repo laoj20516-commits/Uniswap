@@ -41,6 +41,7 @@ import {
 import { getProvider } from 'wallet/src/features/wallet/context'
 import { selectWalletSwapProtectionSetting } from 'wallet/src/features/wallet/selectors'
 import { SwapProtectionSetting } from 'wallet/src/features/wallet/slice'
+import { finishExpectSagaSilent } from 'wallet/src/test/expectSagaTest'
 import { signerMnemonicAccount } from 'wallet/src/test/fixtures'
 import { getTxProvidersMocks } from 'wallet/src/test/mocks'
 
@@ -237,16 +238,17 @@ describe(approveAndSwap, () => {
 
     // `expectSaga` tests the entire saga at once w/out manually specifying all effect return values.
     // It does not ensure proper ordering; this is tested by testSaga below.
-    await expectSaga(approveAndSwap, classicSwapParamsWithoutApprove)
-      .provide([
-        ...sharedProviders,
-        [
-          call(executeTransaction, expectedSendSwapParams),
-          { transactionResponse: { hash: '0xMockSwapTxHash' }, populatedRequest: {} },
-        ],
-      ])
-      .call(executeTransaction, expectedSendSwapParams)
-      .silentRun()
+    await finishExpectSagaSilent(
+      expectSaga(approveAndSwap, classicSwapParamsWithoutApprove)
+        .provide([
+          ...sharedProviders,
+          [
+            call(executeTransaction, expectedSendSwapParams),
+            { transactionResponse: { hash: '0xMockSwapTxHash' }, populatedRequest: {} },
+          ],
+        ])
+        .call(executeTransaction, expectedSendSwapParams),
+    )
 
     // `testSaga` ensures that the saga yields specific types of effects in a particular order.
     // Requires manually providing return values for each effect in `.next()`.
@@ -285,20 +287,21 @@ describe(approveAndSwap, () => {
       txId: classicSwapParams.txId,
       transactionOriginType: TransactionOriginType.Internal,
     }
-    await expectSaga(approveAndSwap, classicSwapParams)
-      .provide([
-        ...sharedProviders,
-        [
-          call(executeTransaction, expectedSendApprovalParams),
-          { transactionResponse: { hash: '0xMockApprovalTxHash' }, populatedRequest: {} },
-        ],
-        [
-          call(executeTransaction, expectedSendSwapParams),
-          { transactionResponse: { hash: '0xMockSwapTxHash' }, populatedRequest: {} },
-        ],
-      ])
-      .call(executeTransaction, expectedSendSwapParams)
-      .silentRun()
+    await finishExpectSagaSilent(
+      expectSaga(approveAndSwap, classicSwapParams)
+        .provide([
+          ...sharedProviders,
+          [
+            call(executeTransaction, expectedSendApprovalParams),
+            { transactionResponse: { hash: '0xMockApprovalTxHash' }, populatedRequest: {} },
+          ],
+          [
+            call(executeTransaction, expectedSendSwapParams),
+            { transactionResponse: { hash: '0xMockSwapTxHash' }, populatedRequest: {} },
+          ],
+        ])
+        .call(executeTransaction, expectedSendSwapParams),
+    )
     testSaga(approveAndSwap, classicSwapParams)
       .next()
       .call(shouldSubmitViaPrivateRpc, classicSwapParams.swapTxContext.txRequests[0].chainId)
@@ -344,17 +347,18 @@ describe(approveAndSwap, () => {
       onFailure: uniswapXSwapParams.onFailure,
     }
 
-    await expectSaga(approveAndSwap, uniswapXSwapParams)
-      .provide([
-        ...sharedProviders,
-        [
-          call(executeTransaction, expectedSendApprovalParams),
-          { transactionResponse: { hash: '0xMockApprovalTxHash' }, populatedRequest: {} },
-        ],
-        [call(submitUniswapXOrder, expectedSubmitOrderParams), undefined],
-      ])
-      .call.fn(submitUniswapXOrder)
-      .silentRun()
+    await finishExpectSagaSilent(
+      expectSaga(approveAndSwap, uniswapXSwapParams)
+        .provide([
+          ...sharedProviders,
+          [
+            call(executeTransaction, expectedSendApprovalParams),
+            { transactionResponse: { hash: '0xMockApprovalTxHash' }, populatedRequest: {} },
+          ],
+          [call(submitUniswapXOrder, expectedSubmitOrderParams), undefined],
+        ])
+        .call.fn(submitUniswapXOrder),
+    )
 
     testSaga(approveAndSwap, uniswapXSwapParams)
       .next()
@@ -422,21 +426,22 @@ describe(approveAndSwap, () => {
       quote: uniswapXSwapParams.swapTxContext.trade.quote.quote,
     }
 
-    await expectSaga(approveAndSwap, uniswapXSwapEthInputParams)
-      .provide([
-        ...sharedProviders,
-        [
-          call(executeTransaction, expectedSendApprovalParams),
-          { transactionResponse: { hash: '0xMockApprovalTxHash' }, populatedRequest: {} },
-        ],
-        [
-          call(executeTransaction, expectedSendWrapParams),
-          { transactionResponse: { hash: '0xMockWrapTxHash' }, populatedRequest: {} },
-        ],
-        [call(submitUniswapXOrder, expectedSubmitOrderParams), undefined],
-      ])
-      .call.fn(submitUniswapXOrder)
-      .silentRun()
+    await finishExpectSagaSilent(
+      expectSaga(approveAndSwap, uniswapXSwapEthInputParams)
+        .provide([
+          ...sharedProviders,
+          [
+            call(executeTransaction, expectedSendApprovalParams),
+            { transactionResponse: { hash: '0xMockApprovalTxHash' }, populatedRequest: {} },
+          ],
+          [
+            call(executeTransaction, expectedSendWrapParams),
+            { transactionResponse: { hash: '0xMockWrapTxHash' }, populatedRequest: {} },
+          ],
+          [call(submitUniswapXOrder, expectedSubmitOrderParams), undefined],
+        ])
+        .call.fn(submitUniswapXOrder),
+    )
 
     testSaga(approveAndSwap, uniswapXSwapEthInputParams)
       .next()

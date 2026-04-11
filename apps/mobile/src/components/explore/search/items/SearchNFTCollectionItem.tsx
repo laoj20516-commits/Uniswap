@@ -48,9 +48,6 @@ export function SearchNFTCollectionItem({ collection, searchContext }: NFTCollec
           type: SearchResultType.NFTCollection,
           chainId,
           address,
-          name: displayName,
-          imageUrl,
-          isVerified,
         },
       }),
     )

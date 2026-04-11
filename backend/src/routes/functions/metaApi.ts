@@ -11,7 +11,7 @@ import { getMetaByUrl, purgeMetaByPrefix, purgeMetaByUrl, setMetaByUrl } from '.
 import { queryTokenWeb } from './utils/tokenWeb.js'
 import { queryPoolWeb } from './utils/poolWeb.js'
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../../utils/validateRequestBody.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { Chain } from '../../types/chain.js'
 import type { Data } from './types.js'
 
@@ -123,7 +123,7 @@ router.get('/api/meta', async (req, res) => {
     await setMetaByUrl(url, data)
     return res.json(toFrontendData(data))
   } catch (e) {
-    logger.warn('[functions/metaApi] meta failed', { url, error: e instanceof Error ? e.message : String(e) })
+    getLogger().warn('[functions/metaApi] meta failed', { url, error: e instanceof Error ? e.message : String(e) })
     return res.status(500).json({ error: 'Meta lookup failed' })
   }
 })
@@ -162,7 +162,7 @@ router.post('/api/meta/purge', async (req, res) => {
     const deleted = await purgeMetaByPrefix(prefix!, maxKeys)
     return res.json({ deleted, mode: 'prefix', prefix, maxKeys: maxKeys ?? 500 })
   } catch (e) {
-    logger.warn('[functions/metaApi] purge failed', { error: e instanceof Error ? e.message : String(e) })
+    getLogger().warn('[functions/metaApi] purge failed', { error: e instanceof Error ? e.message : String(e) })
     return res.status(500).json({ error: 'Meta purge failed' })
   }
 })

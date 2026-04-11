@@ -19,6 +19,7 @@ export function TestUniswapProvider({ children }: PropsWithChildren): JSX.Elemen
       navigateToSendFlow={noop}
       navigateToSwapFlow={noop}
       navigateToTokenDetails={noop}
+      navigateToPoolDetails={noop}
       onSwapChainsChanged={noop}
       signer={undefined}
       useProviderHook={() => undefined}

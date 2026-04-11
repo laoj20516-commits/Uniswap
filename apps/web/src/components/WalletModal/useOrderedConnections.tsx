@@ -200,16 +200,16 @@ export enum ExtensionRequestMethods {
   OPEN_SIDEBAR = 'uniswap_openSidebar',
 }
 
-const ExtensionRequestArguments = {
-  [ExtensionRequestMethods.OPEN_SIDEBAR]: ['Tokens', 'Activity'],
-} as const
+type ExtensionRequestArguments = {
+  [ExtensionRequestMethods.OPEN_SIDEBAR]: readonly ['Tokens', 'Activity']
+}
 
 export function useUniswapExtensionConnector() {
   const connector = useConnectorWithId(CONNECTION_PROVIDER_IDS.UNISWAP_EXTENSION_RDNS)
   const extensionRequest = useCallback(
     async <
-      Type extends keyof typeof ExtensionRequestArguments,
-      Key extends (typeof ExtensionRequestArguments)[Type][number],
+      Type extends keyof ExtensionRequestArguments,
+      Key extends ExtensionRequestArguments[Type][number],
     >(
       method: Type,
       arg: Key,

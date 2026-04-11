@@ -1,7 +1,7 @@
 import { parseUnits } from '@ethersproject/units'
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import JSBI from 'jsbi'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 function truncateValue(value: string, decimals: number): string {
   const parts = value.split(/[.,]/)
@@ -33,7 +33,7 @@ export default function tryParseCurrencyAmount<T extends Currency>(
     }
   } catch (error) {
     // fails if the user specifies too many decimal places of precision (or maybe exceed max uint?)
-    logger.debug(
+    getLogger().debug(
       'tryParseCurrencyAmount',
       'tryParseCurrencyAmount',
       `Failed to parse input amount: "${value}"`,

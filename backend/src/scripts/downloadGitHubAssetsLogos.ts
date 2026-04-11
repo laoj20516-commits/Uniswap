@@ -20,7 +20,7 @@ import path from 'path'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
 import { downloadTokenLogosMain } from './downloadTokenLogos.js'
 import { APPROVED_ERC20_LOGO_URLS } from './approvedTokensLogoUrls.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 
 const WEB_DATA_DIR = getBackendWebDir()
@@ -129,7 +129,7 @@ async function main() {
   }
 
   const urlList = Array.from(urls)
-  logger.info('downloadGitHubAssetsLogos: Starting', {
+  getLogger().info('downloadGitHubAssetsLogos: Starting', {
     total: urlList.length,
     force,
     outputBase: path.join(WEB_DATA_DIR, 'raw.githubusercontent.com'),
@@ -148,7 +148,7 @@ async function main() {
         const chainId = info?.chainId ?? 1
         const address = info?.address ?? logoUrl.split('/assets/')[1]?.split('/')[0] ?? ''
         if (!address) {
-          logger.warn('downloadGitHubAssetsLogos: Could not parse address', { logoUrl })
+          getLogger().warn('downloadGitHubAssetsLogos: Could not parse address', { logoUrl })
           failed++
           return
         }
@@ -174,20 +174,20 @@ async function main() {
           else success++
         } else {
           failed++
-          logger.warn('downloadGitHubAssetsLogos: Failed', { url: logoUrl, error: result.error })
+          getLogger().warn('downloadGitHubAssetsLogos: Failed', { url: logoUrl, error: result.error })
         }
       }),
     )
 
     if ((i + CONCURRENCY) % 15 === 0 || i + CONCURRENCY >= urlList.length) {
-      logger.info(`downloadGitHubAssetsLogos: Progress ${Math.min(i + CONCURRENCY, urlList.length)}/${urlList.length}`)
+      getLogger().info(`downloadGitHubAssetsLogos: Progress ${Math.min(i + CONCURRENCY, urlList.length)}/${urlList.length}`)
     }
     if (i + CONCURRENCY < urlList.length) {
       await new Promise((r) => setTimeout(r, 200))
     }
   }
 
-  logger.info('downloadGitHubAssetsLogos: Done', {
+  getLogger().info('downloadGitHubAssetsLogos: Done', {
     total: urlList.length,
     success,
     skipped,
@@ -198,6 +198,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  logger.error('downloadGitHubAssetsLogos: Fatal', { error: String(e) })
+  getLogger().error('downloadGitHubAssetsLogos: Fatal', { error: String(e) })
   process.exit(1)
 })

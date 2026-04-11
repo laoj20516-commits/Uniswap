@@ -10,7 +10,7 @@ import {
   SignerInfo,
 } from './FlashbotsRpcProvider'
 import { parseFlashbotsMevRefundsFromStatsigValue } from './flashbotsProtectStatsig'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export const DEFAULT_FLASHBOTS_ENABLED = true
 
@@ -102,7 +102,7 @@ export function createEthersProvider(
       return new ethersProviders.JsonRpcProvider(altPublicRPCUrl)
     }
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'createEthersProvider', function: 'createProvider' },
       extra: { chainId },
     })

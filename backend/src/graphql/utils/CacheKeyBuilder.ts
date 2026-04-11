@@ -2345,6 +2345,26 @@ export class CacheKeyBuilder {
   }
 
   /**
+   * 判断缓存键是否属于给定链 ID 段（与 `exploreStats` 键格式一致，避免数字前缀误匹配）。
+   *
+   * - `exploreStats:<chainId>`（无配置哈希的兼容键）
+   * - `exploreStats:<chainId>:<configHash>`
+   *
+   * 例如链 `1` 匹配 `exploreStats:1` / `exploreStats:1:deadbeef`，不匹配 `exploreStats:12:…`。
+   */
+  static cacheKeyMatchesExploreStatsChainId(key: string, chainSegment: string): boolean {
+    const prefix = 'exploreStats:'
+    if (!key.startsWith(prefix)) {
+      return false
+    }
+    const rest = key.slice(prefix.length)
+    if (rest === chainSegment) {
+      return true
+    }
+    return rest.startsWith(`${chainSegment}:`)
+  }
+
+  /**
    * 简单的字符串哈希函数（用于生成配置哈希）
    * 返回十六进制字符串
    */
@@ -3120,6 +3140,7 @@ export const CacheKeys = {
   portfolioAssetActivities: CacheKeyBuilder.portfolioAssetActivities,
   portfolioTokensTotalDenominatedValueChange: CacheKeyBuilder.portfolioTokensTotalDenominatedValueChange,
   exploreStats: CacheKeyBuilder.exploreStats,
+  cacheKeyMatchesExploreStatsChainId: CacheKeyBuilder.cacheKeyMatchesExploreStatsChainId,
   protocolStats: CacheKeyBuilder.protocolStats,
   tokenRankings: CacheKeyBuilder.tokenRankings,
   searchTokens: CacheKeyBuilder.searchTokens,

@@ -6,7 +6,7 @@ import { useEffect, useMemo } from 'react'
 import { useAppDispatch, useAppSelector } from 'state/hooks'
 import { fetchedLogs, fetchedLogsError, fetchingLogs } from 'state/logs/slice'
 import { isHistoricalLog, keyToFilter } from 'state/logs/utils'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export default function Updater(): null {
   const dispatch = useAppDispatch()
@@ -83,7 +83,7 @@ export default function Updater(): null {
           )
         })
         .catch((error) => {
-          logger.warn('logs/updater', 'Updater#useEffect', 'Failed to fetch logs', {
+          getLogger().warn('logs/updater', 'Updater#useEffect', 'Failed to fetch logs', {
             error,
             filter,
           })

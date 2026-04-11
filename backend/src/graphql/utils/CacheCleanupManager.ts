@@ -25,7 +25,7 @@
  * @since v1.0.0
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { clearExpiredDnsHealthCache } from '../../utils/dnsUtils.js'
 import { CacheLayer, getCacheLayerFromKey } from '../../interfaces/CacheLayer.js'
 import {
@@ -115,13 +115,13 @@ function scheduleRedisPatternCleanup(pattern: string, reason: string, maxKeys: n
       const redisCleanup = await getRedisCleanupFunctions()
       const redisCleared = await redisCleanup.deleteRedisKeysByPattern(pattern, maxKeys)
       if (redisCleared > 0) {
-        logger.debug(`CacheCleanupManager: Cleared ${redisCleared} Redis entries by pattern`, {
+        getLogger().debug(`CacheCleanupManager: Cleared ${redisCleared} Redis entries by pattern`, {
           reason,
           pattern,
         })
       }
     } catch (error) {
-      logger.debug('CacheCleanupManager: Redis pattern cleanup skipped (non-fatal)', {
+      getLogger().debug('CacheCleanupManager: Redis pattern cleanup skipped (non-fatal)', {
         reason,
         pattern,
         error: error instanceof Error ? error.message : String(error),
@@ -285,7 +285,7 @@ export class CacheCleanupManager {
    */
   registerStrategy(name: string, strategy: CleanupStrategy): void {
     this.strategies.set(name, strategy)
-    logger.debug(`CacheCleanupManager: Registered cleanup strategy: ${name}`, {
+    getLogger().debug(`CacheCleanupManager: Registered cleanup strategy: ${name}`, {
       interval: strategy.interval,
       description: strategy.description,
     })
@@ -297,11 +297,11 @@ export class CacheCleanupManager {
    */
   startAll(): void {
     if (typeof process !== 'undefined' && process.env.NODE_ENV === 'test') {
-      logger.debug('CacheCleanupManager: Skipping startAll in test environment')
+      getLogger().debug('CacheCleanupManager: Skipping startAll in test environment')
       return
     }
 
-    logger.info('CacheCleanupManager: Starting all cleanup strategies', {
+    getLogger().info('CacheCleanupManager: Starting all cleanup strategies', {
       strategyCount: this.strategies.size,
     })
 
@@ -323,9 +323,9 @@ export class CacheCleanupManager {
     const interval = setInterval(async () => {
       try {
         await strategy.cleanupFn()
-        logger.debug(`CacheCleanupManager: Cleanup strategy '${name}' executed successfully`)
+        getLogger().debug(`CacheCleanupManager: Cleanup strategy '${name}' executed successfully`)
       } catch (error) {
-        logger.error(`CacheCleanupManager: Cleanup strategy '${name}' failed`, {
+        getLogger().error(`CacheCleanupManager: Cleanup strategy '${name}' failed`, {
           error: error instanceof Error ? error.message : String(error),
           errorStack: error instanceof Error ? error.stack : undefined,
         })
@@ -333,7 +333,7 @@ export class CacheCleanupManager {
     }, strategy.interval)
 
     this.cleanupIntervals.set(name, interval)
-    logger.info(`CacheCleanupManager: Started cleanup strategy '${name}'`, {
+    getLogger().info(`CacheCleanupManager: Started cleanup strategy '${name}'`, {
       interval: `${strategy.interval}ms`,
       description: strategy.description,
     })
@@ -347,7 +347,7 @@ export class CacheCleanupManager {
     if (interval) {
       clearInterval(interval)
       this.cleanupIntervals.delete(name)
-      logger.debug(`CacheCleanupManager: Stopped cleanup strategy '${name}'`)
+      getLogger().debug(`CacheCleanupManager: Stopped cleanup strategy '${name}'`)
     }
   }
 
@@ -355,7 +355,7 @@ export class CacheCleanupManager {
    * 停止所有清理策略
    */
   stopAll(): void {
-    logger.info('CacheCleanupManager: Stopping all cleanup strategies')
+    getLogger().info('CacheCleanupManager: Stopping all cleanup strategies')
     for (const name of this.cleanupIntervals.keys()) {
       this.stopStrategy(name)
     }
@@ -423,7 +423,7 @@ export const DEFAULT_CLEANUP_STRATEGIES: Record<string, CleanupStrategy> = {
     cleanupFn: () => {
       const cleared = cleanupByLayer(CacheLayer.LAYER1)
       if (cleared > 0) {
-        logger.debug(`CacheCleanupManager: Cleared ${cleared} expired Layer1 entries`)
+        getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired Layer1 entries`)
       }
     },
     description: 'Layer1 基础数据缓存清理（30分钟间隔，TTL=1小时）',
@@ -440,7 +440,7 @@ export const DEFAULT_CLEANUP_STRATEGIES: Record<string, CleanupStrategy> = {
     cleanupFn: () => {
       const cleared = cleanupByLayer(CacheLayer.LAYER2)
       if (cleared > 0) {
-        logger.debug(`CacheCleanupManager: Cleared ${cleared} expired Layer2 entries`)
+        getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired Layer2 entries`)
       }
     },
     description: 'Layer2 查询结果缓存清理（10分钟间隔，TTL=15-30分钟，前端轮询30秒-1分钟）',
@@ -465,12 +465,12 @@ export const DEFAULT_CLEANUP_STRATEGIES: Record<string, CleanupStrategy> = {
         const { cleanupRedisCacheByLayer } = await import('./redis.js')
         const redisCleared = await cleanupRedisCacheByLayer('LAYER3', 1000)
         if (memoryCleared > 0 || redisCleared > 0) {
-          logger.debug(`CacheCleanupManager: Cleared ${memoryCleared} memory + ${redisCleared} Redis Layer3 entries`)
+          getLogger().debug(`CacheCleanupManager: Cleared ${memoryCleared} memory + ${redisCleared} Redis Layer3 entries`)
         }
       } catch (error) {
         // Redis 清理失败不影响内存清理
         if (memoryCleared > 0) {
-          logger.debug(`CacheCleanupManager: Cleared ${memoryCleared} expired Layer3 memory entries (Redis cleanup failed)`)
+          getLogger().debug(`CacheCleanupManager: Cleared ${memoryCleared} expired Layer3 memory entries (Redis cleanup failed)`)
         }
       }
     },
@@ -552,12 +552,12 @@ export const DEFAULT_CLEANUP_STRATEGIES: Record<string, CleanupStrategy> = {
         const redisCleanup = await getRedisCleanupFunctions()
         const redisCleared = await redisCleanup.cleanupRedisCacheByType('TOKEN_PRICE', 500)
         if (memoryCleared > 0 || redisCleared > 0) {
-          logger.debug(`CacheCleanupManager: Cleared ${memoryCleared} memory + ${redisCleared} Redis short-lived entries`)
+          getLogger().debug(`CacheCleanupManager: Cleared ${memoryCleared} memory + ${redisCleared} Redis short-lived entries`)
         }
       } catch (error) {
         // Redis 清理失败不影响内存清理
         if (memoryCleared > 0) {
-          logger.debug(`CacheCleanupManager: Cleared ${memoryCleared} expired short-lived memory entries (Redis cleanup failed)`)
+          getLogger().debug(`CacheCleanupManager: Cleared ${memoryCleared} expired short-lived memory entries (Redis cleanup failed)`)
         }
       }
     },
@@ -594,7 +594,7 @@ export const DEFAULT_CLEANUP_STRATEGIES: Record<string, CleanupStrategy> = {
       }
 
       if (cleared > 0) {
-        logger.debug(`CacheCleanupManager: Cleared ${cleared} expired medium-lived entries`)
+        getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired medium-lived entries`)
       }
     },
     description: '中期缓存清理（Pool列表、Token列表等，10分钟间隔，TTL=30分钟，前端轮询1-5分钟）',
@@ -629,7 +629,7 @@ export const DEFAULT_CLEANUP_STRATEGIES: Record<string, CleanupStrategy> = {
       }
 
       if (cleared > 0) {
-        logger.debug(`CacheCleanupManager: Cleared ${cleared} expired blockInfo entries`)
+        getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired blockInfo entries`)
       }
     },
     description: 'Block Info 缓存清理（区块信息缓存，10秒间隔，TTL=5秒，区块信息变化频繁）',
@@ -677,7 +677,7 @@ export const DEFAULT_CLEANUP_STRATEGIES: Record<string, CleanupStrategy> = {
       }
 
       if (cleared > 0) {
-        logger.debug(`CacheCleanupManager: Cleared ${cleared} expired image entries (batch size: ${batchSize})`)
+        getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired image entries (batch size: ${batchSize})`)
       }
     },
     description: `Image 缓存清理（图片代理缓存和 Image 对象缓存，${IMAGE_CLEANUP_INTERVAL_MS}ms 间隔，TTL=${CACHE_TTL.IMAGE}ms，图片内容很少变化）`,
@@ -709,7 +709,7 @@ export const DEFAULT_CLEANUP_STRATEGIES: Record<string, CleanupStrategy> = {
       cleared += healthCleared
 
       if (cleared > 0) {
-        logger.debug(`CacheCleanupManager: Cleared ${cleared} expired DNS entries (unified cache + health cache: ${healthCleared})`)
+        getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired DNS entries (unified cache + health cache: ${healthCleared})`)
       }
     },
     description: `DNS 统一清理（解析结果 DNS: + 健康检查本地缓存，${DNS_CLEANUP_INTERVAL_MS}ms 间隔）`,
@@ -905,7 +905,7 @@ export function initializeDefaultCleanupStrategies(): void {
   // 启动所有清理策略
   cacheCleanupManager.startAll()
 
-  logger.info('CacheCleanupManager: Initialized default cleanup strategies', {
+  getLogger().info('CacheCleanupManager: Initialized default cleanup strategies', {
     strategyCount: Object.keys(DEFAULT_CLEANUP_STRATEGIES).length,
   })
 }
@@ -917,12 +917,12 @@ export function initializeDefaultCleanupStrategies(): void {
 export function initializeUnifiedCleanupStrategyOnly(): void {
   const strategy = DEFAULT_CLEANUP_STRATEGIES.unified
   if (!strategy) {
-    logger.warn('CacheCleanupManager: unified strategy not found in DEFAULT_CLEANUP_STRATEGIES')
+    getLogger().warn('CacheCleanupManager: unified strategy not found in DEFAULT_CLEANUP_STRATEGIES')
     return
   }
   cacheCleanupManager.registerStrategy('unified', strategy)
   cacheCleanupManager.startAll()
-  logger.info('CacheCleanupManager: Initialized unified cleanup strategy only', {
+  getLogger().info('CacheCleanupManager: Initialized unified cleanup strategy only', {
     intervalMs: UNIFIED_CLEANUP_STRATEGY_CONFIG.intervalMs,
     expiredOnly: UNIFIED_CLEANUP_STRATEGY_CONFIG.expiredOnly,
     includeRedis: UNIFIED_CLEANUP_STRATEGY_CONFIG.includeRedis,
@@ -965,7 +965,7 @@ export function cleanupByCacheType(cacheType: keyof typeof CACHE_TTL): number {
   }
 
   if (cleared > 0) {
-    logger.debug(`CacheCleanupManager: Cleared ${cleared} expired ${cacheType} entries`)
+    getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired ${cacheType} entries`)
   }
 
   return cleared
@@ -994,7 +994,7 @@ export function cleanupByLayer(layer: CacheLayer): number {
   }
 
   if (cleared > 0) {
-    logger.debug(`CacheCleanupManager: Cleared ${cleared} expired ${layer} entries`)
+    getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired ${layer} entries`)
   }
 
   return cleared
@@ -1040,9 +1040,9 @@ export function smartCleanup(options?: {
 
   // 如果清理的条目数少于最小值，记录日志但不清理
   if (totalCleared > 0 && totalCleared < minEntriesToClean) {
-    logger.debug(`CacheCleanupManager: Smart cleanup cleared ${totalCleared} entries (below threshold)`)
+    getLogger().debug(`CacheCleanupManager: Smart cleanup cleared ${totalCleared} entries (below threshold)`)
   } else if (totalCleared >= minEntriesToClean) {
-    logger.info(`CacheCleanupManager: Smart cleanup cleared ${totalCleared} entries`, {
+    getLogger().info(`CacheCleanupManager: Smart cleanup cleared ${totalCleared} entries`, {
       byLayer,
       maxAgeRatio,
     })
@@ -1082,7 +1082,7 @@ export async function cleanupRedisCache(options?: {
       return await redisCleanup.cleanupExpiredRedisCache(undefined, maxKeys)
     }
   } catch (error) {
-    logger.error('CacheCleanupManager: Redis cleanup failed', {
+    getLogger().error('CacheCleanupManager: Redis cleanup failed', {
       error: error instanceof Error ? error.message : String(error),
       options,
     })
@@ -1117,7 +1117,7 @@ export function cleanupByKeyPattern(pattern: string): number {
   }
 
   if (cleared > 0) {
-    logger.debug(`CacheCleanupManager: Cleared ${cleared} expired entries matching pattern '${pattern}'`)
+    getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired entries matching pattern '${pattern}'`)
   }
   scheduleRedisPatternCleanup(pattern, 'cleanupByKeyPattern')
 
@@ -1154,7 +1154,7 @@ export function cleanupByKeyType(keyType: string): number {
   }
 
   if (cleared > 0) {
-    logger.debug(`CacheCleanupManager: Cleared ${cleared} expired entries of type '${keyType}'`)
+    getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired entries of type '${keyType}'`)
   }
   scheduleRedisPatternCleanup(`${prefix}:*`, `cleanupByKeyType:${keyType}`)
 
@@ -1185,7 +1185,7 @@ export function cleanupByKeyTypes(keyTypes: string[]): {
     .join(', ')}`
 
   if (totalCleared > 0) {
-    logger.info(`CacheCleanupManager: Batch cleanup completed`, {
+    getLogger().info(`CacheCleanupManager: Batch cleanup completed`, {
       totalCleared,
       byType,
     })
@@ -1300,7 +1300,7 @@ export function cleanupMarketDataCaches(): number {
 export function clearLocalDataCaches(): void {
   clearLocalDataCachesImpl()
   clearLocalGraphPoolCache()
-  logger.debug('CacheCleanupManager: localDataService + quoteService.multihop graphPoolCache cleared')
+  getLogger().debug('CacheCleanupManager: localDataService + quoteService.multihop graphPoolCache cleared')
 }
 
 /**
@@ -1320,7 +1320,7 @@ export function clearAllCaches(): void {
   clearCache()
   clearLocalDataCachesImpl()
   clearLocalGraphPoolCache()
-  logger.info('CacheCleanupManager: All caches cleared (graphQLcache + localDataService + graphPoolCache)')
+  getLogger().info('CacheCleanupManager: All caches cleared (graphQLcache + localDataService + graphPoolCache)')
 }
 
 /**
@@ -1398,7 +1398,7 @@ export function cleanupTrmScreenCaches(): number {
   }
 
   if (cleared > 0) {
-    logger.debug(`CacheCleanupManager: Cleared ${cleared} expired TRM screen entries`)
+    getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired TRM screen entries`)
   }
 
   return cleared
@@ -1430,7 +1430,7 @@ export function cleanupBlockInfoCaches(): number {
   }
 
   if (cleared > 0) {
-    logger.debug(`CacheCleanupManager: Cleared ${cleared} expired blockInfo entries`)
+    getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired blockInfo entries`)
   }
 
   return cleared
@@ -1458,7 +1458,7 @@ export function cleanupDnsCaches(): number {
   cleared += clearExpiredDnsHealthCache()
 
   if (cleared > 0) {
-    logger.debug(`CacheCleanupManager: Cleared ${cleared} expired DNS entries (unified + health cache)`)
+    getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired DNS entries (unified + health cache)`)
   }
 
   return cleared
@@ -1497,7 +1497,7 @@ export function cleanupImageCaches(): number {
   const diskCleared = cleanupTokenLogoDiskCache()
 
   if (cleared > 0 || diskCleared > 0) {
-    logger.debug(`CacheCleanupManager: Cleared ${cleared} expired image entries + logo resolver cache + ${diskCleared} token logo disk files`)
+    getLogger().debug(`CacheCleanupManager: Cleared ${cleared} expired image entries + logo resolver cache + ${diskCleared} token logo disk files`)
   }
 
   return cleared + diskCleared
@@ -1661,7 +1661,7 @@ export function cleanupTokenCachesByAddress(
   // ✅ Use normalizeTokenAddress to handle stablecoin symbols and native placeholders
   const normalizedAddress = normalizeTokenAddress(chain as GraphQLChain, address)
   if (!normalizedAddress) {
-    logger.debug(`CacheCleanupManager: Cannot normalize address ${address} for chain ${chain}`)
+    getLogger().debug(`CacheCleanupManager: Cannot normalize address ${address} for chain ${chain}`)
     return 0
   }
 
@@ -1672,7 +1672,7 @@ export function cleanupTokenCachesByAddress(
   // ✅ Get all cache keys from memory cache
   const keys = getAllCacheKeys()
   if (keys.length === 0) {
-    logger.debug(`CacheCleanupManager: No cache keys found`)
+    getLogger().debug(`CacheCleanupManager: No cache keys found`)
     return 0
   }
 
@@ -1716,7 +1716,7 @@ export function cleanupTokenCachesByAddress(
   }
 
   if (cleared > 0) {
-    logger.debug(`CacheCleanupManager: Cleared ${cleared} cache entries for token ${address} on ${chain}`, {
+    getLogger().debug(`CacheCleanupManager: Cleared ${cleared} cache entries for token ${address} on ${chain}`, {
       chain: normalizedChain,
       address,
       normalizedAddress,
@@ -1787,7 +1787,7 @@ export function cleanupStablecoinCaches(
   }
 
   if (totalCleared > 0) {
-    logger.info(`CacheCleanupManager: Cleared ${totalCleared} cache entries for stablecoin ${symbol} across all chains`, {
+    getLogger().info(`CacheCleanupManager: Cleared ${totalCleared} cache entries for stablecoin ${symbol} across all chains`, {
       symbol,
       cacheTypes,
       chainsProcessed: supportedChains.length,
@@ -1810,7 +1810,7 @@ export function invalidateQueryCacheByField(params: QueryCacheKeyParamsUnion): n
   const cacheKey = CacheKeys.query(params)
   if (!cacheKey) return 0
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated Query cache`, { field: params.field, cacheKey })
+  getLogger().debug(`CacheCleanupManager: Invalidated Query cache`, { field: params.field, cacheKey })
   return 1
 }
 
@@ -1820,7 +1820,7 @@ export function invalidateQueryCacheByField(params: QueryCacheKeyParamsUnion): n
 export function invalidateTokenCache(params: QueryTokenArgs): number {
   const cacheKey = CacheKeys.query({ field: 'token', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated token cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated token cache`, { cacheKey, params })
   return 1
 }
 
@@ -1830,7 +1830,7 @@ export function invalidateTokenCache(params: QueryTokenArgs): number {
 export function invalidateTokensCache(params: QueryTokensArgs): number {
   const cacheKey = CacheKeys.query({ field: 'tokens', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated tokens cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated tokens cache`, { cacheKey, params })
   return 1
 }
 
@@ -1840,7 +1840,7 @@ export function invalidateTokensCache(params: QueryTokensArgs): number {
 export function invalidateTokenProjectsCache(params: QueryTokenProjectsArgs): number {
   const cacheKey = CacheKeys.query({ field: 'tokenProjects', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated tokenProjects cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated tokenProjects cache`, { cacheKey, params })
   return 1
 }
 
@@ -1850,7 +1850,7 @@ export function invalidateTokenProjectsCache(params: QueryTokenProjectsArgs): nu
 export function invalidateTopTokensCache(params: QueryTopTokensArgs): number {
   const cacheKey = CacheKeys.query({ field: 'topTokens', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated topTokens cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated topTokens cache`, { cacheKey, params })
   return 1
 }
 
@@ -1860,7 +1860,7 @@ export function invalidateTopTokensCache(params: QueryTopTokensArgs): number {
 export function invalidateTopV3PoolsCache(params: QueryTopV3PoolsArgs): number {
   const cacheKey = CacheKeys.query({ field: 'topV3Pools', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated topV3Pools cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated topV3Pools cache`, { cacheKey, params })
   return 1
 }
 
@@ -1870,7 +1870,7 @@ export function invalidateTopV3PoolsCache(params: QueryTopV3PoolsArgs): number {
 export function invalidateTopV2PairsCache(params: QueryTopV2PairsArgs): number {
   const cacheKey = CacheKeys.query({ field: 'topV2Pairs', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated topV2Pairs cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated topV2Pairs cache`, { cacheKey, params })
   return 1
 }
 
@@ -1880,7 +1880,7 @@ export function invalidateTopV2PairsCache(params: QueryTopV2PairsArgs): number {
 export function invalidateTopV4PoolsCache(params: QueryTopV4PoolsArgs): number {
   const cacheKey = CacheKeys.query({ field: 'topV4Pools', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated topV4Pools cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated topV4Pools cache`, { cacheKey, params })
   return 1
 }
 
@@ -1890,7 +1890,7 @@ export function invalidateTopV4PoolsCache(params: QueryTopV4PoolsArgs): number {
 export function invalidateV2PairCache(params: QueryV2PairArgs): number {
   const cacheKey = CacheKeys.query({ field: 'v2Pair', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated v2Pair cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated v2Pair cache`, { cacheKey, params })
   return 1
 }
 
@@ -1900,7 +1900,7 @@ export function invalidateV2PairCache(params: QueryV2PairArgs): number {
 export function invalidateV3PoolCache(params: QueryV3PoolArgs): number {
   const cacheKey = CacheKeys.query({ field: 'v3Pool', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated v3Pool cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated v3Pool cache`, { cacheKey, params })
   return 1
 }
 
@@ -1910,7 +1910,7 @@ export function invalidateV3PoolCache(params: QueryV3PoolArgs): number {
 export function invalidateV4PoolCache(params: QueryV4PoolArgs): number {
   const cacheKey = CacheKeys.query({ field: 'v4Pool', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated v4Pool cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated v4Pool cache`, { cacheKey, params })
   return 1
 }
 
@@ -1920,7 +1920,7 @@ export function invalidateV4PoolCache(params: QueryV4PoolArgs): number {
 export function invalidateV2TransactionsCache(params: QueryV2TransactionsArgs): number {
   const cacheKey = CacheKeys.query({ field: 'v2Transactions', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated v2Transactions cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated v2Transactions cache`, { cacheKey, params })
   return 1
 }
 
@@ -1930,7 +1930,7 @@ export function invalidateV2TransactionsCache(params: QueryV2TransactionsArgs): 
 export function invalidateV3TransactionsCache(params: QueryV3TransactionsArgs): number {
   const cacheKey = CacheKeys.query({ field: 'v3Transactions', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated v3Transactions cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated v3Transactions cache`, { cacheKey, params })
   return 1
 }
 
@@ -1940,7 +1940,7 @@ export function invalidateV3TransactionsCache(params: QueryV3TransactionsArgs): 
 export function invalidateV4TransactionsCache(params: QueryV4TransactionsArgs): number {
   const cacheKey = CacheKeys.query({ field: 'v4Transactions', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated v4Transactions cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated v4Transactions cache`, { cacheKey, params })
   return 1
 }
 
@@ -1950,7 +1950,7 @@ export function invalidateV4TransactionsCache(params: QueryV4TransactionsArgs): 
 export function invalidateV3PoolsForTokenPairCache(params: QueryV3PoolsForTokenPairArgs): number {
   const cacheKey = CacheKeys.query({ field: 'v3PoolsForTokenPair', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated v3PoolsForTokenPair cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated v3PoolsForTokenPair cache`, { cacheKey, params })
   return 1
 }
 
@@ -1960,7 +1960,7 @@ export function invalidateV3PoolsForTokenPairCache(params: QueryV3PoolsForTokenP
 export function invalidateV4PoolsForTokenPairCache(params: QueryV4PoolsForTokenPairArgs): number {
   const cacheKey = CacheKeys.query({ field: 'v4PoolsForTokenPair', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated v4PoolsForTokenPair cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated v4PoolsForTokenPair cache`, { cacheKey, params })
   return 1
 }
 
@@ -1970,7 +1970,7 @@ export function invalidateV4PoolsForTokenPairCache(params: QueryV4PoolsForTokenP
 export function invalidatePortfoliosCache(params: QueryPortfoliosArgs): number {
   const cacheKey = CacheKeys.query({ field: 'portfolios', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated portfolios cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated portfolios cache`, { cacheKey, params })
   return 1
 }
 
@@ -1980,7 +1980,7 @@ export function invalidatePortfoliosCache(params: QueryPortfoliosArgs): number {
 export function invalidateConvertCache(params: QueryConvertArgs): number {
   const cacheKey = CacheKeys.query({ field: 'convert', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated convert cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated convert cache`, { cacheKey, params })
   return 1
 }
 
@@ -1990,7 +1990,7 @@ export function invalidateConvertCache(params: QueryConvertArgs): number {
 export function invalidateSearchTokensCache(params: QuerySearchTokensArgs): number {
   const cacheKey = CacheKeys.query({ field: 'searchTokens', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated searchTokens cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated searchTokens cache`, { cacheKey, params })
   return 1
 }
 
@@ -2000,7 +2000,7 @@ export function invalidateSearchTokensCache(params: QuerySearchTokensArgs): numb
 export function invalidateHistoricalProtocolVolumeCache(params: QueryHistoricalProtocolVolumeArgs): number {
   const cacheKey = CacheKeys.query({ field: 'historicalProtocolVolume', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated historicalProtocolVolume cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated historicalProtocolVolume cache`, { cacheKey, params })
   return 1
 }
 
@@ -2010,7 +2010,7 @@ export function invalidateHistoricalProtocolVolumeCache(params: QueryHistoricalP
 export function invalidateDailyProtocolTvlCache(params: QueryDailyProtocolTvlArgs): number {
   const cacheKey = CacheKeys.query({ field: 'dailyProtocolTvl', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated dailyProtocolTvl cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated dailyProtocolTvl cache`, { cacheKey, params })
   return 1
 }
 
@@ -2020,7 +2020,7 @@ export function invalidateDailyProtocolTvlCache(params: QueryDailyProtocolTvlArg
 export function invalidateNftCollectionsCache(params: QueryNftCollectionsArgs): number {
   const cacheKey = CacheKeys.query({ field: 'nftCollections', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated nftCollections cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated nftCollections cache`, { cacheKey, params })
   return 1
 }
 
@@ -2030,7 +2030,7 @@ export function invalidateNftCollectionsCache(params: QueryNftCollectionsArgs): 
 export function invalidateNftAssetsCache(params: QueryNftAssetsArgs): number {
   const cacheKey = CacheKeys.query({ field: 'nftAssets', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated nftAssets cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated nftAssets cache`, { cacheKey, params })
   return 1
 }
 
@@ -2040,7 +2040,7 @@ export function invalidateNftAssetsCache(params: QueryNftAssetsArgs): number {
 export function invalidateNftBalancesCache(params: QueryNftBalancesArgs): number {
   const cacheKey = CacheKeys.query({ field: 'nftBalances', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated nftBalances cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated nftBalances cache`, { cacheKey, params })
   return 1
 }
 
@@ -2050,7 +2050,7 @@ export function invalidateNftBalancesCache(params: QueryNftBalancesArgs): number
 export function invalidateNftCollectionBalancesCache(params: QueryNftCollectionBalancesArgs): number {
   const cacheKey = CacheKeys.query({ field: 'nftCollectionBalances', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated nftCollectionBalances cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated nftCollectionBalances cache`, { cacheKey, params })
   return 1
 }
 
@@ -2060,7 +2060,7 @@ export function invalidateNftCollectionBalancesCache(params: QueryNftCollectionB
 export function invalidateNftRouteCache(params: QueryNftRouteArgs): number {
   const cacheKey = CacheKeys.query({ field: 'nftRoute', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated nftRoute cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated nftRoute cache`, { cacheKey, params })
   return 1
 }
 
@@ -2070,7 +2070,7 @@ export function invalidateNftRouteCache(params: QueryNftRouteArgs): number {
 export function invalidateNftActivityCache(params: QueryNftActivityArgs): number {
   const cacheKey = CacheKeys.query({ field: 'nftActivity', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated nftActivity cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated nftActivity cache`, { cacheKey, params })
   return 1
 }
 
@@ -2080,7 +2080,7 @@ export function invalidateNftActivityCache(params: QueryNftActivityArgs): number
 export function invalidateTransactionNotificationCache(params: QueryTransactionNotificationArgs): number {
   const cacheKey = CacheKeys.query({ field: 'transactionNotification', ...params })
   invalidateCacheKey(cacheKey)
-  logger.debug(`CacheCleanupManager: Invalidated transactionNotification cache`, { cacheKey, params })
+  getLogger().debug(`CacheCleanupManager: Invalidated transactionNotification cache`, { cacheKey, params })
   return 1
 }
 
@@ -2228,7 +2228,7 @@ export async function unifiedCleanup(
     // 根据清理范围执行不同的清理策略
     if (scope === 'all') {
       // 清理所有缓存：按层级清理所有层级（更高效，避免重复）
-      logger.info('CacheCleanupManager: Starting unified cleanup (all caches)', {
+      getLogger().info('CacheCleanupManager: Starting unified cleanup (all caches)', {
         expiredOnly,
       })
 
@@ -2259,7 +2259,7 @@ export async function unifiedCleanup(
       }
     } else if (scope === 'layers') {
       // 按层级清理
-      logger.info('CacheCleanupManager: Starting unified cleanup (by layers)', {
+      getLogger().info('CacheCleanupManager: Starting unified cleanup (by layers)', {
         layers,
         expiredOnly,
       })
@@ -2280,7 +2280,7 @@ export async function unifiedCleanup(
       }
     } else if (scope === 'types') {
       // 按类型清理
-      logger.info('CacheCleanupManager: Starting unified cleanup (by types)', {
+      getLogger().info('CacheCleanupManager: Starting unified cleanup (by types)', {
         types,
         expiredOnly,
       })
@@ -2288,7 +2288,7 @@ export async function unifiedCleanup(
       // 注意：按类型清理的函数目前只支持清理过期条目
       // 如果 expiredOnly=false，仍会使用现有的清理函数（只清理过期条目）
       if (!expiredOnly) {
-        logger.debug('CacheCleanupManager: expiredOnly=false for type cleanup, but type cleanup functions only clear expired entries')
+        getLogger().debug('CacheCleanupManager: expiredOnly=false for type cleanup, but type cleanup functions only clear expired entries')
       }
 
       const targetTypes = types.length > 0 ? types : ['pools', 'tokens', 'transactions', 'market', 'historical', 'other']
@@ -2307,7 +2307,7 @@ export async function unifiedCleanup(
       }
     } else if (scope === 'custom') {
       // 自定义清理
-      logger.info('CacheCleanupManager: Starting unified cleanup (custom)', {
+      getLogger().info('CacheCleanupManager: Starting unified cleanup (custom)', {
         customCleanupFnsCount: customCleanupFns.length,
       })
 
@@ -2394,7 +2394,7 @@ export async function unifiedCleanup(
     }
 
     // 记录清理结果
-    logger.info('CacheCleanupManager: Unified cleanup completed', {
+    getLogger().info('CacheCleanupManager: Unified cleanup completed', {
       scope,
       expiredOnly,
       totalCleared: result.totalCleared,
@@ -2419,7 +2419,7 @@ export async function unifiedCleanup(
       ],
     }
 
-    logger.error('CacheCleanupManager: Unified cleanup failed', {
+    getLogger().error('CacheCleanupManager: Unified cleanup failed', {
       error: error instanceof Error ? error.message : String(error),
       errorStack: error instanceof Error ? error.stack : undefined,
       result,

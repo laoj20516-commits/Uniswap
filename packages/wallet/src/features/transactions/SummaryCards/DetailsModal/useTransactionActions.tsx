@@ -21,7 +21,7 @@ import {
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { setClipboard } from 'uniswap/src/utils/clipboard'
 import { openUri } from 'uniswap/src/utils/linking'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { MenuContentItem } from 'wallet/src/components/menu/types'
 import { CancelConfirmationView } from 'wallet/src/features/transactions/SummaryCards/SummaryItems/CancelConfirmationView'
 import TransactionActionsModal, {
@@ -230,7 +230,7 @@ async function openSupportLink(transactionDetails: TransactionDetails): Promise<
       params.append(SupportLinkParams.IssueType, 'uw_transaction_details_page_submission') // Issue type Dropdown
       params.append(SupportLinkParams.TransactionId, transactionDetails.hash ?? 'N/A') // Transaction id
       return openUri(uniswapUrls.helpRequestUrl + '?' + params.toString()).catch((e) =>
-        logger.error(e, { tags: { file: 'TransactionActionsModal', function: 'getHelpLink' } }),
+        getLogger().error(e, { tags: { file: 'TransactionActionsModal', function: 'getHelpLink' } }),
       )
   }
 }

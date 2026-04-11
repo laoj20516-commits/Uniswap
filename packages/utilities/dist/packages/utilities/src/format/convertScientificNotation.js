@@ -1,5 +1,5 @@
 import JSBI from 'jsbi';
-import { logger } from 'utilities/src/logger/logger';
+import { getLogger } from 'utilities/src/logger/logger';
 export function convertScientificNotationToNumber(value) {
     let convertedValue = value;
     // Convert scientific notation into number format so it can be parsed by BigInt properly
@@ -34,7 +34,7 @@ export function convertScientificNotationToNumber(value) {
                 convertedValue = JSBI.multiply(JSBI.BigInt(x), JSBI.exponentiate(JSBI.BigInt(10), JSBI.BigInt(e))).toString();
             }
             catch (error) {
-                logger.debug('convertScientificNotation', 'convertScientificNotationToNumber', 'BigInt arithmetic unsuccessful', e);
+                getLogger().debug('convertScientificNotation', 'convertScientificNotationToNumber', 'BigInt arithmetic unsuccessful', e);
                 convertedValue = (x * Math.pow(10, e)).toString();
             }
         }

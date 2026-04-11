@@ -12,7 +12,7 @@ import { iconSizes } from 'ui/src/theme'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { MobileScreens, OnboardingScreens } from 'uniswap/src/types/screens/mobile'
 import { getCloudProviderName } from 'uniswap/src/utils/cloud-backup/getCloudProviderName'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { promiseMinDelay } from 'utilities/src/time/timing'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
@@ -86,7 +86,7 @@ export function CloudBackupProcessingAnimation({
         addBackupMethod(BackupType.Cloud)
       }
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'CloudBackupProcessingScreen', function: 'onPressNext' },
       })
 

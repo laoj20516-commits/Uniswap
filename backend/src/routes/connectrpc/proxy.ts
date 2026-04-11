@@ -11,7 +11,7 @@
  * - Any other /v2/* request is forwarded to CONNECT_RPC_PRODUCTION_GATEWAY_URL (config.connectRpcProxy) with path /v2/...
  *   (same host family as frontend getCloudflareApiBaseUrl()/v2 — see packages/uniswap/src/constants/urls.ts)
  *
- * Locally handled (NOT proxied) — 10 endpoints:
+ * Locally handled (NOT proxied) — 10 ConnectRPC 实现 + EmbeddedWallet 显式转发 + 1 Data API POST:
  *   1. /v2/uniswap.explore.v1.ExploreStatsService/ExploreStats
  *   2. /v2/uniswap.explore.v1.ExploreStatsService/TokenRankings
  *   3. /v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats
@@ -22,9 +22,10 @@
  *   8. /v2/pools.v1.PoolsService/ListPositions
  *   9. /v2/search.v1.SearchService/SearchTokens
  *  10. /v2/conversionproxy.v1.ConversionProxyService/Proxy
+ *  11. /v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/:method — Unary 透明转发上游（默认 `{CONNECT_RPC_PRODUCTION_GATEWAY_URL}/v2`，可设 EMBEDDED_WALLET_CONNECT_UPSTREAM_BASE）
+ *  12. /v2/data.v1.DataApiService/SubmitReport (JSON body; registered in index.ts before this proxy)
  *
  * Proxied (forwarded to production) — any other /v2/* path, for example:
- *   - /v2/data.v1.DataApiService/SubmitReport
  *   - Any other Service/Method the production gateway exposes under /v2
  *
  * Path format: /v2/{package}.{version}.{Service}/{Method}
@@ -34,7 +35,7 @@ import type { Request, Response } from 'express'
 import http from 'http'
 import { createProxyMiddleware } from 'http-proxy-middleware'
 import { config } from '../../config/env.js'
-import { logger } from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 
 const PRODUCTION_GATEWAY_URL = config.connectRpcProxy.productionGatewayUrl
 
@@ -70,7 +71,7 @@ export function createConnectRpcProxyMiddleware() {
         // Forward all original headers
         // ConnectRPC uses specific headers like Connect-Protocol-Version, etc.
         if (process.env.NODE_ENV === 'development') {
-          logger.debug('ConnectRPC proxy request', {
+          getLogger().debug('ConnectRPC proxy request', {
             service: 'connectrpc-v2',
             method: req.method,
             originalUrl: req.originalUrl,
@@ -91,7 +92,7 @@ export function createConnectRpcProxyMiddleware() {
         }
 
         if (process.env.NODE_ENV === 'development') {
-          logger.debug('ConnectRPC proxy response', {
+          getLogger().debug('ConnectRPC proxy response', {
             service: 'connectrpc-v2',
             status: proxyRes.statusCode,
             originalUrl: req.originalUrl,
@@ -100,7 +101,7 @@ export function createConnectRpcProxyMiddleware() {
         }
       },
       error: (err: Error, req: Request, res: Response) => {
-        logger.error('Error proxying ConnectRPC request to production', {
+        getLogger().error('Error proxying ConnectRPC request to production', {
           service: 'connectrpc-v2',
           error: err.message,
           originalUrl: req.originalUrl,

@@ -6,8 +6,7 @@ import { useCallback, useEffect } from 'react'
 import { Directions, FlingGestureHandler, FlingGestureHandlerGestureEvent, State } from 'react-native-gesture-handler'
 import { useAnimatedStyle, useSharedValue, withDelay, withSpring } from 'react-native-reanimated'
 import { useDispatch } from 'react-redux'
-import { ElementAfterText, Flex, Text, TouchableArea, isWeb, styled, useShadowPropsShort } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
+import { ElementAfterText, Flex, FlexReanimated, Text, TouchableArea, isWeb, styled, useShadowPropsShort } from 'ui/src'
 import { borderRadii, spacing } from 'ui/src/theme'
 import { useSelectAddressNotifications } from 'uniswap/src/features/notifications/hooks'
 import { popNotification, setNotificationViewed } from 'uniswap/src/features/notifications/slice'
@@ -189,7 +188,7 @@ export function NotificationToast({
     <WebToastEntryAnimation>{notificationContent}</WebToastEntryAnimation>
   ) : (
     <FlingGestureHandler direction={Directions.UP} onHandlerStateChange={onFling}>
-      <AnimatedFlex
+      <FlexReanimated
         centered
         borderRadius={LARGE_TOAST_RADIUS}
         pointerEvents="box-none"
@@ -200,7 +199,7 @@ export function NotificationToast({
         zIndex="$modal"
       >
         {notificationContent}
-      </AnimatedFlex>
+      </FlexReanimated>
     </FlingGestureHandler>
   )
 }

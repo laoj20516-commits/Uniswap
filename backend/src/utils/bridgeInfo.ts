@@ -26,7 +26,7 @@ import {
   getBridgedChainIdsFromBridgeInfoMap,
   getBridgedAddressFromMap,
 } from './bridgeInfoCore.js'
-import { logger } from './logger.js'
+import { getLogger } from './logger.js'
 
 export type { BridgeInfoMap } from './bridgeInfoCore.js'
 
@@ -125,7 +125,7 @@ export async function resolveTokenAddressForBridgeApi(
 
   const resolved = await getBridgedTokenAddress(tokenAddress, actualSourceChainId, requestChainId)
   if (resolved) {
-    logger.debug('bridgeInfo', 'resolveTokenAddressForBridgeApi', 'Resolved bridged address', {
+    getLogger().debug('bridgeInfo', 'resolveTokenAddressForBridgeApi', 'Resolved bridged address', {
       tokenAddress,
       actualSourceChainId,
       requestChainId,

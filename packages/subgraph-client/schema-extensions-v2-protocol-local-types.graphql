@@ -1,0 +1,16 @@
+# 仅用于「无 introspection」回退路径：v2-tokens 实体 SDL 无 Factory / LaunchedToken 时供 operations 校验。
+# 存在 introspection/schema-v2.graphql 时由 codegen 排除本文件，避免与托管端 type Factory 重复定义。
+
+type Factory {
+  id: ID!
+  poolCount: BigInt!
+  txCount: BigInt!
+  totalVolumeUSD: BigDecimal!
+}
+
+type LaunchedToken {
+  id: ID!
+  token: Bytes!
+  pair: Bytes!
+  creator: Bytes!
+}

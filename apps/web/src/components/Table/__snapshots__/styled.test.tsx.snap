@@ -5,8 +5,6 @@ exports[`TokenLinkCell renders known token on a different chain 1`] = `
   .c0 {
   -webkit-text-decoration: none;
   text-decoration: none;
-  -webkit-text-decoration: none;
-  text-decoration: none;
   cursor: pointer;
   -webkit-transition-duration: 125ms;
   transition-duration: 125ms;
@@ -104,8 +102,6 @@ exports[`TokenLinkCell renders known token on mainnet 1`] = `
   .c0 {
   -webkit-text-decoration: none;
   text-decoration: none;
-  -webkit-text-decoration: none;
-  text-decoration: none;
   cursor: pointer;
   -webkit-transition-duration: 125ms;
   transition-duration: 125ms;
@@ -176,8 +172,6 @@ exports[`TokenLinkCell renders known token on mainnet 1`] = `
 exports[`TokenLinkCell renders unknown token 1`] = `
 <DocumentFragment>
   .c0 {
-  -webkit-text-decoration: none;
-  text-decoration: none;
   -webkit-text-decoration: none;
   text-decoration: none;
   cursor: pointer;

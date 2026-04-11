@@ -33,4 +33,14 @@ jest.mock('react-native-webview', () => {
   }
 })
 
+// Skia ships ESM under node_modules; Jest/CJS hits it when anything loads `ui/src` → Unicon.
+// Opt out (transpile real package via jest-preset `transformIgnorePatterns`): set
+// `JEST_MOCK_REACT_NATIVE_SKIA=false` when running Jest. Native bindings may still fail in Node.
+//
+// Implementation + executable contract: `skia-jest-manual-mock.cjs` (asserted from uniswap Jest test).
+const { createShopifyReactNativeSkiaManualMock } = require('./skia-jest-manual-mock.cjs')
+if (process.env.JEST_MOCK_REACT_NATIVE_SKIA !== 'false') {
+  jest.mock('@shopify/react-native-skia', () => createShopifyReactNativeSkiaManualMock())
+}
+
 jest.mock('ui/src/hooks/useDeviceInsets', () => jest.requireActual('ui/src/hooks/useDeviceInsets.web.ts'))

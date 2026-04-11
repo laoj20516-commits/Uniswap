@@ -8,6 +8,7 @@ import {
   TokenContextMenuAction,
   TokenOptionItemContextMenu,
 } from 'uniswap/src/components/lists/items/tokens/TokenOptionItemContextMenu'
+import { tokenOptionToPortfolioBalance } from 'uniswap/src/components/lists/items/tokens/tokenOptionPortfolioBalance'
 import { TokenOption } from 'uniswap/src/components/lists/items/types'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import WarningIcon from 'uniswap/src/components/warnings/WarningIcon'
@@ -33,11 +34,13 @@ const CONTEXT_MENU_ACTIONS: Record<TokenContextMenuVariant, TokenContextMenuActi
     TokenContextMenuAction.Send,
     TokenContextMenuAction.Receive,
     TokenContextMenuAction.Share,
+    TokenContextMenuAction.HideToken,
   ],
   [TokenContextMenuVariant.TokenSelector]: [
     TokenContextMenuAction.CopyAddress,
     ...(isWeb ? [] : [TokenContextMenuAction.Favorite]),
     TokenContextMenuAction.ViewDetails,
+    TokenContextMenuAction.HideToken,
   ],
 }
 
@@ -177,10 +180,13 @@ function _LegacyTokenOptionItem(props: LegacyTokenOptionItemProps): JSX.Element 
     onPress()
   }, [onPress])
 
+  const portfolioBalance = tokenOptionToPortfolioBalance(option)
+
   return (
     <TokenOptionItemContextMenu
       actions={CONTEXT_MENU_ACTIONS[TokenContextMenuVariant.TokenSelector]}
       currency={currency}
+      portfolioBalance={portfolioBalance}
       isOpen={isContextMenuOpen}
       closeMenu={closeContextMenu}
     >
@@ -298,10 +304,12 @@ export const TokenOptionItem = memo(function _TokenOptionItem(
   const { value: isContextMenuOpen, setFalse: closeContextMenu, setTrue: openContextMenu } = useBooleanState(false)
 
   if (!isLegacyTokenOptionItemProps(props)) {
+    const portfolioBalance = tokenOptionToPortfolioBalance(props.option)
     return (
       <TokenOptionItemContextMenu
         actions={CONTEXT_MENU_ACTIONS[props.contextMenuVariant]}
         currency={props.option.currencyInfo.currency}
+        portfolioBalance={portfolioBalance}
         isOpen={isContextMenuOpen}
         closeMenu={closeContextMenu}
       >

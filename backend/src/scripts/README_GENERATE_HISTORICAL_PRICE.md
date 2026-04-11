@@ -59,6 +59,13 @@ npm run generate-historical-price
 - **progressBar**: 是否显示进度条（需要安装 `cli-progress`）
 - **chains**: 链配置，可以启用/禁用特定链，并设置优先级
 
+## 与前端 Token 详情页图表（TDP）的约定
+
+- **数据源**：`Token.market.priceHistory` 与 `Token.market.ohlc` 在后端均由 `historicalPrice.json`（及 `getLocalToken` 上的价格序列）推导；缺数据时图表会显示 “Missing chart data / 缺少图表数据”。
+- **最少点数**：Web 端价格图要求至少 **3** 个有效点；本仓库 `generateHistoricalPriceData.config.json` 中的 **`minDataPointsRequired`** 应保持 **≥ 3**，与前端一致。
+- **OHLC 质量**：后端 `getTokenOHLC` 会对过小价格使用更高小数精度并前向填充 0 值，避免蜡烛 `close` 大面积为 0 触发前端的无效 OHLC 分支。
+- **补齐流程**：对缺失或稀疏的代币，在 `backend/` 下运行 `generateHistoricalPriceData`（并按需 `yarn sync:public-web-to-backend-web` 或你们的统一数据合并脚本），将新点写入 `historicalPrice.json` / `unifiedDataSource`。
+
 ## 输出格式
 
 脚本会生成 `server/src/web/historicalPrice.json` 文件，格式如下：

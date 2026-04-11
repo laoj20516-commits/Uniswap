@@ -51,9 +51,9 @@ function useUniswapCafeLogo(): string | undefined {
 }
 
 function KidSuperCheckinModalContent({ request }: { request: SignRequest }): JSX.Element {
-  const { animatedFooterHeight } = useBottomSheetInternal()
+  const { animatedLayoutState } = useBottomSheetInternal()
   const bottomSpacerStyle = useAnimatedStyle(() => ({
-    height: animatedFooterHeight.value,
+    height: animatedLayoutState.get().footerHeight,
   }))
 
   const logo = useUniswapCafeLogo()

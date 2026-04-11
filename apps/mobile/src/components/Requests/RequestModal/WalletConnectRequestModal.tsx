@@ -23,12 +23,18 @@ import {
   WalletConnectSigningRequest,
   isBatchedTransactionRequest,
   isTransactionRequest,
+  isWalletSendCallsEncodedRequest,
+  isWalletSendCallsSequentialRequest,
   setDidOpenFromDeepLink,
 } from 'src/features/walletConnect/walletConnectSlice'
 import { spacing } from 'ui/src/theme'
 import { EthMethod } from 'uniswap/src/features/dappRequests/types'
 import { isSignTypedDataRequest } from 'uniswap/src/features/dappRequests/utils'
-import { useTransactionGasFee } from 'uniswap/src/features/gas/hooks'
+import {
+  combineSequentialGasFeeResults,
+  useSequentialTransactionGasFees,
+  useTransactionGasFee,
+} from 'uniswap/src/features/gas/hooks'
 import { useHasAccountMismatchCallback } from 'uniswap/src/features/smartWallet/mismatch/hooks'
 import { MobileEventName, ModalName } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
@@ -61,19 +67,43 @@ export function WalletConnectRequestModal({ onClose, request }: Props): JSX.Elem
   const didOpenFromDeepLink = useSelector(selectDidOpenFromDeepLink)
   const chainId = request.chainId
 
+  const isSequentialSendCalls = isWalletSendCallsSequentialRequest(request)
+
   const tx: providers.TransactionRequest | undefined = useMemo(() => {
     if (isTransactionRequest(request)) {
       return { ...request.transaction, chainId }
     }
-    if (isBatchedTransactionRequest(request)) {
+    if (isSequentialSendCalls) {
+      return { ...request.sequentialEthTransactions[0], chainId }
+    }
+    if (isWalletSendCallsEncodedRequest(request)) {
       return { ...request.encodedTransaction, chainId }
     }
     return undefined
-  }, [chainId, request])
+  }, [chainId, isSequentialSendCalls, request])
+
+  const sequentialTxsForGas = useMemo((): providers.TransactionRequest[] | undefined => {
+    if (!isSequentialSendCalls) {
+      return undefined
+    }
+    return request.sequentialEthTransactions.map((eth) => ({
+      ...eth,
+      chainId,
+      from: request.account,
+    }))
+  }, [chainId, isSequentialSendCalls, request])
 
   const signerAccounts = useSignerAccounts()
   const signerAccount = signerAccounts.find((account) => areAddressesEqual(account.address, request.account as Address))
-  const gasFee = useTransactionGasFee(tx)
+
+  const sequentialGasFees = useSequentialTransactionGasFees(sequentialTxsForGas, !isSequentialSendCalls)
+
+  const bundledGasFee = useTransactionGasFee(tx, isSequentialSendCalls)
+
+  const gasFee = useMemo(
+    () => (isSequentialSendCalls ? combineSequentialGasFeeResults(sequentialGasFees) : bundledGasFee),
+    [bundledGasFee, isSequentialSendCalls, sequentialGasFees],
+  )
 
   const hasSufficientFunds = useHasSufficientFunds({
     account: request.account as Address,
@@ -167,10 +197,25 @@ export function WalletConnectRequestModal({ onClose, request }: Props): JSX.Elem
       if (!tx) {
         return
       }
-      const txnWithFormattedGasEstimates = formatExternalTxnWithGasEstimates({
-        transaction: tx,
-        gasFeeResult: gasFee,
-      })
+      const txnWithFormattedGasEstimates = isSequentialSendCalls
+        ? sequentialGasFees[0]?.params != null
+          ? formatExternalTxnWithGasEstimates({
+              transaction: {
+                ...request.sequentialEthTransactions[0],
+                chainId,
+                from: request.account,
+              },
+              gasFeeResult: sequentialGasFees[0],
+            })
+          : {
+              ...request.sequentialEthTransactions[0],
+              chainId,
+              from: request.account,
+            }
+        : formatExternalTxnWithGasEstimates({
+            transaction: tx,
+            gasFeeResult: gasFee,
+          })
 
       dispatch(
         signWcRequestActions.trigger({
@@ -182,6 +227,8 @@ export function WalletConnectRequestModal({ onClose, request }: Props): JSX.Elem
           dapp: request.dapp,
           chainId,
           request,
+          gasFee: getDoesMethodCostGas(request) && !isSequentialSendCalls ? gasFee : undefined,
+          sequentialGasFees: isSequentialSendCalls ? sequentialGasFees : undefined,
         }),
       )
     } else {

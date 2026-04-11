@@ -1,6 +1,6 @@
 import { createAction, PayloadActionCreator } from '@reduxjs/toolkit'
 import { call, take } from 'typed-redux-saga'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * A convenience utility to create a saga and trigger action
@@ -22,10 +22,10 @@ export function createSaga<SagaParams, SagaYieldType, SagaResultType>(
     while (true) {
       try {
         const trigger = yield* take<{ type: typeof triggerAction.type; payload: SagaParams }>(triggerAction.type)
-        logger.debug('saga', 'wrappedSaga', `${name} triggered`)
+        getLogger().debug('saga', 'wrappedSaga', `${name} triggered`)
         yield* call(saga, trigger.payload)
       } catch (error) {
-        logger.error(error, {
+        getLogger().error(error, {
           tags: { file: 'utils/saga', function: 'createSaga' },
           extra: { sagaName: name },
         })

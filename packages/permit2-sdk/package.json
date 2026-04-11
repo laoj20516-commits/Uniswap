@@ -7,11 +7,12 @@
     "tiny-invariant": "^1.1.0"
   },
   "devDependencies": {
-    "@types/jest": "^24.0.25",
-    "jest": "25.5.0",
+    "@types/jest": "29.5.12",
+    "jest": "29.7.0",
     "prettier": "^2.4.1",
+    "ts-jest": "29.1.1",
     "tsup": "8.5.0",
-    "typescript": "5.3.3"
+    "typescript": "5.9.3"
   },
   "exports": {
     ".": {
@@ -71,7 +72,8 @@
   },
   "repository": "https://github.com/Uniswap/sdks.git",
   "scripts": {
-    "build": "tsup && tsc --emitDeclarationOnly --declaration --outDir dist",
+    "generate:abi": "node ./scripts/generate-permit2-abi.mjs",
+    "build": "yarn generate:abi && tsup && tsc --emitDeclarationOnly --declaration --outDir dist",
     "clean": "rm -rf ./dist",
     "interop": "yarn node writeInterop.js",
     "lint": "prettier --check src/",

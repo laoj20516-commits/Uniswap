@@ -54,6 +54,21 @@ export function setupSharedApolloCache(): InMemoryCache {
             keyArgs: ['chain', 'version', 'duration'],
             merge: incomingOrExistingArray,
           },
+
+          // Explore / useAllTransactions: multiple writes (initial + fetchMore updateQuery) hit the same
+          // Query fields; without merge + keyArgs Apollo warns "Cache data may be lost" (invariant #14).
+          v2Transactions: {
+            keyArgs: ['chain', 'first', 'orderBy', 'asc'],
+            merge: incomingOrExistingArray,
+          },
+          v3Transactions: {
+            keyArgs: ['chain', 'first', 'orderBy', 'asc'],
+            merge: incomingOrExistingArray,
+          },
+          v4Transactions: {
+            keyArgs: ['chain', 'first', 'orderBy', 'asc'],
+            merge: incomingOrExistingArray,
+          },
         },
       },
       Portfolio: {

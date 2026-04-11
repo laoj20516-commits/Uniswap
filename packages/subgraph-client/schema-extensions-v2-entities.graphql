@@ -1,0 +1,76 @@
+# v2-tokens schema.graphql comments out Swap/Mint/Burn/Transaction; hosted V2 subgraphs expose them on Query.
+# Minimal shapes for backend operations in src/operations/v2/pairsExtended.ts
+
+type Transaction {
+  id: ID!
+  timestamp: BigInt!
+}
+
+type Swap {
+  id: ID!
+  transaction: Transaction!
+  timestamp: BigInt!
+  amount0In: BigDecimal!
+  amount1In: BigDecimal!
+  amount0Out: BigDecimal!
+  amount1Out: BigDecimal!
+  amountUSD: BigDecimal!
+  sender: Bytes!
+  from: Bytes!
+  to: Bytes!
+  pair: Pair!
+}
+
+type Mint {
+  id: ID!
+  transaction: Transaction!
+  timestamp: BigInt!
+  amount0: BigDecimal!
+  amount1: BigDecimal!
+  amountUSD: BigDecimal
+  sender: Bytes
+  to: Bytes
+  pair: Pair!
+}
+
+type Burn {
+  id: ID!
+  transaction: Transaction!
+  timestamp: BigInt!
+  amount0: BigDecimal!
+  amount1: BigDecimal!
+  amountUSD: BigDecimal
+  sender: Bytes
+  to: Bytes
+  pair: Pair!
+}
+
+input Pair_filter {
+  token0: Bytes
+  token1: Bytes
+  reserveUSD_gt: String
+  or: [Pair_filter!]
+  and: [Pair_filter!]
+}
+
+input PairDayData_filter {
+  pairAddress: ID
+}
+
+input Swap_filter {
+  pair: ID
+  timestamp_lt: Int
+  timestamp_gt: Int
+}
+
+input Mint_filter {
+  pair: ID
+  timestamp_lt: Int
+  timestamp_gt: Int
+}
+
+input Burn_filter {
+  pair: ID
+  timestamp_lt: Int
+  timestamp_gt: Int
+}

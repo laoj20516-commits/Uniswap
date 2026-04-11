@@ -35,7 +35,7 @@ export interface WalletMeta {
   type: WalletType
   /**
    * The agent string of the wallet, for use with analytics/debugging.
-   * Denotes the wallet's provenance - analagous to a User String - including all `is*` properties and the type.
+   * Denotes the wallet's provenance - analogous to a User String - including all `is*` properties and the type.
    *
    * Some injected wallets are used different ways (eg with/without spoofing MetaMask).
    * The agent will capture these differences, while the name will not.
@@ -56,10 +56,14 @@ export interface WalletMeta {
 
 function getWalletConnectMeta(provider: WalletConnectProvider): WalletMeta {
   const metadata = provider.session?.peer.metadata
+  const displayName = metadata?.name?.trim()
   return {
     type: WalletType.WALLET_CONNECT,
-    agent: metadata ? `${metadata.name} (WalletConnect)` : '(WalletConnect)',
-    ...metadata,
+    agent: displayName ? `${displayName} (WalletConnect)` : '(WalletConnect)',
+    name: metadata?.name,
+    description: metadata?.description,
+    url: metadata?.url,
+    icons: metadata?.icons,
   }
 }
 

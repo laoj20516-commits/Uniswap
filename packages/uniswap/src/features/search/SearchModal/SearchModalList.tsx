@@ -13,6 +13,7 @@ import {
   TokenContextMenuAction,
   TokenOptionItemContextMenu,
 } from 'uniswap/src/components/lists/items/tokens/TokenOptionItemContextMenu'
+import { tokenOptionToPortfolioBalance } from 'uniswap/src/components/lists/items/tokens/tokenOptionPortfolioBalance'
 import { OnchainItemListOptionType, SearchModalOption } from 'uniswap/src/components/lists/items/types'
 import { ENSAddressOptionItem } from 'uniswap/src/components/lists/items/wallets/ENSAddressOptionItem'
 import { UnitagOptionItem } from 'uniswap/src/components/lists/items/wallets/UnitagOptionItem'
@@ -47,7 +48,8 @@ export const SearchModalList = memo(function _SearchModalList({
   onSelect,
   searchFilters,
 }: SearchModalListProps): JSX.Element {
-  const { navigateToTokenDetails, navigateToExternalProfile, navigateToNftCollection } = useUniswapContext()
+  const { navigateToTokenDetails, navigateToPoolDetails, navigateToExternalProfile, navigateToNftCollection } =
+    useUniswapContext()
   const { registerSearchItem } = useAddToSearchHistory()
 
   const { value: isContextMenuOpen, setFalse: closeContextMenu, toggle: toggleContextMenu } = useBooleanState(false)
@@ -83,7 +85,7 @@ export const SearchModalList = memo(function _SearchModalList({
             onPress={() => {
               registerSearchItem(item)
 
-              // TODO: navigate to pool details
+              navigateToPoolDetails({ chainId: item.chainId, poolId: item.poolId })
 
               sendSearchOptionItemClickedAnalytics({
                 item,
@@ -129,9 +131,11 @@ export const SearchModalList = memo(function _SearchModalList({
                       TokenContextMenuAction.Send,
                       TokenContextMenuAction.Receive,
                       TokenContextMenuAction.Share,
+                      TokenContextMenuAction.HideToken,
                     ]}
                     triggerMode={ContextMenuTriggerMode.Primary}
                     currency={item.currencyInfo.currency}
+                    portfolioBalance={tokenOptionToPortfolioBalance(item)}
                     isOpen={previousFocusedRowIndex === focusedRowIndex && isContextMenuOpen}
                     openMenu={noop}
                     closeMenu={noop}

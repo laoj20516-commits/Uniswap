@@ -2,7 +2,8 @@ import { memo } from 'react'
 import { I18nManager } from 'react-native'
 import { ColorTokens } from 'tamagui'
 import { IconProps } from 'ui/src/components/factories/createIcon'
-import { Chevron } from 'ui/src/components/icons'
+// Relative import avoids loading `icons/index` barrel (hundreds of icon modules) for a single glyph.
+import { Chevron } from './Chevron'
 import { Flex, FlexProps } from 'ui/src/components/layout'
 
 type Props = {

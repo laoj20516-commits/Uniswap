@@ -19,7 +19,7 @@ import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import type { Maybe, TransactionType, Currency } from '../../types/graphql.js'
 import { Chain } from '../../types/chain.js'
 import { GraphQLTypename, ActivityType, TransactionType as TransactionTypeEnum, Currency as CurrencyEnum, SubscriptionType as SubscriptionTypeEnum } from '../../types/graphql.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { generateTimestamp, getCurrentUnixTimestamp } from '../../services/time-helpers/index.js'
 import { extractFieldArguments } from '../utils/extractFieldsFromInfo.js'
 import {
@@ -322,7 +322,7 @@ export class SubscriptionManager {
       this.subscriptions.get(address)!.add(subscriptionId)
     }
     this.subscriptionMeta.set(subscriptionId, { type: SubscriptionTypeEnum.AssetActivity, lastSeen: now })
-    logger.debug('SubscriptionManager: Subscription added', {
+    getLogger().debug('SubscriptionManager: Subscription added', {
       subscriptionId,
       addresses,
       totalSubscriptions: this.subscriptions.size,
@@ -341,7 +341,7 @@ export class SubscriptionManager {
       }
     }
     this.subscriptionMeta.delete(subscriptionId)
-    logger.debug('SubscriptionManager: Subscription removed', {
+    getLogger().debug('SubscriptionManager: Subscription removed', {
       subscriptionId,
       remainingSubscriptions: this.subscriptions.size,
     })
@@ -357,7 +357,7 @@ export class SubscriptionManager {
     const meta = this.subscriptionMeta.get(subscriptionId)
     if (!meta) return false
     meta.lastSeen = getCurrentUnixTimestamp()
-    logger.debug('SubscriptionManager: Heartbeat updated lastSeen', { subscriptionId, type, lastSeen: meta.lastSeen })
+    getLogger().debug('SubscriptionManager: Heartbeat updated lastSeen', { subscriptionId, type, lastSeen: meta.lastSeen })
     return true
   }
 
@@ -407,8 +407,12 @@ export const SubscriptionResolvers = {
      * Note: This is a basic implementation. In production, you should use a proper
      * PubSub implementation (e.g., graphql-subscriptions with Redis) for real-time
      * event streaming.
+     *
+     * Must use { subscribe, resolve }: @graphql-tools/schema assigns bare functions to
+     * `resolve` only; graphql's executeSubscription reads `fieldDef.subscribe` first.
      */
-    onAssetActivity: async function* (
+    onAssetActivity: {
+      subscribe: async function* (
       _parent: ResolversParentTypes['Subscription'] | null | undefined,
       args: SubscriptionOnAssetActivityArgs,
       graphQLContext: GraphQLContext,
@@ -431,20 +435,20 @@ export const SubscriptionResolvers = {
       try {
         // Validate subscriptionId
         if (!subscriptionId || typeof subscriptionId !== 'string') {
-          logger.error('Subscription.onAssetActivity: Invalid subscriptionId', context)
+          getLogger().error('Subscription.onAssetActivity: Invalid subscriptionId', context)
           return
         }
 
         // Validate addresses
         if (!addresses || !Array.isArray(addresses) || addresses.length === 0) {
-          logger.error('Subscription.onAssetActivity: Invalid addresses', context)
+          getLogger().error('Subscription.onAssetActivity: Invalid addresses', context)
           return
         }
 
         // Validate all addresses are strings
         const invalidAddresses = addresses.filter((addr) => typeof addr !== 'string' || addr.trim() === '')
         if (invalidAddresses.length > 0) {
-          logger.error('Subscription.onAssetActivity: Invalid address format', {
+          getLogger().error('Subscription.onAssetActivity: Invalid address format', {
             ...context,
             invalidAddresses,
           })
@@ -454,10 +458,11 @@ export const SubscriptionResolvers = {
         // Register subscription
         subscriptionManager.subscribe(subscriptionId, addresses)
 
-        logger.debug('Subscription.onAssetActivity: Subscription started', context)
+        getLogger().debug('Subscription.onAssetActivity: Subscription started', context)
 
         // ✅ 优先读取缓存：若 resolveFieldCache 已注册该字段且缓存有数据，先 yield 缓存内容
         if (info && graphQLContext.cacheDataSource && hasResolvedFieldCacheKey(info)) {
+          const { isAssetActivityWithValidDetails } = await import('../services/assetActivityService.js')
           const cached = getCachedForResolvedField<ResolversParentTypes['AssetActivity'] | ResolversParentTypes['AssetActivity'][]>(
             info,
             graphQLContext.cacheDataSource,
@@ -466,7 +471,12 @@ export const SubscriptionResolvers = {
           if (cached) {
             const activities = Array.isArray(cached) ? cached : [cached]
             for (const activity of activities) {
-              if (activity && typeof activity === 'object' && 'id' in activity) {
+              if (
+                activity &&
+                typeof activity === 'object' &&
+                'id' in activity &&
+                isAssetActivityWithValidDetails(activity as ResolversParentTypes['AssetActivity'])
+              ) {
                 yield activity as ResolversParentTypes['AssetActivity']
               }
             }
@@ -625,14 +635,14 @@ export const SubscriptionResolvers = {
 
                       yield validatedAssetActivity
 
-                      logger.debug('Subscription.onAssetActivity: Yielded asset activity', {
+                      getLogger().debug('Subscription.onAssetActivity: Yielded asset activity', {
                         ...context,
                         activityId: validatedAssetActivity.id,
                         chain: validatedAssetActivity.chain,
                       })
                     } catch (error) {
                       // 如果 createAssetActivityFromEvent 失败，使用原始 assetActivity
-                      logger.debug('Subscription.onAssetActivity: Using fallback assetActivity', {
+                      getLogger().debug('Subscription.onAssetActivity: Using fallback assetActivity', {
                         ...context,
                         error: error instanceof Error ? error.message : String(error),
                       })
@@ -642,7 +652,7 @@ export const SubscriptionResolvers = {
                 }
               }
             } catch (chainError) {
-              logger.debug(`Subscription.onAssetActivity: Error processing chain ${chain}`, {
+              getLogger().debug(`Subscription.onAssetActivity: Error processing chain ${chain}`, {
                 ...context,
                 chain,
                 error: chainError instanceof Error ? chainError.message : String(chainError),
@@ -653,19 +663,21 @@ export const SubscriptionResolvers = {
           // ✅ 订阅保持活跃，等待新事件
           // 在实际 PubSub 实现中，这里会持续监听新事件
           // 当前实现基于本地数据源，只返回历史数据
-          logger.debug('Subscription.onAssetActivity: Completed initial event stream', context)
+          getLogger().debug('Subscription.onAssetActivity: Completed initial event stream', context)
         } finally {
           // Cleanup when subscription ends
           subscriptionManager.unsubscribe(subscriptionId)
-          logger.debug('Subscription.onAssetActivity: Subscription ended', context)
+          getLogger().debug('Subscription.onAssetActivity: Subscription ended', context)
         }
       } catch (error) {
-        logger.error('Subscription.onAssetActivity: Error in subscription', {
+        getLogger().error('Subscription.onAssetActivity: Error in subscription', {
           ...context,
           error: error instanceof Error ? error.message : String(error),
         })
         subscriptionManager.unsubscribe(subscriptionId)
       }
+    },
+      resolve: (payload: Maybe<ResolversParentTypes['AssetActivity']>) => payload,
     },
   },
 }

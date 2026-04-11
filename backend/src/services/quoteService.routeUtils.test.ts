@@ -1,28 +1,36 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-declare const expect: any
-declare const jest: {
-  fn: () => any
-  mock: (moduleName: string, factory: () => any) => void
-}
-
-jest.mock('../graphql/services/localDataService.js', () => ({
-  getLocalPoolsForTokenPair: jest.fn(),
-  getLocalPoolsByChainId: jest.fn(),
-}))
+/**
+ * ESM + --experimental-vm-modules：mock `localDataServicePools`（薄 re-export），避免 mock 整个 localDataService。
+ */
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import { DEFAULT_NATIVE_ADDRESS } from '../constants/chainAddresses.js'
-import { clearCache } from '../graphql/utils/graphQLcache.js'
-import { getLocalPoolsByChainId, getLocalPoolsForTokenPair } from '../graphql/services/localDataService.js'
-import { clearLocalGraphPoolCache } from './quoteService.multihop.js'
-import { buildRouteAndQuote } from './quoteService.routeUtils.js'
-import { clearQuoteServiceConfigCache } from './config/quoteServiceConfig.js'
 
-const mockGetLocalPoolsByChainId = getLocalPoolsByChainId as any
-const mockGetLocalPoolsForTokenPair = getLocalPoolsForTokenPair as any
+let clearCache: () => void
+let clearLocalGraphPoolCache: () => void
+let clearQuoteServiceConfigCache: () => void
+let buildRouteAndQuote: typeof import('./quoteService.routeUtils.js').buildRouteAndQuote
+let mockGetLocalPoolsByChainId: jest.Mock
+let mockGetLocalPoolsForTokenPair: jest.Mock
+
+beforeAll(async () => {
+  await jest.unstable_mockModule('../graphql/services/localDataServicePools.js', () => ({
+    getLocalPoolsForTokenPair: jest.fn(),
+    getLocalPoolsByChainId: jest.fn(),
+  }))
+  const pools = await import('../graphql/services/localDataServicePools.js')
+  mockGetLocalPoolsByChainId = pools.getLocalPoolsByChainId as jest.Mock
+  mockGetLocalPoolsForTokenPair = pools.getLocalPoolsForTokenPair as jest.Mock
+
+  const cache = await import('../graphql/utils/graphQLcache.js')
+  clearCache = cache.clearCache
+  const multihop = await import('./quoteService.multihop.js')
+  clearLocalGraphPoolCache = multihop.clearLocalGraphPoolCache
+  const cfg = await import('./config/quoteServiceConfig.js')
+  clearQuoteServiceConfigCache = cfg.clearQuoteServiceConfigCache
+  const routeUtils = await import('./quoteService.routeUtils.js')
+  buildRouteAndQuote = routeUtils.buildRouteAndQuote
+})
 
 const WETH = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
 const DAI = '0x6b175474e89094c44da98b954eedeac495271d0f'

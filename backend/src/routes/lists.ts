@@ -17,7 +17,7 @@ import rateLimit from 'express-rate-limit'
 import { chainify } from '@laotl5342/token-list-bridge-utils'
 import { getList, clearListCache } from '../services/listsStore.js'
 import { clearChainifiedTokenListCache } from '../routes/tradingApi/services/chainifiedTokenList.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../utils/validateRequestBody.js'
 
 const router = Router()
@@ -36,7 +36,7 @@ router.get('/default', (req: Request, res: Response) => {
   if (reload) {
     clearListCache()
     clearChainifiedTokenListCache()
-    logger.debug('lists: tokenlist caches cleared (reload=1)')
+    getLogger().debug('lists: tokenlist caches cleared (reload=1)')
   }
   const list = getList('default')
   if (!list) {
@@ -63,7 +63,7 @@ router.post('/build', tokenlistBuildLimiter, async (req: Request, res: Response)
     res.setHeader('Content-Type', 'application/json')
     return res.status(200).json(result)
   } catch (err) {
-    logger.warn('Token list build failed', {
+    getLogger().warn('Token list build failed', {
       input: typeof input === 'string' ? input : '(tokenList)',
       error: err instanceof Error ? err.message : String(err),
     })
@@ -87,7 +87,7 @@ router.get('/build', tokenlistBuildLimiter, async (req: Request, res: Response) 
     res.setHeader('Content-Type', 'application/json')
     return res.status(200).json(result)
   } catch (err) {
-    logger.warn('Token list build failed', {
+    getLogger().warn('Token list build failed', {
       url,
       error: err instanceof Error ? err.message : String(err),
     })

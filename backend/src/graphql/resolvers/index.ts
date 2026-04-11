@@ -52,6 +52,8 @@ import { NftTradeResolvers } from './NftTradeResolver.js'
 import { OffRampServiceProviderResolvers } from './OffRampServiceProviderResolver.js'
 import { OnRampServiceProviderResolvers } from './OnRampServiceProviderResolver.js'
 import { AssetActivityResolvers } from './AssetActivityResolver.js'
+import { AssetActivityConnectionResolvers } from './AssetActivityConnectionResolver.js'
+import { AssetActivityEdgeResolvers } from './AssetActivityEdgeResolver.js'
 import { TokenTransferResolvers } from './TokenTransferResolver.js'
 import { NftTransferResolvers } from './NftTransferResolver.js'
 import { OnRampTransferResolvers } from './OnRampTransferResolver.js'
@@ -136,6 +138,8 @@ export const resolvers = {
   AmountChange: AmountChangeResolvers.AmountChange,
   // Asset Activity resolver
   AssetActivity: AssetActivityResolvers.AssetActivity,
+  AssetActivityConnection: AssetActivityConnectionResolvers.AssetActivityConnection,
+  AssetActivityEdge: AssetActivityEdgeResolvers.AssetActivityEdge,
   // Transaction resolvers
   Transaction: TransactionResolvers.Transaction,
   TransactionNotification: TransactionNotificationResolvers.TransactionNotification,

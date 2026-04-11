@@ -1,7 +1,12 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
+import { Currency } from '@uniswap/sdk-core'
 import { PriceChartData } from 'components/Charts/PriceChart'
 import { ChartType } from 'components/Charts/utils'
-import { ChartQueryResult, DataQuality } from 'components/Tokens/TokenDetails/ChartSection/util'
+import {
+  ChartQueryResult,
+  checkDataQuality,
+  DataQuality,
+} from 'components/Tokens/TokenDetails/ChartSection/util'
 import { UTCTimestamp } from 'lightweight-charts'
 import { OptionalCurrency } from 'pages/Pool/Positions/create/types'
 import { getCurrencyAddressWithWrap } from 'pages/Pool/Positions/create/utils'
@@ -17,6 +22,10 @@ import {
   GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS,
   GRAPHQL_POOL_CHART_DUMMY_POOL_ID,
 } from 'graphql/poolChartQueryConstants'
+import {
+  appendLivePoolPriceEntry,
+  buildLivePoolPriceChartPoint,
+} from 'utils/poolChartLivePrice'
 
 export type PDPChartQueryVars = {
   poolId: string
@@ -28,7 +37,7 @@ export type PDPChartQueryVars = {
   isV4: boolean
 }
 
-function skipPoolChartVariables(v: PDPChartQueryVars | undefined): boolean {
+export function skipPoolChartVariables(v: PDPChartQueryVars | undefined): boolean {
   if (!v) {
     return true
   }
@@ -38,11 +47,18 @@ function skipPoolChartVariables(v: PDPChartQueryVars | undefined): boolean {
   return !v.poolAddress || v.poolAddress === GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS
 }
 
+export type PoolPriceLiveAppend = {
+  token0: Currency
+  token1: Currency
+  activeTick?: number
+}
+
 export function usePoolPriceChartData(
   variables: PDPChartQueryVars | undefined,
   currencyA: OptionalCurrency,
   protocolVersion: ProtocolVersion,
   sortedCurrencyAAddress: string,
+  liveAppend?: PoolPriceLiveAppend,
 ): ChartQueryResult<PriceChartData, ChartType.PRICE> {
   const { data, loading } = usePoolPriceHistoryQuery({ variables, skip: skipPoolChartVariables(variables) })
   return useMemo(() => {
@@ -69,12 +85,37 @@ export function usePoolPriceChartData(
           }
         }) ?? []
 
-    // TODO(WEB-3769): Append current price based on active tick to entries
-    /* const dataQuality = checkDataQuality(entries, ChartType.PRICE, variables.duration) */
-    const dataQuality =
-      loading || !priceHistory || !priceHistory.length ? DataQuality.INVALID : DataQuality.VALID
+    const livePoint =
+      liveAppend?.token0 &&
+      liveAppend.token1 &&
+      liveAppend.activeTick !== undefined &&
+      protocolVersion !== ProtocolVersion.V2
+        ? buildLivePoolPriceChartPoint(
+            liveAppend.token0,
+            liveAppend.token1,
+            currencyA,
+            protocolVersion,
+            sortedCurrencyAAddress,
+            liveAppend.activeTick,
+            entries,
+          )
+        : undefined
 
-    return { chartType: ChartType.PRICE, entries, loading, dataQuality }
+    const entriesWithLive = appendLivePoolPriceEntry(entries, livePoint)
+
+    const historyEmpty = !priceHistory?.length
+    let dataQuality: DataQuality
+    if (loading || historyEmpty) {
+      dataQuality = DataQuality.INVALID
+    } else if (entriesWithLive.length < 3) {
+      dataQuality = DataQuality.INVALID
+    } else if (!variables) {
+      dataQuality = DataQuality.VALID
+    } else {
+      dataQuality = checkDataQuality(entriesWithLive, ChartType.PRICE, variables.duration)
+    }
+
+    return { chartType: ChartType.PRICE, entries: entriesWithLive, loading, dataQuality }
   }, [
     data?.v2Pair,
     data?.v3Pool,
@@ -83,5 +124,9 @@ export function usePoolPriceChartData(
     sortedCurrencyAAddress,
     currencyA,
     protocolVersion,
+    variables,
+    liveAppend?.activeTick,
+    liveAppend?.token0,
+    liveAppend?.token1,
   ])
 }

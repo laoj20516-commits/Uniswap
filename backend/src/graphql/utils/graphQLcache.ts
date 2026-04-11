@@ -15,7 +15,9 @@
  * - NetworkLayer：L1/L2 区块链网络
  */
 
-import logger from '../../utils/logger.js'
+import { isMessage } from '@bufbuild/protobuf'
+import { getLogger } from '../../utils/logger.js'
+import { recordGraphqlCacheLookup } from '../../utils/metrics.js'
 import {
   CacheLayer,
   getCacheLayerFromKey,
@@ -95,6 +97,18 @@ export function generateCacheKey(queryName: string, variables: Record<string, an
 const CACHE_DISABLED = process.env.DISABLE_CACHE === 'true'
 
 /**
+ * `Token:CHAIN:address` 在 ExploreStats 等路径上命中极频繁；逐条 debug 会拖慢 dev 并刷屏。
+ * 需要排查 Token 缓存时再设 `GRAPHQL_CACHE_LOG_TOKEN_HITS=true`。
+ */
+function shouldLogGraphqlCacheHit(key: string): boolean {
+  if (!key.startsWith('Token:')) {
+    return true
+  }
+  const v = (process.env.GRAPHQL_CACHE_LOG_TOKEN_HITS || '').toLowerCase()
+  return v === 'true' || v === '1' || v === 'yes'
+}
+
+/**
  * Check if a key exists in cache (even if value is null)
  * Useful for negative caching (caching null results)
  *
@@ -135,6 +149,7 @@ export function getCached<T>(key: string): T | null {
 
   if (!entry) {
     cacheStats.misses++
+    recordGraphqlCacheLookup('miss', key)
     return null
   }
 
@@ -146,7 +161,8 @@ export function getCached<T>(key: string): T | null {
     cache.delete(key)
     lruAccessOrder.delete(key)
     cacheStats.misses++
-    logger.debug(`Cache MISS (expired): ${key} (age: ${age} seconds, ttl: ${entry.ttl} seconds)`)
+    recordGraphqlCacheLookup('miss', key)
+    getLogger().debug(`Cache MISS (expired): ${key} (age: ${age} seconds, ttl: ${entry.ttl} seconds)`)
     return null
   }
 
@@ -158,7 +174,10 @@ export function getCached<T>(key: string): T | null {
 
   cacheStats.hits++
   cacheStats.memoryHits++
-  logger.debug(`Cache HIT: ${key} (age: ${age} seconds, remaining: ${entry.ttl - age} seconds)`)
+  recordGraphqlCacheLookup('hit_memory', key)
+  if (shouldLogGraphqlCacheHit(key)) {
+    getLogger().debug(`Cache HIT: ${key} (age: ${age} seconds, remaining: ${entry.ttl - age} seconds)`)
+  }
   return entry.data as T
 }
 
@@ -185,12 +204,18 @@ export function getCachedStaleAware<T>(key: string): { data: T; isStale: boolean
     }
     cacheStats.hits++
     cacheStats.memoryHits++
-    logger.debug(`Cache HIT (stale-aware fresh): ${key} (age: ${age}s, remaining: ${entry.ttl - age}s)`)
+    recordGraphqlCacheLookup('hit_memory', key)
+    if (shouldLogGraphqlCacheHit(key)) {
+      getLogger().debug(`Cache HIT (stale-aware fresh): ${key} (age: ${age}s, remaining: ${entry.ttl - age}s)`)
+    }
     return { data: entry.data as T, isStale: false }
   }
 
   cacheStats.hits++
-  logger.debug(`Cache HIT (stale SWR): ${key} (age: ${age}s, ttl: ${entry.ttl}s)`)
+  recordGraphqlCacheLookup('hit_memory', key)
+  if (shouldLogGraphqlCacheHit(key)) {
+    getLogger().debug(`Cache HIT (stale SWR): ${key} (age: ${age}s, ttl: ${entry.ttl}s)`)
+  }
   return { data: entry.data as T, isStale: true }
 }
 
@@ -238,23 +263,28 @@ export async function getCachedPreferRedis<T>(key: string, ttlMsForBackfill?: nu
     if (redisValue !== null) {
       cacheStats.hits++
       cacheStats.redisHits++
+      recordGraphqlCacheLookup('hit_redis', key)
       // Keep a light in-process hot cache for local fast path / circuit-breaker fallback.
       setMemoryCached(key, redisValue, ttlMsForBackfill)
-      logger.debug(`Cache HIT (redis): ${key}`)
+      if (shouldLogGraphqlCacheHit(key)) {
+        getLogger().debug(`Cache HIT (redis): ${key}`)
+      }
       return redisValue
     }
     if (redisStrict) {
       cacheStats.misses++
-      logger.debug(`Cache MISS (redis strict): ${key}`)
+      recordGraphqlCacheLookup('miss', key)
+      getLogger().debug(`Cache MISS (redis strict): ${key}`)
       return null
     }
   } catch (e) {
     cacheStats.redisErrors++
-    logger.debug(`Cache redis read error (fallback memory): ${key}`, {
+    getLogger().debug(`Cache redis read error (fallback memory): ${key}`, {
       error: e instanceof Error ? e.message : String(e),
     })
     if (redisStrict) {
       cacheStats.misses++
+      recordGraphqlCacheLookup('miss', key)
       return null
     }
   }
@@ -278,13 +308,18 @@ function validateDataForCache<T>(data: T, key: string): T | null {
     return data
   }
 
+  // ✅ protobuf-es Message：勿用 Object.entries 打成 POJO，否则会破坏 oneof（缓存命中后 GET 会露出 case/value）
+  if (isMessage(data)) {
+    return data
+  }
+
   // 获取缓存层级（用于差异化验证策略，如果需要）
   const cacheLayer = getCacheLayerFromKey(key)
 
   // Check if data is a number
   if (typeof data === 'number') {
     if (isNaN(data) || !isFinite(data)) {
-      logger.warn(`Cache validation: Invalid number value (NaN/Infinity) detected for key ${key} (layer: ${cacheLayer}), skipping cache`)
+      getLogger().warn(`Cache validation: Invalid number value (NaN/Infinity) detected for key ${key} (layer: ${cacheLayer}), skipping cache`)
       return null
     }
     return data
@@ -297,7 +332,7 @@ function validateDataForCache<T>(data: T, key: string): T | null {
       const validated = data.map((item) => validateDataForCache(item, key))
       // If any item is invalid, return null to skip caching
       if (validated.some((item) => item === null && data[validated.indexOf(item)] !== null)) {
-        logger.warn(`Cache validation: Invalid array item detected for key ${key}, skipping cache`)
+        getLogger().warn(`Cache validation: Invalid array item detected for key ${key}, skipping cache`)
         return null
       }
       return validated as T
@@ -319,7 +354,7 @@ function validateDataForCache<T>(data: T, key: string): T | null {
     }
 
     if (hasInvalidValue) {
-      logger.warn(`Cache validation: Invalid number values detected in object for key ${key}, sanitized before caching`)
+      getLogger().warn(`Cache validation: Invalid number values detected in object for key ${key}, sanitized before caching`)
     }
 
     return validated as T
@@ -346,7 +381,7 @@ export function setCached<T>(key: string, data: T, ttl?: number): void {
     const now = getCurrentTimestamp()
     const age = (now - existing.timestamp) / TIME_INTERVALS.SECOND
     if (age < existing.ttl) {
-      logger.debug(`Cache SET skipped (existing valid): ${key} (age: ${age.toFixed(2)}s, remaining: ${(existing.ttl - age).toFixed(2)}s)`)
+      getLogger().debug(`Cache SET skipped (existing valid): ${key} (age: ${age.toFixed(2)}s, remaining: ${(existing.ttl - age).toFixed(2)}s)`)
       return
     }
   }
@@ -355,7 +390,7 @@ export function setCached<T>(key: string, data: T, ttl?: number): void {
   const validatedData = validateDataForCache(data, key)
   if (validatedData === null && data !== null) {
     // Data contains invalid values, skip caching
-    logger.debug(`Cache SET skipped: ${key} (contains invalid Float values)`)
+    getLogger().debug(`Cache SET skipped: ${key} (contains invalid Float values)`)
     return
   }
 
@@ -392,7 +427,7 @@ export function setCached<T>(key: string, data: T, ttl?: number): void {
 
   cacheStats.sets++
   const cacheLayer = isLayer1 ? CacheLayer.LAYER1 : CacheLayer.LAYER2
-  logger.debug(`Cache SET: ${key} (ttl: ${entry.ttl}s, cacheLayer: ${cacheLayer})`)
+  getLogger().debug(`Cache SET: ${key} (ttl: ${entry.ttl}s, cacheLayer: ${cacheLayer})`)
 
   scheduleGraphqlCacheMirrorToRedis(key, validatedData as T, ttlSeconds)
 }
@@ -416,7 +451,7 @@ function evictLRUEntries(): void {
     cacheStats.evictions++
   }
 
-  logger.debug(`Cache LRU eviction: removed ${evictCount} least recently used entries (${CacheLayer.LAYER1})`)
+  getLogger().debug(`Cache LRU eviction: removed ${evictCount} least recently used entries (${CacheLayer.LAYER1})`)
 }
 
 /**
@@ -436,7 +471,7 @@ function evictOldestEntries(): void {
     cacheStats.evictions++
   }
 
-  logger.debug(`Cache eviction: removed ${evictCount} oldest entries (${CacheLayer.LAYER2}, by timestamp)`)
+  getLogger().debug(`Cache eviction: removed ${evictCount} oldest entries (${CacheLayer.LAYER2}, by timestamp)`)
 }
 
 /**
@@ -455,7 +490,7 @@ export function clearExpiredEntries(): void {
   }
 
   if (cleared > 0) {
-    logger.debug(`Cache cleanup: removed ${cleared} expired entries`)
+    getLogger().debug(`Cache cleanup: removed ${cleared} expired entries`)
   }
 }
 
@@ -466,7 +501,7 @@ export function clearCacheKey(key: string): void {
   const deleted = cache.delete(key)
   lruAccessOrder.delete(key) // 同时清理 LRU 记录
   if (deleted) {
-    logger.debug(`Cache key cleared: ${key}`)
+    getLogger().debug(`Cache key cleared: ${key}`)
   }
 }
 
@@ -477,7 +512,7 @@ export function clearCache(): void {
   const size = cache.size
   cache.clear()
   lruAccessOrder.clear() // 同时清理 LRU 记录
-  logger.info(`Cache cleared: removed ${size} entries`)
+  getLogger().info(`Cache cleared: removed ${size} entries`)
 }
 
 /**
@@ -686,7 +721,7 @@ export function clearCacheKeysByPattern(pattern: string): number {
     clearCacheKey(key)
   }
   if (keys.length > 0) {
-    logger.debug(`Cache invalidate by pattern: ${pattern}, cleared ${keys.length} keys`)
+    getLogger().debug(`Cache invalidate by pattern: ${pattern}, cleared ${keys.length} keys`)
   }
   return keys.length
 }
@@ -813,7 +848,13 @@ async function initializeCleanupManager() {
 }
 
 // 延迟初始化（在模块加载后初始化）；测试环境不调度，避免 Jest 无法退出
-if (typeof process !== 'undefined' && process.env.NODE_ENV !== 'test') {
+// consolidate / 一次性脚本可设 DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD=1，避免进程退出前刷 CacheCleanupManager 日志
+const skipGraphqlCacheCleanupScheduler =
+  process.env.NODE_ENV === 'test' ||
+  process.env.DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD === '1' ||
+  process.env.DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD === 'true'
+
+if (typeof process !== 'undefined' && !skipGraphqlCacheCleanupScheduler) {
   setTimeout(async () => {
     await initializeCleanupManager()
   }, 1000)

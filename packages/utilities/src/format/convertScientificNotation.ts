@@ -1,5 +1,5 @@
 import JSBI from 'jsbi'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export function convertScientificNotationToNumber(value: string): string {
   let convertedValue = value
@@ -36,7 +36,7 @@ export function convertScientificNotationToNumber(value: string): string {
       try {
         convertedValue = JSBI.multiply(JSBI.BigInt(x), JSBI.exponentiate(JSBI.BigInt(10), JSBI.BigInt(e))).toString()
       } catch (error) {
-        logger.debug(
+        getLogger().debug(
           'convertScientificNotation',
           'convertScientificNotationToNumber',
           'BigInt arithmetic unsuccessful',

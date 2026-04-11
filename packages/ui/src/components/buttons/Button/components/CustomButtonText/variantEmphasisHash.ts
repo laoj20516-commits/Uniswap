@@ -3,7 +3,7 @@ import type { ButtonEmphasis, ButtonVariant } from 'ui/src/components/buttons/Bu
 
 type TextStyleLookup = {
   [variant in ButtonVariant]: {
-    [emphasis in ButtonEmphasis]: Pick<TextProps, 'color' | '$group-item-hover'>
+    [emphasis in ButtonEmphasis]: Partial<Pick<TextProps, 'color' | '$group-item-hover'>>
   }
 }
 

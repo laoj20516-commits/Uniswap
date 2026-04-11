@@ -1,12 +1,14 @@
+import type { ForwardRefExoticComponent, RefAttributes } from 'react'
 import type { Insets } from 'react-native'
+import type { RNTamaguiViewNonStyleProps } from '@tamagui/core'
 import type {
   GetFinalProps,
-  RNTamaguiViewNonStyleProps,
   StackStyleBase,
   VariantSpreadExtras,
   VariantSpreadFunction,
-} from '@tamagui/core'
+} from '@tamagui/web'
 import { GetProps, SizeTokens, View, styled } from 'tamagui'
+import { withAnimated } from 'ui/src/components/factories/animated'
 
 /** View's style props type — used so variant config matches what styled(View) passes. */
 type ViewStyleProps = Partial<GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, {}>>
@@ -95,18 +97,32 @@ const FlexStyled = styled(View, {
 /** Base props from Tamagui styled component */
 type FlexStyledProps = GetProps<typeof FlexStyled>
 
+/** Preset keys for `Flex` enter / exit animations (Tamagui `GetProps` can infer these too narrowly). */
+export type FlexAnimateEnterKey = keyof typeof animationsEnter
+export type FlexAnimateExitKey = keyof typeof animationsExit
+export type FlexAnimateEnterExitKey = keyof typeof animationsEnterExit
+
 /**
  * Explicit variant props so consumers (e.g. apps/web) get correct types.
  * Tamagui's GetProps may not always expose variant props in cross-package usage.
  */
-export type FlexProps = FlexStyledProps & {
+export type FlexProps = Omit<FlexStyledProps, 'animateEnter' | 'animateExit' | 'animateEnterExit'> & {
   row?: boolean
   shrink?: boolean
   grow?: boolean
   fill?: boolean
   centered?: boolean
+  animateEnter?: FlexAnimateEnterKey
+  animateExit?: FlexAnimateExitKey
+  animateEnterExit?: FlexAnimateEnterExitKey
 }
 
-export const Flex = FlexStyled as React.ForwardRefExoticComponent<
-  FlexProps & React.RefAttributes<unknown>
->
+export const Flex = FlexStyled as ForwardRefExoticComponent<FlexProps & RefAttributes<unknown>>
+
+/**
+ * Use only when Reanimated `useAnimatedStyle` / gesture-driven `style` is required.
+ * For mount/unmount transitions, prefer {@link Flex} with `animateEnter` / `animateEnterExit` and `animation`.
+ *
+ * Explicit `FlexProps` generic keeps JSX props aligned with {@link Flex} (animation preset unions), independent of Reanimated’s `AnimateProps` return type.
+ */
+export const FlexReanimated = withAnimated<FlexProps>(FlexStyled)

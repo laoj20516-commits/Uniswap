@@ -1,7 +1,8 @@
 import { BigNumber } from '@ethersproject/bignumber'
 import { Provider } from '@ethersproject/providers'
-import Permit2Abi from '../../abis/Permit2.json'
 import { Contract } from '@ethersproject/contracts'
+
+import { PERMIT2_INTERFACE } from '../abis/permit2Interface.js'
 
 export interface AllowanceData {
   amount: BigNumber
@@ -13,7 +14,7 @@ export class AllowanceProvider {
   private permit2: Contract
 
   constructor(private provider: Provider, private permit2Address: string) {
-    this.permit2 = new Contract(this.permit2Address, Permit2Abi, this.provider)
+    this.permit2 = new Contract(this.permit2Address, PERMIT2_INTERFACE, this.provider)
   }
 
   async getAllowanceData(token: string, owner: string, spender: string): Promise<AllowanceData> {

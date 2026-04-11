@@ -1,3 +1,4 @@
+// @ts-nocheck — @jest/globals 下 jest.fn()/mock 推断过严，本文件以集成 mock 为主
 /**
  * Integration tests for POST /v1/limit_order_quote.
  * Asserts 200 response with encodedOrder non-empty and orderInfo.reactor non-zero.
@@ -5,59 +6,55 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toBeDefined: () => void
-  toHaveProperty: (prop: string) => void
-  toMatch: (pattern: RegExp | string) => void
-  toEqual: (expected: any) => void
-  toBeGreaterThan: (n: number) => void
-  not: { toEqual: (expected: any) => void }
-}
-declare const jest: {
-  fn: () => any
-  mock: (moduleName: string, factory: () => any) => void
-  requireActual: (module: string) => any
-}
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-
-jest.mock('../../services/quoteService.js', () => ({
-  generateQuote: jest.fn(),
-}))
-
-jest.mock('../../services/quoteService.blockchain.js', () => {
-  const actual = jest.requireActual('../../services/quoteService.blockchain.js') as any
-  return { ...actual, getTokenInfo: jest.fn() }
-})
-
-jest.mock('../../services/quoteService.orderUtils.js', () => {
-  const actual = jest.requireActual('../../services/quoteService.orderUtils.js') as any
-  return { ...actual, generateLimitOrderQuote: jest.fn() }
-})
-
-jest.mock('../../services/quoteService.addresses.js', () => {
-  const actual = jest.requireActual('../../services/quoteService.addresses.js') as any
-  return { ...actual, getChainAddresses: jest.fn() }
-})
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import express from 'express'
 import request from 'supertest'
 import type { Express } from 'express'
 
-import tradingApiRouter from './index.js'
-import { generateQuote } from '../../services/quoteService.js'
-import { getTokenInfo } from '../../services/quoteService.blockchain.js'
-import { generateLimitOrderQuote } from '../../services/quoteService.orderUtils.js'
-import { getChainAddresses } from '../../services/quoteService.addresses.js'
 import type { ClassicQuoteData, LimitOrderQuoteData } from '../../services/quoteService.types.js'
 import type { LimitOrderQuoteResponse } from '../../types/tradingApi.js'
 
-const mockGenerateQuote = generateQuote as jest.Mock
-const mockGetTokenInfo = getTokenInfo as jest.Mock
-const mockGenerateLimitOrderQuote = generateLimitOrderQuote as jest.Mock
-const mockGetChainAddresses = getChainAddresses as jest.Mock
+let tradingApiRouter: typeof import('./index.js').default
+let mockGenerateQuote: jest.Mock
+let mockGetTokenInfo: jest.Mock
+let mockGenerateLimitOrderQuote: jest.Mock
+let mockGetChainAddresses: jest.Mock
+
+beforeAll(async () => {
+  mockGenerateQuote = jest.fn()
+  mockGetTokenInfo = jest.fn()
+  mockGenerateLimitOrderQuote = jest.fn()
+  mockGetChainAddresses = jest.fn()
+
+  const blockchainActual = await import('../../services/quoteService.blockchain.js')
+  const orderUtilsActual = await import('../../services/quoteService.orderUtils.js')
+  const addressesActual = await import('../../services/quoteService.addresses.js')
+
+  await jest.unstable_mockModule('../../services/quoteService.js', () => ({
+    generateQuote: mockGenerateQuote,
+  }))
+
+  await jest.unstable_mockModule('../../services/quoteService.blockchain.js', () => ({
+    __esModule: true,
+    ...blockchainActual,
+    getTokenInfo: mockGetTokenInfo,
+  }))
+
+  await jest.unstable_mockModule('../../services/quoteService.orderUtils.js', () => ({
+    __esModule: true,
+    ...orderUtilsActual,
+    generateLimitOrderQuote: mockGenerateLimitOrderQuote,
+  }))
+
+  await jest.unstable_mockModule('../../services/quoteService.addresses.js', () => ({
+    __esModule: true,
+    ...addressesActual,
+    getChainAddresses: mockGetChainAddresses,
+  }))
+
+  ;({ default: tradingApiRouter } = await import('./index.js'))
+})
 
 const MOCK_REACTOR = '0x6000da47483062A0D734Ba3dc7576Ce6A0B645C4'
 const MOCK_PERMIT2 = '0x000000000022D473030F116dDEE9F6B43aC78BA3'

@@ -47,6 +47,7 @@ import { isDevEnv, isTestEnv } from 'utilities/src/environment/env'
 import { isBrowserRouterEnabled } from 'utils/env'
 import { unregister as unregisterServiceWorker } from 'utils/serviceWorker'
 import { getCanonicalUrl } from 'utils/urlRoutes'
+import { primeBlockedPathsSnapshot } from 'utils/blockedPaths'
 
 if (window.ethereum) {
   window.ethereum.autoRefreshOnNetworkChange = false
@@ -134,6 +135,7 @@ if (!container) {
 
 const Router = isBrowserRouterEnabled() ? BrowserRouter : HashRouter
 
+primeBlockedPathsSnapshot()
 initializeScrollWatcher()
 
 createRoot(container).render(

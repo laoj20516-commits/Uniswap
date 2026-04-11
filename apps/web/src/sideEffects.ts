@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // Webpack production entry for side effects (WalletConnect chunk, i18n, CSS). Jest uses `setupTests.ts` instead — do not
 // expect test fixes here; keep harness/mocks centralized there.
@@ -19,7 +19,7 @@ import 'tracing';
 import * as WalletConnect from '@walletconnect/ethereum-provider'
 if (WalletConnect) {
   // eslint-disable-next-line no-console
-  logger.debug('sideEffects', 'sideEffects', 'WalletConnect is defined')
+  getLogger().debug('sideEffects', 'sideEffects', 'WalletConnect is defined')
 }
 
 // adding this so webpack won't tree shake this away, sideEffects was giving trouble

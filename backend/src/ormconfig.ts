@@ -1,20 +1,18 @@
-// server/ormconfig.ts — 与 index.ts 一致：仅从 monorepo 根 .env.defaults 加载
-import dotenv from 'dotenv'
-import path from 'path'
-import { getRepoRootDir } from './utils/runtimePaths.js'
+// server/ormconfig.ts — 与 index.ts 一致：仅从 monorepo 根 .env.defaults 加载（loadRepoEnvDefaultsOnce 幂等）
+import { loadRepoEnvDefaultsOnce } from './config/loadRepoEnvDefaults.js'
+import { DataSource } from 'typeorm'
+import { PermitSigEntity } from './entities/PermitSig.js'
+import { TransactionEntity } from './entities/Transaction.js'
+import { getLogger } from './utils/logger.js'
 
-dotenv.config({ path: path.join(getRepoRootDir(), '.env.defaults'), override: false })
-import { DataSource } from 'typeorm';
-import { PermitSigEntity } from './entities/PermitSig.js';
-import { TransactionEntity } from './entities/Transaction.js';
-import logger from './utils/logger.js';
+loadRepoEnvDefaultsOnce()
 
 const isProd = process.env.NODE_ENV === 'production';
 
 // 强口令校验：生产环境下禁止使用默认弱密码
 const dbPassword = process.env.DB_PASS ?? 'postgres';
 if (isProd && /^postgres$/i.test(dbPassword)) {
-  logger.error('Weak DB_PASS detected in production – aborting', {
+  getLogger().error('Weak DB_PASS detected in production – aborting', {
     error: 'SECURITY_VIOLATION',
     environment: 'production',
     weakPassword: 'postgres'
@@ -22,7 +20,7 @@ if (isProd && /^postgres$/i.test(dbPassword)) {
   process.exit(1);
 }
 
-logger.debug('DB config', {
+getLogger().debug('DB config', {
   host: process.env.DB_HOST,
   port: process.env.DB_PORT,
   user: process.env.DB_USER,
@@ -50,7 +48,7 @@ const AppDataSource = new DataSource({
 // 添加连接错误处理
 AppDataSource.initialize()
   .then(() => {
-    logger.info('Database connected successfully', {
+    getLogger().info('Database connected successfully', {
       database: process.env.DB_NAME ?? 'coinbase_db',
       host: process.env.DB_HOST ?? 'localhost',
       port: Number(process.env.DB_PORT) || 5432,
@@ -60,7 +58,7 @@ AppDataSource.initialize()
   .catch(async (error) => {
     // 处理索引不存在的错误（可能是列名变更导致的）
     if (error.message && error.message.includes('不存在') && error.message.includes('IDX_')) {
-      logger.warn('Index sync warning (expected during column name changes)', {
+      getLogger().warn('Index sync warning (expected during column name changes)', {
         error: error.message,
         suggestion: 'This is usually safe to ignore if synchronize is enabled'
       });
@@ -74,16 +72,16 @@ AppDataSource.initialize()
 
         // 重新尝试初始化（可能会跳过不存在的索引）
         await AppDataSource.initialize();
-        logger.info('Database reconnected after index sync issue');
+        getLogger().info('Database reconnected after index sync issue');
         return;
       } catch (retryError: unknown) {
-        logger.error('Failed to recover from index sync error', {
+        getLogger().error('Failed to recover from index sync error', {
           error: retryError instanceof Error ? retryError.message : String(retryError)
         });
       }
     }
 
-    logger.error('Database connection failed', {
+    getLogger().error('Database connection failed', {
       error: error instanceof Error ? error.message : String(error),
       code: error.code,
       database: process.env.DB_NAME ?? 'coinbase_db',
@@ -92,7 +90,7 @@ AppDataSource.initialize()
     });
 
     if (error.code === '28P01') {
-      logger.error('Password authentication failed', {
+      getLogger().error('Password authentication failed', {
         error: 'AUTH_FAILED',
         suggestion: 'Please check DB_PASS environment variable',
         hint: 'Try setting: DB_PASS=your_actual_password'

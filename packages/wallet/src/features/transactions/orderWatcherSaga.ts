@@ -10,7 +10,7 @@ import {
   UniswapXOrderDetails,
   isFinalizedTxStatus,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 
 const ORDER_STATUS_TO_TX_STATUS: { [key in OrderStatus]: TransactionStatus } = {
@@ -113,7 +113,7 @@ export class OrderWatcher {
         delete OrderWatcher.listeners[localOrder.orderHash]
       }
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: {
           file: 'orderWatcherSaga',
           function: 'orderWatcher',

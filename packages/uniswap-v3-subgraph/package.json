@@ -1,0 +1,56 @@
+{
+  "name": "uniswap-v3-subgraph",
+  "version": "1.0.0",
+  "dependencies": {
+    "@apollo/server": "5.2.0",
+    "graphql": "16.11.0",
+    "graphql-tag": "2.12.6"
+  },
+  "devDependencies": {
+    "@babel/core": "7.28.0",
+    "@babel/preset-typescript": "^7.24.0",
+    "@graphprotocol/graph-cli": "^0.98.1",
+    "@graphprotocol/graph-ts": "^0.38.2",
+    "@types/fs-extra": "^11.0.1",
+    "@types/node": "^18.11.18",
+    "@typescript-eslint/eslint-plugin": "^2.0.0",
+    "@typescript-eslint/parser": "^2.0.0",
+    "@uniswap/eslint-config": "^1.2.0",
+    "cross-env": "^7.0.3",
+    "dotenv": "^16.0.3",
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "^6.1.0",
+    "fs-extra": "^11.1.0",
+    "mustache": "^3.1.0",
+    "node-fetch": "2.7.0",
+    "node-gyp": "latest",
+    "prettier": "^1.18.2",
+    "ts-node": "10.9.2",
+    "tsup": "8.5.0",
+    "tsx": "4.21.0",
+    "typescript": "5.9.3",
+    "yargs": "17.7.2"
+  },
+  "exports": {
+    "./abis/*": "./abis/*"
+  },
+  "installConfig": {
+    "hoistingLimits": "workspaces"
+  },
+  "license": "GPL-3.0-or-later",
+  "packageManager": "yarn@4.4.1",
+  "repository": "https://github.com/graph-buildersdao/uniswap-v3-subgraph",
+  "scripts": {
+    "build": "npx tsx ./script/build.ts --network ethereum --subgraph-type v3-tokens && graph codegen && tsup && graph build",
+    "build:all": "cross-env tsx ./script/build-all.ts",
+    "build:custom": "npx tsx ./script/build.ts --network ethereum --subgraph-type v3-tokens && tsup",
+    "build:graph": "graph codegen && graph build",
+    "build:subgraph": "cross-env tsx ./script/build.ts --network ethereum --subgraph-type v3",
+    "codegen": "graph codegen",
+    "deploy": "powershell -ExecutionPolicy Bypass -File ./deploy.ps1",
+    "deploy:local": "node deploy-local.mjs",
+    "deploy:local:ps1": "powershell -ExecutionPolicy Bypass -File ./deploy.ps1 -GraphNodeUrl http://localhost:8000 -IpfsUrl http://localhost:5001",
+    "lint": "eslint . --ext .ts --fix"
+  },
+  "type": "module"
+}

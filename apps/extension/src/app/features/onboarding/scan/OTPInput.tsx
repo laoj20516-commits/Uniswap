@@ -11,7 +11,7 @@ import { fonts, iconSizes } from 'ui/src/theme'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ExtensionOnboardingFlow, ExtensionOnboardingScreens } from 'uniswap/src/types/screens/extension'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { arraysAreEqual } from 'utilities/src/primitives/array'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useInterval, useTimeout } from 'utilities/src/time/timing'
@@ -148,7 +148,7 @@ export function OTPInput(): JSX.Element {
       submitOTP()
         .catch((e) => {
           inputRefs.current[0]?.current?.focus()
-          logger.error(e, {
+          getLogger().error(e, {
             tags: { file: 'OTPInput.tsx', function: 'submitOTP' },
             extra: { uuid: sessionUUID },
           })

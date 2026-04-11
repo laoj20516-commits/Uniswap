@@ -1,6 +1,16 @@
 import { BlurView, type BlurViewProps } from 'expo-blur'
-import { Children, cloneElement, forwardRef, isValidElement, memo, useMemo, type ReactNode } from 'react'
+import {
+  Children,
+  cloneElement,
+  forwardRef,
+  isValidElement,
+  memo,
+  useMemo,
+  type ComponentType,
+  type ReactNode,
+} from 'react'
 import { StyleSheet, type GestureResponderEvent } from 'react-native'
+import type { AnimateProps } from 'react-native-reanimated'
 import type { ColorTokens } from 'tamagui'
 import { withStaticProperties, type TamaguiElement, type YStackProps } from 'tamagui'
 import { ThemedIcon } from 'ui/src/components/buttons/Button/components/ThemedIcon'
@@ -249,4 +259,11 @@ export const TouchableArea = withStaticProperties(TouchableAreaComponent, {
   Icon: ThemedIcon,
 })
 
-export const AnimatedTouchableArea = withAnimated(TouchableArea)
+type TouchableAreaReanimatedLayoutProps = Pick<AnimateProps<object>, 'entering' | 'exiting' | 'layout'>
+
+/** Reanimated-wrapped touchable; `style` accepts animated styles; supports layout `entering` / `exiting` / `layout`. */
+export type AnimatedTouchableAreaProps = TouchableAreaProps & TouchableAreaReanimatedLayoutProps
+
+export const AnimatedTouchableArea: ComponentType<AnimatedTouchableAreaProps> = withAnimated(
+  TouchableArea,
+) as ComponentType<AnimatedTouchableAreaProps>

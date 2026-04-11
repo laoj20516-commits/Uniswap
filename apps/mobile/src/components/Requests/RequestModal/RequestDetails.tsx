@@ -15,7 +15,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { EthMethod } from 'uniswap/src/features/dappRequests/types'
 import { EthTransaction } from 'uniswap/src/types/walletConnect'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { BatchedRequestDetailsContent } from 'wallet/src/components/BatchedTransactions/BatchedTransactionDetails'
 import { AddressButton } from 'wallet/src/components/buttons/AddressButton'
 import { ContentRow } from 'wallet/src/features/transactions/TransactionRequest/ContentRow'
@@ -167,7 +167,7 @@ export function RequestDetailsContent({ request }: RequestDetailsProps): JSX.Ele
       const data = JSON.parse(request.rawMessage)
       return getParsedObjectDisplay(request.chainId, data.message, 0)
     } catch (error) {
-      logger.error(error, { tags: { file: 'RequestDetails', function: 'RequestDetailsContent' } })
+      getLogger().error(error, { tags: { file: 'RequestDetails', function: 'RequestDetailsContent' } })
       return <Text />
     }
   }

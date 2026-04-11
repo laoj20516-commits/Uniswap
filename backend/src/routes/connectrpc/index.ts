@@ -1,13 +1,12 @@
 /**
- * ConnectRPC v2 Endpoints
+ * ConnectRPC v2 Endpoints（手工维护）
  *
- * ⚠️  AUTO-GENERATED FILE - DO NOT EDIT MANUALLY
+ * 勿运行 `yarn generate:connectrpc-endpoints`（脚本已禁用，会立即退出）。
  *
- * This file contains endpoint handlers generated from ConnectRPC service definitions
- * found in packages/uniswap/src/data/rest/*.ts files.
- *
- * To regenerate, run:
- *   yarn generate:connectrpc-endpoints
+ * 须保留：
+ * - `import { registerEmbeddedWalletConnectForwardRoutes } from './registerEmbeddedWalletConnectForward.js'`
+ * - `registerEmbeddedWalletConnectForwardRoutes(app)`（在 ConversionProxy 与 /v2 泛型代理之前）
+ * - ConversionProxy、DataApi、异步 `createConnectRpcProxyMiddleware` 等
  *
  * ConnectRPC path format: /v2/{package}.{version}.{Service}/{Method}
  * Examples:
@@ -16,7 +15,7 @@
  */
 
 import express from 'express';
-import { logger } from '../../utils/logger.js';
+import { getLogger } from '../../utils/logger.js';
 import { parseConnectRpcRequest } from '../../utils/validateRequestBody.js';
 import {
   getExploreStatsService,
@@ -31,6 +30,8 @@ import {
   searchTokensService,
   conversionProxyService,
 } from '../../services/connectrpcService.js';
+/** KEEP: EmbeddedWallet /v2 显式转发（勿删；与 registerEmbeddedWalletConnectForward.ts 成对） */
+import { registerEmbeddedWalletConnectForwardRoutes } from './registerEmbeddedWalletConnectForward.js';
 import { validateExploreStatsResponseLightweight } from '../../services/exploreStatsValidation.js';
 import type {
   ExploreStatsRequest,
@@ -100,6 +101,18 @@ function enrichPoolStatsWithChainName(arr: unknown[]): void {
 function enrichExploreStatsJson(json: Record<string, unknown>): void {
   const stats = json.stats as Record<string, unknown> | undefined
   if (!stats) return
+  // Protobuf Message.toJson() 常省略空的 repeated 字段；REST/集成测试期望 stats 下池子列表始终为数组
+  for (const key of ['poolStats', 'poolStatsV2', 'poolStatsV3', 'poolStatsV4'] as const) {
+    if (!Array.isArray(stats[key])) {
+      stats[key] = []
+    }
+  }
+  if (!Array.isArray(stats.tokenStats)) {
+    stats.tokenStats = []
+  }
+  if (!Array.isArray(stats.transactionStats)) {
+    stats.transactionStats = []
+  }
   if (Array.isArray(stats.tokenStats)) enrichTokenStatsWithChainName(stats.tokenStats)
   if (Array.isArray(stats.poolStats)) enrichPoolStatsWithChainName(stats.poolStats)
   if (Array.isArray(stats.poolStatsV2)) enrichPoolStatsWithChainName(stats.poolStatsV2)
@@ -307,7 +320,7 @@ export async function registerConnectRpcEndpoints(app: express.Application): Pro
  */
 app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: express.Request, res: express.Response) => {
   try {
-    logger.info('ConnectRPC ExploreStats request received', {
+    getLogger().info('ConnectRPC ExploreStats request received', {
       method: req.method,
       url: req.url,
       query: req.query,
@@ -334,13 +347,13 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: e
     setNoCacheHeaders(res);
 
     // Call service layer（配置可从请求体覆盖：poolLimit, tokenLimit, enableCache, cacheTTL）
-    logger.debug('ConnectRPC ExploreStats: Calling getExploreStatsService', { requestData });
+    getLogger().debug('ConnectRPC ExploreStats: Calling getExploreStatsService', { requestData });
     const response = await getExploreStatsService(requestData, configOverride);
 
     // Validate response (lightweight validation for production)
     const validation = validateExploreStatsResponseLightweight(response as any)
     if (!validation.valid) {
-      logger.warn('ConnectRPC ExploreStats: Response validation failed', {
+      getLogger().warn('ConnectRPC ExploreStats: Response validation failed', {
         error: validation.error,
       })
     }
@@ -349,7 +362,7 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: e
     const tokenStatsCount = response.stats?.tokenStats?.length || 0
     const firstToken = tokenStatsCount > 0 ? (response.stats?.tokenStats?.[0] as LocalTokenData) : null
 
-    logger.info('ConnectRPC ExploreStats: Service call successful', {
+    getLogger().info('ConnectRPC ExploreStats: Service call successful', {
       hasStats: !!response.stats,
       tokenStatsCount,
       poolStatsCount: response.stats?.poolStats?.length || 0,
@@ -381,7 +394,7 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: e
       const firstTokenInResponse = actualTokenStatsCount > 0 ? responseObj.stats.tokenStats[0] : null
 
       // Use info level to ensure these logs are visible
-      logger.info('ConnectRPC ExploreStats: Final JSON response structure', {
+      getLogger().info('ConnectRPC ExploreStats: Final JSON response structure', {
         hasStats: !!responseObj.stats,
         tokenStatsCount: actualTokenStatsCount,
         responseKeys: Object.keys(responseObj),
@@ -403,7 +416,7 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: e
 
       // Also log a summary of all tokenStats fields if available
       if (actualTokenStatsCount > 0) {
-        logger.info(`ConnectRPC ExploreStats: tokenStats array contains ${actualTokenStatsCount} tokens. First token structure:`,
+        getLogger().info(`ConnectRPC ExploreStats: tokenStats array contains ${actualTokenStatsCount} tokens. First token structure:`,
           JSON.stringify(firstTokenInResponse, null, 2).substring(0, 500) // Limit output size
         );
       }
@@ -411,7 +424,7 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: e
 
     res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC ExploreStats:', error);
+    getLogger().error('Error in ConnectRPC ExploreStats:', error);
     res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
@@ -453,7 +466,7 @@ app.all('/v2/pools.v1.PoolsService/GetPair', async (req: express.Request, res: e
     }
     res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC GetPair:', error);
+    getLogger().error('Error in ConnectRPC GetPair:', error);
     res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
@@ -494,7 +507,7 @@ app.all('/v2/pools.v1.PoolsService/GetPool', async (req: express.Request, res: e
     }
     res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC GetPool:', error);
+    getLogger().error('Error in ConnectRPC GetPool:', error);
     res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
@@ -537,7 +550,7 @@ app.all('/v2/pools.v1.PoolsService/ListPools', async (req: express.Request, res:
     }
     res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC ListPools:', error);
+    getLogger().error('Error in ConnectRPC ListPools:', error);
     res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
@@ -575,7 +588,7 @@ app.all('/v2/pools.v1.PoolsService/GetRewards', async (req: express.Request, res
     }
     res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC GetRewards:', error);
+    getLogger().error('Error in ConnectRPC GetRewards:', error);
     res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
@@ -604,17 +617,28 @@ app.all('/v2/pools.v1.PoolsService/GetPosition', async (req: express.Request, re
 
     const response = await getPositionService(requestData);
     let jsonResponse: unknown = connectRpcResponseToJson(response)
-    // Add chainName to nested position (GetPositionResponse.position 有 chainId)
+    // Schema 内 Position 无顶层 owner/pairAddress；与 manifest / UI 对齐，从请求回显。
     if (jsonResponse && typeof jsonResponse === 'object') {
       const r = jsonResponse as Record<string, unknown>
       const pos = r.position as Record<string, unknown> | undefined
       if (pos && typeof pos.chainId === 'number') {
-        (pos as Record<string, string>).chainName = getChainDisplayName(pos.chainId as number)
+        ;(pos as Record<string, string>).chainName = getChainDisplayName(pos.chainId as number)
+      }
+      if (pos && typeof pos === 'object') {
+        const rd = requestData as Record<string, unknown>
+        const o = rd.owner
+        const p = rd.pairAddress
+        if (typeof o === 'string' && o.length > 0) {
+          pos.owner = o
+        }
+        if (typeof p === 'string' && p.length > 0) {
+          pos.pairAddress = p
+        }
       }
     }
     res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC GetPosition:', error);
+    getLogger().error('Error in ConnectRPC GetPosition:', error);
     res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
@@ -665,7 +689,7 @@ app.all('/v2/pools.v1.PoolsService/ListPositions', async (req: express.Request, 
   } catch (error: any) {
     // Handle MissingOwnerAddressError with proper HTTP status and error code
     if (error?.name === 'MissingOwnerAddressError' || error?.code === 'INVALID_ARGUMENT') {
-      logger.debug('ConnectRPC ListPositions: Missing address (proto ListPositionsRequest.address)', {
+      getLogger().debug('ConnectRPC ListPositions: Missing address (proto ListPositionsRequest.address)', {
         error: error.message,
       });
       res.status(error.statusCode || 400).json({
@@ -675,7 +699,7 @@ app.all('/v2/pools.v1.PoolsService/ListPositions', async (req: express.Request, 
       return;
     }
 
-    logger.error('Error in ConnectRPC ListPositions:', error);
+    getLogger().error('Error in ConnectRPC ListPositions:', error);
     res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
@@ -719,7 +743,7 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats', async (req: 
     }
     res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC ProtocolStats:', error);
+    getLogger().error('Error in ConnectRPC ProtocolStats:', error);
     res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
@@ -756,7 +780,7 @@ app.all('/v2/search.v1.SearchService/SearchTokens', async (req: express.Request,
     }
     res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC SearchTokens:', error);
+    getLogger().error('Error in ConnectRPC SearchTokens:', error);
     res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
@@ -800,13 +824,16 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/TokenRankings', async (req: 
     }
     res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC TokenRankings:', error);
+    getLogger().error('Error in ConnectRPC TokenRankings:', error);
     res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
     });
   }
 });
+
+/** KEEP: 须在 ConversionProxy 与 createConnectRpcProxyMiddleware 之前注册 */
+registerEmbeddedWalletConnectForwardRoutes(app)
 
 /**
  * ConnectRPC ConversionProxy endpoint
@@ -832,7 +859,7 @@ app.all('/v2/conversionproxy.v1.ConversionProxyService/Proxy', async (req: expre
     const jsonResponse = connectRpcResponseToJson(response)
     res.json(jsonResponse);
   } catch (error: any) {
-    logger.error('Error in ConnectRPC ConversionProxy:', error);
+    getLogger().error('Error in ConnectRPC ConversionProxy:', error);
     res.status(500).json({
       code: 'INTERNAL',
       message: error instanceof Error ? error.message : 'Internal server error',
@@ -840,7 +867,9 @@ app.all('/v2/conversionproxy.v1.ConversionProxyService/Proxy', async (req: expre
   }
 });
 
-  logger.info(`Registered 10 ConnectRPC v2 endpoint(s)`);
+  getLogger().info(
+    `Registered ConnectRPC v2 handlers (explore/pools/search/conversionproxy + EmbeddedWallet upstream forward + DataApi if mounted)`,
+  );
 
   // Register proxy middleware for unhandled ConnectRPC v2 endpoints
   // This must be registered AFTER all specific endpoint handlers
@@ -848,5 +877,5 @@ app.all('/v2/conversionproxy.v1.ConversionProxyService/Proxy', async (req: expre
   // proxied to the production Cloudflare Gateway
   const { createConnectRpcProxyMiddleware } = await import('./proxy.js')
   app.use('/v2', createConnectRpcProxyMiddleware())
-  logger.info('ConnectRPC v2 proxy middleware registered (forwards unhandled endpoints to production)')
+  getLogger().info('ConnectRPC v2 proxy middleware registered (forwards unhandled endpoints to production)')
 }

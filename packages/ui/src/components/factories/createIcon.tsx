@@ -60,12 +60,11 @@ export function createIcon({
       },
     )
 
-    const svgProps: SvgPropsWithRef = {
+    const svgProps = {
       ref,
       ...props,
-      // @ts-expect-error this type is hard to map but its right
       style,
-    }
+    } as SvgPropsWithRef
 
     const comp = props.Component ? createElement(props.Component, svgProps) : getIcon(svgProps)
 

@@ -20,7 +20,7 @@ export function RadioButtonGroup(props: RadioButtonGroupProps): ReactElement {
       <RadioGroup
         {...props}
         flexDirection={props.orientation === 'horizontal' ? 'row' : 'column'}
-        onValueChange={(selected) => {
+        onValueChange={(selected: string) => {
           props.onValueChange?.(selected)
           setSelectedValue(selected)
         }}

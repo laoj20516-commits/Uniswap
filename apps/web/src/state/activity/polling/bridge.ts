@@ -14,7 +14,7 @@ import { SwapStatus } from 'uniswap/src/data/tradingApi/__generated__'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { BridgeTransactionInfo } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { toTradingApiSupportedChainId } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const MIN_BRIDGE_WAIT_TIME = ms('2s')
 
@@ -86,7 +86,7 @@ export function usePollPendingBridgeTransactions(onActivityUpdate: OnActivityUpd
             }
           }
         } catch {
-          logger.debug(
+          getLogger().debug(
             'bridge',
             `usePollPendingBridgeTransactions`,
             'failed to fetch from swapStatus',
@@ -112,7 +112,7 @@ export function usePollPendingBridgeTransactions(onActivityUpdate: OnActivityUpd
         return
       }
       if (attempts >= 10) {
-        logger.error(new Error('Max attempts reached polling for bridge txs, giving up'), {
+        getLogger().error(new Error('Max attempts reached polling for bridge txs, giving up'), {
           tags: {
             file: 'bridge',
             function: 'usePollPendingBridgeTransactions',

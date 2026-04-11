@@ -239,7 +239,7 @@ describe('parseRemote', () => {
           outputCurrencyId: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
           settledOutputCurrencyAmountRaw: '100000000000000000000',
           tradeType: 0,
-          type: 1,
+          type: 'swap',
         },
         txHash: '0xHashValue',
         addedTime: 10000,

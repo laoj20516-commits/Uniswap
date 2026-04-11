@@ -97,7 +97,10 @@ When `RPC_GATEWAY_CALL_FAILOVER_ENABLED` is on, Bunyan logs include `metric: 'RP
 
 **Deploy requirement:** add the keys above to the corresponding secrets **before** the stack deploys; CloudFormation `{{resolve:secretsmanager:...}}` references fail if a JSON key is missing.
 
-Example merge: [`bin/cdk/routing-resilience-secrets.example.json`](bin/cdk/routing-resilience-secrets.example.json).
+**Production secret JSON templates** (flat key/value shapes for AWS Secrets Manager; fill empty strings in AWS only—do not commit real credentials):
+
+- [`bin/cdk/secrets/production.tenderly-api.json`](bin/cdk/secrets/production.tenderly-api.json) — keys read by `TenderlyCreds` in [`bin/app.ts`](bin/app.ts) (`tenderly-user`, `tenderly-project`, `tenderly-access-key`, `tenderly-node-api-key`, `tenderly-http-timeout-ms`).
+- [`bin/cdk/secrets/production.RoutingApiNewSecrets.json`](bin/cdk/secrets/production.RoutingApiNewSecrets.json) — **every** `secretValueFromJson` key used for `RoutingApiNewSecrets` in `bin/app.ts` (Graph/Goldsky/Uni + routing-resilience). Resilience keys use the recommended string values; all other values are `""` until set in Secrets Manager.
 
 **Local `cdk deploy RoutingAPIStack`:** set the same names in **repo root `.env.defaults`** (optional — omitted keys use runtime defaults in `lib/util/routingApiResilienceConfig.ts`).
 

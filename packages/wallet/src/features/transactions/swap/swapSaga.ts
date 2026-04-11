@@ -18,7 +18,7 @@ import {
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isPrivateRpcSupportedOnChain } from 'wallet/src/features/providers/utils'
 import {
   ExecuteTransactionParams,
@@ -229,7 +229,7 @@ export function* approveAndSwap(params: SwapParams) {
       }
     }
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'swapSaga', function: 'approveAndSwap' },
       extra: { analytics: params.analytics, calculatedNonce },
     })

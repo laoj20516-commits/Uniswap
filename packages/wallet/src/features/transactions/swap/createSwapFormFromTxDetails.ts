@@ -9,7 +9,7 @@ import {
 import { TransactionState } from 'uniswap/src/features/transactions/types/transactionState'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { currencyAddress, currencyIdToAddress, currencyIdToChain } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { getAmountsFromTrade } from 'wallet/src/features/transactions/getAmountsFromTrade'
 
 interface Props {
@@ -83,7 +83,7 @@ export function createSwapFormFromTxDetails({
 
     return swapFormState
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'createSwapFormFromTxDetails', function: 'createSwapFormFromTxDetails' },
     })
     return undefined
@@ -144,7 +144,7 @@ export function createWrapFormFromTxDetails({
 
     return swapFormState
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'createSwapFormFromTxDetails', function: 'createWrapFormFromTxDetails' },
     })
     return undefined

@@ -1,6 +1,9 @@
 {
   "name": "jest-presets",
   "version": "0.0.0",
+  "scripts": {
+    "test": "jest --config ./jest/jest-node-config.cjs"
+  },
   "dependencies": {
     "ts-jest": "29.2.5"
   },
@@ -16,7 +19,7 @@
     "react": "18.3.1",
     "react-native": "0.76.9",
     "react-test-renderer": "18.3.1",
-    "typescript": "5.3.3"
+    "typescript": "5.9.3"
   },
   "license": "MIT",
   "private": true

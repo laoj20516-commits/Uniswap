@@ -18,6 +18,34 @@
     "files.exclude": {
       "type": "object",
       "description": "File path glob patterns to hide from explorer"
+    },
+    "jest.runMode": {
+      "type": ["string", "object"],
+      "description": "vscode-jest (Orta v6+): on-demand / watch / on-save; optional deferred, coverage, etc. Applies workspace-wide; virtual folder entries may override."
+    },
+    "jest.virtualFolders": {
+      "type": "array",
+      "description": "vscode-jest (Orta): multiple Jest runners per workspace folder. Item fields are extension-specific (no jest. prefix inside objects).",
+      "items": {
+        "type": "object",
+        "additionalProperties": true,
+        "properties": {
+          "name": { "type": "string" },
+          "rootPath": { "type": "string" },
+          "jestCommandLine": { "type": "string" },
+          "runMode": {
+            "type": ["string", "object"]
+          }
+        }
+      }
+    },
+    "jest.jestCommandLine": {
+      "type": "string",
+      "description": "vscode-jest: default Jest CLI for the folder (top-level setting only)"
+    },
+    "jest.rootPath": {
+      "type": "string",
+      "description": "vscode-jest: subfolder root for tests"
     }
   },
   "additionalProperties": true

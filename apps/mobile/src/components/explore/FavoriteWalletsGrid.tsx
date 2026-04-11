@@ -1,7 +1,7 @@
 import { default as React, useCallback, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlatList } from 'react-native-gesture-handler'
-import { AnimatedRef, FadeIn } from 'react-native-reanimated'
+import { AnimatedRef } from 'react-native-reanimated'
 import type { SortableGridDragEndCallback, SortableGridRenderItem } from 'react-native-sortables'
 import Sortable from 'react-native-sortables'
 import { useDispatch, useSelector } from 'react-redux'
@@ -10,7 +10,6 @@ import { FavoriteHeaderRow } from 'src/components/explore/FavoriteHeaderRow'
 import FavoriteWalletCard from 'src/components/explore/FavoriteWalletCard'
 import { Loader } from 'src/components/loading/loaders'
 import { Flex } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { selectWatchedAddressSet } from 'uniswap/src/features/favorites/selectors'
 import { setFavoriteWallets } from 'uniswap/src/features/favorites/slice'
 
@@ -54,7 +53,7 @@ export function FavoriteWalletsGrid({ showLoading, listRef, ...rest }: FavoriteW
 
   return (
     <Sortable.Layer>
-      <AnimatedFlex entering={FadeIn}>
+      <Flex animation="fast" animateEnter="fadeIn">
         <FavoriteHeaderRow
           editingTitle={t('explore.wallets.favorite.title.edit')}
           isEditing={isEditing}
@@ -77,7 +76,7 @@ export function FavoriteWalletsGrid({ showLoading, listRef, ...rest }: FavoriteW
             onDragEnd={handleDragEnd}
           />
         )}
-      </AnimatedFlex>
+      </Flex>
     </Sortable.Layer>
   )
 }

@@ -1,16 +1,16 @@
 /**
  * WebSocket server for GraphQL subscriptions (graphql-ws protocol)
  *
- * Supports both web and mobile clients. CORS for WebSocket upgrade is handled
- * by the main CORS middleware - mobile origins (uniswap://, capacitor://, etc.)
- * are already allowed.
+ * Clients: browser (desktop + mobile web), extension, React Native — any host using
+ * GraphQLWsLink / graphql-ws against this path. CORS for the upgrade is handled by
+ * the main CORS middleware (including mobile origins like uniswap://, capacitor://).
  */
 
 import type { Server } from 'http'
 import { WebSocketServer } from 'ws'
 import { useServer } from 'graphql-ws/use/ws'
 import type { GraphQLSchema } from 'graphql'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getUnifiedDataSource } from './services/localDataService.js'
 import {
   buildTokenIndex,
@@ -64,21 +64,21 @@ export function createGraphQLWebSocketServer(
         try {
           return buildWSContext(ctx.connectionParams as Record<string, unknown>)
         } catch (err) {
-          logger.warn('GraphQL WS context error', {
+          getLogger().warn('GraphQL WS context error', {
             error: err instanceof Error ? err.message : String(err),
           })
           throw err
         }
       },
       onConnect: async (ctx) => {
-        logger.debug('GraphQL WS client connected', {
+        getLogger().debug('GraphQL WS client connected', {
           url: ctx.extra?.request?.url,
           connectionParams: ctx.connectionParams,
         })
         return true
       },
       onDisconnect: (ctx, code, reason) => {
-        logger.debug('GraphQL WS client disconnected', {
+        getLogger().debug('GraphQL WS client disconnected', {
           url: ctx.extra?.request?.url,
           connectionParams: ctx.connectionParams,
           code,
@@ -89,13 +89,15 @@ export function createGraphQLWebSocketServer(
     wsServer
   )
 
-  logger.info(`GraphQL WebSocket server listening on ws path ${GRAPHQL_WS_PATH} (supports mobile)`)
+  getLogger().info(
+    `GraphQL WebSocket server listening on ws path ${GRAPHQL_WS_PATH} (graphql-ws: web desktop/mobile, extension, native app)`,
+  )
 
   return async () => {
     try {
       await serverCleanup.dispose()
     } catch (error) {
-      logger.warn('Error disposing GraphQL WebSocket server', {
+      getLogger().warn('Error disposing GraphQL WebSocket server', {
         error: error instanceof Error ? error.message : String(error),
       })
     }

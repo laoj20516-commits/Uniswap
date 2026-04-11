@@ -1,5 +1,5 @@
 import { JsonRpcProvider } from '@ethersproject/providers';
-import logger from './logger.js';
+import { getLogger } from './logger.js';
 import { ChainId } from '../types/tradingApi.js';
 import { ALL_CHAIN_IDS } from '../constants/chainAddresses.js';
 import { checkQuickNodeConfig, getOrderedRpcUrls } from './rpcConfig.js';
@@ -52,11 +52,11 @@ export function initializeRpcConfig(): void {
   const quicknodeConfig = checkQuickNodeConfig();
 
   if (quicknodeConfig.configured) {
-    logger.info(`[rpc] ${quicknodeConfig.message}`);
-    logger.info(`[rpc] QuickNode will be used in ordered RPC list for supported chains`);
+    getLogger().info(`[rpc] ${quicknodeConfig.message}`);
+    getLogger().info(`[rpc] QuickNode will be used in ordered RPC list for supported chains`);
   } else {
-    logger.info(`[rpc] ${quicknodeConfig.message}`);
-    logger.info(`[rpc] Fallback RPC URLs will be used (see rpcConfig.ts getOrderedRpcUrls)`);
+    getLogger().info(`[rpc] ${quicknodeConfig.message}`);
+    getLogger().info(`[rpc] Fallback RPC URLs will be used (see rpcConfig.ts getOrderedRpcUrls)`);
   }
 
   const chainsToCheck: ChainId[] = [...ALL_CHAIN_IDS];
@@ -72,10 +72,10 @@ export function initializeRpcConfig(): void {
   }
 
   if (availableChains.length > 0) {
-    logger.info(`[rpc] RPC available for chains: ${availableChains.join(', ')}`);
+    getLogger().info(`[rpc] RPC available for chains: ${availableChains.join(', ')}`);
   }
   if (unavailableChains.length > 0) {
-    logger.warn(`[rpc] RPC not available for chains: ${unavailableChains.join(', ')}`);
+    getLogger().warn(`[rpc] RPC not available for chains: ${unavailableChains.join(', ')}`);
   }
 }
 
@@ -100,7 +100,7 @@ export function getRpcProviderByChainId(chainId: ChainId | number, silent = true
     if (!silent) {
       const loggedChains = (global as any).__rpcWarningLoggedChains || new Set<ChainId>();
       if (!loggedChains.has(chainIdEnum)) {
-        logger.warn(
+        getLogger().warn(
           `[rpc] Missing RPC URL for chainId ${chainIdEnum}. ` +
             `getOrderedRpcUrls returned empty. Set RPC_URL_${chainIdEnum} or QUICKNODE_* / fallback in rpcConfig.`
         );
@@ -119,7 +119,7 @@ export function getRpcProviderByChainId(chainId: ChainId | number, silent = true
     return new JsonRpcProvider(rpcUrl, network);
   } catch (error) {
     if (!silent) {
-      logger.error(`Failed to create RPC provider for chainId ${chainIdEnum}:`, error);
+      getLogger().error(`Failed to create RPC provider for chainId ${chainIdEnum}:`, error);
     }
     return null;
   }

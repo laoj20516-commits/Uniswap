@@ -6,7 +6,7 @@ import { NetworkLogo } from 'uniswap/src/components/CurrencyLogo/NetworkLogo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isTestnetChain } from 'uniswap/src/features/chains/utils'
 import { isMobileApp } from 'utilities/src/platform'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 interface TokenLogoProps {
   url?: string | null
@@ -89,7 +89,7 @@ export const TokenLogo = memo(function _TokenLogo({
 
   // 调试日志：追踪 logoUrl 传递
   if (process.env.NODE_ENV === 'development') {
-    logger.debug('TokenLogo', 'TokenLogo', 'Rendering token image', {
+    getLogger().debug('TokenLogo', 'TokenLogo', 'Rendering token image', {
       originalUrl: url,
       symbol,
       chainId,
@@ -113,7 +113,7 @@ export const TokenLogo = memo(function _TokenLogo({
       uri={url ?? undefined}
       onLoad={() => {
         if (process.env.NODE_ENV === 'development') {
-          logger.debug('TokenLogo', 'TokenLogo', 'Image loaded successfully', {
+          getLogger().debug('TokenLogo', 'TokenLogo', 'Image loaded successfully', {
             url,
             symbol,
           })

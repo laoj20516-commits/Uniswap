@@ -1,7 +1,7 @@
 import { PartialMessage } from '@bufbuild/protobuf'
 import { ConnectError } from '@connectrpc/connect'
-import { useQuery } from '@connectrpc/connect-query'
-import { UseQueryResult } from '@tanstack/react-query'
+import { useQuery as useConnectQuery } from '@connectrpc/connect-query'
+import { UseQueryResult, useQuery } from '@tanstack/react-query'
 import { tokenRankings } from '@uniswap/client-explore/dist/uniswap/explore/v1/service-ExploreStatsService_connectquery'
 import {
   TokenRankingsRequest,
@@ -10,6 +10,8 @@ import {
 } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
 
 import { uniswapGetTransport } from 'uniswap/src/data/rest/base'
+import { isConnectRestExploreFixtureActive } from 'uniswap/src/data/rest/fixtures/connectRestFixtureEnv'
+import { fetchTokenRankingsFixture } from 'uniswap/src/data/rest/fixtures/fetchConnectRestExploreFixture'
 import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS, ONE_MINUTE_MS } from 'utilities/src/time/time'
 import { parseProtectionInfo, parseSafetyLevel } from 'uniswap/src/data/rest/utils'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
@@ -22,17 +24,33 @@ import { currencyId } from 'uniswap/src/utils/currencyId'
  * Backend: /v2/uniswap.explore.v1.ExploreStatsService/TokenRankings
  * @param input - TokenRankingsRequest; chainId optional (omit or use ALL_NETWORKS for aggregated data)
  * @param enabled - whether the query is enabled (default true)
+ *
+ * **Fixture:** same as {@link useExploreStatsQuery} (`REACT_APP_CONNECT_REST_EXPLORE_FIXTURE` + `/connect-rest-fixtures/TokenRankings.*.json`).
+ * Fixture 仅按 `chainId` 选文件；内容与 `connectRestFixtures.manifest.json` 里生成请求一致（当前 `pageSize: 100`），**不**随 `input.pageSize` 变化。
  */
 export function useTokenRankingsQuery(
   input?: PartialMessage<TokenRankingsRequest>,
   enabled = true,
 ): UseQueryResult<TokenRankingsResponse, ConnectError> {
-  return useQuery(tokenRankings, input, {
+  const fixtureActive = isConnectRestExploreFixtureActive()
+  const chainKey = input?.chainId ?? ''
+
+  const fixtureQuery = useQuery({
+    queryKey: ['connectRestFixture', 'TokenRankings', chainKey],
+    queryFn: () => fetchTokenRankingsFixture(input?.chainId),
+    enabled: fixtureActive && enabled,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: Number.POSITIVE_INFINITY,
+  })
+
+  const liveQuery = useConnectQuery(tokenRankings, input, {
     transport: uniswapGetTransport,
-    enabled,
-    staleTime: ONE_MINUTE_MS, // 与 utilities ONE_MINUTE_MS 对齐；避免 Strict Mode 重复挂载导致多次请求
+    enabled: !fixtureActive && enabled,
+    staleTime: ONE_MINUTE_MS,
     callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
   })
+
+  return (fixtureActive ? fixtureQuery : liveQuery) as UseQueryResult<TokenRankingsResponse, ConnectError>
 }
 
 export function tokenRankingsStatToCurrencyInfo(tokenRankingsStat: TokenRankingsStat): CurrencyInfo | null {

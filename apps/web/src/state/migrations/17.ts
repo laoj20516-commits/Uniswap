@@ -20,13 +20,16 @@ export const migration17 = (state: PersistAppStateV17 | undefined) => {
 
   const newState: any = { ...state }
 
-  // amend existing recently searched native assets that were saved with
-  // an address when they should not have been
+  // Amend recently searched native assets: canonical GraphQL form uses `null` for native on most chains.
+  // `tokenAddressOrNativeAddress` returns `null` for native placeholders (e.g. 0xeeee… on Ethereum).
   newState.searchHistory.results.forEach((result: SearchResult) => {
     if (result.type === SearchResultType.Token && result.address) {
-      const nativeAddress = tokenAddressOrNativeAddress(result.address, result.chainId)
-      if (nativeAddress !== null && result.address !== nativeAddress) {
-        ;(result as { address: string }).address = nativeAddress
+      const canonicalAddress = tokenAddressOrNativeAddress(result.address, result.chainId)
+      if (canonicalAddress === null) {
+        ;(result as { address: string | null }).address = null
+        result.searchId = searchResultId(result)
+      } else if (result.address !== canonicalAddress) {
+        ;(result as { address: string }).address = canonicalAddress
         result.searchId = searchResultId(result)
       }
     }

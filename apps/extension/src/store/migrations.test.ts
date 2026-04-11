@@ -54,6 +54,7 @@ import { HAYDEN_ETH_ADDRESS } from 'wallet/src/state/walletMigrations'
 import {
   testActivatePendingAccounts,
   testAddBatchedTransactions,
+  testBackfillBatchedTransactionAtomic,
   testAddCreatedOnboardingRedesignAccount,
   testAddedHapticSetting,
   testDeleteWelcomeWalletCard,
@@ -319,5 +320,9 @@ describe('Redux state migrations', () => {
 
   it('migrates from v22 to v23', () => {
     testMigrateUnknownBackupAccountsToMaybeManualBackup(migrations[23], v22Schema)
+  })
+
+  it('migrates v26 backfill batchedTransactions.atomic', () => {
+    testBackfillBatchedTransactionAtomic(migrations[26])
   })
 })

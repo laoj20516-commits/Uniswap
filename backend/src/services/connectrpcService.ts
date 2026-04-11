@@ -11,7 +11,7 @@
  *   由 localDataService 识别 'ALL_NETWORKS' 并返回全量数据。
  */
 
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 
 /** 从请求中取 chainId，兼容 camelCase (chainId) 与 snake_case (chain_id)，供 normalizeChainIdForRest 使用 */
 function getChainIdFromRequest(request: Record<string, unknown> | undefined): string | number | null | undefined {
@@ -145,7 +145,7 @@ function toValidationFormat(
     }
 
     // If type guard fails, log error and create a valid structure
-    logger.warn('toValidationFormat: JSON response does not match expected structure, creating fallback')
+    getLogger().warn('toValidationFormat: JSON response does not match expected structure, creating fallback')
     // Create a minimal valid structure
     // Extract tokenStats if available, otherwise use empty array
     let tokenStats: LocalTokenData[] = []
@@ -176,7 +176,7 @@ function toValidationFormat(
   }
 
   // If validation fails, create a minimal valid structure
-  logger.warn('toValidationFormat: Response does not match expected structure, creating fallback')
+  getLogger().warn('toValidationFormat: Response does not match expected structure, creating fallback')
   return {
     stats: {
       poolStats: [],
@@ -524,7 +524,7 @@ export async function getExploreStatsService(
     const chainId = normalizeChainIdForRest(getChainIdFromRequest(request as Record<string, unknown>))
 
     if (config.enableDetailedLogging) {
-      logger.debug('getExploreStatsService: Request received', {
+      getLogger().debug('getExploreStatsService: Request received', {
         chainId,
         hasRequest: !!request,
         config: {
@@ -579,14 +579,14 @@ export async function getExploreStatsService(
       const plainResponseForValidation = toValidationFormat(explorerStatsResponse)
       const explorerStatsResponseValidation = validateExploreStatsResponseLightweight(plainResponseForValidation);
       if (!explorerStatsResponseValidation.valid) {
-        logger.warn('getExploreStatsService: Response validation failed', {
+        getLogger().warn('getExploreStatsService: Response validation failed', {
           error: explorerStatsResponseValidation.error,
           tokenStatsCount: cleanTokenStats.length,
           poolStatsCount: cleanStatsData.poolStats.length,
         })
       }
 
-      logger.info('getExploreStatsService: Returning protobuf message object', {
+      getLogger().info('getExploreStatsService: Returning protobuf message object', {
         tokenStatsCount: cleanTokenStats.length,
         poolStatsCount: cleanStatsData.poolStats.length,
         validationPassed: explorerStatsResponseValidation.valid,
@@ -607,7 +607,7 @@ export async function getExploreStatsService(
       // ConnectRPC route layer will call toJson() if needed for JSON encoding
       return explorerStatsResponse as ExploreStatsResponseType
     } catch (error) {
-      logger.warn('getExploreStatsService: Failed to create protobuf message, returning empty ExploreStatsResponse', {
+      getLogger().warn('getExploreStatsService: Failed to create protobuf message, returning empty ExploreStatsResponse', {
         error: error instanceof Error ? error.message : String(error),
         tokenStatsCount: cleanTokenStats.length,
         poolStatsCount: cleanStatsData.poolStats.length,
@@ -616,7 +616,7 @@ export async function getExploreStatsService(
     }
 
   } catch (error) {
-    logger.error('Error in getExploreStatsService:', error)
+    getLogger().error('Error in getExploreStatsService:', error)
     throw error
   }
 }
@@ -699,7 +699,7 @@ export async function getProtocolStatsService(
       validateArray(historicalProtocolVolume.Month.v4)
 
     if (!isValid && config.enableDetailedLogging) {
-      logger.warn('getProtocolStatsService: Invalid data types detected in response', {
+      getLogger().warn('getProtocolStatsService: Invalid data types detected in response', {
         chainId,
         sampleTvlV2: dailyProtocolTvl.v2[0],
         sampleVolumeV2: historicalProtocolVolume.Month.v2[0],
@@ -707,7 +707,7 @@ export async function getProtocolStatsService(
     }
 
     if (config.enableDetailedLogging) {
-      logger.info('getProtocolStatsService: Protocol stats returned', {
+      getLogger().info('getProtocolStatsService: Protocol stats returned', {
         chainId,
         tvlV2Count: dailyProtocolTvl.v2.length,
         tvlV3Count: dailyProtocolTvl.v3.length,
@@ -731,14 +731,14 @@ export async function getProtocolStatsService(
 
       return response as ProtocolStatsResponseType
     } catch (error) {
-      logger.warn('getProtocolStatsService: Failed to create protobuf message, returning empty ProtocolStatsResponse', {
+      getLogger().warn('getProtocolStatsService: Failed to create protobuf message, returning empty ProtocolStatsResponse', {
         error: error instanceof Error ? error.message : String(error),
         chainId,
       })
       return createEmptyProtocolStatsResponse() as ProtocolStatsResponseType
     }
   } catch (error) {
-    logger.error('Error in getProtocolStatsService:', error)
+    getLogger().error('Error in getProtocolStatsService:', error)
     throw error
   }
 }
@@ -792,7 +792,7 @@ function resolveTokenRankingChainAndAddress(token: TokenRankingChainLookupInput)
   }
 
   if (!chain || !address) {
-    logger.debug('getTokenRankingsService: Skipping token with unresolved chain/address', {
+    getLogger().debug('getTokenRankingsService: Skipping token with unresolved chain/address', {
       tokenId: token.id,
       tokenChain: token.chain,
       resolvedChain: chain,
@@ -807,7 +807,7 @@ function resolveTokenRankingChainAndAddress(token: TokenRankingChainLookupInput)
       address,
     }
   } catch (error) {
-    logger.warn('getTokenRankingsService: Skipping token with invalid chain', {
+    getLogger().warn('getTokenRankingsService: Skipping token with invalid chain', {
       tokenId: token.id,
       tokenChain: token.chain,
       resolvedChain: chain,
@@ -890,7 +890,7 @@ export async function getTokenRankingsService(
     const chainId = normalizeChainIdForRest(getChainIdFromRequest(request as Record<string, unknown>))
     const limit = Math.min(config.defaultLimit, config.maxLimit)
 
-    logger.info('getTokenRankingsService: Starting', {
+    getLogger().info('getTokenRankingsService: Starting', {
       chainId,
       limit,
       fromRequest: !!configOverride?.defaultLimit,
@@ -952,7 +952,7 @@ export async function getTokenRankingsService(
           }
         }
       } catch (error) {
-        logger.debug('getTokenRankingsService: Failed to fetch FDV', {
+        getLogger().debug('getTokenRankingsService: Failed to fetch FDV', {
           chain,
           address,
           error: error instanceof Error ? error.message : String(error),
@@ -1150,7 +1150,7 @@ export async function getTokenRankingsService(
       tokenRankings: tokenRankingsMap,
     })
 
-    logger.info(`getTokenRankingsService: Returning ${tokenStats.length} tokens for chainId ${chainId}`, {
+    getLogger().info(`getTokenRankingsService: Returning ${tokenStats.length} tokens for chainId ${chainId}`, {
       chainId,
       totalTokens: tokens.length,
       filteredTokens: tokenStats.length,
@@ -1173,7 +1173,7 @@ export async function getTokenRankingsService(
 
     return response
   } catch (error) {
-    logger.error('Error in getTokenRankingsService:', error)
+    getLogger().error('Error in getTokenRankingsService:', error)
     throw error
   }
 }
@@ -1194,7 +1194,7 @@ export async function getPairService(request: Partial<GetPairRequest>): Promise<
     const response = await getPair(request, config)
 
     if (config.enableDetailedLogging) {
-      logger.info('getPairService: Pair returned', {
+      getLogger().info('getPairService: Pair returned', {
         chainId: request.chainId,
         pairAddress: 'pairAddress' in request ? String(request.pairAddress) : undefined,
         token0Address: 'token0Address' in request ? String(request.token0Address) : undefined,
@@ -1205,7 +1205,7 @@ export async function getPairService(request: Partial<GetPairRequest>): Promise<
 
     return response as GetPairResponseType
   } catch (error) {
-    logger.error('Error in getPairService:', error)
+    getLogger().error('Error in getPairService:', error)
     throw error
   }
 }
@@ -1222,7 +1222,7 @@ export async function getPoolService(request: Partial<GetPoolRequest>): Promise<
     const response = await getPool(request, config)
 
     if (config.enableDetailedLogging) {
-      logger.info('getPoolService: Pool returned', {
+      getLogger().info('getPoolService: Pool returned', {
         chainId: request.chainId,
         poolId: 'poolId' in request ? String(request.poolId) : undefined,
         hasPool: !!response.pool,
@@ -1231,7 +1231,7 @@ export async function getPoolService(request: Partial<GetPoolRequest>): Promise<
 
     return response as GetPoolResponseType
   } catch (error) {
-    logger.error('Error in getPoolService:', error)
+    getLogger().error('Error in getPoolService:', error)
     throw error
   }
 }
@@ -1250,7 +1250,7 @@ export async function getPositionService(
     const config = loadGetPositionConfig()
 
     if (config.enableDetailedLogging) {
-      logger.debug('getPositionService: Calling getPosition', {
+      getLogger().debug('getPositionService: Calling getPosition', {
         chainId: request.chainId,
         owner: 'owner' in request ? request.owner : undefined,
         positionId: 'positionId' in request ? request.positionId : undefined,
@@ -1259,7 +1259,7 @@ export async function getPositionService(
 
     return await getPosition(request, config)
   } catch (error) {
-    logger.error('Error in getPositionService:', error)
+    getLogger().error('Error in getPositionService:', error)
     throw error
   }
 }
@@ -1278,7 +1278,7 @@ export async function getRewardsService(
     const config = loadGetRewardsConfig()
 
     if (config.enableDetailedLogging) {
-      logger.debug('GetRewards: Processing request', {
+      getLogger().debug('GetRewards: Processing request', {
         walletAddress: 'walletAddress' in request ? request.walletAddress : undefined,
         chainIds: 'chainIds' in request ? request.chainIds : undefined,
         reload: 'reload' in request ? request.reload : undefined,
@@ -1287,7 +1287,7 @@ export async function getRewardsService(
 
     return await getRewards(request)
   } catch (error) {
-    logger.error('Error in getRewardsService:', error)
+    getLogger().error('Error in getRewardsService:', error)
     throw error
   }
 }
@@ -1316,7 +1316,7 @@ export async function listPoolsService(
       const token1 = ('token1' in request ? String(request.token1) : undefined) ||
                      ('token1Address' in request ? String(request.token1Address) : undefined)
       const pools = Array.isArray(response.pools) ? response.pools : []
-      logger.info('listPoolsService: Pools returned', {
+      getLogger().info('listPoolsService: Pools returned', {
         token0,
         token1,
         chainId: 'chainId' in request ? request.chainId : undefined,
@@ -1327,7 +1327,7 @@ export async function listPoolsService(
 
     return response
   } catch (error) {
-    logger.error('Error in listPoolsService:', error)
+    getLogger().error('Error in listPoolsService:', error)
     throw error
   }
 }
@@ -1353,7 +1353,7 @@ export async function listPositionsService(
       // ListPositionsRequest may have 'owner' or 'address' field
       const owner = ('owner' in request ? String(request.owner) : undefined) ||
                     ('address' in request ? String(request.address) : undefined)
-      logger.info('listPositionsService: Positions returned', {
+      getLogger().info('listPositionsService: Positions returned', {
         owner,
         chainIds: request.chainIds,
         positionCount: response.positions.length,
@@ -1367,14 +1367,14 @@ export async function listPositionsService(
     // Don't log it as an error, just rethrow it for the route handler to handle properly
     if (error instanceof Error && (error.name === 'MissingOwnerAddressError' || (error as { code?: string }).code === 'INVALID_ARGUMENT')) {
       // Use debug level for expected business errors
-      logger.debug('listPositionsService: Missing owner address', {
+      getLogger().debug('listPositionsService: Missing owner address', {
         message: error.message,
       })
       throw error
     }
 
     // Log actual errors at error level
-    logger.error('Error in listPositionsService:', error)
+    getLogger().error('Error in listPositionsService:', error)
     throw error
   }
 }
@@ -1397,7 +1397,7 @@ export async function searchTokensService(
     const response = await getSearchTokens(request, config)
 
     if (config.enableDetailedLogging) {
-      logger.info('searchTokensService: Tokens returned', {
+      getLogger().info('searchTokensService: Tokens returned', {
         searchQuery: request.searchQuery,
         chainIds: request.chainIds,
         page: request.page,
@@ -1408,7 +1408,7 @@ export async function searchTokensService(
 
     return response as SearchTokensResponseType
   } catch (error) {
-    logger.error('Error in searchTokensService:', error)
+    getLogger().error('Error in searchTokensService:', error)
     throw error
   }
 }
@@ -1435,7 +1435,7 @@ export async function conversionProxyService(
     const response = await getConversionProxy(request, config)
 
     if (config.enableDetailedLogging) {
-      logger.info('conversionProxyService: Proxy request completed', {
+      getLogger().info('conversionProxyService: Proxy request completed', {
         requestType: 'requestType' in request ? String(request.requestType) : undefined,
         targetUrl: 'to' in request ? String(request.to) : undefined,
         method: 'method' in request ? String(request.method) : undefined,
@@ -1446,7 +1446,7 @@ export async function conversionProxyService(
 
     return response as ProxyResponseType
   } catch (error) {
-    logger.error('Error in conversionProxyService:', error)
+    getLogger().error('Error in conversionProxyService:', error)
     throw error
   }
 }

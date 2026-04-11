@@ -22,7 +22,7 @@ import { MobileEventName } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { ImportType, OnboardingEntryPoint } from 'uniswap/src/types/onboarding'
 import { OnboardingScreens } from 'uniswap/src/types/screens/mobile'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Address } from 'viem'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
@@ -160,7 +160,7 @@ export function AppLoadingScreen({ navigation }: Props): JSX.Element | null {
         })
       })
       .catch(() => {
-        logger.error('Failed to load mnemonic ids', {
+        getLogger().error('Failed to load mnemonic ids', {
           tags: { file: 'AppLoadingScreen', function: 'getMnemonicIds' },
         })
         setMnemonicIds([]) // Needed to leave the loading screen
@@ -172,7 +172,7 @@ export function AppLoadingScreen({ navigation }: Props): JSX.Element | null {
       if (!finished) {
         setFinished(true)
         navigateToLanding()
-        logger.warn('AppLoadingScreen', 'useTimeout', `Loading timeout triggered after ${appLoadingTimeoutMs}ms`)
+        getLogger().warn('AppLoadingScreen', 'useTimeout', `Loading timeout triggered after ${appLoadingTimeoutMs}ms`)
       }
     }, appLoadingTimeoutMs)
     return () => clearTimeout(timeout)

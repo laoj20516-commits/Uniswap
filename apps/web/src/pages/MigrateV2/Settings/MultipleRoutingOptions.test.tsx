@@ -1,18 +1,22 @@
 import { useAccount } from 'hooks/useAccount'
 import { Provider } from 'jotai'
 import MultipleRoutingOptions from 'pages/MigrateV2/Settings/MultipleRoutingOptions'
+import { createMockAppAccountChainOnly } from 'test-utils/appAccountTestDoubles'
 import { mocked } from 'test-utils/mocked'
 import { flushProviderAsyncState } from 'test-utils/flushProviderAsyncState'
+import {
+  installStatsigNock,
+  statsigNockExtraProxyOriginsFromEnv,
+} from 'test-utils/statsigTestNetwork'
 import { fireEvent, render, screen, waitFor } from 'test-utils/render'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { StatsigTestProvider } from 'uniswap/src/features/gating/StatsigTestProvider'
 
 jest.mock('hooks/useAccount')
 
 describe('Multiple routing options', () => {
   beforeEach(() => {
-    mocked(useAccount).mockReturnValue({
-      chainId: UniverseChainId.Mainnet,
-    } as unknown as ReturnType<typeof useAccount>)
+    mocked(useAccount).mockReturnValue(createMockAppAccountChainOnly(UniverseChainId.Mainnet))
   })
 
   it('optimal routing is enabled by default', async () => {
@@ -139,5 +143,33 @@ describe('Multiple routing options', () => {
     expect(screen.queryByTestId('route-preference-toggle-UniswapX')).toBeFalsy()
 
     await flushProviderAsyncState()
+  })
+
+  describe('Statsig event logging pipeline (nock)', () => {
+    let restoreNock: () => void
+
+    beforeAll(() => {
+      restoreNock = installStatsigNock({
+        extraProxyOrigins: statsigNockExtraProxyOriginsFromEnv(),
+      })
+    })
+
+    afterAll(() => {
+      restoreNock()
+    })
+
+    it('mounts with inner StatsigTestProvider enableStatsigEventLogging and survives unmount', async () => {
+      mocked(useAccount).mockReturnValue(createMockAppAccountChainOnly(UniverseChainId.Mainnet))
+      const { unmount } = render(
+        <StatsigTestProvider enableStatsigEventLogging>
+          <Provider>
+            <MultipleRoutingOptions chainId={UniverseChainId.Mainnet} />
+          </Provider>
+        </StatsigTestProvider>,
+      )
+      expect(screen.getByTestId('route-preference-toggle-Optimal')).toBeInTheDocument()
+      await flushProviderAsyncState()
+      unmount()
+    })
   })
 })

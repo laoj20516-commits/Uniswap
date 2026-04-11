@@ -1,7 +1,7 @@
 import { useMemo } from 'react'
 import { getTokenValue } from 'tamagui'
 import { TypeOfButton } from 'ui/src/components/buttons/Button/components/types'
-import { lineHeights } from 'ui/src/components/buttons/Button/constants'
+import { buttonFontLineHeightTokens } from 'ui/src/components/buttons/Button/constants'
 import { ButtonProps } from 'ui/src/components/buttons/Button/types'
 import { getLineHeightForButtonFontTokenKey } from 'ui/src/components/buttons/Button/utils/getLineHeightForButtonFontTokenKey'
 import { IconButtonProps } from 'ui/src/components/buttons/IconButton/IconButton'
@@ -10,11 +10,11 @@ type Size = NonNullable<ButtonProps['size'] | IconButtonProps['size']>
 
 // These are special as they're mapped to the size of the font within the button
 const getIconSizesForButton = (): Record<Size, number> => ({
-  xxsmall: getLineHeightForButtonFontTokenKey(lineHeights.xxsmall),
-  xsmall: getLineHeightForButtonFontTokenKey(lineHeights.xsmall),
-  small: getLineHeightForButtonFontTokenKey(lineHeights.small),
-  medium: getLineHeightForButtonFontTokenKey(lineHeights.medium),
-  large: getLineHeightForButtonFontTokenKey(lineHeights.large),
+  xxsmall: getLineHeightForButtonFontTokenKey(buttonFontLineHeightTokens.xxsmall),
+  xsmall: getLineHeightForButtonFontTokenKey(buttonFontLineHeightTokens.xsmall),
+  small: getLineHeightForButtonFontTokenKey(buttonFontLineHeightTokens.small),
+  medium: getLineHeightForButtonFontTokenKey(buttonFontLineHeightTokens.medium),
+  large: getLineHeightForButtonFontTokenKey(buttonFontLineHeightTokens.large),
 })
 
 // These are more straightforward

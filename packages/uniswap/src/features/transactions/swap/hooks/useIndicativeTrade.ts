@@ -3,7 +3,7 @@ import { useMemo } from 'react'
 import { useTradingApiIndicativeQuoteQuery } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiIndicativeQuoteQuery'
 import { IndicativeQuoteRequest, QuoteRequest } from 'uniswap/src/data/tradingApi/__generated__/index'
 import { IndicativeTrade, validateIndicativeQuoteResponse } from 'uniswap/src/features/transactions/swap/types/trade'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 interface UseIndicativeTradeParams {
   quoteRequestArgs?: QuoteRequest
@@ -52,7 +52,7 @@ export function useIndicativeTrade({ quoteRequestArgs, currencyIn, currencyOut, 
       const trade = new IndicativeTrade({ quote: validatedResponse, currencyIn, currencyOut })
       return { trade, isLoading }
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'useIndicativeTrade.ts', function: 'useIndicativeTrade' },
       })
       return { trade: undefined, isLoading: false }

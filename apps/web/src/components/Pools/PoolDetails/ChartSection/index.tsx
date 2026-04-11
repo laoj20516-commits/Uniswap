@@ -11,7 +11,6 @@ import { VolumeChart } from 'components/Charts/VolumeChart'
 import { ChartType, PriceChartType } from 'components/Charts/utils'
 import { parseProtocolVersion } from 'components/Liquidity/utils'
 import {
-  PDP_CHART_HEIGHT_PX,
   PDP_CHART_SELECTOR_OPTIONS,
   type PDPActiveQuery,
   type PoolsDetailsChartType,
@@ -33,6 +32,10 @@ import {
   getTimePeriodFromDisplay,
 } from 'components/Tokens/TokenTable/VolumeTimeFrameSelector'
 import { PoolData } from 'graphql/data/pools/usePoolData'
+import {
+  type PDPSharedPoolsQueryResult,
+  usePDPSharedPoolsQuery,
+} from 'hooks/usePDPSharedPoolsQuery'
 import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
 import { TimePeriod, toHistoryDuration } from 'graphql/data/util'
 import { useAtomValue } from 'jotai'
@@ -43,6 +46,7 @@ import { ThemedText } from 'theme/components'
 import { EllipsisStyle } from 'theme/components/styles'
 import { textFadeIn } from 'theme/styles'
 import { Flex, SegmentedControl, useMedia } from 'ui/src'
+import { exploreDetailChartHeightPx } from 'ui/src/theme'
 import {
   Chain,
   ProtocolVersion,
@@ -112,6 +116,7 @@ function usePDPChartState(
   isReversed: boolean,
   chain: Chain,
   protocolVersion: RestProtocolVersion,
+  sharedPoolsQuery: PDPSharedPoolsQueryResult,
 ): TDPChartState {
   const [timePeriod, setTimePeriod] = useState<TimePeriod>(TimePeriod.DAY)
   const [chartType, setChartType] = useState<PoolsDetailsChartType>(ChartType.VOLUME)
@@ -135,6 +140,7 @@ function usePDPChartState(
     poolData,
     isReversed ? tokenB : tokenA,
     protocolVersion,
+    sharedPoolsQuery,
   )
   const volumeQuery = usePDPVolumeChartData(variables)
 
@@ -174,28 +180,44 @@ export default function ChartSection(props: ChartSectionProps) {
   const currencyA = currencyInfoA?.currency
   const currencyB = currencyInfoB?.currency
 
+  const protocolVersion =
+    parseProtocolVersion(props.poolData?.protocolVersion) ?? RestProtocolVersion.V3
+  const isV2 = protocolVersion === RestProtocolVersion.V2
+  const chainId = fromGraphQLChain(props.chain ?? Chain.Ethereum) ?? defaultChainId
+  const liquiditySkip = !currencyA || !currencyB || !props.poolData || !props.chain || isV2
+
+  const sharedPoolsQuery = usePDPSharedPoolsQuery({
+    currencyA,
+    currencyB,
+    feeAmount: props.poolData?.feeTier,
+    chainId,
+    version: protocolVersion,
+    hooks: props.poolData?.hookAddress,
+    skip: liquiditySkip,
+  })
+
   const { setChartType, timePeriod, setTimePeriod, activeQuery } = usePDPChartState(
     props.poolData,
     currencyA?.wrapped,
     currencyB?.wrapped,
     props.isReversed,
     props.chain ?? Chain.Ethereum,
-    parseProtocolVersion(props.poolData?.protocolVersion) ?? RestProtocolVersion.V3,
+    protocolVersion,
+    sharedPoolsQuery,
   )
 
-  const protocolVersion = parseProtocolVersion(props.poolData?.protocolVersion) ?? RestProtocolVersion.V3
-  const isV2 = protocolVersion === RestProtocolVersion.V2
   const liquidityResult = useLiquidityBarData({
     currencyA,
     currencyB,
     feeTier: props.poolData ? Number(props.poolData.feeTier) : FeeAmount.MEDIUM,
     isReversed: props.isReversed,
-    chainId: fromGraphQLChain(props.chain ?? Chain.Ethereum) ?? defaultChainId,
+    chainId,
     version: protocolVersion,
     poolId: props.poolData?.idOrAddress,
     tickSpacing: props.poolData?.tickSpacing,
     hooks: props.poolData?.hookAddress,
-    skip: !currencyA || !currencyB || !props.poolData || !props.chain || isV2,
+    skip: liquiditySkip,
+    sharedPoolsQuery,
   })
 
   const refitChartContent = useAtomValue(refitChartContentAtom)
@@ -208,13 +230,13 @@ export default function ChartSection(props: ChartSectionProps) {
   // eslint-disable-next-line consistent-return
   const ChartBody = (() => {
     if (!currencyA || !currencyB || !props.poolData || !props.chain) {
-      return <ChartSkeleton type={activeQuery.chartType} height={PDP_CHART_HEIGHT_PX} />
+      return <ChartSkeleton type={activeQuery.chartType} height={exploreDetailChartHeightPx} />
     }
 
     const selectedChartProps = {
       ...props,
       feeTier: Number(props.poolData.feeTier),
-      height: PDP_CHART_HEIGHT_PX,
+      height: exploreDetailChartHeightPx,
       timePeriod,
       tokenA: currencyA.wrapped,
       tokenB: currencyB.wrapped,
@@ -243,7 +265,7 @@ export default function ChartSection(props: ChartSectionProps) {
       return (
         <ChartSkeleton
           type={activeQuery.chartType}
-          height={PDP_CHART_HEIGHT_PX}
+          height={exploreDetailChartHeightPx}
           errorText={errorText}
         />
       )
@@ -349,7 +371,7 @@ function PriceChart({
 
   const lastPrice = data[data.length - 1]
   return (
-    <Chart height={PDP_CHART_HEIGHT_PX} Model={PriceChartModel} params={params}>
+    <Chart height={exploreDetailChartHeightPx} Model={PriceChartModel} params={params}>
       {(crosshairData) => {
         const displayValue = crosshairData ?? lastPrice
         const currencyBAmountRaw = Math.floor(
@@ -508,22 +530,17 @@ function LiquidityChart({
 
   return (
     <Chart
-      height={PDP_CHART_HEIGHT_PX}
+      height={exploreDetailChartHeightPx}
       Model={LiquidityBarChartModel}
       params={params}
-      TooltipBody={
-        // WEB-3628: 1 bip (tickSpacing 1) pools can show off-by-one or subgraph-derived TVL inaccuracies; hide tooltip until fixed
-        feeTier !== FeeAmount.LOWEST
-          ? ({ data }: { data: LiquidityBarData }) => (
-              <LiquidityTooltipDisplay
-                data={data}
-                tokenADescriptor={tokenADescriptor}
-                tokenBDescriptor={tokenBDescriptor}
-                currentTick={tickData?.activeRangeData?.tick}
-              />
-            )
-          : undefined
-      }
+      TooltipBody={({ data }: { data: LiquidityBarData }) => (
+        <LiquidityTooltipDisplay
+          data={data}
+          tokenADescriptor={tokenADescriptor}
+          tokenBDescriptor={tokenBDescriptor}
+          currentTick={tickData?.activeRangeData?.tick}
+        />
+      )}
     >
       {(crosshair) => {
         const displayPoint = crosshair ?? tickData?.activeRangeData

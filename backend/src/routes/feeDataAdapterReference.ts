@@ -13,7 +13,7 @@
  */
 import { Router, type Request, type Response } from 'express'
 import { config } from '../config/env.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { normalizeExternalFeePayload } from '../graphql/services/feeDataExternalAdapter.js'
 import { GraphQLTypename } from '../types/graphql.js'
 import { resolveBlockaidTokenScanChainSlug } from '../services/blockaid/blockaidTokenScanChain.js'
@@ -54,12 +54,12 @@ router.post('/token-fees', async (req: Request, res: Response) => {
           if (fromBlockaid) {
             return res.status(200).json(fromBlockaid)
           }
-          logger.warn('feeDataAdapterReference: Blockaid response not normalizable to FeeData', {
+          getLogger().warn('feeDataAdapterReference: Blockaid response not normalizable to FeeData', {
             chain: chainSlug,
           })
         } catch (e) {
           if (e instanceof BlockaidTokenScanHttpError) {
-            logger.warn('feeDataAdapterReference: Blockaid token scan HTTP error', {
+            getLogger().warn('feeDataAdapterReference: Blockaid token scan HTTP error', {
               status: e.status,
               chain: chainSlug,
             })
@@ -68,21 +68,21 @@ router.post('/token-fees', async (req: Request, res: Response) => {
               status: e.status,
             })
           }
-          logger.warn('feeDataAdapterReference: Blockaid token scan failed', {
+          getLogger().warn('feeDataAdapterReference: Blockaid token scan failed', {
             error: e instanceof Error ? e.message : String(e),
             chain: chainSlug,
           })
           return res.status(502).json({ error: 'blockaid_token_scan_failed' })
         }
       } else {
-        logger.debug('feeDataAdapterReference: Blockaid skipped (no chain slug or address)', {
+        getLogger().debug('feeDataAdapterReference: Blockaid skipped (no chain slug or address)', {
           chainSlug,
           hasAddress: Boolean(address),
         })
       }
     }
 
-    logger.debug('feeDataAdapterReference: stub 0 bps', {
+    getLogger().debug('feeDataAdapterReference: stub 0 bps', {
       chain: req.body?.chain,
       chainId: req.body?.chainId,
       address: req.body?.address ?? req.body?.token,
@@ -96,7 +96,7 @@ router.post('/token-fees', async (req: Request, res: Response) => {
       __typename: GraphQLTypename.FeeData,
     })
   } catch (e) {
-    logger.warn('feeDataAdapterReference: error', { error: e instanceof Error ? e.message : String(e) })
+    getLogger().warn('feeDataAdapterReference: error', { error: e instanceof Error ? e.message : String(e) })
     return res.status(500).json({ error: 'fee-data-adapter reference failed' })
   }
 })

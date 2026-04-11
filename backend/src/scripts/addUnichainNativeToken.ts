@@ -24,7 +24,7 @@ import type { LocalTokenDataSource, TokenReference, FeeData, BlockaidFees } from
 import { getBackendChainInfo, getNativeCurrencyInfo } from '../types/chainInfo.types.js'
 import { DEFAULT_NATIVE_ADDRESS } from '../constants/chainAddresses.js'
 import { getChainId } from '../graphql/client.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 
 // File paths
@@ -96,7 +96,7 @@ function loadExistingTokens(): LocalTokenDataSource[] {
       return JSON.parse(dataContent) as LocalTokenDataSource[]
     }
   } catch (error) {
-    logger.warn(`Failed to load existing tokens from ${LOCAL_TOKENS_PATH}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().warn(`Failed to load existing tokens from ${LOCAL_TOKENS_PATH}: ${error instanceof Error ? error.message : String(error)}`)
   }
   return []
 }
@@ -280,23 +280,23 @@ function createUnichainNativeTokenEntry(): LocalTokenDataSource {
  * Main function to add UNICHAIN native token
  */
 async function addUnichainNativeToken(): Promise<void> {
-  logger.info('Starting UNICHAIN native token data generation...')
-  logger.info(`Chain: ${UNICHAIN_CHAIN}, ChainId: ${UNICHAIN_CHAIN_ID}`)
+  getLogger().info('Starting UNICHAIN native token data generation...')
+  getLogger().info(`Chain: ${UNICHAIN_CHAIN}, ChainId: ${UNICHAIN_CHAIN_ID}`)
 
   // Load existing tokens
   const existingTokens = loadExistingTokens()
-  logger.info(`Loaded ${existingTokens.length} existing tokens from ${LOCAL_TOKENS_PATH}`)
+  getLogger().info(`Loaded ${existingTokens.length} existing tokens from ${LOCAL_TOKENS_PATH}`)
 
   // Check if native token already exists
   if (nativeTokenExists(existingTokens)) {
-    logger.info('✅ UNICHAIN native token already exists in localTokens.json')
-    logger.info('No action needed.')
+    getLogger().info('✅ UNICHAIN native token already exists in localTokens.json')
+    getLogger().info('No action needed.')
     return
   }
 
   // Create native token entry
   const nativeToken = createUnichainNativeTokenEntry()
-  logger.info(`Created entry for ${nativeToken.symbol} (${nativeToken.address})`)
+  getLogger().info(`Created entry for ${nativeToken.symbol} (${nativeToken.address})`)
 
   // Merge with existing tokens
   const allTokens = [...existingTokens, nativeToken]
@@ -316,31 +316,31 @@ async function addUnichainNativeToken(): Promise<void> {
     const dir = path.dirname(LOCAL_TOKENS_PATH)
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true })
-      logger.debug(`Created directory: ${dir}`)
+      getLogger().debug(`Created directory: ${dir}`)
     }
 
     fs.writeFileSync(LOCAL_TOKENS_PATH, JSON.stringify(allTokens, null, 2), 'utf-8')
-    logger.info(`✅ Successfully saved ${allTokens.length} tokens to ${LOCAL_TOKENS_PATH}`)
-    logger.info(`   Added UNICHAIN native token: ${nativeToken.symbol} (${nativeToken.address})`)
-    logger.info(`   Preserved ${existingTokens.length} existing tokens`)
+    getLogger().info(`✅ Successfully saved ${allTokens.length} tokens to ${LOCAL_TOKENS_PATH}`)
+    getLogger().info(`   Added UNICHAIN native token: ${nativeToken.symbol} (${nativeToken.address})`)
+    getLogger().info(`   Preserved ${existingTokens.length} existing tokens`)
 
     // Log summary
-    logger.info('\n=== Summary ===')
-    logger.info(`Total tokens: ${allTokens.length}`)
-    logger.info(`New token added: UNICHAIN native ${nativeToken.symbol}`)
-    logger.info(`Existing tokens: ${existingTokens.length}`)
-    logger.info('================\n')
+    getLogger().info('\n=== Summary ===')
+    getLogger().info(`Total tokens: ${allTokens.length}`)
+    getLogger().info(`New token added: UNICHAIN native ${nativeToken.symbol}`)
+    getLogger().info(`Existing tokens: ${existingTokens.length}`)
+    getLogger().info('================\n')
   } catch (error) {
-    logger.error(`Error saving tokens data: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().error(`Error saving tokens data: ${error instanceof Error ? error.message : String(error)}`)
     process.exit(1)
   }
 
-  logger.info('UNICHAIN native token data generation completed!')
-  logger.info('\n⚠️  Next steps:')
-  logger.info('1. Run the consolidation script to update unifiedDataSource.json:')
-  logger.info('   npm run consolidate:unified-data-source')
-  logger.info('   or')
-  logger.info('   tsx server/src/scripts/consolidateDataSource.ts')
+  getLogger().info('UNICHAIN native token data generation completed!')
+  getLogger().info('\n⚠️  Next steps:')
+  getLogger().info('1. Run the consolidation script to update unifiedDataSource.json:')
+  getLogger().info('   npm run consolidate:unified-data-source')
+  getLogger().info('   or')
+  getLogger().info('   tsx server/src/scripts/consolidateDataSource.ts')
 }
 
 // Run the script if executed directly
@@ -350,7 +350,7 @@ if (import.meta.url === `file://${process.argv[1]}` || import.meta.url.endsWith(
       process.exit(0)
     })
     .catch((error) => {
-      logger.error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
+      getLogger().error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
       process.exit(1)
     })
 }

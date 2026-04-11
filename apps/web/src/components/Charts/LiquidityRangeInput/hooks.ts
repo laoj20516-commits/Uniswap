@@ -3,12 +3,13 @@ import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency } from '@uniswap/sdk-core'
 import { calculateTokensLockedV3, calculateTokensLockedV4 } from 'components/Charts/LiquidityChart'
 import { ChartEntry } from 'components/Charts/LiquidityRangeInput/types'
-import { ZERO_ADDRESS } from 'constants/misc'
 import { usePoolActiveLiquidity } from 'hooks/usePoolTickData'
 import { useMemo } from 'react'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 import { TickProcessed } from 'utils/computeSurroundingTicks'
+import { isPlottablePoolLiquidityValue } from 'utils/poolLiquidityChartMath'
+import { resolveV4LiquidityChartPoolHooks } from 'utils/v4LiquidityChartPoolHooks'
 
 /**
  * Currency A and B should be sorted to get accurate data, but you can pass invertPrices = true
@@ -56,6 +57,11 @@ export function useDensityChartData({
 
     const newData: ChartEntry[] = []
 
+    const v4HookResolution =
+      version === ProtocolVersion.V4
+        ? resolveV4LiquidityChartPoolHooks(hooks, chainId ?? UniverseChainId.Mainnet)
+        : undefined
+
     for (let i = 0; i < data.length; i++) {
       const t: TickProcessed = data[i]
 
@@ -64,14 +70,15 @@ export function useDensityChartData({
         : t.sdkPrice.toSignificant(8)
 
       const { amount0Locked, amount1Locked } = await (version === ProtocolVersion.V3
-        ? calculateTokensLockedV3(currencyA?.wrapped, currencyB?.wrapped, feeAmount, t)
+        ? calculateTokensLockedV3(currencyA.wrapped, currencyB.wrapped, feeAmount, t, tickSpacing)
         : calculateTokensLockedV4(
-            currencyA?.wrapped,
-            currencyB?.wrapped,
+            currencyA,
+            currencyB,
             feeAmount,
             tickSpacing,
-            hooks ?? ZERO_ADDRESS,
             t,
+            v4HookResolution!,
+            chainId ?? UniverseChainId.Mainnet,
           ))
 
       const chartEntry = {
@@ -82,7 +89,7 @@ export function useDensityChartData({
         amount1Locked: invertPrices ? amount1Locked : amount0Locked,
       }
 
-      if (chartEntry.activeLiquidity > 0) {
+      if (isPlottablePoolLiquidityValue(chartEntry.activeLiquidity)) {
         newData.push(chartEntry)
       }
     }
@@ -101,6 +108,7 @@ export function useDensityChartData({
       version,
       chainId,
       tickSpacing,
+      hooks,
       data,
     ],
     queryFn: fetcher,

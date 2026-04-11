@@ -1,6 +1,6 @@
 import { Connection, PublicKey } from '@solana/web3.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import type { SolanaProvider } from 'types/global'
 
 // Solana RPC endpoints with fallback support
@@ -67,7 +67,7 @@ export function useSolanaWeb() {
         // 静默处理用户拒绝或未授权的情况
         // 只在开发环境记录详细错误
         if (process.env.NODE_ENV === 'development') {
-          logger.debug('useSolanaWeb', 'connectWallet', 'Failed to auto-connect Solana wallet', error)
+          getLogger().debug('useSolanaWeb', 'connectWallet', 'Failed to auto-connect Solana wallet', error)
         }
       }
     }

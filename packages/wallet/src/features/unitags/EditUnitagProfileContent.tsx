@@ -31,7 +31,7 @@ import { MobileScreens, UnitagScreens } from 'uniswap/src/types/screens/mobile'
 import type { Address } from 'viem'
 import { shortenAddress } from 'utilities/src/addresses'
 import { dismissNativeKeyboard } from 'utilities/src/device/keyboard/dismissNativeKeyboard'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isExtension, isMobileApp } from 'utilities/src/platform'
 import { normalizeTwitterUsername } from 'utilities/src/primitives/string'
 import { useBooleanState } from 'utilities/src/react/useBooleanState'
@@ -204,7 +204,7 @@ export function EditUnitagProfileContent({
       const uploadedNewAvatar = success && !skipped
       await updateProfileMetadata(uploadedNewAvatar)
     } catch (e) {
-      logger.error(e, {
+      getLogger().error(e, {
         tags: { file: 'EditUnitagProfileScreen', function: 'onPressSaveChanges' },
       })
       handleUpdateError()

@@ -22,6 +22,7 @@ import { useFilteredTransactions } from 'pages/Explore/tables/useFilterTransacti
 import { memo, useCallback, useMemo, useReducer, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Flex, Text, styled, useMedia } from 'ui/src'
+import { exploreMaxContentWidthPx } from 'ui/src/theme'
 import {
   PoolTransaction,
   PoolTransactionSortableField,
@@ -294,7 +295,7 @@ const RecentTransactions = memo(function RecentTransactions() {
       loading={allDataStillLoading}
       error={combinedError}
       loadMore={loadMore}
-      maxWidth={1200}
+      maxWidth={exploreMaxContentWidthPx}
       defaultPinnedColumns={['timestamp', 'swap-type']}
     />
   )

@@ -38,7 +38,7 @@
       "node"
     ],
     "paths": {
-      "ui": ["packages/ui"],
+      "ui": ["packages/ui/src/index.ts"],
       "ui/*": ["packages/ui/*"],
       "uniswap": ["packages/uniswap"],
       "uniswap/*": ["packages/uniswap/*"],

@@ -8,7 +8,7 @@ export {}
 
 declare global {
   interface Window {
-    Cypress?: unknown
+    // `Cypress` is declared in repo root `index.d.ts` so all projects share one type; do not redeclare here (TS2717).
     __playwright__binding__?: unknown
   }
 }

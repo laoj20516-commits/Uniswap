@@ -3,7 +3,6 @@ import { BreadcrumbNavContainer, BreadcrumbNavLink } from 'components/Breadcrumb
 import { ChartSkeleton } from 'components/Charts/LoadingState'
 import { ChartType } from 'components/Charts/utils'
 import { AboutContainer, AboutHeader } from 'components/Tokens/TokenDetails/About'
-import { TDP_CHART_HEIGHT_PX } from 'components/Tokens/TokenDetails/ChartSection'
 import { StatPair, StatWrapper, StatsWrapper } from 'components/Tokens/TokenDetails/StatsSection'
 import { Hr } from 'components/Tokens/TokenDetails/shared'
 import { LoadingBubble } from 'components/Tokens/loading'
@@ -18,12 +17,15 @@ import { useParams } from 'react-router-dom'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { capitalize } from 'tsafe'
 import { Anchor, Flex, Text, TextProps, styled } from 'ui/src'
+import {
+  exploreDetailChartHeightPx,
+  tokenDetailsContentMaxWidthPx,
+  tokenDetailsSwapPanelWidthPx,
+} from 'ui/src/theme'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
 import { useChainIdFromUrlParam } from 'utils/chainParams'
-
-const SWAP_COMPONENT_WIDTH = 360
 
 export const TokenDetailsLayout = styled(Flex, {
   row: true,
@@ -48,7 +50,7 @@ export const TokenDetailsLayout = styled(Flex, {
 })
 
 export const LeftPanel = styled(Flex, {
-  maxWidth: 780,
+  maxWidth: tokenDetailsContentMaxWidthPx,
   overflow: 'hidden',
   width: '100%',
   flexGrow: 1,
@@ -58,11 +60,11 @@ export const LeftPanel = styled(Flex, {
 export const RightPanel = styled(Flex, {
   pt: 53,
   gap: 40,
-  width: SWAP_COMPONENT_WIDTH,
+  width: tokenDetailsSwapPanelWidthPx,
 
   $xl: {
     width: '100%',
-    maxWidth: 780,
+    maxWidth: tokenDetailsContentMaxWidthPx,
   },
 })
 
@@ -233,7 +235,7 @@ export function getLoadingTitle(
 }
 
 export function LoadingChart() {
-  return <ChartSkeleton dim type={ChartType.PRICE} height={TDP_CHART_HEIGHT_PX} />
+  return <ChartSkeleton dim type={ChartType.PRICE} height={exploreDetailChartHeightPx} />
 }
 
 function LoadingStats() {

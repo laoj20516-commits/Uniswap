@@ -1,9 +1,10 @@
 import { forwardRef } from 'react'
 import { styled, type TamaguiElement } from 'tamagui'
 import { CustomButtonFrame } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/CustomButtonFrame'
-import { ThemedIcon } from 'ui/src/components/buttons/Button/components/ThemedIcon'
-import { ThemedSpinningLoader } from 'ui/src/components/buttons/Button/components/ThemedSpinnerLoader'
+import { ThemedIcon, ThemedIconFromLabelStyle } from 'ui/src/components/buttons/Button/components/ThemedIcon'
+import { ThemedSpinningLoaderFromLabelStyle } from 'ui/src/components/buttons/Button/components/ThemedSpinnerLoader'
 import { useButtonAnimationOnChange } from 'ui/src/components/buttons/Button/hooks/useButtonAnimationOnChange'
+import { useButtonTextLabelStyle } from 'ui/src/components/buttons/Button/hooks/useButtonTextLabelStyle'
 import type { ButtonProps } from 'ui/src/components/buttons/Button/types'
 import { getIsButtonDisabled } from 'ui/src/components/buttons/Button/utils/getIsButtonDisabled'
 
@@ -56,7 +57,8 @@ export const IconButton = forwardRef<TamaguiElement, IconButtonProps>(function I
     icon,
     shouldAnimateBetweenLoadingStates = true,
     loading,
-    isDisabled: propDisabled,
+    disabled: propDisabled,
+    isDisabled: legacyIsDisabled,
     size = 'medium',
     variant = 'default',
     emphasis = 'primary',
@@ -70,31 +72,32 @@ export const IconButton = forwardRef<TamaguiElement, IconButtonProps>(function I
     loading,
   })
 
-  const isDisabled = getIsButtonDisabled({ isDisabled: propDisabled, loading })
+  const buttonDisabled = getIsButtonDisabled({ disabled: propDisabled, isDisabled: legacyIsDisabled, loading })
+
+  const labelStyle = useButtonTextLabelStyle({
+    variant,
+    emphasis,
+    disabled: buttonDisabled,
+    'custom-background-color': props.backgroundColor,
+  })
 
   return (
     <IconButtonFrame
       ref={ref}
       fill={false}
-      isDisabled={isDisabled}
       size={size}
       variant={variant}
       emphasis={emphasis}
       focusScaling={focusScaling}
       {...props}
+      disabled={buttonDisabled}
     >
-      <ThemedIcon isDisabled={isDisabled} emphasis={emphasis} size={size} variant={variant} typeOfButton="icon">
+      <ThemedIconFromLabelStyle labelStyle={labelStyle} size={size} typeOfButton="icon">
         {loading ? undefined : icon}
-      </ThemedIcon>
+      </ThemedIconFromLabelStyle>
 
       {loading ? (
-        <ThemedSpinningLoader
-          isDisabled={isDisabled}
-          emphasis={emphasis}
-          size={size}
-          variant={variant}
-          typeOfButton="icon"
-        />
+        <ThemedSpinningLoaderFromLabelStyle labelStyle={labelStyle} size={size} typeOfButton="icon" />
       ) : null}
     </IconButtonFrame>
   )

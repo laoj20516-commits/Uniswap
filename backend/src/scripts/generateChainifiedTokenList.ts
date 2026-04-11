@@ -8,12 +8,14 @@
  * Output: env OUTPUT_PATH or server/web/tokenlist.json（与 GET /api/lists/default 一致，前端有 BACKEND_BASE_URL 时即用此列表）
  *
  * Usage:
- *   yarn build:tokenlist  或 yarn generate:chainified-token-list
+ *   默认合并镜像：`yarn build:tokenlist`（见 buildUnifiedChainifiedTokenlist.ts）
+ *   仅本脚本（不合并）: `SKIP_MERGE_SOURCES=1 yarn build:tokenlist:legacy` 或 `tsx src/scripts/generateChainifiedTokenList.ts`
  *   INPUT_URL=... OUTPUT_PATH=... 可覆盖输入/输出
  */
 
 import fs from 'fs'
 import path from 'path'
+import { fileURLToPath } from 'url'
 import { chainify } from '@laotl5342/token-list-bridge-utils'
 import type { TokenInfo } from '@laotl5342/token-lists'
 import { getBackendWebDir, resolveFirstExistingPath } from '../utils/runtimePaths.js'
@@ -31,7 +33,8 @@ function getDefaultTokenListPath(): string | null {
   return resolveFirstExistingPath(candidates)
 }
 
-function getInput(): string {
+/** Resolve chainify input: INPUT_PATH, INPUT_URL, default package list, or tokens.uniswap.org */
+export function getChainifyInput(): string {
   const inputPath = process.env.INPUT_PATH
   if (inputPath && fs.existsSync(path.resolve(inputPath))) {
     return path.resolve(inputPath)
@@ -44,36 +47,43 @@ function getInput(): string {
   if (defaultListPath) {
     return defaultListPath
   }
-  // 未设置 INPUT_URL/INPUT_PATH 且本地无 default-token-list 时，使用默认 L1 列表 URL
   const defaultInputUrl = 'https://tokens.uniswap.org'
   console.log(`   Using default L1 list: ${defaultInputUrl}`)
   return defaultInputUrl
 }
 
-function getOutputPath(): string {
+export function getChainifyOutputPath(): string {
   const out = process.env.OUTPUT_PATH
   return out ? path.resolve(out) : DEFAULT_OUTPUT_FILE
 }
 
-async function main(): Promise<void> {
+export async function chainifyToFile(
+  input: string,
+  outputFile: string
+): Promise<{ tokenCount: number; withBridge: number }> {
+  const chainifiedList = await chainify(input)
+  const outputDir = path.dirname(outputFile)
+  if (!fs.existsSync(outputDir)) {
+    fs.mkdirSync(outputDir, { recursive: true })
+  }
+  fs.writeFileSync(outputFile, JSON.stringify(chainifiedList, null, 2), 'utf-8')
+  const tokenCount = chainifiedList?.tokens?.length ?? 0
+  const withBridge =
+    chainifiedList?.tokens?.filter((t: TokenInfo) => t.extensions?.bridgeInfo)?.length ?? 0
+  return { tokenCount, withBridge }
+}
+
+async function runLegacyCli(): Promise<void> {
   console.log('🚀 Generating chainified token list with bridgeInfo...\n')
 
-  const input = getInput()
-  const outputFile = getOutputPath()
+  const input = getChainifyInput()
+  const outputFile = getChainifyOutputPath()
   console.log(`   Input: ${input}`)
 
   try {
-    const chainifiedList = await chainify(input)
-    const outputDir = path.dirname(outputFile)
-    if (!fs.existsSync(outputDir)) {
-      fs.mkdirSync(outputDir, { recursive: true })
-    }
-    fs.writeFileSync(outputFile, JSON.stringify(chainifiedList, null, 2), 'utf-8')
+    const { tokenCount, withBridge } = await chainifyToFile(input, outputFile)
     console.log(`   Output: ${outputFile}`)
-    const tokenCount = chainifiedList?.tokens?.length ?? 0
-    const withBridgeInfo =
-      chainifiedList?.tokens?.filter((t: TokenInfo) => t.extensions?.bridgeInfo)?.length ?? 0
-    console.log(`   Tokens: ${tokenCount}, with bridgeInfo: ${withBridgeInfo}`)
+    console.log(`   Tokens: ${tokenCount}, with bridgeInfo: ${withBridge}`)
     console.log('\n✅ Done.\n')
   } catch (err) {
     console.error('❌ chainify failed:', err instanceof Error ? err.message : err)
@@ -81,4 +91,18 @@ async function main(): Promise<void> {
   }
 }
 
-main()
+function isThisFileTheCliEntry(): boolean {
+  const arg = process.argv[1]
+  if (!arg) return false
+  try {
+    const self = path.resolve(fileURLToPath(import.meta.url))
+    const run = path.resolve(arg)
+    return self === run
+  } catch {
+    return false
+  }
+}
+
+if (isThisFileTheCliEntry()) {
+  void runLegacyCli()
+}

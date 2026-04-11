@@ -1,4 +1,5 @@
 import { expect, test } from 'playwright/fixtures'
+import { withEagerlyConnectDisabled } from 'playwright/fixtures/e2eQuery'
 import {
   FeatureFlagClient,
   FeatureFlags,
@@ -12,23 +13,29 @@ import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
 test.describe('App', () => {
   test('should load swap page', async ({ page }) => {
-    await page.goto('/swap')
+    await page.goto(withEagerlyConnectDisabled('/swap'))
     await expect(page.getByTestId(TestID.ChooseInputToken)).toBeVisible()
   })
 
   test('statsig is healthy', async ({ page }) => {
     const flagName = getFeatureFlagName(FeatureFlags.DummyFlagTest, FeatureFlagClient.Web)
 
-    await page.goto('/swap')
-    await page.getByTestId(TestID.DevFlagsBox).click()
+    await page.goto(withEagerlyConnectDisabled('/swap'))
+    await page.getByTestId(TestID.DevFlagsBox).click({ timeout: 25_000 })
     await page.getByTestId(TestID.DevFlagsSettingsToggle).click()
+    // FeatureFlagOption uses id `ff-${getFeatureFlagName(...)}` (a11y label htmlFor).
+    // Modal + Statsig can lag; Dummy row only renders when `isPlaywrightEnv()` is true.
+    const flagSelect = page.locator(`#ff-${flagName}`)
+    await expect(flagSelect).toBeVisible({ timeout: 60_000 })
     // dummy flag should be enabled by default
-    const isEnabled = await page.locator(`#${flagName}`).inputValue()
+    const isEnabled = await flagSelect.inputValue()
     await expect(isEnabled).toBe('Enabled')
     // disable the flag
-    await page.locator(`#${flagName}`).selectOption('Disabled')
-    await expect(page.getByText(`${flagName}: false`)).toBeVisible()
-    const isDisabled = await page.locator(`#${flagName}`).inputValue()
+    await flagSelect.selectOption('Disabled')
+    const isDisabled = await flagSelect.inputValue()
     await expect(isDisabled).toBe('Disabled')
+    await expect(page.getByTestId(TestID.DevFlagsBox)).toContainText(`${flagName}: false`, {
+      timeout: 10_000,
+    })
   })
 })

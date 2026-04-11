@@ -1,7 +1,7 @@
 import { Image, ImageResizeMode } from 'react-native'
 import { ColorTokens, Flex } from 'ui/src'
 import { isSVGUri, uriToHttpUrls } from 'utilities/src/format/urls'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { WebSvgUri } from 'wallet/src/features/images/WebSvgUri'
 
 type Props = {
@@ -37,7 +37,7 @@ export function RemoteImage({
   const imageHttpUrl = uriToHttpUrls(uri)[0]
 
   if (!imageHttpUrl) {
-    logger.warn('RemoteImage', '', 'Could not retrieve and format remote image for uri', {
+    getLogger().warn('RemoteImage', '', 'Could not retrieve and format remote image for uri', {
       data: uri,
     })
     return fallback ?? null

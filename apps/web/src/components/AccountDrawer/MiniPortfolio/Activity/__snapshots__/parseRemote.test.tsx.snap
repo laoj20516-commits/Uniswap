@@ -86,7 +86,7 @@ exports[`parseRemote parseRemoteActivities should parse eth wrap 1`] = `
       },
       "currencyId": "1-0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee",
       "isSpam": false,
-      "logoUrl": "/api/image-proxy?url=https%3A%2F%2Ftoken-icons.s3.amazonaws.com%2Feth.png",
+      "logoUrl": "https://token-icons.s3.amazonaws.com/eth.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -108,7 +108,7 @@ exports[`parseRemote parseRemoteActivities should parse eth wrap 1`] = `
       },
       "currencyId": "1-0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2",
       "isSpam": false,
-      "logoUrl": "/web/raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2/logo.png",
+      "logoUrl": "https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -151,7 +151,7 @@ exports[`parseRemote parseRemoteActivities should parse expired UniswapX order 1
       },
       "currencyId": "1-0x6B175474E89094C44Da98b954EedeAC495271d0F",
       "isSpam": false,
-      "logoUrl": "/api/image-proxy?url=someUrl",
+      "logoUrl": "someUrl",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -173,7 +173,7 @@ exports[`parseRemote parseRemoteActivities should parse expired UniswapX order 1
       },
       "currencyId": "1-0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
       "isSpam": false,
-      "logoUrl": "/api/image-proxy?url=someUrl",
+      "logoUrl": "someUrl",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -237,7 +237,7 @@ exports[`parseRemote parseRemoteActivities should parse filledUniswapX order 1`]
       },
       "currencyId": "1-0x6B175474E89094C44Da98b954EedeAC495271d0F",
       "isSpam": false,
-      "logoUrl": "/api/image-proxy?url=someUrl",
+      "logoUrl": "someUrl",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -259,7 +259,7 @@ exports[`parseRemote parseRemoteActivities should parse filledUniswapX order 1`]
       },
       "currencyId": "1-0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
       "isSpam": false,
-      "logoUrl": "/api/image-proxy?url=someUrl",
+      "logoUrl": "someUrl",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -323,7 +323,7 @@ exports[`parseRemote parseRemoteActivities should parse moonpay purchase 1`] = `
       },
       "currencyId": "1-0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
       "isSpam": false,
-      "logoUrl": "/api/image-proxy?url=logoUrl",
+      "logoUrl": "logoUrl",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -383,7 +383,7 @@ exports[`parseRemote parseRemoteActivities should parse receive 1`] = `
       },
       "currencyId": "1-0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
       "isSpam": false,
-      "logoUrl": "/api/image-proxy?url=logoUrl",
+      "logoUrl": "logoUrl",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -444,7 +444,7 @@ exports[`parseRemote parseRemoteActivities should parse send 1`] = `
       },
       "currencyId": "1-0x6B175474E89094C44Da98b954EedeAC495271d0F",
       "isSpam": false,
-      "logoUrl": "/api/image-proxy?url=logoUrl",
+      "logoUrl": "logoUrl",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -487,7 +487,7 @@ exports[`parseRemote parseRemoteActivities should parse swap 1`] = `
       },
       "currencyId": "1-0x6B175474E89094C44Da98b954EedeAC495271d0F",
       "isSpam": false,
-      "logoUrl": "/api/image-proxy?url=logoUrl",
+      "logoUrl": "logoUrl",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -509,7 +509,7 @@ exports[`parseRemote parseRemoteActivities should parse swap 1`] = `
       },
       "currencyId": "1-0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
       "isSpam": false,
-      "logoUrl": "/api/image-proxy?url=logoUrl",
+      "logoUrl": "logoUrl",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -551,7 +551,7 @@ exports[`parseRemote parseRemoteActivities should parse swap order 1`] = `
       },
       "currencyId": "1-0x6B175474E89094C44Da98b954EedeAC495271d0F",
       "isSpam": false,
-      "logoUrl": "/api/image-proxy?url=logoUrl",
+      "logoUrl": "logoUrl",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -573,7 +573,7 @@ exports[`parseRemote parseRemoteActivities should parse swap order 1`] = `
       },
       "currencyId": "1-0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
       "isSpam": false,
-      "logoUrl": "/api/image-proxy?url=logoUrl",
+      "logoUrl": "logoUrl",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,
@@ -636,7 +636,7 @@ exports[`parseRemote parseRemoteActivities should parse token approval 1`] = `
       },
       "currencyId": "1-0x6B175474E89094C44Da98b954EedeAC495271d0F",
       "isSpam": false,
-      "logoUrl": "/api/image-proxy?url=logoUrl",
+      "logoUrl": "logoUrl",
       "safetyInfo": {
         "attackType": undefined,
         "blockaidFees": undefined,

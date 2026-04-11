@@ -4,21 +4,25 @@ import {
   createGlobalStyle,
   css,
 } from 'lib/styled-components'
-import { PropsWithChildren, useMemo } from 'react'
+import { PropsWithChildren, useLayoutEffect, useMemo } from 'react'
 import { ThemeColors, darkTheme, lightTheme } from 'theme/colors'
 import { useIsDarkMode } from 'theme/components/ThemeToggle'
 import { darkDeprecatedTheme, lightDeprecatedTheme } from 'theme/deprecatedColors'
 import { getAccent2, getNeutralContrast } from 'theme/utils'
-import { breakpoints } from 'ui/src/theme'
+import {
+  breakpoints,
+  deprecatedStyledComponentsMediaMaxWidthPx,
+  exploreMaxContentWidthPx,
+} from 'ui/src/theme'
+import { applyInterfaceThemeToWalletConnectModal } from 'theme/walletConnectModalTheme'
 
+/** Maps styled-components theme keys → canonical legacy pixels in `deprecatedStyledComponentsMediaMaxWidthPx`. */
 const MEDIA_WIDTHS = {
-  deprecated_upToExtraSmall: 500,
-  deprecated_upToSmall: 720,
-  deprecated_upToMedium: 960,
-  deprecated_upToLarge: 1280,
+  deprecated_upToExtraSmall: deprecatedStyledComponentsMediaMaxWidthPx.upToExtraSmall,
+  deprecated_upToSmall: deprecatedStyledComponentsMediaMaxWidthPx.upToSmall,
+  deprecated_upToMedium: deprecatedStyledComponentsMediaMaxWidthPx.upToMedium,
+  deprecated_upToLarge: deprecatedStyledComponentsMediaMaxWidthPx.upToLarge,
 }
-
-const MAX_CONTENT_WIDTH_PX = 1200
 
 const deprecated_mediaWidthTemplates: { [width in keyof typeof MEDIA_WIDTHS]: typeof css } =
   Object.keys(MEDIA_WIDTHS).reduce((acc, size) => {
@@ -82,7 +86,7 @@ function getSettings(darkMode: boolean) {
     deprecated_mediaWidth: deprecated_mediaWidthTemplates,
 
     mobileBottomBarHeight: 48,
-    maxWidth: MAX_CONTENT_WIDTH_PX,
+    maxWidth: exploreMaxContentWidthPx,
 
     // deprecated - please use hardcoded exported values instead of
     // adding to the theme object
@@ -149,7 +153,9 @@ export function ThemeProvider({
     [darkMode, overriddenColors],
   )
 
-  // TODO(WEB-7508): set theme for wallet connect modal
+  useLayoutEffect(() => {
+    applyInterfaceThemeToWalletConnectModal(themeObject)
+  }, [themeObject])
 
   return (
     <StyledComponentsThemeProvider theme={themeObject}>{children}</StyledComponentsThemeProvider>

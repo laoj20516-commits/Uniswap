@@ -41,6 +41,11 @@ export interface GetPositionConfig {
   apiUrl: string
   /** Enable external API */
   apiEnabled: boolean
+  /**
+   * When local pool/subgraph/API miss, synthesize a minimal V2 position for the canonical
+   * Ethereum USDC–WETH pair (fixture/demo). Off by default; local `.env.defaults` sets true.
+   */
+  v2SyntheticDemo: boolean
 }
 
 /**
@@ -61,6 +66,7 @@ export const DEFAULT_GET_POSITION_CONFIG: GetPositionConfig = {
   retryDelay: 1000, // 1 second
   apiUrl: 'https://api.uniswap.org/v2',
   apiEnabled: true,
+  v2SyntheticDemo: false,
 }
 
 /**
@@ -99,6 +105,10 @@ export function loadGetPositionConfig(): GetPositionConfig {
       : DEFAULT_GET_POSITION_CONFIG.retryDelay,
     apiUrl: process.env.GET_POSITION_API_URL || DEFAULT_GET_POSITION_CONFIG.apiUrl,
     apiEnabled: parseServiceEnvBool('GET_POSITION_API_ENABLED', DEFAULT_GET_POSITION_CONFIG.apiEnabled),
+    v2SyntheticDemo: parseServiceEnvBool(
+      'GET_POSITION_V2_SYNTHETIC_DEMO',
+      DEFAULT_GET_POSITION_CONFIG.v2SyntheticDemo
+    ),
   }
 }
 

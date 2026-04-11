@@ -1,14 +1,40 @@
-# Minimal Query root for codegen; entity SDL omits it. String order* matches quoted literals in operations.
-input Pair_filter {
-  reserveUSD_gt: String
-}
+# Graph Node Query API for V2-style subgraphs (pairs, swaps, mints, burns, pairDayDatas).
 
 type Query {
+  pair(id: ID!): Pair
   pairs(
-    first: Int!
-    skip: Int!
+    first: Int
+    skip: Int
     orderBy: String
     orderDirection: String
     where: Pair_filter
   ): [Pair!]!
+  pairDayDatas(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: PairDayData_filter
+  ): [PairDayData!]!
+  swaps(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: Swap_filter
+  ): [Swap!]!
+  mints(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: Mint_filter
+  ): [Mint!]!
+  burns(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: Burn_filter
+  ): [Burn!]!
 }

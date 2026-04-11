@@ -1,14 +1,27 @@
 import { getOrderedJsonRpcHttpUrls } from 'constants/rpcProxy'
-import { getEmbeddedWalletState, setChainId } from 'state/embeddedWallet/store'
+import { parseChainIdInput } from 'state/embeddedWallet/parseChainIdInput'
+import {
+  getEmbeddedWalletAccountAddresses,
+  getEmbeddedWalletState,
+  setChainId,
+} from 'state/embeddedWallet/store'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { isUniverseChainId, UniverseChainId } from 'uniswap/src/features/chains/types'
 import {
   signMessagesWithPasskey,
   signTransactionWithPasskey,
   signTypedDataWithPasskey,
 } from 'uniswap/src/features/passkey/embeddedWallet'
-import { logger } from 'utilities/src/logger/logger'
-import { Account, Hash, SignableMessage, createPublicClient, fallback, http } from 'viem'
+import { getLogger } from 'utilities/src/logger/logger'
+import {
+  Account,
+  Hash,
+  SignableMessage,
+  createPublicClient,
+  fallback,
+  getAddress,
+  http,
+} from 'viem'
 
 export type Listener = (payload: any) => void
 
@@ -29,6 +42,25 @@ const NoWalletFoundError = new Error(
   'Attempted embedded wallet function with no embedded wallet connected',
 )
 
+const EMBEDDED_WALLET_CHAIN_STORAGE_KEY = 'embeddedUniswapWallet.chainId'
+
+/** Applied on top of explicit or estimated gas limit (12/10 = +20%). Tunable without magic inline. */
+const EMBEDDED_WALLET_GAS_LIMIT_BUFFER_NUMERATOR = 12n
+const EMBEDDED_WALLET_GAS_LIMIT_BUFFER_DENOMINATOR = 10n
+
+function readPersistedEmbeddedChainId(): number | null {
+  try {
+    const raw = localStorage.getItem(EMBEDDED_WALLET_CHAIN_STORAGE_KEY)
+    if (raw == null || raw === '') {
+      return null
+    }
+    const n = Number.parseInt(raw, 10)
+    return Number.isFinite(n) ? n : null
+  } catch {
+    return null
+  }
+}
+
 export class EmbeddedWalletProvider {
   listeners: Map<string, Set<Listener>>
   chainId: UniverseChainId
@@ -37,9 +69,100 @@ export class EmbeddedWalletProvider {
 
   private constructor() {
     this.listeners = new Map()
-    const { chainId } = getEmbeddedWalletState()
-    this.chainId = chainId ?? 1
+    this.chainId = EmbeddedWalletProvider.resolveInitialChainId()
     this.publicClient = undefined
+  }
+
+  /** Wagmi / UI: emit when `linkedWalletAddresses` or primary `walletAddress` changes (store calls via dynamic import). */
+  emitAccountsChanged(): void {
+    this.emit('accountsChanged', this.getRpcAccountAddresses())
+  }
+
+  private static resolveInitialChainId(): UniverseChainId {
+    const fromState = getEmbeddedWalletState().chainId
+    if (fromState != null && isUniverseChainId(fromState)) {
+      return fromState
+    }
+    const fromStorage = readPersistedEmbeddedChainId()
+    if (fromStorage != null && isUniverseChainId(fromStorage)) {
+      return fromStorage
+    }
+    return UniverseChainId.Mainnet
+  }
+
+  /**
+   * When connecting: prefer explicit `chainId`, else Redux-persisted state, else wagmi-localStorage, else Mainnet.
+   */
+  private resolveConnectChainId(explicit?: number): UniverseChainId {
+    if (explicit !== undefined && explicit !== null && isUniverseChainId(explicit)) {
+      return explicit
+    }
+    return EmbeddedWalletProvider.resolveInitialChainId()
+  }
+
+  private normalizeToUniverseChainId(input: unknown): UniverseChainId {
+    const n = parseChainIdInput(input)
+    if (n === null || !isUniverseChainId(n)) {
+      throw new Error(`Unsupported or invalid chain id: ${String(input)}`)
+    }
+    return n
+  }
+
+  private persistChainId(chainId: UniverseChainId): void {
+    this.chainId = chainId
+    setChainId(chainId)
+    try {
+      localStorage.setItem(EMBEDDED_WALLET_CHAIN_STORAGE_KEY, `${chainId}`)
+    } catch {
+      // private mode / quota
+    }
+    this.publicClient = undefined
+  }
+
+  private getRpcAccountAddresses(): readonly `0x${string}`[] {
+    return getEmbeddedWalletAccountAddresses().map((a) => getAddress(a as `0x${string}`))
+  }
+
+  private applyGasLimitBuffer(base: bigint): bigint {
+    if (base <= 0n) {
+      return base
+    }
+    return (base * EMBEDDED_WALLET_GAS_LIMIT_BUFFER_NUMERATOR) / EMBEDDED_WALLET_GAS_LIMIT_BUFFER_DENOMINATOR
+  }
+
+  private parseExplicitGasLimit(raw: Record<string, any>): bigint | null {
+    const g = raw.gas ?? raw.gasLimit
+    if (g === undefined || g === null) {
+      return null
+    }
+    let v: bigint
+    try {
+      v = typeof g === 'bigint' ? g : BigInt(typeof g === 'number' ? Math.trunc(g) : String(g))
+    } catch {
+      return null
+    }
+    if (v <= 0n) {
+      return null
+    }
+    return v
+  }
+
+  private async resolveSendTransactionGasLimit(
+    raw: Record<string, any>,
+    account: Account,
+    publicClient: NonNullable<EmbeddedWalletProvider['publicClient']>,
+  ): Promise<bigint> {
+    const explicit = this.parseExplicitGasLimit(raw)
+    if (explicit !== null) {
+      return this.applyGasLimitBuffer(explicit)
+    }
+    const estimated = await publicClient.estimateGas({
+      account: account.address,
+      ...(raw.to ? { to: raw.to as `0x${string}` } : {}),
+      data: raw.data as `0x${string}` | undefined,
+      value: BigInt(raw.value ?? 0),
+    })
+    return this.applyGasLimitBuffer(estimated)
   }
 
   public static getInstance(): EmbeddedWalletProvider {
@@ -80,7 +203,8 @@ export class EmbeddedWalletProvider {
       case 'eth_getTransactionReceipt':
         return this.getTransactionReceipt(args.params?.[0])
       case 'wallet_switchEthereumChain':
-        return this.updateChainId(args.params?.[0].chainId)
+        this.updateChainId(args.params?.[0]?.chainId)
+        return null
       case 'eth_blockNumber':
         return this.getBlockNumber()
       case 'personal_sign':
@@ -94,7 +218,7 @@ export class EmbeddedWalletProvider {
       case 'eth_getCode':
         return this.getCode(args)
       default: {
-        logger.error(NoWalletFoundError, {
+        getLogger().error(NoWalletFoundError, {
           tags: { file: 'EmbeddedWalletProvider.ts', function: 'request' },
         })
         throw NoWalletFoundError
@@ -128,8 +252,8 @@ export class EmbeddedWalletProvider {
   }
 
   connect(chainId?: number) {
-    this.chainId = chainId ?? 1 // TODO[EW]: handle base case and dynamic switching
-    setChainId(chainId ?? null)
+    const resolved = this.resolveConnectChainId(chainId)
+    this.persistChainId(resolved)
     this.emit('connect', { chainId: this.chainId })
   }
 
@@ -142,7 +266,7 @@ export class EmbeddedWalletProvider {
     const address = walletAddress as `0x${string}` | undefined
 
     if (!address) {
-      logger.debug('EmbeddedWalletProvider.ts', 'getAccount', 'No embedded wallet connected')
+      getLogger().debug('EmbeddedWalletProvider.ts', 'getAccount', 'No embedded wallet connected')
       return undefined
     }
 
@@ -155,7 +279,7 @@ export class EmbeddedWalletProvider {
         const signedMessages = await signMessagesWithPasskey([message.toString()])
         return signedMessages?.[0] as `0x${string}`
       } catch (e: any) {
-        logger.error(e, {
+        getLogger().error(e, {
           tags: { file: 'EmbeddedWalletProvider.ts', function: 'signMessage' },
         })
         throw e
@@ -166,7 +290,7 @@ export class EmbeddedWalletProvider {
         const signedTransaction = await signTransactionWithPasskey([safeJSONStringify(transaction)])
         return signedTransaction?.[0] as `0x${string}`
       } catch (e: any) {
-        logger.error(e, {
+        getLogger().error(e, {
           tags: { file: 'EmbeddedWalletProvider.ts', function: 'signTransaction' },
         })
         throw e
@@ -177,7 +301,7 @@ export class EmbeddedWalletProvider {
         const signedTypedData = await signTypedDataWithPasskey([safeJSONStringify(transaction)])
         return signedTypedData?.[0] as `0x${string}`
       } catch (e: any) {
-        logger.error(e, {
+        getLogger().error(e, {
           tags: { file: 'EmbeddedWalletProvider.ts', function: 'signTypedData' },
         })
         throw e
@@ -201,7 +325,7 @@ export class EmbeddedWalletProvider {
       const error = new Error(
         'Attempted embedded wallet function with no embedded wallet connected',
       )
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'EmbeddedWalletProvider.ts', function: 'estimateGas' },
       })
       throw error
@@ -225,17 +349,14 @@ export class EmbeddedWalletProvider {
   }
 
   async getAccounts() {
-    // TODO[EW]: handle multiple accounts
-    const account = this.getAccount()
-
-    return [account?.address]
+    return [...this.getRpcAccountAddresses()]
   }
 
   async sendTransaction(transactions: any) {
     try {
       const account = this.getAccount()
       if (!account) {
-        logger.error(NoWalletFoundError, {
+        getLogger().error(NoWalletFoundError, {
           tags: { file: 'EmbeddedWalletProvider.ts', function: 'sendTransaction' },
         })
         throw NoWalletFoundError
@@ -245,29 +366,29 @@ export class EmbeddedWalletProvider {
         publicClient?.estimateFeesPerGas({ chain: getChainInfo(this.chainId) }),
         publicClient?.getTransactionCount({ address: account.address }),
       ])
+      const raw = transactions[0] as Record<string, any>
+      const gasLimit = await this.resolveSendTransactionGasLimit(raw, account, publicClient)
       const tx = {
-        ...transactions[0],
-        gas: (BigInt(Number(transactions[0].gas ?? 0)) * BigInt(12)) / BigInt(10), // add 20% buffer, TODO[EW]: play around with this
-        value: BigInt(transactions[0].value ?? 0),
+        ...raw,
+        gas: gasLimit,
+        value: BigInt(raw.value ?? 0),
         chainId: this.chainId,
-        maxFeePerGas: BigInt(transactions[0].maxFeePerGas ?? currentGasData?.maxFeePerGas),
-        maxPriorityFeePerGas: BigInt(
-          transactions[0].maxPriorityFeePerGas ?? currentGasData?.maxPriorityFeePerGas,
-        ),
-        nonce: transactions[0].nonce ?? nonce,
+        maxFeePerGas: BigInt(raw.maxFeePerGas ?? currentGasData?.maxFeePerGas),
+        maxPriorityFeePerGas: BigInt(raw.maxPriorityFeePerGas ?? currentGasData?.maxPriorityFeePerGas),
+        nonce: raw.nonce ?? nonce,
       }
       const signedTx = await account.signTransaction(tx)
       const txHash = await publicClient.sendRawTransaction({ serializedTransaction: signedTx })
       return txHash
     } catch (e: any) {
-      logger.debug('EmbeddedWalletProvider.ts', 'sendTransaction', e, transactions)
+      getLogger().debug('EmbeddedWalletProvider.ts', 'sendTransaction', e, transactions)
       return undefined
     }
   }
-  updateChainId(chainId: UniverseChainId) {
-    this.chainId = chainId
-    localStorage.setItem('embeddedUniswapWallet.chainId', `${chainId}`)
-    this.emit('chainChanged', chainId)
+  updateChainId(chainId: UniverseChainId | string | number) {
+    const id = this.normalizeToUniverseChainId(chainId)
+    this.persistChainId(id)
+    this.emit('chainChanged', id)
   }
 
   getChainId() {
@@ -302,7 +423,7 @@ export class EmbeddedWalletProvider {
       if (e.name === 'TransactionNotFoundError') {
         return null
       }
-      logger.error(e, {
+      getLogger().error(e, {
         tags: { file: 'EmbeddedWalletProvider.ts', function: 'getTransactionByHash' },
       })
       throw e
@@ -322,7 +443,7 @@ export class EmbeddedWalletProvider {
       if (e.name === 'TransactionNotFoundError') {
         return null
       }
-      logger.error(e, {
+      getLogger().error(e, {
         tags: { file: 'EmbeddedWalletProvider.ts', function: 'getTransactionReceipt' },
       })
       throw e
@@ -332,7 +453,7 @@ export class EmbeddedWalletProvider {
   async signMessage(args: RequestArgs) {
     const account = this.getAccount()
     if (!account) {
-      logger.error(NoWalletFoundError, {
+      getLogger().error(NoWalletFoundError, {
         tags: { file: 'EmbeddedWalletProvider.ts', function: 'signMessage' },
       })
       throw NoWalletFoundError
@@ -343,7 +464,7 @@ export class EmbeddedWalletProvider {
   async sign(args: RequestArgs) {
     const account = this.getAccount()
     if (!account) {
-      logger.error(NoWalletFoundError, {
+      getLogger().error(NoWalletFoundError, {
         tags: { file: 'EmbeddedWalletProvider.ts', function: 'sign' },
       })
       throw NoWalletFoundError
@@ -354,7 +475,7 @@ export class EmbeddedWalletProvider {
   async signTypedData(args: RequestArgs) {
     const account = this.getAccount()
     if (!account) {
-      logger.error(NoWalletFoundError, {
+      getLogger().error(NoWalletFoundError, {
         tags: { file: 'EmbeddedWalletProvider.ts', function: 'signTypedData' },
       })
       throw NoWalletFoundError

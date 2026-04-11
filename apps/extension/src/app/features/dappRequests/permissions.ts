@@ -21,7 +21,7 @@ import { DappResponseType, EthMethod } from 'uniswap/src/features/dappRequests/t
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import { extractBaseUrl } from 'utilities/src/format/urls'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export function getPermissions(dappUrl: string | undefined, connectedAddresses: Address[] | undefined): Permission[] {
   const permissions: Permission[] = []
@@ -88,7 +88,7 @@ export function* handleRequestPermissions(request: RequestPermissionsRequest, se
     }
     yield* call(dappResponseMessageChannel.sendMessageToTab, senderTabInfo.id, response)
   } else {
-    logger.info('saga.ts', 'handleRequestPermissions', 'Unknown permissions requested', requestedPermissions)
+    getLogger().info('saga.ts', 'handleRequestPermissions', 'Unknown permissions requested', requestedPermissions)
     yield* call(dappResponseMessageChannel.sendMessageToTab, senderTabInfo.id, {
       type: DappResponseType.ErrorResponse,
       error: serializeError(rpcErrors.methodNotFound()),
@@ -115,7 +115,7 @@ export function* handleRevokePermissions(request: RevokePermissionsRequest, send
       requestId: request.requestId,
     } satisfies RevokePermissionsResponse)
   } else {
-    logger.info('saga.ts', 'handleRevokePermissions', 'Unknown permissions requested', revokedPermissions)
+    getLogger().info('saga.ts', 'handleRevokePermissions', 'Unknown permissions requested', revokedPermissions)
     yield* call(dappResponseMessageChannel.sendMessageToTab, senderTabInfo.id, {
       type: DappResponseType.ErrorResponse,
       error: serializeError(rpcErrors.methodNotFound()),

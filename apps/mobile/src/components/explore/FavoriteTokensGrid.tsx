@@ -1,15 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlatList } from 'react-native-gesture-handler'
-import { AnimatedRef, FadeIn } from 'react-native-reanimated'
+import { AnimatedRef } from 'react-native-reanimated'
 import type { SortableGridDragEndCallback, SortableGridRenderItem } from 'react-native-sortables'
 import Sortable from 'react-native-sortables'
 import { useDispatch, useSelector } from 'react-redux'
 import { FavoriteHeaderRow } from 'src/components/explore/FavoriteHeaderRow'
 import FavoriteTokenCard from 'src/components/explore/FavoriteTokenCard'
 import { useHapticFeedback } from 'src/utils/haptics/useHapticFeedback'
-import { getTokenValue } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
+import { Flex, getTokenValue } from 'ui/src'
 import { selectFavoriteTokens } from 'uniswap/src/features/favorites/selectors'
 import { setFavoriteTokens } from 'uniswap/src/features/favorites/slice'
 
@@ -65,7 +64,7 @@ export function FavoriteTokensGrid({ showLoading, listRef, ...rest }: FavoriteTo
   const GRID_GAP = getTokenValue('$spacing8')
   return (
     <Sortable.Layer>
-      <AnimatedFlex entering={FadeIn}>
+      <Flex animation="fast" animateEnter="fadeIn">
         <FavoriteHeaderRow
           disabled={showLoading}
           editingTitle={t('explore.tokens.favorite.title.edit')}
@@ -87,7 +86,7 @@ export function FavoriteTokensGrid({ showLoading, listRef, ...rest }: FavoriteTo
           onDragEnd={handleDragEnd}
           onDragStart={handleDragStart}
         />
-      </AnimatedFlex>
+      </Flex>
     </Sortable.Layer>
   )
 }

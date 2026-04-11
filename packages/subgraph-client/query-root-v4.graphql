@@ -1,13 +1,92 @@
+# Graph Node Query API for V4 subgraph operations (pools, swaps, modifyLiquiditys, ticks, positions).
+
 input Pool_filter {
+  id: ID
+  token0: Bytes
+  token1: Bytes
   totalValueLockedUSD_gt: String
+  or: [Pool_filter!]
+  and: [Pool_filter!]
+}
+
+input PoolDayData_filter {
+  pool: ID
+}
+
+input PoolHourData_filter {
+  pool: ID
+}
+
+input Swap_filter {
+  pool: ID
+  timestamp_lt: Int
+  timestamp_gt: Int
+}
+
+input ModifyLiquidity_filter {
+  pool: ID
+  timestamp_lt: Int
+  timestamp_gt: Int
+}
+
+input Tick_filter {
+  pool: ID
+}
+
+input Position_filter {
+  owner: String
 }
 
 type Query {
+  pool(id: ID!): Pool
   pools(
-    first: Int!
-    skip: Int!
+    first: Int
+    skip: Int
     orderBy: String
     orderDirection: String
     where: Pool_filter
   ): [Pool!]!
+  poolDayDatas(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: PoolDayData_filter
+  ): [PoolDayData!]!
+  poolHourDatas(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: PoolHourData_filter
+  ): [PoolHourData!]!
+  swaps(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: Swap_filter
+  ): [Swap!]!
+  modifyLiquiditys(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: ModifyLiquidity_filter
+  ): [ModifyLiquidity!]!
+  ticks(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: Tick_filter
+  ): [Tick!]!
+  position(id: BigInt!): Position
+  positions(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: Position_filter
+  ): [Position!]!
 }

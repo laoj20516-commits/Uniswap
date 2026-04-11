@@ -12,7 +12,7 @@
 
 import { BigNumber } from '@ethersproject/bignumber'
 import { parseUnits } from '@ethersproject/units'
-import { logger } from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { safeToNumber } from '../../services/math-helpers/index.js'
 import type { Chain } from '../../types/chain.js'
 import type { PoolInfo, V2PairFromSubgraph } from '../../services/quoteService.types.js'
@@ -42,7 +42,7 @@ const DEBUG_QUOTE_POOL =
 
 function quoteDebugLog(message: string, data?: Record<string, unknown>): void {
   if (DEBUG_QUOTE_POOL) {
-    logger.warn('poolService', 'quote-debug', message, data ?? {})
+    getLogger().warn('poolService', 'quote-debug', message, data ?? {})
   }
 }
 
@@ -281,7 +281,7 @@ function transformLocalPoolToPoolInfo(
         if (isValidSqrtPriceX96(fromToken0)) return fromToken0
         return deriveSqrtPriceX96FromToken1Price(rawP1)
       } catch (sqrtError) {
-        logger.debug('poolService', 'transformLocalPoolToPoolInfo', 'sqrtPrice derivation failed', {
+        getLogger().debug('poolService', 'transformLocalPoolToPoolInfo', 'sqrtPrice derivation failed', {
           poolId: localPool.id,
           error: sqrtError instanceof Error ? sqrtError.message : String(sqrtError),
         })
@@ -354,7 +354,7 @@ function transformLocalPoolToPoolInfo(
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
-    logger.warn('poolService', 'transformLocalPoolToPoolInfo', 'Error transforming local pool', {
+    getLogger().warn('poolService', 'transformLocalPoolToPoolInfo', 'Error transforming local pool', {
       poolId: localPool.id,
       tokenIn,
       tokenOut,
@@ -437,7 +437,7 @@ function transformLocalPoolToV2Pair(localPool: LocalPool, tokenIn: string, token
       },
     })
   } catch (error) {
-    logger.debug('poolService', 'transformLocalPoolToV2Pair', 'Error transforming local pool to V2 pair', {
+    getLogger().debug('poolService', 'transformLocalPoolToV2Pair', 'Error transforming local pool to V2 pair', {
       error: error instanceof Error ? error.message : String(error),
     })
     return null
@@ -462,7 +462,7 @@ async function fetchPoolsFromLocalData(
     })
     if (!chain) {
       quoteDebugLog('fetchPoolsFromLocalData: early return (unsupported chainId)', { chainId })
-      logger.debug('poolService', 'fetchPoolsFromLocalData', 'Unsupported chainId', { chainId })
+      getLogger().debug('poolService', 'fetchPoolsFromLocalData', 'Unsupported chainId', { chainId })
       return { v3Pools: [], v2Pools: [] }
     }
 
@@ -476,7 +476,7 @@ async function fetchPoolsFromLocalData(
 
     if (localPools.length === 0) {
       // 不在此处调用 getLocalPoolsByChainId，避免与 multihop/getCurrentBlockNumber 重复调用（单次 quote 只应调 1 次）
-      logger.debug('poolService', 'fetchPoolsFromLocalData', 'No pools for token pair', {
+      getLogger().debug('poolService', 'fetchPoolsFromLocalData', 'No pools for token pair', {
         chainId,
         tokenIn,
         tokenOut,
@@ -516,7 +516,7 @@ async function fetchPoolsFromLocalData(
       v2PoolsLength: v2Pools.length,
     })
 
-    logger.debug('poolService', 'fetchPoolsFromLocalData', 'Fetched pools from local data source', {
+    getLogger().debug('poolService', 'fetchPoolsFromLocalData', 'Fetched pools from local data source', {
       chainId,
       chain,
       tokenIn,
@@ -527,7 +527,7 @@ async function fetchPoolsFromLocalData(
 
     return { v3Pools, v2Pools }
   } catch (error) {
-    logger.debug('poolService', 'fetchPoolsFromLocalData', 'Error fetching pools from local data source', {
+    getLogger().debug('poolService', 'fetchPoolsFromLocalData', 'Error fetching pools from local data source', {
       error: error instanceof Error ? error.message : String(error),
       chainId,
       tokenIn,
@@ -580,7 +580,7 @@ export async function getPoolsFromSubgraph(
   // 优先级 1: 从本地数据源获取（最快，最可靠）
   if (config.useLocalDataFirst) {
     if (config.enableDetailedLogging) {
-      logger.debug('poolService', 'getPoolsFromSubgraph', 'Trying local data source first (priority 1)', {
+      getLogger().debug('poolService', 'getPoolsFromSubgraph', 'Trying local data source first (priority 1)', {
         chainId,
         tokenIn: lowerTokenIn,
         tokenOut: lowerTokenOut,
@@ -592,7 +592,7 @@ export async function getPoolsFromSubgraph(
 
       if (localPools.v3Pools.length > 0 || localPools.v2Pools.length > 0) {
         if (config.enableDetailedLogging) {
-          logger.info('poolService', 'getPoolsFromSubgraph', 'Found pools in local data source (priority 1)', {
+          getLogger().info('poolService', 'getPoolsFromSubgraph', 'Found pools in local data source (priority 1)', {
             chainId,
             tokenIn: lowerTokenIn,
             tokenOut: lowerTokenOut,
@@ -605,7 +605,7 @@ export async function getPoolsFromSubgraph(
       }
     } catch (error) {
       if (config.enableDetailedLogging) {
-        logger.debug('poolService', 'getPoolsFromSubgraph', 'Local data source failed or returned no pools, trying subgraph (priority 2)', {
+        getLogger().debug('poolService', 'getPoolsFromSubgraph', 'Local data source failed or returned no pools, trying subgraph (priority 2)', {
           error: error instanceof Error ? error.message : String(error),
           chainId,
           tokenIn: lowerTokenIn,
@@ -621,7 +621,7 @@ export async function getPoolsFromSubgraph(
   }
 
   if (config.enableDetailedLogging) {
-    logger.debug('poolService', 'getPoolsFromSubgraph', 'Local data source returned no pools, trying subgraph as fallback (priority 2)', {
+    getLogger().debug('poolService', 'getPoolsFromSubgraph', 'Local data source returned no pools, trying subgraph as fallback (priority 2)', {
       chainId,
       tokenIn: lowerTokenIn,
       tokenOut: lowerTokenOut,
@@ -633,7 +633,7 @@ export async function getPoolsFromSubgraph(
   } catch (error) {
     const isNetworkErr = isNetworkError(error)
     if (isNetworkErr) {
-      logger.error('poolService', 'getPoolsFromSubgraph', 'Failed to fetch pools from subgraph (network error)', {
+      getLogger().error('poolService', 'getPoolsFromSubgraph', 'Failed to fetch pools from subgraph (network error)', {
         error: error instanceof Error ? error.message : String(error),
         chainId,
         tokenIn: lowerTokenIn,
@@ -641,7 +641,7 @@ export async function getPoolsFromSubgraph(
         errorType: 'network',
       })
     } else {
-      logger.error('poolService', 'getPoolsFromSubgraph', 'Failed to fetch pools from subgraph (query error)', {
+      getLogger().error('poolService', 'getPoolsFromSubgraph', 'Failed to fetch pools from subgraph (query error)', {
         error: error instanceof Error ? error.message : String(error),
         chainId,
         tokenIn: lowerTokenIn,

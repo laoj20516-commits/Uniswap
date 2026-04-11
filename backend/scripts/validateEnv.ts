@@ -52,6 +52,15 @@ console.log('');
 
 console.log('📡 ConnectRPC /v2 proxy (unhandled → upstream):');
 console.log(`  CONNECT_RPC_PRODUCTION_GATEWAY_URL: ${config.connectRpcProxy.productionGatewayUrl}`);
+console.log(
+  `  EMBEDDED_WALLET_CONNECT_UPSTREAM_BASE: ${process.env.EMBEDDED_WALLET_CONNECT_UPSTREAM_BASE?.trim() || '(default: {CONNECT_RPC}/v2)'}`,
+);
+console.log(
+  `  EMBEDDED_WALLET_UPSTREAM_FORWARD_ORIGIN: ${process.env.EMBEDDED_WALLET_UPSTREAM_FORWARD_ORIGIN?.trim() || '(unset; upstream sees browser Origin)'}`,
+);
+console.log(
+  `  EMBEDDED_WALLET_UPSTREAM_REOWN_CLIENT_ID: ${process.env.EMBEDDED_WALLET_UPSTREAM_REOWN_CLIENT_ID?.trim() || '(fallback: REACT_APP_REOWN_CLIENT_ID)'}`,
+);
 console.log('');
 
 // 验证限流配置

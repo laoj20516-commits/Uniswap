@@ -7,7 +7,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
 import { isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
 import { canOpenURL, openURL } from 'uniswap/src/utils/link'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const ALLOWED_EXTERNAL_URI_SCHEMES = ['http://', 'https://']
 
@@ -30,7 +30,7 @@ export async function openUri(
   const trimmedURI = uri.trim()
   if (!isSafeUri && !ALLOWED_EXTERNAL_URI_SCHEMES.some((scheme) => trimmedURI.startsWith(scheme))) {
     // TODO: [MOB-253] show a visual warning that the link cannot be opened.
-    logger.error(new Error('User attempted to open potentially unsafe url'), {
+    getLogger().error(new Error('User attempted to open potentially unsafe url'), {
       tags: {
         file: 'linking',
         function: 'openUri',
@@ -46,7 +46,7 @@ export async function openUri(
   const supported = isHttp ? true : await canOpenURL(uri)
 
   if (!supported) {
-    logger.warn('linking', 'openUri', `Cannot open URI: ${uri}`)
+    getLogger().warn('linking', 'openUri', `Cannot open URI: ${uri}`)
     return
   }
 
@@ -68,7 +68,7 @@ export async function openUri(
       })
     }
   } catch (error) {
-    logger.error(error, { tags: { file: 'linking', function: 'openUri' }, extra: { uri } })
+    getLogger().error(error, { tags: { file: 'linking', function: 'openUri' }, extra: { uri } })
   }
 }
 

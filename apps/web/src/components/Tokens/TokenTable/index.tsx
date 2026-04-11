@@ -14,7 +14,6 @@ import {
   TableText,
 } from 'components/Table/styled'
 import { DeltaArrow } from 'components/Tokens/TokenDetails/Delta'
-import { MAX_WIDTH_MEDIA_BREAKPOINT } from 'components/Tokens/constants'
 import {
   TokenSortMethod,
   exploreSearchStringAtom,
@@ -34,6 +33,7 @@ import { TABLE_PAGE_SIZE, giveExploreStatDefaultValue } from 'state/explore'
 import { useTopTokens as useRestTopTokens } from 'state/explore/topTokens'
 import { TokenStat } from 'state/explore/types'
 import { Flex, Text, View, styled, useMedia } from 'ui/src'
+import { exploreMaxContentWidth, exploreMaxContentWidthPx } from 'ui/src/theme'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { fromGraphQLChain, toGraphQLChain } from 'uniswap/src/features/chains/utils'
@@ -43,7 +43,7 @@ import { NumberType, useFormatter } from 'utils/formatNumbers'
 
 const TableWrapper = styled(Flex, {
   m: '0 auto',
-  maxWidth: MAX_WIDTH_MEDIA_BREAKPOINT,
+  maxWidth: exploreMaxContentWidth,
 })
 
 interface TokenTableValue {
@@ -396,7 +396,7 @@ function TokenTable({
       loading={loading}
       error={error}
       loadMore={loadMore}
-      maxWidth={1200}
+      maxWidth={exploreMaxContentWidthPx}
       defaultPinnedColumns={['index', 'tokenDescription']}
     />
   )

@@ -18,8 +18,8 @@ import { LocalGraphRouteProvider, type LocalGraphPool, type MixedRouteTrade } fr
 import { Pair } from '@laotl5342/v2-sdk'
 import { FeeAmount, Pool, TICK_SPACINGS, TickMath, nearestUsableTick } from '@laotl5342/v3-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
-import { logger, logDebugWithDevWarnAndStderr } from '../utils/logger.js'
-import { getLocalPoolsByChainId, getLocalPoolsForTokenPair } from '../graphql/services/localDataService.js'
+import { getLogger, logDebugWithDevWarnAndStderr } from '../utils/logger.js'
+import { getLocalPoolsByChainId, getLocalPoolsForTokenPair } from '../graphql/services/localDataServicePools.js'
 import {
   getWrappedNativeAddressByChainIdSync,
   getWrappedNativeAddressByChainId,
@@ -155,7 +155,7 @@ async function getIntermediateTokens(chainId: number): Promise<string[]> {
       // 获取链枚举值
       const chain = getChainFromChainId(chainId)
       if (!chain) {
-        logger.warn('quoteService.multihop', 'getIntermediateTokens', 'Chain not found for chainId', { chainId })
+        getLogger().warn('quoteService.multihop', 'getIntermediateTokens', 'Chain not found for chainId', { chainId })
         const wrappedNative = await getWrappedNativeAddressByChainId(chainId)
         return wrappedNative ? [wrappedNative.toLowerCase()] : []
       }
@@ -167,7 +167,7 @@ async function getIntermediateTokens(chainId: number): Promise<string[]> {
           tokens.push(wrappedNative.toLowerCase())
         }
       } catch (error) {
-        logger.debug('quoteService.multihop', 'getIntermediateTokens', 'Failed to get wrapped native address', {
+        getLogger().debug('quoteService.multihop', 'getIntermediateTokens', 'Failed to get wrapped native address', {
           chainId,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -214,7 +214,7 @@ async function getIntermediateTokens(chainId: number): Promise<string[]> {
             }
           }
         } catch (error) {
-          logger.debug('quoteService.multihop', 'getIntermediateTokens', `Failed to get ${symbol} address`, {
+          getLogger().debug('quoteService.multihop', 'getIntermediateTokens', `Failed to get ${symbol} address`, {
             chainId,
             chain,
             symbol,
@@ -225,7 +225,7 @@ async function getIntermediateTokens(chainId: number): Promise<string[]> {
     } else {
       // 如果该链没有配置稳定币，记录调试日志
       // If the chain has no configured stablecoins, log debug message
-      logger.debug('quoteService.multihop', 'getIntermediateTokens', 'No stablecoins configured for chain', {
+      getLogger().debug('quoteService.multihop', 'getIntermediateTokens', 'No stablecoins configured for chain', {
         chainId,
         chain,
       })
@@ -237,13 +237,13 @@ async function getIntermediateTokens(chainId: number): Promise<string[]> {
         if (wrappedNative) {
           tokens.push(wrappedNative.toLowerCase())
         } else {
-          logger.warn('quoteService.multihop', 'getIntermediateTokens', 'No intermediate tokens found', { chainId, chain })
+          getLogger().warn('quoteService.multihop', 'getIntermediateTokens', 'No intermediate tokens found', { chainId, chain })
         }
       }
 
       return tokens
     } catch (error) {
-      logger.error('quoteService.multihop', 'getIntermediateTokens', 'Error getting intermediate tokens', {
+      getLogger().error('quoteService.multihop', 'getIntermediateTokens', 'Error getting intermediate tokens', {
         chainId,
         error: error instanceof Error ? error.message : String(error),
       })
@@ -396,7 +396,7 @@ function transformLocalPoolToPoolInfo(
     }
   } catch (error) {
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('quoteService.multihop', 'transformLocalPoolToPoolInfo', 'Error transforming local pool', {
+      getLogger().debug('quoteService.multihop', 'transformLocalPoolToPoolInfo', 'Error transforming local pool', {
         error: getErrorMessage(error),
         poolId: localPool?.id,
         tokenIn,
@@ -839,7 +839,7 @@ async function buildLegacyRouteFromTrade(
   const pools: LocalGraphPool[] = []
   for (const pool of swap.route.pools) {
     if (pool instanceof V4Pool) {
-      logger.debug('quoteService.multihop', 'buildLegacyRouteFromTrade', 'V4 pool detected; skipping legacy route', {
+      getLogger().debug('quoteService.multihop', 'buildLegacyRouteFromTrade', 'V4 pool detected; skipping legacy route', {
         chainId,
       })
       return []
@@ -1038,7 +1038,7 @@ function transformLocalPoolToV2Pair(
       },
     }
   } catch (error) {
-    logger.debug('quoteService.multihop', 'transformLocalPoolToV2Pair', 'Error transforming local pool to V2 pair', {
+    getLogger().debug('quoteService.multihop', 'transformLocalPoolToV2Pair', 'Error transforming local pool to V2 pair', {
       error: getErrorMessage(error),
     })
     return null
@@ -1061,7 +1061,7 @@ async function findDirectPools(
 
     if (localPools.length === 0) {
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('quoteService.multihop', 'findDirectPools', 'No pools for token pair (getLocalPoolsForTokenPair returned 0)', {
+        getLogger().debug('quoteService.multihop', 'findDirectPools', 'No pools for token pair (getLocalPoolsForTokenPair returned 0)', {
           chainId,
           tokenIn,
           tokenOut,
@@ -1102,7 +1102,7 @@ async function findDirectPools(
     v2Pools.sort((a, b) => Number(b.reserveUSD || 0) - Number(a.reserveUSD || 0))
 
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('quoteService.multihop', 'findDirectPools', 'Fetched pools from local data source', {
+      getLogger().debug('quoteService.multihop', 'findDirectPools', 'Fetched pools from local data source', {
         chainId,
         tokenIn,
         tokenOut,
@@ -1117,7 +1117,7 @@ async function findDirectPools(
       const poolT1 = first ? getPoolTokenAddressForTransform(first.token1) : null
       const token0PriceRaw = first?.token0Price != null ? String((first as { token0Price?: unknown }).token0Price) : 'missing'
       const token1PriceRaw = first?.token1Price != null ? String((first as { token1Price?: unknown }).token1Price) : 'missing'
-      logger.warn('quoteService.multihop', 'findDirectPools', 'Local pools found but all transforms failed (check pool shape)', {
+      getLogger().warn('quoteService.multihop', 'findDirectPools', 'Local pools found but all transforms failed (check pool shape)', {
         chainId,
         tokenIn,
         tokenOut,
@@ -1133,7 +1133,7 @@ async function findDirectPools(
 
     return { v3Pools, v2Pools }
   } catch (error) {
-    logger.debug('quoteService.multihop', 'findDirectPools', 'Failed to find direct pools from local data', {
+    getLogger().debug('quoteService.multihop', 'findDirectPools', 'Failed to find direct pools from local data', {
       chainId,
       tokenIn,
       tokenOut,
@@ -1206,7 +1206,7 @@ function buildPoolRoute(
 
     // 验证 tokenIn 是否在池子中
     if (!isToken0In && !isToken1In) {
-      logger.warn('quoteService.multihop', 'buildPoolRoute', 'tokenIn not found in V2 pair', {
+      getLogger().warn('quoteService.multihop', 'buildPoolRoute', 'tokenIn not found in V2 pair', {
         tokenIn,
         poolToken0: v2Pair.token0.id,
         poolToken1: v2Pair.token1.id,
@@ -1216,7 +1216,7 @@ function buildPoolRoute(
 
     // 验证 tokenOut 是否在池子中
     if (!isToken0Out && !isToken1Out) {
-      logger.warn('quoteService.multihop', 'buildPoolRoute', 'tokenOut not found in V2 pair', {
+      getLogger().warn('quoteService.multihop', 'buildPoolRoute', 'tokenOut not found in V2 pair', {
         tokenOut,
         poolToken0: v2Pair.token0.id,
         poolToken1: v2Pair.token1.id,
@@ -1227,7 +1227,7 @@ function buildPoolRoute(
     // 验证交换方向是否正确（tokenIn 和 tokenOut 必须不同且在池子中）
     const isValidSwap = (isToken0In && isToken1Out) || (isToken1In && isToken0Out)
     if (!isValidSwap) {
-      logger.warn('quoteService.multihop', 'buildPoolRoute', 'Invalid swap direction in V2 pair', {
+      getLogger().warn('quoteService.multihop', 'buildPoolRoute', 'Invalid swap direction in V2 pair', {
         tokenIn,
         tokenOut,
         poolToken0: v2Pair.token0.id,
@@ -1329,7 +1329,7 @@ export async function findMultiHopRoute(
     tokenOutDecimals
   )
   if (!validation.valid) {
-    logger.warn('quoteService.multihop', 'findMultiHopRoute', 'Invalid multihop inputs', {
+    getLogger().warn('quoteService.multihop', 'findMultiHopRoute', 'Invalid multihop inputs', {
       chainId,
       tokenIn,
       tokenOut,
@@ -1353,7 +1353,7 @@ export async function findMultiHopRoute(
   const lowerTokenIn = tokenIn.toLowerCase().trim()
   const lowerTokenOut = tokenOut.toLowerCase().trim()
 
-  logger.debug('quoteService.multihop', 'findMultiHopRoute', 'multihop_start', {
+  getLogger().debug('quoteService.multihop', 'findMultiHopRoute', 'multihop_start', {
     chainId,
     tokenIn: lowerTokenIn,
     tokenOut: lowerTokenOut,
@@ -1385,7 +1385,7 @@ export async function findMultiHopRoute(
       maxHopsClamped
     )
     if (providerResult && providerResult.route.length > 0 && providerResult.quote !== '0') {
-      logger.info('quoteService.multihop', 'findMultiHopRoute', 'provider_route_found', {
+      getLogger().info('quoteService.multihop', 'findMultiHopRoute', 'provider_route_found', {
         chainId,
         tokenIn: lowerTokenIn,
         tokenOut: lowerTokenOut,
@@ -1397,7 +1397,7 @@ export async function findMultiHopRoute(
     }
   } catch (error) {
     const graphPoolCount = getLocalGraphPoolsForChain(chainId).length
-    logger.warn('quoteService.multihop', 'findMultiHopRoute', 'LocalGraphRouteProvider failed, falling back to legacy BFS', {
+    getLogger().warn('quoteService.multihop', 'findMultiHopRoute', 'LocalGraphRouteProvider failed, falling back to legacy BFS', {
       chainId,
       tokenIn: lowerTokenIn,
       tokenOut: lowerTokenOut,
@@ -1442,7 +1442,7 @@ export async function findMultiHopRoute(
 
   const hasDirectPools = directPools.v3Pools.length > 0 || directPools.v2Pools.length > 0
   if (!hasDirectPools) {
-    logger.debug('quoteService.multihop', 'findMultiHopRoute', 'No direct pool for token pair, will try multi-hop', {
+    getLogger().debug('quoteService.multihop', 'findMultiHopRoute', 'No direct pool for token pair, will try multi-hop', {
       chainId,
       tokenIn: lowerTokenIn,
       tokenOut: lowerTokenOut,
@@ -1807,7 +1807,7 @@ export async function findMultiHopRoute(
   const hops = bestRoute.length > 0 ? bestRoute[0].length : 0
   const success = bestRoute.length > 0 && isPositive(bestQuote)
 
-  logger.info('quoteService.multihop', 'findMultiHopRoute', 'multihop_done', {
+  getLogger().info('quoteService.multihop', 'findMultiHopRoute', 'multihop_done', {
     chainId,
     tokenIn: lowerTokenIn,
     tokenOut: lowerTokenOut,

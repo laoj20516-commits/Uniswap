@@ -8,7 +8,7 @@
 import { defaultAbiCoder, Interface } from '@ethersproject/abi'
 import { getV4RouterWithNativeAddress } from './quoteService.addresses.js'
 import type { ClassicQuoteData, V4PoolInRoute, V4PoolKey } from './quoteService.types.js'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 
 const SWAP_EXACT_IN_SINGLE = 0x06
 const SWAP_EXACT_OUT_SINGLE = 0x08
@@ -91,7 +91,7 @@ export async function encodeV4RouterUnlockFromQuote(
   const chainId = quote.chainId ?? 0
   const routerAddress = getV4RouterWithNativeAddress(chainId)
   if (!routerAddress) {
-    logger.warn('v4RouterEncodeService', 'encodeV4RouterUnlockFromQuote', 'V4RouterWithNative not configured', { chainId })
+    getLogger().warn('v4RouterEncodeService', 'encodeV4RouterUnlockFromQuote', 'V4RouterWithNative not configured', { chainId })
     return null
   }
 

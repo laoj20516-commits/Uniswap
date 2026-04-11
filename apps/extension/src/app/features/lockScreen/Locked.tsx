@@ -1,7 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from 'react'
+import type { TextInput } from 'react-native'
 import { useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
-import { Input } from 'src/app/components/Input'
 import { PasswordInput } from 'src/app/components/PasswordInput'
 import { InfoModal, ModalProps } from 'src/app/components/modal/InfoModal'
 import { useSagaStatus } from 'src/app/hooks/useSagaStatus'
@@ -99,7 +99,7 @@ export function Locked(): JSX.Element {
 
   const isIncorrectPassword = status === SagaStatus.Failure && error === AuthSagaError.InvalidPassword
 
-  const inputRef = useRef<Input>(null)
+  const inputRef = useRef<TextInput>(null)
   const [hideInput, setHideInput] = useState(true)
   const toggleHideInput = (): void => setHideInput(!hideInput)
 

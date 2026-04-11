@@ -1,7 +1,7 @@
 {
   "name": "@laotl5342/subgraph-math",
   "version": "0.0.1",
-  "description": "Pure TypeScript math/pricing helpers for reuse off-chain; no @graphprotocol/graph-ts",
+  "description": "Pure TypeScript Uniswap V3 sqrt/price helpers (bigint); no graph-ts, ethers BigNumber, or v3-sdk",
   "type": "module",
   "sideEffects": false,
   "exports": {
@@ -12,10 +12,11 @@
     }
   },
   "scripts": {
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "tsc -p tsconfig.build.json && node --test dist/sqrtPriceX96.test.js dist/deriveSqrtPrice.test.js dist/v2Reserves.test.js dist/v4Display.test.js dist/poolHourDayPrices.test.js dist/v2PairDayPrices.test.js"
   },
   "devDependencies": {
-    "typescript": "5.3.3"
+    "typescript": "5.9.3"
   },
   "license": "GPL-3.0-or-later"
 }

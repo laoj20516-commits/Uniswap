@@ -124,9 +124,16 @@ export function useWalletSearchResults(
 
   // Do not show EOA address result if there is a Unitag result by address
   if (hasEOAResult && !showUnitagByAddress && validAddress) {
+    const unitagForAddress =
+      unitagByAddress?.username &&
+      unitagByAddress.address &&
+      unitagByAddress.address.toLowerCase() === validAddress.toLowerCase()
+        ? unitagByAddress.username
+        : undefined
     results.push({
       type: OnchainItemListOptionType.WalletByAddress,
       address: validAddress,
+      ...(unitagForAddress ? { unitag: unitagForAddress } : {}),
     })
   }
 

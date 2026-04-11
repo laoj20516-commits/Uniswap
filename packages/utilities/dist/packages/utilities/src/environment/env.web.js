@@ -1,5 +1,5 @@
 import { TRUSTED_CHROME_EXTENSION_IDS } from 'utilities/src/environment/extensionId';
-import { logger } from 'utilities/src/logger/logger';
+import { getLogger } from 'utilities/src/logger/logger';
 import { isExtension, isInterface } from 'utilities/src/platform';
 export function isTestEnv() {
     return (!!process.env.JEST_WORKER_ID ||
@@ -78,7 +78,7 @@ export function isProdEnv() {
 }
 function createAndLogError(funcName) {
     const e = new Error('Unsupported app environment that failed all checks');
-    logger.error(e, {
+    getLogger().error(e, {
         tags: {
             file: 'utilities/src/environment/env.web.ts',
             function: funcName,
@@ -156,5 +156,12 @@ export function isBrowserRouterEnabled() {
  */
 export function isRemoteReportingEnabled() {
     return process.env.REACT_APP_ANALYTICS_ENABLED === 'true';
+}
+/**
+ * Read a `REACT_APP_*` value at runtime. Uses dynamic `process.env[key]` so callers stay compatible with
+ * Babel `transform-inline-environment-variables` (static `process.env.REACT_APP_FOO` is frozen at compile time in some bundles).
+ */
+export function readReactAppEnvVar(key) {
+    return process.env[key];
 }
 //# sourceMappingURL=env.web.js.map

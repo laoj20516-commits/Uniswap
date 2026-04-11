@@ -1,0 +1,44 @@
+import { PartialMessage } from '@bufbuild/protobuf'
+import { ConnectError } from '@connectrpc/connect'
+import { useQuery as useConnectQuery } from '@connectrpc/connect-query'
+import { UseQueryResult, useQuery } from '@tanstack/react-query'
+import { getPool } from '@uniswap/client-pools/dist/pools/v1/api-PoolsService_connectquery'
+import { GetPoolRequest, GetPoolResponse } from '@uniswap/client-pools/dist/pools/v1/api_pb'
+import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
+import { poolsFixtureBasenameGetPool } from 'uniswap/src/data/rest/fixtures/connectRestPoolsFixtureWire'
+import { fetchGetPoolFixtureByBasename } from 'uniswap/src/data/rest/fixtures/fetchConnectRestPoolsFixture'
+import { usePoolsFixtureQueryBranch } from 'uniswap/src/data/rest/fixtures/usePoolsFixtureQueryBranch'
+import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
+
+/**
+ * ConnectRPC GetPool: single V3/V4 pool by chainId, poolId, protocolVersion (proto enum number or JSON name).
+ * Backend: /v2/pools.v1.PoolsService/GetPool
+ * @param input - GetPoolRequest
+ * @param enabled - whether the query is enabled (default true)
+ *
+ * **Fixture:** hash of `GetPoolRequest.toJson(input)` + `_fixture-index.json`.
+ */
+export function useGetPoolQuery(
+  input?: PartialMessage<GetPoolRequest>,
+  enabled = true,
+): UseQueryResult<GetPoolResponse, ConnectError> {
+  const liveEnabled = restQueryEnabled(input, enabled)
+  const basename = poolsFixtureBasenameGetPool(input)
+  const { useFixtureBranch, useLiveBranch } = usePoolsFixtureQueryBranch(basename, liveEnabled)
+
+  const fixtureQuery = useQuery({
+    queryKey: ['connectRestFixture', 'pools', 'GetPool', basename],
+    queryFn: () => fetchGetPoolFixtureByBasename(basename!),
+    enabled: useFixtureBranch,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: Number.POSITIVE_INFINITY,
+  })
+
+  const liveQuery = useConnectQuery(getPool, input, {
+    transport: uniswapGetTransport,
+    enabled: useLiveBranch,
+    callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
+  })
+
+  return (useFixtureBranch ? fixtureQuery : liveQuery) as UseQueryResult<GetPoolResponse, ConnectError>
+}

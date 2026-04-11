@@ -52,7 +52,7 @@ import {
 } from 'uniswap/src/data/tradingApi/__generated__'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { getFeatureFlag } from 'uniswap/src/features/gating/hooks'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { GasStrategy, GasEstimate } from 'uniswap/src/data/tradingApi/types'
 
 // TradingAPI team is looking into updating type generation to produce the following types for it's current QuoteResponse type:
@@ -136,7 +136,7 @@ export async function fetchQuote({
     return response as DiscriminatedQuoteResponse
   } catch (error: any) {
     if (error?.status === 404) {
-      logger.warn('TradingApiClient', 'fetchQuote', 'Quote 404', {
+      getLogger().warn('TradingApiClient', 'fetchQuote', 'Quote 404', {
         chainIdIn: params.tokenInChainId,
         chainIdOut: params.tokenOutChainId,
         tradeType: params.type,

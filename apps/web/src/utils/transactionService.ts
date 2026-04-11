@@ -1,6 +1,6 @@
 import { TransactionResponse } from '@ethersproject/providers'
 import { WebTransactionType } from 'state/transactions/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export interface TransactionSubmissionRequest {
   hash: string
@@ -263,14 +263,14 @@ export async function autoSubmitTransaction(
   try {
     const request = createTransactionSubmissionRequest(response, chainId, type, metadata)
     await submitTransaction(request)
-    logger.debug(
+    getLogger().debug(
       'transactionService',
       'autoSubmitTransaction',
       'Transaction auto-submitted:',
       response.hash,
     )
   } catch (error) {
-    logger.debug(
+    getLogger().debug(
       'transactionService',
       'autoSubmitTransaction',
       'Failed to auto-submit transaction:',

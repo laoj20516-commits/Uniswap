@@ -10,7 +10,7 @@
  */
 
 import { z } from 'zod'
-import { logger } from './logger.js'
+import { getLogger } from './logger.js'
 
 // ---------------------------------------------------------------------------
 // Zod schemas（与 FOR_API_CONTRACT.md 及 packages/uniswap/.../fiatOnRamp/types.ts 一致）
@@ -269,7 +269,7 @@ export function validateForResponse(response: unknown, responseType: ForResponse
 
   if (!result.success) {
     const errorDetail = formatZodError(result.error.issues)
-    logger.warn('FOR API response validation failed', {
+    getLogger().warn('FOR API response validation failed', {
       responseType,
       error: errorDetail,
     })

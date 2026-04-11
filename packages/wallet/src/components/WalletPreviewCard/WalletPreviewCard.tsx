@@ -46,7 +46,7 @@ export default function WalletPreviewCard({
       {...rest}
     >
       <Flex fill row alignContent="center" alignItems="center" justifyContent="space-between">
-        <AddressDisplay address={address} captionVariant="body2" size={iconSizes.icon36} />
+        <AddressDisplay disableForcedWidth address={address} captionVariant="body2" size={iconSizes.icon36} />
         <Flex row gap="$spacing8" px="$spacing4" pl="$spacing12">
           {Boolean(balance) && (
             <Text color="$neutral2" variant="body3">

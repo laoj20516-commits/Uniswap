@@ -1,5 +1,5 @@
 import { put } from 'typed-redux-saga'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
 import { addAccounts, setAccountAsActive } from 'wallet/src/features/wallet/slice'
 import { createMonitoredSaga } from 'wallet/src/utils/saga'
@@ -16,7 +16,7 @@ export function* createAccounts({ accounts }: CreateAccountsParams) {
     yield* put(setAccountAsActive(address))
   }
 
-  logger.debug(
+  getLogger().debug(
     'createAccountsSaga',
     'createAccount',
     'New accounts created:',

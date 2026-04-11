@@ -6,9 +6,11 @@
  * Token list (and bridgeInfo) 来自 chainifiedTokenList：web tokenlist.json、TOKENLIST_JSON_PATH、
  * token-list-bridge-utils/output（CHAINIFIED_TOKENLIST_STRICT_LOCAL 时可禁用 default-token-list 回落）。
  * Same-chain list is built here using config + createSwappableToken.
+ *
+ * @see {@link ../../../graphql/services/localDataService.ts} 列表类数据 = 元数据为主，非 K 线/成交量序列源
  */
 
-import { logger } from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { getRpcUrl } from '../../../utils/rpc.js'
 import { getTokenInfoFromRpcUrl } from '@laotl5342/token-list-bridge-utils'
 // Unified type imports from server/src/types
@@ -156,7 +158,7 @@ async function getSameChainSwappableTokens(
       )
       seenAddresses.add(NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase())
     } catch (error) {
-      logger.debug('getSameChainSwappableTokens: Failed to add native token', {
+      getLogger().debug('getSameChainSwappableTokens: Failed to add native token', {
         backendChainId,
         error: error instanceof Error ? error.message : String(error),
       })
@@ -317,7 +319,7 @@ export async function getSwappableTokensFromBridgeInfo(
       )
       if (result.length >= limit) break
     } catch (err) {
-      logger.debug('getSwappableTokensFromBridgeInfo: skip token', { chainId, address, error: err })
+      getLogger().debug('getSwappableTokensFromBridgeInfo: skip token', { chainId, address, error: err })
     }
   }
   return result
@@ -341,19 +343,19 @@ async function getBridgedTokenActualAddress(chainId: number, tokenAddress: strin
     // Step 1: Get bridgeInfo (extensions.bridgeInfo: Record<chainId, { tokenAddress }>)
     const bridgeInfo = await getBridgeInfo(tokenAddress, chainId)
     if (!bridgeInfo || typeof bridgeInfo !== 'object') {
-      logger.debug('getBridgedTokenActualAddress: No bridgeInfo found', { chainId, tokenAddress })
+      getLogger().debug('getBridgedTokenActualAddress: No bridgeInfo found', { chainId, tokenAddress })
       return null
     }
 
     // Step 2: Use first key in bridgeInfo as destChainId
     const firstKey = Object.keys(bridgeInfo)[0]
     if (!firstKey) {
-      logger.error('getBridgedTokenActualAddress: bridgeInfo empty', { chainId, tokenAddress })
+      getLogger().error('getBridgedTokenActualAddress: bridgeInfo empty', { chainId, tokenAddress })
       return null
     }
     const destChainId = parseInt(firstKey, 10)
     if (Number.isNaN(destChainId)) {
-      logger.error('getBridgedTokenActualAddress: Invalid destChainId', { chainId, firstKey })
+      getLogger().error('getBridgedTokenActualAddress: Invalid destChainId', { chainId, firstKey })
       return null
     }
 
@@ -361,7 +363,7 @@ async function getBridgedTokenActualAddress(chainId: number, tokenAddress: strin
     const bridgeInfoEntry = bridgeInfo[String(destChainId)]
     const tokenAddressFromBridgeInfo = bridgeInfoEntry?.tokenAddress
     if (!tokenAddressFromBridgeInfo) {
-      logger.debug('getBridgedTokenActualAddress: No bridgeInfo[destChainId].tokenAddress', {
+      getLogger().debug('getBridgedTokenActualAddress: No bridgeInfo[destChainId].tokenAddress', {
         chainId,
         tokenAddress,
         destChainId,
@@ -377,7 +379,7 @@ async function getBridgedTokenActualAddress(chainId: number, tokenAddress: strin
     const resolvedAddress = bridgeAddress ?? actualAddress
 
     if (!bridgeAddress) {
-      logger.error('getBridgedTokenActualAddress: Address not in bridge token list', {
+      getLogger().error('getBridgedTokenActualAddress: Address not in bridge token list', {
         chainId,
         tokenAddress,
         actualChainId,
@@ -387,7 +389,7 @@ async function getBridgedTokenActualAddress(chainId: number, tokenAddress: strin
 
     return { actualAddress: resolvedAddress.toLowerCase(), actualChainId }
   } catch (error) {
-    logger.error('getBridgedTokenActualAddress: Error getting bridged token address', {
+    getLogger().error('getBridgedTokenActualAddress: Error getting bridged token address', {
       chainId,
       tokenAddress,
       error: error instanceof Error ? error.message : String(error),
@@ -444,13 +446,13 @@ export async function getTokenInfoOnChain(
       errorMessage.includes('NETWORK_ERROR')
     const isTimeoutError = errorMessage.includes('timeout')
     if (isNetworkError && process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`Token info network error for ${tokenAddress.toLowerCase()} on chain ${chainId}: RPC provider may not be configured or network mismatch`, {
+      getLogger().debug(`Token info network error for ${tokenAddress.toLowerCase()} on chain ${chainId}: RPC provider may not be configured or network mismatch`, {
         error: errorMessage,
       })
     } else if (isTimeoutError) {
-      logger.warn(`Token info timeout for ${tokenAddress.toLowerCase()} on chain ${chainId}`)
+      getLogger().warn(`Token info timeout for ${tokenAddress.toLowerCase()} on chain ${chainId}`)
     } else if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`Error fetching token info on-chain for ${tokenAddress.toLowerCase()} on chain ${chainId}: ${errorMessage}`)
+      getLogger().debug(`Error fetching token info on-chain for ${tokenAddress.toLowerCase()} on chain ${chainId}: ${errorMessage}`)
     }
     return null
   }
@@ -475,7 +477,7 @@ async function getTokenFromLocalTokenService(
       return { status: 'rejected', reason: 'Token not found in localTokenService' }
     }
   } catch (error) {
-    logger.error('Error in getTokenFromLocalTokenService', {
+    getLogger().error('Error in getTokenFromLocalTokenService', {
       chain: chain as unknown as string,
       tokenAddress: tokenAddress.toLowerCase(),
       error: error instanceof Error ? error.message : String(error),
@@ -546,7 +548,7 @@ export async function getSwappableTokensService(
     try {
       await validateChainIdChainMapping(finalConfig.configuredSubgraphChainIds, finalConfig.configuredSubgraphChains)
     } catch (error) {
-      logger.error('SwappableTokensConfig validation error:', error)
+      getLogger().error('SwappableTokensConfig validation error:', error)
       throw error
     }
   }
@@ -595,7 +597,7 @@ export async function getSwappableTokensService(
   const wrappedNativeAddress = getChainAddressInfo(chainName)?.wrappedAddress ?? getWrappedNativeAddressByChain(chainName)
   if (!isNativeToken && wrappedNativeAddress && normalizedTokenIn.toLowerCase() === wrappedNativeAddress.toLowerCase()) {
     isNativeToken = true
-    logger.debug('Swappable tokens service: treating wrapped native as native', {
+    getLogger().debug('Swappable tokens service: treating wrapped native as native', {
       tokenIn,
       chain: chainName,
       wrappedAddress: wrappedNativeAddress,
@@ -604,7 +606,7 @@ export async function getSwappableTokensService(
 
   // ✅ 如果输入是原生资产符号，记录日志以便调试
   if (isNativeAssetSymbol) {
-    logger.debug('Swappable tokens service: detected native asset symbol', {
+    getLogger().debug('Swappable tokens service: detected native asset symbol', {
       tokenIn,
       nativeAssetSymbol: tokenIn,
       chain: chainName,
@@ -615,7 +617,7 @@ export async function getSwappableTokensService(
   // ✅ Use AddressValidator.isStablecoin to detect stablecoin addresses for better logging and handling
   const isStablecoin = AddressValidator.isStablecoin(normalizedTokenIn, chainName)
   if (isStablecoin) {
-    logger.debug('Detected stablecoin token', { chainName, tokenIn, normalizedTokenIn, tokenInChainId })
+    getLogger().debug('Detected stablecoin token', { chainName, tokenIn, normalizedTokenIn, tokenInChainId })
   }
 
   if (!AddressValidator.isValid(normalizedTokenIn, chainName)) {
@@ -632,7 +634,7 @@ export async function getSwappableTokensService(
     stablecoinSymbol = getStablecoinSymbolByChain(chainName, normalizedTokenIn)
   }
 
-  logger.info('Fetching swappable tokens', {
+  getLogger().info('Fetching swappable tokens', {
     chainName,
     tokenIn,
     tokenInChainId,
@@ -655,7 +657,7 @@ export async function getSwappableTokensService(
       // 将实际 chainId 转换为 Chain 枚举
       try {
         actualChain = AddressValidator.validateChainFromChainId(actualChainId, 'actualChainId')
-        logger.info('Using bridged token actual address', {
+        getLogger().info('Using bridged token actual address', {
           virtualChainId: backendChainId,
           virtualAddress: normalizedTokenIn,
           actualChainId,
@@ -663,7 +665,7 @@ export async function getSwappableTokensService(
           actualChain,
         })
       } catch (error) {
-        logger.warn('Failed to validate actual chainId for bridged token', {
+        getLogger().warn('Failed to validate actual chainId for bridged token', {
           virtualChainId: backendChainId,
           virtualAddress: normalizedTokenIn,
           actualChainId,
@@ -673,7 +675,7 @@ export async function getSwappableTokensService(
         actualChain = chainName
       }
     } else {
-      logger.debug('No bridgeInfo found for chainId 143 token, using original address', {
+      getLogger().debug('No bridgeInfo found for chainId 143 token, using original address', {
         chainId: backendChainId,
         tokenAddress: normalizedTokenIn,
       })
@@ -698,7 +700,7 @@ export async function getSwappableTokensService(
         }
       }
     }
-    logger.info('swappable_tokens (native): same-chain list for requested chain', {
+    getLogger().info('swappable_tokens (native): same-chain list for requested chain', {
       chainName,
       backendChainId,
       effectiveLimit: limit,
@@ -715,7 +717,7 @@ export async function getSwappableTokensService(
       if (cached && Array.isArray(cached)) {
         sameChainTokens = cached
         fromCache = true
-        logger.debug('swappable_tokens: Cache HIT (native tokenIn, same-chain)', { chainName, cacheKey, tokenCount: sameChainTokens.length })
+        getLogger().debug('swappable_tokens: Cache HIT (native tokenIn, same-chain)', { chainName, cacheKey, tokenCount: sameChainTokens.length })
       } else {
         sameChainTokens = await getSameChainSwappableTokens(backendChainId, chainName)
         const effectiveTTL = getSwappableTokensTTLMs()
@@ -760,7 +762,7 @@ export async function getSwappableTokensService(
               )
             )
           } catch (err) {
-            logger.debug('swappable_tokens: skip BNB bridged WETH', { chainId: BNB_CHAIN_ID, error: err instanceof Error ? err.message : String(err) })
+            getLogger().debug('swappable_tokens: skip BNB bridged WETH', { chainId: BNB_CHAIN_ID, error: err instanceof Error ? err.message : String(err) })
           }
           continue
         }
@@ -788,7 +790,7 @@ export async function getSwappableTokensService(
             )
           )
         } catch (err) {
-          logger.debug('swappable_tokens: skip configured chain native', { chainId: cidNum, error: err instanceof Error ? err.message : String(err) })
+          getLogger().debug('swappable_tokens: skip configured chain native', { chainId: cidNum, error: err instanceof Error ? err.message : String(err) })
         }
       }
       const sameChainWithoutMainnetNative = sameChainTokens.filter(
@@ -828,12 +830,12 @@ export async function getSwappableTokensService(
     const duration = getCurrentTimestamp() - startTime
     // 数据来源：token-list-bridge-utils chainify 输出的 tokenlist.json，经本服务按链过滤+本地合并后取前 limit 条
     if (fromCache) {
-      logger.debug(
+      getLogger().debug(
         `Returned same-chain swappable tokens (native as tokenIn, from cache; source: chainified list), ${tokens.length} items (limit=${limit}) in ${duration}ms`,
         { chainName, backendChainId, totalAvailable: sameChainTokens.length, tokenCount: tokens.length, fromCache: true, source: 'chainified token list (token-list-bridge-utils)' }
       )
     } else {
-      logger.info(
+      getLogger().info(
         `Fetched same-chain swappable tokens (native as tokenIn; source: chainified list), returning ${tokens.length} items (limit=${limit}) in ${duration}ms`,
         { chainName, backendChainId, totalAvailable: sameChainTokens.length, tokenCount: tokens.length, fromCache: false, source: 'chainified token list (token-list-bridge-utils)' }
       )
@@ -856,7 +858,7 @@ export async function getSwappableTokensService(
   if (SWAPPABLE_TOKENS_CACHE_ENABLED) {
     const cached = getCached<GetSwappableTokensResponse>(cacheKey)
     if (cached) {
-      logger.debug('swappable_tokens: Cache HIT', { chainName, cacheKey })
+      getLogger().debug('swappable_tokens: Cache HIT', { chainName, cacheKey })
       return cached
     }
   }
@@ -877,7 +879,7 @@ export async function getSwappableTokensService(
   if (!isTokenInfoValid) {
     // 如果使用实际地址查询失败，尝试使用原始地址
     if (actualTokenAddress !== normalizedTokenIn) {
-      logger.warn('Failed to get token info with actual bridged address, trying original address', {
+      getLogger().warn('Failed to get token info with actual bridged address, trying original address', {
         actualAddress: actualTokenAddress,
         actualChainId,
         originalAddress: normalizedTokenIn,
@@ -907,7 +909,7 @@ export async function getSwappableTokensService(
     throw new Error(`Token not found on-chain: ${normalizedTokenIn}`)
   }
   const duration = getCurrentTimestamp() - startTime
-  logger.info(`Fetched token info from on-chain in ${duration}ms`, {
+  getLogger().info(`Fetched token info from on-chain in ${duration}ms`, {
     address: actualTokenAddress,
     chainId: actualChainId,
     isBridged: actualTokenAddress !== normalizedTokenIn,
@@ -966,7 +968,7 @@ export async function getSwappableTokensService(
       }
     }
   } catch (error) {
-    logger.debug('Failed to get token project info', {
+    getLogger().debug('Failed to get token project info', {
       chain: actualChain,
       address: actualTokenAddress,
       error: error instanceof Error ? error.message : String(error),
@@ -988,7 +990,7 @@ export async function getSwappableTokensService(
   if (SWAPPABLE_TOKENS_CACHE_ENABLED) {
     const effectiveTTL = getSwappableTokensTTLMs()
     setCached(cacheKey, response, effectiveTTL)
-    logger.debug('swappable_tokens: Cached response', {
+    getLogger().debug('swappable_tokens: Cached response', {
       chainName,
       cacheKey,
       ttl: effectiveTTL,

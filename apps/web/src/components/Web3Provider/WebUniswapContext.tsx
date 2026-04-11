@@ -32,7 +32,7 @@ import { useGetGeneratePermitAsTransaction } from 'uniswap/src/features/transact
 import { selectTransactionSettings } from 'uniswap/src/features/transactions/components/settings/selectors'
 import { TransactionSettingKey } from 'uniswap/src/features/transactions/components/settings/slice'
 import { currencyIdToAddress, currencyIdToChain } from 'uniswap/src/utils/currencyId'
-import { getTokenDetailsURL } from 'uniswap/src/utils/linking'
+import { getPoolDetailsURL, getTokenDetailsURL } from 'uniswap/src/utils/linking'
 import { useEvent, usePrevious } from 'utilities/src/react/hooks'
 import noop from 'utilities/src/react/noop'
 import { Connector } from 'wagmi'
@@ -140,6 +140,15 @@ function WebUniswapProviderInner({ children }: PropsWithChildren) {
     [navigate, closeSearchModal],
   )
 
+  const navigateToPoolDetails = useCallback(
+    ({ chainId, poolId }: { chainId: UniverseChainId; poolId: string }) => {
+      const url = getPoolDetailsURL(poolId.toLowerCase(), chainId)
+      navigate(url)
+      closeSearchModal()
+    },
+    [navigate, closeSearchModal],
+  )
+
   const getHasMismatch = useHasAccountMismatchCallback()
   const isPermitMismatchUxEnabled = useFeatureFlag(FeatureFlags.EnablePermitMismatchUX)
   const getIsUniswapXSupported = useEvent((innerChainId?: UniverseChainId) => {
@@ -212,6 +221,7 @@ function WebUniswapProviderInner({ children }: PropsWithChildren) {
       navigateToSendFlow={navigateToSendFlow}
       navigateToReceive={navigateToReceive}
       navigateToTokenDetails={navigateToTokenDetails}
+      navigateToPoolDetails={navigateToPoolDetails}
       navigateToExternalProfile={navigateToExternalProfile}
       navigateToNftCollection={navigateToNftCollection}
       handleShareToken={handleShareToken}

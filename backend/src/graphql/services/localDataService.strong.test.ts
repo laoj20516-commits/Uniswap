@@ -61,6 +61,8 @@ const TOKEN_Y = '0x2222222222222222222222222222222222222222'
 const TOKEN_Z = '0x3333333333333333333333333333333333333333'
 const TOKEN_W = '0x4444444444444444444444444444444444444444'
 const WETH = '0xc02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'
+/** 多链共用地址；与 chainId 组合才唯一（如 1301 = ASTROCHAIN_SEPOLIA / 前端 Unichain Sepolia） */
+const WETH_L2_SHARED = '0x4200000000000000000000000000000000000006'
 const NATIVE_PLACEHOLDER = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
 const POOL_ADDR = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
 const OWNER_A = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa'
@@ -128,6 +130,15 @@ beforeEach(() => {
   writeJson('localTokens.json', [
     { id: `1:${TOKEN_X}`, chain: 'ETHEREUM', chainId: 1, address: TOKEN_X, symbol: 'L_X', decimals: 18 },
     { id: `1:${TOKEN_Y}`, chain: 'ETHEREUM', chainId: 1, address: TOKEN_Y, symbol: 'L_Y', decimals: 18 },
+    // 错误 chain + 正确 chainId：应保留 1301 并对齐为 ASTROCHAIN_SEPOLIA（前端 chainInfo UnichainSepolia → Gql ASTROCHAIN_SEPOLIA）
+    {
+      id: `1301:${WETH_L2_SHARED}`,
+      chain: 'ETHEREUM',
+      chainId: 1301,
+      address: WETH_L2_SHARED,
+      symbol: 'WETH',
+      decimals: 18,
+    },
   ])
 
   writeJson('stablecoins.json', [
@@ -209,6 +220,13 @@ describe('localDataService strong assertions', () => {
     expect(byAddress.get(TOKEN_Y.toLowerCase())?.symbol).toBe('L_Y')
     expect(byAddress.get(TOKEN_Z.toLowerCase())?.symbol).toBe('S_Z')
     expect(byAddress.get(TOKEN_W.toLowerCase())?.symbol).toBe('T_W')
+  })
+
+  it('aligns chain from chainId when JSON chain label mismatches (matches frontend Unichain Sepolia → ASTROCHAIN_SEPOLIA)', () => {
+    const tokens = getLocalTokens()
+    const t = tokens.find((x) => x.chainId === 1301 && String(x.address).toLowerCase() === WETH_L2_SHARED)
+    expect(t).toBeDefined()
+    expect(t?.chain).toBe('ASTROCHAIN_SEPOLIA')
   })
 
   it('poolId->address map keeps existing entries and normalizes 64/66 pool id', () => {

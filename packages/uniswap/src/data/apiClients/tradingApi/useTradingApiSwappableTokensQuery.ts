@@ -17,7 +17,7 @@ import {
   getTokenAddressFromChainForTradingApi,
   toTradingApiSupportedChainId,
 } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 import { MAX_REACT_QUERY_CACHE_TIME_MS } from 'utilities/src/time/time'
 import { Address } from 'viem'
@@ -87,7 +87,7 @@ export function usePrefetchSwappableTokens(input: Maybe<TradeableAsset>): void {
     }
 
     prefetchSwappableTokens().catch((e) => {
-      logger.error(e, {
+      getLogger().error(e, {
         tags: { file: 'useTradingApiSwappableTokensQuery', function: 'prefetchSwappableTokens' },
       })
     })

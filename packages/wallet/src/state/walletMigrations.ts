@@ -387,6 +387,31 @@ export function addBatchedTransactions(state: any): any {
   return newState
 }
 
+/** Backfill `atomic` on legacy `batchedTransactions` rows (single tx ⇒ true). */
+export function backfillBatchedTransactionAtomic(state: any): any {
+  const batched = state.batchedTransactions
+  if (!batched || typeof batched !== 'object' || Array.isArray(batched)) {
+    return state
+  }
+  const next: Record<string, unknown> = { ...batched }
+  let changed = false
+  for (const id of Object.keys(next)) {
+    const batch = next[id]
+    if (
+      batch &&
+      typeof batch === 'object' &&
+      !Array.isArray(batch) &&
+      (batch as { atomic?: boolean }).atomic === undefined &&
+      Array.isArray((batch as { txHashes?: unknown }).txHashes)
+    ) {
+      const txHashes = (batch as { txHashes: string[] }).txHashes
+      next[id] = { ...batch, atomic: txHashes.length <= 1 }
+      changed = true
+    }
+  }
+  return changed ? { ...state, batchedTransactions: next } : state
+}
+
 /**
  * Merge oneClickSwapEnabled / oneClickSwapOverrideDisabled defaults into transactionSettings
  * so old persisted state (without these fields) gets "default on, no override" after migration.

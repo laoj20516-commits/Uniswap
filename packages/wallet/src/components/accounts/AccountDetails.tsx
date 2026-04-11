@@ -20,6 +20,7 @@ export function AccountDetails({
     <Flex row shrink alignItems="center" gap="$spacing16" justifyContent="space-between">
       <Flex fill row shrink>
         <AddressDisplay
+          disableForcedWidth
           hideAddressInSubtitle
           address={address}
           allowFontScaling={allowFontScaling}

@@ -22,7 +22,7 @@ import { WRAPPED_NATIVE_CURRENCY } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { getContract } from 'utilities/src/contracts/getContract'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export type Maybe<T> = T | null | undefined
 export type Nullable<T> = T | null
@@ -50,7 +50,7 @@ export function useContract<T = Contract>(
       return getContract(address, ABI, provider, withSignerIfPossible && account.address ? account.address : undefined) as T
     } catch (error) {
       const wrappedError = new Error('failed to get contract', { cause: error })
-      logger.warn('useContract', 'useContract', wrappedError.message, {
+      getLogger().warn('useContract', 'useContract', wrappedError.message, {
         error: wrappedError,
         contractAddress: address,
         accountAddress: account.address,

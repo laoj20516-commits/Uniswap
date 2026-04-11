@@ -4,7 +4,7 @@ import { atom } from 'jotai'
 import { useSetAtom } from 'jotai'
 import { PasskeysHelpModalTypes } from 'uniswap/src/features/passkey/PasskeysHelpModal'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export const PasskeysHelpModalTypeAtom = atom<PasskeysHelpModalTypes>(
   PasskeysHelpModalTypes.Default,
@@ -55,7 +55,7 @@ export function usePasskeyAuthWithHelpModal<
       }
 
       setPasskeysHelpModalType(errorType)
-      logger.error(error, {
+      getLogger().error(error, {
         tags: {
           file: 'usePasskeyAuthWithHelpModal',
           function: mutationFn.name,

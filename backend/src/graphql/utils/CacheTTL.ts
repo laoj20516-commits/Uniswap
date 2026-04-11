@@ -776,6 +776,12 @@ export function getTTLByKeySync(key: string): number {
   if (key.startsWith('TimestampedAmount:layer3:')) {
     return TTL_PRESETS.SHORT // 15分钟，与 CACHE_TTL.TOKEN_PRICE_HISTORY 默认一致
   }
+  if (key.startsWith('tokenMarketOhlc:')) {
+    return TTL_PRESETS.SHORT
+  }
+  if (key.startsWith('TokenMarket:') && key.includes(':ohlc:')) {
+    return TTL_PRESETS.SHORT
+  }
   if (key.includes('tokenMarket:') || key.includes('price:')) {
     return TTL_PRESETS.SHORT
   }

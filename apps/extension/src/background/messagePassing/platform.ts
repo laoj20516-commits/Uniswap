@@ -1,6 +1,6 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { MessageParsers } from 'uniswap/src/extension/messagePassing/platform'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const EXTENSION_CONTEXT_INVALIDATED_CHROMIUM_ERROR = 'Extension context invalidated.'
 
@@ -137,7 +137,7 @@ abstract class TypedMessageChannel<
           listener(parsed, sender)
         })
       } catch (error) {
-        logger.error(
+        getLogger().error(
           new Error(`Error validating message. Possible type is ${type}`, {
             cause: error,
           }),
@@ -180,7 +180,7 @@ abstract class TypedMessageChannel<
     } catch (error) {
       const isExtensionInvalidatedError =
         error instanceof Error && error.message === EXTENSION_CONTEXT_INVALIDATED_CHROMIUM_ERROR
-      logger.error(
+      getLogger().error(
         new Error(
           `${isExtensionInvalidatedError ? 'Please refresh the page. ' : ''}Error sending message for type ${type}`,
           { cause: error },
@@ -203,7 +203,7 @@ abstract class TypedMessageChannel<
       await this.chromeMessageChannel.sendMessageToTab(tabId, message)
       return true
     } catch (error) {
-      logger.error(new Error(`Error sending message to tab for type ${type}`, { cause: error }), {
+      getLogger().error(new Error(`Error sending message to tab for type ${type}`, { cause: error }), {
         tags: {
           file: 'platform.ts',
           function: 'TypedMessageChannel.sendMessageToTab',
@@ -220,7 +220,7 @@ abstract class TypedMessageChannel<
       await this.chromeMessageChannel.sendMessageToTabUrl(tabUrl, message)
       return true
     } catch (error) {
-      logger.error(new Error(`Error sending message to tab for type ${type}`, { cause: error }), {
+      getLogger().error(new Error(`Error sending message to tab for type ${type}`, { cause: error }), {
         tags: {
           file: 'platform.ts',
           function: 'TypedMessageChannel.sendMessageToTabUrl',

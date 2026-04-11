@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: MIT
-pragma solidity ^0.8.15;
+pragma solidity ^0.8.28;
 
 import {Test, stdJson, console2} from "forge-std/Test.sol";
 import {ISignatureTransfer} from "../permit2/src/interfaces/ISignatureTransfer.sol";
 import {Permit2} from "../permit2/src/Permit2.sol";
 import {IAllowanceTransfer} from "../permit2/src/interfaces/IAllowanceTransfer.sol";
 import {PermitHash} from "../permit2/src/libraries/PermitHash.sol";
+import {TestEIP712Utils} from "./utils/TestEIP712Utils.sol";
 import {MockERC20} from "./mock/MockERC20.sol";
 import {MockWitness} from "./mock/MockWitness.sol";
 
@@ -13,10 +14,11 @@ contract Permit2Test is Test {
     using stdJson for string;
     using PermitHash for IAllowanceTransfer.PermitSingle;
     using PermitHash for IAllowanceTransfer.PermitBatch;
-    using PermitHash for ISignatureTransfer.PermitTransferFrom;
-    using PermitHash for ISignatureTransfer.PermitBatchTransferFrom;
 
-    address constant SPENDER = address(1);
+    /// @dev Allowance `spender` field (embedded in typed data; not `msg.sender` for Permit2 allowance flow).
+    address constant ALLOWANCE_SPENDER = address(1);
+    /// @dev Recipient of tokens in signature-transfer tests.
+    address constant RECIPIENT = address(0xB0B);
     uint48 constant EXPIRATION = 10000000000000;
     uint256 constant AMOUNT = 1 ether;
 
@@ -43,17 +45,17 @@ contract Permit2Test is Test {
                 expiration: EXPIRATION,
                 nonce: 0
             }),
-            spender: SPENDER,
+            spender: ALLOWANCE_SPENDER,
             sigDeadline: EXPIRATION
         });
-        
+
         bytes32 msgHash = permit2.DOMAIN_SEPARATOR();
         bytes32 structHash = permitSingle.hash();
         bytes32 finalHash = keccak256(abi.encodePacked("\x19\x01", msgHash, structHash));
-        
+
         permit2.permit(from, permitSingle, sign(finalHash));
 
-        (uint160 amount, uint48 expiry, uint48 nonce) = permit2.allowance(from, address(token), SPENDER);
+        (uint160 amount, uint48 expiry, uint48 nonce) = permit2.allowance(from, address(token), ALLOWANCE_SPENDER);
         assertEq(amount, uint160(AMOUNT));
         assertEq(expiry, EXPIRATION);
         assertEq(nonce, 1);
@@ -69,18 +71,18 @@ contract Permit2Test is Test {
         });
 
         IAllowanceTransfer.PermitBatch memory permitBatch = IAllowanceTransfer.PermitBatch({
-            details: details, 
-            spender: SPENDER, 
+            details: details,
+            spender: ALLOWANCE_SPENDER,
             sigDeadline: EXPIRATION
         });
-        
+
         bytes32 msgHash = permit2.DOMAIN_SEPARATOR();
         bytes32 structHash = permitBatch.hash();
         bytes32 finalHash = keccak256(abi.encodePacked("\x19\x01", msgHash, structHash));
 
         permit2.permit(from, permitBatch, sign(finalHash));
 
-        (uint160 amount, uint48 expiry, uint48 nonce) = permit2.allowance(from, address(token), SPENDER);
+        (uint160 amount, uint48 expiry, uint48 nonce) = permit2.allowance(from, address(token), ALLOWANCE_SPENDER);
         assertEq(amount, uint160(AMOUNT));
         assertEq(expiry, EXPIRATION);
         assertEq(nonce, 1);
@@ -94,69 +96,50 @@ contract Permit2Test is Test {
             nonce: 0,
             deadline: EXPIRATION
         });
-        
-        // 输出测试环境信息
+
         logTestEnvironment("testSignatureTransfer");
-        
-        // 使用通用函数生成 EIP-712 签名
-        bytes memory signature = generateEIP712Signature(permit, fromPrivateKey);
-        
-        // 验证签名（可选，用于调试�?
-        vm.startPrank(SPENDER);
-        bytes32 structHash = permit.hash();
+
+        bytes memory signature = generateEIP712Signature(permit);
+
+        bytes32 structHash = TestEIP712Utils.structHashPermitTransferFrom(permit, address(this));
         bytes32 domainSeparator = permit2.DOMAIN_SEPARATOR();
         bytes32 finalHash = keccak256(abi.encodePacked("\x19\x01", domainSeparator, structHash));
-        vm.stopPrank();
         verifySignature(finalHash, signature, from);
 
-        // 执行 permit transfer（msg.sender 必须�?SPENDER�?
-        vm.prank(SPENDER);
         ISignatureTransfer.SignatureTransferDetails memory details =
-            ISignatureTransfer.SignatureTransferDetails({to: address(SPENDER), requestedAmount: AMOUNT});
+            ISignatureTransfer.SignatureTransferDetails({to: RECIPIENT, requestedAmount: AMOUNT});
         permit2.permitTransferFrom(permit, details, from, signature);
 
-        // 验证转移结果
-        assertEq(token.balanceOf(address(SPENDER)), AMOUNT, unicode"SPENDER 应该收到代币");
-        assertEq(token.balanceOf(address(from)), 0, unicode"Owner 应该没有剩余代币");
-        console2.log(unicode"�?testSignatureTransfer 测试通过�?);
+        assertEq(token.balanceOf(RECIPIENT), AMOUNT, "Recipient should have received tokens");
+        assertEq(token.balanceOf(address(from)), 0, "Owner should have no tokens left");
+        console2.log("[PASS] testSignatureTransfer passed!");
     }
 
     function testSignatureTransferBatch() public {
         ISignatureTransfer.TokenPermissions[] memory permitted = new ISignatureTransfer.TokenPermissions[](1);
         permitted[0] = ISignatureTransfer.TokenPermissions({token: address(token), amount: AMOUNT});
 
-        ISignatureTransfer.PermitBatchTransferFrom memory permit = ISignatureTransfer.PermitBatchTransferFrom({
-            permitted: permitted, 
-            nonce: 0, 
-            deadline: EXPIRATION
-        });
-        
-        // 输出测试环境信息
+        ISignatureTransfer.PermitBatchTransferFrom memory permit =
+            ISignatureTransfer.PermitBatchTransferFrom({permitted: permitted, nonce: 0, deadline: EXPIRATION});
+
         logTestEnvironment("testSignatureTransferBatch");
-        
-        // 使用通用函数生成批量 EIP-712 签名
-        bytes memory signature = generateEIP712SignatureBatch(permit, fromPrivateKey);
-        
-        // 验证签名（可选，用于调试�?
-        vm.startPrank(SPENDER);
-        bytes32 structHash = permit.hash();
+
+        bytes memory signature = generateEIP712SignatureBatch(permit);
+
+        bytes32 structHash = TestEIP712Utils.structHashPermitBatchTransferFrom(permit, address(this));
         bytes32 domainSeparator = permit2.DOMAIN_SEPARATOR();
         bytes32 finalHash = keccak256(abi.encodePacked("\x19\x01", domainSeparator, structHash));
-        vm.stopPrank();
         verifySignature(finalHash, signature, from);
 
         ISignatureTransfer.SignatureTransferDetails[] memory details =
             new ISignatureTransfer.SignatureTransferDetails[](1);
-        details[0] = ISignatureTransfer.SignatureTransferDetails({to: address(SPENDER), requestedAmount: AMOUNT});
+        details[0] = ISignatureTransfer.SignatureTransferDetails({to: RECIPIENT, requestedAmount: AMOUNT});
 
         token.mint(from, AMOUNT);
 
-        // 执行 permit transfer（msg.sender 必须�?SPENDER�?
-        vm.prank(SPENDER);
         permit2.permitTransferFrom(permit, details, from, signature);
 
-        // 验证转移结果
-        assertEq(token.balanceOf(address(SPENDER)), AMOUNT, "SPENDER should have received tokens");
+        assertEq(token.balanceOf(RECIPIENT), AMOUNT, "Recipient should have received tokens");
         assertEq(token.balanceOf(address(from)), 0, "Owner should have no tokens left");
         console2.log("[PASS] testSignatureTransferBatch passed!");
     }
@@ -169,180 +152,100 @@ contract Permit2Test is Test {
             nonce: 0,
             deadline: EXPIRATION
         });
-        
+
         bytes32 witness = MockWitness.hash(0);
-        string memory witnessTypeString = "MockWitness witness)MockWitness(uint256 mock)TokenPermissions(address token,uint256 amount)";
-        
-        // 输出测试环境信息
+        string memory witnessTypeString =
+            "MockWitness witness)MockWitness(uint256 mock)TokenPermissions(address token,uint256 amount)";
+
         logTestEnvironment("testSignatureTransferWitness");
-        
-        // 使用通用函数生成带见证的 EIP-712 签名
-        bytes memory signature = generateEIP712SignatureWithWitness(permit, witness, witnessTypeString, fromPrivateKey);
-        
-        // 验证签名（可选，用于调试�?
-        vm.startPrank(SPENDER);
-        bytes32 structHash = permit.hashWithWitness(witness, witnessTypeString);
+
+        bytes memory signature = generateEIP712SignatureWithWitness(permit, witness, witnessTypeString);
+
+        bytes32 structHash =
+            TestEIP712Utils.structHashPermitTransferFromWithWitness(permit, witness, witnessTypeString, address(this));
         bytes32 domainSeparator = permit2.DOMAIN_SEPARATOR();
         bytes32 finalHash = keccak256(abi.encodePacked("\x19\x01", domainSeparator, structHash));
-        vm.stopPrank();
         verifySignature(finalHash, signature, from);
 
-        // 执行带见证的 permit transfer（msg.sender 必须�?SPENDER�?
-        vm.prank(SPENDER);
         ISignatureTransfer.SignatureTransferDetails memory details =
-            ISignatureTransfer.SignatureTransferDetails({to: address(SPENDER), requestedAmount: AMOUNT});
-        permit2.permitWitnessTransferFrom(
-            permit,
-            details,
-            from,
-            witness,
-            witnessTypeString,
-            signature
-        );
+            ISignatureTransfer.SignatureTransferDetails({to: RECIPIENT, requestedAmount: AMOUNT});
+        permit2.permitWitnessTransferFrom(permit, details, from, witness, witnessTypeString, signature);
 
-        // 验证转移结果
-        assertEq(token.balanceOf(address(SPENDER)), AMOUNT, "SPENDER should have received tokens");
+        assertEq(token.balanceOf(RECIPIENT), AMOUNT, "Recipient should have received tokens");
         assertEq(token.balanceOf(address(from)), 0, "Owner should have no tokens left");
         console2.log("[PASS] testSignatureTransferWitness passed!");
     }
 
-    // ========== 通用签名和调试函�?==========
-    
-    /// @notice 生成 EIP-712 签名（标准范式）
-    /// @param permit 要签名的 permit 结构�?
-    /// @param ownerPrivateKey 签名者私�?
-    /// @return signature 签名
-    function generateEIP712Signature(
-        ISignatureTransfer.PermitTransferFrom memory permit,
-        uint256 ownerPrivateKey
-    ) internal returns (bytes memory signature) {
-        // 1. 设置 spender 角色（影�?msg.sender�?
-        vm.startPrank(SPENDER);
-        
-        // 2. 构�?structHash，msg.sender = spender
-        bytes32 structHash = permit.hash();
-        
-        // 3. 域分隔符
+    function generateEIP712Signature(ISignatureTransfer.PermitTransferFrom memory permit)
+        internal
+        view
+        returns (bytes memory signature)
+    {
+        bytes32 structHash = TestEIP712Utils.structHashPermitTransferFrom(permit, address(this));
         bytes32 domainSeparator = permit2.DOMAIN_SEPARATOR();
-        
-        // 4. EIP-712 最终hash
         bytes32 finalHash = keccak256(abi.encodePacked("\x19\x01", domainSeparator, structHash));
-        
-        // 5. �?owner 的私钥对 finalHash 签名
-        signature = sign(finalHash);
-        
-        vm.stopPrank();
-        
-        return signature;
+        return sign(finalHash);
     }
 
-    /// @notice 生成带见证的 EIP-712 签名
-    /// @param permit 要签名的 permit 结构�?
-    /// @param witness 见证数据
-    /// @param witnessTypeString 见证类型字符�?
-    /// @param ownerPrivateKey 签名者私�?
-    /// @return signature 签名
     function generateEIP712SignatureWithWitness(
         ISignatureTransfer.PermitTransferFrom memory permit,
         bytes32 witness,
-        string memory witnessTypeString,
-        uint256 ownerPrivateKey
-    ) internal returns (bytes memory signature) {
-        // 1. 设置 spender 角色（影�?msg.sender�?
-        vm.startPrank(SPENDER);
-        
-        // 2. 构造带见证�?structHash，msg.sender = spender
-        bytes32 structHash = permit.hashWithWitness(witness, witnessTypeString);
-        
-        // 3. 域分隔符
+        string memory witnessTypeString
+    ) internal view returns (bytes memory signature) {
+        bytes32 structHash =
+            TestEIP712Utils.structHashPermitTransferFromWithWitness(permit, witness, witnessTypeString, address(this));
         bytes32 domainSeparator = permit2.DOMAIN_SEPARATOR();
-        
-        // 4. EIP-712 最终hash
         bytes32 finalHash = keccak256(abi.encodePacked("\x19\x01", domainSeparator, structHash));
-        
-        // 5. �?owner 的私钥对 finalHash 签名
-        signature = sign(finalHash);
-        
-        vm.stopPrank();
-        
-        return signature;
+        return sign(finalHash);
     }
 
-    /// @notice 验证签名并输出调试信�?
-    /// @param finalHash EIP-712 最终哈�?
-    /// @param signature 签名
-    /// @param expectedSigner 期望的签名者地址
-    function verifySignature(bytes32 finalHash, bytes memory signature, address expectedSigner) internal pure {
+    function verifySignature(bytes32 finalHash, bytes memory signature, address expectedSigner) internal view {
         (bytes32 r, bytes32 s) = abi.decode(signature, (bytes32, bytes32));
         uint8 v = uint8(signature[64]);
         address recoveredSigner = ecrecover(finalHash, v, r, s);
-        
+
         console2.log("=== Signature Verification ===");
         console2.log("Final hash:", uint256(finalHash));
         console2.log("Recovered signer:", recoveredSigner);
         console2.log("Expected signer:", expectedSigner);
         console2.log("Signature valid:", recoveredSigner == expectedSigner);
-        
+
         require(recoveredSigner == expectedSigner, "Signature verification failed");
     }
 
-    /// @notice 输出测试环境信息
-    /// @param testName 测试名称
     function logTestEnvironment(string memory testName) internal view {
         console2.log("=== Test Environment:", testName, "===");
         console2.log("Owner address:", from);
-        console2.log("SPENDER address:", SPENDER);
+        console2.log("PermitTransfer caller (this test contract):", address(this));
         console2.log("Permit2 address:", address(permit2));
         console2.log("Token address:", address(token));
         console2.log("Current msg.sender:", msg.sender);
     }
 
-    /// @notice 生成批量转移�?EIP-712 签名
-    /// @param permit 要签名的批量 permit 结构�?
-    /// @param ownerPrivateKey 签名者私�?
-    /// @return signature 签名
-    function generateEIP712SignatureBatch(
-        ISignatureTransfer.PermitBatchTransferFrom memory permit,
-        uint256 ownerPrivateKey
-    ) internal returns (bytes memory signature) {
-        // 1. 设置 spender 角色（影�?msg.sender�?
-        vm.startPrank(SPENDER);
-        
-        // 2. 构�?structHash，msg.sender = spender
-        bytes32 structHash = permit.hash();
-        
-        // 3. 域分隔符
+    function generateEIP712SignatureBatch(ISignatureTransfer.PermitBatchTransferFrom memory permit)
+        internal
+        view
+        returns (bytes memory signature)
+    {
+        bytes32 structHash = TestEIP712Utils.structHashPermitBatchTransferFrom(permit, address(this));
         bytes32 domainSeparator = permit2.DOMAIN_SEPARATOR();
-        
-        // 4. EIP-712 最终hash
         bytes32 finalHash = keccak256(abi.encodePacked("\x19\x01", domainSeparator, structHash));
-        
-        // 5. �?owner 的私钥对 finalHash 签名
-        signature = sign(finalHash);
-        
-        vm.stopPrank();
-        
-        return signature;
+        return sign(finalHash);
     }
 
-    /// @notice 运行所有测试的完整流程
     function testAllSignatureTransfers() public {
         console2.log("[START] Starting all signature transfer tests...");
-        
-        // 测试基础签名转移
+
+        uint256 snap = vm.snapshot();
         testSignatureTransfer();
-        
-        // 测试批量签名转移
+        vm.revertTo(snap);
         testSignatureTransferBatch();
-        
-        // 测试带见证的签名转移
+        vm.revertTo(snap);
         testSignatureTransferWitness();
-        
+
         console2.log("[SUCCESS] All signature transfer tests completed successfully!");
     }
 
-    // ========== 基础签名函数 ==========
-    
     function sign(bytes32 msgHash) public view returns (bytes memory sig) {
         (uint8 v, bytes32 r, bytes32 s) = vm.sign(fromPrivateKey, msgHash);
         return bytes.concat(r, s, bytes1(v));

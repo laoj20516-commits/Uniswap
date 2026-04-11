@@ -5,7 +5,7 @@ import { useSetAtom } from 'jotai'
 import { useCallback } from 'react'
 import { chainSwitchErrorAtom } from 'state/chainSwitchError'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { UserRejectedRequestError } from 'viem'
 
 export default function useSelectChain() {
@@ -26,7 +26,7 @@ export default function useSelectChain() {
         const isUserRejected = error instanceof UserRejectedRequestError
 
         if (!isPendingDuplicate && !isUserRejected) {
-          logger.warn('useSelectChain', 'useSelectChain', message)
+          getLogger().warn('useSelectChain', 'useSelectChain', message)
 
           setChainSwitchError({
             kind: 'failed',

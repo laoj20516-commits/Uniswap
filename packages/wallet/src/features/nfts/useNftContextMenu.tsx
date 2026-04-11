@@ -19,7 +19,7 @@ import { selectNftsVisibility } from 'uniswap/src/features/visibility/selectors'
 import { setNftVisibility } from 'uniswap/src/features/visibility/slice'
 import { setClipboard } from 'uniswap/src/utils/clipboard'
 import { ExplorerDataType, getExplorerLink, openUri } from 'uniswap/src/utils/linking'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { getIsNftHidden, getNFTAssetKey } from 'wallet/src/features/nfts/utils'
@@ -72,7 +72,7 @@ export function useNFTContextMenu({
 
   const onPressReport = useCallback(async () => {
     if (!nftKey || !chainId || !contractAddress) {
-      logger.warn('useNftContextMenu', 'onPressReport', 'Missing required parameters for reporting', {
+      getLogger().warn('useNftContextMenu', 'onPressReport', 'Missing required parameters for reporting', {
         nftKey,
         chainId,
         contractAddress,
@@ -98,7 +98,7 @@ export function useNFTContextMenu({
         }),
       )
     } catch (e) {
-      logger.error(e, {
+      getLogger().error(e, {
         tags: { file: 'useNftContextMenu.tsx', function: 'onPressReport' },
       })
 

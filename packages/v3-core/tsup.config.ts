@@ -1,0 +1,37 @@
+import { defineConfig } from 'tsup'
+
+export default defineConfig({
+  entry: ['test/**/*.ts'],
+  format: ['cjs'],
+  target: 'es2020',
+  dts: false,
+  splitting: false,
+  sourcemap: false,
+  clean: true,
+  outDir: 'dist',
+  external: [
+    'hardhat',
+    '@nomiclabs/hardhat-ethers',
+    '@nomiclabs/hardhat-etherscan',
+    '@nomiclabs/hardhat-waffle',
+    '@typechain/ethers-v5',
+    '@types/chai',
+    '@types/mocha',
+    'chai',
+    'decimal.js',
+    '@ethereum-waffle/chai',
+    '@ethereum-waffle/provider',
+    'ethereum-waffle',
+    'ethers',
+    '@typechain/hardhat',
+    'mocha',
+    'mocha-chai-jest-snapshot',
+    'prettier',
+    'prettier-plugin-solidity',
+    'solhint',
+    'solhint-plugin-prettier',
+    'ts-generator',
+    'ts-node',
+    'typechain'
+  ]
+}) 

@@ -21,14 +21,21 @@ let Pool: new (...args: unknown[]) => any
 let getPool: (request: Record<string, unknown>, config?: GetPoolConfig) => Promise<{ pool?: unknown }>
 
 beforeAll(async () => {
+  const logStub = {
+    debug: jest.fn(),
+    info: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+    http: jest.fn(),
+    verbose: jest.fn(),
+    silly: jest.fn(),
+  }
   await jest.unstable_mockModule('../utils/logger.js', () => ({
     __esModule: true,
-    default: {
-      debug: jest.fn(),
-      info: jest.fn(),
-      warn: jest.fn(),
-      error: jest.fn(),
-    },
+    default: logStub,
+    logger: logStub,
+    getLogger: () => logStub,
+    rawLogger: logStub,
   }))
 
   await jest.unstable_mockModule('../graphql/services/localDataService.js', () => ({

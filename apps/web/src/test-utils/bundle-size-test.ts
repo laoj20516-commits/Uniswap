@@ -6,7 +6,7 @@
 
 import { readFileSync } from 'fs'
 import { join } from 'path'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 type BundleAnalysisJson = {
   statSize?: number
@@ -21,7 +21,7 @@ try {
   const outputfile = join(__dirname, '../../build/report.json')
   report = JSON.parse(readFileSync(outputfile, 'utf-8'))
 } catch (err) {
-  logger.debug('bundle-size-test', 'main', `Missing bundle analysis json ${err.message}`)
+  getLogger().debug('bundle-size-test', 'main', `Missing bundle analysis json ${err.message}`)
   process.exit(1)
 }
 
@@ -38,7 +38,7 @@ const maxBuffer = 50_000
 const limit = 2_330_000
 
 if (entryGzipSize > limit) {
-  logger.debug(
+  getLogger().debug(
     'bundle-size-test',
     'main',
     `Bundle size has grown too big! Entry JS size is ${entryGzipSize}, over the limit of ${limit}.`,
@@ -47,7 +47,7 @@ if (entryGzipSize > limit) {
 }
 
 if (entryGzipSize + maxBuffer < limit) {
-  logger.debug(
+  getLogger().debug(
     'bundle-size-test',
     'main',
     `Bundle size has too much buffer! Entry JS size is ${entryGzipSize}, less than the limit of ${limit}. Please bump down the limit to be within ${maxBuffer} of the current bundle size to ensure we retain our bundle size gains!`,
@@ -55,7 +55,7 @@ if (entryGzipSize + maxBuffer < limit) {
   process.exit(1)
 }
 
-logger.debug(
+getLogger().debug(
   'bundle-size-test',
   'main',
   `Success! Entry JS size is ${entryGzipSize}, less than the limit of ${limit}.`,

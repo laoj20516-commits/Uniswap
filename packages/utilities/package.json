@@ -43,7 +43,7 @@
     "@types/react": "18.3.18",
     "@types/uuid": "9.0.1",
     "@uniswap/eslint-config": "workspace:^",
-    "eslint": "patch:eslint@npm%3A8.44.0#~/.yarn/patches/eslint-npm-8.44.0-658d375d8a.patch",
+    "eslint": "8.57.1",
     "expo": "52.0.0",
     "expo-blur": "14.0.3",
     "expo-clipboard": "7.0.1",
@@ -55,7 +55,7 @@
     "jest-chrome": "0.8.0",
     "react-dom": "18.3.1",
     "storybook": "8.5.2",
-    "typescript": "5.3.3"
+    "typescript": "5.9.3"
   },
   "main": "src/index.ts",
   "private": true,

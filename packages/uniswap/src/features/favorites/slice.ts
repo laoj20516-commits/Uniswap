@@ -5,7 +5,7 @@ import { WBTC } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { currencyId as idFromCurrency } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export interface FavoritesState {
   tokens: CurrencyId[]
@@ -29,7 +29,7 @@ export const slice = createSlice({
       if (state.tokens.indexOf(currencyId) === -1) {
         state.tokens.push(currencyId.toLowerCase()) // normalize all IDs
       } else {
-        logger.warn('slice', 'addFavoriteToken', `Attempting to favorite a token twice (${currencyId})`)
+        getLogger().warn('slice', 'addFavoriteToken', `Attempting to favorite a token twice (${currencyId})`)
       }
     },
     removeFavoriteToken: (state, { payload: { currencyId } }: PayloadAction<{ currencyId: string }>) => {
@@ -38,7 +38,7 @@ export const slice = createSlice({
       })
 
       if (newTokens.length === state.tokens.length) {
-        logger.warn(
+        getLogger().warn(
           'slice',
           'removeFavoriteToken',
           `Attempting to un-favorite a token that was not in favorites (${currencyId})`,
@@ -54,13 +54,13 @@ export const slice = createSlice({
       if (!state.watchedAddresses.includes(address)) {
         state.watchedAddresses.push(address)
       } else {
-        logger.warn('slice', 'addWatchedAddress', `Attempting to watch an address twice (${address})`)
+        getLogger().warn('slice', 'addWatchedAddress', `Attempting to watch an address twice (${address})`)
       }
     },
     removeWatchedAddress: (state, { payload: { address } }: PayloadAction<{ address: Address }>) => {
       const newWatched = state.watchedAddresses.filter((a: Address) => a !== address)
       if (newWatched.length === state.watchedAddresses.length) {
-        logger.warn(
+        getLogger().warn(
           'slice',
           'removeWatchedAddress',
           `Attempting to remove an address not found in watched list (${address})`,

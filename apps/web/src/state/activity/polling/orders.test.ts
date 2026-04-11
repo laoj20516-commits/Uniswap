@@ -25,16 +25,18 @@ jest.mock('state/signatures/hooks', () => ({
 }))
 
 jest.mock('hooks/useAccount', () => {
+  const { createMockAppAccountConnected } = jest.requireActual<
+    typeof import('test-utils/appAccountTestDoubles')
+  >('test-utils/appAccountTestDoubles')
+  const { UniverseChainId } = jest.requireActual<typeof import('uniswap/src/features/chains/types')>(
+    'uniswap/src/features/chains/types',
+  )
   return {
-    ...jest.requireActual('hooks/useAccount'),
-    useAccount: () => {
-      return {
+    useAccount: () =>
+      createMockAppAccountConnected({
         address: '0x123',
-        isConnected: true,
-        chainId: 1,
-        status: 'connected',
-      }
-    },
+        chainId: UniverseChainId.Mainnet,
+      }),
   }
 })
 

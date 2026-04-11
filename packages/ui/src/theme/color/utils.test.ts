@@ -1,14 +1,18 @@
 import { opacifyRaw } from 'ui/src/theme'
 
-jest.mock('utilities/src/logger/logger', () => ({
-  logger: {
-    error: jest.fn(),
+jest.mock('utilities/src/logger/logger', () => {
+  const mock = {
+    debug: jest.fn(),
+    info: jest.fn(),
     warn: jest.fn(),
-  },
-}))
+    error: jest.fn(),
+    setDatadogEnabled: jest.fn(),
+  }
+  return { getLogger: () => mock }
+})
 
 // Import the mocked logger to make assertions
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 describe(opacifyRaw, () => {
   beforeEach(() => {
@@ -52,7 +56,7 @@ describe(opacifyRaw, () => {
     ${33.111111} | ${'rgba(255, 255, 255, 0.5)'} | ${'Error: provided color rgba(255, 255, 255, 0.5) is neither a hex nor an rgb color'}
   `('should throw an error when (amount=$amount, color=$color)', async ({ amount, color, expectedError }) => {
     opacifyRaw(amount, color)
-    expect(logger.warn).toHaveBeenCalledWith(
+    expect(getLogger().warn).toHaveBeenCalledWith(
       'color/utils',
       'opacifyRaw',
       `Error opacifying color ${color} with opacity ${amount}: ${expectedError}`,

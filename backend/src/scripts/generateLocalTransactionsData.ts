@@ -61,7 +61,7 @@ import type { Chain } from '../types/chain.js'
 import { getCurrentTimestamp, getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
 import { ProtocolVersion as ProtocolVersionEnum, PoolTransactionType as PoolTransactionTypeEnum } from '../types/graphql.js'
 import type { LocalTransactionDataSource } from '../types/dataSource.types.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { normalizeTimestampToUnix } from '../services/time-helpers/index.js'
 import { isNativeTokenAddress, getNativeAddress } from '../graphql/utils/validation.js'
 import { getBackendWebDir, getBackendScriptsDir } from '../utils/runtimePaths.js'
@@ -94,25 +94,25 @@ function handleSubgraphError(error: unknown, chain: Chain, operation: string): v
   } : { message: String(error) }
 
   if (errorMessage.includes('subgraph not found') || errorMessage.includes('no allocations')) {
-    logger.debug(`Subgraph for ${chain} ${operation} not available: ${errorMessage}`)
+    getLogger().debug(`Subgraph for ${chain} ${operation} not available: ${errorMessage}`)
   } else if (errorMessage.includes('fetch failed') || errorMessage.includes('network') || errorMessage.includes('ECONNREFUSED') || errorMessage.includes('ETIMEDOUT') || errorMessage.includes('ENOTFOUND')) {
-    logger.warn(`Failed to fetch ${operation} for ${chain}: Network error - ${errorMessage}`)
-    logger.debug(`  Error details: ${JSON.stringify(errorDetails, null, 2)}`)
-    logger.debug(`  This may indicate:`)
-    logger.debug(`  - Network connectivity issues`)
-    logger.debug(`  - Subgraph service temporarily unavailable`)
-    logger.debug(`  - API rate limiting`)
-    logger.debug(`  - Firewall/proxy blocking requests`)
-    logger.debug(`  - DNS resolution issues`)
+    getLogger().warn(`Failed to fetch ${operation} for ${chain}: Network error - ${errorMessage}`)
+    getLogger().debug(`  Error details: ${JSON.stringify(errorDetails, null, 2)}`)
+    getLogger().debug(`  This may indicate:`)
+    getLogger().debug(`  - Network connectivity issues`)
+    getLogger().debug(`  - Subgraph service temporarily unavailable`)
+    getLogger().debug(`  - API rate limiting`)
+    getLogger().debug(`  - Firewall/proxy blocking requests`)
+    getLogger().debug(`  - DNS resolution issues`)
   } else if (errorMessage.includes('401') || errorMessage.includes('403') || errorMessage.includes('Unauthorized')) {
-    logger.warn(`Failed to fetch ${operation} for ${chain}: Authentication error - ${errorMessage}`)
-    logger.debug(`  Error details: ${JSON.stringify(errorDetails, null, 2)}`)
-    logger.debug(`  This may indicate:`)
-    logger.debug(`  - Invalid or expired API key`)
-    logger.debug(`  - Insufficient API permissions`)
+    getLogger().warn(`Failed to fetch ${operation} for ${chain}: Authentication error - ${errorMessage}`)
+    getLogger().debug(`  Error details: ${JSON.stringify(errorDetails, null, 2)}`)
+    getLogger().debug(`  This may indicate:`)
+    getLogger().debug(`  - Invalid or expired API key`)
+    getLogger().debug(`  - Insufficient API permissions`)
   } else {
-    logger.warn(`Failed to fetch ${operation} for ${chain}: ${errorMessage}`)
-    logger.debug(`  Error details: ${JSON.stringify(errorDetails, null, 2)}`)
+    getLogger().warn(`Failed to fetch ${operation} for ${chain}: ${errorMessage}`)
+    getLogger().debug(`  Error details: ${JSON.stringify(errorDetails, null, 2)}`)
   }
 }
 
@@ -168,7 +168,7 @@ function loadConfig(): Config {
       return JSON.parse(configContent) as Config
     }
   } catch (error) {
-    logger.warn(`Failed to load config from ${CONFIG_PATH}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().warn(`Failed to load config from ${CONFIG_PATH}: ${error instanceof Error ? error.message : String(error)}`)
   }
 
   return DEFAULT_CONFIG
@@ -190,7 +190,7 @@ function loadExistingData(): LocalTransactionDataSource[] {
       }
     }
   } catch (error) {
-    logger.warn(`Failed to load existing data from ${LOCAL_TRANSACTIONS_PATH}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().warn(`Failed to load existing data from ${LOCAL_TRANSACTIONS_PATH}: ${error instanceof Error ? error.message : String(error)}`)
   }
   return []
 }
@@ -311,12 +311,12 @@ async function fetchV2Transactions(
         })
 
         if (swapsResult.errors && swapsResult.errors.length > 0) {
-          logger.debug(`GraphQL errors fetching V2 swaps for ${chain}: ${swapsResult.errors.map(e => e.message).join(', ')}`)
+          getLogger().debug(`GraphQL errors fetching V2 swaps for ${chain}: ${swapsResult.errors.map(e => e.message).join(', ')}`)
         }
 
         const swaps = (swapsResult.data?.swaps as SubgraphV2Swap[]) || []
-        logger.debug(`Fetched ${swaps.length} V2 swaps from subgraph for ${chain}`)
-        logger.debug(`  Query params: timestampMin=${maxDaysTimestamp} (${new Date(maxDaysTimestamp * 1000).toISOString()}), timestampCursor=${now} (${new Date(now * 1000).toISOString()}), maxDays=${config.maxDays}`)
+        getLogger().debug(`Fetched ${swaps.length} V2 swaps from subgraph for ${chain}`)
+        getLogger().debug(`  Query params: timestampMin=${maxDaysTimestamp} (${new Date(maxDaysTimestamp * 1000).toISOString()}), timestampCursor=${now} (${new Date(now * 1000).toISOString()}), maxDays=${config.maxDays}`)
 
         // Debug: Check first few timestamps
         if (swaps.length > 0) {
@@ -340,7 +340,7 @@ async function fetchV2Transactions(
               nowHuman: new Date(now * 1000).toISOString(),
             }
           })
-          logger.debug(`Sample timestamps for ${chain} V2 swaps: ${JSON.stringify(sampleTimestamps, null, 2)}`)
+          getLogger().debug(`Sample timestamps for ${chain} V2 swaps: ${JSON.stringify(sampleTimestamps, null, 2)}`)
         }
 
         let withinRangeCount = 0
@@ -357,14 +357,14 @@ async function fetchV2Transactions(
           }
         }
 
-        logger.debug(`Filtered to ${transactions.length} V2 swaps within ${config.maxDays} days for ${chain} (within range: ${withinRangeCount}, outside range: ${outsideRangeCount})`)
+        getLogger().debug(`Filtered to ${transactions.length} V2 swaps within ${config.maxDays} days for ${chain} (within range: ${withinRangeCount}, outside range: ${outsideRangeCount})`)
         if (swaps.length > 0 && withinRangeCount === 0) {
-          logger.warn(`⚠️ All ${swaps.length} V2 swaps for ${chain} are outside the ${config.maxDays}-day range.`)
-          logger.warn(`  This may indicate:`)
-          logger.warn(`  1. GraphQL timestamp_gt condition is not working correctly`)
-          logger.warn(`  2. Subgraph data is incomplete or outdated`)
-          logger.warn(`  3. Timestamp format mismatch (check sample timestamps above)`)
-          logger.warn(`  Query used: timestampMin=${maxDaysTimestamp} (${new Date(maxDaysTimestamp * 1000).toISOString()}), timestampCursor=${now} (${new Date(now * 1000).toISOString()})`)
+          getLogger().warn(`⚠️ All ${swaps.length} V2 swaps for ${chain} are outside the ${config.maxDays}-day range.`)
+          getLogger().warn(`  This may indicate:`)
+          getLogger().warn(`  1. GraphQL timestamp_gt condition is not working correctly`)
+          getLogger().warn(`  2. Subgraph data is incomplete or outdated`)
+          getLogger().warn(`  3. Timestamp format mismatch (check sample timestamps above)`)
+          getLogger().warn(`  Query used: timestampMin=${maxDaysTimestamp} (${new Date(maxDaysTimestamp * 1000).toISOString()}), timestampCursor=${now} (${new Date(now * 1000).toISOString()})`)
         }
       } catch (error) {
         handleSubgraphError(error, chain, 'V2 swaps')
@@ -385,11 +385,11 @@ async function fetchV2Transactions(
         })
 
         if (mintsResult.errors && mintsResult.errors.length > 0) {
-          logger.debug(`GraphQL errors fetching V2 mints for ${chain}: ${mintsResult.errors.map(e => e.message).join(', ')}`)
+          getLogger().debug(`GraphQL errors fetching V2 mints for ${chain}: ${mintsResult.errors.map(e => e.message).join(', ')}`)
         }
 
         const mints = (mintsResult.data?.mints as SubgraphV2Mint[]) || []
-        logger.debug(`Fetched ${mints.length} V2 mints from subgraph for ${chain}`)
+        getLogger().debug(`Fetched ${mints.length} V2 mints from subgraph for ${chain}`)
 
         for (const mint of mints) {
           const normalizedTimestamp = normalizeTimestampToUnix(mint.timestamp)
@@ -418,11 +418,11 @@ async function fetchV2Transactions(
         })
 
         if (burnsResult.errors && burnsResult.errors.length > 0) {
-          logger.debug(`GraphQL errors fetching V2 burns for ${chain}: ${burnsResult.errors.map(e => e.message).join(', ')}`)
+          getLogger().debug(`GraphQL errors fetching V2 burns for ${chain}: ${burnsResult.errors.map(e => e.message).join(', ')}`)
         }
 
         const burns = (burnsResult.data?.burns as SubgraphV2Burn[]) || []
-        logger.debug(`Fetched ${burns.length} V2 burns from subgraph for ${chain}`)
+        getLogger().debug(`Fetched ${burns.length} V2 burns from subgraph for ${chain}`)
 
         for (const burn of burns) {
           const normalizedTimestamp = normalizeTimestampToUnix(burn.timestamp)
@@ -437,7 +437,7 @@ async function fetchV2Transactions(
       }
     }
   } catch (error) {
-    logger.warn(`Failed to fetch V2 transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().warn(`Failed to fetch V2 transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
   }
 
   return transactions
@@ -472,12 +472,12 @@ async function fetchV3Transactions(
         })
 
         if (swapsResult.errors && swapsResult.errors.length > 0) {
-          logger.debug(`GraphQL errors fetching V3 swaps for ${chain}: ${swapsResult.errors.map(e => e.message).join(', ')}`)
+          getLogger().debug(`GraphQL errors fetching V3 swaps for ${chain}: ${swapsResult.errors.map(e => e.message).join(', ')}`)
         }
 
         const swaps = (swapsResult.data?.swaps as SubgraphV3V4Swap[]) || []
-        logger.debug(`Fetched ${swaps.length} V3 swaps from subgraph for ${chain}`)
-        logger.debug(`  Query params: timestampMin=${maxDaysTimestamp} (${new Date(maxDaysTimestamp * 1000).toISOString()}), timestampCursor=${now} (${new Date(now * 1000).toISOString()}), maxDays=${config.maxDays}`)
+        getLogger().debug(`Fetched ${swaps.length} V3 swaps from subgraph for ${chain}`)
+        getLogger().debug(`  Query params: timestampMin=${maxDaysTimestamp} (${new Date(maxDaysTimestamp * 1000).toISOString()}), timestampCursor=${now} (${new Date(now * 1000).toISOString()}), maxDays=${config.maxDays}`)
 
         // Debug: Check first few timestamps
         if (swaps.length > 0) {
@@ -501,7 +501,7 @@ async function fetchV3Transactions(
               nowHuman: new Date(now * 1000).toISOString(),
             }
           })
-          logger.debug(`Sample timestamps for ${chain} V3 swaps: ${JSON.stringify(sampleTimestamps, null, 2)}`)
+          getLogger().debug(`Sample timestamps for ${chain} V3 swaps: ${JSON.stringify(sampleTimestamps, null, 2)}`)
         }
 
         let withinRangeCount = 0
@@ -517,14 +517,14 @@ async function fetchV3Transactions(
             outsideRangeCount++
           }
         }
-        logger.debug(`Filtered to ${transactions.length} V3 swaps within ${config.maxDays} days for ${chain} (within range: ${withinRangeCount}, outside range: ${outsideRangeCount})`)
+        getLogger().debug(`Filtered to ${transactions.length} V3 swaps within ${config.maxDays} days for ${chain} (within range: ${withinRangeCount}, outside range: ${outsideRangeCount})`)
         if (swaps.length > 0 && withinRangeCount === 0) {
-          logger.warn(`⚠️ All ${swaps.length} V3 swaps for ${chain} are outside the ${config.maxDays}-day range.`)
-          logger.warn(`  This may indicate:`)
-          logger.warn(`  1. GraphQL timestamp_gt condition is not working correctly`)
-          logger.warn(`  2. Subgraph data is incomplete or outdated`)
-          logger.warn(`  3. Timestamp format mismatch (check sample timestamps above)`)
-          logger.warn(`  Query used: timestampMin=${maxDaysTimestamp} (${new Date(maxDaysTimestamp * 1000).toISOString()}), timestampCursor=${now} (${new Date(now * 1000).toISOString()})`)
+          getLogger().warn(`⚠️ All ${swaps.length} V3 swaps for ${chain} are outside the ${config.maxDays}-day range.`)
+          getLogger().warn(`  This may indicate:`)
+          getLogger().warn(`  1. GraphQL timestamp_gt condition is not working correctly`)
+          getLogger().warn(`  2. Subgraph data is incomplete or outdated`)
+          getLogger().warn(`  3. Timestamp format mismatch (check sample timestamps above)`)
+          getLogger().warn(`  Query used: timestampMin=${maxDaysTimestamp} (${new Date(maxDaysTimestamp * 1000).toISOString()}), timestampCursor=${now} (${new Date(now * 1000).toISOString()})`)
         }
       } catch (error) {
         handleSubgraphError(error, chain, 'V3 swaps')
@@ -545,11 +545,11 @@ async function fetchV3Transactions(
         })
 
         if (mintsResult.errors && mintsResult.errors.length > 0) {
-          logger.debug(`GraphQL errors fetching V3 mints for ${chain}: ${mintsResult.errors.map(e => e.message).join(', ')}`)
+          getLogger().debug(`GraphQL errors fetching V3 mints for ${chain}: ${mintsResult.errors.map(e => e.message).join(', ')}`)
         }
 
         const mints = (mintsResult.data?.mints as SubgraphV3Mint[]) || []
-        logger.debug(`Fetched ${mints.length} V3 mints from subgraph for ${chain}`)
+        getLogger().debug(`Fetched ${mints.length} V3 mints from subgraph for ${chain}`)
 
         for (const mint of mints) {
           const normalizedTimestamp = normalizeTimestampToUnix(mint.timestamp)
@@ -578,11 +578,11 @@ async function fetchV3Transactions(
         })
 
         if (burnsResult.errors && burnsResult.errors.length > 0) {
-          logger.debug(`GraphQL errors fetching V3 burns for ${chain}: ${burnsResult.errors.map(e => e.message).join(', ')}`)
+          getLogger().debug(`GraphQL errors fetching V3 burns for ${chain}: ${burnsResult.errors.map(e => e.message).join(', ')}`)
         }
 
         const burns = (burnsResult.data?.burns as SubgraphV3Burn[]) || []
-        logger.debug(`Fetched ${burns.length} V3 burns from subgraph for ${chain}`)
+        getLogger().debug(`Fetched ${burns.length} V3 burns from subgraph for ${chain}`)
 
         for (const burn of burns) {
           const normalizedTimestamp = normalizeTimestampToUnix(burn.timestamp)
@@ -597,7 +597,7 @@ async function fetchV3Transactions(
       }
     }
   } catch (error) {
-    logger.warn(`Failed to fetch V3 transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().warn(`Failed to fetch V3 transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
   }
 
   return transactions
@@ -632,12 +632,12 @@ async function fetchV4Transactions(
         })
 
         if (swapsResult.errors && swapsResult.errors.length > 0) {
-          logger.debug(`GraphQL errors fetching V4 swaps for ${chain}: ${swapsResult.errors.map(e => e.message).join(', ')}`)
+          getLogger().debug(`GraphQL errors fetching V4 swaps for ${chain}: ${swapsResult.errors.map(e => e.message).join(', ')}`)
         }
 
         const swaps = (swapsResult.data?.swaps as SubgraphV3V4Swap[]) || []
-        logger.debug(`Fetched ${swaps.length} V4 swaps from subgraph for ${chain}`)
-        logger.debug(`  Query params: timestampMin=${maxDaysTimestamp} (${new Date(maxDaysTimestamp * 1000).toISOString()}), timestampCursor=${now} (${new Date(now * 1000).toISOString()}), maxDays=${config.maxDays}`)
+        getLogger().debug(`Fetched ${swaps.length} V4 swaps from subgraph for ${chain}`)
+        getLogger().debug(`  Query params: timestampMin=${maxDaysTimestamp} (${new Date(maxDaysTimestamp * 1000).toISOString()}), timestampCursor=${now} (${new Date(now * 1000).toISOString()}), maxDays=${config.maxDays}`)
 
         // Debug: Check first few timestamps
         if (swaps.length > 0) {
@@ -661,7 +661,7 @@ async function fetchV4Transactions(
               nowHuman: new Date(now * 1000).toISOString(),
             }
           })
-          logger.debug(`Sample timestamps for ${chain} V4 swaps: ${JSON.stringify(sampleTimestamps, null, 2)}`)
+          getLogger().debug(`Sample timestamps for ${chain} V4 swaps: ${JSON.stringify(sampleTimestamps, null, 2)}`)
         }
 
         let withinRangeCount = 0
@@ -677,14 +677,14 @@ async function fetchV4Transactions(
             outsideRangeCount++
           }
         }
-        logger.debug(`Filtered to ${transactions.length} V4 swaps within ${config.maxDays} days for ${chain} (within range: ${withinRangeCount}, outside range: ${outsideRangeCount})`)
+        getLogger().debug(`Filtered to ${transactions.length} V4 swaps within ${config.maxDays} days for ${chain} (within range: ${withinRangeCount}, outside range: ${outsideRangeCount})`)
         if (swaps.length > 0 && withinRangeCount === 0) {
-          logger.warn(`⚠️ All ${swaps.length} V4 swaps for ${chain} are outside the ${config.maxDays}-day range.`)
-          logger.warn(`  This may indicate:`)
-          logger.warn(`  1. GraphQL timestamp_gt condition is not working correctly`)
-          logger.warn(`  2. Subgraph data is incomplete or outdated`)
-          logger.warn(`  3. Timestamp format mismatch (check sample timestamps above)`)
-          logger.warn(`  Query used: timestampMin=${maxDaysTimestamp} (${new Date(maxDaysTimestamp * 1000).toISOString()}), timestampCursor=${now} (${new Date(now * 1000).toISOString()})`)
+          getLogger().warn(`⚠️ All ${swaps.length} V4 swaps for ${chain} are outside the ${config.maxDays}-day range.`)
+          getLogger().warn(`  This may indicate:`)
+          getLogger().warn(`  1. GraphQL timestamp_gt condition is not working correctly`)
+          getLogger().warn(`  2. Subgraph data is incomplete or outdated`)
+          getLogger().warn(`  3. Timestamp format mismatch (check sample timestamps above)`)
+          getLogger().warn(`  Query used: timestampMin=${maxDaysTimestamp} (${new Date(maxDaysTimestamp * 1000).toISOString()}), timestampCursor=${now} (${new Date(now * 1000).toISOString()})`)
         }
       } catch (error) {
         handleSubgraphError(error, chain, 'V4 swaps')
@@ -705,11 +705,11 @@ async function fetchV4Transactions(
         })
 
         if (modifyLiquiditysResult.errors && modifyLiquiditysResult.errors.length > 0) {
-          logger.debug(`GraphQL errors fetching V4 modifyLiquiditys for ${chain}: ${modifyLiquiditysResult.errors.map(e => e.message).join(', ')}`)
+          getLogger().debug(`GraphQL errors fetching V4 modifyLiquiditys for ${chain}: ${modifyLiquiditysResult.errors.map(e => e.message).join(', ')}`)
         }
 
         const modifyLiquiditys = (modifyLiquiditysResult.data?.modifyLiquiditys as SubgraphV4ModifyLiquidity[]) || []
-        logger.debug(`Fetched ${modifyLiquiditys.length} V4 modifyLiquiditys from subgraph for ${chain}`)
+        getLogger().debug(`Fetched ${modifyLiquiditys.length} V4 modifyLiquiditys from subgraph for ${chain}`)
 
         for (const modifyLiquidity of modifyLiquiditys) {
           const normalizedTimestamp = normalizeTimestampToUnix(modifyLiquidity.timestamp)
@@ -731,7 +731,7 @@ async function fetchV4Transactions(
       }
     }
   } catch (error) {
-    logger.warn(`Failed to fetch V4 transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().warn(`Failed to fetch V4 transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
   }
 
   return transactions
@@ -831,13 +831,13 @@ async function fetchTransactionsForChain(
         const chainClient = createChainApolloClient(chain, ProtocolVersionEnum.V2)
         const probeOk = await probeV2Subgraph(chainClient, chain)
         if (!probeOk) {
-          logger.debug(`V2 subgraph probe failed for ${chain} (chainId: ${chainId}), skipping V2 transactions`)
+          getLogger().debug(`V2 subgraph probe failed for ${chain} (chainId: ${chainId}), skipping V2 transactions`)
         } else {
           const v2Transactions = await fetchV2Transactions(chainClient, chain, chainId, config)
           allTransactions.push(...v2Transactions)
         }
       } catch (error) {
-        logger.debug(`Failed to fetch V2 transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
+        getLogger().debug(`Failed to fetch V2 transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
       }
     }
 
@@ -847,13 +847,13 @@ async function fetchTransactionsForChain(
         const chainClient = createChainApolloClient(chain, ProtocolVersionEnum.V3)
         const probeOk = await probeV3Subgraph(chainClient)
         if (!probeOk) {
-          logger.debug(`V3 subgraph probe failed for ${chain} (chainId: ${chainId}), skipping V3 transactions`)
+          getLogger().debug(`V3 subgraph probe failed for ${chain} (chainId: ${chainId}), skipping V3 transactions`)
         } else {
           const v3Transactions = await fetchV3Transactions(chainClient, chain, chainId, config)
           allTransactions.push(...v3Transactions)
         }
       } catch (error) {
-        logger.debug(`Failed to fetch V3 transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
+        getLogger().debug(`Failed to fetch V3 transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
       }
     }
 
@@ -863,17 +863,17 @@ async function fetchTransactionsForChain(
         const chainClient = createChainApolloClient(chain, ProtocolVersionEnum.V4)
         const probeOk = await probeV4Subgraph(chainClient)
         if (!probeOk) {
-          logger.debug(`V4 subgraph probe failed for ${chain} (chainId: ${chainId}), skipping V4 transactions`)
+          getLogger().debug(`V4 subgraph probe failed for ${chain} (chainId: ${chainId}), skipping V4 transactions`)
         } else {
           const v4Transactions = await fetchV4Transactions(chainClient, chain, chainId, config)
           allTransactions.push(...v4Transactions)
         }
       } catch (error) {
-        logger.debug(`Failed to fetch V4 transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
+        getLogger().debug(`Failed to fetch V4 transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
       }
     }
   } catch (error) {
-    logger.warn(`Failed to fetch transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().warn(`Failed to fetch transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
   }
 
   // Deduplicate by id and chainId
@@ -963,20 +963,20 @@ function getEnabledChains(config: Config): Chain[] {
  * Main function
  */
 async function main() {
-  logger.info('Starting local transactions data generation...')
+  getLogger().info('Starting local transactions data generation...')
   const config = loadConfig()
   const systemNow = getCurrentTimestamp()
   const systemNowUnix = Math.floor(systemNow / 1000)
-  logger.info(`Configuration: batchSize=${config.batchSize}, delay=${config.delayBetweenBatches}ms, incremental=${config.incrementalUpdate}, maxDays=${config.maxDays}`)
-  logger.info(`System time: ${systemNowUnix} (${new Date(systemNow).toISOString()})`)
+  getLogger().info(`Configuration: batchSize=${config.batchSize}, delay=${config.delayBetweenBatches}ms, incremental=${config.incrementalUpdate}, maxDays=${config.maxDays}`)
+  getLogger().info(`System time: ${systemNowUnix} (${new Date(systemNow).toISOString()})`)
 
   // Load existing data
   const existingTransactions = loadExistingData()
-  logger.info(`Loaded ${existingTransactions.length} existing transactions`)
+  getLogger().info(`Loaded ${existingTransactions.length} existing transactions`)
 
   // Get enabled chains
   const enabledChains = getEnabledChains(config)
-  logger.info(`Processing ${enabledChains.length} chains`)
+  getLogger().info(`Processing ${enabledChains.length} chains`)
 
   // Initialize progress bar
   let progressBar: any = null
@@ -1002,7 +1002,7 @@ async function main() {
         const transactions = await fetchTransactionsForChain(chain, config)
         return { chain, transactions, error: null }
       } catch (error) {
-        logger.warn(`Failed to fetch transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
+        getLogger().warn(`Failed to fetch transactions for ${chain}: ${error instanceof Error ? error.message : String(error)}`)
         return { chain, transactions: [], error: error instanceof Error ? error.message : String(error) }
       }
     })
@@ -1015,7 +1015,7 @@ async function main() {
         errorCount++
       } else {
         allTransactions.push(...result.transactions)
-        logger.debug(`Fetched ${result.transactions.length} transactions for ${result.chain}`)
+        getLogger().debug(`Fetched ${result.transactions.length} transactions for ${result.chain}`)
       }
 
       if (progressBar) {
@@ -1037,17 +1037,17 @@ async function main() {
   const mergedTransactions = mergeTransactions(existingTransactions, allTransactions, config)
 
   // Save to file
-  logger.info(`Saving ${mergedTransactions.length} transactions to ${LOCAL_TRANSACTIONS_PATH}`)
+  getLogger().info(`Saving ${mergedTransactions.length} transactions to ${LOCAL_TRANSACTIONS_PATH}`)
   fs.writeFileSync(LOCAL_TRANSACTIONS_PATH, JSON.stringify(mergedTransactions, null, 2))
 
   // Log statistics
-  logger.info('\n=== Statistics ===')
-  logger.info(`Total chains processed: ${enabledChains.length}`)
-  logger.info(`Chains with data: ${enabledChains.length - errorCount}`)
-  logger.info(`Chains with errors: ${errorCount}`)
-  logger.info(`Total transactions: ${mergedTransactions.length}`)
-  logger.info(`New transactions: ${allTransactions.length}`)
-  logger.info(`Existing transactions: ${existingTransactions.length}`)
+  getLogger().info('\n=== Statistics ===')
+  getLogger().info(`Total chains processed: ${enabledChains.length}`)
+  getLogger().info(`Chains with data: ${enabledChains.length - errorCount}`)
+  getLogger().info(`Chains with errors: ${errorCount}`)
+  getLogger().info(`Total transactions: ${mergedTransactions.length}`)
+  getLogger().info(`New transactions: ${allTransactions.length}`)
+  getLogger().info(`Existing transactions: ${existingTransactions.length}`)
 
   // Statistics by chain
   const chainStats: Record<string, number> = {}
@@ -1056,18 +1056,18 @@ async function main() {
     chainStats[chainKey] = (chainStats[chainKey] || 0) + 1
   }
 
-  logger.info('\nBy chain:')
+  getLogger().info('\nBy chain:')
   for (const [chain, count] of Object.entries(chainStats).sort((a, b) => b[1] - a[1])) {
-    logger.info(`  ${chain}: ${count} transactions`)
+    getLogger().info(`  ${chain}: ${count} transactions`)
   }
-  logger.info('==================\n')
+  getLogger().info('==================\n')
 
-  logger.info('Local transactions data generation completed!')
+  getLogger().info('Local transactions data generation completed!')
 }
 
 // Run main function
 main().catch((error) => {
-  logger.error('Failed to generate local transactions data:', error)
+  getLogger().error('Failed to generate local transactions data:', error)
   process.exit(1)
 })
 

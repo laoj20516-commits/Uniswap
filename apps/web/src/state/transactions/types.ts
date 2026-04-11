@@ -77,6 +77,7 @@ export function getWebTransactionType(info: TransactionTypeInfo): WebTransaction
     return (info as LiquidityTransactionInfo).webType as WebTransactionType
   }
   const map: Partial<Record<UniswapTransactionType, WebTransactionType>> = {
+    [UniswapTransactionType.Approve]: WebTransactionType.APPROVAL,
     [UniswapTransactionType.Swap]: WebTransactionType.SWAP,
     [UniswapTransactionType.Bridge]: WebTransactionType.BRIDGE,
     [UniswapTransactionType.Send]: WebTransactionType.SEND,

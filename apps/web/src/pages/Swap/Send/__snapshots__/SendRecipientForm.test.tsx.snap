@@ -137,19 +137,20 @@ exports[`SendCurrencyInputform should render correctly with no verified recipien
 
 exports[`SendCurrencyInputform should render correctly with unitag 1`] = `
 .c7 {
-  height: 36px;
-  width: 36px;
-}
-
-.c7 path {
-  stroke: rgba(19,19,19,0.35);
-  background: rgba(19,19,19,0.63);
-  fill: rgba(19,19,19,0.35);
-}
-
-.c8 {
-  -webkit-animation: 2s fvtopB linear infinite;
-  animation: 2s fvtopB linear infinite;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-align-items: center;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  -webkit-animation: iCPeaJ 250ms ease-in-out forwards;
+  animation: iCPeaJ 250ms ease-in-out forwards;
 }
 
 .c0 {
@@ -207,7 +208,7 @@ exports[`SendCurrencyInputform should render correctly with unitag 1`] = `
   gap: 12px;
 }
 
-.c9 {
+.c8 {
   width: 100%;
   display: -webkit-box;
   display: -webkit-flex;
@@ -225,7 +226,7 @@ exports[`SendCurrencyInputform should render correctly with unitag 1`] = `
   gap: 4px;
 }
 
-.c10 {
+.c9 {
   color: #131313;
   -webkit-letter-spacing: -0.01em;
   -moz-letter-spacing: -0.01em;
@@ -233,7 +234,7 @@ exports[`SendCurrencyInputform should render correctly with unitag 1`] = `
   letter-spacing: -0.01em;
 }
 
-.c11 {
+.c10 {
   color: rgba(19,19,19,0.63);
   -webkit-letter-spacing: -0.01em;
   -moz-letter-spacing: -0.01em;
@@ -265,7 +266,7 @@ exports[`SendCurrencyInputform should render correctly with unitag 1`] = `
   opacity: 0.4;
 }
 
-.c12 {
+.c11 {
   color: rgba(19,19,19,0.35);
   -webkit-text-decoration: none;
   text-decoration: none;
@@ -274,11 +275,11 @@ exports[`SendCurrencyInputform should render correctly with unitag 1`] = `
   transition-duration: 125ms;
 }
 
-.c12:hover {
+.c11:hover {
   opacity: 0.6;
 }
 
-.c12:active {
+.c11:active {
   opacity: 0.4;
 }
 
@@ -305,32 +306,45 @@ exports[`SendCurrencyInputform should render correctly with unitag 1`] = `
       <div
         class="c2 c5 c6"
       >
-        <svg
-          class="c7 c8"
-          data-testid="IdenticonLoader"
-          fill="rgba(19, 19, 19, 0.35)"
-          stroke="rgba(19, 19, 19, 0.35)"
-          viewBox="0 0 54 54"
-          xmlns="http://www.w3.org/2000/svg"
+        <div
+          class="c7"
         >
-          <path
-            d="M53.6666 26.9999C53.6666 41.7275 41.7276 53.6666 27 53.6666C12.2724 53.6666 0.333313 41.7275 0.333313 26.9999C0.333313 12.2723 12.2724 0.333252 27 0.333252C41.7276 0.333252 53.6666 12.2723 53.6666 26.9999ZM8.33331 26.9999C8.33331 37.3092 16.6907 45.6666 27 45.6666C37.3093 45.6666 45.6666 37.3092 45.6666 26.9999C45.6666 16.6906 37.3093 8.33325 27 8.33325C16.6907 8.33325 8.33331 16.6906 8.33331 26.9999Z"
-            fill="rgba(19, 19, 19, 0.35)"
-            opacity="0.1"
-          />
-          <path
-            d="M49.6666 26.9999C51.8758 26.9999 53.6973 25.1992 53.3672 23.0149C53.0452 20.884 52.4652 18.7951 51.6368 16.795C50.2966 13.5597 48.3324 10.62 45.8562 8.14374C43.3799 5.66751 40.4402 3.70326 37.2049 2.36313C35.2048 1.53466 33.1159 0.954747 30.985 0.632693C28.8007 0.30256 27 2.12411 27 4.33325C27 6.54239 28.8108 8.29042 30.9695 8.76019C32.0523 8.99585 33.1146 9.32804 34.1434 9.75417C36.4081 10.6923 38.4659 12.0672 40.1993 13.8006C41.9327 15.534 43.3076 17.5918 44.2457 19.8565C44.6719 20.8853 45.004 21.9476 45.2397 23.0304C45.7095 25.1891 47.4575 26.9999 49.6666 26.9999Z"
-            fill="rgba(19, 19, 19, 0.35)"
-          />
-        </svg>
+          <svg
+            height="36"
+            viewBox="0 0 36 36"
+            width="36"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <g
+              style="transform-origin: center center;"
+            >
+              <circle
+                cx="18"
+                cy="18"
+                fill="#4981FF1F"
+                r="18"
+              />
+              <g
+                transform="translate(6, 6) scale(0.5)"
+              >
+                <path
+                  clip-rule="evenodd"
+                  d="M6 8C6 6.89543 6.89889 5.98834 7.9968 6.1095C16.9982 7.10294 24 14.7338 24 24C24 14.7338 31.0018 7.10293 40.0032 6.1095C41.1011 5.98834 42 6.89543 42 8L42 24C42 33.9411 33.9411 42 24 42C14.0589 42 6 33.9411 6 24V8Z"
+                  fill="#4981FF"
+                  fill-rule="evenodd"
+                />
+              </g>
+            </g>
+          </svg>
+        </div>
         <div
           class="c0"
         >
           <div
-            class="c2 c9"
+            class="c2 c8"
           >
             <div
-              class="c10 css-n8z49y"
+              class="c9 css-n8z49y"
             >
               hayden
             </div>
@@ -346,14 +360,14 @@ exports[`SendCurrencyInputform should render correctly with unitag 1`] = `
             </div>
           </div>
           <div
-            class="c11 css-obwv3p"
+            class="c10 css-obwv3p"
           >
             0x9984...9103
           </div>
         </div>
       </div>
       <svg
-        class="c12"
+        class="c11"
         fill="none"
         height="20"
         stroke="currentColor"
@@ -387,19 +401,20 @@ exports[`SendCurrencyInputform should render correctly with unitag 1`] = `
 
 exports[`SendCurrencyInputform should render correctly with verified recipient 1`] = `
 .c7 {
-  height: 36px;
-  width: 36px;
-}
-
-.c7 path {
-  stroke: rgba(19,19,19,0.35);
-  background: rgba(19,19,19,0.63);
-  fill: rgba(19,19,19,0.35);
-}
-
-.c8 {
-  -webkit-animation: 2s fvtopB linear infinite;
-  animation: 2s fvtopB linear infinite;
+  display: -webkit-box;
+  display: -webkit-flex;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-align-items: center;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -webkit-justify-content: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  -webkit-animation: iCPeaJ 250ms ease-in-out forwards;
+  animation: iCPeaJ 250ms ease-in-out forwards;
 }
 
 .c0 {
@@ -457,7 +472,7 @@ exports[`SendCurrencyInputform should render correctly with verified recipient 1
   gap: 12px;
 }
 
-.c9 {
+.c8 {
   width: 100%;
   display: -webkit-box;
   display: -webkit-flex;
@@ -475,7 +490,7 @@ exports[`SendCurrencyInputform should render correctly with verified recipient 1
   gap: 4px;
 }
 
-.c10 {
+.c9 {
   color: #131313;
   -webkit-letter-spacing: -0.01em;
   -moz-letter-spacing: -0.01em;
@@ -483,7 +498,7 @@ exports[`SendCurrencyInputform should render correctly with verified recipient 1
   letter-spacing: -0.01em;
 }
 
-.c11 {
+.c10 {
   color: rgba(19,19,19,0.63);
   -webkit-letter-spacing: -0.01em;
   -moz-letter-spacing: -0.01em;
@@ -515,7 +530,7 @@ exports[`SendCurrencyInputform should render correctly with verified recipient 1
   opacity: 0.4;
 }
 
-.c12 {
+.c11 {
   color: rgba(19,19,19,0.35);
   -webkit-text-decoration: none;
   text-decoration: none;
@@ -524,11 +539,11 @@ exports[`SendCurrencyInputform should render correctly with verified recipient 1
   transition-duration: 125ms;
 }
 
-.c12:hover {
+.c11:hover {
   opacity: 0.6;
 }
 
-.c12:active {
+.c11:active {
   opacity: 0.4;
 }
 
@@ -555,45 +570,58 @@ exports[`SendCurrencyInputform should render correctly with verified recipient 1
       <div
         class="c2 c5 c6"
       >
-        <svg
-          class="c7 c8"
-          data-testid="IdenticonLoader"
-          fill="rgba(19, 19, 19, 0.35)"
-          stroke="rgba(19, 19, 19, 0.35)"
-          viewBox="0 0 54 54"
-          xmlns="http://www.w3.org/2000/svg"
+        <div
+          class="c7"
         >
-          <path
-            d="M53.6666 26.9999C53.6666 41.7275 41.7276 53.6666 27 53.6666C12.2724 53.6666 0.333313 41.7275 0.333313 26.9999C0.333313 12.2723 12.2724 0.333252 27 0.333252C41.7276 0.333252 53.6666 12.2723 53.6666 26.9999ZM8.33331 26.9999C8.33331 37.3092 16.6907 45.6666 27 45.6666C37.3093 45.6666 45.6666 37.3092 45.6666 26.9999C45.6666 16.6906 37.3093 8.33325 27 8.33325C16.6907 8.33325 8.33331 16.6906 8.33331 26.9999Z"
-            fill="rgba(19, 19, 19, 0.35)"
-            opacity="0.1"
-          />
-          <path
-            d="M49.6666 26.9999C51.8758 26.9999 53.6973 25.1992 53.3672 23.0149C53.0452 20.884 52.4652 18.7951 51.6368 16.795C50.2966 13.5597 48.3324 10.62 45.8562 8.14374C43.3799 5.66751 40.4402 3.70326 37.2049 2.36313C35.2048 1.53466 33.1159 0.954747 30.985 0.632693C28.8007 0.30256 27 2.12411 27 4.33325C27 6.54239 28.8108 8.29042 30.9695 8.76019C32.0523 8.99585 33.1146 9.32804 34.1434 9.75417C36.4081 10.6923 38.4659 12.0672 40.1993 13.8006C41.9327 15.534 43.3076 17.5918 44.2457 19.8565C44.6719 20.8853 45.004 21.9476 45.2397 23.0304C45.7095 25.1891 47.4575 26.9999 49.6666 26.9999Z"
-            fill="rgba(19, 19, 19, 0.35)"
-          />
-        </svg>
+          <svg
+            height="36"
+            viewBox="0 0 36 36"
+            width="36"
+            xmlns="http://www.w3.org/2000/svg"
+          >
+            <g
+              style="transform-origin: center center;"
+            >
+              <circle
+                cx="18"
+                cy="18"
+                fill="#4981FF1F"
+                r="18"
+              />
+              <g
+                transform="translate(6, 6) scale(0.5)"
+              >
+                <path
+                  clip-rule="evenodd"
+                  d="M6 8C6 6.89543 6.89889 5.98834 7.9968 6.1095C16.9982 7.10294 24 14.7338 24 24C24 14.7338 31.0018 7.10293 40.0032 6.1095C41.1011 5.98834 42 6.89543 42 8L42 24C42 33.9411 33.9411 42 24 42C14.0589 42 6 33.9411 6 24V8Z"
+                  fill="#4981FF"
+                  fill-rule="evenodd"
+                />
+              </g>
+            </g>
+          </svg>
+        </div>
         <div
           class="c0"
         >
           <div
-            class="c2 c9"
+            class="c2 c8"
           >
             <div
-              class="c10 css-n8z49y"
+              class="c9 css-n8z49y"
             >
               hayden.eth
             </div>
           </div>
           <div
-            class="c11 css-obwv3p"
+            class="c10 css-obwv3p"
           >
             0x9984...9103
           </div>
         </div>
       </div>
       <svg
-        class="c12"
+        class="c11"
         fill="none"
         height="20"
         stroke="currentColor"

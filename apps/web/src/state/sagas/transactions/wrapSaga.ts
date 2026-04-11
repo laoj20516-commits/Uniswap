@@ -18,7 +18,7 @@ import {
   WrapCallbackParams,
 } from 'uniswap/src/features/transactions/swap/types/wrapCallback'
 import { createSaga } from 'uniswap/src/utils/saga'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import noop from 'utilities/src/react/noop'
 import { didUserReject } from 'utils/swapErrorToUserReadableMessage'
 
@@ -72,7 +72,7 @@ function* wrap(params: WrapParams) {
     if (
       !(isTestnetChain(params.txRequest.chainId) && error.code === INTERNAL_JSON_RPC_ERROR_CODE)
     ) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: {
           file: 'wrapSaga',
           function: 'wrap',

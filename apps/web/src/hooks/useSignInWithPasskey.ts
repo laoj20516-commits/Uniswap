@@ -13,7 +13,7 @@ import {
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { useClaimUnitag } from 'uniswap/src/features/unitags/hooks/useClaimUnitag'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isIFramed } from 'utils/isIFramed'
 
 interface SignInWithPasskeyOptions {
@@ -108,9 +108,9 @@ export function useSignInWithPasskey({
       },
       onError: (error: Error) => {
         if (createNewWallet) {
-          logger.error(error, { tags: { file: 'useSignInWithPasskey', function: 'onError' } })
+          getLogger().error(error, { tags: { file: 'useSignInWithPasskey', function: 'onError' } })
         } else {
-          logger.error(error, {
+          getLogger().error(error, {
             tags: { file: 'useSignInWithPasskey', function: 'onError' },
             extra: {
               wallet_name: connector.name,

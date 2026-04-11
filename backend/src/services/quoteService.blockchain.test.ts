@@ -1,3 +1,4 @@
+// @ts-nocheck — jest.Mock + mockResolvedValue 在 ESM 下推断为 never，与 unstable_mockModule 搭配时跳过严格校验
 /**
  * quoteService.blockchain 单元测试（getGasPrice）
  * 测试 getGasPrice 优先级：Infura Gas API → 本地配置 → RPC → 20 gwei 兜底。
@@ -7,44 +8,51 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toEqual: (expected: any) => void
-  toBeDefined: () => void
-  not: { toHaveBeenCalled: () => void }
-  toHaveBeenCalledWith: (...args: any[]) => void
-}
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-declare const jest: { fn: (impl?: (...args: any[]) => any) => any; mock: (path: string, factory: () => any) => void }
-
-const mockGetGasPriceFromInfuraGasApi = jest.fn() as any
-const mockLoadQuoteServiceConfig = jest.fn() as any
-const mockGetCached = jest.fn() as any
-const mockSetCached = jest.fn() as any
-const mockHasCached = jest.fn() as any
-
-jest.mock('./infuraGasService.js', () => ({
-  getGasPriceFromInfuraGasApi: (...args: unknown[]) => mockGetGasPriceFromInfuraGasApi(...args),
-}))
-
-jest.mock('./config/quoteServiceConfig.js', () => ({
-  loadQuoteServiceConfig: () => mockLoadQuoteServiceConfig(),
-}))
-
-jest.mock('../graphql/utils/graphQLcache.js', () => ({
-  getCached: (...args: unknown[]) => mockGetCached(...args),
-  setCached: (...args: unknown[]) => mockSetCached(...args),
-  hasCached: (...args: unknown[]) => mockHasCached(...args),
-}))
-
-jest.mock('./routeCacheTTL.js', () => ({
-  getQuoteGasPriceTTLMs: () => 10000,
-}))
-
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { BigNumber } from '@ethersproject/bignumber'
-import { getGasPrice } from './quoteService.blockchain.js'
+
+let getGasPrice: typeof import('./quoteService.blockchain.js').getGasPrice
+let mockGetGasPriceFromInfuraGasApi: jest.Mock
+let mockLoadQuoteServiceConfig: jest.Mock
+let mockGetCached: jest.Mock
+let mockSetCached: jest.Mock
+let mockHasCached: jest.Mock
+
+beforeAll(async () => {
+  mockGetGasPriceFromInfuraGasApi = jest.fn()
+  mockLoadQuoteServiceConfig = jest.fn()
+  mockGetCached = jest.fn()
+  mockSetCached = jest.fn()
+  mockHasCached = jest.fn()
+
+  // 在注册 routeCacheTTL mock 之前加载真实模块（本环境 jest.importActual 不可用）
+  const routeCacheTTLActual = await import('./routeCacheTTL.js')
+
+  await jest.unstable_mockModule('./infuraGasService.js', () => ({
+    getGasPriceFromInfuraGasApi: (chainId: number) => mockGetGasPriceFromInfuraGasApi(chainId),
+  }))
+
+  await jest.unstable_mockModule('./config/quoteServiceConfig.js', () => ({
+    loadQuoteServiceConfig: () => mockLoadQuoteServiceConfig(),
+  }))
+
+  await jest.unstable_mockModule('../graphql/utils/graphQLcache.js', () => ({
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    getCached: mockGetCached as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    setCached: mockSetCached as any,
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    hasCached: mockHasCached as any,
+  }))
+
+  await jest.unstable_mockModule('./routeCacheTTL.js', () => ({
+    __esModule: true,
+    ...routeCacheTTLActual,
+    getQuoteGasPriceTTLMs: () => 10000,
+  }))
+
+  ;({ getGasPrice } = await import('./quoteService.blockchain.js'))
+})
 
 describe('quoteService.blockchain getGasPrice', () => {
   beforeEach(() => {

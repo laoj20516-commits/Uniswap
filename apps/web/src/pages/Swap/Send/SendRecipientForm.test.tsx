@@ -7,6 +7,27 @@ import { DAI } from 'uniswap/src/constants/tokens'
 import { SwapTab } from 'uniswap/src/types/screens/interface'
 import { shortenAddress } from 'utilities/src/addresses'
 
+jest.mock('hooks/useGroupedRecentTransfers', () => ({
+  useGroupedRecentTransfers: () => ({ transfers: undefined, loading: false }),
+}))
+
+jest.mock('uniswap/src/features/unitags/hooks', () => {
+  const unitagIdle = { unitag: undefined, loading: false, pending: false, fetching: false }
+  return {
+    useUnitagByAddress: () => unitagIdle,
+    useUnitagByName: () => ({ unitag: undefined, loading: false }),
+  }
+})
+
+jest.mock('uniswap/src/features/ens/api', () => {
+  const idle = { data: undefined, isLoading: false, isPending: false, isFetching: false }
+  return {
+    ...jest.requireActual<typeof import('uniswap/src/features/ens/api')>('uniswap/src/features/ens/api'),
+    useENSName: () => idle,
+    useENSAvatar: () => idle,
+  }
+})
+
 const mockMultichainContextValue = {
   reset: jest.fn(),
   setSelectedChainId: jest.fn(),

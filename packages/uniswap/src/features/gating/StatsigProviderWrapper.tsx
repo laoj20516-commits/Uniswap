@@ -1,4 +1,4 @@
-import { ReactNode, useCallback, useEffect, useRef, useState } from 'react'
+import { ReactNode, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { config } from 'uniswap/src/config'
 import {
   StatsigOptions,
@@ -8,7 +8,7 @@ import {
   useClientAsyncInit,
 } from 'uniswap/src/features/gating/sdk/statsig'
 import { statsigBaseConfig } from 'uniswap/src/features/gating/statsigBaseConfig'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { getOrCreatePersistedAnonymousUserId } from 'utilities/src/statsig/getOrCreatePersistedAnonymousUserId'
 import { Flex } from 'ui/src/components/layout'
 import { SpinningLoader } from 'ui/src/loading/SpinningLoader'
@@ -106,11 +106,25 @@ function StatsigInitWithRetry({
   updateUser,
 }: Readonly<StatsigInitWithRetryProps>): ReactNode {
   const [timedOut, setTimedOut] = useState(false)
+  const mountedRef = useRef(false)
+
+  useLayoutEffect(() => {
+    mountedRef.current = true
+    return () => {
+      mountedRef.current = false
+    }
+  }, [])
 
   const { client, isLoading } = useClientAsyncInit(apiKey, safeUser, options)
 
   useEffect(() => {
-    onLoadingChange?.(isLoading)
+    // Defer so we never notify parents during the commit that mounted this subtree (avoids
+    // "state update on a component that hasn't mounted yet" when Statsig flips loading early).
+    queueMicrotask(() => {
+      if (mountedRef.current) {
+        onLoadingChange?.(isLoading)
+      }
+    })
   }, [isLoading, onLoadingChange])
 
   useEffect(() => {
@@ -123,11 +137,17 @@ function StatsigInitWithRetry({
   useEffect(() => {
     if (!client) return
     const errorHandler = (event: unknown): void => {
-      logger.error('StatsigProviderWrapper', {
+      getLogger().error('StatsigProviderWrapper', {
         tags: { file: 'StatsigProviderWrapper', function: 'error' },
         extra: { event },
       })
-      onRetryRequested?.()
+      // Some Statsig versions invoke listeners synchronously on subscribe; defer so parent
+      // setRetryKey / tree updates run after this component has mounted.
+      queueMicrotask(() => {
+        if (mountedRef.current) {
+          onRetryRequested?.()
+        }
+      })
     }
     client.on('error', errorHandler)
     client.on('initialization_failure', errorHandler)
@@ -140,7 +160,11 @@ function StatsigInitWithRetry({
   useEffect(() => {
     if (isLoading) return
     if (!client) return
-    onInit?.()
+    queueMicrotask(() => {
+      if (mountedRef.current) {
+        onInit?.()
+      }
+    })
   }, [client, isLoading, onInit])
 
   useEffect(() => {

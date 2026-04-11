@@ -1,6 +1,7 @@
 import { Fragment, cloneElement, forwardRef, useMemo } from 'react'
 import { TamaguiElement, withStaticProperties } from 'tamagui'
-import { ThemedIcon } from 'ui/src/components/buttons/Button/components/ThemedIcon'
+import { ThemedIcon, ThemedIconFromLabelStyle } from 'ui/src/components/buttons/Button/components/ThemedIcon'
+import { useButtonTextLabelStyle } from 'ui/src/components/buttons/Button/hooks/useButtonTextLabelStyle'
 import { useIsStringOrTransTag } from 'ui/src/components/buttons/Button/hooks/useIsStringOrTransTag'
 import { getIconPosition } from 'ui/src/components/buttons/Button/utils/getIconPosition'
 import { getIsButtonDisabled } from 'ui/src/components/buttons/Button/utils/getIsButtonDisabled'
@@ -29,10 +30,23 @@ const LeftContainer = ({ elementPositioning, children, icon, label }: LeftContai
 }
 
 const DropdownButtonComponent = forwardRef<TamaguiElement, DropdownButtonProps>(function DropdownButton(
-  { children, emphasis = 'secondary', icon, isDisabled, elementPositioning = 'equal', isExpanded, ...props },
+  {
+    children,
+    emphasis = 'secondary',
+    icon,
+    disabled: propDisabled,
+    isDisabled: legacyIsDisabled,
+    elementPositioning = 'equal',
+    isExpanded,
+    ...props
+  },
   ref,
 ) {
-  const disabled = getIsButtonDisabled({ isDisabled, loading: undefined })
+  const buttonDisabled = getIsButtonDisabled({
+    disabled: propDisabled,
+    isDisabled: legacyIsDisabled,
+    loading: undefined,
+  })
   const isStringOrTransTag = useIsStringOrTransTag(children)
 
   /* When a `dropdownSelector` has an icon and text (children), we need to add a flexGrow={1} to the Flex to make sure the icon, text, and right chevron are equally spaced */
@@ -51,30 +65,31 @@ const DropdownButtonComponent = forwardRef<TamaguiElement, DropdownButtonProps>(
   )
   const iconColor = isExpanded ? EXPANDED_COLOR : undefined
 
+  const labelStyle = useButtonTextLabelStyle({
+    variant: 'default',
+    emphasis,
+    disabled: buttonDisabled,
+    'custom-background-color': props.backgroundColor,
+  })
+
   return (
     <DropdownButtonFrame
       ref={ref}
       iconPosition={getIconPosition('before')}
       emphasis={emphasis}
-      isDisabled={disabled}
       isExpanded={isExpanded}
       {...props}
+      disabled={buttonDisabled}
     >
       <LeftContainer icon={icon} elementPositioning={elementPositioning} label={children}>
-        <ThemedIcon
-          isDisabled={isDisabled}
-          emphasis={emphasis}
-          size={props.size}
-          variant="default"
-          typeOfButton="button"
-        >
+        <ThemedIconFromLabelStyle labelStyle={labelStyle} size={props.size} typeOfButton="button">
           {icon
             ? cloneElement(icon, {
                 color: iconColor,
                 '$group-item-hover': iconGroupItemHover,
               })
             : undefined}
-        </ThemedIcon>
+        </ThemedIconFromLabelStyle>
         {SpacingElement}
 
         {isStringOrTransTag ? <DropdownButtonText>{children}</DropdownButtonText> : children}
@@ -82,14 +97,14 @@ const DropdownButtonComponent = forwardRef<TamaguiElement, DropdownButtonProps>(
 
       {SpacingElement}
 
-      <ThemedIcon isDisabled={isDisabled} emphasis={emphasis} size={props.size} variant="default" typeOfButton="button">
+      <ThemedIconFromLabelStyle labelStyle={labelStyle} size={props.size} typeOfButton="button">
         <RotatableChevron
           color={iconColor}
           animation="fast"
           direction={isExpanded ? 'up' : 'down'}
           $group-item-hover={iconGroupItemHover}
         />
-      </ThemedIcon>
+      </ThemedIconFromLabelStyle>
     </DropdownButtonFrame>
   )
 })
@@ -103,6 +118,8 @@ const DropdownButtonComponent = forwardRef<TamaguiElement, DropdownButtonProps>(
  * @param {ReactNode} props.icon - The icon of the button.
  * @param {ElementPositioning} props.elementPositioning - When there are both `icon` and `children`, 'grouped' will group them together on the left side of the button's container.
  * @param {boolean} props.isExpanded - Whether the button is expanded.
+ * @param {boolean} [props.disabled] - Whether the button is disabled (preferred over `isDisabled`).
+ * @param {boolean} [props.isDisabled] - @deprecated Use `disabled`.
  */
 export const DropdownButton = withStaticProperties(DropdownButtonComponent, {
   Text: DropdownButtonText,

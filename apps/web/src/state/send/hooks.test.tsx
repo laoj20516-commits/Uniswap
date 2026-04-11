@@ -11,9 +11,21 @@ jest.mock('@web3-react/core', () => ({
     provider: {},
   }),
 }))
-jest.mock('hooks/useAccount', () => ({
-  useAccount: () => '0xYourAccountAddress',
-}))
+jest.mock('hooks/useAccount', () => {
+  const { createMockAppAccountConnected } = jest.requireActual<
+    typeof import('test-utils/appAccountTestDoubles')
+  >('test-utils/appAccountTestDoubles')
+  const { UniverseChainId } = jest.requireActual<typeof import('uniswap/src/features/chains/types')>(
+    'uniswap/src/features/chains/types',
+  )
+  return {
+    useAccount: () =>
+      createMockAppAccountConnected({
+        address: '0x0000000000000000000000000000000000000001',
+        chainId: UniverseChainId.Mainnet,
+      }),
+  }
+})
 jest.mock('state/multichain/useMultichainContext', () => ({
   ...jest.requireActual('state/multichain/useMultichainContext'),
   useMultichainContext: () => ({

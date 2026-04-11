@@ -10,7 +10,7 @@ import { getEnabledChains, isTestnetChain } from 'uniswap/src/features/chains/ut
 import { selectIsTestnetModeEnabled } from 'uniswap/src/features/settings/selectors'
 import { WalletConnectConnector } from 'uniswap/src/features/web3/walletConnect'
 import { isTestEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isInterface } from 'utilities/src/platform'
 import { Connector } from 'wagmi'
 
@@ -21,7 +21,7 @@ function useConnectorWithCatch(): Connector | undefined {
     return useConnector()
   } catch (e) {
     if (isInterface && !isTestEnv()) {
-      logger.error(e, {
+      getLogger().error(e, {
         tags: { file: 'src/features/settings/hooks', function: 'useConnectorWithCatch' },
       })
     }

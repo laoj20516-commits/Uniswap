@@ -1,23 +1,7 @@
+// @ts-nocheck — @jest/globals 下 jest.fn()/mock 推断过严，本文件以集成 mock 为主
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toBeDefined: () => void
-  toEqual: (expected: any) => void
-  toHaveProperty: (prop: string) => void
-  toContain: (item: any) => void
-  toHaveLength: (n: number) => void
-  toBeGreaterThanOrEqual: (n: number) => void
-  not: { toThrow: () => void }
-}
-declare const jest: { fn: () => any; mock: (moduleName: string, factory: () => any) => void; Mock: new (...args: any[]) => any }
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-
-jest.mock('./services/swappableTokensService.js', () => ({
-  getSwappableTokensService: jest.fn(),
-}))
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import express from 'express'
 import request from 'supertest'
@@ -26,10 +10,17 @@ import type { Express } from 'express'
 import { validateGetSwappableTokensResponse } from '../../utils/validateTradingApiResponse.js'
 import type { GetSwappableTokensResponse } from '../../types/tradingApi.js'
 import { SafetyLevel } from '../../types/tradingApi.js'
-import { getSwappableTokensService } from './services/swappableTokensService.js'
-import tradingApiRouter from './index.js'
 
-const mockGetSwappableTokensService = getSwappableTokensService as jest.Mock
+let tradingApiRouter: typeof import('./index.js').default
+let mockGetSwappableTokensService: jest.Mock
+
+beforeAll(async () => {
+  mockGetSwappableTokensService = jest.fn()
+  await jest.unstable_mockModule('./services/swappableTokensService.js', () => ({
+    getSwappableTokensService: mockGetSwappableTokensService,
+  }))
+  ;({ default: tradingApiRouter } = await import('./index.js'))
+})
 
 function createTestApp(): Express {
   const app = express()

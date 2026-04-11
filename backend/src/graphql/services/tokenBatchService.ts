@@ -25,7 +25,7 @@
  * @see {@link ../resolvers/QueryResolver.ts} token resolver
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { TokenStandard, GraphQLTypename } from '../../types/graphql.js'
 import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
 import { AddressValidator } from '../utils/validation.js'
@@ -105,7 +105,7 @@ export async function batchQueryTokens(
   } = options
 
   if (queries.length === 0) {
-    logger.debug('batchQueryTokens: Empty queries array', context)
+    getLogger().debug('batchQueryTokens: Empty queries array', context)
     return []
   }
 
@@ -137,7 +137,7 @@ export async function batchQueryTokens(
         address: validatedAddress,
       })
     } catch (error) {
-      logger.debug('batchQueryTokens: Validation error, skipping', {
+      getLogger().debug('batchQueryTokens: Validation error, skipping', {
         ...context,
         ...query.context,
         chain: query.chain,
@@ -149,7 +149,7 @@ export async function batchQueryTokens(
   }
 
   if (validatedQueries.length === 0) {
-    logger.debug('batchQueryTokens: No valid queries after validation', {
+    getLogger().debug('batchQueryTokens: No valid queries after validation', {
       ...context,
       inputCount: queries.length,
     })
@@ -182,7 +182,7 @@ export async function batchQueryTokens(
 
   // ✅ 只在有多个批次或查询数量较大时输出日志，减少日志噪音
   if (batches.length > 1 || uniqueQueries.length > 10) {
-    logger.debug('batchQueryTokens: Processing queries with batching and concurrency control', {
+    getLogger().debug('batchQueryTokens: Processing queries with batching and concurrency control', {
       ...context,
       totalQueries: uniqueQueries.length,
       batchSize,
@@ -211,7 +211,7 @@ export async function batchQueryTokens(
           } catch (error) {
             const tokenId = `${query.chain}:${query.address}`
             const errMsg = error instanceof Error ? error.message : String(error)
-            logger.debug(`batchQueryTokens: Failed to query token: ${tokenId}`, {
+            getLogger().debug(`batchQueryTokens: Failed to query token: ${tokenId}`, {
               ...context,
               ...query.context,
               chain: query.chain,
@@ -305,7 +305,7 @@ async function querySingleToken(
   const shouldUseTokenEntityCache = normalizedAddressForCache.length > 0
   const cacheKey = shouldUseTokenEntityCache ? CacheKeys.token({ chain, address: normalizedAddressForCache }) : null
   if (!shouldUseTokenEntityCache && process.env.VERBOSE_LOGS === 'true') {
-    logger.debug('batchQueryTokens: skip Token entity cache for empty address', {
+    getLogger().debug('batchQueryTokens: skip Token entity cache for empty address', {
       ...context,
       chain,
       address,
@@ -322,7 +322,7 @@ async function querySingleToken(
         cachedToken.chain
           ? cachedToken
           : ({ ...cachedToken, chain } as ResolversParentTypes['Token'])
-      logger.debug('batchQueryTokens: cache HIT', {
+      getLogger().debug('batchQueryTokens: cache HIT', {
         ...context,
         chain,
         address,
@@ -338,7 +338,7 @@ async function querySingleToken(
       // ✅ 负缓存命中：之前查询过但没找到，现在重新尝试查找（可能数据源已更新）
       // 仅在详细日志模式下输出，减少日志噪音
       if (process.env.VERBOSE_LOGS === 'true') {
-        logger.debug('batchQueryTokens: cache HIT (negative cache, retrying lookup)', {
+        getLogger().debug('batchQueryTokens: cache HIT (negative cache, retrying lookup)', {
           ...context,
           chain,
           address,
@@ -386,7 +386,7 @@ async function querySingleToken(
 
       // ✅ 输出详细调试信息（仅在详细日志模式或开发环境）
       if (process.env.VERBOSE_LOGS === 'true' || process.env.NODE_ENV === 'development') {
-        logger.debug('batchQueryTokens: No token data found in local data source', {
+        getLogger().debug('batchQueryTokens: No token data found in local data source', {
           ...context,
           chain,
           address,
@@ -436,7 +436,7 @@ async function querySingleToken(
     const cleanedToken = cleanTokenData(localToken, chain, tokenRef)
 
     if (!cleanedToken) {
-      logger.debug('batchQueryTokens: Failed to clean token data', {
+      getLogger().debug('batchQueryTokens: Failed to clean token data', {
         ...context,
         chain,
         address,
@@ -496,7 +496,7 @@ async function querySingleToken(
       fromCache: false,
     }
   } catch (error) {
-    logger.error('batchQueryTokens: Error fetching token data', {
+    getLogger().error('batchQueryTokens: Error fetching token data', {
       ...context,
       chain,
       address,

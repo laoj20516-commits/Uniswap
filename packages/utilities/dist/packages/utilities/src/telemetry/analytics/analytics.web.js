@@ -41,7 +41,11 @@ try {
     window.document.addEventListener('analyticsToggled', updateLocalVar, false);
 }
 catch {
-    chrome.storage.local.onChanged.addListener(updateLocalVar);
+    chrome.storage.onChanged.addListener((_changes, areaName) => {
+        if (areaName === 'local') {
+            void updateLocalVar();
+        }
+    });
 }
 export const analytics = {
     async init(transportProvider, allowed, initHash, userIdGetter) {

@@ -65,7 +65,7 @@ import { dappResponseMessageChannel } from 'src/background/messagePassing/messag
 import { call, put, select, takeEvery } from 'typed-redux-saga'
 import { DappRequestType, DappResponseType } from 'uniswap/src/features/dappRequests/types'
 import { getEnabledChainIdsSaga } from 'uniswap/src/features/settings/saga'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 function* dappRequestApproval({
   type,
@@ -106,7 +106,7 @@ function* dappRequestApproval({
   try {
     if (type === confirmRequest.type) {
       const confirmedRequest = request as DappRequestWithDappInfo
-      logger.debug('dappRequestApprovalWatcher', 'confirmRequest', 'confirm request', request)
+      getLogger().debug('dappRequestApprovalWatcher', 'confirmRequest', 'confirm request', request)
 
       switch (confirmedRequest.dappRequest.type) {
         case DappRequestType.RequestPermissions: {
@@ -257,7 +257,7 @@ function* dappRequestApproval({
       }
     } else if (type === rejectRequest.type) {
       const rejectedRequest = request as DappRequestRejectParams
-      logger.debug('dappRequestApprovalWatcher', 'rejectRequest', 'dapp request rejected', request)
+      getLogger().debug('dappRequestApprovalWatcher', 'rejectRequest', 'dapp request rejected', request)
 
       const errorResponse: ErrorResponse = {
         type: DappResponseType.ErrorResponse,
@@ -268,7 +268,7 @@ function* dappRequestApproval({
       yield* call(dappResponseMessageChannel.sendMessageToTab, rejectedRequest.senderTabInfo.id, errorResponse)
     }
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'dappRequestApprovalWatcherSaga', function: 'dappRequestApprovalWatcher' },
     })
 

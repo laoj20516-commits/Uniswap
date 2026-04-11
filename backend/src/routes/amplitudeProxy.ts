@@ -7,7 +7,7 @@
 
 import type { Request, Response } from 'express'
 import { Router as ExpressRouter } from 'express'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 
 const router = ExpressRouter()
 
@@ -25,7 +25,7 @@ router.options('*', (_req: Request, res: Response) => {
 
 router.all('*', (req: Request, res: Response) => {
   if (process.env.NODE_ENV === 'development') {
-    logger.debug('Amplitude proxy (local noop)', {
+    getLogger().debug('Amplitude proxy (local noop)', {
       method: req.method,
       path: req.path,
       contentType: req.headers['content-type'],

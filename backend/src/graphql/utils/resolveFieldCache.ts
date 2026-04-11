@@ -57,7 +57,7 @@ import type {
   TokenProjectMarketsArgs,
 } from '../../types/graphql.queries.js'
 import type { ContractInput } from '../../types/graphql.inputs.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 
 /**
  * Subscription 缓存键与 graphql.queries 类型一一对应（均自 graphql.queries 导入）：
@@ -631,7 +631,7 @@ export function getResolvedFieldCacheKey(
   try {
     return builder(cacheDataSource, parent, fieldArgs)
   } catch (e) {
-    logger.warn('resolveFieldCache: builder threw', {
+    getLogger().warn('resolveFieldCache: builder threw', {
       key,
       error: e instanceof Error ? e.message : String(e),
     })

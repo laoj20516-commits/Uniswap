@@ -10,7 +10,7 @@ import { queryTokenWeb } from '../utils/tokenWeb.js'
 import { TOKEN_META_PATH } from '../utils/keys.js'
 import { buildMetaTags, buildRequestUrl, fetchIndexHtml, injectMetaIntoHtml } from '../utils/helpers.js'
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../../../utils/validateRequestBody.js'
-import logger from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 
 const router = express.Router()
 const TokenMetaParamsSchema = z.object({ chain: z.string().min(1, 'Missing chain'), address: z.string().optional() })
@@ -34,7 +34,7 @@ router.get(`/${TOKEN_META_PATH}/:chain/:address`, async (req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
     return res.send(html)
   } catch (e) {
-    logger.warn('[functions/explore/tokens] TokenWeb meta failed', {
+    getLogger().warn('[functions/explore/tokens] TokenWeb meta failed', {
       chain,
       address,
       error: e instanceof Error ? e.message : String(e),

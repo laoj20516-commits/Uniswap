@@ -64,3 +64,16 @@ index 86d3da13fa485e62f44137ea449320db7ec7e877..6d5ae6499ebe4fa476e9ff7b90c26094
    staticConfig.componentName && (component.displayName = staticConfig.componentName);
    var res = component;
    (process.env.TAMAGUI_FORCE_MEMO || staticConfig.memo) && (res = /* @__PURE__ */ import_react.default.memo(res)), res.staticConfig = staticConfig;
+diff --git a/types/types.d.ts b/types/types.d.ts
+index 0807c36eebdce82153fa7735e2db460f4ffbacf8..0fd0bdac11e7349e9ec2b24a59e5f355c53d3146 100644
+--- a/types/types.d.ts
++++ b/types/types.d.ts
+@@ -632,7 +632,7 @@ export type AnimationProp = AnimationKeys | {
+ } | [
+     AnimationKeys,
+     {
+-        [key: string]: AnimationKeys | {
++        [key: string]: AnimationKeys | number | boolean | {
+             type?: AnimationKeys;
+             [key: string]: any;
+         };

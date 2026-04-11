@@ -169,7 +169,7 @@ function SearchBarDropdownContents({
 
   const totalSuggestions = hasInput
     ? tokens.length
-    : Math.min(shortenedHistory.length, 2) + popularTokens?.length ?? 0
+    : Math.min(shortenedHistory.length, 2) + popularTokens.length
 
   // Navigate search results via arrow keys
   useEffect(() => {

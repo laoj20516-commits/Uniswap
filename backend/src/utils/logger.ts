@@ -479,14 +479,6 @@ function generateRequestId(): string {
   return `req_${getCurrentTimestamp()}_${Math.random().toString(36).substr(2, 9)}`;
 }
 
-// 便捷方法
-export const logInfo = (message: string, meta?: any) => logger.info(message, meta);
-export const logWarn = (message: string, meta?: any) => logger.warn(message, meta);
-export const logError = (message: string, meta?: any) => logger.error(message, meta);
-export const logDebug = (message: string, meta?: any) => logger.debug(message, meta);
-export const logHttp = (message: string, meta?: any) => logger.http(message, meta);
-export const logVerbose = (message: string, meta?: any) => logger.verbose(message, meta);
-
 const devWarnDedupCache = new Map<string, number>();
 const DEV_WARN_ONCE_WINDOW_MS = 1500;
 
@@ -553,10 +545,10 @@ function wrapLogMethod(level: 'debug' | 'info' | 'warn' | 'error' | 'http' | 've
   };
 }
 
-type LoggerLike = Pick<typeof logger, 'debug' | 'info' | 'warn' | 'error'> & {
-  http?: typeof logger.info;
-  verbose?: typeof logger.debug;
-  silly?: typeof logger.debug;
+export type BackendLogger = Pick<
+  typeof logger,
+  'debug' | 'info' | 'warn' | 'error' | 'http' | 'verbose' | 'silly'
+> & {
   child?: typeof logger.child;
   add?: typeof logger.add;
   levels?: typeof logger.levels;
@@ -565,7 +557,7 @@ type LoggerLike = Pick<typeof logger, 'debug' | 'info' | 'warn' | 'error'> & {
   transports?: typeof logger.transports;
 };
 
-const wrappedLogger: LoggerLike = {
+const wrappedLogger: BackendLogger = {
   debug: wrapLogMethod('debug').bind(null),
   info: wrapLogMethod('info').bind(null),
   warn: wrapLogMethod('warn').bind(null),
@@ -581,5 +573,22 @@ const wrappedLogger: LoggerLike = {
   transports: logger.transports,
 };
 
+/**
+ * 与 monorepo 前端 `getLogger()` 命名对齐：返回 Winston 业务门面（含 namespace.method 折叠）。
+ * 测试环境由 `NODE_ENV === 'test'` 与 `closeWinstonTransports` 控制 transport，而非前端式 noop。
+ */
+export function getLogger(): BackendLogger {
+  return wrappedLogger;
+}
+
+// 便捷方法（与业务门面一致，走 namespace.method 折叠逻辑）
+export const logInfo = (message: string, meta?: any) => getLogger().info(message, meta);
+export const logWarn = (message: string, meta?: any) => getLogger().warn(message, meta);
+export const logError = (message: string, meta?: any) => getLogger().error(message, meta);
+export const logDebug = (message: string, meta?: any) => getLogger().debug(message, meta);
+export const logHttp = (message: string, meta?: any) => getLogger().http(message, meta);
+export const logVerbose = (message: string, meta?: any) => getLogger().verbose(message, meta);
+
 export default wrappedLogger;
+/** @deprecated Prefer `getLogger()` for new code; same instance as the default export. */
 export { logger as rawLogger, wrappedLogger as logger };

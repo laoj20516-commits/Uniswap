@@ -5,7 +5,7 @@
  * known malicious addresses, sanctioned addresses, and other risk indicators.
  */
 
-import { logger } from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { parseSafe } from '../../../types/scalars.js'
 import { readFile, writeFile, stat } from 'fs/promises'
 import { existsSync } from 'fs'
@@ -70,7 +70,7 @@ export async function loadRiskDatabase(
     if (config.source.startsWith('http://') || config.source.startsWith('https://')) {
       const response = await fetch(config.source)
       if (!response.ok) {
-        logger.warn('Chain Risk Database: Failed to fetch from URL', {
+        getLogger().warn('Chain Risk Database: Failed to fetch from URL', {
           url: config.source,
           status: response.status,
         })
@@ -88,7 +88,7 @@ export async function loadRiskDatabase(
       : join(process.cwd(), config.source)
 
     if (!existsSync(filePath)) {
-      logger.debug('Chain Risk Database: File does not exist, creating empty database', {
+      getLogger().debug('Chain Risk Database: File does not exist, creating empty database', {
         filePath,
       })
       // Create empty database
@@ -112,7 +112,7 @@ export async function loadRiskDatabase(
     riskDatabaseCache = data
     lastUpdateTime = getCurrentTimestamp()
 
-    logger.debug('Chain Risk Database: Loaded from file', {
+    getLogger().debug('Chain Risk Database: Loaded from file', {
       filePath,
       entryCount: Object.keys(data.entries).reduce((sum, chain) => sum + data.entries[chain].length, 0),
       chains: Object.keys(data.entries),
@@ -120,7 +120,7 @@ export async function loadRiskDatabase(
 
     return data
   } catch (error) {
-    logger.error('Chain Risk Database: Failed to load', {
+    getLogger().error('Chain Risk Database: Failed to load', {
       error: error instanceof Error ? error.message : String(error),
       source: config.source,
     })
@@ -141,9 +141,9 @@ export async function saveRiskDatabase(
   try {
     const content = JSON.stringify(database, null, 2)
     await writeFile(filePath, content, 'utf-8')
-    logger.debug('Chain Risk Database: Saved to file', { filePath })
+    getLogger().debug('Chain Risk Database: Saved to file', { filePath })
   } catch (error) {
-    logger.error('Chain Risk Database: Failed to save', {
+    getLogger().error('Chain Risk Database: Failed to save', {
       error: error instanceof Error ? error.message : String(error),
       filePath,
     })
@@ -183,7 +183,7 @@ export async function shouldUpdateRiskDatabase(
 
         // If file was modified after last update, we need to reload
         if (fileModifiedTime > lastUpdateTime) {
-          logger.debug('Chain Risk Database: File modified, needs update', {
+          getLogger().debug('Chain Risk Database: File modified, needs update', {
             filePath,
             fileModifiedTime,
             lastUpdateTime,
@@ -192,7 +192,7 @@ export async function shouldUpdateRiskDatabase(
         }
       }
     } catch (error) {
-      logger.warn('Chain Risk Database: Failed to check file modification time', {
+      getLogger().warn('Chain Risk Database: Failed to check file modification time', {
         error: error instanceof Error ? error.message : String(error),
         source: config.source,
       })
@@ -241,7 +241,7 @@ export async function getRiskDatabaseEntry(
   const entry = chainEntries.find((e) => e.address === normalizedAddress)
 
   if (entry) {
-    logger.debug('Chain Risk Database: Found entry', {
+    getLogger().debug('Chain Risk Database: Found entry', {
       address: normalizedAddress,
       chain: chainStr,
       riskLevel: entry.riskLevel,
@@ -272,7 +272,7 @@ export async function upsertRiskDatabaseEntry(
   }
 
   if (!riskDatabaseCache) {
-    logger.warn('Chain Risk Database: Cannot upsert, database not loaded')
+    getLogger().warn('Chain Risk Database: Cannot upsert, database not loaded')
     return
   }
 
@@ -309,7 +309,7 @@ export async function upsertRiskDatabaseEntry(
     await saveRiskDatabase(riskDatabaseCache, filePath)
   }
 
-  logger.debug('Chain Risk Database: Upserted entry', {
+  getLogger().debug('Chain Risk Database: Upserted entry', {
     address: entry.address,
     chain: chainStr,
     riskLevel: entry.riskLevel,

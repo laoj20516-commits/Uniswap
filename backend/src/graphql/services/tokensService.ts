@@ -21,9 +21,10 @@
  * @module tokensService
  * @see {@link ../schema.ts} GraphQL schema 定义
  * @see {@link ../resolvers/QueryResolver.ts} tokens resolver
+ * @see {@link ./localDataService.ts} getLocalTokenForLookup = 合并元数据；Token.market 另由 tokenMarketService
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { currencyFromChainAndAddress, isNativeCurrency } from '../utils/currencyResolver.js'
 import { AddressValidator } from '../utils/validation.js'
 import { CACHE_TTL } from '../utils/graphQLcache.js'
@@ -83,7 +84,7 @@ export async function queryTokens(
   const validatedContracts = AddressValidator.validateContracts(contracts)
 
   if (validatedContracts.length === 0) {
-    logger.debug('queryTokens: No valid contracts after validation', {
+    getLogger().debug('queryTokens: No valid contracts after validation', {
       ...context,
       inputContractCount: contracts.length,
       validatedContractCount: 0,
@@ -118,7 +119,7 @@ export async function queryTokens(
   }
 
   if (uniqueContracts.length === 0) {
-    logger.debug('queryTokens: No unique contracts after deduplication', context)
+    getLogger().debug('queryTokens: No unique contracts after deduplication', context)
     return []
   }
 
@@ -129,7 +130,7 @@ export async function queryTokens(
   )
 
   if (nonSolanaContracts.length === 0) {
-    logger.debug('queryTokens: Only Solana contracts, skipping (Solana uses different query method)', context)
+    getLogger().debug('queryTokens: Only Solana contracts, skipping (Solana uses different query method)', context)
     return []
   }
 
@@ -152,7 +153,7 @@ export async function queryTokens(
     // ✅ 输出批处理信息（统一在上层输出，避免重复日志）
     // 仅在查询数量较多或启用详细日志时输出，减少日志噪音
     if (nonSolanaContracts.length > 10 || process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('queryTokens: Processing queries with batching and concurrency control', {
+      getLogger().debug('queryTokens: Processing queries with batching and concurrency control', {
         ...context,
         totalContracts: nonSolanaContracts.length,
         uniqueChains: uniqueChains.length,
@@ -262,7 +263,7 @@ export async function queryTokens(
               contractToTokenMap.set(contractKey, null)
             }
           } catch (error) {
-            logger.debug('queryTokens: Failed to process token', {
+            getLogger().debug('queryTokens: Failed to process token', {
               ...context,
               chain,
               address: contract.address,
@@ -280,7 +281,7 @@ export async function queryTokens(
       return contractToTokenMap.get(key) ?? null
     })
 
-    logger.debug('queryTokens: Returning tokens', {
+    getLogger().debug('queryTokens: Returning tokens', {
       ...context,
       requestedCount: uniqueContracts.length,
       resultCount: tokens.filter((t) => t !== null).length,
@@ -288,7 +289,7 @@ export async function queryTokens(
 
     return tokens
   } catch (error) {
-    logger.error('queryTokens: Error querying tokens', {
+    getLogger().error('queryTokens: Error querying tokens', {
       ...context,
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,

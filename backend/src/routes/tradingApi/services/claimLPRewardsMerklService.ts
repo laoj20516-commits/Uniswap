@@ -10,7 +10,7 @@ import type { ClaimLPRewardsRequest, ClaimLPRewardsResponse, TransactionRequest 
 import { generateRequestId } from '../../../services/hash-helpers.js'
 import { LPNotImplementedError } from './lpService.js'
 import { getMerklApiBase, getMerklDistributorAddress } from '../config/merklConfig.js'
-import logger from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 
 /** Merkl Distributor ABI - claim(address[],address[],uint256[],bytes32[][]) */
 const DISTRIBUTOR_CLAIM_ABI = [
@@ -141,7 +141,7 @@ export async function claimLPRewardsMerkl(
     chainId,
   }
 
-  logger.info('claimLPRewardsMerkl encoded', { walletAddress, chainId, rewardCount: rewards.length })
+  getLogger().info('claimLPRewardsMerkl encoded', { walletAddress, chainId, rewardCount: rewards.length })
 
   return {
     requestId: generateRequestId(),

@@ -30,8 +30,11 @@ function connectTimeoutMirrorInterceptor(): Interceptor {
  * - 有 apiBaseUrlV2Override 时用 override（REACT_APP_BACKEND_BASE_URL 或 API_BASE_URL_V2_OVERRIDE）
  * - 否则本地开发用当前页 origin + /v2（与 README 一致请用 http://localhost:3000，勿与 127.0.0.1 混用）
  * - 其余情况用相对路径 /v2（同源后端）
+ *
+ * 官方网关快照（与 `apps/web` `setupProxy` /v2 同一路径语义，用于离线 JSON）：
+ * `yarn workspace uniswap generate:connect-rest-fixtures` → `fixtures/generated/*.json`，见 `fixtures/README-connect-rest-fixtures.md`。
  */
-function getConnectRpcBaseUrl(): string {
+export function getConnectRpcBaseUrl(): string {
   if (config.apiBaseUrlV2Override) {
     return config.apiBaseUrlV2Override.replace(/\/$/, '')
   }
@@ -145,7 +148,7 @@ export function restQueryEnabled(input: unknown, enabled: boolean): boolean {
  * 2. Copy the template below and replace placeholder names:
  *    - Import the client method and Request/Response types from the generated client
  *      (e.g. @uniswap/client-explore, @uniswap/client-pools, @uniswap/client-search).
- *    - Use GET: uniswapGetTransport (exploreStats, protocolStats, tokenRankings, getPosition, getPair, getPools, getPoolsRewards, getPositions).
+ *    - Use GET: uniswapGetTransport (exploreStats, protocolStats, tokenRankings, getPosition, getPair, getPool, getPools, getPoolsRewards, getPositions).
  *    - Use POST: uniswapPostTransport (searchTokens).
  *    - Use restQueryEnabled(input, enabled) so the query does not run without valid input.
  *
@@ -155,7 +158,8 @@ export function restQueryEnabled(input: unknown, enabled: boolean): boolean {
  * 4. Add JSDoc: Backend service/path, @param input, @param enabled, and when the query runs.
  *
  * Existing hooks (reference): exploreStats, protocolStats, searchTokens, getPosition, getPositions,
- * getPair, getPools, getPoolsRewards. Exception: tokenRankings uses only `enabled` (no input check).
+ * getPair, getPool, getPools, getPoolsRewards. Exception: tokenRankings uses only `enabled` (no input check).
+ * EmbeddedWallet Unary：`data/rest/embeddedWallet/requests.ts` 默认共用本 transport（`credentials: 'include'` + 请求头拦截器）；可选 env 直连 Evervault。
  *
  * Template (GET):
  *

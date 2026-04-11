@@ -17,7 +17,7 @@ import {
   TransactionStatus,
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import parseGraphQLOffRampTransaction from 'wallet/src/features/transactions/history/conversion/parseOffRampTransaction'
 import parseGraphQLOnRampTransaction from 'wallet/src/features/transactions/history/conversion/parseOnRampTransaction'
 import { remoteTxStatusToLocalTxStatus } from 'wallet/src/features/transactions/history/utils'
@@ -100,7 +100,7 @@ export function extractFORTransactionDetails(
       transactionOriginType: TransactionOriginType.Internal,
     } as FORTransactionDetails
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'extractFiatPurchaseTransactionDetails',
         function: 'extractFiatOnRampTransactionDetails',

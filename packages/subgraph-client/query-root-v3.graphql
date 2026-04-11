@@ -1,25 +1,140 @@
-# Graph Node injects Query at runtime; entity-only subgraph SDL omits it. Minimal root for tooling.
+# Graph Node Query API surface for codegen (aligned with hosted Uniswap V3–style subgraphs).
+# Entity types come from ../uniswap-v3-subgraph; this file adds Meta + list filters + Position (NFT positions are not in repo entity SDL).
+
+type _Block_ {
+  number: Int!
+  timestamp: Int!
+}
+
+type _Meta_ {
+  block: _Block_!
+}
+
 input Pool_filter {
+  id: ID
+  token0: Bytes
+  token1: Bytes
   totalValueLockedUSD_gt: String
+  or: [Pool_filter!]
+  and: [Pool_filter!]
+}
+
+input PoolDayData_filter {
+  pool: ID
+  date_gt: Int
+  date_lt: Int
+}
+
+input PoolHourData_filter {
+  pool: ID
+}
+
+input Swap_filter {
+  pool: ID
+  timestamp_lt: Int
+  timestamp_gt: Int
+}
+
+input Mint_filter {
+  pool: ID
+  timestamp_lt: Int
+  timestamp_gt: Int
+}
+
+input Burn_filter {
+  pool: ID
+  timestamp_lt: Int
+  timestamp_gt: Int
 }
 
 input Tick_filter {
+  pool: ID
   poolAddress: ID
 }
 
+input Position_filter {
+  owner: String
+}
+
+# V3 NFT positions (hosted subgraphs expose this; repo v3 schema.graphql may omit)
+type Position {
+  id: ID!
+  tokenId: BigInt!
+  owner: String!
+  pool: Pool!
+  tickLower: Tick
+  tickUpper: Tick
+  liquidity: BigInt!
+  depositedToken0: BigDecimal!
+  depositedToken1: BigDecimal!
+  withdrawnToken0: BigDecimal!
+  withdrawnToken1: BigDecimal!
+  collectedFeesToken0: BigDecimal!
+  collectedFeesToken1: BigDecimal!
+  transaction: Transaction!
+  token0: Token!
+  token1: Token!
+}
+
 type Query {
+  _meta: _Meta_!
+  pool(id: ID!): Pool
   pools(
-    first: Int!
-    skip: Int!
+    first: Int
+    skip: Int
     orderBy: String
     orderDirection: String
     where: Pool_filter
   ): [Pool!]!
+  token(id: ID!): Token
+  poolDayDatas(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: PoolDayData_filter
+  ): [PoolDayData!]!
+  poolHourDatas(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: PoolHourData_filter
+  ): [PoolHourData!]!
+  swaps(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: Swap_filter
+  ): [Swap!]!
+  mints(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: Mint_filter
+  ): [Mint!]!
+  burns(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: Burn_filter
+  ): [Burn!]!
   ticks(
-    first: Int!
-    skip: Int!
+    first: Int
+    skip: Int
     orderBy: String
     orderDirection: String
     where: Tick_filter
   ): [Tick!]!
+  position(id: BigInt!): Position
+  positions(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+    where: Position_filter
+  ): [Position!]!
 }

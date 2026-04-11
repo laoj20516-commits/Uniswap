@@ -23,7 +23,7 @@ import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileWeb } from 'utilities/src/platform'
 import { useEvent } from 'utilities/src/react/hooks'
 
@@ -54,7 +54,7 @@ export default function WalletModal() {
   const connectCtx = useConnect()
 
   useEffect(() => {
-    logger.debug('WalletModal', 'useEffect', '[WalletModal] useConnect context:', connectCtx)
+    getLogger().debug('WalletModal', 'useEffect', '[WalletModal] useConnect context:', connectCtx)
   }, [connectCtx])
 
   return (

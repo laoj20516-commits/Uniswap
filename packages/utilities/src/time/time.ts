@@ -3,8 +3,7 @@
  * Values are fixed at build time and get inlined by bundlers.
  */
 import dayjs from 'dayjs'
-import connectRpcLongTimeout from './connect-rpc-long-timeout-ms.json'
-import connectRpcShortTimeout from './connect-rpc-short-timeout-ms.json'
+import { connectRpcLongTimeout, connectRpcShortTimeout } from './connect-rpc-timeout-constants.js'
 
 // Base units (kept as literals for documentation)
 export const SECONDS_IN_MINUTE = 60
@@ -18,10 +17,10 @@ export const ONE_HOUR_MS = 3_600_000 // MINUTES_IN_HOUR * ONE_MINUTE_MS
 export const ONE_DAY_MS = 86_400_000 // HOURS_IN_DAY * ONE_HOUR_MS
 export const MAX_REACT_QUERY_CACHE_TIME_MS = 2_073_600_000 // 24 * ONE_DAY_MS
 
-/** ConnectRPC client + webpack-dev-server proxy long timeout (ExploreStats, /api/v2). Source: connect-rpc-long-timeout-ms.json (also required by apps/web setupProxy.js). */
+/** ConnectRPC client + webpack-dev-server proxy long timeout (ExploreStats, /api/v2). Values: `connect-rpc-timeout-constants.ts` + `connect-rpc-long-timeout-ms.json` (setupProxy `require()`). */
 export const CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS: number = connectRpcLongTimeout.milliseconds
 
-/** ConnectRPC 短超时：SearchTokens、conversion proxy mutation。数值见 connect-rpc-short-timeout-ms.json。 */
+/** ConnectRPC 短超时：SearchTokens、conversion proxy mutation。数值见 `connect-rpc-timeout-constants.ts`。 */
 export const CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS: number = connectRpcShortTimeout.milliseconds
 
 export function isStale(lastUpdated: number | null, staleTime: number): boolean {

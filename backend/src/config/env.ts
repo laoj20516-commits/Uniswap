@@ -1,18 +1,13 @@
 import Joi from 'joi';
-import dotenv from 'dotenv';
-import { resolve } from 'path';
-import fs from 'fs';
 import { getRepoRootDir } from '../utils/runtimePaths.js';
+import { loadRepoEnvDefaultsOnce } from './loadRepoEnvDefaults.js';
 import { validateIntegratorPortionEnvForStartup } from '../services/quoteService.portion.js';
 
 const repoRootDir = getRepoRootDir();
 
-// 统一只从 repo 根目录 .env.defaults 加载（与 index.ts、graphql.ts 一致）
+// 统一只从 repo 根目录 .env.defaults 加载（与 loadRepoEnvDefaultsOnce / index loadEnvWithTier 同路径）
 // 各服务 *Config 的布尔 env：parseServiceEnvBool（backend/src/services/config/parseServiceEnvBool.ts），不在此 Joi 枚举。
-const defaultsPath = resolve(repoRootDir, '.env.defaults');
-if (fs.existsSync(defaultsPath)) {
-  dotenv.config({ path: defaultsPath, override: false });
-}
+loadRepoEnvDefaultsOnce();
 
 // 环境配置验证模式
 const envSchema = Joi.object({
@@ -181,6 +176,47 @@ const envSchema = Joi.object({
   CONNECT_RPC_PRODUCTION_GATEWAY_URL: Joi.alternatives()
     .try(Joi.string().uri(), Joi.string().allow(''))
     .optional(),
+
+  /**
+   * EmbeddedWallet Unary 转发上游 base（无尾斜杠），默认 `{CONNECT_RPC_PRODUCTION_GATEWAY_URL}/v2`。
+   * 直连 Evervault 时设为 Evervault origin（路径仍为 `uniswap.embeddedwallet.v1.EmbeddedWalletService/...`）。
+   */
+  EMBEDDED_WALLET_CONNECT_UPSTREAM_BASE: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
+
+  /**
+   * 转发 EmbeddedWallet 到上游时使用的 Origin（无尾斜杠），用于对齐 Reown/网关注册的 HTTPS 站点（如 https://app.uniswap.org），减轻 localhost 的 ACCESS_DENIED。
+   */
+  EMBEDDED_WALLET_UPSTREAM_FORWARD_ORIGIN: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
+  /** 可选；不设且已设 FORWARD_ORIGIN 时 Referer 默认为 `{FORWARD_ORIGIN}/` */
+  EMBEDDED_WALLET_UPSTREAM_FORWARD_REFERER: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
+  /** 覆盖 `REACT_APP_REOWN_CLIENT_ID` 写入上游 `X-Reown-Client-Id`（仅后端转发用） */
+  EMBEDDED_WALLET_UPSTREAM_REOWN_CLIENT_ID: Joi.string().allow('').optional(),
+
+  /**
+   * Token 价史 / OHLC：本地 historicalPrice 点数不足时回退 Uniswap interface GraphQL（与 app 同源）。
+   * 设 TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED=true 且未配 URL 时，默认 https://graphql.interface.gateway.uniswap.org/v1/graphql
+   */
+  TOKEN_MARKET_UPSTREAM_GRAPHQL_URL: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
+  TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED: Joi.string().valid('true', 'false', '1', '0').optional(),
+  TOKEN_MARKET_UPSTREAM_MIN_POINTS: Joi.number().integer().min(0).max(2000).optional(),
+  TOKEN_MARKET_UPSTREAM_ORIGIN: Joi.alternatives()
+    .try(Joi.string().uri(), Joi.string().allow(''))
+    .optional(),
+
+  /**
+   * 允许 POST /v1/interface-data-api/forward 将镜像中的 operation 转发到官方 interface GraphQL。
+   * URL / Origin 与 TOKEN_MARKET_UPSTREAM_* 共用；未配 URL 且开启时默认官方 graphql.interface.gateway。
+   */
+  INTERFACE_DATA_API_FORWARD_ENABLED: Joi.string().valid('true', 'false', '1', '0').optional(),
+  INTERFACE_DATA_API_FORWARD_TIMEOUT_MS: Joi.number().integer().min(1000).max(120000).optional(),
 }).unknown();
 
 // 验证环境变量
@@ -364,13 +400,58 @@ export const config = {
       return base.replace(/\/$/, '')
     })(),
   },
+
+  /** TokenMarket 价史：上游 GraphQL 回退（见 tokenMarketService、upstreamTokenPriceGateway.ts）；测试环境强制关闭以免 Jest 读 .env.defaults 后误连外网 */
+  tokenMarketUpstream: {
+    fallbackEnabled:
+      envVars.NODE_ENV !== 'test' &&
+      (envVars.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED === 'true' ||
+        envVars.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED === '1'),
+    graphqlUrl: (() => {
+      if (envVars.NODE_ENV === 'test') {
+        return ''
+      }
+      const raw = (envVars.TOKEN_MARKET_UPSTREAM_GRAPHQL_URL || '').trim()
+      const enabled =
+        envVars.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED === 'true' ||
+        envVars.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED === '1'
+      if (raw) {
+        return raw.replace(/\/$/, '')
+      }
+      if (enabled) {
+        return 'https://graphql.interface.gateway.uniswap.org/v1/graphql'
+      }
+      return ''
+    })(),
+    minPoints:
+      typeof envVars.TOKEN_MARKET_UPSTREAM_MIN_POINTS === 'number' &&
+      Number.isFinite(envVars.TOKEN_MARKET_UPSTREAM_MIN_POINTS)
+        ? envVars.TOKEN_MARKET_UPSTREAM_MIN_POINTS
+        : 40,
+    origin: (envVars.TOKEN_MARKET_UPSTREAM_ORIGIN || '').trim() || 'https://app.uniswap.org',
+  },
+
+  /** 镜像 GraphQL 转发（见 routes/interfaceDataApiForward.ts）；测试环境由服务内 readInterfaceDataApiForwardEnv 强制关闭 */
+  interfaceDataApiForward: {
+    enabled:
+      envVars.NODE_ENV !== 'test' &&
+      (envVars.INTERFACE_DATA_API_FORWARD_ENABLED === 'true' ||
+        envVars.INTERFACE_DATA_API_FORWARD_ENABLED === '1'),
+    timeoutMs:
+      typeof envVars.INTERFACE_DATA_API_FORWARD_TIMEOUT_MS === 'number' &&
+      Number.isFinite(envVars.INTERFACE_DATA_API_FORWARD_TIMEOUT_MS)
+        ? envVars.INTERFACE_DATA_API_FORWARD_TIMEOUT_MS
+        : 18_000,
+  },
 } as const;
 
 // 类型导出
 export type Config = typeof config;
 
-// 开发环境配置检查
-if (config.IS_DEVELOPMENT) {
+// 开发环境配置检查（tsx 一次性脚本可设 BACKEND_CLI_QUIET_STARTUP=1 跳过，避免刷屏）
+const backendCliQuietStartup =
+  process.env.BACKEND_CLI_QUIET_STARTUP === '1' || process.env.BACKEND_CLI_QUIET_STARTUP === 'true';
+if (config.IS_DEVELOPMENT && !backendCliQuietStartup) {
   console.log('🔧 开发环境配置:', {
     NODE_ENV: config.NODE_ENV,
     PORT: config.PORT,

@@ -1,7 +1,7 @@
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { Flex, FlexProps } from 'ui/src'
 import { ButtonProps } from 'ui/src/components/buttons/Button/types'
-import { get200MsAnimationDelayFromIndex } from 'ui/src/theme/animations/delay200ms'
+import { get200MsAnimationDelayFromIndex } from 'ui/src/theme/animations/staggerSpring200'
 import { PresetAmountButton, PresetPercentage } from 'uniswap/src/components/CurrencyInputPanel/PresetAmountButton'
 import { ElementName } from 'uniswap/src/features/telemetry/events'
 import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'

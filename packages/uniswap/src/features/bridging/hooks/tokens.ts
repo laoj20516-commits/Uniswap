@@ -22,7 +22,7 @@ import {
   toTradingApiSupportedChainId,
 } from 'uniswap/src/features/transactions/swap/utils/tradingApi'
 import { buildCurrencyId, buildNativeCurrencyId, isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 /**
  * Maps Trading API chain IDs to frontend UniverseChainId
  * Note: Backend returns production chain IDs consistent with sdk-core (e.g., 130 for Unichain),
@@ -114,7 +114,7 @@ export function useBridgingTokenWithHighestBalance({
         const currencyInfo = tradingApiSwappableTokenToCurrencyInfo(token)
 
         if (!currencyInfo) {
-          logger.error(new Error('Failed to convert swappable token to currency info'), {
+          getLogger().error(new Error('Failed to convert swappable token to currency info'), {
             tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokenWithHighestBalance' },
             extra: { token },
           })
@@ -208,7 +208,7 @@ export function useBridgingTokensOptions({
   // Debug logging in development
   if (process.env.NODE_ENV === 'development') {
     if (tokenProjectsData?.tokenProjects) {
-      logger.debug('bridging/hooks/tokens.ts', 'useBridgingTokensOptions', 'tokenProjectsData received', {
+      getLogger().debug('bridging/hooks/tokens.ts', 'useBridgingTokensOptions', 'tokenProjectsData received', {
         tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensOptions' },
         extra: {
           projectCount: tokenProjectsData.tokenProjects.length,
@@ -248,7 +248,7 @@ export function useBridgingTokensOptions({
           map[currencyId.toLowerCase()] = logoUrl
           // Debug logging in development
           if (process.env.NODE_ENV === 'development') {
-            logger.debug('bridging/hooks/tokens.ts', 'graphQLLogoUrlById', 'Mapped logoUrl', {
+            getLogger().debug('bridging/hooks/tokens.ts', 'graphQLLogoUrlById', 'Mapped logoUrl', {
               tags: { file: 'bridging/hooks/tokens.ts', function: 'graphQLLogoUrlById' },
               extra: {
                 currencyId: currencyId.toLowerCase(),
@@ -349,7 +349,7 @@ function useBridgingTokensToTokenOptions(
           if (!emptyTokenOption) {
             // 只在调试模式下记录警告，避免生产环境中的噪音
             if (process.env.NODE_ENV === 'development') {
-              logger.debug('bridging/hooks/tokens.ts', 'useBridgingTokensToTokenOptions', 'Failed to create empty token option from bridging token', {
+              getLogger().debug('bridging/hooks/tokens.ts', 'useBridgingTokensToTokenOptions', 'Failed to create empty token option from bridging token', {
                 tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensToTokenOptions' },
                 extra: { token: { chainId: token.chainId, address: token.address, symbol: token.symbol } },
               })
@@ -368,7 +368,7 @@ function useBridgingTokensToTokenOptions(
             (graphQLLogoUrl !== undefined ? graphQLLogoUrl : null)
 
           if (process.env.NODE_ENV === 'development') {
-            logger.debug('bridging/hooks/tokens.ts', 'useBridgingTokensToTokenOptions', 'Final logoUrl resolution', {
+            getLogger().debug('bridging/hooks/tokens.ts', 'useBridgingTokensToTokenOptions', 'Final logoUrl resolution', {
               tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensToTokenOptions' },
               extra: {
                 currencyId: currencyId.toLowerCase(),
@@ -409,7 +409,7 @@ function useBridgingTokensToTokenOptions(
 
           return mergedTokenOption
         } catch (error) {
-          logger.error('Error creating empty token option from bridging token', {
+          getLogger().error('Error creating empty token option from bridging token', {
             tags: { file: 'bridging/hooks/tokens.ts', function: 'useBridgingTokensToTokenOptions' },
             extra: { token: { chainId: token.chainId, address: token.address, symbol: token.symbol }, error },
           })

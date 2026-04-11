@@ -31,7 +31,7 @@ import { OnboardingScreens } from 'uniswap/src/types/screens/mobile'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 import { getCloudProviderName } from 'uniswap/src/utils/cloud-backup/getCloudProviderName'
 import { Address } from 'viem'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { SignerMnemonicAccount } from 'wallet/src/features/wallet/accounts/types'
@@ -98,7 +98,7 @@ export function OnDeviceRecoveryScreen({
     (significantWalletCount: number) => {
       setLoadedWallets((prev) => {
         const loaded = prev + 1
-        logger.debug('OnDeviceRecoveryScreen', 'onLoadComplete', `${loaded} of ${mnemonicIds.length} loaded`)
+        getLogger().debug('OnDeviceRecoveryScreen', 'onLoadComplete', `${loaded} of ${mnemonicIds.length} loaded`)
         return loaded
       })
 
@@ -164,7 +164,7 @@ export function OnDeviceRecoveryScreen({
     const timeout = setTimeout(() => {
       if (screenLoading) {
         setScreenLoading(false)
-        logger.warn(
+        getLogger().warn(
           'OnDeviceRecoveryScreen',
           'useTimeout',
           `Loading timeout triggered after ${recoveryLoadingTimeoutMs}ms`,

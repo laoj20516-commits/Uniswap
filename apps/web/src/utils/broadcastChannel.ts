@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // 为了类型安全，定义消息格式
 export interface Permit2Message {
@@ -25,7 +25,7 @@ class SafeBroadcastChannel {
         this.channel = new BroadcastChannel(channelName)
       } else {
         this.fallbackStorage = true
-        logger.warn(
+        getLogger().warn(
           'broadcastChannel',
           'constructor',
           'BroadcastChannel not supported, falling back to localStorage',
@@ -33,7 +33,7 @@ class SafeBroadcastChannel {
       }
     } catch (err) {
       this.fallbackStorage = true
-      logger.warn(
+      getLogger().warn(
         'broadcastChannel',
         'constructor',
         'Failed to create BroadcastChannel, falling back to localStorage',
@@ -47,14 +47,12 @@ class SafeBroadcastChannel {
         localStorage.setItem('_test_', '1')
         localStorage.removeItem('_test_')
       } catch (err) {
-        if (logger && typeof logger.warn === 'function') {
-          logger.warn(
-            'broadcastChannel',
-            'constructor',
-            'localStorage not available, communication disabled',
-            { error: err },
-          )
-        }
+        getLogger().warn(
+          'broadcastChannel',
+          'constructor',
+          'localStorage not available, communication disabled',
+          { error: err },
+        )
         // Set a flag or handle gracefully: disable communication
         ;(this as { communicationDisabled?: boolean }).communicationDisabled = true
       }
@@ -80,7 +78,7 @@ class SafeBroadcastChannel {
         this.cleanup()
       }
     } catch (err) {
-      logger.warn('broadcastChannel', 'postMessage', 'Failed to post message', { error: err })
+      getLogger().warn('broadcastChannel', 'postMessage', 'Failed to post message', { error: err })
     }
   }
 
@@ -110,26 +108,26 @@ class SafeBroadcastChannel {
       } catch (err) {
         // 增强异常日志，便于排查空 error
         if (!err || (typeof err === 'object' && Object.keys(err).length === 0)) {
-          logger.warn(
+          getLogger().warn(
             'broadcastChannel',
             'subscribe',
             'Error processing message: empty error object',
             { raw: err, typeof: typeof err },
           )
-          logger.debug(
+          getLogger().debug(
             'broadcastChannel',
             'subscribe',
             'Error processing message: empty error object',
             err,
           )
         } else {
-          logger.warn('broadcastChannel', 'subscribe', 'Error processing message', {
+          getLogger().warn('broadcastChannel', 'subscribe', 'Error processing message', {
             error: err,
             stack: err?.stack,
             message: err?.message,
             typeof: typeof err,
           })
-          logger.debug('broadcastChannel', 'subscribe', 'Error processing message', err)
+          getLogger().debug('broadcastChannel', 'subscribe', 'Error processing message', err)
         }
       }
       return undefined

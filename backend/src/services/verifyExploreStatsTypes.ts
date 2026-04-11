@@ -6,7 +6,7 @@
  */
 
 import { getExploreStats } from './exploreStatsService.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import {
   validateExploreStatsResponse,
   type ExploreStatsValidationResult,
@@ -128,7 +128,7 @@ export function printValidationResults(result: ValidationResult): void {
  * Run validation (can be called from CLI or tests)
  */
 export async function runValidation(chainId?: string): Promise<void> {
-  logger.info('Starting ExploreStats type validation', { chainId })
+  getLogger().info('Starting ExploreStats type validation', { chainId })
   const result = await verifyExploreStatsTypes(chainId)
   printValidationResults(result)
 
@@ -145,7 +145,7 @@ const invokedAsMainModule =
 if (invokedAsMainModule) {
   const chainId = process.argv[2]
   runValidation(chainId).catch((error) => {
-    logger.error('Validation failed', error)
+    getLogger().error('Validation failed', error)
     process.exit(1)
   })
 }

@@ -1,13 +1,19 @@
+import { Log } from '@statsig/client-core'
 import 'utilities/jest-package-mocks.cjs'
 import 'uniswap/jest-package-mocks'
 import 'wallet/jest-package-mocks'
 import 'ui/jest-package-mocks.cjs'
+
+// Real i18n instance + resources (same as `packages/uniswap/jest-setup.js`).
+import 'uniswap/src/i18n'
 
 import { chrome } from 'jest-chrome'
 import { AppearanceSettingType } from 'wallet/src/features/appearance/slice'
 import { mockSharedPersistQueryClientProvider } from 'uniswap/src/test/mocks/mockSharedPersistQueryClientProvider'
 
 process.env.IS_UNISWAP_EXTENSION = true
+
+jest.spyOn(Log, 'warn').mockImplementation(() => {})
 
 const ignoreLogs = {
   error: [
@@ -62,10 +68,6 @@ const mockAppearanceSetting = AppearanceSettingType.System
 jest.mock('wallet/src/features/appearance/hooks', () => {
   return {
     useCurrentAppearanceSetting: () => mockAppearanceSetting,
-  }
-})
-jest.mock('wallet/src/features/appearance/hooks', () => {
-  return {
     useSelectedColorScheme: () => 'light',
   }
 })

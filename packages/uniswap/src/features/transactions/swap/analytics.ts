@@ -27,7 +27,7 @@ import { TransactionOriginType } from 'uniswap/src/features/transactions/types/t
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { getCurrencyAddressForAnalytics } from 'uniswap/src/utils/currencyId'
 import { NumberType } from 'utilities/src/format/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ITraceContext, useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 
 type ProtocolVersion = 'V2' | 'V3' | 'V4' | 'unknown'
@@ -353,7 +353,7 @@ export function logSwapQuoteFetch({
     performanceMetrics = { time_to_first_quote_request, time_to_first_quote_request_since_first_input }
   }
   sendAnalyticsEvent(SwapEventName.SWAP_QUOTE_FETCH, { chainId, isQuickRoute, ...performanceMetrics })
-  logger.info('analytics', 'logSwapQuoteFetch', SwapEventName.SWAP_QUOTE_FETCH, {
+  getLogger().info('analytics', 'logSwapQuoteFetch', SwapEventName.SWAP_QUOTE_FETCH, {
     chainId,
     // we explicitly log it here to show on Datadog dashboard
     chainLabel: getChainLabel(chainId),

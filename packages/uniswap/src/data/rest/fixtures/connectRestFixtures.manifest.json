@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "description": "ConnectRPC GET fixtures: path + JSON message match apps/web setupProxy /v2 → official gateway (connect=v1&encoding=json). Regenerate: yarn workspace uniswap generate:connect-rest-fixtures",
+  "entries": [
+    {
+      "id": "exploreStats.chain1",
+      "path": "/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats",
+      "message": { "chainId": "1" },
+      "outFile": "ExploreStats.chain1.json",
+      "enabled": true
+    },
+    {
+      "id": "protocolStats.chain1",
+      "path": "/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats",
+      "message": { "chainId": "1" },
+      "outFile": "ProtocolStats.chain1.json",
+      "enabled": true
+    },
+    {
+      "id": "tokenRankings.chain1",
+      "path": "/v2/uniswap.explore.v1.ExploreStatsService/TokenRankings",
+      "message": { "chainId": "1", "pageSize": 100 },
+      "outFile": "TokenRankings.chain1.json",
+      "enabled": true
+    },
+    {
+      "id": "exploreStats.ALL_NETWORKS",
+      "path": "/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats",
+      "message": { "chainId": "ALL_NETWORKS" },
+      "outFile": "ExploreStats.ALL_NETWORKS.json",
+      "enabled": false,
+      "note": "Large payload; enable with --all or CONNECT_REST_FIXTURE_INCLUDE_ALL_NETWORKS=1"
+    },
+    {
+      "id": "protocolStats.ALL_NETWORKS",
+      "path": "/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats",
+      "message": { "chainId": "ALL_NETWORKS" },
+      "outFile": "ProtocolStats.ALL_NETWORKS.json",
+      "enabled": false,
+      "note": "Large payload; enable with --all or CONNECT_REST_FIXTURE_INCLUDE_ALL_NETWORKS=1"
+    },
+    {
+      "id": "tokenRankings.ALL_NETWORKS",
+      "path": "/v2/uniswap.explore.v1.ExploreStatsService/TokenRankings",
+      "message": { "chainId": "ALL_NETWORKS", "pageSize": 100 },
+      "outFile": "TokenRankings.ALL_NETWORKS.json",
+      "enabled": false,
+      "note": "Large payload; enable with --all or CONNECT_REST_FIXTURE_INCLUDE_ALL_NETWORKS=1"
+    },
+    {
+      "id": "getPair.chain1.usdcWeth",
+      "group": "pools",
+      "path": "/v2/pools.v1.PoolsService/GetPair",
+      "message": {
+        "chainId": 1,
+        "pairAddress": "0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc"
+      },
+      "enabled": false,
+      "note": "Official gateway may 403; use --pools against local backend or CONNECT_REST_FIXTURE_INCLUDE_POOLS=1. On-disk name = hash of protobuf-canonical wire JSON."
+    },
+    {
+      "id": "listPools.chain1.usdcWeth.v2v3",
+      "group": "pools",
+      "path": "/v2/pools.v1.PoolsService/ListPools",
+      "message": {
+        "chainId": 1,
+        "token0": "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        "token1": "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+        "protocolVersions": ["PROTOCOL_VERSION_V2", "PROTOCOL_VERSION_V3"]
+      },
+      "enabled": false,
+      "note": "pools group: generate with --pools"
+    },
+    {
+      "id": "getPool.chain1.usdcWeth.v3_03pct",
+      "group": "pools",
+      "path": "/v2/pools.v1.PoolsService/GetPool",
+      "message": {
+        "chainId": 1,
+        "poolId": "0x8ad599c3A0ff1De082011EFDDc58f1908eb6e6D8",
+        "protocolVersion": 2
+      },
+      "enabled": false,
+      "note": "Mainnet USDC/WETH V3 0.3% pool; proto ProtocolVersion.V3=2. pools group + --pools; basename = hash(GetPoolRequest.fromJson(message).toJson())."
+    },
+    {
+      "id": "getRewards.zeroWallet.chain1",
+      "group": "pools",
+      "path": "/v2/pools.v1.PoolsService/GetRewards",
+      "message": {
+        "walletAddress": "0x0000000000000000000000000000000000000000",
+        "chainIds": [1]
+      },
+      "enabled": false,
+      "note": "pools group: generate with --pools"
+    },
+    {
+      "id": "getPosition.chain1.usdcWeth.vitalik",
+      "group": "pools",
+      "path": "/v2/pools.v1.PoolsService/GetPosition",
+      "message": {
+        "chainId": 1,
+        "protocolVersion": "PROTOCOL_VERSION_V2",
+        "pairAddress": "0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc",
+        "owner": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045"
+      },
+      "enabled": false,
+      "note": "pools group: generate with --pools"
+    },
+    {
+      "id": "listPositions.vitalik.chain1.p20",
+      "group": "pools",
+      "path": "/v2/pools.v1.PoolsService/ListPositions",
+      "message": {
+        "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+        "chainIds": [1],
+        "pageSize": 20
+      },
+      "enabled": false,
+      "note": "pools + --pools. Page-1 snapshot; data.nextPageToken is page_0_20 when backend returns a full page (listPositionsService)."
+    },
+    {
+      "id": "listPositions.vitalik.chain1.p20.page2",
+      "group": "pools",
+      "path": "/v2/pools.v1.PoolsService/ListPositions",
+      "message": {
+        "address": "0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045",
+        "chainIds": [1],
+        "pageSize": 20,
+        "pageToken": "page_0_20"
+      },
+      "enabled": false,
+      "note": "Page 2: same owner/chain/pageSize as page 1; pageToken must match page-1 data.nextPageToken (stable page_0_<skip> after backend listPositionsService change)."
+    }
+  ]
+}

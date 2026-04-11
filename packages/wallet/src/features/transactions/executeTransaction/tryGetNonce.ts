@@ -10,7 +10,7 @@ import { DEFAULT_FLASHBOTS_ENABLED } from 'uniswap/src/features/providers/create
 import { makeSelectAddressTransactions } from 'uniswap/src/features/transactions/selectors'
 import { isClassic } from 'uniswap/src/features/transactions/swap/utils/routing'
 import { TransactionStatus } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isPrivateRpcSupportedOnChain } from 'wallet/src/features/providers/utils'
 import { getPrivateProvider, getProvider } from 'wallet/src/features/wallet/context'
 
@@ -61,7 +61,7 @@ export function* tryGetNonce(
       nonce,
     }
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'executeTransactionSaga', function: 'tryGetNonce' },
     })
     return undefined

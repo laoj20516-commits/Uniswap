@@ -41,6 +41,7 @@ export enum PollingInterval {
   LightningMcQueen = ms(`3s`), // approx block interval for polygon
 }
 
+/** Token 详情等价图时间档；映射见 `toHistoryDuration`。与 `chartPriceFixture.durations.json` 中 HOUR…YEAR 对齐（无 5m）。 */
 export enum TimePeriod {
   HOUR = 'H',
   DAY = 'D',
@@ -205,7 +206,11 @@ const PROTOCOL_META: { [source in PriceSource]: ProtocolMeta } = {
     color: '$chain_137',
     gradient: { start: 'rgba(96, 123, 238, 0.20)', end: 'rgba(55, 70, 136, 0.00)' },
   },
-  /* [PriceSource.UniswapX]: { name: 'UniswapX', color: purple } */
+  [PriceSource.UniswapX]: {
+    name: 'UniswapX',
+    color: '$accent2',
+    gradient: { start: 'rgba(255, 55, 199, 0.20)', end: 'rgba(255, 55, 199, 0.00)' },
+  },
 }
 
 export function getProtocolColor(priceSource: PriceSource): ColorTokens {
@@ -227,18 +232,18 @@ export enum OrderDirection {
  * worrying about the caches conflicting.
  */
 export function apolloQueryOptions<
-  TQueryFnData = unknown,
+  T = unknown,
   TError = DefaultError,
-  TData = TQueryFnData,
+  TData = T,
   TQueryKey extends QueryKey = QueryKey,
 >(
   options: Pick<
-    UndefinedInitialDataOptions<TQueryFnData, TError, TData, TQueryKey>,
+    UndefinedInitialDataOptions<T, TError, TData, TQueryKey>,
     'queryKey' | 'queryFn'
   >,
 ): Pick<
-  UndefinedInitialDataOptions<TQueryFnData, TError, TData, TQueryKey> & {
-    queryKey: DataTag<TQueryKey, TQueryFnData>
+  UndefinedInitialDataOptions<T, TError, TData, TQueryKey> & {
+    queryKey: DataTag<TQueryKey, T>
   },
   'queryKey' | 'queryFn'
 > {

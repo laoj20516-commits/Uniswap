@@ -2,6 +2,7 @@ import { cloneDeep } from '@apollo/client/utilities'
 import EventEmitter from 'eventemitter3'
 import { getOrderedConnectedAddresses, isConnectedAccount } from 'src/app/features/dapp/utils'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import type { Address } from 'viem'
 import { Account } from 'wallet/src/features/wallet/accounts/types'
 
 const STATE_STORAGE_KEY = 'dappState'
@@ -43,11 +44,12 @@ async function init(): Promise<void> {
 async function initInternal(): Promise<void> {
   state = (await chrome.storage.local.get([STATE_STORAGE_KEY]))?.[STATE_STORAGE_KEY] || initialDappState
 
-  chrome.storage.local.onChanged.addListener((changes) => {
-    if (changes.dappState) {
-      state = changes.dappState.newValue
-      dappStoreEventEmitter.emit(DappStoreEvent.DappStateUpdated, state)
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== 'local' || !changes[STATE_STORAGE_KEY]) {
+      return
     }
+    state = changes[STATE_STORAGE_KEY].newValue
+    dappStoreEventEmitter.emit(DappStoreEvent.DappStateUpdated, state)
   })
 }
 
@@ -73,7 +75,7 @@ function getConnectedDapps(address: Address): string[] {
 
 // TODO(WALL-4643): explore usage of immer here
 /** Returns connected addresses with the currently connected address listed first. */
-function getDappOrderedConnectedAddresses(dappUrl: string): string[] | undefined {
+function getDappOrderedConnectedAddresses(dappUrl: string): Address[] | undefined {
   const dappInfo = state[dappUrl]
   if (!dappInfo) {
     return undefined

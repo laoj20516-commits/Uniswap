@@ -138,7 +138,7 @@ function DappRequestQueueContent(): JSX.Element {
                 cursor: 'default',
               }}
               hoverStyle={{
-                backgroundColor: colors.surface2Hovered.val,
+                backgroundColor: colors.surface2Hovered!.val,
               }}
               onPress={onPressPrevious}
             >
@@ -167,7 +167,7 @@ function DappRequestQueueContent(): JSX.Element {
               disabled={disabledNext}
               disabledStyle={{ cursor: 'default' }}
               hoverStyle={{
-                backgroundColor: colors.surface2Hovered.val,
+                backgroundColor: colors.surface2Hovered!.val,
               }}
               onPress={onPressNext}
             >

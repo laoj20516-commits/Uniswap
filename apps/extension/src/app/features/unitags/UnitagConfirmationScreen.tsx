@@ -6,7 +6,7 @@ import { useUnitagClaimContext } from 'src/app/features/unitags/UnitagClaimConte
 import { closeCurrentTab } from 'src/app/navigation/utils'
 import { Button, Flex, Text } from 'ui/src'
 import { UNITAG_SUFFIX } from 'uniswap/src/features/unitags/constants'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { UnitagWithProfilePicture } from 'wallet/src/features/unitags/UnitagWithProfilePicture'
 import { useAccountAddressFromUrlWithThrow } from 'wallet/src/features/wallet/hooks'
 
@@ -24,7 +24,7 @@ export function UnitagConfirmationScreen(): JSX.Element {
 
   useEffect(() => {
     if (!unitag) {
-      logger.warn('UnitagConfirmationScreen.tsx', 'render', 'unitag is empty when it should have a value')
+      getLogger().warn('UnitagConfirmationScreen.tsx', 'render', 'unitag is empty when it should have a value')
     }
   }, [unitag])
 

@@ -1,3 +1,4 @@
+import { Log } from '@statsig/client-core'
 import 'utilities/jest-package-mocks.cjs'
 import 'ui/jest-package-mocks.cjs'
 import 'uniswap/jest-package-mocks'
@@ -5,6 +6,10 @@ import 'wallet/jest-package-mocks'
 
 import 'uniswap/src/i18n' // Uses real translations for tests
 
+// Hooks call useGateValue without StatsigProvider in many unit tests; SDK logs expected warns.
+jest.spyOn(Log, 'warn').mockImplementation(() => {})
+
+// For expected root saga failures, use finishExpectSagaWithExpectedRootFailure (wallet/src/test/expectSagaTest.ts).
 
 jest.mock('uniswap/src/features/gas/hooks', () => ({
   useActiveGasStrategy: jest.fn().mockReturnValue({
@@ -37,6 +42,15 @@ Object.defineProperty(global, "crypto", {
     getRandomValues: (arr) => crypto.randomBytes(arr.length),
     subtle: crypto.webcrypto.subtle,
   },
-});
+})
 
+// RN's default test `requestAnimationFrame` does `setTimeout(() => callback(jest.now()), 0)`.
+// If the timeout runs after Jest tears down the file's environment, `jest.now()` throws
+// (ReferenceError: … torn down). Use a host timestamp instead so stray rAF callbacks are harmless.
+global.requestAnimationFrame = function requestAnimationFrame(cb) {
+  return setTimeout(() => cb(Date.now()), 0)
+}
+global.cancelAnimationFrame = function cancelAnimationFrame(id) {
+  clearTimeout(id)
+}
 

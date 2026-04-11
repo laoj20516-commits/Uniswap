@@ -13,7 +13,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
 import { downloadTokenLogosMain, downloadFromAlternativeSource } from './downloadTokenLogos.js'
 import { parseSafe } from '../types/scalars.js'
@@ -51,7 +51,7 @@ function loadJsonFile(filename: string): Record<string, string> {
           return result
         }
       } catch (e) {
-        logger.warn('downloadLogoUrisImages: Failed to load', { filePath, error: String(e) })
+        getLogger().warn('downloadLogoUrisImages: Failed to load', { filePath, error: String(e) })
       }
     }
   }
@@ -166,7 +166,7 @@ async function main() {
 
   let tokens = getUrlsToDownload()
   if (tokens.length === 0) {
-    logger.info('downloadLogoUrisImages: No URLs found in logo_uris.json / coingecko_uris.json')
+    getLogger().info('downloadLogoUrisImages: No URLs found in logo_uris.json / coingecko_uris.json')
     return
   }
 
@@ -182,7 +182,7 @@ async function main() {
       )
       return !hasAny && !hasLegacy
     })
-    logger.info('downloadLogoUrisImages: Retry mode', { total: before, toRetry: tokens.length })
+    getLogger().info('downloadLogoUrisImages: Retry mode', { total: before, toRetry: tokens.length })
   }
 
   let success = 0
@@ -192,7 +192,7 @@ async function main() {
   const CONCURRENCY = 5
   const exts = ['png', 'jpg', 'jpeg', 'svg', 'webp']
 
-  logger.info('downloadLogoUrisImages: Starting', {
+  getLogger().info('downloadLogoUrisImages: Starting', {
     total: tokens.length,
     force,
     retryOnly,
@@ -243,14 +243,14 @@ async function main() {
       }),
     )
     if ((i + CONCURRENCY) % 50 === 0 || i + CONCURRENCY >= tokens.length) {
-      logger.info(`downloadLogoUrisImages: Progress ${Math.min(i + CONCURRENCY, tokens.length)}/${tokens.length}`)
+      getLogger().info(`downloadLogoUrisImages: Progress ${Math.min(i + CONCURRENCY, tokens.length)}/${tokens.length}`)
     }
     if (i + CONCURRENCY < tokens.length) {
       await new Promise((r) => setTimeout(r, 500))
     }
   }
 
-  logger.info('downloadLogoUrisImages: Done', {
+  getLogger().info('downloadLogoUrisImages: Done', {
     total: tokens.length,
     success,
     skipped,
@@ -264,6 +264,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  logger.error('downloadLogoUrisImages: Fatal', { error: String(e) })
+  getLogger().error('downloadLogoUrisImages: Fatal', { error: String(e) })
   process.exit(1)
 })

@@ -1,3 +1,4 @@
+// @ts-nocheck — @jest/globals 下 jest.fn()/mock 推断过严
 /**
  * swapService unit tests (gas estimation)
  *
@@ -9,43 +10,35 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toBeDefined: () => void
-  toEqual: (expected: any) => void
-  toHaveLength: (n: number) => void
-  toHaveProperty: (prop: string, value?: any) => void
-  toBeGreaterThanOrEqual: (n: number) => void
-  not: { toHaveBeenCalled: () => void }
-  toHaveBeenCalledTimes: (n: number) => void
-  toHaveBeenCalled: () => void
-}
-declare const jest: {
-  fn: (impl?: () => any) => any
-  mock: (module: string, factory: () => any) => void
-}
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-declare const afterEach: (fn: () => void | Promise<void>) => void
-
-const mockGetChainAddresses = jest.fn().mockResolvedValue({ reactor: null })
-jest.mock('../../../services/quoteService.addresses.js', () => ({
-  getChainAddresses: (...args: unknown[]) => mockGetChainAddresses(...args),
-  getActualChainIdForWormholeToken: jest.fn(),
-}))
+import { afterEach, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import { BigNumber } from '@ethersproject/bignumber'
 import {
   setRpcProviderOverride,
   clearRpcProviderOverride,
 } from '../../../utils/rpc.js'
-import {
-  generateGasEstimates,
-  getGasEstimatesForClassicQuote,
-  DEFAULT_GAS_STRATEGY,
-  type GasStrategy,
-} from './swapService.js'
+
+let generateGasEstimates: typeof import('./swapService.js').generateGasEstimates
+let getGasEstimatesForClassicQuote: typeof import('./swapService.js').getGasEstimatesForClassicQuote
+let DEFAULT_GAS_STRATEGY: typeof import('./swapService.js').DEFAULT_GAS_STRATEGY
+type GasStrategy = import('./swapService.js').GasStrategy
+
+let mockGetChainAddresses: jest.Mock
+
+beforeAll(async () => {
+  mockGetChainAddresses = jest.fn().mockResolvedValue({ reactor: null })
+  const addressesActual = await import('../../../services/quoteService.addresses.js')
+  await jest.unstable_mockModule('../../../services/quoteService.addresses.js', () => ({
+    __esModule: true,
+    ...addressesActual,
+    getChainAddresses: mockGetChainAddresses,
+    getActualChainIdForWormholeToken: jest.fn(),
+  }))
+  const swap = await import('./swapService.js')
+  generateGasEstimates = swap.generateGasEstimates
+  getGasEstimatesForClassicQuote = swap.getGasEstimatesForClassicQuote
+  DEFAULT_GAS_STRATEGY = swap.DEFAULT_GAS_STRATEGY
+})
 import type { TransactionRequest } from '../../../types/tradingApi.js'
 import type { ClassicQuote } from '../../../types/tradingApi.js'
 
@@ -209,7 +202,8 @@ describe('swapService (gas)', () => {
       expect(result).toHaveLength(1)
       expect(result[0]).toHaveProperty('gasFee')
       expect(result[0]).toHaveProperty('gasLimit')
-      const inflated = BigNumber.from(250000).mul(115).div(100)
+      const factorPct = Math.floor(DEFAULT_GAS_STRATEGY.limitInflationFactor * 100)
+      const inflated = BigNumber.from(250000).mul(factorPct).div(100)
       expect(BigNumber.from((result[0] as { gasLimit: string }).gasLimit)).toEqual(inflated)
     })
   })

@@ -12,7 +12,7 @@ import apolloClient from '../client.js'
 import { createChainApolloClient } from '../client.js'
 import { getChainFromChainId } from '../../constants/chainAddresses.js'
 import { ProtocolVersion } from '../../types/graphql.js'
-import { logger } from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { GET_POOLS_FOR_PAIR_QUERY, GET_V2_PAIRS_FOR_PAIR_QUERY } from '../queries/poolQueries.js'
 import type {
   PoolInfo,
@@ -83,14 +83,14 @@ export async function fetchPoolsFromSubgraph(
       )
     } catch (v3Error) {
       if (isNetworkError(v3Error)) {
-        logger.debug('poolService.subgraph', 'fetchPoolsFromSubgraph', 'V3 subgraph network error', {
+        getLogger().debug('poolService.subgraph', 'fetchPoolsFromSubgraph', 'V3 subgraph network error', {
           error: v3Error instanceof Error ? v3Error.message : String(v3Error),
           chainId,
           tokenIn: lowerTokenIn,
           tokenOut: lowerTokenOut,
         })
       } else {
-        logger.debug('poolService.subgraph', 'fetchPoolsFromSubgraph', 'V3 subgraph query error', {
+        getLogger().debug('poolService.subgraph', 'fetchPoolsFromSubgraph', 'V3 subgraph query error', {
           error: v3Error instanceof Error ? v3Error.message : String(v3Error),
           chainId,
           tokenIn: lowerTokenIn,
@@ -124,14 +124,14 @@ export async function fetchPoolsFromSubgraph(
         )
       } catch (v2Error) {
       if (isNetworkError(v2Error)) {
-        logger.debug('poolService.subgraph', 'fetchPoolsFromSubgraph', 'V2 subgraph network error', {
+        getLogger().debug('poolService.subgraph', 'fetchPoolsFromSubgraph', 'V2 subgraph network error', {
           error: v2Error instanceof Error ? v2Error.message : String(v2Error),
           chainId,
           tokenIn: lowerTokenIn,
           tokenOut: lowerTokenOut,
         })
       } else {
-        logger.debug('poolService.subgraph', 'fetchPoolsFromSubgraph', 'V2 subgraph query error', {
+        getLogger().debug('poolService.subgraph', 'fetchPoolsFromSubgraph', 'V2 subgraph query error', {
           error: v2Error instanceof Error ? v2Error.message : String(v2Error),
           chainId,
           tokenIn: lowerTokenIn,
@@ -141,7 +141,7 @@ export async function fetchPoolsFromSubgraph(
       }
     }
 
-    logger.debug('poolService.subgraph', 'fetchPoolsFromSubgraph', 'Fetched pools from subgraph', {
+    getLogger().debug('poolService.subgraph', 'fetchPoolsFromSubgraph', 'Fetched pools from subgraph', {
       chainId,
       tokenIn: lowerTokenIn,
       tokenOut: lowerTokenOut,
@@ -152,14 +152,14 @@ export async function fetchPoolsFromSubgraph(
     return { v3Pools, v2Pools }
   } catch (error) {
     if (isNetworkError(error)) {
-      logger.error('poolService.subgraph', 'fetchPoolsFromSubgraph', 'Subgraph network error', {
+      getLogger().error('poolService.subgraph', 'fetchPoolsFromSubgraph', 'Subgraph network error', {
         error: error instanceof Error ? error.message : String(error),
         chainId,
         tokenIn: lowerTokenIn,
         tokenOut: lowerTokenOut,
       })
     } else {
-      logger.error('poolService.subgraph', 'fetchPoolsFromSubgraph', 'Subgraph error', {
+      getLogger().error('poolService.subgraph', 'fetchPoolsFromSubgraph', 'Subgraph error', {
         error: error instanceof Error ? error.message : String(error),
         chainId,
         tokenIn: lowerTokenIn,

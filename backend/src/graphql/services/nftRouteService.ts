@@ -6,7 +6,7 @@
  */
 
 import axios, { type AxiosInstance } from 'axios'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { Chain } from '../../types/chain.js'
 import { getChainId } from '../client.js'
 
@@ -103,7 +103,7 @@ export async function getNftRouteCalldataFromReservoir(
 
   const reservoirChain = CHAIN_TO_RESERVOIR[chain]
   if (!reservoirChain) {
-    logger.debug('nftRouteService: Chain not supported by Reservoir', { chain, chainId: getChainId(chain) })
+    getLogger().debug('nftRouteService: Chain not supported by Reservoir', { chain, chainId: getChainId(chain) })
     return null
   }
 
@@ -128,7 +128,7 @@ export async function getNftRouteCalldataFromReservoir(
 
     const data = response.data
     if (!data?.steps || data.steps.length === 0) {
-      logger.debug('nftRouteService: Reservoir returned no steps', { chain, tokensCount: tokens.length })
+      getLogger().debug('nftRouteService: Reservoir returned no steps', { chain, tokensCount: tokens.length })
       return null
     }
 
@@ -138,7 +138,7 @@ export async function getNftRouteCalldataFromReservoir(
     const itemData = firstItem?.data
 
     if (!itemData?.data || !itemData?.to) {
-      logger.debug('nftRouteService: Reservoir step missing calldata or to', {
+      getLogger().debug('nftRouteService: Reservoir step missing calldata or to', {
         chain,
         hasData: !!itemData?.data,
         hasTo: !!itemData?.to,
@@ -154,7 +154,7 @@ export async function getNftRouteCalldataFromReservoir(
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error)
     const status = axios.isAxiosError(error) ? error.response?.status : undefined
-    logger.debug('nftRouteService: Reservoir API error', {
+    getLogger().debug('nftRouteService: Reservoir API error', {
       chain,
       tokensCount: tokens.length,
       error: msg,

@@ -34,11 +34,12 @@ describe(useColorHexFromThemeKey, () => {
     expect(surface1Result.current).toEqual({ val: '#FFFFFF', get: expect.any(Function), variable: 'surface1' })
   })
 
-  it('handles empty color object', () => {
+  it('records an error when the theme key is missing from spore colors', () => {
     mockUseSporeColors.mockReturnValue({} as unknown as ReturnType<typeof useSporeColors>)
 
     const { result } = renderHook(() => useColorHexFromThemeKey('neutral1'))
 
-    expect(result.current).toBeUndefined()
+    expect(result.error).toBeDefined()
+    expect(result.error?.message).toBe('useColorHexFromThemeKey: theme key "neutral1" not found')
   })
 })

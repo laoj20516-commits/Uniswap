@@ -1,0 +1,10 @@
+D:\my-uniswap-interface-main\packages\ethers-rs-mobile\target\wasm32-unknown-unknown\release\deps\group-dc35f40179119e14.d: C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\lib.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\cofactor.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\prime.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\wnaf.rs
+
+D:\my-uniswap-interface-main\packages\ethers-rs-mobile\target\wasm32-unknown-unknown\release\deps\libgroup-dc35f40179119e14.rlib: C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\lib.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\cofactor.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\prime.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\wnaf.rs
+
+D:\my-uniswap-interface-main\packages\ethers-rs-mobile\target\wasm32-unknown-unknown\release\deps\libgroup-dc35f40179119e14.rmeta: C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\lib.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\cofactor.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\prime.rs C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\wnaf.rs
+
+C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\lib.rs:
+C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\cofactor.rs:
+C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\prime.rs:
+C:\Users\Administrator\.cargo\registry\src\index.crates.io-1949cf8c6b5b557f\group-0.13.0\src\wnaf.rs:

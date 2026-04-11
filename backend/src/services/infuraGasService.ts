@@ -17,7 +17,7 @@
 
 import { BigNumber } from '@ethersproject/bignumber'
 import fetch from 'node-fetch'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getInfuraGasCacheTTLMs, getInfuraGasBackoffMs } from './routeCacheTTL.js'
 
 const DEFAULT_TIMEOUT_MS = 8000
@@ -103,13 +103,13 @@ async function fetchInfuraGasPrice(chainId: number, baseUrl: string): Promise<Bi
       if (res.status === 429 || res.status === 503) {
         const backoff = getInfuraGasBackoffMs()
         backoffUntil.set(chainId, Date.now() + backoff)
-        logger.warn('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Infura Gas API rate limited or unavailable, backing off', {
+        getLogger().warn('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Infura Gas API rate limited or unavailable, backing off', {
           chainId,
           status: res.status,
           backoffMs: backoff,
         })
       } else {
-        logger.debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Infura Gas API non-OK', {
+        getLogger().debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Infura Gas API non-OK', {
           chainId,
           status: res.status,
         })
@@ -120,19 +120,19 @@ async function fetchInfuraGasPrice(chainId: number, baseUrl: string): Promise<Bi
     const data = (await res.json()) as SuggestedGasFeesResponse | unknown
     const wei = parseSuggestedGasFeesToWei(data)
     if (wei === null) {
-      logger.debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Could not parse suggested fees', {
+      getLogger().debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Could not parse suggested fees', {
         chainId,
       })
       return null
     }
     cache.set(chainId, { value: wei.toString(), expiresAt: Date.now() + getInfuraGasCacheTTLMs() })
-    logger.debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Gas price from Infura Gas API', {
+    getLogger().debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Gas price from Infura Gas API', {
       chainId,
       wei: wei.toString().slice(0, 20),
     })
     return wei
   } catch (err) {
-    logger.debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Infura Gas API request failed', {
+    getLogger().debug('infuraGasService', 'getGasPriceFromInfuraGasApi', 'Infura Gas API request failed', {
       chainId,
       error: err instanceof Error ? err.message : String(err),
     })

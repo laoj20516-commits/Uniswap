@@ -1,7 +1,7 @@
 import { focusOrCreateDappRequestWindow } from 'src/app/navigation/utils'
 import { ExtensionEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export async function openSidePanel(tabId: number | undefined, windowId: number): Promise<void> {
   let hasError = false
@@ -16,7 +16,7 @@ export async function openSidePanel(tabId: number | undefined, windowId: number)
     await focusOrCreateDappRequestWindow(tabId, windowId)
 
     hasError = true
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'background/background.ts',
         function: 'openSidebar',
@@ -31,7 +31,7 @@ export async function setSidePanelBehavior(behavior: chrome.sidePanel.PanelBehav
   try {
     await chrome.sidePanel.setPanelBehavior(behavior)
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'background/background.ts',
         function: 'setSideBarBehavior',
@@ -44,7 +44,7 @@ export async function setSidePanelOptions(options: chrome.sidePanel.PanelOptions
   try {
     await chrome.sidePanel.setOptions(options)
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'background/background.ts',
         function: 'setSideBarOptions',

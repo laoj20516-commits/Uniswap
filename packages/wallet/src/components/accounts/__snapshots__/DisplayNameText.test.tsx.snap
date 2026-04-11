@@ -16,12 +16,7 @@ exports[`AccountDetails renders address display name without error 1`] = `
       numberOfLines={1}
       style={
         {
-          "color": {
-            "dynamic": {
-              "dark": "#FFFFFF",
-              "light": "#131313",
-            },
-          },
+          "color": "#131313",
           "flexShrink": 1,
           "fontFamily": "Basel Grotesk",
           "fontSize": 16,
@@ -60,12 +55,7 @@ exports[`AccountDetails renders ens display name without error 1`] = `
       numberOfLines={1}
       style={
         {
-          "color": {
-            "dynamic": {
-              "dark": "#FFFFFF",
-              "light": "#131313",
-            },
-          },
+          "color": "#131313",
           "flexShrink": 1,
           "fontFamily": "Basel Grotesk",
           "fontSize": 16,
@@ -104,12 +94,7 @@ exports[`AccountDetails renders local display name without error 1`] = `
       numberOfLines={1}
       style={
         {
-          "color": {
-            "dynamic": {
-              "dark": "#FFFFFF",
-              "light": "#131313",
-            },
-          },
+          "color": "#131313",
           "flexShrink": 1,
           "fontFamily": "Basel Grotesk",
           "fontSize": 16,
@@ -148,12 +133,7 @@ exports[`AccountDetails renders unitag without error 1`] = `
       numberOfLines={1}
       style={
         {
-          "color": {
-            "dynamic": {
-              "dark": "#FFFFFF",
-              "light": "#131313",
-            },
-          },
+          "color": "#131313",
           "flexShrink": 1,
           "fontFamily": "Basel Grotesk",
           "fontSize": 16,

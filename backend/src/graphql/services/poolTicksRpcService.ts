@@ -7,7 +7,7 @@
  */
 
 import { Contract } from '@ethersproject/contracts'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getRpcProviderByChainId } from '../../utils/rpc.js'
 import { TICK_LENS_ADDRESSES } from '@laotl5342/sdk-core'
 import type { Chain } from '../../types/chain.js'
@@ -70,7 +70,7 @@ export async function fetchV3PoolTicksFromRpc(
 ): Promise<V3PoolTickFromRpc[] | null> {
   const chainId = getChainId(chain) as number
   if (!hasTickLens(chainId)) {
-    logger.debug('poolTicksRpcService: Chain has no TickLens, skipping RPC fallback', { chain, chainId })
+    getLogger().debug('poolTicksRpcService: Chain has no TickLens, skipping RPC fallback', { chain, chainId })
     return null
   }
 
@@ -81,7 +81,7 @@ export async function fetchV3PoolTicksFromRpc(
 
   const provider = getRpcProviderByChainId(chainId, true)
   if (!provider) {
-    logger.debug('poolTicksRpcService: No RPC provider for chain', { chain, chainId })
+    getLogger().debug('poolTicksRpcService: No RPC provider for chain', { chain, chainId })
     return null
   }
 
@@ -127,7 +127,7 @@ export async function fetchV3PoolTicksFromRpc(
       price1: tickToPrice1(t.tick),
     }))
   } catch (error) {
-    logger.debug('poolTicksRpcService: RPC fallback failed', {
+    getLogger().debug('poolTicksRpcService: RPC fallback failed', {
       chain,
       poolAddress,
       error: error instanceof Error ? error.message : String(error),

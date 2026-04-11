@@ -17,7 +17,73 @@
 
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import type { OffRampServiceProvider } from '../../types/graphql.js'
+import { Chain as ChainEnum, GraphQLTypename, TransactionStatus as TransactionStatusEnum } from '../../types/graphql.js'
 import { generateTimestamp, getCurrentTimestamp, getCurrentUnixTimestamp } from '../../services/time-helpers/index.js'
+import { getLogger } from '../../utils/logger.js'
+
+/** Valid GraphQL `Chain` enum runtime values (string enum). */
+const VALID_CHAIN_VALUES = new Set<string>(
+  Object.values(ChainEnum).filter((v) => typeof v === 'string'),
+)
+
+function isChainEnumString(v: unknown): boolean {
+  return typeof v === 'string' && VALID_CHAIN_VALUES.has(v)
+}
+
+/**
+ * Recover `chain` when parent lost it (e.g. cache / partial DTO) from `ActivityDetails` shapes.
+ */
+function chainFromActivityDetails(details: unknown): ChainEnum | null {
+  if (!details || typeof details !== 'object') {
+    return null
+  }
+  const d = details as Record<string, unknown>
+
+  const application = d.application
+  if (application && typeof application === 'object' && application !== null) {
+    const c = (application as { chain?: unknown }).chain
+    if (isChainEnumString(c)) {
+      return c as ChainEnum
+    }
+  }
+
+  const assetChanges = d.assetChanges
+  if (Array.isArray(assetChanges)) {
+    for (const change of assetChanges) {
+      if (!change || typeof change !== 'object') {
+        continue
+      }
+      const token = (change as { token?: { chain?: unknown } }).token
+      const c = token?.chain
+      if (isChainEnumString(c)) {
+        return c as ChainEnum
+      }
+    }
+  }
+
+  const offRamp = d.offRampTransfer as { token?: { chain?: unknown } } | undefined
+  const offC = offRamp?.token?.chain
+  if (isChainEnumString(offC)) {
+    return offC as ChainEnum
+  }
+
+  const onRamp = d.onRampTransfer as { token?: { chain?: unknown } } | undefined
+  const onC = onRamp?.token?.chain
+  if (isChainEnumString(onC)) {
+    return onC as ChainEnum
+  }
+
+  const inputToken = d.inputToken as { chain?: unknown } | undefined
+  if (inputToken && isChainEnumString(inputToken.chain)) {
+    return inputToken.chain as ChainEnum
+  }
+  const outputToken = d.outputToken as { chain?: unknown } | undefined
+  if (outputToken && isChainEnumString(outputToken.chain)) {
+    return outputToken.chain as ChainEnum
+  }
+
+  return null
+}
 /**
  * Type definitions for AssetChange resolver
  * Based on the AssetChange union type
@@ -207,8 +273,6 @@ function generateAssetActivityId(parent: AssetActivityParent | undefined | null)
   return `assetActivity:${timestamp}:${randomString}`
 }
 
-import { GraphQLTypename, TransactionStatus as TransactionStatusEnum } from '../../types/graphql.js'
-
 export const AssetActivityResolvers = {
   AssetChange: {
     __resolveType: (obj: ResolversParentTypes['AssetChange']) => resolveAssetChangeType(obj as AssetChangeParent),
@@ -217,6 +281,29 @@ export const AssetActivityResolvers = {
   AssetActivity: {
     id: (parent: ResolversParentTypes['AssetActivity']) =>
       generateAssetActivityId(parent as AssetActivityParent),
+
+    /**
+     * Schema: chain: Chain! — must never be null (fixes cache/partial parents and legacy payloads).
+     */
+    chain: (parent: ResolversParentTypes['AssetActivity']): ChainEnum => {
+      if (!parent) {
+        return ChainEnum.UnknownChain
+      }
+      const p = parent as AssetActivityParent
+      if (isChainEnumString(p.chain)) {
+        return p.chain as ChainEnum
+      }
+      const fromDetails = chainFromActivityDetails(
+        (parent as { details?: unknown }).details,
+      )
+      if (fromDetails) {
+        return fromDetails
+      }
+      getLogger().debug('AssetActivity.chain: missing chain; using UNKNOWN_CHAIN', {
+        id: (parent as { id?: string }).id,
+      })
+      return ChainEnum.UnknownChain
+    },
 
     /**
      * Resolve AssetActivity.timestamp field

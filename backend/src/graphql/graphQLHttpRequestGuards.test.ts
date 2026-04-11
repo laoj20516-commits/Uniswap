@@ -1,7 +1,8 @@
 /**
  * graphQLHttpRequestGuards — variables 形状与体积/深度限制
  *
- * 运行：yarn test --testPathPattern="graphQLHttpRequestGuards"
+ * 运行：node scripts/run-jest.mjs --runTestsByPath src/graphql/graphQLHttpRequestGuards.test.ts
+ * 或：yarn test --testPathPattern=graphQLHttpRequestGuards\\.test
  */
 
 declare const describe: (name: string, fn: () => void) => void

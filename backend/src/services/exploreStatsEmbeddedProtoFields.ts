@@ -15,6 +15,7 @@ import type {
   ExploreStatsEmbeddedHistoricalProtocolVolume,
   ExploreStatsEmbeddedTopTokens,
   ExplorerStatsEmbeddedTransactionStat,
+  LocalPoolData,
   LocalTokenData,
 } from './exploreStatsService.types.js'
 
@@ -198,12 +199,14 @@ export function buildEmbeddedTransactionStats(
 
 export async function loadExplorerEmbeddedProtocolCharts(
   chainIdNorm: string,
-  protocolConfig: ProtocolStatsConfig
+  protocolConfig: ProtocolStatsConfig,
+  /** Same pool array as `getExploreStats` already loaded for this request (avoids a second local pool read). */
+  preloadedPools?: readonly LocalPoolData[]
 ): Promise<{
   dailyProtocolTvl: ExploreStatsEmbeddedDailyProtocolTvl
   historicalProtocolVolume: ExploreStatsEmbeddedHistoricalProtocolVolume
 }> {
-  const p = await getProtocolStats(chainIdNorm, protocolConfig)
+  const p = await getProtocolStats(chainIdNorm, protocolConfig, { preloadedPools })
   return {
     dailyProtocolTvl: {
       v2: p.dailyProtocolTvl.v2.map((x) => ({ timestamp: x.timestamp, value: x.value })),

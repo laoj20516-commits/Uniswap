@@ -1,4 +1,6 @@
+export * from './AnimatedText'
 export * from './ElementAfterText'
+export * from './GradientText'
 export * from './HiddenFromScreenReaders'
 export * from './Text'
 export * from './UniswapXText'

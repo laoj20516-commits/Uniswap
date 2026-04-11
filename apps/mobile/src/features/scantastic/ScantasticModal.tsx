@@ -14,7 +14,7 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_MINUTE_MS, ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useInterval } from 'utilities/src/time/timing'
 import { useSignerAccounts } from 'wallet/src/features/wallet/hooks'
@@ -105,7 +105,7 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
       encryptedSeedphrase = await getEncryptedMnemonic(account?.address || '', n, e)
     } catch (err) {
       setError(t('scantastic.error.encryption'))
-      logger.error(err, {
+      getLogger().error(err, {
         tags: {
           file: 'ScantasticModal',
           function: 'onEncryptSeedphrase->getEncryptedMnemonic',
@@ -150,7 +150,7 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
       }
     } catch (err) {
       setError(t('scantastic.error.noCode'))
-      logger.error(err, {
+      getLogger().error(err, {
         tags: {
           file: 'ScantasticModal',
           function: `onEncryptSeedphrase->fetch`,
@@ -205,7 +205,7 @@ export function ScantasticModal({ route }: AppStackScreenProp<typeof ModalName.S
         setExpired(true)
       }
     } catch (e) {
-      logger.error(e, {
+      getLogger().error(e, {
         tags: {
           file: 'ScantasticModal',
           function: `checkOTPState`,

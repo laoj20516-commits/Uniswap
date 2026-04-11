@@ -1,16 +1,14 @@
-import { BottomSheetFooter, BottomSheetView, KEYBOARD_STATE, useBottomSheetInternal } from '@gorhom/bottom-sheet'
+import {
+  BottomSheetFooter,
+  BottomSheetView,
+  INITIAL_LAYOUT_VALUE,
+  KEYBOARD_STATUS,
+  useBottomSheetInternal,
+} from '@gorhom/bottom-sheet'
 import { useMemo, useState } from 'react'
 import { StyleProp, TouchableWithoutFeedback, ViewStyle } from 'react-native'
-import {
-  Extrapolate,
-  FadeIn,
-  interpolate,
-  useAnimatedStyle,
-  useDerivedValue,
-  useSharedValue,
-} from 'react-native-reanimated'
-import { Flex, LinearGradient, useSporeColors } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
+import { Extrapolate, interpolate, useAnimatedStyle, useDerivedValue, useSharedValue } from 'react-native-reanimated'
+import { Flex, FlexReanimated, LinearGradient, useSporeColors } from 'ui/src'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { borderRadii, opacify } from 'ui/src/theme'
 import { HandleBar } from 'uniswap/src/components/modals/HandleBar'
@@ -109,10 +107,10 @@ export function TransactionModalInnerContainer({
 }: TransactionModalInnerContainerProps): JSX.Element {
   const insets = useAppInsets()
 
-  const { animatedFooterHeight } = useBottomSheetInternal()
+  const { animatedLayoutState } = useBottomSheetInternal()
 
   const animatedPaddingBottom = useAnimatedStyle(() => {
-    return { paddingBottom: animatedFooterHeight.value }
+    return { paddingBottom: animatedLayoutState.get().footerHeight }
   })
 
   return (
@@ -122,11 +120,11 @@ export function TransactionModalInnerContainer({
         <Flex mt={fullscreen ? insets.top : '$spacing8'}>
           {fullscreen && <HandleBar backgroundColor="none" />}
 
-          <AnimatedFlex grow row height={fullscreen ? '100%' : undefined} style={animatedPaddingBottom}>
+          <FlexReanimated grow row height={fullscreen ? '100%' : undefined} style={animatedPaddingBottom}>
             <Flex px="$spacing16" width="100%">
               {children}
             </Flex>
-          </AnimatedFlex>
+          </FlexReanimated>
         </Flex>
       </TouchableWithoutFeedback>
     </BottomSheetView>
@@ -137,39 +135,38 @@ export function TransactionModalFooterContainer({ children }: TransactionModalFo
   const insets = useAppInsets()
   const colors = useSporeColors()
 
-  // Most of this logic is based on the `BottomSheetFooterContainer` component from `@gorhom/bottom-sheet`.
-  const {
-    animatedContainerHeight,
-    animatedFooterHeight,
-    animatedHandleHeight,
-    animatedKeyboardHeightInContainer,
-    animatedKeyboardState,
-    animatedPosition,
-  } = useBottomSheetInternal()
+  // Mirrors `@gorhom/bottom-sheet` v5 `BottomSheetFooterContainer` footer positioning.
+  const { animatedLayoutState, animatedPosition, animatedKeyboardState } = useBottomSheetInternal()
 
   const animatedFooterPosition = useDerivedValue(() => {
-    const keyboardHeight = animatedKeyboardHeightInContainer.value
-    let footerTranslateY = Math.max(0, animatedContainerHeight.value - animatedPosition.value)
+    const { handleHeight, footerHeight, containerHeight } = animatedLayoutState.get()
+    if (handleHeight === INITIAL_LAYOUT_VALUE) {
+      return 0
+    }
 
-    if (animatedKeyboardState.value === KEYBOARD_STATE.SHOWN) {
+    const { status: keyboardStatus, heightWithinContainer: keyboardHeight } =
+      animatedKeyboardState.get()
+    const position = animatedPosition.get()
+
+    let footerTranslateY = Math.max(0, containerHeight - position)
+    if (keyboardStatus === KEYBOARD_STATUS.SHOWN) {
       footerTranslateY = footerTranslateY - keyboardHeight
     }
 
-    footerTranslateY = footerTranslateY - animatedFooterHeight.value - animatedHandleHeight.value
-
+    footerTranslateY = footerTranslateY - footerHeight - handleHeight
     return footerTranslateY
-  }, [
-    animatedKeyboardHeightInContainer,
-    animatedContainerHeight,
-    animatedPosition,
-    animatedKeyboardState,
-    animatedFooterHeight,
-    animatedHandleHeight,
-  ])
+  }, [animatedKeyboardState, animatedPosition, animatedLayoutState])
 
   return (
     <BottomSheetFooter animatedFooterPosition={animatedFooterPosition}>
-      <AnimatedFlex entering={FadeIn} mx="$spacing16" pb={insets.bottom} position="relative" pt="$spacing24">
+      <Flex
+        animation="fast"
+        animateEnterExit="fadeInOut"
+        mx="$spacing16"
+        pb={insets.bottom}
+        position="relative"
+        pt="$spacing24"
+      >
         {children}
 
         {/*
@@ -185,7 +182,7 @@ export function TransactionModalFooterContainer({ children }: TransactionModalFo
             width="100%"
           />
         </Flex>
-      </AnimatedFlex>
+      </Flex>
     </BottomSheetFooter>
   )
 }

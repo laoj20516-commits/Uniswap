@@ -5,7 +5,7 @@ import { Alert } from 'react-native'
 import { cameraPermissionQuery } from 'src/components/QRCodeScanner/hooks/useCameraPermissionQuery'
 import { usePreventLock } from 'src/features/lockScreen/hooks/usePreventLock'
 import { openSettings } from 'src/utils/linking'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const ERROR_PERMISSION_STATUSES = [PermissionStatus.UNDETERMINED, PermissionStatus.DENIED]
 
@@ -22,7 +22,7 @@ export const useRequestCameraPermissionMutation = (): UseMutationResult<Permissi
     },
 
     onError: (error) => {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'useRequestCameraPermissionMutation.ts', function: 'useRequestCameraPermissionMutation' },
       })
     },

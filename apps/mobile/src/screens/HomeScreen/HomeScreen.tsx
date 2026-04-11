@@ -40,8 +40,7 @@ import { useHomeScreenState } from 'src/screens/HomeScreen/useHomeScreenState'
 import { useHomeScreenTracking } from 'src/screens/HomeScreen/useHomeScreenTracking'
 import { useHomeScrollRefs } from 'src/screens/HomeScreen/useHomeScrollRefs'
 import { useOpenBackupReminderModal } from 'src/utils/useOpenBackupReminderModal'
-import { Flex, Text, TouchableArea, useMedia, useSporeColors } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
+import { Flex, FlexReanimated, Text, TouchableArea, useMedia, useSporeColors } from 'ui/src'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { spacing } from 'ui/src/theme'
 import { AccountType } from 'uniswap/src/features/accounts/types'
@@ -495,7 +494,7 @@ export function HomeScreen(props?: AppStackScreenProp<MobileScreens.Home>): JSX.
         )}
       </View>
       <NavBar />
-      <AnimatedFlex
+      <FlexReanimated
         height={insets.top}
         position="absolute"
         style={statusBarStyle}

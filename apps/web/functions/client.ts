@@ -1,20 +1,42 @@
-import { ApolloClient, InMemoryCache } from '@apollo/client'
-const GRAPHQL_ENDPOINT = process.env.REACT_APP_GRAPHQL_URL || '/api/v1/graphql'
+import { ApolloClient, HttpLink, InMemoryCache, type NormalizedCacheObject } from '@apollo/client'
+import { buildDefaultGraphqlHttpHeaders } from 'uniswap/src/data/graphqlHttpHeaders'
+import { resolveGraphQLHttpUrl } from './utils/resolveGraphQLHttpUrl'
 
-//TODO: Figure out how to make ApolloClient global variable
-export default new ApolloClient({
-  connectToDevTools: false,
-  uri: GRAPHQL_ENDPOINT,
-  headers: {
-    'Content-Type': 'application/json',
-    Origin: 'https://app.uniswap.org',
-    'User-Agent':
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/114.0.5735.110 Safari/537.36',
-  },
-  cache: new InMemoryCache(),
-  defaultOptions: {
-    watchQuery: {
-      fetchPolicy: 'cache-first',
-    },
-  },
-})
+const clientsByResolvedUri = new Map<string, ApolloClient<NormalizedCacheObject>>()
+
+/**
+ * Worker 内 Apollo Client：GraphQL 地址与 {@link resolveGraphQLHttpUrl} / 诊断接口完全一致（含 `GRAPHQL_URL_OVERRIDE`）。
+ * 按解析后的 URI 缓存实例，避免同冷启动重复建链。
+ *
+ * @param origin 页面请求的 origin（`getToken` / `getPool` 可从 `new URL(url).origin` 传入）；相对路径 env 时必须提供。
+ */
+export function getFunctionsApolloClient(origin?: string): ApolloClient<NormalizedCacheObject> {
+  const uri = resolveGraphQLHttpUrl(origin)
+  if (!uri) {
+    throw new Error(
+      'Cannot resolve GraphQL URL: set GRAPHQL_URL_OVERRIDE or an absolute REACT_APP_GRAPHQL_URL, or pass `origin` when using a relative GraphQL path.',
+    )
+  }
+
+  let client = clientsByResolvedUri.get(uri)
+  if (!client) {
+    client = new ApolloClient<NormalizedCacheObject>({
+      connectToDevTools: false,
+      link: new HttpLink({
+        uri,
+        headers: buildDefaultGraphqlHttpHeaders({
+          graphqlHttpUrl: uri,
+          addSsrOrigin: true,
+        }),
+      }),
+      cache: new InMemoryCache(),
+      defaultOptions: {
+        watchQuery: {
+          fetchPolicy: 'cache-first',
+        },
+      },
+    })
+    clientsByResolvedUri.set(uri, client)
+  }
+  return client
+}

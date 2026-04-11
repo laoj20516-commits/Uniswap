@@ -1,9 +1,11 @@
+import { waitFor } from '@testing-library/react-native'
 import { AssetType } from 'uniswap/src/entities/assets'
 import { SUPPORTED_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
 import { TransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { ETH_CURRENCY_INFO, ethCurrencyInfo } from 'uniswap/src/test/fixtures/wallet/currencies'
 import { createFixture, randomChoice, randomEnumValue } from 'uniswap/src/test/utils'
 import { WalletConnectEvent } from 'uniswap/src/types/walletConnect'
+import { getLogger } from 'utilities/src/logger/logger'
 import {
   DappLogoWithTxStatus,
   DappLogoWithWCBadge,
@@ -137,27 +139,29 @@ describe(LogoWithTxStatus, () => {
       }
 
       for (const txType of transactionWithoutIcons) {
-        it(`does not show icon for ${txType}`, () => {
-          const consoleWarnMock = jest.fn()
-          jest.spyOn(console, 'warn').mockImplementation(consoleWarnMock)
+        it(`does not show icon for ${txType}`, async () => {
+          const loggerWarnSpy = jest.spyOn(getLogger(), 'warn').mockImplementation(() => {})
 
           const { queryByTestId } = render(
             <LogoWithTxStatus {...currencyLogoProps({ chainId: UniverseChainId.Mainnet })} txType={txType} />,
           )
 
           expect(queryByTestId('status-icon')).toBeFalsy()
-          expect(consoleWarnMock).toHaveBeenCalledWith(
-            expect.anything(),
-            expect.stringContaining('Could not find icon for transaction type:'),
-            txType,
-          )
+          await waitFor(() => {
+            expect(loggerWarnSpy).toHaveBeenCalledWith(
+              'statusIcon',
+              'GenerateStatusIcon',
+              expect.stringContaining('Could not find icon for transaction type:'),
+              txType,
+            )
+          })
+          loggerWarnSpy.mockRestore()
         })
       }
 
       for (const assetType of nftAssetTypesWithoutIcons) {
-        it(`does not show icon for NFTTrade if asset type ${assetType}`, () => {
-          const consoleWarnMock = jest.fn()
-          jest.spyOn(console, 'warn').mockImplementation(consoleWarnMock)
+        it(`does not show icon for NFTTrade if asset type ${assetType}`, async () => {
+          const loggerWarnSpy = jest.spyOn(getLogger(), 'warn').mockImplementation(() => {})
 
           const { queryByTestId } = render(
             <LogoWithTxStatus
@@ -168,11 +172,15 @@ describe(LogoWithTxStatus, () => {
           )
 
           expect(queryByTestId('status-icon')).toBeFalsy()
-          expect(consoleWarnMock).toHaveBeenCalledWith(
-            expect.anything(),
-            expect.stringContaining('Could not find icon for transaction type:'),
-            TransactionType.NFTTrade,
-          )
+          await waitFor(() => {
+            expect(loggerWarnSpy).toHaveBeenCalledWith(
+              'statusIcon',
+              'GenerateStatusIcon',
+              expect.stringContaining('Could not find icon for transaction type:'),
+              TransactionType.NFTTrade,
+            )
+          })
+          loggerWarnSpy.mockRestore()
         })
       }
     })

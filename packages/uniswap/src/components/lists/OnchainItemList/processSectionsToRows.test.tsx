@@ -1,4 +1,5 @@
 import { Token } from '@uniswap/sdk-core'
+import { getStickyHeaderIndicesForProcessedRows } from 'uniswap/src/components/lists/OnchainItemList/getStickyHeaderIndicesForProcessedRows'
 import {
   ProcessedRow,
   ProcessedRowType,
@@ -176,5 +177,63 @@ describe('processSectionsToRows', () => {
 
     expect(header.data.section.name).toBeUndefined()
     expect(result).toHaveLength(2) // Should still process header + item
+  })
+})
+
+describe('getStickyHeaderIndicesForProcessedRows', () => {
+  const mockToken = new Token(
+    1,
+    '0x1234567890123456789012345678901234567890',
+    18,
+    'TEST',
+    'Test Token',
+  )
+
+  const mockCurrencyInfo: CurrencyInfo = {
+    currency: mockToken,
+    currencyId: 'test-id',
+    logoUrl: null,
+    safetyInfo: benignSafetyInfo,
+    isSpam: false,
+  }
+
+  const mockTokenOption: TokenOption = {
+    type: OnchainItemListOptionType.Token,
+    currencyInfo: mockCurrencyInfo,
+    quantity: null,
+    balanceUSD: null,
+  }
+
+  const section = (
+    key: OnchainItemSectionName,
+    data: OnchainItemSection<TokenOption>['data'] = [mockTokenOption],
+  ): OnchainItemSection<TokenOption> => ({ sectionKey: key, data })
+
+  it('returns empty array for empty data', () => {
+    expect(getStickyHeaderIndicesForProcessedRows([])).toEqual([])
+  })
+
+  it('returns index 0 for a single visible header', () => {
+    const rows = processSectionsToRows([section(OnchainItemSectionName.YourTokens)])
+    expect(getStickyHeaderIndicesForProcessedRows(rows)).toEqual([0])
+  })
+
+  it('returns header indices for each section except SuggestedTokens', () => {
+    const rows = processSectionsToRows([
+      section(OnchainItemSectionName.SuggestedTokens, [mockTokenOption]),
+      section(OnchainItemSectionName.YourTokens, [mockTokenOption, mockTokenOption]),
+      section(OnchainItemSectionName.TrendingTokens, [mockTokenOption]),
+    ])
+    expect(getStickyHeaderIndicesForProcessedRows(rows)).toEqual([2, 5])
+  })
+
+  it('does not duplicate indices', () => {
+    const rows = processSectionsToRows([
+      section(OnchainItemSectionName.YourTokens, [mockTokenOption]),
+      section(OnchainItemSectionName.TrendingTokens, [mockTokenOption]),
+    ])
+    const sticky = getStickyHeaderIndicesForProcessedRows(rows)
+    expect(new Set(sticky).size).toBe(sticky.length)
+    expect(sticky).toEqual([0, 2])
   })
 })

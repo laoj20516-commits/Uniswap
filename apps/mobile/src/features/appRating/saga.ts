@@ -8,7 +8,7 @@ import { TransactionStatus, TransactionType } from 'uniswap/src/features/transac
 import i18n from 'uniswap/src/i18n'
 import { openUri } from 'uniswap/src/utils/linking'
 import { isJestRun } from 'utilities/src/environment/constants'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isAndroid } from 'utilities/src/platform'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { appRatingStateSelector } from 'wallet/src/features/appRating/selectors'
@@ -28,7 +28,7 @@ try {
   }
 } catch (error) {
   const message = error instanceof Error ? error.message : 'Store Review import error'
-  logger.warn('appRating/saga.ts', 'init', message)
+  getLogger().warn('appRating/saga.ts', 'init', message)
 }
 
 // Wrap the StoreReview import in a function that catches the specific error
@@ -37,7 +37,7 @@ const getStoreReview = async () => {
     return await import('expo-store-review')
   } catch (error) {
     const message = error instanceof Error ? error.message : 'Store Review import error'
-    logger.warn('appRating/saga.ts', 'getStoreReview', message)
+    getLogger().warn('appRating/saga.ts', 'getStoreReview', message)
     return undefined
   }
 }
@@ -58,7 +58,7 @@ function* maybeRequestAppRating() {
   try {
     const StoreReview = yield* call(getStoreReview)
     if (!StoreReview) {
-      logger.warn('appRating/saga.ts', 'maybeRequestAppRating', 'StoreReview not available')
+      getLogger().warn('appRating/saga.ts', 'maybeRequestAppRating', 'StoreReview not available')
       return
     }
 
@@ -76,7 +76,7 @@ function* maybeRequestAppRating() {
       yield* select(appRatingStateSelector)
 
     if (!shouldPrompt) {
-      logger.debug('appRating', 'maybeRequestAppRating', 'Skipping app rating', {
+      getLogger().debug('appRating', 'maybeRequestAppRating', 'Skipping app rating', {
         lastPrompt: appRatingPromptedMs,
         lastProvided: appRatingProvidedMs,
         consecutiveSwapsCondition,
@@ -84,7 +84,7 @@ function* maybeRequestAppRating() {
       return
     }
 
-    logger.debug('appRating', 'maybeRequestAppRating', 'Requesting app rating', {
+    getLogger().debug('appRating', 'maybeRequestAppRating', 'Requesting app rating', {
       lastPrompt: appRatingPromptedMs,
       lastProvided: appRatingProvidedMs,
       consecutiveSwapsCondition,
@@ -126,7 +126,7 @@ function* maybeRequestAppRating() {
       }
     }
   } catch (e) {
-    logger.error(e, { tags: { file: 'appRating', function: 'maybeRequestAppRating' } })
+    getLogger().error(e, { tags: { file: 'appRating', function: 'maybeRequestAppRating' } })
   }
 }
 
@@ -146,7 +146,7 @@ async function openRatingOptionsAlert() {
         text: i18n.t('common.button.yes'),
         onPress: () => {
           openNativeReviewModal().catch((e) =>
-            logger.error(e, {
+            getLogger().error(e, {
               tags: { file: 'appRating/saga', function: 'openRatingOptionsAlert' },
             }),
           )
@@ -166,7 +166,7 @@ async function openFeedbackRequestAlert() {
         text: i18n.t('appRating.feedback.button.send'),
         onPress: () => {
           openUri(uniswapUrls.walletFeedbackForm).catch((e) =>
-            logger.error(e, { tags: { file: 'appRating/saga', function: 'openFeedbackAlert' } }),
+            getLogger().error(e, { tags: { file: 'appRating/saga', function: 'openFeedbackAlert' } }),
           )
           resolve(true)
         },
@@ -189,6 +189,6 @@ async function openNativeReviewModal() {
       await StoreReview.requestReview()
     }
   } catch (e) {
-    logger.error(e, { tags: { file: 'appRating/saga', function: 'openNativeReviewModal' } })
+    getLogger().error(e, { tags: { file: 'appRating/saga', function: 'openNativeReviewModal' } })
   }
 }

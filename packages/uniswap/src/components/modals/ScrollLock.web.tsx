@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * These utils are used to lock the scroll position when a modal is open.
@@ -11,7 +11,7 @@ let currentScrollY = 0
 
 export function initializeScrollWatcher(): void {
   if (isInitialized) {
-    logger.error(
+    getLogger().error(
       new Error('`ScrollWatcher` already initialized. You should only call `initializeScrollWatcher` once.'),
       {
         tags: { file: 'ScrollLock.tsx', function: 'initializeScrollWatcher' },
@@ -25,7 +25,7 @@ export function initializeScrollWatcher(): void {
 
 export function updateScrollLock({ isModalOpen }: { isModalOpen: boolean }): void {
   if (!isInitialized) {
-    logger.error(new Error('Invalid call to `updateScrollLock` before calling `initializeScrollWatcher`'), {
+    getLogger().error(new Error('Invalid call to `updateScrollLock` before calling `initializeScrollWatcher`'), {
       tags: { file: 'ScrollLock.tsx', function: 'updateScrollLock' },
     })
     return

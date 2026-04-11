@@ -7,7 +7,7 @@ import {
 } from 'src/contentScript/methodHandlers/requestMethods'
 import { PendingResponseInfo } from 'src/contentScript/methodHandlers/types'
 import { DappResponseType, EthMethod, ExtensionEthMethod } from 'uniswap/src/features/dappRequests/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export function isProviderDirectMethod(method: string): boolean {
   return Object.keys(ProviderDirectMethods).includes(method)
@@ -89,7 +89,7 @@ export function getPendingResponseInfo(
     requestIdToSourceMap.delete(requestId)
 
     if (type !== DappResponseType.ErrorResponse && type !== pendingResponseInfo.type) {
-      logger.error(
+      getLogger().error(
         `Response type doesn't match expected type, expected: ${pendingResponseInfo.type}, actual: ${type}`,
         {
           tags: {

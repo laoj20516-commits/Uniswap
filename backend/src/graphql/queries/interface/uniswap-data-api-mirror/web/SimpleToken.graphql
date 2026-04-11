@@ -1,0 +1,15 @@
+fragment SimpleTokenDetails on Token {
+  ...TokenBasicInfoParts
+  project {
+    id
+    isSpam
+    logo {
+      id
+      url
+    }
+    name
+    safetyLevel
+  }
+  ...TokenFeeDataParts
+  ...TokenProtectionInfoParts
+}

@@ -40,7 +40,7 @@ import { InterfaceEventNameLocal, ModalName } from 'uniswap/src/features/telemet
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 type Logos = {
   inputLogo?: string
@@ -114,7 +114,7 @@ export function useOrderAmounts(order?: UniswapXOrderDetails):
   }
 
   if (!inputCurrency || !outputCurrency) {
-    logger.warn('OffchainActivityModal', 'useOrderAmounts', 'Could not find token(s) for order', {
+    getLogger().warn('OffchainActivityModal', 'useOrderAmounts', 'Could not find token(s) for order', {
       txHash: order.txHash,
     })
     return undefined

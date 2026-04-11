@@ -18,7 +18,7 @@ import {
 } from 'uniswap/src/extension/messagePassing/types/requests'
 import { authenticatePasskey } from 'uniswap/src/features/passkey/passkey'
 import Trace from 'uniswap/src/features/telemetry/Trace'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useTimeout } from 'utilities/src/time/timing'
 
@@ -50,7 +50,7 @@ export default function ExtensionPasskeyAuthPopUp() {
     if (!chrome?.runtime) {
       // `chrome.runtime` should exist when the Extension is installed
       // and the URL matches the Extension's `externally_connectable` manifest field.
-      logger.debug('ExtensionPasskeyAuthPopUp/index.tsx', 'useEffect', 'No `chrome.runtime` found')
+      getLogger().debug('ExtensionPasskeyAuthPopUp/index.tsx', 'useEffect', 'No `chrome.runtime` found')
       setSignInAttemptStatus(ReferrerVerification.Denied)
       return
     }
@@ -58,7 +58,7 @@ export default function ExtensionPasskeyAuthPopUp() {
     const requestId = searchParams.get('request_id')
 
     if (!requestId) {
-      logger.debug('ExtensionPasskeyAuthPopUp/index.tsx', 'useEffect', 'No `request_id` found')
+      getLogger().debug('ExtensionPasskeyAuthPopUp/index.tsx', 'useEffect', 'No `request_id` found')
       setSignInAttemptStatus(ReferrerVerification.Denied)
       return
     }
@@ -71,7 +71,7 @@ export default function ExtensionPasskeyAuthPopUp() {
         return
       }
 
-      logger.debug(
+      getLogger().debug(
         'ExtensionPasskeyAuthPopUp/index.tsx',
         'handleMessageRequestPasskey',
         `Message received: ${parsedMessage.type}`,
@@ -81,7 +81,7 @@ export default function ExtensionPasskeyAuthPopUp() {
       setPasskeyRequestData(parsedMessage)
     }
 
-    logger.debug(
+    getLogger().debug(
       'ExtensionPasskeyAuthPopUp/index.tsx',
       'useEffect',
       `Sending PasskeySignInFlowOpened message to extension ID ${extensionId}`,
@@ -100,7 +100,7 @@ export default function ExtensionPasskeyAuthPopUp() {
 
   const onPressSignIn = async () => {
     if (signInAttemptStatus !== ReferrerVerification.Allowed || !passkeyRequestData) {
-      logger.debug('ExtensionPasskeyAuthPopUp/index.tsx', 'onPressSignIn', 'Invalid state', {
+      getLogger().debug('ExtensionPasskeyAuthPopUp/index.tsx', 'onPressSignIn', 'Invalid state', {
         signInAttemptStatus,
         passkeyRequestData,
       })
@@ -111,7 +111,7 @@ export default function ExtensionPasskeyAuthPopUp() {
       const credential = await authenticatePasskey(passkeyRequestData.challengeJson)
 
       if (!credential) {
-        logger.debug(
+        getLogger().debug(
           'ExtensionPasskeyAuthPopUp/index.tsx',
           'onPressSignIn',
           `Sending PasskeyCredentialError message to extension ID ${extensionId}`,
@@ -126,7 +126,7 @@ export default function ExtensionPasskeyAuthPopUp() {
         return
       }
 
-      logger.debug(
+      getLogger().debug(
         'ExtensionPasskeyAuthPopUp/index.tsx',
         'onPressSignIn',
         `Sending PasskeyCredentialRetrieved message to extension ID ${extensionId}`,
@@ -138,7 +138,7 @@ export default function ExtensionPasskeyAuthPopUp() {
         credential,
       } satisfies PasskeyCredentialRetrieved)
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: {
           file: 'ExtensionPasskeyAuthPopUp/index.tsx',
           function: 'onPressSignIn',

@@ -1,36 +1,28 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toEqual: (expected: any) => void
-}
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-declare const jest: {
-  fn: () => any
-  mock: (moduleName: string, factory: () => any) => void
-  requireActual: <T = unknown>(moduleName: string) => T
-}
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
-jest.mock('./tokenDisplayResolver.js', () => {
-  const actual = jest.requireActual<typeof import('./tokenDisplayResolver.js')>('./tokenDisplayResolver.js')
-  return {
-    ...actual,
-    resolveTokenDisplayInfo: jest.fn(),
-  }
+let buildQuotePoolInfo: typeof import('./quotePoolOutputBuilders.js').buildQuotePoolInfo
+let buildQuoteV2PairOutput: typeof import('./quotePoolOutputBuilders.js').buildQuoteV2PairOutput
+let normalizeQuoteFeeTier: typeof import('./quotePoolOutputBuilders.js').normalizeQuoteFeeTier
+let mockResolveTokenDisplayInfo: jest.Mock
+
+beforeAll(async () => {
+  mockResolveTokenDisplayInfo = jest.fn()
+  const tdrActual = await import('./tokenDisplayResolver.js')
+  await jest.unstable_mockModule('./tokenDisplayResolver.js', () => ({
+    __esModule: true,
+    ...tdrActual,
+    resolveTokenDisplayInfo: mockResolveTokenDisplayInfo,
+  }))
+
+  const qpb = await import('./quotePoolOutputBuilders.js')
+  buildQuotePoolInfo = qpb.buildQuotePoolInfo
+  buildQuoteV2PairOutput = qpb.buildQuoteV2PairOutput
+  normalizeQuoteFeeTier = qpb.normalizeQuoteFeeTier
 })
 
-import { resolveTokenDisplayInfo } from './tokenDisplayResolver.js'
-import {
-  buildQuotePoolInfo,
-  buildQuoteV2PairOutput,
-  normalizeQuoteFeeTier,
-} from './quotePoolOutputBuilders.js'
-
 describe('quotePoolOutputBuilders', () => {
-  const mockResolveTokenDisplayInfo = resolveTokenDisplayInfo as any
-
   beforeEach(() => {
     mockResolveTokenDisplayInfo.mockReset()
     mockResolveTokenDisplayInfo

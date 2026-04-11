@@ -1,8 +1,6 @@
 import { useTranslation } from 'react-i18next'
-import { FadeIn } from 'react-native-reanimated'
 import { Flex, isWeb, SpinningLoader, Text } from 'ui/src'
 import { Gas } from 'ui/src/components/icons'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { iconSizes } from 'ui/src/theme'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { useGasFeeFormattedDisplayAmounts } from 'uniswap/src/features/gas/hooks'
@@ -44,12 +42,12 @@ export function GasFeeRow({ gasFee, chainId }: GasFeeRowProps): JSX.Element | nu
           chainId={chainId}
           placement="bottom"
           tooltipTrigger={
-            <AnimatedFlex centered row entering={FadeIn} gap="$spacing4">
+            <Flex animation="fast" animateEnter="fadeIn" centered row gap="$spacing4">
               <Gas color="$neutral2" size="$icon.16" />
               <Text color="$neutral2" variant="body3">
                 {gasFeeFormatted}
               </Text>
-            </AnimatedFlex>
+            </Flex>
           }
         />
       )}

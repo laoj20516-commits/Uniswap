@@ -1,12 +1,13 @@
 /**
  * Lists store: serves token lists for the frontend (e.g. GET /api/lists/default).
- * 默认：backend/src/web/tokenlist.json；TOKENLIST_JSON_PATH 指向 chainify 产物时可与 swappable / localDataService 对齐。
+ * 默认：backend/src/web/tokenlist.json；由 `yarn build:tokenlist`（合并与 apps/web `LOCAL_WEB_TOKEN_LIST_PATHS` 一致的 web 镜像 + workspace 默认列表 → chainify）生成。
+ * TOKENLIST_JSON_PATH 可覆盖路径，与 swappable / localDataService 对齐。
  */
 
 import fs from 'fs'
 import path from 'path'
 import { parseSafe } from '../types/scalars.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getDefaultWebTokenListPath, resolveOptionalTokenListJsonPathFromEnv } from '../utils/tokenListCommitPath.js'
 
 function resolvedTokenListPath(): string {
@@ -49,7 +50,7 @@ function readTokenListFromFile(): TokenListPayload | null {
       return payload
     }
   } catch (err) {
-    logger.debug('listsStore: Failed to read tokenlist.json', { path: resolvedTokenListPath(), err })
+    getLogger().debug('listsStore: Failed to read tokenlist.json', { path: resolvedTokenListPath(), err })
   }
   return null
 }

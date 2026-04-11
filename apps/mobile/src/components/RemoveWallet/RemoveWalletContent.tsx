@@ -14,7 +14,7 @@ import { ElementName, WalletEventName } from 'uniswap/src/features/telemetry/con
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { ImportType, OnboardingEntryPoint } from 'uniswap/src/types/onboarding'
 import { MobileScreens, OnboardingScreens } from 'uniswap/src/types/screens/mobile'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { EditAccountAction, editAccountActions } from 'wallet/src/features/wallet/accounts/editAccountSaga'
 import { useAccounts, useSignerAccounts } from 'wallet/src/features/wallet/hooks'
@@ -81,7 +81,7 @@ export const RemoveWalletContent = ({
             )
           })
           .catch((error) => {
-            logger.error(error, {
+            getLogger().error(error, {
               tags: { file: 'RemoveWalletModal', function: 'Keyring.removeMnemonic' },
             })
           })

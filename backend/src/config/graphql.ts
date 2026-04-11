@@ -6,17 +6,38 @@
  * - 日志级别：variables.logLevel / header x-graphql-log-level → server context.logLevel。
  */
 // server/src/config/graphql.ts
-import dotenv from 'dotenv';
 import { resolve } from 'path';
-import fs from 'fs';
 import { getRepoRootDir } from '../utils/runtimePaths.js';
+import { loadRepoEnvDefaultsOnce } from './loadRepoEnvDefaults.js';
 
 const repoRootDir = getRepoRootDir();
 
-// 统一只从 repo 根目录 .env.defaults 加载（与 index.ts、env.ts 一致）
+loadRepoEnvDefaultsOnce();
 const defaultsPath = resolve(repoRootDir, '.env.defaults');
-if (fs.existsSync(defaultsPath)) {
-  dotenv.config({ path: defaultsPath, override: false });
+const backendCliQuietStartup =
+  process.env.BACKEND_CLI_QUIET_STARTUP === '1' || process.env.BACKEND_CLI_QUIET_STARTUP === 'true';
+
+const DEFAULT_MIN_USABLE_SUBGRAPH_POOL_PRICE = 1e-6;
+
+function parseMinUsableSubgraphPoolPriceFromEnv(): number {
+  const raw = process.env.MIN_USABLE_SUBGRAPH_POOL_PRICE;
+  if (raw === undefined || String(raw).trim() === '') {
+    return DEFAULT_MIN_USABLE_SUBGRAPH_POOL_PRICE;
+  }
+  const n = Number(String(raw).trim());
+  if (!Number.isFinite(n) || n <= 0) {
+    if (!backendCliQuietStartup) {
+      // eslint-disable-next-line no-console
+      console.warn(
+        `[GraphQL] MIN_USABLE_SUBGRAPH_POOL_PRICE invalid (${JSON.stringify(raw)}), using default ${DEFAULT_MIN_USABLE_SUBGRAPH_POOL_PRICE}`,
+      );
+    }
+    return DEFAULT_MIN_USABLE_SUBGRAPH_POOL_PRICE;
+  }
+  return n;
+}
+if (process.env.NODE_ENV !== 'test' && !backendCliQuietStartup) {
+  // eslint-disable-next-line no-console
   console.log('[GraphQL Config] Loaded .env.defaults from:', defaultsPath);
 }
 
@@ -33,6 +54,11 @@ export interface GraphQLConfig {
   FALLBACK_SUBGRAPH_URL?: string;
   // 子图查询超时时间（毫秒），默认 30 秒，可通过环境变量 SUBGRAPH_QUERY_TIMEOUT 配置
   SUBGRAPH_QUERY_TIMEOUT?: number;
+  /**
+   * 价史/K 线：子图 `token0Price`/`token1Price` 须同时大于该值才直用子图列，否则走 sqrt/tick（V3/V4）或储备比（V2）。
+   * 由环境变量 `MIN_USABLE_SUBGRAPH_POOL_PRICE` 配置，默认 `1e-6`，须为正数。
+   */
+  minUsableSubgraphPoolPrice: number;
   // 主网 API URL（chains + didToNonEvmAddresses），未配置则主网解析不启用
   MAINNET_API_URL?: string;
   // 主网子图 ID（与 MAINNET_API_URL 二选一）；与 THEGRAPH_API_KEY 拼接为 URL
@@ -50,6 +76,28 @@ export interface GraphQLConfig {
 function extractApiKeyFromUrl(url: string): string | null {
   const match = url.match(/gateway\.thegraph\.com\/api\/([^/]+)\/subgraphs\//);
   return match ? match[1] : null;
+}
+
+/**
+ * 子图 endpoint 必须是 Node `fetch` 可用的绝对 URL。
+ * `.env.defaults` 等处的相对路径（如 `/subgraphs/name/uniswap/uniswap-v3`）无 host，会拖垮 `new URL()` 校验与运行时请求，视为未配置并顺延候选。
+ */
+function pickAbsoluteSubgraphUrl(...candidates: (string | undefined | null)[]): string | undefined {
+  for (const c of candidates) {
+    if (c == null) continue;
+    const t = String(c).trim();
+    if (t === '') continue;
+    if (!t.startsWith('http://') && !t.startsWith('https://')) continue;
+    try {
+      const u = new URL(t);
+      if (u.protocol === 'http:' || u.protocol === 'https:') {
+        return t;
+      }
+    } catch {
+      continue;
+    }
+  }
+  return undefined;
 }
 
 /**
@@ -327,6 +375,13 @@ export const SUBGRAPH_URLS = {
   },
 } as const;
 
+/** 公网 Uniswap V3 以太坊主网子图（无相对路径）；用于生产回退与 FALLBACK_SUBGRAPH_URL。 */
+function defaultGatewayV3EthereumMainnetSubgraphUrl(): string {
+  return process.env.THEGRAPH_API_KEY
+    ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/${UNISWAP_V3_ETHEREUM_MAINNET_DEPLOYMENT_ID}`
+    : `https://gateway.thegraph.com/api/subgraphs/id/${UNISWAP_V3_ETHEREUM_MAINNET_DEPLOYMENT_ID}`;
+}
+
 // 获取环境配置
 export function getGraphQLConfig(): GraphQLConfig {
   const isProd = process.env.NODE_ENV === 'production';
@@ -340,6 +395,8 @@ export function getGraphQLConfig(): GraphQLConfig {
     ? parseInt(process.env.SUBGRAPH_QUERY_TIMEOUT, 10)
     : 30000; // 默认 30 秒
 
+  const minUsableSubgraphPoolPrice = parseMinUsableSubgraphPoolPriceFromEnv();
+
   // Check if UNISWAP_V3_SUBGRAPH_URL contains an embedded API key
   const v3Url = process.env.UNISWAP_V3_SUBGRAPH_URL;
   if (v3Url && !apiKey) {
@@ -351,24 +408,42 @@ export function getGraphQLConfig(): GraphQLConfig {
 
   // 生产环境：使用官方 Uniswap 子图或自定义生产子图
   if (isProd) {
-    const baseProductionUrl = process.env.AWS_API_ENDPOINT ||
-                               process.env.UNISWAP_V3_SUBGRAPH_URL ||
-                               process.env.PRODUCTION_SUBGRAPH_URL ||
-                               SUBGRAPH_URLS.ethereum.mainnet;
+    const v3MainnetPublicFallback = defaultGatewayV3EthereumMainnetSubgraphUrl();
+    const baseProductionUrl =
+      pickAbsoluteSubgraphUrl(
+        process.env.AWS_API_ENDPOINT,
+        process.env.UNISWAP_V3_SUBGRAPH_URL,
+        process.env.PRODUCTION_SUBGRAPH_URL,
+        SUBGRAPH_URLS.ethereum.mainnet,
+        v3MainnetPublicFallback,
+      ) ?? v3MainnetPublicFallback;
     const productionUrl = buildSubgraphUrlWithApiKey(baseProductionUrl, apiKey);
 
     // V2 Subgraph URL - 优先使用环境变量，否则使用默认的官方 subgraph ID
     // 默认使用新的 gateway.thegraph.com 格式和官方 V2 subgraph ID
-    const baseV2Url = process.env.UNISWAP_V2_SUBGRAPH_URL ||
-                     process.env.AWS_API_ENDPOINT ||
-                     'https://gateway.thegraph.com/api/subgraphs/id/A3Np3RQbaBA6oKJgiwDJeo5T3zrYfGHPWFYayMwtNDum';
+    const v2PublicLiteral = 'https://gateway.thegraph.com/api/subgraphs/id/A3Np3RQbaBA6oKJgiwDJeo5T3zrYfGHPWFYayMwtNDum';
+    const baseV2Url =
+      pickAbsoluteSubgraphUrl(
+        process.env.UNISWAP_V2_SUBGRAPH_URL,
+        process.env.AWS_API_ENDPOINT,
+        SUBGRAPH_URLS.v2.ethereum,
+        v2PublicLiteral,
+      ) ?? v2PublicLiteral;
     const v2Url = buildSubgraphUrlWithApiKey(baseV2Url, apiKey);
 
     // V4 Subgraph URL - 优先使用环境变量，否则使用 Ethereum 主网的默认 V4 subgraph ID
     // 默认使用 Ethereum 主网的 V4 subgraph ID
-    const baseV4Url = process.env.UNISWAP_V4_SUBGRAPH_URL ||
-                     process.env.AWS_API_ENDPOINT ||
-                     SUBGRAPH_URLS.v4.ethereum;
+    const v4EthPublicFallback =
+      process.env.THEGRAPH_API_KEY
+        ? `https://gateway.thegraph.com/api/${process.env.THEGRAPH_API_KEY}/subgraphs/id/AdA6Ax3jtct69NnXfxNjWtPTe9gMtSEZx2tTQcT4VHu`
+        : `https://gateway.thegraph.com/api/subgraphs/id/AdA6Ax3jtct69NnXfxNjWtPTe9gMtSEZx2tTQcT4VHu`;
+    const baseV4Url =
+      pickAbsoluteSubgraphUrl(
+        process.env.UNISWAP_V4_SUBGRAPH_URL,
+        process.env.AWS_API_ENDPOINT,
+        SUBGRAPH_URLS.v4.ethereum,
+        v4EthPublicFallback,
+      ) ?? v4EthPublicFallback;
     const v4Url = buildSubgraphUrlWithApiKey(baseV4Url, apiKey);
 
     // ✅ 显式类型注解，确保返回值完全匹配 GraphQLConfig 接口
@@ -377,16 +452,23 @@ export function getGraphQLConfig(): GraphQLConfig {
       UNISWAP_V2_SUBGRAPH_URL: v2Url,
       UNISWAP_V4_SUBGRAPH_URL: v4Url,
       THEGRAPH_API_KEY: apiKey,
-      FALLBACK_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey),
+      FALLBACK_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
+        pickAbsoluteSubgraphUrl(SUBGRAPH_URLS.ethereum.mainnet, defaultGatewayV3EthereumMainnetSubgraphUrl()) ??
+          defaultGatewayV3EthereumMainnetSubgraphUrl(),
+        apiKey,
+      ),
       SUBGRAPH_QUERY_TIMEOUT: subgraphTimeout,
+      minUsableSubgraphPoolPrice,
       MAINNET_API_URL: process.env.MAINNET_API_URL || '',
       MAINNET_SUBGRAPH_ID: process.env.MAINNET_SUBGRAPH_ID || '',
       VOLUME_MAINNET_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
-        process.env.VOLUME_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.volumeMainnet,
+        pickAbsoluteSubgraphUrl(process.env.VOLUME_MAINNET_SUBGRAPH_URL, SUBGRAPH_URLS.volumeMainnet) ??
+          SUBGRAPH_URLS.volumeMainnet,
         apiKey
       ),
       CRVUSD_MAINNET_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
-        process.env.CRVUSD_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.crvusdMainnet,
+        pickAbsoluteSubgraphUrl(process.env.CRVUSD_MAINNET_SUBGRAPH_URL, SUBGRAPH_URLS.crvusdMainnet) ??
+          SUBGRAPH_URLS.crvusdMainnet,
         apiKey
       ),
     };
@@ -395,28 +477,31 @@ export function getGraphQLConfig(): GraphQLConfig {
 
   // 开发环境：优先使用本地子图，失败时回退到官方子图
   if (isDev) {
-    // 优先使用 UNISWAP_V3_SUBGRAPH_URL（如果设置了完整 URL）
-    // AWS_API_ENDPOINT 可能是相对路径，只在 UNISWAP_V3_SUBGRAPH_URL 未设置时使用
-    // 检查 AWS_API_ENDPOINT 是否是完整的 URL（以 http:// 或 https:// 开头）
-    const awsEndpoint = process.env.AWS_API_ENDPOINT;
-    const isAwsEndpointFullUrl = awsEndpoint && (awsEndpoint.startsWith('http://') || awsEndpoint.startsWith('https://'));
-
-    const baseDevelopmentUrl = process.env.UNISWAP_V3_SUBGRAPH_URL ||
-                              (isAwsEndpointFullUrl ? awsEndpoint : null) ||
-                              process.env.DEVELOPMENT_SUBGRAPH_URL ||
-                              SUBGRAPH_URLS.local.local; // 默认使用本地子图
+    const baseDevelopmentUrl =
+      pickAbsoluteSubgraphUrl(
+        process.env.UNISWAP_V3_SUBGRAPH_URL,
+        process.env.AWS_API_ENDPOINT,
+        process.env.DEVELOPMENT_SUBGRAPH_URL,
+        SUBGRAPH_URLS.local.local,
+      ) ?? SUBGRAPH_URLS.local.local;
     const developmentUrl = buildSubgraphUrlWithApiKey(baseDevelopmentUrl, apiKey);
 
     // V2 Subgraph URL - 优先使用环境变量，否则使用 Ethereum 主网的默认 V2 subgraph ID
-    const baseV2Url = process.env.UNISWAP_V2_SUBGRAPH_URL ||
-                     SUBGRAPH_URLS.v2.ethereum ||
-                     'http://localhost:8000/subgraphs/name/uniswap/uniswap-v2';
+    const baseV2Url =
+      pickAbsoluteSubgraphUrl(
+        process.env.UNISWAP_V2_SUBGRAPH_URL,
+        SUBGRAPH_URLS.v2.ethereum,
+        'http://localhost:8000/subgraphs/name/uniswap/uniswap-v2',
+      ) ?? 'http://localhost:8000/subgraphs/name/uniswap/uniswap-v2';
     const v2Url = buildSubgraphUrlWithApiKey(baseV2Url, apiKey);
 
     // V4 Subgraph URL - 优先使用环境变量，否则使用 Ethereum 主网的默认 V4 subgraph ID
-    const baseV4Url = process.env.UNISWAP_V4_SUBGRAPH_URL ||
-                     SUBGRAPH_URLS.v4.ethereum ||
-                     'http://localhost:8000/subgraphs/name/uniswap/uniswap-v4';
+    const baseV4Url =
+      pickAbsoluteSubgraphUrl(
+        process.env.UNISWAP_V4_SUBGRAPH_URL,
+        SUBGRAPH_URLS.v4.ethereum,
+        'http://localhost:8000/subgraphs/name/uniswap/uniswap-v4',
+      ) ?? 'http://localhost:8000/subgraphs/name/uniswap/uniswap-v4';
     const v4Url = buildSubgraphUrlWithApiKey(baseV4Url, apiKey);
 
     // ✅ 显式类型注解，确保返回值完全匹配 GraphQLConfig 接口
@@ -425,16 +510,23 @@ export function getGraphQLConfig(): GraphQLConfig {
       UNISWAP_V2_SUBGRAPH_URL: v2Url,
       UNISWAP_V4_SUBGRAPH_URL: v4Url,
       THEGRAPH_API_KEY: apiKey,
-      FALLBACK_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey), // 如果本地子图失败，回退到官方子图
+      FALLBACK_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
+        pickAbsoluteSubgraphUrl(SUBGRAPH_URLS.ethereum.mainnet, defaultGatewayV3EthereumMainnetSubgraphUrl()) ??
+          defaultGatewayV3EthereumMainnetSubgraphUrl(),
+        apiKey,
+      ),
       SUBGRAPH_QUERY_TIMEOUT: subgraphTimeout,
+      minUsableSubgraphPoolPrice,
       MAINNET_API_URL: process.env.MAINNET_API_URL || '',
       MAINNET_SUBGRAPH_ID: process.env.MAINNET_SUBGRAPH_ID || '',
       VOLUME_MAINNET_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
-        process.env.VOLUME_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.volumeMainnet,
+        pickAbsoluteSubgraphUrl(process.env.VOLUME_MAINNET_SUBGRAPH_URL, SUBGRAPH_URLS.volumeMainnet) ??
+          SUBGRAPH_URLS.volumeMainnet,
         apiKey
       ),
       CRVUSD_MAINNET_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
-        process.env.CRVUSD_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.crvusdMainnet,
+        pickAbsoluteSubgraphUrl(process.env.CRVUSD_MAINNET_SUBGRAPH_URL, SUBGRAPH_URLS.crvusdMainnet) ??
+          SUBGRAPH_URLS.crvusdMainnet,
         apiKey
       ),
     };
@@ -442,18 +534,29 @@ export function getGraphQLConfig(): GraphQLConfig {
   }
 
   // 默认配置（测试环境等）：优先使用本地子图
-  const baseDefaultUrl = process.env.AWS_API_ENDPOINT ||
-                         process.env.UNISWAP_V3_SUBGRAPH_URL ||
-                         SUBGRAPH_URLS.local.local; // 默认使用本地子图
+  const baseDefaultUrl =
+    pickAbsoluteSubgraphUrl(
+      process.env.AWS_API_ENDPOINT,
+      process.env.UNISWAP_V3_SUBGRAPH_URL,
+      SUBGRAPH_URLS.local.local,
+    ) ?? SUBGRAPH_URLS.local.local;
   const defaultUrl = buildSubgraphUrlWithApiKey(baseDefaultUrl, apiKey);
 
     // V2 Subgraph URL - 优先使用环境变量，否则使用 Ethereum 主网的默认 V2 subgraph ID
-    const baseV2Url = process.env.UNISWAP_V2_SUBGRAPH_URL ||
-                     SUBGRAPH_URLS.v2.ethereum ||
-                     'http://localhost:8000/subgraphs/name/uniswap/uniswap-v2';
+    const baseV2Url =
+      pickAbsoluteSubgraphUrl(
+        process.env.UNISWAP_V2_SUBGRAPH_URL,
+        SUBGRAPH_URLS.v2.ethereum,
+        'http://localhost:8000/subgraphs/name/uniswap/uniswap-v2',
+      ) ?? 'http://localhost:8000/subgraphs/name/uniswap/uniswap-v2';
     const v2Url = buildSubgraphUrlWithApiKey(baseV2Url, apiKey);
 
-  const baseV4Url = process.env.UNISWAP_V4_SUBGRAPH_URL || 'http://localhost:8000/subgraphs/name/uniswap/uniswap-v4';
+  const baseV4Url =
+    pickAbsoluteSubgraphUrl(
+      process.env.UNISWAP_V4_SUBGRAPH_URL,
+      SUBGRAPH_URLS.v4.ethereum,
+      'http://localhost:8000/subgraphs/name/uniswap/uniswap-v4',
+    ) ?? 'http://localhost:8000/subgraphs/name/uniswap/uniswap-v4';
   const v4Url = buildSubgraphUrlWithApiKey(baseV4Url, apiKey);
 
   // ✅ 显式类型注解，确保返回值完全匹配 GraphQLConfig 接口
@@ -462,16 +565,23 @@ export function getGraphQLConfig(): GraphQLConfig {
     UNISWAP_V2_SUBGRAPH_URL: v2Url,
     UNISWAP_V4_SUBGRAPH_URL: v4Url,
     THEGRAPH_API_KEY: apiKey,
-    FALLBACK_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey), // 如果本地子图失败，回退到官方子图
+    FALLBACK_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
+      pickAbsoluteSubgraphUrl(SUBGRAPH_URLS.ethereum.mainnet, defaultGatewayV3EthereumMainnetSubgraphUrl()) ??
+        defaultGatewayV3EthereumMainnetSubgraphUrl(),
+      apiKey,
+    ),
     SUBGRAPH_QUERY_TIMEOUT: subgraphTimeout,
+    minUsableSubgraphPoolPrice,
     MAINNET_API_URL: process.env.MAINNET_API_URL || '',
     MAINNET_SUBGRAPH_ID: process.env.MAINNET_SUBGRAPH_ID || '',
     VOLUME_MAINNET_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
-      process.env.VOLUME_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.volumeMainnet,
+      pickAbsoluteSubgraphUrl(process.env.VOLUME_MAINNET_SUBGRAPH_URL, SUBGRAPH_URLS.volumeMainnet) ??
+        SUBGRAPH_URLS.volumeMainnet,
       apiKey
     ),
     CRVUSD_MAINNET_SUBGRAPH_URL: buildSubgraphUrlWithApiKey(
-      process.env.CRVUSD_MAINNET_SUBGRAPH_URL || SUBGRAPH_URLS.crvusdMainnet,
+      pickAbsoluteSubgraphUrl(process.env.CRVUSD_MAINNET_SUBGRAPH_URL, SUBGRAPH_URLS.crvusdMainnet) ??
+        SUBGRAPH_URLS.crvusdMainnet,
       apiKey
     ),
   };
@@ -503,19 +613,27 @@ try {
   const urlHasApiKey = !!extractApiKeyFromUrl(graphQLConfig.UNISWAP_V3_SUBGRAPH_URL);
   const hasApiKey = !!graphQLConfig.THEGRAPH_API_KEY || urlHasApiKey;
 
-  console.log('[GraphQL] Configuration loaded:', {
-    v3Url: graphQLConfig.UNISWAP_V3_SUBGRAPH_URL,
-    v2Url: graphQLConfig.UNISWAP_V2_SUBGRAPH_URL || 'Not configured',
-    v4Url: graphQLConfig.UNISWAP_V4_SUBGRAPH_URL || 'Not configured',
-    volumeMainnetUrl: graphQLConfig.VOLUME_MAINNET_SUBGRAPH_URL || 'Not configured',
-    crvusdMainnetUrl: graphQLConfig.CRVUSD_MAINNET_SUBGRAPH_URL || 'Not configured',
-    hasApiKey: hasApiKey,
-    apiKeySource: graphQLConfig.THEGRAPH_API_KEY ? 'environment' : (urlHasApiKey ? 'url' : 'none'),
-    fallback: graphQLConfig.FALLBACK_SUBGRAPH_URL,
-    queryTimeout: `${graphQLConfig.SUBGRAPH_QUERY_TIMEOUT || 30000}ms`,
-    environment: process.env.NODE_ENV,
-  });
+  if (!backendCliQuietStartup) {
+    console.log('[GraphQL] Configuration loaded:', {
+      v3Url: graphQLConfig.UNISWAP_V3_SUBGRAPH_URL,
+      v2Url: graphQLConfig.UNISWAP_V2_SUBGRAPH_URL || 'Not configured',
+      v4Url: graphQLConfig.UNISWAP_V4_SUBGRAPH_URL || 'Not configured',
+      volumeMainnetUrl: graphQLConfig.VOLUME_MAINNET_SUBGRAPH_URL || 'Not configured',
+      crvusdMainnetUrl: graphQLConfig.CRVUSD_MAINNET_SUBGRAPH_URL || 'Not configured',
+      hasApiKey: hasApiKey,
+      apiKeySource: graphQLConfig.THEGRAPH_API_KEY ? 'environment' : (urlHasApiKey ? 'url' : 'none'),
+      fallback: graphQLConfig.FALLBACK_SUBGRAPH_URL,
+      queryTimeout: `${graphQLConfig.SUBGRAPH_QUERY_TIMEOUT || 30000}ms`,
+      minUsableSubgraphPoolPrice: graphQLConfig.minUsableSubgraphPoolPrice,
+      environment: process.env.NODE_ENV,
+    });
+  }
 } catch (error) {
-  console.error('[GraphQL] Configuration error:', error instanceof Error ? error.message : String(error));
+  const message = error instanceof Error ? error.message : String(error);
+  console.error('[GraphQL] Configuration error:', message);
+  // Jest：勿 `process.exit(1)`，否则会干掉 worker，其它并行套件出现 “import after environment torn down” 等假失败。
+  if (process.env.JEST_WORKER_ID !== undefined) {
+    throw new Error(`[GraphQL] Configuration error: ${message}`);
+  }
   process.exit(1);
 }

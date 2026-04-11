@@ -2,7 +2,7 @@ import { providers } from 'ethers/lib/ethers'
 import { useTradingApiSwapQuery } from 'uniswap/src/data/apiClients/tradingApi/useTradingApiSwapQuery'
 import { AccountMeta, AccountType } from 'uniswap/src/features/accounts/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { useTransactionGasFee } from 'uniswap/src/features/gas/hooks'
+import * as gasHooks from 'uniswap/src/features/gas/hooks'
 import { GasFeeResult } from 'uniswap/src/features/gas/types'
 import { usePermit2SignatureWithData } from 'uniswap/src/features/transactions/swap/contexts/hooks/usePermit2Signature'
 import { useTransactionRequestInfo } from 'uniswap/src/features/transactions/swap/contexts/hooks/useTransactionRequestInfo'
@@ -17,13 +17,6 @@ import { renderHookWithProviders } from 'uniswap/src/test/render'
 jest.mock('uniswap/src/data/apiClients/tradingApi/useTradingApiSwapQuery')
 jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/usePermit2Signature')
 jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/useWrapTransactionRequest')
-jest.mock('uniswap/src/features/gas/hooks', () => {
-  const actual = jest.requireActual<typeof import('uniswap/src/features/gas/hooks')>('uniswap/src/features/gas/hooks')
-  return {
-    ...actual,
-    useTransactionGasFee: jest.fn(),
-  }
-})
 jest.mock('uniswap/src/features/transactions/swap/hooks/useV4SwapEnabled')
 jest.mock('uniswap/src/features/gating/hooks', () => {
   const actual = jest.requireActual<typeof import('uniswap/src/features/gating/hooks')>(
@@ -46,7 +39,7 @@ jest.mock('uniswap/src/features/gating/hooks', () => {
 const mockUseTradingApiSwapQuery = useTradingApiSwapQuery as jest.Mock
 const mockUsePermit2SignatureWithData = usePermit2SignatureWithData as jest.Mock
 const mockUseWrapTransactionRequest = useWrapTransactionRequest as jest.Mock
-const mockUseTransactionGasFee = useTransactionGasFee as jest.Mock
+const mockUseTransactionGasFee = jest.spyOn(gasHooks, 'useTransactionGasFee')
 const mockUseV4SwapEnabled = useV4SwapEnabled as jest.Mock
 
 describe('useTransactionRequestInfo', () => {
@@ -83,6 +76,7 @@ describe('useTransactionRequestInfo', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
+    mockUseTransactionGasFee.mockReset()
   })
 
   it('should include gas fee values from wrapGasFee in the returned wrap transactionRequest', () => {

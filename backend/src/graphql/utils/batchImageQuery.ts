@@ -5,7 +5,7 @@
  * for multiple tokens to get local logo paths and image data.
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import type { Chain } from '../../types/chain.js'
 import { getLocalLogoPath, getLocalTokenForLookup, batchGetLocalLogoPaths } from '../services/localDataService.js'
 import fs from 'fs'
@@ -100,7 +100,7 @@ export async function batchQueryTokenImages(
 
   // ✅ 只在有多个批次或查询数量较大时输出日志，减少日志噪音
   if (batches.length > 1 || tokens.length > 10) {
-    logger.debug('batchQueryTokenImages: Processing queries with batching and concurrency control', {
+    getLogger().debug('batchQueryTokenImages: Processing queries with batching and concurrency control', {
       ...opts.context,
       totalTokens: tokens.length,
       batchSize: opts.batchSize,
@@ -138,7 +138,7 @@ export async function batchQueryTokenImages(
                 imageBuffer = fs.readFileSync(localLogoPath)
                 contentType = localLogoPath.endsWith('.svg') ? 'image/svg+xml' : 'image/png'
               } catch (readError) {
-                logger.debug('batchQueryTokenImages: Failed to read image file', {
+                getLogger().debug('batchQueryTokenImages: Failed to read image file', {
                   ...opts.context,
                   tokenId,
                   chain: token.chain,
@@ -164,7 +164,7 @@ export async function batchQueryTokenImages(
               throw error
             }
 
-            logger.debug('batchQueryTokenImages: Failed to get image data', {
+            getLogger().debug('batchQueryTokenImages: Failed to get image data', {
               ...opts.context,
               tokenId,
               chain: token.chain,
@@ -252,7 +252,7 @@ export async function batchQueryTokenImagesWithFallback(
 
   // ✅ 只在有多个批次或查询数量较大时输出日志，减少日志噪音
   if (batches.length > 1 || tokens.length > 10) {
-    logger.debug('batchQueryTokenImagesWithFallback: Processing queries with batching and concurrency control', {
+    getLogger().debug('batchQueryTokenImagesWithFallback: Processing queries with batching and concurrency control', {
       ...opts.context,
       totalTokens: tokens.length,
       batchSize: opts.batchSize,
@@ -311,7 +311,7 @@ export async function batchQueryTokenImagesWithFallback(
                 imageBuffer = fs.readFileSync(localLogoPath)
                 contentType = localLogoPath.endsWith('.svg') ? 'image/svg+xml' : 'image/png'
               } catch (readError) {
-                logger.debug('batchQueryTokenImagesWithFallback: Failed to read image file', {
+                getLogger().debug('batchQueryTokenImagesWithFallback: Failed to read image file', {
                   ...opts.context,
                   tokenId,
                   chain: token.chain,
@@ -337,7 +337,7 @@ export async function batchQueryTokenImagesWithFallback(
               throw error
             }
 
-            logger.debug('batchQueryTokenImagesWithFallback: Failed to get image data', {
+            getLogger().debug('batchQueryTokenImagesWithFallback: Failed to get image data', {
               ...opts.context,
               tokenId,
               chain: token.chain,

@@ -1,9 +1,7 @@
 import React, { useCallback } from 'react'
 import { FlatList, ListRenderItemInfo } from 'react-native'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
 import { navigate } from 'src/app/navigation/rootNavigation'
 import { Flex, Text, TouchableArea, useIsDarkMode } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { iconSizes } from 'ui/src/theme'
 import { FORServiceProvider } from 'uniswap/src/features/fiatOnRamp/types'
 import { getServiceProviderLogo } from 'uniswap/src/features/fiatOnRamp/utils'
@@ -86,7 +84,7 @@ export function ServiceProviderSelector({
 
   return (
     <Flex grow>
-      <AnimatedFlex grow entering={FadeIn} exiting={FadeOut}>
+      <Flex animation="fast" animateEnterExit="fadeInOut" grow>
         <FlatList
           ItemSeparatorComponent={renderItemSeparator}
           bounces={true}
@@ -95,7 +93,7 @@ export function ServiceProviderSelector({
           renderItem={renderItem}
           showsVerticalScrollIndicator={false}
         />
-      </AnimatedFlex>
+      </Flex>
     </Flex>
   )
 }

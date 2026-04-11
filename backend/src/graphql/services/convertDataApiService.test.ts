@@ -2,8 +2,9 @@
  * convertDataApiService 单元测试
  * Data API 语义：仅 derivedETH + bundle.ethPriceUSD，不查池、不走 Router。
  *
- * 运行：yarn test --testPathPattern="convertDataApiService"
- * 或：yarn test convertDataApiService
+ * 运行：node scripts/run-jest.mjs --runTestsByPath src/graphql/services/convertDataApiService.test.ts
+ * 或：yarn test --testPathPattern=convertDataApiService\\.test（backend `yarn test` 会把参数交给主 Jest）
+ * 或：yarn test:jest -- --testPathPattern=convertDataApiService\\.test
  */
 
 declare const describe: (name: string, fn: () => void) => void

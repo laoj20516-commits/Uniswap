@@ -7,7 +7,7 @@ import {
 import DeviceInfo from 'react-native-device-info'
 import { openSecuritySettings } from 'src/utils/linking'
 import i18n from 'uniswap/src/i18n'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isAndroid } from 'utilities/src/platform'
 
 /**
@@ -77,7 +77,7 @@ export async function tryLocalAuthenticate(): Promise<BiometricAuthenticationSta
 
     return BiometricAuthenticationStatus.Rejected
   } catch (error) {
-    logger.error(error, { tags: { file: 'biometrics/index', function: 'tryLocalAuthenticate' } })
+    getLogger().error(error, { tags: { file: 'biometrics/index', function: 'tryLocalAuthenticate' } })
 
     return BiometricAuthenticationStatus.Rejected
   }

@@ -19,7 +19,7 @@ import { BuyNativeTokenButton } from 'uniswap/src/features/transactions/componen
 import { InsufficientNativeTokenBaseComponent } from 'uniswap/src/features/transactions/components/InsufficientNativeTokenWarning/InsufficientNativeTokenBaseComponent'
 import { useInsufficientNativeTokenWarning } from 'uniswap/src/features/transactions/components/InsufficientNativeTokenWarning/useInsufficientNativeTokenWarning'
 import { currencyIdToAddress } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export function InsufficientNativeTokenWarning({
   warnings,
@@ -45,7 +45,7 @@ export function InsufficientNativeTokenWarning({
   }
 
   if (!address) {
-    logger.error(new Error('Unexpected render of `InsufficientNativeTokenWarning` without an active address'), {
+    getLogger().error(new Error('Unexpected render of `InsufficientNativeTokenWarning` without an active address'), {
       tags: {
         file: 'InsufficientNativeTokenWarning.tsx',
         function: 'InsufficientNativeTokenWarning',

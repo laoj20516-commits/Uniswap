@@ -14,7 +14,20 @@
  * 可选环境变量：
  *   CONSOLIDATE_PULL_V4_REWARDS_FROM_SUBGRAPH=1 — 对 localPools 中 V4 bytes32 池逐条查子图并写回 rewardsCampaign（见 rewardsService.fetchV4PoolRewardsCampaignFromSubgraph）
  *   CONSOLIDATE_V4_REWARDS_CONCURRENCY — 并发数，默认 4
- *   UNIFIED_DATA_SOURCE_INCLUDE_POOLS=1 — 将 pools 合并进 unifiedDataSource.json
+ *   UNIFIED_DATA_SOURCE_EXCLUDE_POOLS=1 — 不把 pools 写入 unifiedDataSource.json（默认会写入）
+ *   UNIFIED_DATA_SOURCE_INCLUDE_POOLS=0|false — 兼容旧开关：显式关闭写入 unified
+ *   DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD=1 — 禁止 GraphQL 模块加载后调度缓存清理（yarn consolidate 已默认设置）
+ *   BACKEND_CLI_QUIET_STARTUP=1 — 跳过开发环境 / GraphQL 配置块 console（yarn consolidate 已默认设置）
+ *   CONSOLIDATE_LOG_REJECTED_TOKENS=1 — 逐条打印未通过校验的 token 及原因
+ *   CONSOLIDATE_LOG_REJECTED_POOLS=1 — 逐条打印未通过校验的 pool 及原因
+ *   CONSOLIDATE_DROP_V3V4_POOLS_WITH_ZERO_LIQUIDITY=1 — 剔除流动性归一为 0 的 V3/V4 池（默认保留；可减小 unified 体积）
+ *   CONSOLIDATE_SKIP_POOL_DRIVEN_TOKEN_MARKET=1 — 跳过从 pools 聚合写入 token.market（volume/TVL/多周期估算）
+ *   CONSOLIDATE_SKIP_DENSIFY_HISTORICAL_PRICE_STUBS=1 — 关闭对 historical.price 仅 2 点序列的加密插桩（默认开启、按日插点）
+ *   CONSOLIDATE_DENSIFY_HISTORICAL_PRICE_STUBS=0|false — 同上，显式关闭（兼容旧开关语义）
+ *   CONSOLIDATE_HISTORICAL_PRICE_DENSIFY_STEP_SEC — 插点步长（秒），默认 86400（每日）；过长区间会按 CONSOLIDATE_HISTORICAL_PRICE_DENSIFY_MAX_POINTS 均匀重采样
+ *   CONSOLIDATE_HISTORICAL_PRICE_DENSIFY_MAX_POINTS — 两锚点之间最多插入的中间点数，默认 400
+ *   CONSOLIDATE_SKIP_WRITE_ENRICHED_LOCAL_TOKENS=1 — 不写回 localTokens.json（默认在 consolidate 结束后写回 enrich 后的 tokens）
+ *   CONSOLIDATE_WRITE_ENRICHED_LOCAL_TOKENS=0|false — 显式关闭写回（兼容旧变量名）
  */
 
 import fs from 'fs'
@@ -62,6 +75,8 @@ import { validateAgainstGeneratedInterfaces } from './validateAgainstGeneratedIn
 import { alignChainFieldsFromChainIdInPlace } from './unifiedDataSourceChainAlignment.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 import { toBigIntSafeString } from '../services/quoteService.calculations.js'
+import { enrichTokenMarketFromPoolsAggregation } from './enrichTokenMarketFromPools.js'
+import { enrichTokenMarketFromHistoricalPrice } from './enrichTokenMarketFromHistorical.js'
 
 // 路径配置
 const WEB_DATA_DIR = getBackendWebDir()
@@ -497,62 +512,6 @@ function unifyFeeData(unifiedData: UnifiedDataSourceStructureLocal): void {
 }
 
 /**
- * 从 historicalPrice.json 的数据为 tokens 补全 market.price / priceHigh52W / priceLow52W
- * 当某 token 在 historical 中有历史价格序列时，用该序列计算 high/low/latest 并写回 token.market
- */
-function enrichTokenMarketFromHistoricalPrice(
-  tokens: LocalTokenDataSource[],
-  historicalPrice: Record<string, Record<string, Array<HistoricalPriceDataPointStructure>>> | null | undefined
-): number {
-  if (!historicalPrice || typeof historicalPrice !== 'object' || Array.isArray(historicalPrice)) return 0
-  const tokenByKey = new Map<string, LocalTokenDataSource>()
-  for (const t of tokens) {
-    const cid = t.chainId ?? (t.chain != null ? getChainId(t.chain as Chain) : null)
-    const addr = t.address?.toLowerCase() ?? ''
-    if (cid != null && addr) tokenByKey.set(`${cid}:${addr}`, t)
-  }
-  let enriched = 0
-  for (const [chainIdStr, byAddress] of Object.entries(historicalPrice)) {
-    if (!byAddress || typeof byAddress !== 'object' || Array.isArray(byAddress)) continue
-    for (const [addr, points] of Object.entries(byAddress)) {
-      if (!Array.isArray(points) || points.length === 0) continue
-      const key = `${chainIdStr}:${addr.toLowerCase()}`
-      const token = tokenByKey.get(key)
-      if (!token) continue
-      const withPrice = points.filter((p) => p != null && typeof (p as { price?: unknown }).price === 'number')
-      if (withPrice.length === 0) continue
-      const prices = withPrice.map((p) => (p as HistoricalPriceDataPointStructure).price)
-      const low = Math.min(...prices)
-      const high = Math.max(...prices)
-      const latest = (withPrice[withPrice.length - 1] as HistoricalPriceDataPointStructure).price
-      const tokenId = token.id ?? `${token.chainId}:${token.address?.toLowerCase() ?? ''}`
-      if (!token.market) token.market = { __typename: GraphQLTypename.TokenMarket }
-      const m = token.market as Record<string, unknown>
-      m.price = {
-        id: `${tokenId}:price`,
-        value: latest,
-        currency: Currency.Usd,
-        __typename: 'Amount',
-      }
-      m.priceHigh52W = {
-        id: `${tokenId}:priceHigh52W`,
-        value: high,
-        currency: Currency.Usd,
-        __typename: 'Amount',
-      }
-      m.priceLow52W = {
-        id: `${tokenId}:priceLow52W`,
-        value: low,
-        currency: Currency.Usd,
-        __typename: 'Amount',
-      }
-      enriched++
-    }
-  }
-  return enriched
-}
-
-/**
  * 为仅有 market.price 的 token 在 historicalPrice 中回填一段 [{ timestamp, price }, ...]（52 周前 + 当前）
  * 便于 getLocalHistoricalPrice / getTokenPriceHighLow 能命中并计算 high/low
  * 返回合并后的 historicalPrice 对象（用于写回 historicalPrice.json）
@@ -594,6 +553,118 @@ function backfillHistoricalPriceFromTokens(
     console.log(`  ✓ 从 tokens 回填 historicalPrice: ${backfilled} 个 token 已写入 2 个价格点（52 周前 + 当前）`)
   }
   return result
+}
+
+/** 默认按日插点（秒），比按周更密，利于 K 线最小点数 */
+const DEFAULT_HISTORICAL_PRICE_DENSIFY_STEP_SEC = 24 * 3600
+const DEFAULT_HISTORICAL_PRICE_DENSIFY_MAX_INTERMEDIATE = 400
+/** 步长下限，避免误配成过小导致巨量点 */
+const MIN_HISTORICAL_PRICE_DENSIFY_STEP_SEC = 3600
+
+function parsePositiveIntEnv(name: string, fallback: number): number {
+  const raw = process.env[name]
+  if (raw == null || raw === '') return fallback
+  const n = parseInt(raw, 10)
+  return Number.isFinite(n) && n > 0 ? n : fallback
+}
+
+function getHistoricalPriceDensifyStepSec(): number {
+  const v = parsePositiveIntEnv(
+    'CONSOLIDATE_HISTORICAL_PRICE_DENSIFY_STEP_SEC',
+    DEFAULT_HISTORICAL_PRICE_DENSIFY_STEP_SEC,
+  )
+  return Math.max(MIN_HISTORICAL_PRICE_DENSIFY_STEP_SEC, v)
+}
+
+function getHistoricalPriceDensifyMaxIntermediate(): number {
+  return parsePositiveIntEnv(
+    'CONSOLIDATE_HISTORICAL_PRICE_DENSIFY_MAX_POINTS',
+    DEFAULT_HISTORICAL_PRICE_DENSIFY_MAX_INTERMEDIATE,
+  )
+}
+
+function shouldDensifyHistoricalPriceStubs(): boolean {
+  if (
+    process.env.CONSOLIDATE_SKIP_DENSIFY_HISTORICAL_PRICE_STUBS === '1' ||
+    process.env.CONSOLIDATE_SKIP_DENSIFY_HISTORICAL_PRICE_STUBS === 'true'
+  ) {
+    return false
+  }
+  if (
+    process.env.CONSOLIDATE_DENSIFY_HISTORICAL_PRICE_STUBS === '0' ||
+    process.env.CONSOLIDATE_DENSIFY_HISTORICAL_PRICE_STUBS === 'false'
+  ) {
+    return false
+  }
+  return true
+}
+
+function shouldWriteEnrichedLocalTokens(): boolean {
+  if (
+    process.env.CONSOLIDATE_SKIP_WRITE_ENRICHED_LOCAL_TOKENS === '1' ||
+    process.env.CONSOLIDATE_SKIP_WRITE_ENRICHED_LOCAL_TOKENS === 'true'
+  ) {
+    return false
+  }
+  if (
+    process.env.CONSOLIDATE_WRITE_ENRICHED_LOCAL_TOKENS === '0' ||
+    process.env.CONSOLIDATE_WRITE_ENRICHED_LOCAL_TOKENS === 'false'
+  ) {
+    return false
+  }
+  return true
+}
+
+/**
+ * 对 historical.price 中长度恰好为 2 的序列，在首尾之间插入与终点价相同的中间点（flat stub）。
+ * 先按 stepSec 步进；若中间点数超过 maxIntermediate，则在区间内均匀重采样。
+ * @returns 被改写的序列条数
+ */
+function densifyTwoPointHistoricalPriceStubs(
+  historicalPrice: Record<string, Record<string, Array<HistoricalPriceDataPointStructure>>>,
+  stepSec: number,
+  maxIntermediate: number,
+): number {
+  let seriesCount = 0
+  for (const byAddr of Object.values(historicalPrice)) {
+    if (!byAddr || typeof byAddr !== 'object') continue
+    for (const [addrKey, seriesRaw] of Object.entries(byAddr)) {
+      if (!Array.isArray(seriesRaw) || seriesRaw.length !== 2) continue
+      const sorted = [...seriesRaw].sort((x, y) => x.timestamp - y.timestamp)
+      const p0 = sorted[0]
+      const p1 = sorted[1]
+      if (!p0 || !p1 || p0.timestamp >= p1.timestamp) continue
+      const price =
+        typeof p1.price === 'number' && Number.isFinite(p1.price) && p1.price > 0
+          ? p1.price
+          : typeof p0.price === 'number' && Number.isFinite(p0.price) && p0.price > 0
+            ? p0.price
+            : NaN
+      if (!Number.isFinite(price) || price <= 0) continue
+      const currency = p1.currency ?? p0.currency ?? Currency.Usd
+      const span = p1.timestamp - p0.timestamp
+      let inserted: HistoricalPriceDataPointStructure[] = []
+      for (let t = p0.timestamp + stepSec; t < p1.timestamp; t += stepSec) {
+        inserted.push({ timestamp: Math.floor(t), price, currency })
+      }
+      if (inserted.length > maxIntermediate) {
+        const n = maxIntermediate
+        const stepUniform = span / (n + 1)
+        inserted = []
+        for (let i = 1; i <= n; i++) {
+          inserted.push({
+            timestamp: Math.floor(p0.timestamp + i * stepUniform),
+            price,
+            currency,
+          })
+        }
+      }
+      if (inserted.length === 0) continue
+      byAddr[addrKey] = [p0, ...inserted, p1]
+      seriesCount++
+    }
+  }
+  return seriesCount
 }
 
 
@@ -1016,14 +1087,25 @@ export const DATA_SOURCE_FILES = {
 
 /**
  * 是否把 pools 写入 unifiedDataSource.json。
- * 默认 false：池数据仅维护在 localPools.json，减小 unified 体积并与 getLocalPools() 行为一致。
- * 需要合并时：`UNIFIED_DATA_SOURCE_INCLUDE_POOLS=1 yarn consolidate:unified-data-source`
+ * 默认 true；排除：`UNIFIED_DATA_SOURCE_EXCLUDE_POOLS=1` / `INCLUDE_POOLS=0` / `UNIFIED_DATA_SOURCE_INCLUDE_POOLS=0|false`
  */
 function includePoolsInUnifiedDataSource(): boolean {
-  return (
-    process.env.UNIFIED_DATA_SOURCE_INCLUDE_POOLS === '1' ||
-    process.env.UNIFIED_DATA_SOURCE_INCLUDE_POOLS === 'true'
-  )
+  if (
+    process.env.UNIFIED_DATA_SOURCE_EXCLUDE_POOLS === '1' ||
+    process.env.UNIFIED_DATA_SOURCE_EXCLUDE_POOLS === 'true'
+  ) {
+    return false
+  }
+  if (process.env.INCLUDE_POOLS === '0' || process.env.INCLUDE_POOLS === 'false') {
+    return false
+  }
+  if (
+    process.env.UNIFIED_DATA_SOURCE_INCLUDE_POOLS === '0' ||
+    process.env.UNIFIED_DATA_SOURCE_INCLUDE_POOLS === 'false'
+  ) {
+    return false
+  }
+  return true
 }
 
 /**
@@ -1391,40 +1473,59 @@ function normalizeLogoURI(logoURI: string | null | undefined, chainId: number, a
   return logoURI
 }
 
-/**
- * 验证并清理 Token 数据
- * 确保符合 TokenInfo schema（只包含允许的字段，移除额外属性）
- */
-function validateAndCleanToken(token: LocalTokenDataSource): LocalTokenDataSource | null {
-  // 基本验证：至少需要有 chainId 或 chain
-  if (!token.chainId && !token.chain) {
-    return null
-  }
+function envIsTruthy(name: string): boolean {
+  const v = process.env[name]
+  return v === '1' || v === 'true'
+}
 
-  // 获取 chainId（从 chain 转换或使用现有值）
+const TOKEN_REJECT_HINTS: Record<string, string> = {
+  missing_chainId_and_chain: '缺少 chainId/chain',
+  invalid_chainId: 'chainId 无效',
+  invalid_address_format: 'address 非 0x+40hex',
+  invalid_decimals: 'decimals 非法',
+  invalid_name: 'name 长度或字符不合规',
+  invalid_symbol: 'symbol 长度或字符不合规',
+}
+
+const tokenValidationRejectStats: Record<string, number> = {}
+
+function resetTokenValidationRejectStats(): void {
+  for (const k of Object.keys(tokenValidationRejectStats)) {
+    delete tokenValidationRejectStats[k]
+  }
+}
+
+function formatTokenRejectSummary(): string {
+  return Object.entries(tokenValidationRejectStats)
+    .filter(([, n]) => n > 0)
+    .map(([k, n]) => `${TOKEN_REJECT_HINTS[k] ?? k}=${n}`)
+    .join(', ')
+}
+
+/**
+ * 与 validateAndCleanToken 前置校验一致，用于统计/日志原因码
+ */
+function classifyTokenReject(token: LocalTokenDataSource): string | null {
+  if (!token.chainId && !token.chain) {
+    return 'missing_chainId_and_chain'
+  }
   const chainId = token.chainId || (token.chain ? getChainId(token.chain) : null)
   if (!chainId || chainId < 1) {
-    return null
+    return 'invalid_chainId'
   }
-
-  // 验证 address 格式（如果存在）
   if (token.address && typeof token.address === 'string') {
     if (!/^0x[a-fA-F0-9]{40}$/.test(token.address)) {
-      // 如果地址格式无效，跳过该 token
-      return null
+      return 'invalid_address_format'
     }
   }
-
-  // 验证必需字段
   if (
     typeof token.decimals !== 'number' ||
     token.decimals < 0 ||
     token.decimals > 255 ||
     !isFinite(token.decimals)
   ) {
-    return null
+    return 'invalid_decimals'
   }
-
   if (
     !token.name ||
     typeof token.name !== 'string' ||
@@ -1432,9 +1533,8 @@ function validateAndCleanToken(token: LocalTokenDataSource): LocalTokenDataSourc
     token.name.length > 40 ||
     !/^[ \w.'+\-%/À-ÖØ-öø-ÿ:&\[\]\(\)]+$/.test(token.name)
   ) {
-    return null
+    return 'invalid_name'
   }
-
   if (
     !token.symbol ||
     typeof token.symbol !== 'string' ||
@@ -1442,15 +1542,40 @@ function validateAndCleanToken(token: LocalTokenDataSource): LocalTokenDataSourc
     token.symbol.length > 20 ||
     !/^[a-zA-Z0-9+\-%/$.]+$/.test(token.symbol)
   ) {
+    return 'invalid_symbol'
+  }
+  return null
+}
+
+/**
+ * 验证并清理 Token 数据
+ * 确保符合 TokenInfo schema（只包含允许的字段，移除额外属性）
+ */
+function validateAndCleanToken(token: LocalTokenDataSource): LocalTokenDataSource | null {
+  const rejectReason = classifyTokenReject(token)
+  if (rejectReason) {
+    tokenValidationRejectStats[rejectReason] = (tokenValidationRejectStats[rejectReason] || 0) + 1
+    if (envIsTruthy('CONSOLIDATE_LOG_REJECTED_TOKENS')) {
+      const chainId = token.chainId || (token.chain ? getChainId(token.chain) : null)
+      const tokenAddress = (token.address || '').toLowerCase()
+      const tokenId = token.id || (chainId ? `${chainId}:${tokenAddress}` : tokenAddress || '(no id)')
+      // eslint-disable-next-line no-console
+      console.warn(`  token 未通过: ${tokenId} — ${TOKEN_REJECT_HINTS[rejectReason] ?? rejectReason}`)
+    }
     return null
   }
 
+  const chainId = token.chainId || (token.chain ? getChainId(token.chain) : null)!
   // 获取并验证 chain 枚举值，确保符合 schema
   const chain = validateAndNormalizeChain(token.chain, chainId)
 
   // 生成 token ID（格式: "chainId:address"）
   const tokenAddress = (token.address || '').toLowerCase()
   const tokenId = token.id || `${chainId}:${tokenAddress}`
+  // classifyTokenReject 已保证下列字段存在且类型正确
+  const decimalsNum = token.decimals as number
+  const nameStr = token.name as string
+  const symbolStr = token.symbol as string
 
   // 创建清理后的 token，包含所有必需字段
   const cleaned: LocalTokenDataSource = {
@@ -1458,9 +1583,9 @@ function validateAndCleanToken(token: LocalTokenDataSource): LocalTokenDataSourc
     chainId: Math.floor(chainId),
     chain: chain,
     address: tokenAddress,
-    decimals: Math.floor(token.decimals),
-    name: token.name,
-    symbol: token.symbol,
+    decimals: Math.floor(decimalsNum),
+    name: nameStr,
+    symbol: symbolStr,
   }
 
   // 可选字段：logoURI（规范化）
@@ -1866,6 +1991,34 @@ async function enrichV4PoolsRewardsFromSubgraph(pools: LocalPoolDataSource[]): P
   return { updated, noCampaign, skippedChain, errors }
 }
 
+const poolCleanStats = {
+  droppedV3V4ZeroLiquidity: 0,
+  normalizedV3V4LiquidityDecimals: 0,
+  normalizedV3V4SqrtDecimals: 0,
+}
+
+const poolValidationRejectStats = {
+  missingCore: 0,
+  invalidChain: 0,
+  token0Fields: 0,
+  token1Fields: 0,
+  v4NoPoolId: 0,
+  v3v4ZeroLiquidity: 0,
+}
+
+function resetPoolValidationCounters(): void {
+  poolCleanStats.droppedV3V4ZeroLiquidity = 0
+  poolCleanStats.normalizedV3V4LiquidityDecimals = 0
+  poolCleanStats.normalizedV3V4SqrtDecimals = 0
+  poolValidationRejectStats.missingCore = 0
+  poolValidationRejectStats.invalidChain = 0
+  poolValidationRejectStats.token0Fields = 0
+  poolValidationRejectStats.token1Fields = 0
+  poolValidationRejectStats.v4NoPoolId = 0
+  poolValidationRejectStats.v3v4ZeroLiquidity = 0
+  resetTokenValidationRejectStats()
+}
+
 /**
  * 验证并清理 Pool 数据
  * 确保符合 LocalPoolDataSource 类型定义
@@ -1873,12 +2026,22 @@ async function enrichV4PoolsRewardsFromSubgraph(pools: LocalPoolDataSource[]): P
 function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | null {
   // 基本验证
   if (!pool.id || !pool.protocolVersion || !pool.token0 || !pool.token1) {
+    poolValidationRejectStats.missingCore++
+    if (envIsTruthy('CONSOLIDATE_LOG_REJECTED_POOLS')) {
+      // eslint-disable-next-line no-console
+      console.warn(`  pool 未通过: id=${String(pool.id)} — 缺少 id / protocolVersion / token0 / token1`)
+    }
     return null
   }
 
   // 获取 chainId 和 chain
   const chainId = pool.chainId || (pool.chain ? getChainId(pool.chain) : null)
   if (!chainId || chainId < 1) {
+    poolValidationRejectStats.invalidChain++
+    if (envIsTruthy('CONSOLIDATE_LOG_REJECTED_POOLS')) {
+      // eslint-disable-next-line no-console
+      console.warn(`  pool 未通过: id=${String(pool.id)} — chainId 无效`)
+    }
     return null
   }
   // 获取并验证 chain 枚举值，确保符合 schema
@@ -1886,9 +2049,19 @@ function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | 
 
   // 确保 token0 和 token1 有必要的字段
   if (!pool.token0.address || !pool.token0.chain) {
+    poolValidationRejectStats.token0Fields++
+    if (envIsTruthy('CONSOLIDATE_LOG_REJECTED_POOLS')) {
+      // eslint-disable-next-line no-console
+      console.warn(`  pool 未通过: id=${String(pool.id)} — token0 缺少 address 或 chain`)
+    }
     return null
   }
   if (!pool.token1.address || !pool.token1.chain) {
+    poolValidationRejectStats.token1Fields++
+    if (envIsTruthy('CONSOLIDATE_LOG_REJECTED_POOLS')) {
+      // eslint-disable-next-line no-console
+      console.warn(`  pool 未通过: id=${String(pool.id)} — token1 缺少 address 或 chain`)
+    }
     return null
   }
 
@@ -1946,6 +2119,7 @@ function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | 
 
     // 如果没有任何合法的 V4 poolId，则丢弃该 V4 池，不写入 unifiedDataSource
     if (!normalizedPoolId) {
+      poolValidationRejectStats.v4NoPoolId++
       if (process.env.NODE_ENV === 'development' && process.env.VERBOSE_LOGS === 'true') {
         const idLen = typeof pool.id === 'string' ? pool.id.length : 0
         const addressLike = idLen === 42 ? ' id/address is 42 chars (Ethereum address);' : ''
@@ -1959,6 +2133,12 @@ function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | 
             `V4 pools require a bytes32 poolId (0x + 64 or 62 hex).${addressLike} ` +
             'Excluded from unifiedDataSource.json.',
         })
+      }
+      if (envIsTruthy('CONSOLIDATE_LOG_REJECTED_POOLS')) {
+        // eslint-disable-next-line no-console
+        console.warn(
+          `  pool 未通过: id=${String(pool.id)} — V4 无有效 bytes32 poolId（可先跑脚本从子图反查 42 字符地址）`,
+        )
       }
       return null
     }
@@ -2123,14 +2303,24 @@ function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | 
   }
 
   // V3/V4 池：统一清理 BigInt 敏感字段，避免运行时出现 "Cannot convert x.xx to a BigInt"
+  const dropZeroLiqV3V4Pools = envIsTruthy('CONSOLIDATE_DROP_V3V4_POOLS_WITH_ZERO_LIQUIDITY')
   if (pool.protocolVersion === 'V3' || pool.protocolVersion === 'V4') {
     const liquiditySource = pool.liquidity ?? pool.totalLiquidity ?? pool.totalLiquidityAmount?.value
     const normalizedLiquidity = toBigIntSafeString(
       liquiditySource === undefined ? undefined : String(liquiditySource)
     )
     if (normalizedLiquidity === '0') {
-      poolCleanStats.droppedV3V4ZeroLiquidity++
-      return null
+      poolValidationRejectStats.v3v4ZeroLiquidity++
+      if (dropZeroLiqV3V4Pools) {
+        poolCleanStats.droppedV3V4ZeroLiquidity++
+        if (envIsTruthy('CONSOLIDATE_LOG_REJECTED_POOLS')) {
+          // eslint-disable-next-line no-console
+          console.warn(
+            `  pool 未通过: id=${String(pool.id)} — V3/V4 流动性归一为 0（因 CONSOLIDATE_DROP_V3V4_POOLS_WITH_ZERO_LIQUIDITY=1 已剔除）`,
+          )
+        }
+        return null
+      }
     }
     if (pool.liquidity !== undefined && String(pool.liquidity).includes('.') && String(pool.liquidity) !== normalizedLiquidity) {
       poolCleanStats.normalizedV3V4LiquidityDecimals++
@@ -2180,12 +2370,6 @@ function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | 
   if (pool.updatedAt !== undefined) cleaned.updatedAt = pool.updatedAt
 
   return cleaned
-}
-
-const poolCleanStats = {
-  droppedV3V4ZeroLiquidity: 0,
-  normalizedV3V4LiquidityDecimals: 0,
-  normalizedV3V4SqrtDecimals: 0,
 }
 
 /**
@@ -2447,6 +2631,8 @@ function validateAndCleanTransaction(
  * 主函数：整合数据源
  */
 async function consolidateDataSource() {
+  resetPoolValidationCounters()
+
   console.log('='.repeat(80))
   console.log('数据源整合 - 生成统一数据源文件')
   console.log('使用类型: backend/src/types/dataSource.types.ts')
@@ -2510,6 +2696,15 @@ async function consolidateDataSource() {
       }
     }
     console.log(`  ✓ 验证 ${validatedTokens.length}/${existingData.tokens.length} 个 tokens`)
+    const droppedTokens = existingData.tokens.length - validatedTokens.length
+    if (droppedTokens > 0) {
+      const detail = formatTokenRejectSummary()
+      console.log(
+        `  ℹ ${droppedTokens} 个 token 未通过校验已排除` +
+          (detail ? `（${detail}）` : '') +
+          '；逐条原因: CONSOLIDATE_LOG_REJECTED_TOKENS=1',
+      )
+    }
   }
 
   // 用 historicalPrice.json 为 tokens 补全 market.price / priceHigh52W / priceLow52W
@@ -2519,7 +2714,17 @@ async function consolidateDataSource() {
   }
 
   // 为仅有 market.price 的 token 在 historicalPrice 中回填一段 [{ timestamp, price }, ...]
-  const mergedHistoricalPrice = backfillHistoricalPriceFromTokens(existingData.historical?.price, validatedTokens)
+  let mergedHistoricalPrice = backfillHistoricalPriceFromTokens(existingData.historical?.price, validatedTokens)
+  if (shouldDensifyHistoricalPriceStubs() && Object.keys(mergedHistoricalPrice).length > 0) {
+    const stepSec = getHistoricalPriceDensifyStepSec()
+    const maxMid = getHistoricalPriceDensifyMaxIntermediate()
+    const densifiedCount = densifyTwoPointHistoricalPriceStubs(mergedHistoricalPrice, stepSec, maxMid)
+    if (densifiedCount > 0) {
+      console.log(
+        `  ✓ historical.price 加密 2 点桩序列: ${densifiedCount} 个 token 已插入中间价点（步长 ${stepSec}s，最多 ${maxMid} 个中间点）`,
+      )
+    }
+  }
   if (Object.keys(mergedHistoricalPrice).length > 0) {
     if (!existingData.historical) existingData.historical = {}
     existingData.historical.price = mergedHistoricalPrice
@@ -2535,7 +2740,15 @@ async function consolidateDataSource() {
     console.log(`  ✓ 验证 ${validatedPools.length}/${existingData.pools.length} 个 pools`)
     const droppedPools = existingData.pools.length - validatedPools.length
     if (droppedPools > 0) {
-      console.log(`  ⚠ ${droppedPools} 个 pool 未通过验证已排除（含 V4 池 id/address 为 42 字符无法解析 poolId 等）`)
+      const p = poolValidationRejectStats
+      console.log(
+        `  ⚠ ${droppedPools} 个 pool 未通过验证已排除 — 原因摘要: ` +
+          `缺核心字段=${p.missingCore}, chainId 无效=${p.invalidChain}, token0 缺字段=${p.token0Fields}, ` +
+          `token1 缺字段=${p.token1Fields}, V4 无有效 poolId=${p.v4NoPoolId}, ` +
+          `V3/V4 流动性为 0=${p.v3v4ZeroLiquidity}（默认已保留；因零流动性剔除=${poolCleanStats.droppedV3V4ZeroLiquidity}；` +
+          '若要剔除: CONSOLIDATE_DROP_V3V4_POOLS_WITH_ZERO_LIQUIDITY=1）',
+      )
+      console.log('  ℹ 逐条 pool 原因: CONSOLIDATE_LOG_REJECTED_POOLS=1')
     }
     if (
       poolCleanStats.droppedV3V4ZeroLiquidity > 0 ||
@@ -2559,6 +2772,28 @@ async function consolidateDataSource() {
     }
     console.log(`  ✓ 验证 ${validatedPortfolios.length}/${existingData.portfolios.length} 个 portfolios`)
   }
+
+  const skipPoolDrivenMarket =
+    process.env.CONSOLIDATE_SKIP_POOL_DRIVEN_TOKEN_MARKET === '1' ||
+    process.env.CONSOLIDATE_SKIP_POOL_DRIVEN_TOKEN_MARKET === 'true'
+  if (!skipPoolDrivenMarket && validatedPools.length > 0 && validatedTokens.length > 0) {
+    const poolMarketUpdated = enrichTokenMarketFromPoolsAggregation(validatedTokens, validatedPools)
+    if (poolMarketUpdated > 0) {
+      console.log(
+        `  ✓ 从 pools 聚合补全 token.market（volume/TVL/多周期估算，50/50 分摊）: ${poolMarketUpdated} 个 token`,
+      )
+    }
+  }
+
+  if (shouldWriteEnrichedLocalTokens() && validatedTokens.length > 0) {
+    try {
+      fs.writeFileSync(DATA_SOURCE_FILES.tokens, JSON.stringify(validatedTokens, null, 2), 'utf-8')
+      console.log(`  ✓ 已写回 localTokens.json（${validatedTokens.length} 条，含 historical/pools 等 enrich）`)
+    } catch (writeErr) {
+      console.warn('  ⚠ 写回 localTokens.json 失败:', writeErr instanceof Error ? writeErr.message : writeErr)
+    }
+  }
+
   console.log()
 
   // 3. 构建统一数据源
@@ -2586,7 +2821,7 @@ async function consolidateDataSource() {
 
   if (!includePoolsInUnifiedDataSource() && validatedPools.length > 0) {
     console.log(
-      `  ℹ unifiedDataSource.json 中 pools 为空（已校验 ${validatedPools.length} 条，数据仍在 localPools.json）；合并入 unified 请设置 UNIFIED_DATA_SOURCE_INCLUDE_POOLS=1`,
+      `  ℹ unifiedDataSource.json 中 pools 为空（已校验 ${validatedPools.length} 条，数据仍在 localPools.json）；默认本会写入 pools，排除请设置 UNIFIED_DATA_SOURCE_EXCLUDE_POOLS=1`,
     )
   }
 

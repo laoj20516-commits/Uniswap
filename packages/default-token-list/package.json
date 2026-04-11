@@ -1,0 +1,48 @@
+{
+  "name": "@laotl5342/default-token-list",
+  "description": "The Uniswap default token list",
+  "version": "13.37.0",
+  "author": "Moody Salem",
+  "bugs": "https://github.com/Uniswap/default-token-list/issues",
+  "devDependencies": {
+    "@ethersproject/address": "^5.0.2",
+    "@laotl5342/token-list-bridge-utils": "workspace:*",
+    "@laotl5342/token-lists": "workspace:*",
+    "ajv": "^6.12.3",
+    "chai": "^4.2.0",
+    "cross-env": "^7.0.3",
+    "mkdirp": "^3.0.1",
+    "mocha": "^8.0.1",
+    "tsx": "^4.0.0"
+  },
+  "types": "./default-token-list.d.ts",
+  "exports": {
+    ".": {
+      "types": "./default-token-list.d.ts",
+      "default": "./build/uniswap-default.tokenlist.json"
+    }
+  },
+  "files": [
+    "build/uniswap-default.tokenlist.json",
+    "default-token-list.d.ts"
+  ],
+  "homepage": "https://github.com/Uniswap/default-token-list#readme",
+  "keywords": [
+    "default",
+    "list",
+    "token",
+    "uniswap"
+  ],
+  "license": "GPL-3.0-or-later",
+  "main": "build/uniswap-default.tokenlist.json",
+  "private": true,
+  "repository": "Uniswap/default-token-list.git",
+  "scripts": {
+    "build": "mkdirp build && node scripts/run-tsx-build.cjs",
+    "build:from-bridge": "mkdirp build && cross-env INPUT_PATH=../token-list-bridge-utils/output/tokenlist.json node scripts/run-tsx-build.cjs",
+    "build:offline": "mkdirp build && cross-env SKIP_CHAINIFY=1 node scripts/run-tsx-build.cjs",
+    "build:trace": "cross-env NODE_OPTIONS=--trace-deprecation npx tsx src/write.mjs",
+    "test": "mocha"
+  },
+  "type": "module"
+}

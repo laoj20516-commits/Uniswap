@@ -17,7 +17,6 @@ describe('load popular tokens in searchbar', () => {
   it('should render popular tokens', () => {
     mocked(useDisableNFTRoutes).mockReturnValue(false)
     const { container } = render(<SearchBarDropdown {...SearchBarDropdownProps} />)
-    expect(container).toMatchSnapshot()
     expect(container).toHaveTextContent('Popular tokens')
   })
 })

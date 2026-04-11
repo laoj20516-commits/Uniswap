@@ -7,6 +7,7 @@ import { chainIdToHexadecimalString } from 'uniswap/src/features/chains/utils'
 import { DappResponseType } from 'uniswap/src/features/dappRequests/types'
 import { ExtensionEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
+import type { Address } from 'viem'
 
 export function changeChain({
   activeConnectedAddress,
@@ -47,7 +48,7 @@ export function changeChain({
     sendAnalyticsEvent(ExtensionEventName.DappChangeChain, {
       dappUrl: dappUrl ?? '',
       chainId: updatedChainId,
-      activeConnectedAddress: activeConnectedAddress ?? '',
+      activeConnectedAddress: activeConnectedAddress ?? undefined,
     })
 
     return {

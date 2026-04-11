@@ -11,16 +11,9 @@ exports[`TransactionDetails Components renders TransactionDetailsContent without
   >
     <View
       cancelable={true}
-      collapsable={false}
       disabled={false}
       focusVisibleStyle={{}}
       focusable={true}
-      forwardedRef={[Function]}
-      jestAnimatedStyle={
-        {
-          "value": {},
-        }
-      }
       minPressDuration={0}
       onBlur={[Function]}
       onFocus={[Function]}
@@ -32,20 +25,23 @@ exports[`TransactionDetails Components renders TransactionDetailsContent without
       onPressOut={[Function]}
       role="button"
       style={
-        {
-          "backgroundColor": "transparent",
-          "borderBottomLeftRadius": 12,
-          "borderBottomRightRadius": 12,
-          "borderTopLeftRadius": 12,
-          "borderTopRightRadius": 12,
-          "flexDirection": "column",
-          "opacity": 1,
-          "transform": [
-            {
-              "scale": 1,
-            },
-          ],
-        }
+        [
+          {
+            "backgroundColor": "transparent",
+            "borderBottomLeftRadius": 12,
+            "borderBottomRightRadius": 12,
+            "borderTopLeftRadius": 12,
+            "borderTopRightRadius": 12,
+            "flexDirection": "column",
+            "opacity": 1,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
+          },
+          {},
+        ]
       }
     >
       <View
@@ -54,12 +50,7 @@ exports[`TransactionDetails Components renders TransactionDetailsContent without
         style={
           {
             "alignItems": "center",
-            "color": {
-              "dynamic": {
-                "dark": "#FFFFFF",
-                "light": "#222222",
-              },
-            },
+            "color": "#222222",
             "flexDirection": "column",
             "gap": 8,
             "justifyContent": "center",
@@ -77,12 +68,7 @@ exports[`TransactionDetails Components renders TransactionDetailsContent without
           onFocus={[Function]}
           style={
             {
-              "color": {
-                "dynamic": {
-                  "dark": "#FFFFFF",
-                  "light": "#131313",
-                },
-              },
+              "color": "#131313",
               "fontFamily": "Basel Grotesk",
               "fontSize": 24,
               "fontWeight": "400",
@@ -110,12 +96,7 @@ exports[`TransactionDetails Components renders TransactionDetailsContent without
             onFocus={[Function]}
             style={
               {
-                "color": {
-                  "dynamic": {
-                    "dark": "rgba(255, 255, 255, 0.65)",
-                    "light": "rgba(19, 19, 19, 0.63)",
-                  },
-                },
+                "color": "rgba(19, 19, 19, 0.63)",
                 "fontFamily": "Basel Grotesk",
                 "fontSize": 16,
                 "fontWeight": "400",
@@ -259,12 +240,7 @@ exports[`TransactionDetails Components renders TransactionDetailsHeader without 
             maxFontSizeMultiplier={1.4}
             style={
               {
-                "color": {
-                  "dynamic": {
-                    "dark": "#FFFFFF",
-                    "light": "#131313",
-                  },
-                },
+                "color": "#131313",
                 "fontFamily": "Basel Grotesk",
                 "fontSize": 16,
                 "fontWeight": "400",
@@ -281,12 +257,7 @@ exports[`TransactionDetails Components renders TransactionDetailsHeader without 
           maxFontSizeMultiplier={1.4}
           style={
             {
-              "color": {
-                "dynamic": {
-                  "dark": "rgba(255, 255, 255, 0.65)",
-                  "light": "rgba(19, 19, 19, 0.63)",
-                },
-              },
+              "color": "rgba(19, 19, 19, 0.63)",
               "fontFamily": "Basel Grotesk",
               "fontSize": 12,
               "fontWeight": "400",
@@ -301,16 +272,9 @@ exports[`TransactionDetails Components renders TransactionDetailsHeader without 
     </View>
     <View
       cancelable={true}
-      collapsable={false}
       disabled={false}
       focusVisibleStyle={{}}
       focusable={true}
-      forwardedRef={[Function]}
-      jestAnimatedStyle={
-        {
-          "value": {},
-        }
-      }
       minPressDuration={0}
       onBlur={[Function]}
       onFocus={[Function]}
@@ -322,22 +286,25 @@ exports[`TransactionDetails Components renders TransactionDetailsHeader without 
       onPressOut={[Function]}
       role="button"
       style={
-        {
-          "backgroundColor": "transparent",
-          "borderBottomLeftRadius": 12,
-          "borderBottomRightRadius": 12,
-          "borderTopLeftRadius": 12,
-          "borderTopRightRadius": 12,
-          "flexDirection": "column",
-          "flexGrow": 0,
-          "marginLeft": 12,
-          "opacity": 1,
-          "transform": [
-            {
-              "scale": 1,
-            },
-          ],
-        }
+        [
+          {
+            "backgroundColor": "transparent",
+            "borderBottomLeftRadius": 12,
+            "borderBottomRightRadius": 12,
+            "borderTopLeftRadius": 12,
+            "borderTopRightRadius": 12,
+            "flexDirection": "column",
+            "flexGrow": 0,
+            "marginLeft": 12,
+            "opacity": 1,
+            "transform": [
+              {
+                "scale": 1,
+              },
+            ],
+          },
+          {},
+        ]
       }
     >
       <RNSVGSvgView
@@ -498,12 +465,7 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
         maxFontSizeMultiplier={1.4}
         style={
           {
-            "color": {
-              "dynamic": {
-                "dark": "rgba(255, 255, 255, 0.65)",
-                "light": "rgba(19, 19, 19, 0.63)",
-              },
-            },
+            "color": "rgba(19, 19, 19, 0.63)",
             "fontFamily": "Basel Grotesk",
             "fontSize": 14,
             "fontWeight": "400",
@@ -585,12 +547,7 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
         maxFontSizeMultiplier={1.4}
         style={
           {
-            "color": {
-              "dynamic": {
-                "dark": "rgba(255, 255, 255, 0.65)",
-                "light": "rgba(19, 19, 19, 0.63)",
-              },
-            },
+            "color": "rgba(19, 19, 19, 0.63)",
             "fontFamily": "Basel Grotesk",
             "fontSize": 14,
             "fontWeight": "400",
@@ -613,16 +570,9 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
       >
         <View
           cancelable={true}
-          collapsable={false}
           disabled={false}
           focusVisibleStyle={{}}
           focusable={true}
-          forwardedRef={[Function]}
-          jestAnimatedStyle={
-            {
-              "value": {},
-            }
-          }
           minPressDuration={0}
           onBlur={[Function]}
           onFocus={[Function]}
@@ -634,23 +584,26 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
           onPressOut={[Function]}
           role="button"
           style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "transparent",
-              "borderBottomLeftRadius": 12,
-              "borderBottomRightRadius": 12,
-              "borderTopLeftRadius": 12,
-              "borderTopRightRadius": 12,
-              "flexDirection": "row",
-              "gap": 6,
-              "justifyContent": "center",
-              "opacity": 1,
-              "transform": [
-                {
-                  "scale": 1,
-                },
-              ],
-            }
+            [
+              {
+                "alignItems": "center",
+                "backgroundColor": "transparent",
+                "borderBottomLeftRadius": 12,
+                "borderBottomRightRadius": 12,
+                "borderTopLeftRadius": 12,
+                "borderTopRightRadius": 12,
+                "flexDirection": "row",
+                "gap": 6,
+                "justifyContent": "center",
+                "opacity": 1,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
+              },
+              {},
+            ]
           }
         >
           <Text
@@ -660,12 +613,7 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
             onFocus={[Function]}
             style={
               {
-                "color": {
-                  "dynamic": {
-                    "dark": "#FFFFFF",
-                    "light": "#222222",
-                  },
-                },
+                "color": "#222222",
                 "fontFamily": "Basel Grotesk",
                 "fontSize": 14,
                 "fontWeight": "400",
@@ -774,12 +722,7 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
         maxFontSizeMultiplier={1.4}
         style={
           {
-            "color": {
-              "dynamic": {
-                "dark": "rgba(255, 255, 255, 0.65)",
-                "light": "rgba(19, 19, 19, 0.63)",
-              },
-            },
+            "color": "rgba(19, 19, 19, 0.63)",
             "fontFamily": "Basel Grotesk",
             "fontSize": 14,
             "fontWeight": "400",
@@ -861,12 +804,7 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
         maxFontSizeMultiplier={1.4}
         style={
           {
-            "color": {
-              "dynamic": {
-                "dark": "rgba(255, 255, 255, 0.65)",
-                "light": "rgba(19, 19, 19, 0.63)",
-              },
-            },
+            "color": "rgba(19, 19, 19, 0.63)",
             "fontFamily": "Basel Grotesk",
             "fontSize": 14,
             "fontWeight": "400",
@@ -889,16 +827,9 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
       >
         <View
           cancelable={true}
-          collapsable={false}
           disabled={false}
           focusVisibleStyle={{}}
           focusable={true}
-          forwardedRef={[Function]}
-          jestAnimatedStyle={
-            {
-              "value": {},
-            }
-          }
           minPressDuration={0}
           onBlur={[Function]}
           onFocus={[Function]}
@@ -910,23 +841,26 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
           onPressOut={[Function]}
           role="button"
           style={
-            {
-              "alignItems": "center",
-              "backgroundColor": "transparent",
-              "borderBottomLeftRadius": 12,
-              "borderBottomRightRadius": 12,
-              "borderTopLeftRadius": 12,
-              "borderTopRightRadius": 12,
-              "flexDirection": "row",
-              "gap": 6,
-              "justifyContent": "center",
-              "opacity": 1,
-              "transform": [
-                {
-                  "scale": 1,
-                },
-              ],
-            }
+            [
+              {
+                "alignItems": "center",
+                "backgroundColor": "transparent",
+                "borderBottomLeftRadius": 12,
+                "borderBottomRightRadius": 12,
+                "borderTopLeftRadius": 12,
+                "borderTopRightRadius": 12,
+                "flexDirection": "row",
+                "gap": 6,
+                "justifyContent": "center",
+                "opacity": 1,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
+              },
+              {},
+            ]
           }
         >
           <Text
@@ -936,12 +870,7 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
             onFocus={[Function]}
             style={
               {
-                "color": {
-                  "dynamic": {
-                    "dark": "#FFFFFF",
-                    "light": "#222222",
-                  },
-                },
+                "color": "#222222",
                 "fontFamily": "Basel Grotesk",
                 "fontSize": 14,
                 "fontWeight": "400",

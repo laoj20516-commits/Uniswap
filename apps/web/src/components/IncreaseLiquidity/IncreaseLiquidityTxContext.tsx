@@ -38,7 +38,7 @@ import {
   validateTransactionRequest,
 } from 'uniswap/src/features/transactions/swap/utils/trade'
 import { currencyId } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useAccount } from 'wagmi'
 
@@ -102,7 +102,7 @@ export function IncreaseLiquidityTxContextProvider({ children }: PropsWithChildr
     const message = parseErrorMessageTitle(approvalError, {
       defaultTitle: 'unknown CheckLpApprovalQuery',
     })
-    logger.error(message, {
+    getLogger().error(message, {
       tags: {
         file: 'IncreaseLiquidityTxContext',
         function: 'useEffect',
@@ -245,7 +245,7 @@ export function IncreaseLiquidityTxContextProvider({ children }: PropsWithChildr
     const message = parseErrorMessageTitle(calldataError, {
       defaultTitle: 'unknown IncreaseLpPositionCalldataQuery',
     })
-    logger.error(message, {
+    getLogger().error(message, {
       tags: {
         file: 'IncreaseLiquidityTxContext',
         function: 'useEffect',

@@ -10,7 +10,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 
 const WEB_DIR = getBackendWebDir()
@@ -50,7 +50,7 @@ const MINIMAL_PNG = Buffer.from(
 function main() {
   if (!fs.existsSync(LANDING_ASSETS_DIR)) {
     fs.mkdirSync(LANDING_ASSETS_DIR, { recursive: true })
-    logger.info('generateLandingPlaceholders: Created directory', { dir: LANDING_ASSETS_DIR })
+    getLogger().info('generateLandingPlaceholders: Created directory', { dir: LANDING_ASSETS_DIR })
   }
 
   const urlToFile: Record<string, string> = {}
@@ -64,7 +64,7 @@ function main() {
   }
 
   fs.writeFileSync(URL_TO_FILE_JSON, JSON.stringify(urlToFile, null, 2), 'utf-8')
-  logger.info('generateLandingPlaceholders: Done', {
+  getLogger().info('generateLandingPlaceholders: Done', {
     count: SEADN_URLS.length,
     dir: LANDING_ASSETS_DIR,
     urlToFileJson: URL_TO_FILE_JSON,

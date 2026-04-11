@@ -6,7 +6,7 @@
  * - 增量 / streaming 响应：仅打 debug，不做结构断言。
  */
 import type { ApolloServerPlugin, BaseContext, GraphQLRequestContext } from '@apollo/server'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 
 function parseSampleRate(): number {
   const raw = process.env.GRAPHQL_RESPONSE_AUDIT_SAMPLE_RATE
@@ -26,7 +26,7 @@ function auditSingleResultBody(body: { kind: string; singleResult?: { data?: unk
   if (errors?.length) return
 
   if (data !== null && data !== undefined && typeof data !== 'object') {
-    logger.error('GraphQL response audit: data is not object/null despite no errors', {
+    getLogger().error('GraphQL response audit: data is not object/null despite no errors', {
       typeofData: typeof data,
     })
     return
@@ -35,13 +35,13 @@ function auditSingleResultBody(body: { kind: string; singleResult?: { data?: unk
   try {
     const bytes = Buffer.byteLength(JSON.stringify(data), 'utf8')
     if (bytes > LARGE_RESPONSE_BYTES) {
-      logger.warn('GraphQL response audit: large data payload', {
+      getLogger().warn('GraphQL response audit: large data payload', {
         bytes,
         threshold: LARGE_RESPONSE_BYTES,
       })
     }
   } catch {
-    logger.warn('GraphQL response audit: failed to measure data size')
+    getLogger().warn('GraphQL response audit: failed to measure data size')
   }
 }
 
@@ -63,7 +63,7 @@ export function createGraphQLResponseAuditPlugin<TContext extends BaseContext>()
           if (response.body.kind === 'single') {
             auditSingleResultBody(response.body)
           } else {
-            logger.debug('GraphQL response audit: incremental/streaming body (skipped deep check)', {
+            getLogger().debug('GraphQL response audit: incremental/streaming body (skipped deep check)', {
               operationName,
               kind: response.body.kind,
             })

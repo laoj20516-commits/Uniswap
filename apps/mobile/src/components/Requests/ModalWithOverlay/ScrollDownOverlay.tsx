@@ -1,10 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
-import { FadeInDown, FadeOut } from 'react-native-reanimated'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { Flex, Text, TouchableArea, useSporeColors } from 'ui/src'
 import { ArrowDown } from 'ui/src/components/icons'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 
 type ScrollDownOverlayProps = {
@@ -18,11 +16,11 @@ export function ScrollDownOverlay({ onScrollDownPress, scrollDownButonText }: Sc
   const colors = useSporeColors()
 
   return (
-    <AnimatedFlex
+    <Flex
       alignItems="center"
+      animation="fast"
+      animateEnterExit="fadeInDownFadeOut"
       bottom={100}
-      entering={FadeInDown}
-      exiting={FadeOut}
       height={0.25 * fullHeight}
       justifyContent="flex-end"
       pb="$spacing24"
@@ -48,6 +46,6 @@ export function ScrollDownOverlay({ onScrollDownPress, scrollDownButonText }: Sc
         </Text>
         <ArrowDown color="$accent1" size="$icon.16" />
       </TouchableArea>
-    </AnimatedFlex>
+    </Flex>
   )
 }

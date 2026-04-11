@@ -1,0 +1,40 @@
+{
+  "name": "@laotl5342/ethers-rs-mobile",
+  "description": "React Native-ready WASM SDK for ethers-rs mobile signer/provider with WalletConnect and private key management",
+  "version": "0.0.5",
+  "dependencies": {
+    "@laotl5342/ethers-lib-utils": "workspace:*",
+    "@walletconnect/sign-client": "^2.0.0"
+  },
+  "exports": {
+    ".": {
+      "import": "./index.js",
+      "default": "./index.js"
+    },
+    "./utils": {
+      "import": "./utils.js",
+      "default": "./utils.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "utils.js",
+    "pkg"
+  ],
+  "keywords": [
+    "ethers",
+    "private-key",
+    "provider",
+    "react-native",
+    "signer",
+    "walletconnect",
+    "wasm"
+  ],
+  "license": "MIT",
+  "main": "index.js",
+  "scripts": {
+    "build": "wasm-pack build --target bundler --release",
+    "dev": "wasm-pack build --target bundler --dev"
+  },
+  "type": "module"
+}

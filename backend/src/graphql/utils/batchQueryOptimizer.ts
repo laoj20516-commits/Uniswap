@@ -8,7 +8,7 @@
  * - Request merging for similar queries
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import type { ApolloClient, NormalizedCacheObject } from '@apollo/client/core'
 import type { DocumentNode } from '@apollo/client/core'
 
@@ -64,7 +64,7 @@ export function deduplicateRequest(
   // Check if there's already a pending request for this key
   const existing = pendingRequests.get(key)
   if (existing) {
-    logger.debug(`Request deduplicated: ${key}`)
+    getLogger().debug(`Request deduplicated: ${key}`)
     return existing
   }
 
@@ -157,7 +157,7 @@ export async function executeBatch(
     batches.push(processedRequests.slice(i, i + opts.maxBatchSize))
   }
 
-  logger.debug(`Executing ${processedRequests.length} requests in ${batches.length} batches`, {
+  getLogger().debug(`Executing ${processedRequests.length} requests in ${batches.length} batches`, {
     maxBatchSize: opts.maxBatchSize,
     maxConcurrency: opts.maxConcurrency,
   })
@@ -172,7 +172,7 @@ export async function executeBatch(
       const batchResults = await Promise.all(batchPromises)
       results.push(...batchResults.flat())
     } catch (error) {
-      logger.error(`Error executing batches ${i}-${i + concurrentBatches.length}:`, error)
+      getLogger().error(`Error executing batches ${i}-${i + concurrentBatches.length}:`, error)
       // Mark all requests in failed batches as errored
       for (const batch of concurrentBatches) {
         for (const request of batch) {
@@ -254,7 +254,7 @@ export async function batchSubgraphQueries(
         fromCache: result.fromCache as BatchQueryResult<unknown | unknown[]>['fromCache'] | false,
       })))
     } catch (error) {
-      logger.error(`Batch query failed:`, error)
+      getLogger().error(`Batch query failed:`, error)
       // Mark remaining requests as errored
       for (const req of batch) {
         if (!results.find((r) => r.id === req.id)) {
@@ -278,6 +278,6 @@ export async function batchSubgraphQueries(
 export function clearPendingRequests(): void {
   const size = pendingRequests.size
   pendingRequests.clear()
-  logger.debug(`Cleared ${size} pending requests`)
+  getLogger().debug(`Cleared ${size} pending requests`)
 }
 

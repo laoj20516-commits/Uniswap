@@ -4,10 +4,10 @@ exports[`NotSupportedNetworkNotification renders without error 1`] = `
 [
   <View
     collapsable={false}
-    forwardedRef={[Function]}
     handlerTag={1}
     handlerType="FlingGestureHandler"
     onGestureHandlerEvent={[Function]}
+    onGestureHandlerStateChange={[Function]}
     pointerEvents="box-none"
     style={
       {
@@ -34,36 +34,16 @@ exports[`NotSupportedNetworkNotification renders without error 1`] = `
       pointerEvents="auto"
       style={
         {
-          "borderBottomColor": {
-            "dynamic": {
-              "dark": "rgba(255,255,255,0.12)",
-              "light": "rgba(34,34,34,0.05)",
-            },
-          },
+          "borderBottomColor": "rgba(34,34,34,0.05)",
           "borderBottomLeftRadius": 999999,
           "borderBottomRightRadius": 999999,
           "borderBottomWidth": 1,
-          "borderLeftColor": {
-            "dynamic": {
-              "dark": "rgba(255,255,255,0.12)",
-              "light": "rgba(34,34,34,0.05)",
-            },
-          },
+          "borderLeftColor": "rgba(34,34,34,0.05)",
           "borderLeftWidth": 1,
-          "borderRightColor": {
-            "dynamic": {
-              "dark": "rgba(255,255,255,0.12)",
-              "light": "rgba(34,34,34,0.05)",
-            },
-          },
+          "borderRightColor": "rgba(34,34,34,0.05)",
           "borderRightWidth": 1,
           "borderStyle": "solid",
-          "borderTopColor": {
-            "dynamic": {
-              "dark": "rgba(255,255,255,0.12)",
-              "light": "rgba(34,34,34,0.05)",
-            },
-          },
+          "borderTopColor": "rgba(34,34,34,0.05)",
           "borderTopLeftRadius": 999999,
           "borderTopRightRadius": 999999,
           "borderTopWidth": 1,
@@ -93,16 +73,9 @@ exports[`NotSupportedNetworkNotification renders without error 1`] = `
       >
         <View
           cancelable={true}
-          collapsable={false}
           disabled={false}
           focusVisibleStyle={{}}
           focusable={true}
-          forwardedRef={[Function]}
-          jestAnimatedStyle={
-            {
-              "value": {},
-            }
-          }
           minPressDuration={0}
           onBlur={[Function]}
           onFocus={[Function]}
@@ -114,24 +87,27 @@ exports[`NotSupportedNetworkNotification renders without error 1`] = `
           onPressOut={[Function]}
           role="button"
           style={
-            {
-              "backgroundColor": "#FFFFFF",
-              "borderBottomLeftRadius": 999999,
-              "borderBottomRightRadius": 999999,
-              "borderTopLeftRadius": 999999,
-              "borderTopRightRadius": 999999,
-              "flexDirection": "column",
-              "opacity": 1,
-              "paddingBottom": 12,
-              "paddingLeft": 12,
-              "paddingRight": 12,
-              "paddingTop": 12,
-              "transform": [
-                {
-                  "scale": 1,
-                },
-              ],
-            }
+            [
+              {
+                "backgroundColor": "#FFFFFF",
+                "borderBottomLeftRadius": 999999,
+                "borderBottomRightRadius": 999999,
+                "borderTopLeftRadius": 999999,
+                "borderTopRightRadius": 999999,
+                "flexDirection": "column",
+                "opacity": 1,
+                "paddingBottom": 12,
+                "paddingLeft": 12,
+                "paddingRight": 12,
+                "paddingTop": 12,
+                "transform": [
+                  {
+                    "scale": 1,
+                  },
+                ],
+              },
+              {},
+            ]
           }
         >
           <View
@@ -140,12 +116,7 @@ exports[`NotSupportedNetworkNotification renders without error 1`] = `
             style={
               {
                 "alignItems": "center",
-                "color": {
-                  "dynamic": {
-                    "dark": "#FFFFFF",
-                    "light": "#222222",
-                  },
-                },
+                "color": "#222222",
                 "flexDirection": "row",
                 "gap": 8,
                 "justifyContent": "flex-start",
@@ -233,12 +204,7 @@ exports[`NotSupportedNetworkNotification renders without error 1`] = `
               onFocus={[Function]}
               style={
                 {
-                  "color": {
-                    "dynamic": {
-                      "dark": "#FFFFFF",
-                      "light": "#131313",
-                    },
-                  },
+                  "color": "#131313",
                   "fontFamily": "Basel Grotesk",
                   "fontSize": 16,
                   "fontWeight": "400",

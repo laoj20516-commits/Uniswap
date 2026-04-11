@@ -780,6 +780,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
   } as const satisfies UniverseChainInfo,
   [UniverseChainId.Sepolia]: {
     ...sepolia,
+    testnet: true,
     id: UniverseChainId.Sepolia,
     sdkId: UniswapSDKChainId.SEPOLIA,
     assetRepoNetworkName: undefined,

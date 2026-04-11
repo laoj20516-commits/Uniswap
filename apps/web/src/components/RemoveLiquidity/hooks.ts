@@ -24,7 +24,7 @@ import {
   parseErrorMessageTitle,
 } from 'uniswap/src/features/transactions/liquidity/utils'
 import { TransactionStepType } from 'uniswap/src/features/transactions/steps/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 
 export function useRemoveLiquidityTxAndGasInfo({
@@ -79,7 +79,7 @@ export function useRemoveLiquidityTxAndGasInfo({
   })
 
   if (approvalError) {
-    logger.info(
+    getLogger().info(
       'RemoveLiquidityTxAndGasInfo',
       'RemoveLiquidityTxAndGasInfo',
       parseErrorMessageTitle(approvalError, { defaultTitle: 'unkown CheckLpApprovalQuery' }),
@@ -190,7 +190,7 @@ export function useRemoveLiquidityTxAndGasInfo({
     const message = parseErrorMessageTitle(calldataError, {
       defaultTitle: 'DecreaseLpPositionCalldataQuery',
     })
-    logger.error(message, {
+    getLogger().error(message, {
       tags: {
         file: 'RemoveLiquidityTxAndGasInfo',
         function: 'useEffect',

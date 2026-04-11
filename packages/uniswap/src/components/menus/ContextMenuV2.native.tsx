@@ -6,7 +6,7 @@ import { DropdownMenuSheetItem } from 'ui/src/components/dropdownMenuSheet/Dropd
 import { zIndexes } from 'ui/src/theme'
 import { ContextMenuProps } from 'uniswap/src/components/menus/ContextMenuV2'
 import { ContextMenuTriggerMode } from 'uniswap/src/components/menus/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // used for positioning
 const CONTEXT_MENU_WIDTH = 205
@@ -156,7 +156,7 @@ export function ContextMenu({
                 onPressAction?.()
                 onPressAny?.({ name: label, index, indexPath: [index] })
               } catch (error) {
-                logger.error(error, {
+                getLogger().error(error, {
                   tags: { file: 'ContextMenuV2.tsx', function: 'createPressHandler' },
                 })
               }

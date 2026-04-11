@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // AptosProvider type is now defined in types/global.d.ts
 
@@ -42,7 +42,7 @@ export function useAptosWeb() {
       } catch (error) {
         // 如果 account() 方法不存在或失败，继续尝试 connect()
         if (process.env.NODE_ENV === 'development') {
-          logger.debug('useAptosWeb', 'getAccount', 'Failed to get account, trying connect', error)
+          getLogger().debug('useAptosWeb', 'getAccount', 'Failed to get account, trying connect', error)
         }
       }
 
@@ -54,7 +54,7 @@ export function useAptosWeb() {
         // 静默处理用户拒绝或未授权的情况
         // 只在开发环境记录详细错误
         if (process.env.NODE_ENV === 'development') {
-          logger.debug('useAptosWeb', 'connect', 'Failed to auto-connect Aptos wallet', error)
+          getLogger().debug('useAptosWeb', 'connect', 'Failed to auto-connect Aptos wallet', error)
         }
       }
     }

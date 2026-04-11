@@ -1,9 +1,8 @@
 import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import { ReactNode, useEffect, useMemo, useRef } from 'react'
-import { Flex, Text, TextProps, isWeb } from 'ui/src'
+import { Flex, FlexReanimated, Text, TextProps, isWeb } from 'ui/src'
 import { AlertTriangleFilled } from 'ui/src/components/icons/AlertTriangleFilled'
 import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { iconSizes, zIndexes } from 'ui/src/theme'
 import { useRefetchAnimationStyle } from 'uniswap/src/components/CurrencyInputPanel/CurrencyInputPanel'
 import { WarningInfo } from 'uniswap/src/components/modals/WarningModal/WarningInfo'
@@ -159,14 +158,14 @@ const ReceivingAmount = ({
         zIndex: zIndexes.popover,
       }}
       trigger={
-        <AnimatedFlex row gap="$spacing4" alignItems="center" style={refetchAnimationStyle}>
+        <FlexReanimated row gap="$spacing4" alignItems="center" style={refetchAnimationStyle}>
           {(hasFeeOnTransfer || priceDifferenceWarning?.showPriceDifferenceWarning) && (
             <AlertTriangleFilled color={priceDifferenceWarningColor ?? 'neutral2'} size="$icon.16" />
           )}
           <Text variant="body3" color={priceDifferenceWarningColor ?? userReceivesOutputAmountColor}>
             {userReceivesOutputAmount}
           </Text>
-        </AnimatedFlex>
+        </FlexReanimated>
       }
     />
   )

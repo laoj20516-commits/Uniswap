@@ -1,7 +1,7 @@
 import { TransactionDetails, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { buildCurrencyId, buildNativeCurrencyId, buildWrappedNativeCurrencyId } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // based on transaction data, determine which currencies we expect to see a balance update on
 export function getCurrenciesWithExpectedUpdates(transaction: TransactionDetails): Set<CurrencyId> | undefined {
@@ -24,6 +24,21 @@ export function getCurrenciesWithExpectedUpdates(transaction: TransactionDetails
     case TransactionType.Wrap:
       currenciesWithBalToUpdate.add(buildWrappedNativeCurrencyId(txChainId))
       break
+    case TransactionType.Approve:
+      if ('tokenAddress' in transaction.typeInfo && transaction.typeInfo.tokenAddress) {
+        currenciesWithBalToUpdate.add(
+          buildCurrencyId(txChainId, transaction.typeInfo.tokenAddress).toLowerCase(),
+        )
+      }
+      break
+    case TransactionType.WebOnly: {
+      const web = transaction.typeInfo as { webType?: number; tokenAddress?: string }
+      // webType 0 === APPROVAL (see apps/web WebTransactionType.APPROVAL)
+      if (web.webType === 0 && web.tokenAddress) {
+        currenciesWithBalToUpdate.add(buildCurrencyId(txChainId, web.tokenAddress).toLowerCase())
+      }
+      break
+    }
     case TransactionType.LocalOnRamp:
     case TransactionType.LocalOffRamp:
       // Local on/off-ramp placeholders only affect gas; we already added native currency above.
@@ -37,7 +52,7 @@ export function getCurrenciesWithExpectedUpdates(transaction: TransactionDetails
       )
       break
     default:
-      logger.info(
+      getLogger().info(
         'getCurrenciesWithExpectedUpdates.ts',
         'getCurrenciesWithExpectedUpdates',
         'Unhandled transaction type',

@@ -16,14 +16,21 @@ import {
   LiquidityBarProps,
   LiquidityBarSeriesOptions,
 } from 'components/Charts/LiquidityChart/renderer'
-import { ZERO_ADDRESS } from 'constants/misc'
+import type { PDPSharedPoolsQueryResult } from 'hooks/usePDPSharedPoolsQuery'
 import { usePoolActiveLiquidity } from 'hooks/usePoolTickData'
 import JSBI from 'jsbi'
 import { ISeriesApi, UTCTimestamp } from 'lightweight-charts'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { TickProcessed } from 'utils/computeSurroundingTicks'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
+import { filterPlottableLiquidityBars, resolveChartTickSpacing } from 'utils/poolLiquidityChartMath'
+import {
+  type V4LiquidityChartPoolHookResolution,
+  resolveV4LiquidityChartPoolHooks,
+} from 'utils/v4LiquidityChartPoolHooks'
+import { getV4SqrtLimitQuoterAddress, quoteV4ExactInputSingleToSqrtLimit } from 'utils/v4SqrtLimitQuoteOnChain'
+import { isAddress } from '@ethersproject/address'
 
 interface LiquidityBarChartModelParams
   extends ChartModelParams<LiquidityBarData>,
@@ -133,20 +140,34 @@ function maxAmount(token: Token) {
   return CurrencyAmount.fromRawAmount(token, MAX_UINT128.toString())
 }
 
+function maxCurrencyAmount(currency: Currency) {
+  return CurrencyAmount.fromRawAmount(currency, MAX_UINT128.toString())
+}
+
 /** Calculates tokens locked in the active tick range based on the current tick */
-// TODO(WEB-7564): determine how to support v4
 async function calculateActiveRangeTokensLocked(
+  version: ProtocolVersion,
   token0: Token,
   token1: Token,
+  currency0: Currency,
+  currency1: Currency,
   feeTier: FeeAmount,
+  tickSpacing: number,
   tick: TickProcessed,
   poolData: {
     sqrtPriceX96?: JSBI
     currentTick?: number
     liquidity?: JSBI
   },
+  chainId: UniverseChainId,
+  v4HookResolution: V4LiquidityChartPoolHookResolution | undefined,
 ): Promise<{ amount0Locked: number; amount1Locked: number } | undefined> {
-  if (!poolData.currentTick || !poolData.sqrtPriceX96 || !poolData.liquidity) {
+  if (
+    poolData.currentTick == null ||
+    !Number.isFinite(poolData.currentTick) ||
+    poolData.sqrtPriceX96 === undefined ||
+    poolData.liquidity === undefined
+  ) {
     return undefined
   }
 
@@ -162,32 +183,91 @@ async function calculateActiveRangeTokensLocked(
         liquidityNet: JSBI.multiply(tick.liquidityNet, JSBI.BigInt('-1')),
       },
       {
-        index: tick.tick + TICK_SPACINGS[feeTier],
+        index: tick.tick + tickSpacing,
         liquidityGross: liqGross,
         liquidityNet: tick.liquidityNet,
       },
     ]
-    // Initialize pool containing only the active range
-    const pool1 = new PoolV3(
-      token0,
-      token1,
-      feeTier,
-      poolData.sqrtPriceX96,
-      tick.liquidityActive,
-      poolData.currentTick,
-      mockTicks,
-    )
-    // Calculate amount of token0 that would need to be swapped to reach the bottom of the range
-    const bottomOfRangePrice = TickMathV3.getSqrtRatioAtTick(mockTicks[0].index)
-    const token1Amount = (await pool1.getOutputAmount(maxAmount(token0), bottomOfRangePrice))[0]
-    const amount0Locked = parseFloat(tick.sdkPrice.invert().quote(token1Amount).toExact())
 
-    // Calculate amount of token1 that would need to be swapped to reach the top of the range
-    const topOfRangePrice = TickMathV3.getSqrtRatioAtTick(mockTicks[1].index)
-    const token0Amount = (await pool1.getOutputAmount(maxAmount(token1), topOfRangePrice))[0]
-    const amount1Locked = parseFloat(tick.sdkPrice.quote(token0Amount).toExact())
+    if (version === ProtocolVersion.V3) {
+      const pool1 = new PoolV3(
+        token0,
+        token1,
+        feeTier,
+        poolData.sqrtPriceX96,
+        tick.liquidityActive,
+        poolData.currentTick,
+        mockTicks,
+      )
+      const bottomOfRangePrice = TickMathV3.getSqrtRatioAtTick(mockTicks[0].index)
+      const token1Amount = (await pool1.getOutputAmount(maxAmount(token0), bottomOfRangePrice))[0]
+      const amount0Locked = parseFloat(tick.sdkPrice.invert().quote(token1Amount).toExact())
+      const topOfRangePrice = TickMathV3.getSqrtRatioAtTick(mockTicks[1].index)
+      const token0Amount = (await pool1.getOutputAmount(maxAmount(token1), topOfRangePrice))[0]
+      const amount1Locked = parseFloat(tick.sdkPrice.quote(token0Amount).toExact())
+      return { amount0Locked, amount1Locked }
+    }
 
-    return { amount0Locked, amount1Locked }
+    if (version === ProtocolVersion.V4) {
+      const bottomOfRangePrice = TickMathV3.getSqrtRatioAtTick(mockTicks[0].index)
+      const topOfRangePrice = TickMathV3.getSqrtRatioAtTick(mockTicks[1].index)
+      const hooksOnChain = v4HookResolution?.onChainPoolHooksAddress
+      const quoterConfigured = Boolean(getV4SqrtLimitQuoterAddress(chainId) && hooksOnChain && isAddress(hooksOnChain))
+
+      if (quoterConfigured) {
+        const out1From0 = await quoteV4ExactInputSingleToSqrtLimit({
+          chainId,
+          currencyA: currency0,
+          currencyB: currency1,
+          fee: Number(feeTier),
+          tickSpacing,
+          onChainHooks: hooksOnChain!,
+          zeroForOne: true,
+          sqrtPriceLimitX96: bottomOfRangePrice,
+        })
+        const out0From1 = await quoteV4ExactInputSingleToSqrtLimit({
+          chainId,
+          currencyA: currency0,
+          currencyB: currency1,
+          fee: Number(feeTier),
+          tickSpacing,
+          onChainHooks: hooksOnChain!,
+          zeroForOne: false,
+          sqrtPriceLimitX96: topOfRangePrice,
+        })
+        if (out1From0 && out0From1) {
+          const amount0Locked = parseFloat(tick.sdkPrice.invert().quote(out1From0).toExact())
+          const amount1Locked = parseFloat(tick.sdkPrice.quote(out0From1).toExact())
+          return { amount0Locked, amount1Locked }
+        }
+      }
+
+      if (!v4HookResolution?.canUseSdkSwapSimulation) {
+        return undefined
+      }
+      const poolV4 = new PoolV4(
+        currency0,
+        currency1,
+        Number(feeTier),
+        tickSpacing,
+        v4HookResolution.poolHooksForSimulation,
+        poolData.sqrtPriceX96,
+        tick.liquidityActive,
+        poolData.currentTick,
+        mockTicks,
+      )
+      const out1From0Sdk = (
+        await poolV4.getOutputAmount(maxCurrencyAmount(poolV4.currency0), bottomOfRangePrice)
+      )[0]
+      const amount0Locked = parseFloat(tick.sdkPrice.invert().quote(out1From0Sdk).toExact())
+      const out0From1Sdk = (
+        await poolV4.getOutputAmount(maxCurrencyAmount(poolV4.currency1), topOfRangePrice)
+      )[0]
+      const amount1Locked = parseFloat(tick.sdkPrice.quote(out0From1Sdk).toExact())
+      return { amount0Locked, amount1Locked }
+    }
+
+    return undefined
   } catch {
     return { amount0Locked: 0, amount1Locked: 0 }
   }
@@ -199,9 +279,10 @@ export async function calculateTokensLockedV3(
   token1: Token,
   feeTier: FeeAmount,
   tick: TickProcessed,
+  poolTickSpacing?: number,
 ): Promise<{ amount0Locked: number; amount1Locked: number }> {
   try {
-    const tickSpacing = TICK_SPACINGS[feeTier]
+    const tickSpacing = poolTickSpacing ?? TICK_SPACINGS[feeTier]
     const liqGross = JSBI.greaterThan(tick.liquidityNet, JSBI.BigInt(0))
       ? tick.liquidityNet
       : JSBI.multiply(tick.liquidityNet, JSBI.BigInt('-1'))
@@ -214,7 +295,7 @@ export async function calculateTokensLockedV3(
         liquidityNet: JSBI.multiply(tick.liquidityNet, JSBI.BigInt('-1')),
       },
       {
-        index: tick.tick + TICK_SPACINGS[feeTier],
+        index: tick.tick + tickSpacing,
         liquidityGross: liqGross,
         liquidityNet: tick.liquidityNet,
       },
@@ -244,16 +325,46 @@ export async function calculateTokensLockedV3(
   }
 }
 
-// TODO(WEB-7564): determine if tick math needs to be converted to support v4
+/**
+ * V4 tick liquidity uses the same tick ↔ √P mapping as V3. `hooks` for `PoolV4` come from
+ * {@link resolveV4LiquidityChartPoolHooks} so we match on-chain when SDK supports it.
+ */
 export async function calculateTokensLockedV4(
   token0: Currency,
   token1: Currency,
   feeTier: FeeAmount,
   tickSpacing: number,
-  hooks: string,
   tick: TickProcessed,
+  v4HookResolution: V4LiquidityChartPoolHookResolution,
+  chainId: UniverseChainId,
 ): Promise<{ amount0Locked: number; amount1Locked: number }> {
   try {
+    const nextSqrtX96 = TickMathV3.getSqrtRatioAtTick(tick.tick - tickSpacing)
+    const hooksOnChain = v4HookResolution.onChainPoolHooksAddress
+    const quoterConfigured = Boolean(getV4SqrtLimitQuoterAddress(chainId) && isAddress(hooksOnChain))
+
+    if (quoterConfigured) {
+      const token1AmountQuoted = await quoteV4ExactInputSingleToSqrtLimit({
+        chainId,
+        currencyA: token0,
+        currencyB: token1,
+        fee: Number(feeTier),
+        tickSpacing,
+        onChainHooks: hooksOnChain,
+        zeroForOne: true,
+        sqrtPriceLimitX96: nextSqrtX96,
+      })
+      if (token1AmountQuoted) {
+        const amount0Locked = parseFloat(tick.sdkPrice.invert().quote(token1AmountQuoted).toExact())
+        const amount1Locked = parseFloat(token1AmountQuoted.toExact())
+        return { amount0Locked, amount1Locked }
+      }
+    }
+
+    if (!v4HookResolution.canUseSdkSwapSimulation) {
+      return { amount0Locked: 0, amount1Locked: 0 }
+    }
+
     const liqGross = JSBI.greaterThan(tick.liquidityNet, JSBI.BigInt(0))
       ? tick.liquidityNet
       : JSBI.multiply(tick.liquidityNet, JSBI.BigInt('-1'))
@@ -266,29 +377,26 @@ export async function calculateTokensLockedV4(
         liquidityNet: JSBI.multiply(tick.liquidityNet, JSBI.BigInt('-1')),
       },
       {
-        index: tick.tick + TICK_SPACINGS[feeTier],
+        index: tick.tick + tickSpacing,
         liquidityGross: liqGross,
         liquidityNet: tick.liquidityNet,
       },
     ]
 
-    // Initialize pool containing only the current range
     const pool = new PoolV4(
       token0,
       token1,
       Number(feeTier),
       tickSpacing,
-      hooks,
+      v4HookResolution.poolHooksForSimulation,
       sqrtPriceX96,
       tick.liquidityActive,
       tick.tick,
       mockTicks,
     )
 
-    // Calculate token amounts that would need to be swapped to reach the next range
-    const nextSqrtX96 = TickMathV3.getSqrtRatioAtTick(tick.tick - tickSpacing)
-    const maxAmountToken0 = CurrencyAmount.fromRawAmount(token0, MAX_UINT128.toString())
-    const token1Amount = (await pool.getOutputAmount(maxAmountToken0, nextSqrtX96))[0]
+    const maxInCurrency0 = maxCurrencyAmount(pool.currency0)
+    const token1Amount = (await pool.getOutputAmount(maxInCurrency0, nextSqrtX96))[0]
     const amount0Locked = parseFloat(tick.sdkPrice.invert().quote(token1Amount).toExact())
     const amount1Locked = parseFloat(token1Amount.toExact())
 
@@ -309,6 +417,7 @@ export function useLiquidityBarData({
   hooks,
   poolId,
   skip,
+  sharedPoolsQuery,
 }: {
   currencyA?: Currency
   currencyB?: Currency
@@ -321,10 +430,22 @@ export function useLiquidityBarData({
   poolId?: string
   /** When true or when currencies missing, skips tick fetch (for parent-driven integration e.g. PDP) */
   skip?: boolean
+  /** PDP ChartSection: reuse single ListPools result for liquidity + price charts */
+  sharedPoolsQuery?: PDPSharedPoolsQueryResult
 }) {
   const { formatNumber, formatPrice } = useFormatter()
 
   const shouldSkip = skip || !currencyA || !currencyB
+
+  const chartTickSpacing = resolveChartTickSpacing(feeTier, tickSpacing)
+
+  const v4HookResolution = useMemo(
+    () =>
+      version === ProtocolVersion.V4
+        ? resolveV4LiquidityChartPoolHooks(hooks, chainId)
+        : undefined,
+    [version, hooks, chainId],
+  )
 
   // Determine the correct tokens to use based on the protocol version
   // V3 requires tokens, V4 can handle native or tokens
@@ -338,9 +459,10 @@ export function useLiquidityBarData({
     version,
     poolId,
     chainId,
-    tickSpacing: tickSpacing ?? TICK_SPACINGS[feeTier],
+    tickSpacing: chartTickSpacing,
     hooks,
     skip: shouldSkip,
+    sharedPoolsQuery,
   })
 
   const [tickData, setTickData] = useState<{
@@ -379,9 +501,14 @@ export function useLiquidityBarData({
         let price0 = t.sdkPrice
         let price1 = t.sdkPrice.invert()
 
-        if (isActive && activePoolData.activeTick && activePoolData.currentTick) {
+        if (
+          isActive &&
+          activePoolData.activeTick != null &&
+          activePoolData.currentTick != null &&
+          Number.isFinite(activePoolData.currentTick)
+        ) {
           activeRangeIndex = index
-          activeRangePercentage = (activePoolData.currentTick - t.tick) / TICK_SPACINGS[feeTier]
+          activeRangePercentage = (activePoolData.currentTick - t.tick) / chartTickSpacing
 
           price0 =
             version === ProtocolVersion.V3
@@ -391,15 +518,8 @@ export function useLiquidityBarData({
         }
 
         const { amount0Locked, amount1Locked } = await (version === ProtocolVersion.V3
-          ? calculateTokensLockedV3(t0, t1, feeTier, t)
-          : calculateTokensLockedV4(
-              ca,
-              cb,
-              feeTier,
-              tickSpacing ?? TICK_SPACINGS[feeTier],
-              hooks ?? ZERO_ADDRESS,
-              t,
-            ))
+          ? calculateTokensLockedV3(t0, t1, feeTier, t, chartTickSpacing)
+          : calculateTokensLockedV4(ca, cb, feeTier, chartTickSpacing, t, v4HookResolution!, chainId))
 
         barData.push({
           tick: t.tick,
@@ -424,13 +544,21 @@ export function useLiquidityBarData({
       // For active range, adjust amounts locked to adjust for where current tick/price is within the range
       if (activeRangeIndex !== undefined && activeRangeData) {
         const activeTickTvl = await calculateActiveRangeTokensLocked(
+          version,
           t0,
           t1,
+          ca,
+          cb,
           feeTier,
+          chartTickSpacing,
           ticksProcessed[activeRangeIndex],
           activePoolData,
+          chainId,
+          v4HookResolution,
         )
-        barData[activeRangeIndex] = { ...activeRangeData, ...activeTickTvl }
+        if (activeTickTvl) {
+          barData[activeRangeIndex] = { ...activeRangeData, ...activeTickTvl }
+        }
       }
 
       // Reverse data so that token0 is on the left by default
@@ -438,10 +566,16 @@ export function useLiquidityBarData({
         barData.reverse()
       }
 
-      // TODO(WEB-3672): investigate why negative/inaccurate liquidity values that are appearing from computeSurroundingTicks
+      // WEB-3672: clamp in `computeSurroundingTicks` + pool liquidity; drop non-plottable bars (shared helper).
+      const plottableBarData = filterPlottableLiquidityBars(barData)
+      const activeRangeForUi =
+        activeRangeData !== undefined
+          ? plottableBarData.find((b) => b.tick === activeRangeData.tick) ?? activeRangeData
+          : undefined
+
       setTickData({
-        barData: barData.filter((t) => t.liquidity > 0),
-        activeRangeData,
+        barData: plottableBarData,
+        activeRangeData: activeRangeForUi,
         activeRangePercentage,
       })
     }
@@ -460,7 +594,10 @@ export function useLiquidityBarData({
     feeTier,
     version,
     tickSpacing,
+    chartTickSpacing,
+    chainId,
     hooks,
+    v4HookResolution,
   ])
 
   return {

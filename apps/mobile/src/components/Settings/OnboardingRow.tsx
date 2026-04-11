@@ -3,7 +3,7 @@ import { useSettingsStackNavigation } from 'src/app/navigation/types'
 import { Flex, IconProps, Text, TouchableArea } from 'ui/src'
 import { RotatableChevron, UniswapLogo } from 'ui/src/components/icons'
 import { iconSizes } from 'ui/src/theme'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { useSignerAccounts } from 'wallet/src/features/wallet/hooks'
 import { resetWallet, setFinishedOnboarding } from 'wallet/src/features/wallet/slice'
@@ -23,7 +23,7 @@ export function OnboardingRow({ iconProps }: { iconProps: IconProps }): JSX.Elem
         dispatch(setFinishedOnboarding({ finishedOnboarding: false }))
       })
       .catch((error) => {
-        logger.error(error, {
+        getLogger().error(error, {
           tags: { file: 'SettingsScreen', function: 'Keyring.removeMnemonic' },
         })
       })

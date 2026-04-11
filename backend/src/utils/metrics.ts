@@ -67,9 +67,30 @@ export const poolRequestsTotal = new prometheus.Counter({
   registers: [register],
 });
 
+/**
+ * GraphQL 进程内 / Redis 读缓存路径结果（与 graphQLcache 中 cacheStats 一致方向）。
+ * key_class 仅 `token` | `other`，避免按地址等高基数打标签。
+ */
+const graphqlCacheLookupsTotal = new prometheus.Counter({
+  name: 'graphql_cache_lookups_total',
+  help: 'GraphQL cache lookup outcomes (memory/redis miss)',
+  labelNames: ['outcome', 'key_class'],
+  registers: [register],
+})
+
+export type GraphqlCacheLookupOutcome = 'hit_memory' | 'hit_redis' | 'miss'
+
+export function recordGraphqlCacheLookup(outcome: GraphqlCacheLookupOutcome, cacheKey: string): void {
+  if (!config?.metrics?.enabled) {
+    return
+  }
+  const keyClass = cacheKey.startsWith('Token:') ? 'token' : 'other'
+  graphqlCacheLookupsTotal.labels(outcome, keyClass).inc()
+}
+
 // 创建指标中间件
 export const metricsMiddleware = (req: any, res: any, next: any) => {
-  if (!config.metrics.enabled) {
+  if (!config?.metrics?.enabled) {
     return next();
   }
 

@@ -38,7 +38,7 @@ export default function Web3Provider({ children }: { children: ReactNode }) {
   getLogger().debug('Web3Provider', 'Web3Provider', 'rendered, children:', children)
 
   return (
-    <WagmiProvider config={wagmiConfig}>
+    <WagmiProvider config={wagmiConfig} reconnectOnMount={!isTestEnv()}>
       {children}
     </WagmiProvider>
   )

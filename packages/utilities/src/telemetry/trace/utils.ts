@@ -1,5 +1,5 @@
 import React from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isWeb } from 'utilities/src/platform'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { analytics } from 'utilities/src/telemetry/analytics/analytics'
@@ -29,7 +29,7 @@ export function getEventHandlers(
         domHandler ?? (isWeb && event === 'onClick' ? pressHandler : undefined)
 
       if (!originalHandler) {
-        logger.info('trace/utils.ts', 'getEventHandlers', 'Found a null handler while logging an event', {
+        getLogger().info('trace/utils.ts', 'getEventHandlers', 'Found a null handler while logging an event', {
           eventName,
           ...consumedProps,
           ...properties,

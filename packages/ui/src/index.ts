@@ -81,8 +81,23 @@ export type { InputProps } from './components/input/Input'
 export { TextInput } from './components/input/TextInput'
 export type { TextInputProps } from './components/input/TextInput'
 export * from './components/input/utils'
-export { Flex, Inset, Separator, flexStyles, type FlexProps } from './components/layout'
-export { ModalCloseIcon, WebBottomSheet } from './components/modal/AdaptiveWebModal'
+export {
+  Flex,
+  FlexReanimated,
+  Inset,
+  Separator,
+  flexStyles,
+  type FlexAnimateEnterExitKey,
+  type FlexAnimateEnterKey,
+  type FlexAnimateExitKey,
+  type FlexProps,
+} from './components/layout'
+export {
+  AdaptiveWebModal,
+  type AdaptiveWebModalProps,
+  ModalCloseIcon,
+  WebBottomSheet,
+} from './components/modal/AdaptiveWebModal'
 export { AdaptiveWebPopoverContent } from './components/popover/AdaptiveWebPopoverContent'
 export * from './components/radio/Radio'
 export { ClickableWithinGesture } from './components/swipeablecards/ClickableWithinGesture'

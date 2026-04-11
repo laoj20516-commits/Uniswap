@@ -52,7 +52,7 @@ import {
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
 import { currencyId } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isInterface } from 'utilities/src/platform'
 
 // Type aliases for global types
@@ -217,7 +217,7 @@ export function computeRoutes(
       }
     })
   } catch (e) {
-    logger.error(e, {
+    getLogger().error(e, {
       tags: { file: 'tradingApi.ts', function: 'computeRoutes' },
       extra: {
         input: parsedCurrencyIn.address,
@@ -455,7 +455,7 @@ export function validateTrade({
       : exactAmount.equalTo(trade.outputAmount)
 
   if (!tokenAddressesMatch || !exactAmountMatches) {
-    logger.error(
+    getLogger().error(
       new Error(
         !tokenAddressesMatch ? `Mismatched address in swap trade` : `Mismatched exact amount in swap trade`,
       ),

@@ -3,7 +3,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const OVERRIDE_MAX_AGE = 30 * 60 * 1000 // 30 minutes
 
@@ -27,7 +27,7 @@ const slice = createSlice({
       const accountId = getValidAddress(ownerAddress)
 
       if (!accountId) {
-        logger.error(new Error('Unexpected call to `addTokensToBalanceOverride` with an invalid address'), {
+        getLogger().error(new Error('Unexpected call to `addTokensToBalanceOverride` with an invalid address'), {
           tags: { file: 'portfolio/slice/slice.ts', function: 'addTokensToBalanceOverride' },
           extra: { ownerAddress, currencyIds },
         })
@@ -54,7 +54,7 @@ const slice = createSlice({
       const accountId = getValidAddress(ownerAddress)
 
       if (!accountId) {
-        logger.error(new Error('Unexpected call to `removeTokenFromBalanceOverride` with an invalid address'), {
+        getLogger().error(new Error('Unexpected call to `removeTokenFromBalanceOverride` with an invalid address'), {
           tags: { file: 'portfolio/slice/slice.ts', function: 'removeTokenFromBalanceOverride' },
           extra: { ownerAddress, chainId, tokenAddress },
         })
@@ -79,7 +79,7 @@ const slice = createSlice({
         Object.keys(accountOverrides).forEach((currencyId) => {
           // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
           if (now - accountOverrides[currencyId]!.updatedAt > OVERRIDE_MAX_AGE) {
-            logger.warn(
+            getLogger().warn(
               'portfolio/slice/slice.ts',
               'removeExpiredBalanceOverrides',
               `[ITBU] Removing expired token balance override for ${accountId}: ${currencyId}`,

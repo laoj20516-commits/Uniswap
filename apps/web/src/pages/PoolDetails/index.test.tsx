@@ -1,15 +1,25 @@
+import useMultiChainPositions from 'components/AccountDrawer/MiniPortfolio/Pools/useMultiChainPositions'
 import { usePoolData } from 'graphql/data/pools/usePoolData'
 import PoolDetails from 'pages/PoolDetails'
 import Router from 'react-router-dom'
 import store from 'state'
 import { mocked } from 'test-utils/mocked'
-import { validParams, validPoolDataResponse } from 'test-utils/pools/fixtures'
+import {
+  useMultiChainPositionsReturnValue,
+  validParams,
+  validPoolDataResponse,
+} from 'test-utils/pools/fixtures'
 import { render, screen, waitFor } from 'test-utils/render'
 import { dismissTokenWarning } from 'uniswap/src/features/tokens/slice/slice'
+
+const mockNavigate = jest.fn()
+
+jest.mock('components/AccountDrawer/MiniPortfolio/Pools/useMultiChainPositions')
 
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useParams: jest.fn(),
+  useNavigate: () => mockNavigate,
 }))
 
 jest.mock('graphql/data/pools/usePoolData', () => {
@@ -20,6 +30,17 @@ jest.mock('graphql/data/pools/usePoolData', () => {
   }
 })
 
+jest.mock('uniswap/src/data/rest/getPositions', () => ({
+  useGetPositionsQuery: () => ({
+    data: { positions: [] },
+    isLoading: false,
+    isError: false,
+    error: null,
+    isSuccess: true,
+    status: 'success',
+  }),
+}))
+
 jest.mock('hooks/useColor', () => {
   const originalModule = jest.requireActual('hooks/useColor')
   return {
@@ -28,10 +49,18 @@ jest.mock('hooks/useColor', () => {
   }
 })
 
+// Chart hooks issue GraphQL/XHR under full PDP tree; these tests only assert routing and link skeletons.
+jest.mock('components/Pools/PoolDetails/ChartSection', () => ({
+  __esModule: true,
+  default: () => null,
+}))
+
 describe('PoolDetailsPage', () => {
   beforeEach(() => {
+    mockNavigate.mockClear()
     jest.spyOn(Router, 'useParams').mockReturnValue(validParams)
     mocked(usePoolData).mockReturnValue(validPoolDataResponse)
+    mocked(useMultiChainPositions).mockReturnValue(useMultiChainPositionsReturnValue)
     store.dispatch(
       dismissTokenWarning({
         token: {
@@ -56,36 +85,36 @@ describe('PoolDetailsPage', () => {
     )
   })
 
-  it('not found page displayed when given no poolAddress', () => {
+  it('redirects to explore when given no poolAddress', async () => {
     jest.spyOn(Router, 'useParams').mockReturnValue({ chainName: validParams.chainName })
     render(<PoolDetails />)
 
-    waitFor(() => {
-      expect(screen.getByText(/not found/i)).toBeInTheDocument()
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found')
     })
   })
 
-  it('not found page displayed when given no chainName', () => {
+  it('redirects to explore when given no chainName', async () => {
     jest.spyOn(Router, 'useParams').mockReturnValue({ poolAddress: validParams.poolAddress })
     render(<PoolDetails />)
 
-    waitFor(() => {
-      expect(screen.getByText(/not found/i)).toBeInTheDocument()
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found')
     })
   })
 
-  it('not found page displayed when given invalid chainName', () => {
+  it('redirects to explore when given invalid chainName', async () => {
     jest
       .spyOn(Router, 'useParams')
       .mockReturnValue({ poolAddress: validParams.poolAddress, chainName: 'invalid-chain' })
     render(<PoolDetails />)
 
-    waitFor(() => {
-      expect(screen.getByText(/not found/i)).toBeInTheDocument()
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found')
     })
   })
 
-  it('not found page displayed when no data is received from backend', () => {
+  it('redirects to explore when no data is received from backend', async () => {
     mocked(usePoolData).mockReturnValue({
       data: undefined,
       loading: false,
@@ -93,12 +122,12 @@ describe('PoolDetailsPage', () => {
     })
     render(<PoolDetails />)
 
-    waitFor(() => {
-      expect(screen.getByText(/not found/i)).toBeInTheDocument()
+    await waitFor(() => {
+      expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found')
     })
   })
 
-  it('nothing displayed while data is loading', () => {
+  it('shows link loading placeholders while data is loading', async () => {
     mocked(usePoolData).mockReturnValue({
       data: undefined,
       loading: true,
@@ -106,8 +135,8 @@ describe('PoolDetailsPage', () => {
     })
     render(<PoolDetails />)
 
-    waitFor(() => {
-      expect(screen.getByTestId('pdp-links-loading-skeleton')).toBeInTheDocument()
+    await waitFor(() => {
+      expect(screen.getAllByTestId('pdp-links-loading-skeleton').length).toBeGreaterThan(0)
     })
   })
 })

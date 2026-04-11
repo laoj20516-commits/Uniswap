@@ -126,6 +126,7 @@ import { HAYDEN_ETH_ADDRESS } from 'wallet/src/state/walletMigrations'
 import {
   testActivatePendingAccounts,
   testAddBatchedTransactions,
+  testBackfillBatchedTransactionAtomic,
   testAddCreatedOnboardingRedesignAccount,
   testAddedHapticSetting,
   testDeleteWelcomeWalletCard,
@@ -1631,5 +1632,9 @@ describe('Redux state migrations', () => {
 
   it('migrates from v85 to v86', () => {
     testAddBatchedTransactions(migrations[86], v85Schema)
+  })
+
+  it('migrates v89 backfill batchedTransactions.atomic', () => {
+    testBackfillBatchedTransactionAtomic(migrations[89])
   })
 })

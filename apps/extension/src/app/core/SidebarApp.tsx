@@ -46,7 +46,7 @@ import { ExtensionEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import i18n from 'uniswap/src/i18n'
 import { isDevEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useInterval } from 'utilities/src/time/timing'
 import { SmartWalletSettings } from 'wallet/src/features/smartWallet/SmartWalletSettings'
@@ -189,7 +189,7 @@ function useDappRequestPortListener(): void {
       })
       setCurrentPortChannel(portChannel)
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'SidebarApp.tsx', function: 'useDappRequestPortListener' },
       })
     }
@@ -203,7 +203,7 @@ function useDappRequestPortListener(): void {
       currentPortChannel?.port.disconnect()
       setCurrentPortChannel(undefined)
 
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'SidebarApp.tsx', function: 'useDappRequestPortListener' },
       })
     }

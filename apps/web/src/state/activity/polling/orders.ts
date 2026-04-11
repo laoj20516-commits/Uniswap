@@ -13,7 +13,7 @@ import {
 import { OrderQueryResponse, UniswapXBackendOrder, UniswapXOrderStatus } from 'types/uniswapx'
 import { isL2ChainId } from 'uniswap/src/features/chains/utils'
 import { getUniswapGatewayDnsUrl } from 'utilities/src/environment/gateway'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const STANDARD_POLLING_INITIAL_INTERVAL = ms(`2s`)
 const STANDARD_POLLING_MAX_INTERVAL = ms('30s')
@@ -160,7 +160,7 @@ function useQuickPolling({
           timeout = setTimeout(poll, newDelay)
         }
       } catch (e) {
-        logger.debug('useQuickPolling', 'poll', 'Failed to fetch order statuses', e)
+        getLogger().debug('useQuickPolling', 'poll', 'Failed to fetch order statuses', e)
         timeout = setTimeout(poll, delay)
       }
     }
@@ -214,7 +214,7 @@ function useStandardPolling({
         setDelay(newDelay)
         timeout = setTimeout(poll, newDelay)
       } catch (e) {
-        logger.debug('useStandardPolling', 'poll', 'Failed to fetch order statuses', e)
+        getLogger().debug('useStandardPolling', 'poll', 'Failed to fetch order statuses', e)
         timeout = setTimeout(poll, delay)
       }
     }

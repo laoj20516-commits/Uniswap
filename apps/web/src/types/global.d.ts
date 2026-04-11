@@ -58,6 +58,27 @@ declare global {
     // Application-specific
     __PERMIT2_STORAGE_LISTENER__?: boolean
   }
+
+  /**
+   * Jest-only: phased mocks in SendReviewModal.test read/write this on globalThis.
+   * Declared here so tests avoid unsafe casts on globalThis.
+   */
+  var __sendReviewModalTestState__:
+    | {
+        unitagLoading: boolean
+        ensAvatarLoading: boolean
+        usdcGasSettled: boolean
+      }
+    | undefined
+
+  /**
+   * Jest/jsdom: `globalThis` may omit idle scheduling APIs; setup assigns when missing.
+   * Intersect with `typeof globalThis` in tests instead of `as unknown as { ... }`.
+   */
+  type GlobalThisWithOptionalIdleScheduling = typeof globalThis & {
+    requestIdleCallback?: (callback: IdleRequestCallback, options?: IdleRequestOptions) => number
+    cancelIdleCallback?: (handle: number) => void
+  }
 }
 
 export {}

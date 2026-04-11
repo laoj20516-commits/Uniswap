@@ -1,91 +1,118 @@
+// @ts-nocheck — @jest/globals 下 jest.fn()/mock 推断过严
 /* eslint-disable @typescript-eslint/no-explicit-any */
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const beforeEach: (fn: () => void) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toEqual: (expected: any) => void
-  toContain: (expected: any) => void
-  rejects: { toThrow: (msg?: string) => Promise<void> }
-}
-declare const jest: { fn: (impl?: (...args: any[]) => any) => any; mock: (path: string, factory: () => any) => void }
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
-const mockRoute = jest.fn()
-const mockGenerateQuote = jest.fn()
-const mockGenerateLimitOrderQuote = jest.fn()
+let generateQuoteAlphaRouter: typeof import('./generateQuoteAlphaRouter.js').generateQuoteAlphaRouter
+let mockRoute: jest.Mock
+let mockGenerateQuote: jest.Mock
+let mockGenerateLimitOrderQuote: jest.Mock
 
-jest.mock('@uniswap/smart-order-router', () => ({
-  AlphaRouter: class {
-    route = (...args: any[]) => mockRoute(...args)
-  },
-}))
+beforeAll(async () => {
+  mockRoute = jest.fn()
+  mockGenerateQuote = jest.fn()
+  mockGenerateLimitOrderQuote = jest.fn()
 
-jest.mock('@uniswap/smart-order-router/build/main/routers/alpha-router/config.js', () => ({
-  DEFAULT_ROUTING_CONFIG_BY_CHAIN: () => ({}),
-}))
+  await jest.unstable_mockModule('@uniswap/smart-order-router', () => ({
+    AlphaRouter: class AlphaRouter {
+      route = (...args: any[]) => mockRoute(...args)
+    },
+  }))
 
-jest.mock('@laotl5342/sdk-core', () => ({
-  ChainId: {},
-  CurrencyAmount: {
-    fromRawAmount: (_currency: unknown, amount: unknown) => ({ amount }),
-  },
-  TradeType: {
-    EXACT_INPUT: 'EXACT_INPUT',
-    EXACT_OUTPUT: 'EXACT_OUTPUT',
-  },
-}))
+  await jest.unstable_mockModule('@uniswap/smart-order-router/build/main/routers/alpha-router/config.js', () => ({
+    DEFAULT_ROUTING_CONFIG_BY_CHAIN: () => ({}),
+  }))
 
-jest.mock('@laotl5342/router-sdk', () => ({
-  Protocol: { V2: 'V2', V3: 'V3', MIXED: 'MIXED' },
-}))
+  await jest.unstable_mockModule('@laotl5342/sdk-core', () => ({
+    ChainId: {},
+    CurrencyAmount: {
+      fromRawAmount: (_currency: unknown, amount: unknown) => ({ amount }),
+    },
+    TradeType: {
+      EXACT_INPUT: 'EXACT_INPUT',
+      EXACT_OUTPUT: 'EXACT_OUTPUT',
+    },
+  }))
 
-jest.mock('../../constants/chainAddresses.js', () => ({
-  getChainFromChainId: (_chainId: number) => 'ETHEREUM',
-  UNCONNECTED_ADDRESS: '0xAAAA44272dc658575Ba38f43C438447dDED45358',
-}))
+  await jest.unstable_mockModule('@laotl5342/router-sdk', () => ({
+    Protocol: { V2: 'V2', V3: 'V3', MIXED: 'MIXED' },
+  }))
 
-jest.mock('../../graphql/utils/currencyResolver.js', () => ({
-  currencyFromChainAndAddress: (_chain: unknown, address: string) => ({
-    wrapped: { decimals: 18, address },
-  }),
-}))
+  await jest.unstable_mockModule('../../constants/chainAddresses.js', () => ({
+    getChainFromChainId: (_chainId: number) => 'ETHEREUM',
+    UNCONNECTED_ADDRESS: '0xAAAA44272dc658575Ba38f43C438447dDED45358',
+  }))
 
-jest.mock('../../utils/rpc.js', () => ({
-  getRpcProviderByChainId: () => ({}),
-}))
+  await jest.unstable_mockModule('../../graphql/utils/currencyResolver.js', () => ({
+    currencyFromChainAndAddress: (_chain: unknown, address: string) => ({
+      wrapped: { decimals: 18, address },
+    }),
+  }))
 
-jest.mock('../../utils/logger.js', () => ({
-  logger: { info: jest.fn(), warn: jest.fn() },
-}))
+  await jest.unstable_mockModule('../../utils/rpc.js', () => ({
+    getRpcProviderByChainId: () => ({}),
+  }))
 
-jest.mock('../quoteService.js', () => ({
-  generateQuote: (...args: any[]) => mockGenerateQuote(...args),
-  sanitizeRouteTokenDecimals: (x: unknown) => x,
-  computeClassicMarketPrice: () => ({ pricePerBaseUnitRaw: '1' }),
-}))
+  const logStub = {
+    info: jest.fn(),
+    warn: jest.fn(),
+    debug: jest.fn(),
+    error: jest.fn(),
+    http: jest.fn(),
+    verbose: jest.fn(),
+    silly: jest.fn(),
+  }
+  await jest.unstable_mockModule('../../utils/logger.js', () => ({
+    __esModule: true,
+    default: logStub,
+    logger: logStub,
+    getLogger: () => logStub,
+    rawLogger: logStub,
+    logInfo: jest.fn(),
+    logWarn: jest.fn(),
+    logError: jest.fn(),
+    logDebug: jest.fn(),
+    logHttp: jest.fn(),
+    logVerbose: jest.fn(),
+    logDebugWithDevWarnAndStderr: jest.fn(),
+    closeWinstonTransports: jest.fn(),
+    requestLogger: jest.fn((_req: any, _res: any, next: any) => next?.()),
+    startupLogger: jest.fn(),
+    shutdownLogger: jest.fn(),
+    performanceLogger: jest.fn(),
+    auditLogger: jest.fn(),
+    securityLogger: jest.fn(),
+    businessLogger: jest.fn(),
+  }))
 
-jest.mock('../quoteService.calculations.js', () => ({
-  computeMidPriceFormatted: () => '1',
-}))
+  await jest.unstable_mockModule('../quoteService.js', () => ({
+    generateQuote: (...args: any[]) => mockGenerateQuote(...args),
+    sanitizeRouteTokenDecimals: (x: unknown) => x,
+    computeClassicMarketPrice: () => ({ pricePerBaseUnitRaw: '1' }),
+  }))
 
-jest.mock('../quoteService.portion.js', () => ({
-  computeClassicPortionFields: () => ({}),
-}))
+  await jest.unstable_mockModule('../quoteService.calculations.js', () => ({
+    computeMidPriceFormatted: () => '1',
+  }))
 
-jest.mock('../quoteService.orderUtils.js', () => ({
-  generateQuoteId: () => 'qid',
-  generateLimitOrderQuote: (...args: any[]) => mockGenerateLimitOrderQuote(...args),
-}))
+  await jest.unstable_mockModule('../quoteService.portion.js', () => ({
+    computeClassicPortionFields: () => ({}),
+  }))
 
-jest.mock('../hash-helpers.js', () => ({
-  generateRequestId: () => 'rid',
-}))
+  await jest.unstable_mockModule('../quoteService.orderUtils.js', () => ({
+    generateQuoteId: () => 'qid',
+    generateLimitOrderQuote: (...args: any[]) => mockGenerateLimitOrderQuote(...args),
+  }))
 
-jest.mock('./sorSwapRouteToUraRoute.js', () => ({
-  sorSwapRouteToUraRoute: () => ({ route: [], routeString: 'r' }),
-}))
+  await jest.unstable_mockModule('../hash-helpers.js', () => ({
+    generateRequestId: () => 'rid',
+  }))
 
-import { generateQuoteAlphaRouter } from './generateQuoteAlphaRouter.js'
+  await jest.unstable_mockModule('./sorSwapRouteToUraRoute.js', () => ({
+    sorSwapRouteToUraRoute: () => ({ route: [], routeString: 'r' }),
+  }))
+
+  ;({ generateQuoteAlphaRouter } = await import('./generateQuoteAlphaRouter.js'))
+})
 
 describe('generateQuoteAlphaRouter', () => {
   beforeEach(() => {

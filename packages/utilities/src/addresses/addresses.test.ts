@@ -1,4 +1,5 @@
 import { INVALID_ADDRESS_TOO_LONG, INVALID_ADDRESS_TOO_SHORT } from 'utilities/src/test/fixtures'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isAddress, shortenAddress } from '.'
 
 describe('utils', () => {
@@ -56,11 +57,13 @@ describe('utils', () => {
     })
 
     it('shortens to 4 chars on start & end if chars is not a positive integer', () => {
-      const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {})
+      const warnSpy = jest.spyOn(getLogger(), 'warn').mockImplementation(() => {})
       expect(shortenAddress('0x2E1b342132A67Ea578e4E3B814bae2107dc254CC', 0)).toBe('0x2E1b...54CC')
-      expect(warnSpy).toHaveBeenCalled()
-      const warnMessage = warnSpy.mock.calls.flat().join(' ')
-      expect(warnMessage).toContain('chars and charsEnd must be positive integers')
+      expect(warnSpy).toHaveBeenCalledWith(
+        'utilities/src/addresses/index.ts',
+        'shortenAddress',
+        'chars and charsEnd must be positive integers',
+      )
       warnSpy.mockRestore()
     })
   })

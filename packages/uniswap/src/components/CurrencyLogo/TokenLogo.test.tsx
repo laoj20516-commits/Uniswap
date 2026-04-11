@@ -4,7 +4,18 @@ import { render } from 'uniswap/src/test/test-utils'
 
 // This test expects the invalid image URLs to fail to load, so
 // we silence the error logs to keep the test output clean.
-jest.mock('utilities/src/logger/logger')
+jest.mock('utilities/src/logger/logger', () => {
+  const noop = () => {}
+  return {
+    getLogger: () => ({
+      debug: noop,
+      info: noop,
+      warn: noop,
+      error: noop,
+      setDatadogEnabled: noop,
+    }),
+  }
+})
 
 jest.mock('ui/src/components/UniversalImage/internal/PlainImage', () => ({
   ...jest.requireActual('ui/src/components/UniversalImage/internal/PlainImage.web'),

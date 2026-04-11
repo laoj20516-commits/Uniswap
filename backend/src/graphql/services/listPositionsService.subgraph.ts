@@ -8,7 +8,7 @@
  * ListPositions flow uses local data first; this module is for fallback when external data is needed.
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { createChainApolloClient } from '../client.js'
 import type { ChainApolloClientOptions } from '../chainApolloClientOptionsFromContext.js'
 import { getChainFromChainId, isTestnetChainId } from '../../constants/chainAddresses.js'
@@ -331,7 +331,7 @@ export async function fetchPositionsFromSubgraph(
       }
     } catch (error) {
       if (config.enableDetailedLogging) {
-        logger.debug('ListPositions subgraph: Query error for chain', {
+        getLogger().debug('ListPositions subgraph: Query error for chain', {
           chainId,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -349,7 +349,7 @@ export async function fetchPositionsFromSubgraph(
   const paginated = filtered.slice(skip, skip + pageSize)
 
   if (config.enableDetailedLogging) {
-    logger.debug('ListPositions subgraph: Fetched positions', {
+    getLogger().debug('ListPositions subgraph: Fetched positions', {
       owner,
       chainIds,
       totalPositions: allPositions.length,

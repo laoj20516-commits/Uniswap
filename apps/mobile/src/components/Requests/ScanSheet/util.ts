@@ -12,7 +12,7 @@ import {
   UNISWAP_WALLETCONNECT_URL,
 } from 'src/features/deepLinking/constants'
 import { getValidAddress } from 'uniswap/src/utils/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ScantasticParams, ScantasticParamsSchema } from 'wallet/src/features/scantastic/types'
 
 export enum URIType {
@@ -155,7 +155,7 @@ export function parseScantasticParams(uri: string): ScantasticParams | undefined
   // Validate all keys are unique for security
   for (const paramKey of paramKeys) {
     if (uriParams.getAll(paramKey).length > 1) {
-      logger.error(new Error('Invalid scantastic params due to duplicate keys'), {
+      getLogger().error(new Error('Invalid scantastic params due to duplicate keys'), {
         tags: {
           file: 'util.ts',
           function: 'parseScantasticParams',
@@ -182,7 +182,7 @@ export function parseScantasticParams(uri: string): ScantasticParams | undefined
     })
   } catch (e) {
     const wrappedError = new Error('Invalid scantastic params', { cause: e })
-    logger.error(wrappedError, {
+    getLogger().error(wrappedError, {
       tags: {
         file: 'util.ts',
         function: 'parseScantasticParams',

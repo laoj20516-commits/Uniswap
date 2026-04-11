@@ -13,7 +13,7 @@ import { ModalName, UnitagEventName } from 'uniswap/src/features/telemetry/event
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { UnitagName } from 'uniswap/src/features/unitags/UnitagName'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isExtension } from 'utilities/src/platform'
 import { ModalBackButton } from 'wallet/src/components/modals/ModalBackButton'
 import { useWalletSigners } from 'wallet/src/features/wallet/context'
@@ -77,7 +77,7 @@ export function DeleteUnitagModal({
         onClose()
       }
     } catch (e) {
-      logger.error(e, {
+      getLogger().error(e, {
         tags: { file: 'DeleteUnitagModal', function: 'onDelete' },
       })
       handleDeleteError()

@@ -11,7 +11,7 @@ import { WalletEventName } from 'uniswap/src/features/telemetry/constants'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { ShareableEntity } from 'uniswap/src/types/sharing'
 import { openUri } from 'uniswap/src/utils/linking'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { getNftCollectionUrl, getTwitterLink } from 'wallet/src/utils/linking'
 
 type MenuOption = {
@@ -66,7 +66,7 @@ export function NFTCollectionContextMenu({
         url: shareURL,
       })
     } catch (error) {
-      logger.error(error, { tags: { file: 'NFTCollectionContextMenu', function: 'onSharePress' } })
+      getLogger().error(error, { tags: { file: 'NFTCollectionContextMenu', function: 'onSharePress' } })
     }
   }, [shareURL])
 

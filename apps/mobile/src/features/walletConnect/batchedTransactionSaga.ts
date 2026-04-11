@@ -8,11 +8,15 @@ import { fetchWalletEncoding7702 } from 'uniswap/src/data/apiClients/tradingApi/
 import type { WalletEncode7702RequestBody } from 'uniswap/src/data/tradingApi/__generated__'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { getFeatureFlag } from 'uniswap/src/features/gating/hooks'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { getCallsStatusHelper, isBatchStatusFinalized } from 'wallet/src/features/batchedTransactions/eip5792Utils'
 import { CapabilitySchema } from 'wallet/src/features/dappRequests/types'
 import { removeBatchedTransaction } from 'wallet/src/features/batchedTransactions/slice'
-import { transformCallsToTransactionRequests } from 'wallet/src/features/batchedTransactions/utils'
+import {
+  shouldSendWalletCallsSequentially,
+  transactionRequestsToEthTransactions,
+  transformCallsToTransactionRequests,
+} from 'wallet/src/features/batchedTransactions/utils'
 
 /**
  * Checks if EIP-5792 methods are enabled via feature flag
@@ -90,14 +94,27 @@ export function* handleSendCalls(topic: string, requestId: number, request: Wall
   }
 
   try {
+    const transformedCalls = transformCallsToTransactionRequests(
+      request.calls,
+      request.chainId,
+      request.account as Address,
+    )
+
+    if (shouldSendWalletCallsSequentially(request.atomicRequired, transformedCalls.length)) {
+      const encodedRequestId = `seq:${request.id}`
+      const sequentialRequest = {
+        ...request,
+        encodedRequestId,
+        sequentialEthTransactions: transactionRequestsToEthTransactions(transformedCalls),
+      }
+      yield* put(addRequest(sequentialRequest))
+      return
+    }
+
     const { requestId: encodedRequestId, encoded: encodedTransaction } = yield* call(
       fetchWalletEncoding7702,
       {
-        calls: transformCallsToTransactionRequests(
-          request.calls,
-          request.chainId,
-          request.account as Address,
-        ),
+        calls: transformedCalls,
         smartContractDelegationAddress: UNISWAP_DELEGATION_ADDRESS,
         // WalletEncode7702RequestBody.walletAddress is typed as `0x${string}`; `request.account`
         // is already a checksummed address string, so we assert the more specific type here.
@@ -113,7 +130,7 @@ export function* handleSendCalls(topic: string, requestId: number, request: Wall
 
     yield* put(addRequest(requestWithEncodedTransaction))
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'batchTransactionSaga', function: 'handleSendCalls' },
     })
     yield* respondWithError(topic, requestId, getSdkError('USER_REJECTED'))

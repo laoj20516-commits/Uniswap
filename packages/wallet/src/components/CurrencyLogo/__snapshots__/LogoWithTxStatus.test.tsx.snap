@@ -3,20 +3,16 @@
 exports[`DappLogoWithTxStatus renders without error with dapp name 1`] = `
 [
   <View
-    collapsable={false}
-    jestAnimatedStyle={
-      {
-        "value": {
+    style={
+      [
+        {
+          "height": undefined,
+          "width": "100%",
+        },
+        {
           "opacity": 0,
         },
-      }
-    }
-    style={
-      {
-        "height": undefined,
-        "opacity": 0,
-        "width": "100%",
-      }
+      ]
     }
   >
     <View
@@ -113,6 +109,7 @@ exports[`DappLogoWithWCBadge renders without error 1`] = `
         <img
           height={40}
           onError={[Function]}
+          onLoad={[Function]}
           src="https://example.com/dapp.png"
           style={
             {

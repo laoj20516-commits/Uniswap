@@ -7,7 +7,11 @@ const { transformIgnorePatterns } = require('./node-modules-esm-transform-allowl
 module.exports = {
   preset: 'ts-jest/presets/default-esm',
   testEnvironment: 'node',
-  /** default-esm + experimental-vm-modules 下需注入全局，否则 jest.mock 等处报 ReferenceError: jest is not defined */
+  /**
+   * default-esm + experimental-vm-modules：仍建议从 `@jest/globals` 显式 import `jest`/`describe` 等；
+   * 顶层 `jest.mock` 不会像 CJS 那样先于 `import` 执行，需改用 `jest.unstable_mockModule` + 动态 `import`，
+   * 或对仅含少数字导出的薄模块（如 localDataServicePools）再 mock。
+   */
   injectGlobals: true,
   extensionsToTreatAsEsm: ['.ts'],
   testTimeout: 10000,

@@ -61,7 +61,7 @@ const GET_LATEST_TOKEN_DAY_DATA_QUERY: DocumentNode = gql`
 `
 import type { Chain } from '../types/chain.js'
 import type { LocalTokenDataSource } from '../types/dataSource.types.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 
 const STABLECOINS_FILE = path.join(getBackendWebDir(), 'stablecoins.json')
@@ -177,7 +177,7 @@ async function fetchTVLFromSubgraph(
         probeOk = true
       } catch {
         probeOk = false
-        logger.debug(`V2 subgraph probe failed for ${chain} (chainId: ${chainId})`)
+        getLogger().debug(`V2 subgraph probe failed for ${chain} (chainId: ${chainId})`)
       }
     }
     v2ProbeCache.set(chain, probeOk)
@@ -306,7 +306,7 @@ async function findTokenIdForVolume(
     })
 
     if (result.data?.token?.id) {
-      logger.debug(`Token found for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
+      getLogger().debug(`Token found for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
       return result.data.token.id
     }
   } catch (error) {
@@ -320,17 +320,17 @@ async function findTokenIdForVolume(
       })
 
       if (result.data?.token?.id) {
-        logger.debug(`Token found with chainId prefix for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
+        getLogger().debug(`Token found with chainId prefix for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${result.data.token.id})`)
         return result.data.token.id
       }
     } catch (fallbackError) {
       // Token may not exist in subgraph
-      logger.debug(`Token not found in subgraph for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tried: ${lowerAddress} and ${tokenIdWithChain})`)
+      getLogger().debug(`Token not found in subgraph for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tried: ${lowerAddress} and ${tokenIdWithChain})`)
       return null
     }
   }
 
-  logger.debug(`Token query succeeded but token is null for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${lowerAddress}) - token may not exist in V3 subgraph`)
+  getLogger().debug(`Token query succeeded but token is null for ${chain} (chainId: ${chainId}):${tokenAddress.substring(0, 8)}... (tokenId: ${lowerAddress}) - token may not exist in V3 subgraph`)
   return null
 }
 
@@ -395,15 +395,15 @@ async function fetchVolumeFromSubgraph(
           return typeof volumeValue === 'string' ? parseFloat(volumeValue) : volumeValue
         } else {
           // tokenDayDatas exists but no volumeUSD field
-          logger.debug(`Token ${chain}:${address} has tokenDayDatas but no volumeUSD field`)
+          getLogger().debug(`Token ${chain}:${address} has tokenDayDatas but no volumeUSD field`)
         }
       } else {
         // No tokenDayDatas found
-        logger.debug(`No tokenDayDatas found for ${chain}:${address} (tokenId: ${tokenId})`)
+        getLogger().debug(`No tokenDayDatas found for ${chain}:${address} (tokenId: ${tokenId})`)
       }
     } catch (simpleError) {
       // Log error for debugging
-      logger.debug(`Error fetching volume with GET_TOKEN_DAY_DATA_SIMPLE_QUERY for ${chain}:${address}: ${simpleError instanceof Error ? simpleError.message : String(simpleError)}`)
+      getLogger().debug(`Error fetching volume with GET_TOKEN_DAY_DATA_SIMPLE_QUERY for ${chain}:${address}: ${simpleError instanceof Error ? simpleError.message : String(simpleError)}`)
       return null
     }
   }
@@ -493,7 +493,7 @@ async function updateStablecoinTVL() {
           const tokenId = await findTokenIdForVolume(chainClient, chainId, lowerAddress, chain, token.address)
 
           if (!tokenId) {
-            logger.debug(`Token ID not found for ${chain}:${token.address}, skipping TVL and volume fetch`)
+            getLogger().debug(`Token ID not found for ${chain}:${token.address}, skipping TVL and volume fetch`)
             continue
           }
 

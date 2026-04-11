@@ -229,6 +229,7 @@ describe('hooks', () => {
         navigateToSwapFlow: () => {},
         navigateToFiatOnRamp: () => {},
         navigateToTokenDetails: () => {},
+        navigateToPoolDetails: () => {},
         navigateToExternalProfile: () => {},
         navigateToNftCollection: () => {},
         navigateToSendFlow: () => {},
@@ -269,6 +270,7 @@ describe('hooks', () => {
       test('optimism input ETH, output USDC', () => {
         mocked(useUrlContext).mockReturnValue({
           useParsedQueryString: () => ({
+            inputCurrency: 'ETH',
             outputCurrency: USDC_OPTIMISM.address,
             chain: 'optimism',
           }),

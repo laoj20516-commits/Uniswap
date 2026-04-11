@@ -12,7 +12,7 @@
 
 import { Ether, WETH9 } from '@laotl5342/sdk-core'
 import { getTokenInfoFromRpcUrl } from '@laotl5342/token-list-bridge-utils'
-import { logger } from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { getRpcProviderByChainId, getRpcUrl } from '../../../utils/rpc.js'
 import { getChainId } from '../../../graphql/client.js'
 import { getTokenInfoFromRpcFile } from '../../../services/tokenInfoFromRpcLoader.js'
@@ -81,7 +81,7 @@ export async function analyzeOnChain(
     const provider = getRpcProviderByChainId(chainId)
 
     if (!provider) {
-      logger.warn('On-chain Analysis: No RPC provider available', {
+      getLogger().warn('On-chain Analysis: No RPC provider available', {
         address: normalizedAddress,
         chain,
         chainId,
@@ -138,7 +138,7 @@ export async function analyzeOnChain(
     // Block if risk score is above threshold (e.g., 70)
     const shouldBlock = riskScore >= 70
 
-    logger.debug('On-chain Analysis: Completed', {
+    getLogger().debug('On-chain Analysis: Completed', {
       address: normalizedAddress,
       chain,
       transactionCount,
@@ -163,7 +163,7 @@ export async function analyzeOnChain(
       metadata,
     }
   } catch (error) {
-    logger.error('On-chain Analysis: Failed', {
+    getLogger().error('On-chain Analysis: Failed', {
       error: error instanceof Error ? error.message : String(error),
       address: normalizedAddress,
       chain,
@@ -205,7 +205,7 @@ export async function getTokenInfoOnChain(
 
   const rpcUrl = getRpcUrl(chainId)
   if (!rpcUrl) {
-    logger.debug('getTokenInfoOnChain: RPC URL not available', { chainId })
+    getLogger().debug('getTokenInfoOnChain: RPC URL not available', { chainId })
     return null
   }
   try {
@@ -219,11 +219,11 @@ export async function getTokenInfoOnChain(
       errorMessage.includes('NETWORK_ERROR')
     const isTimeoutError = errorMessage.includes('timeout')
     if (isNetworkError && process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('getTokenInfoOnChain: network error', { tokenAddress, chainId, error: errorMessage })
+      getLogger().debug('getTokenInfoOnChain: network error', { tokenAddress, chainId, error: errorMessage })
     } else if (isTimeoutError) {
-      logger.warn('getTokenInfoOnChain: timeout', { tokenAddress, chainId })
+      getLogger().warn('getTokenInfoOnChain: timeout', { tokenAddress, chainId })
     } else if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('getTokenInfoOnChain: error', { tokenAddress, chainId, error: errorMessage })
+      getLogger().debug('getTokenInfoOnChain: error', { tokenAddress, chainId, error: errorMessage })
     }
     return null
   }

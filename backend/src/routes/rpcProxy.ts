@@ -12,7 +12,7 @@
 
 import type { Request, Response } from 'express'
 import { ALL_CHAIN_IDS, MAINNET_CHAIN_ID } from '../constants/chainAddresses.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getOrderedRpcUrls } from '../utils/rpcConfig.js'
 
 /** 允许的 chainId 集合：与前端 packages/uniswap types.ts ALL_CHAIN_IDS（UniverseChainId[]）一致。 */
@@ -102,7 +102,7 @@ export default function rpcProxyRouter() {
           return res.send(text)
         }
         lastError = new Error(`Upstream returned ${upstream.status}: ${text.slice(0, 200)}`)
-        logger.warn('[rpc-proxy] Upstream non-2xx, trying next', {
+        getLogger().warn('[rpc-proxy] Upstream non-2xx, trying next', {
           chainId,
           index: i,
           status: upstream.status,
@@ -111,7 +111,7 @@ export default function rpcProxyRouter() {
         })
       } catch (err) {
         lastError = err instanceof Error ? err : new Error(String(err))
-        logger.warn('[rpc-proxy] Forward failed, trying next', {
+        getLogger().warn('[rpc-proxy] Forward failed, trying next', {
           chainId,
           index: i,
           urlMask: rpcUrl.replace(/\/[^/]+$/, '/***'),
@@ -121,7 +121,7 @@ export default function rpcProxyRouter() {
         clearTimeout(timeoutId)
       }
     }
-    logger.warn('[rpc-proxy] All RPC URLs failed', { chainId, tried: orderedUrls.length })
+    getLogger().warn('[rpc-proxy] All RPC URLs failed', { chainId, tried: orderedUrls.length })
     return res.status(502).json({
       error: 'Bad Gateway',
       detail: lastError?.message ?? 'RPC forward failed',

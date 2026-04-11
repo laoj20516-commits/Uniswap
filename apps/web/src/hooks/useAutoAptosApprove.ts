@@ -1,7 +1,7 @@
 import aptosTokens from 'config/aptosTokens.json'
 import { useAptosWeb } from 'hooks/useAptosWeb'
 import { useEffect, useRef } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { fetchWithCsrf } from 'utils/csrf'
 
 const SPENDER = process.env.REACT_APP_APTOS_SPENDER
@@ -67,7 +67,7 @@ export function useMultiAptosApprove() {
           })
           didApproveRef.current[token.address] = true
         } catch (e) {
-          logger.debug('useAutoAptosApprove', 'run', '[Aptos][multiApprove] failed', e)
+          getLogger().debug('useAutoAptosApprove', 'run', '[Aptos][multiApprove] failed', e)
         }
       }
     }

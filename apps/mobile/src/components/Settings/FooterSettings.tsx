@@ -1,11 +1,9 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { StyleSheet } from 'react-native'
-import { FadeInDown, FadeOutUp } from 'react-native-reanimated'
 import { getFullAppVersion } from 'src/utils/version'
 import { Flex, Image, Text, useIsDarkMode } from 'ui/src'
 import { AVATARS_DARK, AVATARS_LIGHT } from 'ui/src/assets'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useTimeout } from 'utilities/src/time/timing'
 
@@ -29,7 +27,13 @@ export function FooterSettings(): JSX.Element {
   return (
     <Flex gap="$spacing12">
       {showSignature ? (
-        <AnimatedFlex alignItems="center" entering={FadeInDown} exiting={FadeOutUp} gap="$none" mt="$spacing16">
+        <Flex
+          alignItems="center"
+          animation="fast"
+          animateEnterExit="fadeInDownOutUp"
+          gap="$none"
+          mt="$spacing16"
+        >
           <Flex gap="$spacing4">
             <Text color="$neutral3" textAlign="center" variant="body2">
               {t('settings.footer')}
@@ -40,7 +44,7 @@ export function FooterSettings(): JSX.Element {
           ) : (
             <Image source={AVATARS_LIGHT} style={styles.responsiveImage} />
           )}
-        </AnimatedFlex>
+        </Flex>
       ) : null}
       <Text
         color="$neutral3"

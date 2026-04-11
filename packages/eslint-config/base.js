@@ -66,7 +66,7 @@ module.exports = {
     'no-restricted-globals': ['error'].concat(restrictedGlobals),
 
     // Custom Rules
-    'local-rules/no-unwrapped-t': ['error', { blockedElements: ['Flex', 'AnimatedFlex', 'TouchableArea', 'Trace'] }],
+    'local-rules/no-unwrapped-t': ['error', { blockedElements: ['Flex', 'FlexReanimated', 'TouchableArea', 'Trace'] }],
 
     '@typescript-eslint/no-unused-vars': [
       'error',
@@ -74,7 +74,7 @@ module.exports = {
         args: 'all',
         argsIgnorePattern: '^_',
         caughtErrors: 'all',
-        caughtErrorsIgnorePattern: 'e',
+        caughtErrorsIgnorePattern: '^(_|e|error)$',
         destructuredArrayIgnorePattern: '^_',
         varsIgnorePattern: '^_',
         ignoreRestSiblings: true,
@@ -101,12 +101,24 @@ module.exports = {
       rules: {
         'local-rules/prevent-this-method-destructure': 'error',
         curly: 'error',
+        // TS + React: allow `a && b()`, ternary expressions, tagged templates (aligns with native.js).
+        '@typescript-eslint/no-unused-expressions': [
+          'error',
+          {
+            allowShortCircuit: true,
+            allowTernary: true,
+            allowTaggedTemplates: true,
+          },
+        ],
+        // PropTypes are redundant for .ts/.tsx; recommended enables them and floods interface builds.
+        'react/prop-types': 'off',
         '@typescript-eslint/prefer-enum-initializers': 'error',
         '@typescript-eslint/no-explicit-any': 'off',
         '@typescript-eslint/ban-ts-comment': 'off',
-        '@typescript-eslint/ban-ts-ignore': 'off',
         '@typescript-eslint/explicit-module-boundary-types': 'off',
         '@typescript-eslint/explicit-function-return-type': 'off',
+        // Branding / empty extends patterns; stricter than legacy no-empty-interface for shared code.
+        '@typescript-eslint/no-empty-object-type': 'off',
       },
     },
     // Non-Test Typescript Files

@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 type Maybe<T> = T | null | undefined
 
@@ -93,7 +93,7 @@ function parseUrl(url?: string): URL | undefined {
   try {
     return new URL(url)
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'format/urls', function: 'parseUrl' },
       extra: { url },
     })

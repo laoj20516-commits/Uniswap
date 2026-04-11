@@ -20,7 +20,7 @@ import {
 } from 'state/routing/types'
 import { isExactInput } from 'state/routing/utils'
 import { AVERAGE_L1_BLOCK_TIME_MS } from 'uniswap/src/features/transactions/hooks/usePollingIntervalByChain'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const TRADE_NOT_FOUND = {
   state: TradeState.NO_ROUTE_FOUND,
@@ -111,7 +111,15 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
   // skip all pricing and quote requests if the window is not focused
   const isWindowVisible = useIsWindowVisible()
 
-  const { isError, data: tradeResult, error, currentData } = useGetQuoteQueryState(queryArgs)
+  const {
+    isError,
+    data: tradeResult,
+    error,
+    currentData,
+    isFetching: isRtkQuoteFetching,
+    isLoading: isRtkQuoteLoading,
+    status: quoteRequestStatus,
+  } = useGetQuoteQueryState(queryArgs)
   useGetQuoteQuery(skipFetch || !isWindowVisible ? skipToken : queryArgs, {
     // Price-fetching and limit market reference are informational; poll less frequently.
     pollingInterval:
@@ -130,7 +138,16 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
     setCachedQuote(getQuoteCacheKey(queryArgs), { state: tradeResult.state, timestamp: Date.now() })
   }, [queryArgs, tradeResult])
 
-  const isFetching = currentData !== tradeResult || !currentData
+  /** True while RTK is still resolving the latest quote vs `currentData` (not the HTTP in-flight flag). */
+  const isTradeDataTransitioning = currentData !== tradeResult || !currentData
+
+  /** Quote request is in flight (tab visible, fetch not skipped). Do not confuse with “empty API body”. */
+  const isAwaitingQuoteResult =
+    queryArgs !== skipToken &&
+    !skipFetch &&
+    isWindowVisible &&
+    !isError &&
+    (quoteRequestStatus === 'pending' || isRtkQuoteLoading || isRtkQuoteFetching)
 
   return useMemo(() => {
     if (!tradeResult && !currentData) {
@@ -139,11 +156,14 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
         if (cached) {
           return { ...TRADE_LOADING }
         }
+        if (isAwaitingQuoteResult) {
+          return { ...TRADE_LOADING }
+        }
       }
-      logger.debug(
+      getLogger().debug(
         'useRoutingAPITrade',
         'useMemo',
-        '⚠️ Trading API returned empty response, fallback to INVALID',
+        'No quote in RTK cache after request finished or while skipped; using TradeState.INVALID',
       )
       return {
         state: TradeState.INVALID,
@@ -170,13 +190,13 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
         error: JSON.stringify(error),
         limitOrderQuote: undefined,
       }
-    } else if (tradeResult?.state === QuoteState.NOT_FOUND && !isFetching) {
+    } else if (tradeResult?.state === QuoteState.NOT_FOUND && !isTradeDataTransitioning) {
       return TRADE_NOT_FOUND
     } else if (!tradeResult?.trade) {
       return TRADE_LOADING
     } else {
       return {
-        state: isFetching ? TradeState.LOADING : TradeState.VALID,
+        state: isTradeDataTransitioning ? TradeState.LOADING : TradeState.VALID,
         trade: tradeResult?.trade,
         currentTrade: currentData?.trade,
         swapQuoteLatency: tradeResult?.latencyMs,
@@ -188,7 +208,8 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
     amountSpecified,
     error,
     isError,
-    isFetching,
+    isAwaitingQuoteResult,
+    isTradeDataTransitioning,
     queryArgs,
     tradeResult,
     currentData,

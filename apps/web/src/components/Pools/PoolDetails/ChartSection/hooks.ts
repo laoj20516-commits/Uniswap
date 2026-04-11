@@ -1,5 +1,6 @@
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Token } from '@uniswap/sdk-core'
+import { FeeAmount } from '@uniswap/v3-sdk'
 import { PriceChartData } from 'components/Charts/PriceChart'
 import { SingleHistogramData } from 'components/Charts/VolumeChart/renderer'
 import { ChartType } from 'components/Charts/utils'
@@ -10,6 +11,8 @@ import {
   withUTCTimestamp,
 } from 'components/Tokens/TokenDetails/ChartSection/util'
 import { PoolData } from 'graphql/data/pools/usePoolData'
+import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
+import type { PDPSharedPoolsQueryResult } from 'hooks/usePDPSharedPoolsQuery'
 import { usePoolPriceChartData } from 'hooks/usePoolPriceChartData'
 import { useMemo } from 'react'
 import {
@@ -20,14 +23,51 @@ import {
   GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS,
   GRAPHQL_POOL_CHART_DUMMY_POOL_ID,
 } from 'graphql/poolChartQueryConstants'
+import { getActiveTick, resolveChartTickSpacing } from 'utils/poolLiquidityChartMath'
 
 export function usePDPPriceChartData(
   variables: PDPChartQueryVars,
   poolData: PoolData | undefined,
   tokenA: Token | undefined,
   protocolVersion: ProtocolVersion,
+  sharedPoolsQuery: PDPSharedPoolsQueryResult | undefined,
 ): ChartQueryResult<PriceChartData, ChartType.PRICE> {
-  return usePoolPriceChartData(variables, tokenA, protocolVersion, poolData?.token0?.address ?? '')
+  const feeTier = (poolData?.feeTier ?? FeeAmount.MEDIUM) as FeeAmount
+  const chartTickSpacing = resolveChartTickSpacing(feeTier, poolData?.tickSpacing)
+
+  const pool = sharedPoolsQuery?.data?.pools?.[0]
+  const currentTick = pool?.tick
+  const activeTick = useMemo(
+    () => getActiveTick(currentTick, poolData?.feeTier, chartTickSpacing),
+    [currentTick, poolData?.feeTier, chartTickSpacing],
+  )
+
+  const currency0 = poolData?.token0
+    ? gqlTokenToCurrencyInfo(poolData.token0)?.currency
+    : undefined
+  const currency1 = poolData?.token1
+    ? gqlTokenToCurrencyInfo(poolData.token1)?.currency
+    : undefined
+
+  const liveAppend =
+    currency0 &&
+    currency1 &&
+    protocolVersion !== ProtocolVersion.V2 &&
+    sharedPoolsQuery !== undefined
+      ? {
+          token0: currency0,
+          token1: currency1,
+          activeTick,
+        }
+      : undefined
+
+  return usePoolPriceChartData(
+    variables,
+    tokenA,
+    protocolVersion,
+    poolData?.token0?.address ?? '',
+    liveAppend,
+  )
 }
 
 export function usePDPVolumeChartData(

@@ -1,9 +1,14 @@
+import type { ComponentProps } from 'react'
 import { Z_INDEX } from 'theme/zIndex'
 import { Flex, styled } from 'ui/src'
 
 const MOBILE_BAR_MAX_HEIGHT = 100 // ensure that it's translated out of view on scroll
 
-export const MobileBottomBar = styled(Flex, {
+/**
+ * No `animation` preset on this frame: Tamagui's animated path drops `data-testid` on web (WEB-4800).
+ * Use a plain CSS transition for `bottom` when `hide` toggles.
+ */
+const MobileBottomBarFrame = styled(Flex, {
   zIndex: Z_INDEX.dropdown,
   position: 'fixed' as any,
   bottom: 0,
@@ -17,10 +22,12 @@ export const MobileBottomBar = styled(Flex, {
   mask: 'linear-gradient(to bottom, transparent, $surface1 15%)',
   py: '$padding12',
   px: '$padding16',
-  animation: 'lazy',
   display: 'none',
   $xl: {
     display: 'block',
+  },
+  '$platform-web': {
+    transition: 'bottom 0.22s ease-out',
   },
   variants: {
     hide: {
@@ -33,3 +40,17 @@ export const MobileBottomBar = styled(Flex, {
     },
   } as const,
 })
+
+type MobileBottomBarProps = ComponentProps<typeof MobileBottomBarFrame> & {
+  /** Maps to `data-testid` on the outer bar (E2E / a11y tooling). */
+  testID?: string
+}
+
+export function MobileBottomBar({ testID, ...props }: MobileBottomBarProps) {
+  return (
+    <MobileBottomBarFrame
+      {...props}
+      {...(testID ? ({ 'data-testid': testID } satisfies Record<string, string>) : {})}
+    />
+  )
+}

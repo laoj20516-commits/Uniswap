@@ -197,7 +197,7 @@ async function processAddChanges() {
     `'ui/src/animations'`,
     `'ui/src/hooks/useDeviceDimensions'`,
     `'ui/src/hooks/useDeviceInsets'`,
-    `'ui/src/components/layout/AnimatedFlex'`,
+    `'ui/src/components/layout/Flex'`,
     `'ui/src/components/text/AnimatedText'`,
     `'ui/src/components/AnimatedFlashList/AnimatedFlashList'`,
   ]

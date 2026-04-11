@@ -167,7 +167,13 @@ function DynamicConfigDropdown<
         onChange={handleSelectChange}
         aria-label={label}
         title={label}
-        defaultValue={selected as string[]}
+        defaultValue={
+          allowMultiple
+            ? (selected as string[])
+            : selected[0] !== undefined && selected[0] !== null
+              ? String(selected[0])
+              : ''
+        }
       >
         {Array.isArray(options)
           ? options.map((opt) => (

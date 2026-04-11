@@ -7,7 +7,7 @@
  */
 
 import axios from 'axios'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import type { Chain } from '../../types/chain.js'
 import { Chain as ChainEnum } from '../../types/chain.js'
 import type { Currency, HistoryDuration } from '../../types/graphql.js'
@@ -78,13 +78,13 @@ async function fetchFromReservoir(
 ): Promise<number | null> {
   const apiKey = process.env.RESERVOIR_API_KEY
   if (!apiKey) {
-    logger.debug('NFT Floor Price: RESERVOIR_API_KEY not set, skipping API fetch')
+    getLogger().debug('NFT Floor Price: RESERVOIR_API_KEY not set, skipping API fetch')
     return null
   }
 
   const reservoirChain = CHAIN_TO_RESERVOIR[chain]
   if (!reservoirChain) {
-    logger.debug('NFT Floor Price: Chain not supported by Reservoir', { chain })
+    getLogger().debug('NFT Floor Price: Chain not supported by Reservoir', { chain })
     return null
   }
 
@@ -121,7 +121,7 @@ async function fetchFromReservoir(
     }
 
     if (changeValue !== null && !isNaN(changeValue) && isFinite(changeValue)) {
-      logger.debug('NFT Floor Price: Fetched from Reservoir', {
+      getLogger().debug('NFT Floor Price: Fetched from Reservoir', {
         collectionId,
         duration,
         value: changeValue,
@@ -131,7 +131,7 @@ async function fetchFromReservoir(
 
     return null
   } catch (error) {
-    logger.debug('NFT Floor Price: Reservoir API error', {
+    getLogger().debug('NFT Floor Price: Reservoir API error', {
       collectionId,
       error: error instanceof Error ? error.message : String(error),
     })

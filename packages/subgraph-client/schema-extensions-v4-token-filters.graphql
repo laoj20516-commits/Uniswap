@@ -1,0 +1,11 @@
+# V4：按 token0/token1 筛选 swap、modifyLiquidity（与 `operations/v4/tokens.ts` 一致）
+
+extend input Swap_filter {
+  token0: ID
+  token1: ID
+}
+
+extend input ModifyLiquidity_filter {
+  token0: ID
+  token1: ID
+}

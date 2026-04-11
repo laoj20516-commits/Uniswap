@@ -19,7 +19,7 @@ import { BaseCard } from 'uniswap/src/components/BaseCard/BaseCard'
 import { ImportType } from 'uniswap/src/types/onboarding'
 import { OnboardingScreens } from 'uniswap/src/types/screens/mobile'
 import { getCloudProviderName } from 'uniswap/src/utils/cloud-backup/getCloudProviderName'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { useSignerAccounts } from 'wallet/src/features/wallet/hooks'
 
@@ -75,7 +75,7 @@ export function RestoreCloudBackupLoadingScreen({ navigation, route: { params } 
     const timer = setTimeout(
       () => {
         if (backups.length === 0) {
-          logger.debug(
+          getLogger().debug(
             'RestoreCloudBackupLoadingScreen',
             'fetchCloudStorageBackups',
             `Timed out fetching cloud backups after ${MAX_LOADING_TIMEOUT_MS}ms`,

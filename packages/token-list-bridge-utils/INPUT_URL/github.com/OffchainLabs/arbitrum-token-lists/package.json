@@ -1,0 +1,85 @@
+{
+  "name": "arb-token-lists",
+  "version": "1.0.0",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/main.ts",
+  "module": "src/main.ts",
+  "types": "src/main.ts",
+  "exports": {
+    ".": {
+      "types": "./src/main.ts",
+      "import": "./src/main.ts",
+      "require": "./src/main.ts",
+      "default": "./src/main.ts"
+    }
+  },
+  "engines": {
+    "node": ">=16"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "npx tsup",
+    "lint": "eslint src",
+    "test": "jest --runInBand --silent",
+    "test:integration": "yarn test --ci __test__/integration",
+    "test:unit": "yarn test --ci __test__/unit",
+    "generate:matrix": "tsx .github/scripts/generateMatrix.ts",
+    "generate:orbitChainsData": "tsx src/scripts/fetchOrbitChainsData.ts && yarn prettier 'src/Assets/orbitChainsData.json' --write",
+    "postinstall": "yarn generate:orbitChainsData",
+    "update": "tsx src/main.ts update",
+    "arbify": "tsx src/main.ts arbify",
+    "permit": "tsx src/main.ts permit",
+    "fullList": "tsx src/main.ts full --tokenList full --ignorePreviousList",
+    "allTokensList": "tsx src/main.ts alltokenslist --tokenList full",
+    "updateNova": "tsx src/main.ts update --l2NetworkID 42170",
+    "novaify": "tsx src/main.ts arbify --l2NetworkID 42170",
+    "fullNova": "tsx src/main.ts full --tokenList full --l2NetworkID 42170",
+    "prettier:format": "yarn prettier './**/*.{js,json,md,ts,yml}' --write && yarn run lint --fix",
+    "prettier:check": "yarn prettier './**/*.{js,json,md,ts,yml}' --check && yarn run lint --fix"
+  },
+  "dependencies": {
+    "@arbitrum/sdk": "^4.0.2",
+    "@uniswap/token-lists": "^1.0.0-beta.33",
+    "ajv": "^8.12.0",
+    "ajv-formats": "^2.1.1",
+    "axios": "^0.23.0",
+    "axios-retry": "^3.4.0",
+    "better-ajv-errors": "^1.1.2",
+    "dotenv": "^16.0.3",
+    "dotenv-expand": "^10.0.0",
+    "graphql": "^15.6.1",
+    "graphql-request": "^3.6.1",
+    "yargs": "^17.2.1"
+  },
+  "devDependencies": {
+    "@tsconfig/recommended": "^1.0.1",
+    "@types/jest": "^29.2.5",
+    "@types/node": "^16.11.1",
+    "@types/yargs": "^17.0.4",
+    "@typescript-eslint/eslint-plugin": "^5.62.0",
+    "@typescript-eslint/parser": "^5.62.0",
+    "eslint": "^8.32.0",
+    "eslint-config-prettier": "^8.6.0",
+    "eslint-plugin-jest": "^27.2.1",
+    "eslint-plugin-prettier": "^4.2.1",
+    "jest": "^29.3.1",
+    "prettier": "^2.8.3",
+    "ts-jest": "^29.0.3",
+    "tsup": "8.5.0",
+    "tsx": "^4.0.0",
+    "typescript": "^5.1.6"
+  },
+  "jest": {
+    "testEnvironment": "node"
+  },
+  "prettier": {
+    "printWidth": 80,
+    "semi": false,
+    "singleQuote": true,
+    "trailingComma": "es5"
+  }
+}

@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import api from 'utils/api'
 
 /**
@@ -26,7 +26,7 @@ export async function fetchAggregatorQuote(params: Record<string, unknown>) {
       }
       throw new Error(tradingRes.data?.error || 'Trading API error')
     } catch (tradingErr: unknown) {
-      logger.debug('fetchAggregatorQuote', 'fetchAggregatorQuote', 'all failed:', {
+      getLogger().debug('fetchAggregatorQuote', 'fetchAggregatorQuote', 'all failed:', {
         err: err instanceof Error ? err.message : 'Unknown error',
         tradingErr: tradingErr instanceof Error ? tradingErr.message : 'Unknown error',
       })

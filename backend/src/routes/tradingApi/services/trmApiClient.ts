@@ -4,7 +4,7 @@
  * Client for external TRM API integration (e.g., TRM Labs API)
  */
 
-import { logger } from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { parseSafe } from '../../../types/scalars.js'
 import type { ExternalTrmApiConfig } from '../config/trmConfig.js'
 
@@ -46,7 +46,7 @@ export async function screenAddressWithExternalApi(
   config: ExternalTrmApiConfig
 ): Promise<TrmApiResponse | null> {
   if (!config.enabled || !config.url || !config.apiKey) {
-    logger.debug('TRM External API: Disabled or not configured', {
+    getLogger().debug('TRM External API: Disabled or not configured', {
       enabled: config.enabled,
       hasUrl: !!config.url,
       hasApiKey: !!config.apiKey,
@@ -127,7 +127,7 @@ export async function screenAddressWithExternalApi(
         const errorText = await response.text()
         const errorData: unknown = parseSafe(errorText)
 
-        logger.warn('TRM External API: Request failed', {
+        getLogger().warn('TRM External API: Request failed', {
           status: response.status,
           statusText: response.statusText,
           error: errorText,
@@ -140,7 +140,7 @@ export async function screenAddressWithExternalApi(
 
         // If it's a 404, the endpoint doesn't exist - don't retry
         if (response.status === 404) {
-          logger.error('TRM External API: Endpoint not found (404). Please check API URL configuration.', {
+          getLogger().error('TRM External API: Endpoint not found (404). Please check API URL configuration.', {
             url: requestUrl,
             address,
             suggestion: 'Update TRM_EXTERNAL_API_URL environment variable with correct endpoint',
@@ -229,7 +229,7 @@ export async function screenAddressWithExternalApi(
         metadata: data.metadata || data,
       }
 
-      logger.debug('TRM External API: Screening completed', {
+      getLogger().debug('TRM External API: Screening completed', {
         address,
         block: result.block,
         riskScore: result.riskScore,
@@ -241,7 +241,7 @@ export async function screenAddressWithExternalApi(
       const isAborted = error instanceof Error && error.name === 'AbortError'
       const isNetworkError = error instanceof TypeError || isAborted
 
-      logger.warn('TRM External API: Request error', {
+      getLogger().warn('TRM External API: Request error', {
         error: error instanceof Error ? error.message : String(error),
         attempt,
         address,

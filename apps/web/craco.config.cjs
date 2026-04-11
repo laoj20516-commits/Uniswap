@@ -6,6 +6,7 @@ const CaseSensitivePathsPlugin = require('case-sensitive-paths-webpack-plugin')
 const { execSync } = require('child_process')
 const { readFileSync } = require('fs')
 const path = require('path')
+const { resolveWebJestCacheDirectory } = require('../../config/jest-presets/jest/web-jest-cache-directory.cjs')
 const { IgnorePlugin, ProvidePlugin, DefinePlugin } = require('webpack')
 const { RetryChunkLoadPlugin } = require('webpack-retry-chunk-load-plugin')
 const { BundleAnalyzerPlugin } = require('webpack-bundle-analyzer')
@@ -76,14 +77,37 @@ if (commitHash === 'unknown') {
 }
 const isProduction = process.env.NODE_ENV === 'production'
 const isDev =  process.env.NODE_ENV === 'development'
+/** Playwright 起的 dev server：关闭 error overlay，避免拦截点击（eslint 警告也会挡交互） */
+const isPlaywrightE2E =
+  process.env.PLAYWRIGHT_E2E === '1' || process.env.PLAYWRIGHT_E2E === 'true'
+
+/**
+ * CRA（react-scripts）把 WDS_SOCKET_* 注入 HMR 客户端；若机器上误设了 WDS_SOCKET_PORT（常见 9997），
+ * 浏览器会去连 ws://127.0.0.1:9997/ws，而 dev server 实际只在 PORT 上监听 → WebSocket 失败。
+ * 这里强制 HMR 与当前 dev server 监听端口一致（与 PORT / Playwright 注入的 PORT 对齐）。
+ * 与 GraphQL 订阅的 `/v1/graphql` WebSocket 无关；后者由 setupProxy(ws:true) + 下方 upgrade 转发处理。
+ */
+const devServerListenPort =
+  Number.parseInt(String(getEnvValue('PORT') || process.env.PORT || '3000'), 10) || 3000
+const wdsSocketHost = getEnvValue('WDS_SOCKET_HOST') || process.env.WDS_SOCKET_HOST
+const wdsSocketPath = getEnvValue('WDS_SOCKET_PATH') || process.env.WDS_SOCKET_PATH || '/ws'
+
+// react-scripts DefinePlugin inlines process.env.WDS_SOCKET_PORT into the HMR client. That reads
+// the *process* environment at webpack config time — not repo files. A global OS/IDE/user
+// WDS_SOCKET_PORT=9997 (never committed) still breaks HMR. Force alignment with PORT in dev.
+if (isDev) {
+  process.env.WDS_SOCKET_PORT = String(devServerListenPort)
+}
 
 process.env.REACT_APP_GIT_COMMIT_HASH = commitHash
 
 // Static analyses (linting and type check) are only necessary as part of local development.
-const enableStaticAnalysis = !process.env.CI && !isProduction
+// E2E 自起 dev server 时一并关掉：避免与 CRA 的 DISABLE_ESLINT_PLUGIN 打架（控制台 “Cannot find ESLint plugin”），并加快编译。
+const enableStaticAnalysis = !process.env.CI && !isProduction && !isPlaywrightE2E
 
 // Our .swcrc wasn't being picked up in the monorepo, so we load it directly.
-const swcrc = JSON.parse(readFileSync('./.swcrc', 'utf-8'))
+// Use __dirname (not cwd) so Jest/Craco can load this file from the repo root via `projects`.
+const swcrc = JSON.parse(readFileSync(path.join(__dirname, '.swcrc'), 'utf-8'))
 
 // Add all node modules that have to be compiled
 const compileNodeModules = [
@@ -126,8 +150,9 @@ module.exports = {
         globals: {
           __DEV__: true,
         },
-        testTimeout: 15000,
-        cacheDirectory: getCacheDirectory('jest'),
+        // Default timeout: set via CLI (`craco test --testTimeout=…`) or `config/jest-presets/jest/web-root.config.cjs`.
+        // Not set here — Jest 29 rejects `testTimeout` on **project** configs (repo root `projects`).
+        cacheDirectory: resolveWebJestCacheDirectory(getCacheDirectory('jest')),
         transform: {
           ...Object.entries(jestConfig.transform).reduce((transform, [key, value]) => {
             if (value.match(/babel/)) {return transform}
@@ -137,7 +162,13 @@ module.exports = {
         },
         // Use d3-arrays's build directly, as jest does not support its exports.
         transformIgnorePatterns: ['d3-array'],
-        testPathIgnorePatterns: ['e2e'],
+        // `*.permit2-integration.test.*` → `jest.config.permit2-integration.cjs` + 主 `yarn test` 串联
+        // `useRoutingAPITrade.integration.test.ts` → 需后端：`jest.config.routing-integration.cjs` / `yarn test:routing:integration` / CI job
+        testPathIgnorePatterns: [
+          'e2e',
+          '\\.permit2-integration\\.test\\.',
+          'useRoutingAPITrade\\.integration\\.test',
+        ],
         testEnvironmentOptions: {
           url: 'http://localhost/',
         },
@@ -146,6 +177,10 @@ module.exports = {
         // 约定见 .cursor/rules/writing-tests.mdc「Jest moduleNameMapper short paths」。
         moduleNameMapper: {
           ...(jestConfig.moduleNameMapper || {}),
+          '^react-native-reanimated$': require.resolve(
+            '../../config/jest-presets/jest/jest-react-native-reanimated-shim.cjs',
+            { paths: [__dirname] },
+          ),
           'd3-array': '<rootDir>/../../node_modules/d3-array/dist/d3-array.min.js',
           '^react-native$': 'react-native-web',
           'react-native-gesture-handler': require.resolve('react-native-gesture-handler'),
@@ -223,6 +258,18 @@ module.exports = {
           return Math.min(2 ** (retryAttempt - 1) * baseMs, 15000);
         }`,
         maxRetries: process.env.PUBLIC_URL ? 5 : 3,
+        // HMR / 重建后 chunk 哈希变化 → 旧 URL 404；重试带 cache-bust 仍无效时整页刷新一次即可对齐新资源。
+        // sessionStorage 防止永久 404 时无限刷新；关闭标签页后重试。
+        lastResortScript: `
+(function(){
+  try {
+    var k = '__UNI_WEB_CHUNK_LOAD_RELOAD_ONCE__';
+    if (typeof sessionStorage !== 'undefined' && !sessionStorage.getItem(k)) {
+      sessionStorage.setItem(k, '1');
+      window.location.reload();
+    }
+  } catch (e) {}
+})();`,
       }),
     ],
     configure: (webpackConfig, {  }) => {
@@ -338,6 +385,8 @@ module.exports = {
       webpackConfig.resolve = Object.assign(webpackConfig.resolve, {
         alias: {
           ...webpackConfig.resolve.alias,
+          // Userland punycode (align with idna-uts46-hx patch). Vite/Rspack: config/bundler-punycode-alias.examples.md
+          punycode: require.resolve('punycode/punycode.js'),
           '@web3-react/core': path.resolve(__dirname, 'src/connection/web3reactShim.ts'),
           'hooks/useConnect': path.resolve(__dirname, 'src/hooks/useConnect.tsx'),
           '@/hooks/useConnect': path.resolve(__dirname, 'src/hooks/useConnect.tsx'),
@@ -386,6 +435,25 @@ module.exports = {
         return rule
       })
 
+      const tamaguiLoaderOptions = {
+        config: '../../packages/ui/src/tamagui.config.ts',
+        components: ['ui'],
+        // add files here that should be parsed by the compiler from within any of the apps/*
+        importsWhitelist: ['constants.js'],
+        disableExtraction: process.env.NODE_ENV === 'development',
+      }
+
+      /** Reanimated Babel plugin entry — must stay last in any `plugins` array that includes other plugins. */
+      const reanimatedBabelPluginEntry = [
+        'react-native-reanimated/plugin',
+        { globals: ['__scanCodes', '__scanOCR'] },
+      ]
+
+      function isUnderAppsWebSrc(absPath) {
+        const n = absPath.replace(/\\/g, '/')
+        return n.includes('/apps/web/src/') && !n.includes('node_modules')
+      }
+
       // add tamagui compiler for web files
       // it does three stages (loaders run last to first):
       //   1. esbuild-loader just to strip types
@@ -404,15 +472,7 @@ module.exports = {
           // tamagui optimizes the jsx
           {
             loader: 'tamagui-loader',
-            options: {
-              config: '../../packages/ui/src/tamagui.config.ts',
-              components: ['ui'],
-              // add files here that should be parsed by the compiler from within any of the apps/*
-              // for example if you have constants.ts then constants.js goes here and it will eval them
-              // at build time and if it can flatten views even if they use imports from that file
-              importsWhitelist: ['constants.js'],
-              disableExtraction: process.env.NODE_ENV === 'development',
-            },
+            options: tamaguiLoaderOptions,
           },
 
           // one before just to remove types
@@ -454,8 +514,63 @@ module.exports = {
                 allowUndefined: false,
               },
             ],
+            // Must be last: https://github.com/software-mansion/react-native-reanimated/issues/3364
+            reanimatedBabelPluginEntry,
           ],
         },
+      })
+
+      // Reanimated ships JSX in .js under lib/module; default oneOf skips most node_modules.
+      // Use ecmascript+jsx parser (main .swcrc is typescript-oriented).
+      webpackConfig.module.rules[1].oneOf.unshift({
+        test: /\.js$/,
+        include: (absPath) => absPath.replace(/\\/g, '/').includes('/react-native-reanimated/'),
+        resolve: { fullySpecified: false },
+        use: {
+          loader: 'swc-loader',
+          options: {
+            jsc: {
+              ...swcrc.jsc,
+              parser: { syntax: 'ecmascript', jsx: true },
+            },
+            env: swcrc.env,
+          },
+        },
+      })
+
+      // apps/web/src: same esbuild → tamagui → swc pipeline, plus Babel pass for Reanimated worklets.
+      // No emit presets here — only parse TS/JSX and run `react-native-reanimated/plugin` so tamagui still sees JSX.
+      // Loaders run bottom-to-top: esbuild → babel → tamagui → swc.
+      webpackConfig.module.rules[1].oneOf.unshift({
+        test: /\.tsx?$/,
+        include: isUnderAppsWebSrc,
+        use: [
+          { loader: 'swc-loader', options: swcrc },
+          { loader: 'tamagui-loader', options: tamaguiLoaderOptions },
+          {
+            loader: 'babel-loader',
+            options: {
+              parserOpts: {
+                sourceType: 'module',
+                plugins: [
+                  ['typescript', { isTSX: true }],
+                  'jsx',
+                ],
+              },
+              plugins: [reanimatedBabelPluginEntry],
+              cacheDirectory: getCacheDirectory('babel-web-reanimated'),
+              cacheCompression: false,
+            },
+          },
+          {
+            loader: 'esbuild-loader',
+            options: {
+              target: 'es2022',
+              jsx: 'preserve',
+              minify: false,
+            },
+          },
+        ],
       })
 
       // TODO(WEB-3632): Tamagui linear gradient isn't fully-specified, temporary
@@ -473,6 +588,8 @@ module.exports = {
       webpackConfig.module.rules.push({
         enforce: 'post',
         test: /node_modules.*\.(js)$/,
+        // Reanimated ships JSX inside .js under lib/module; terser parses JS only and throws on `<`.
+        exclude: (absPath) => absPath.replace(/\\/g, '/').includes('/react-native-reanimated/'),
         loader: path.join(__dirname, 'scripts/terser-loader.js'),
         options: {
           compress: true,
@@ -523,6 +640,14 @@ module.exports = {
   },
   devServer: {
     allowedHosts: "all",
+    client: {
+      webSocketURL: {
+        ...(wdsSocketHost ? { hostname: wdsSocketHost } : {}),
+        pathname: wdsSocketPath,
+        port: devServerListenPort,
+      },
+      ...(isPlaywrightE2E ? { overlay: false } : {}),
+    },
     // 配置 devMiddleware.publicPath 以确保 chunk 文件正确加载
     // 开发环境中，webpack dev server 会自动处理 chunk 路径
     devMiddleware: {
@@ -542,22 +667,37 @@ module.exports = {
         { from: /^(?!\/v2\/|\/v1\/|\/api\/).*$/, to: '/index.html' }
       ],
     },
-    // 确保 setupProxy.js 被加载
+    // GraphQL 订阅：graphql-ws 走 ws://localhost:PORT/v1/graphql，须把 HTTP upgrade 转到后端（与 setupProxy 同一代理实例）。
+    // 顺序：webpack-dev-server 先执行 onBeforeSetupMiddleware（CRA 加载 setupProxy），再执行本 setupMiddlewares，故 require(setupProxy) 时 graphqlWsUpgrade 已就绪。详见 PROXY_IMPLEMENTATION.md「GraphQL 订阅（WebSocket）与 craco / setupProxy 顺序」。
     setupMiddlewares: (middlewares, devServer) => {
-      // setupProxy.js 应该自动加载，但我们可以在这里添加日志确认
       if (!devServer) {
         return middlewares
       }
       const setupProxyPath = path.resolve(__dirname, 'src/setupProxy.js')
-      try {
-        if (require('fs').existsSync(setupProxyPath)) {
-          console.log('[CRACO] setupProxy.js found at:', setupProxyPath)
-          // setupProxy.js 会被 webpack-dev-server 自动加载
+      if (isDev && devServer.httpServer) {
+        try {
+          // eslint-disable-next-line import/no-dynamic-require, global-require
+          const setupProxyModule = require(setupProxyPath)
+          const graphqlUpgrade = setupProxyModule.graphqlWsUpgrade
+          if (typeof graphqlUpgrade === 'function') {
+            devServer.httpServer.on('upgrade', (req, socket, head) => {
+              const pathname = (req.url || '').split('?')[0] || ''
+              if (pathname !== '/v1/graphql') {
+                return
+              }
+              graphqlUpgrade(req, socket, head)
+            })
+            console.log('[CRACO] GraphQL WebSocket upgrade: /v1/graphql → backend (same origin as dev server)')
+          } else {
+            console.warn(
+              '[CRACO] setupProxy.graphqlWsUpgrade missing; ensure onBeforeSetupMiddleware ran before setupMiddlewares',
+            )
+          }
+        } catch (e) {
+          console.warn('[CRACO] Failed to attach GraphQL WS upgrade proxy:', e.message)
         }
-      } catch (e) {
-        console.warn('[CRACO] Could not check setupProxy.js:', e.message)
       }
       return middlewares
-    }
+    },
   },
 }

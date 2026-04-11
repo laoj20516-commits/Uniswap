@@ -38,7 +38,7 @@
 // Imports & Dependencies
 // ============================================================================
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getChainId, isValidChainId, isTestnetChain } from '../client.js'
 import type { ContractInput } from '../../types/graphql.inputs.js'
 import type { Chain } from '../../types/chain.js'
@@ -59,6 +59,7 @@ import {
   getWrappedNativeAddressByChain,
   getWrappedNativeAddressByChainId,
   getNativeAddress,
+  getFrontendNativeAddressByChainId,
   getChainAddressInfo,
   getWeth9ForChainId,
   getWrappedNativeTokenInfoForRoute,
@@ -379,6 +380,14 @@ export function getBackendNativeAddress(chain: Chain): string {
 }
 
 /**
+ * Frontend / local JSON key for native token (UniverseChainInfo.nativeCurrency.address per chain).
+ * Used by generateLocalFeeData.js and other scripts that must align fee/token keys with apps/web.
+ */
+export function getFrontendNativeAddress(chain: Chain): string {
+  return getFrontendNativeAddressByChainId(getChainId(chain))
+}
+
+/**
  * Convert any native token address format to the frontend-expected format
  * Handles: "NATIVE", "native", "0x0000...", DEFAULT_NATIVE_ADDRESS, chain-specific addresses
  * For Solana, handles wrapped SOL address (So11111111111111111111111111111111111111112)
@@ -519,6 +528,17 @@ export function isSolanaChain(chain: Chain): boolean {
  */
 export function isSupportedChainForLocalData(chain: Chain): boolean {
   return SUPPORTED_CHAINS_FOR_LOCAL_DATA.includes(chain)
+}
+
+/**
+ * 是否可对链执行「Uniswap V3 子图是否滞后」检查。
+ * Solana、UNKNOWN_CHAIN 无 V3 子图语义：`isV3SubgraphStale` 应返回 **null**（勿返回 true，以免前端将「不适用」当成「子图过期」）。
+ */
+export function isChainApplicableForV3SubgraphStaleness(chain: Chain): boolean {
+  if (chain === ChainEnum.Solana || chain === ChainEnum.UnknownChain) {
+    return false
+  }
+  return true
 }
 
 /**
@@ -1102,7 +1122,7 @@ export function sanitizeAddress(address: Maybe<string>): Nullable<string> {
         (trimmed.startsWith('0x') && trimmed.length < 10)
 
       if (!isKnownNonAddress) {
-        logger.debug(`Address sanitization failed: ${error.reason}`, { address })
+        getLogger().debug(`Address sanitization failed: ${error.reason}`, { address })
       }
       return null
     }
@@ -1213,10 +1233,10 @@ export function validateChain(chain: string | Chain, fieldName = 'chain'): Chain
   try {
     const chainId = getChainId(chainUpper)
     if (!isValidChainId(chainId, chainUpper)) {
-      logger.warn(`Chain ${chainUpper} has invalid chain ID ${chainId}`, { chain: chainUpper, chainId })
+      getLogger().warn(`Chain ${chainUpper} has invalid chain ID ${chainId}`, { chain: chainUpper, chainId })
     }
   } catch (error) {
-    logger.warn(`Failed to get chain ID for ${chainUpper}:`, error)
+    getLogger().warn(`Failed to get chain ID for ${chainUpper}:`, error)
   }
 
   return chainUpper
@@ -1294,7 +1314,7 @@ export function validateChainFromChainIdSafe(chainId: Maybe<number | string>, fi
     return validateChainFromChainId(chainId, fieldName)
   } catch (error) {
     if (error instanceof ValidationError) {
-      logger.debug(`validateChainFromChainIdSafe: ${error.message}`, {
+      getLogger().debug(`validateChainFromChainIdSafe: ${error.message}`, {
         fieldName,
         chainId,
       })
@@ -1444,7 +1464,7 @@ export function validateContractInputs(
   for (let i = 0; i < contracts.length; i++) {
     const contract = contracts[i]
     if (!contract || typeof contract !== 'object') {
-      logger.warn(`Invalid contract at index ${i}, skipping`, { contract })
+      getLogger().warn(`Invalid contract at index ${i}, skipping`, { contract })
       continue
     }
 
@@ -1459,7 +1479,7 @@ export function validateContractInputs(
         // Validate address format matches chain (EVM 0x... vs Solana Base58)
         const rawAddr = String(contract.address).trim()
         if (!isValidAddress(rawAddr, chain)) {
-          logger.warn(`Invalid contract at index ${i}: address format does not match chain`, {
+          getLogger().warn(`Invalid contract at index ${i}: address format does not match chain`, {
             contract,
             chain,
             hint: chain === ChainEnum.Solana ? 'Solana expects Base58 (32-44 chars)' : 'EVM expects 0x + 40 hex',
@@ -1472,7 +1492,7 @@ export function validateContractInputs(
       validated.push({ chain, address })
     } catch (error) {
       if (error instanceof ValidationError) {
-        logger.warn(`Invalid contract at index ${i}:`, { error: error.message, contract })
+        getLogger().warn(`Invalid contract at index ${i}:`, { error: error.message, contract })
         continue
       }
       throw error
@@ -1489,7 +1509,7 @@ export function validateChainWithWarning(chain: Chain, operation: string): Chain
   const validatedChain = validateChain(chain, 'chain')
 
   if (isTestnetChain(validatedChain)) {
-    logger.debug(`Operation ${operation} requested for testnet chain ${validatedChain}`, {
+    getLogger().debug(`Operation ${operation} requested for testnet chain ${validatedChain}`, {
       chain: validatedChain,
       operation,
     })
@@ -2287,6 +2307,8 @@ export interface AddressValidatorInterface {
 
   // Chain Utilities
   isSolana: typeof isSolanaChain
+  /** 无 V3 子图语义时 isV3SubgraphStale 返回 null */
+  isChainApplicableForV3SubgraphStaleness: typeof isChainApplicableForV3SubgraphStaleness
   supportsLocalData: typeof isSupportedChainForLocalData
   validateChain: typeof validateChain
   validateChainWithWarning: typeof validateChainWithWarning
@@ -2652,6 +2674,8 @@ export const AddressValidator: AddressValidatorInterface & {
    * Check if chain is Solana
    */
   isSolana: isSolanaChain,
+
+  isChainApplicableForV3SubgraphStaleness,
 
   /**
    * Check if chain supports local data

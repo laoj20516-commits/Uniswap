@@ -7,7 +7,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 // ✅ 不再使用 batchQuery.ts，直接使用 tokensService.queryTokens
 import { getTokenProjectData } from '../services/tokenProjectService.js'
 import { getLocalLogoPath, getLocalTokenForLookup } from '../services/localDataService.js'
@@ -92,7 +92,7 @@ export async function prefetchTokenData(
   const typedPrefetchOpts: Required<PrefetchOptions> = prefetchOpts
 
   if (tokens.length === 0) {
-    logger.debug('prefetchTokenData: No tokens to prefetch', {
+    getLogger().debug('prefetchTokenData: No tokens to prefetch', {
       tokensCount: tokens.length,
       tokens: tokens.map((t) => ({
         token: `${t.chain || ChainEnum.Ethereum}:${t.address || 'unknown'}`,
@@ -138,7 +138,7 @@ export async function prefetchTokenData(
     // If any tokens are missing from cache, enable basic data prefetch
     if (tokensNeedingBasicData.length > 0) {
       prefetchBasicData = true
-      logger.debug(`prefetchTokenData: ${tokensInCache.length} token(s) in cache, ${tokensNeedingBasicData.length} token(s) need basic data prefetch`, {
+      getLogger().debug(`prefetchTokenData: ${tokensInCache.length} token(s) in cache, ${tokensNeedingBasicData.length} token(s) need basic data prefetch`, {
         tokensInCache: tokensInCache.map(t => ({
           token: `${t.chain || ChainEnum.Ethereum}:${t.address || 'unknown'}`,
           cacheKeys: tokenCacheStatusMap.get(`${t.chain || ChainEnum.Ethereum}:${t.address || 'unknown'}`) || { token: false, batch: false },
@@ -149,7 +149,7 @@ export async function prefetchTokenData(
         })),
       })
     } else {
-      logger.debug(`prefetchTokenData: All ${tokens.length} token(s) already in cache, skipping basic data prefetch`, {
+      getLogger().debug(`prefetchTokenData: All ${tokens.length} token(s) already in cache, skipping basic data prefetch`, {
         tokens: tokensInCache.map(t => ({
           token: `${t.chain || ChainEnum.Ethereum}:${t.address || 'unknown'}`,
           cacheKeys: tokenCacheStatusMap.get(`${t.chain || ChainEnum.Ethereum}:${t.address || 'unknown'}`) || { token: false, batch: false },
@@ -158,10 +158,10 @@ export async function prefetchTokenData(
     }
   } else if (prefetchBasicData === true) {
     // If explicitly enabled, log that we're skipping cache check
-    logger.debug(`prefetchTokenData: prefetchBasicData explicitly enabled, skipping cache check`)
+    getLogger().debug(`prefetchTokenData: prefetchBasicData explicitly enabled, skipping cache check`)
   }
 
-  logger.debug(`prefetchTokenData: Prefetching data for ${tokens.length} tokens (basic: ${prefetchBasicData}, project: ${typedPrefetchOpts.prefetchProject}, market: ${typedPrefetchOpts.prefetchMarket}, image: ${typedPrefetchOpts.prefetchImage})`)
+  getLogger().debug(`prefetchTokenData: Prefetching data for ${tokens.length} tokens (basic: ${prefetchBasicData}, project: ${typedPrefetchOpts.prefetchProject}, market: ${typedPrefetchOpts.prefetchMarket}, image: ${typedPrefetchOpts.prefetchImage})`)
 
   // Step 1: Optionally prefetch basic token data from subgraph using batch query
   // This ensures token basic info is cached before fetching project/market data
@@ -188,7 +188,7 @@ export async function prefetchTokenData(
         }
       } catch (error) {
         // 如果验证失败，跳过该 token 并记录警告
-        logger.debug('prefetchTokenData: Failed to validate chain for token, skipping', {
+        getLogger().debug('prefetchTokenData: Failed to validate chain for token, skipping', {
           token: `${t.chain}:${t.address}`,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -196,7 +196,7 @@ export async function prefetchTokenData(
     }
 
     if (contracts.length === 0) {
-      logger.debug('prefetchTokenData: No valid contracts after validation', {
+      getLogger().debug('prefetchTokenData: No valid contracts after validation', {
         tokensCount: tokens.length,
       })
     } else {
@@ -214,7 +214,7 @@ export async function prefetchTokenData(
         })
         // ✅ 仅在详细日志模式下输出，减少日志噪音
         if (process.env.VERBOSE_LOGS === 'true') {
-          logger.debug('prefetchTokenData: Prefetched basic data for tokens via tokensService', {
+          getLogger().debug('prefetchTokenData: Prefetched basic data for tokens via tokensService', {
             tokensCount: tokens.length,
             contractsCount: contracts.length,
             tokens: tokens.map(t => ({
@@ -233,7 +233,7 @@ export async function prefetchTokenData(
         // ✅ 计算唯一的 chains 用于日志
         const uniqueChains = Array.from(new Set(contracts.map(c => c.chain)))
 
-        logger.error('prefetchTokenData: Batch prefetch basic token data failed:', {
+        getLogger().error('prefetchTokenData: Batch prefetch basic token data failed:', {
           error: errorMessage,
           errorName,
           errorStack,
@@ -281,7 +281,7 @@ export async function prefetchTokenData(
               if (typedPrefetchOpts.prefetchImage && projectData?.logo?.url) {
                 const logoUrl = projectData.logo.url
                 prefetchImageContent(logoUrl, token.chain as Chain, token.address || 'unknown').catch((error) => {
-                  logger.debug('prefetchTokenData: Prefetch image failed for token:', {
+                  getLogger().debug('prefetchTokenData: Prefetch image failed for token:', {
                     token: `${token.chain || ChainEnum.Ethereum}:${token.address || 'unknown'}`,
                     logoUrl,
                     error: error instanceof Error ? error.message : String(error),
@@ -290,7 +290,7 @@ export async function prefetchTokenData(
               }
             })
             .catch((error) => {
-              logger.debug('prefetchTokenData: Prefetch project failed for token:', {
+              getLogger().debug('prefetchTokenData: Prefetch project failed for token:', {
                 token: `${token.chain || ChainEnum.Ethereum}:${token.address || 'unknown'}`,
                 error: error instanceof Error ? error.message : String(error),
                 stack: error instanceof Error ? error.stack : undefined,
@@ -304,7 +304,7 @@ export async function prefetchTokenData(
           getTokenMarketData(token.chain as Chain, token.address || 'unknown')
             .then(() => {})
             .catch((error) => {
-              logger.debug('prefetchTokenData: Prefetch market failed for token:', {
+              getLogger().debug('prefetchTokenData: Prefetch market failed for token:', {
                 token: `${token.chain || ChainEnum.Ethereum}:${token.address || 'unknown'}`,
                 error: error instanceof Error ? error.message : String(error),
                 stack: error instanceof Error ? error.stack : undefined,
@@ -323,7 +323,7 @@ export async function prefetchTokenData(
               if (typedPrefetchOpts.prefetchImage && projectData?.logo?.url) {
                 const logoUrl = projectData.logo.url
                 prefetchImageContent(logoUrl, token.chain as Chain || ChainEnum.Ethereum as Chain, token.address || 'unknown').catch((error) => {
-                  logger.debug('prefetchTokenData: Prefetch image failed for token:', {
+                  getLogger().debug('prefetchTokenData: Prefetch image failed for token:', {
                     token: `${token.chain || ChainEnum.Ethereum}:${token.address || 'unknown'}`,
                     logoUrl,
                     error: error instanceof Error ? error.message : String(error),
@@ -335,7 +335,7 @@ export async function prefetchTokenData(
               }
             })
             .catch((error) => {
-              logger.debug('prefetchTokenData: Prefetch failed for token:', {
+              getLogger().debug('prefetchTokenData: Prefetch failed for token:', {
                 token: `${token.chain || ChainEnum.Ethereum}:${token.address || 'unknown'}`,
                 error: error instanceof Error ? error.message : String(error),
                 stack: error instanceof Error ? error.stack : undefined,
@@ -347,7 +347,7 @@ export async function prefetchTokenData(
           getTokenMarketData(token.chain as Chain || ChainEnum.Ethereum as Chain, token.address || 'unknown')
             .then(() => {})
             .catch((error) => {
-              logger.debug('prefetchTokenData: Prefetch market failed for token:', {
+              getLogger().debug('prefetchTokenData: Prefetch market failed for token:', {
                 token: `${token.chain || ChainEnum.Ethereum}:${token.address || 'unknown'}`,
                 error: error instanceof Error ? error.message : String(error),
                 stack: error instanceof Error ? error.stack : undefined,
@@ -361,7 +361,7 @@ export async function prefetchTokenData(
   // Wait for all prefetch operations to complete (fire and forget for prefetch)
   if (prefetchPromises.length > 0) {
     Promise.all(prefetchPromises).catch((error) => {
-      logger.debug('prefetchTokenData: Some prefetch operations failed:', {
+      getLogger().debug('prefetchTokenData: Some prefetch operations failed:', {
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
       })
@@ -419,7 +419,7 @@ async function prefetchImageContent(
   // 检查缓存是否已存在
   const cached = getCached<Buffer>(cacheKey)
   if (cached) {
-    logger.debug('prefetchImageContent: Image already cached', {
+    getLogger().debug('prefetchImageContent: Image already cached', {
       token: `${chain || ChainEnum.Ethereum}:${address || 'unknown'}`,
       originalUrl,
       cacheKey,
@@ -435,7 +435,7 @@ async function prefetchImageContent(
       if (imageBuffer.length > 0) {
         const imageCacheTTL = msToSeconds(UNIFIED_CACHE_TTL.IMAGE)
         setCached(cacheKey, imageBuffer, imageCacheTTL)
-        logger.debug('prefetchImageContent: Image from local file (token-logos)', {
+        getLogger().debug('prefetchImageContent: Image from local file (token-logos)', {
           token: `${chain}:${address}`,
           originalUrl,
           localPath: localLogoPath,
@@ -452,7 +452,7 @@ async function prefetchImageContent(
         if (imageBuffer.length > 0) {
           const imageCacheTTL = msToSeconds(UNIFIED_CACHE_TTL.IMAGE)
           setCached(cacheKey, imageBuffer, imageCacheTTL)
-          logger.debug('prefetchImageContent: Image from local data (localTokens path)', {
+          getLogger().debug('prefetchImageContent: Image from local data (localTokens path)', {
             token: `${chain}:${address}`,
             originalUrl,
             localPath,
@@ -464,7 +464,7 @@ async function prefetchImageContent(
   } catch (localErr) {
     // 本地读取失败时继续尝试外部 URL，不打断流程
     if (process.env.VERBOSE_LOGS === 'true') {
-      logger.debug('prefetchImageContent: Local image read failed, will try external URL', {
+      getLogger().debug('prefetchImageContent: Local image read failed, will try external URL', {
         token: `${chain}:${address}`,
         error: localErr instanceof Error ? localErr.message : String(localErr),
       })
@@ -478,7 +478,7 @@ async function prefetchImageContent(
 
   // 仅使用本地图片、不请求外部 URL（避免本地有图时仍请求外网导致超时）
   if (process.env.PREFETCH_IMAGE_LOCAL_ONLY === 'true' || process.env.PREFETCH_IMAGE_SKIP_EXTERNAL === 'true') {
-    logger.debug('prefetchImageContent: Skipping external prefetch (PREFETCH_IMAGE_LOCAL_ONLY or PREFETCH_IMAGE_SKIP_EXTERNAL)', {
+    getLogger().debug('prefetchImageContent: Skipping external prefetch (PREFETCH_IMAGE_LOCAL_ONLY or PREFETCH_IMAGE_SKIP_EXTERNAL)', {
       token: `${chain}:${address}`,
       originalUrl,
     })
@@ -522,7 +522,7 @@ async function prefetchImageContent(
       const imageCacheTTL = msToSeconds(UNIFIED_CACHE_TTL.IMAGE)
       setCached(cacheKey, imageBuffer, imageCacheTTL)
 
-      logger.debug('prefetchImageContent: Image prefetched and cached', {
+      getLogger().debug('prefetchImageContent: Image prefetched and cached', {
         token: `${chain || ChainEnum.Ethereum}:${address || 'unknown'}`,
         originalUrl,
         cacheKey,
@@ -541,7 +541,7 @@ async function prefetchImageContent(
           if (imageBuffer.length > 0) {
             const imageCacheTTL = msToSeconds(UNIFIED_CACHE_TTL.IMAGE)
             setCached(cacheKey, imageBuffer, imageCacheTTL)
-            logger.debug('prefetchImageContent: Used local image after external timeout', {
+            getLogger().debug('prefetchImageContent: Used local image after external timeout', {
               token: `${chain}:${address}`,
               originalUrl,
               localPath,
@@ -554,7 +554,7 @@ async function prefetchImageContent(
       }
     }
     // 静默失败，不影响主流程。常见原因：超时、4xx/5xx、网络不可达、目标拒绝连接等
-    logger.debug(`prefetchImageContent: Failed to prefetch image: ${errMsg}`, {
+    getLogger().debug(`prefetchImageContent: Failed to prefetch image: ${errMsg}`, {
       token: `${chain}:${address}`,
       originalUrl,
       error: errMsg,
@@ -703,7 +703,7 @@ export async function prefetchTokensFromPools(
   }
 
   const tokens = extractTokensFromPools(pools, fallbackChain)
-  logger.debug('prefetchTokensFromPools: Prefetching tokens from pools:', {
+  getLogger().debug('prefetchTokensFromPools: Prefetching tokens from pools:', {
     poolsCount: pools.length,
     pools: pools.map((p: LocalPoolDataSource | { token0?: { id?: string }; token1?: { id?: string }; chain?: Chain }) => {
       const pool = p as LocalPoolDataSource

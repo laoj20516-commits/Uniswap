@@ -21,6 +21,7 @@ export const LOCAL_WEB_TOKEN_LIST_PATHS: readonly string[] = [
   '/web/raw.githubusercontent.com/The-Blockchain-Association/sec-notice-list/master/ba-sec-list.json',
 ]
 
+/** 与上述路径同源合并后 chainify 的产物：`backend` 下 `yarn build:tokenlist` → `src/web/tokenlist.json` → GET /api/lists/default */
 const LOCAL_TOKEN_LIST_LEGACY = '/web/tokenlist.json'
 
 /** 避免 babel 内联 `process.env.REACT_APP_*`，需用方括号读取以便测试覆盖 env */

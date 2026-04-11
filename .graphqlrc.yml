@@ -1,25 +1,35 @@
 # GraphQL 配置：供 VS Code GraphQL 扩展校验与补全
-# - backend-meta-web：metaWebQueries.ts 仅对 /v1/graphql 契约（与 packages/uniswap schema.graphql 一致）
-# - backend：其余 backend/src/graphql/queries/**/*.ts 用 subgraph-api（发给子图的查询）
-# - frontend：uniswap-data-api 的 .graphql 与 codegen 生成的 .ts
-# - subgraph：The Graph 子图 schema
+#
+# 注意：graphql-language-service 用偏旧的 TS/Babel 解析器，不支持 `import type`、`satisfies` 等；
+# 且会把 documents 里列出的每个 .ts 扫一遍。因此：
+# - 勿把 codegen 产物（__generated__）或仅 re-export 的 .ts 当「含 gql 的文档」；
+# - 子图工程勿把 schema.graphql 放进 documents glob（会报「找不到 operations」类错误）；
+# - meta-web：`packages/uniswap-data-api-meta-queries/graphql/*.graphql` 为 TS 中 gql 的镜像，供扩展校验。
+#
+# - backend-meta-web：uniswap-data-api schema + meta-web 镜像 .graphql
+# - backend-interface-mirror：uniswap-data-api-mirror 下 .graphql
+# - backend：subgraph-api + 少量可解析的 queries/*.ts（排除 import type / 非子图契约）
+# - frontend：uniswap / wallet / mobile / extension 的 .graphql
+# - subgraph：The Graph 子图 SDL（仅 schema）
 projects:
   subgraph-v3:
     schema:
       - packages/uniswap-v3-subgraph/graph-protocol-builtins.graphql
       - packages/uniswap-v3-subgraph/src/v3/schema.graphql
-    documents:
-      - packages/uniswap-v3-subgraph/src/v3/**/*.graphql
+    documents: []
   subgraph-v3-tokens:
     schema:
       - packages/uniswap-v3-subgraph/graph-protocol-builtins.graphql
       - packages/uniswap-v3-subgraph/src/v3-tokens/schema.graphql
-    documents:
-      - packages/uniswap-v3-subgraph/src/v3-tokens/**/*.graphql
+    documents: []
   backend-meta-web:
     schema: packages/uniswap/src/data/graphql/uniswap-data-api/schema.graphql
     documents:
-      - "backend/src/graphql/queries/metaWebQueries.ts"
+      - "packages/uniswap-data-api-meta-queries/graphql/**/*.graphql"
+  backend-interface-mirror:
+    schema: packages/uniswap/src/data/graphql/uniswap-data-api/schema.graphql
+    documents:
+      - "backend/src/graphql/queries/interface/uniswap-data-api-mirror/**/*.graphql"
   backend:
     schema: backend/src/graphql/schemas/subgraph-api.graphql
     documents:
@@ -28,11 +38,16 @@ projects:
       - "packages/**"
       - "apps/**"
       - "backend/src/graphql/queries/metaWebQueries.ts"
+      # Data API 镜像与 TS 工具：用 backend-interface-mirror + uniswap-data-api schema，勿用 subgraph-api 校验
+      - "backend/src/graphql/queries/interface/**/*.ts"
+      # 网关主网契约，非 subgraph-api.graphql
+      - "backend/src/graphql/queries/chainQueries.ts"
+      # 含 `import type`，graphql-language-service 无法解析
+      - "backend/src/graphql/queries/protocolQueries.ts"
   frontend:
     schema: packages/uniswap/src/data/graphql/uniswap-data-api/schema.graphql
     documents:
       - packages/uniswap/src/**/*.graphql
-      - packages/uniswap/src/data/graphql/uniswap-data-api/__generated__/**/*.ts
       - packages/wallet/src/**/*.graphql
       - apps/mobile/src/**/*.graphql
       - apps/extension/src/**/*.graphql

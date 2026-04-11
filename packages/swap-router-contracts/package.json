@@ -1,0 +1,75 @@
+{
+  "name": "@laotl5342/swap-router-contracts",
+  "description": "Smart contracts for swapping on Uniswap V2 and V3",
+  "version": "1.1.0",
+  "dependencies": {
+    "@laotl5342/v2-core": "workspace:*",
+    "@laotl5342/v3-core": "workspace:*",
+    "@laotl5342/v3-periphery": "workspace:*",
+    "@openzeppelin/contracts": "3.4.1-solc-0.7-2",
+    "hardhat-watcher": "^2.1.1"
+  },
+  "devDependencies": {
+    "@laotl5342/ethers-v6-lib-utils": "workspace:*",
+    "@nomicfoundation/hardhat-chai-matchers": "^2.0.0",
+    "@nomicfoundation/hardhat-ethers": "^3.0.9",
+    "@nomicfoundation/hardhat-ignition": "0.15.12",
+    "@nomicfoundation/hardhat-ignition-ethers": "^0.15.0",
+    "@nomicfoundation/hardhat-network-helpers": "^1.0.0",
+    "@nomicfoundation/hardhat-toolbox": "6.0.0",
+    "@nomicfoundation/hardhat-verify": "^2.0.0",
+    "@nomicfoundation/ignition-core": "0.15.12",
+    "@typechain/ethers-v6": "^0.5.0",
+    "@typechain/hardhat": "^9.0.0",
+    "@types/chai": "^4.2.6",
+    "@types/mocha": "^5.2.7",
+    "@types/node": "^18.0.0",
+    "chai": "^4.2.0",
+    "decimal.js": "^10.2.1",
+    "ethers": "6.13.4",
+    "hardhat": "^2.6.8",
+    "hardhat-gas-reporter": "^2.3.0",
+    "is-svg": "^4.3.1",
+    "mocha": "^6.2.2",
+    "mocha-chai-jest-snapshot": "^1.1.0",
+    "prettier": "^2.0.5",
+    "prettier-plugin-solidity": "^1.0.0-beta.10",
+    "solc": "0.7.6",
+    "solhint": "^3.2.1",
+    "solhint-plugin-prettier": "^0.0.5",
+    "solidity-coverage": "^0.8.0",
+    "ts-generator": "^0.1.1",
+    "ts-node": "^8.5.4",
+    "tsup": "8.5.0",
+    "typechain": "^8.3.2",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=10"
+  },
+  "files": [
+    "contracts/base",
+    "contracts/interfaces",
+    "contracts/libraries",
+    "artifacts/contracts/**/*.json",
+    "!artifacts/contracts/**/*.dbg.json",
+    "!artifacts/contracts/test/**/*",
+    "!artifacts/contracts/base/**/*"
+  ],
+  "homepage": "https://uniswap.org",
+  "keywords": [
+    "uniswap",
+    "v2",
+    "v3"
+  ],
+  "license": "GPL-2.0-or-later",
+  "private": true,
+  "repository": "laotl5342/swap-router-contracts.git",
+  "scripts": {
+    "build": "yarn compile && tsup",
+    "compile": "hardhat compile",
+    "prepack": "echo 'Skipping prepack build for swap-router-contracts'",
+    "test": "hardhat test",
+    "watch": "tsup --watch"
+  }
+}

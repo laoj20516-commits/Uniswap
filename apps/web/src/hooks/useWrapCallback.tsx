@@ -13,7 +13,7 @@ import { WRAPPED_NATIVE_CURRENCY } from 'uniswap/src/constants/tokens'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const NOT_APPLICABLE = { wrapType: WrapType.NotApplicable }
 
@@ -163,7 +163,7 @@ Please file a bug detailing how this happened - https://github.com/Uniswap/inter
                     })
                     return txReceipt.hash
                   } catch (error) {
-                    logger.warn('useWrapCallback', 'useWrapCallback', 'Failed to wrap', error)
+                    getLogger().warn('useWrapCallback', 'useWrapCallback', 'Failed to wrap', error)
                     throw error
                   }
                 })

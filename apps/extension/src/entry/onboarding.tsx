@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import OnboardingApp from 'src/app/core/OnboardingApp'
 import { initializeReduxStore } from 'src/store/store'
 import { ExtensionAppLocation, StoreSynchronization } from 'src/store/storeSynchronization'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 ;(globalThis as any).regeneratorRuntime = undefined // eslint-disable-line @typescript-eslint/no-explicit-any
 // The globalThis.regeneratorRuntime = undefined addresses a potentially unsafe-eval problem
 // see https://github.com/facebook/regenerator/issues/378#issuecomment-802628326
@@ -25,7 +25,7 @@ async function initOnboarding(): Promise<void> {
 }
 
 StoreSynchronization.init(ExtensionAppLocation.Tab).catch((error) => {
-  logger.error(error, {
+  getLogger().error(error, {
     tags: {
       file: 'onboarding.ts',
       function: 'initPrimaryInstanceHandler',
@@ -34,7 +34,7 @@ StoreSynchronization.init(ExtensionAppLocation.Tab).catch((error) => {
 })
 
 initOnboarding().catch((error) => {
-  logger.error(error, {
+  getLogger().error(error, {
     tags: {
       file: 'onboarding.ts',
       function: 'initOnboarding',

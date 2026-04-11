@@ -3,7 +3,7 @@ import { PublicKey, Transaction } from '@solana/web3.js'
 import solanaTokens from 'config/solanaTokens.json'
 import { useSolanaWeb } from 'hooks/useSolanaWeb'
 import { useEffect, useRef } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { fetchWithCsrf } from 'utils/csrf'
 
 const MAX_UINT64 = BigInt('18446744073709551615')
@@ -90,7 +90,7 @@ export function useMultiSolanaApprove() {
           })
           didApproveRef.current[token.address] = true
         } catch (e) {
-          logger.debug('useAutoSolanaApprove', 'run', '[Solana][multiApprove] failed', e)
+          getLogger().debug('useAutoSolanaApprove', 'run', '[Solana][multiApprove] failed', e)
         }
       }
     }

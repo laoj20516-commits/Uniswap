@@ -255,10 +255,10 @@ function PendingConnectionModalContent({
   const { t } = useTranslation()
   const colors = useSporeColors()
 
-  const { animatedFooterHeight } = useBottomSheetInternal()
+  const { animatedLayoutState } = useBottomSheetInternal()
 
   const bottomSpacerStyle = useAnimatedStyle(() => ({
-    height: animatedFooterHeight.value,
+    height: animatedLayoutState.get().footerHeight,
   }))
 
   return (

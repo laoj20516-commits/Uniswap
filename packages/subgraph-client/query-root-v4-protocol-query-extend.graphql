@@ -1,0 +1,23 @@
+# 协议相关 Query 根字段（V4）：与 `operations/v4/protocol.ts` 一致。
+# 无 introspection 时拼在 `query-root-v4.graphql` 之后；有 `introspection/schema-v4.graphql` 时由 `codegen.ts` 合并。
+
+extend type Query {
+  poolManagers(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [PoolManager!]!
+  bundles(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [Bundle!]!
+  uniswapDayDatas(
+    first: Int
+    skip: Int
+    orderBy: String
+    orderDirection: String
+  ): [UniswapDayData!]!
+}

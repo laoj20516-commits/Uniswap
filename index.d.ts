@@ -56,9 +56,11 @@ declare global {
     readonly env: ImportMetaEnv
   }
 
-  // Cypress test runner (utilities/env.ts)
+  // Cypress test runner — minimal shape for code that reads `window.Cypress` (see wagmiConfig, utilities/env)
   interface Window {
-    Cypress?: unknown
+    Cypress?: {
+      eagerlyConnect?: boolean
+    }
   }
 
   // Node.js process.env type definitions for Create React App
@@ -71,6 +73,8 @@ declare global {
       // WalletConnect & Reown
       readonly REACT_APP_WALLET_CONNECT_PROJECT_ID?: string
       readonly REACT_APP_REOWN_CLIENT_ID?: string
+      /** Optional: HTTPS base for Uniswap-Wallet WC universal link `{base}/wc?uri=…`. Omit to use `https://uniswap.org/app` (required for official Uniswap Wallet App Links). */
+      readonly REACT_APP_UNISWAP_WC_UNIVERSAL_LINK_BASE?: string
 
       // Domain & API Configuration
       readonly REACT_APP_DOMAIN?: string

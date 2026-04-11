@@ -9,6 +9,8 @@ import {
   STAGING_CONVERSION_PROXY_API_BASE_URL,
 } from 'uniswap/src/data/rest/conversionTracking/constants'
 import { PlatformIdType } from 'uniswap/src/data/rest/conversionTracking/types'
+import { config } from 'uniswap/src/config'
+import { getConnectRpcBaseUrl } from 'uniswap/src/data/rest/base'
 import { isBetaEnv, isDevEnv } from 'utilities/src/environment/env'
 
 const JITTER_MIN_MS = ms('10d')
@@ -56,12 +58,28 @@ export const getExternalConversionLeadsCookie = (): { key: PlatformIdType; value
   return result
 }
 
+/** ConversionProxy ConnectRPC base: explicit env, else same /v2 as Connect on localhost or apiBaseUrlV2Override, else Lambda hosts. */
 export const getConversionProxyApiBaseUrl = (): string => {
+  // Bracket key on fresh `process.env` each call (see connectRestFixtureEnv) — avoids Babel inlining REACT_APP_*.
+  const pe = process.env as Record<string, string | undefined>
+  const explicit = (pe['REACT_APP_CONVERSION_PROXY_URL'] ?? '').trim()
+  if (explicit) {
+    return explicit.replace(/\/$/, '')
+  }
+
+  const useConnectV2Base =
+    !!config.apiBaseUrlV2Override ||
+    (typeof window !== 'undefined' &&
+      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'))
+
+  if (useConnectV2Base) {
+    return getConnectRpcBaseUrl()
+  }
+  if (isBetaEnv()) {
+    return STAGING_CONVERSION_PROXY_API_BASE_URL
+  }
   if (isDevEnv()) {
     return DEV_CONVERSION_PROXY_API_BASE_URL
-  } else if (isBetaEnv()) {
-    return STAGING_CONVERSION_PROXY_API_BASE_URL
-  } else {
-    return PROD_CONVERSION_PROXY_API_BASE_URL
   }
+  return PROD_CONVERSION_PROXY_API_BASE_URL
 }

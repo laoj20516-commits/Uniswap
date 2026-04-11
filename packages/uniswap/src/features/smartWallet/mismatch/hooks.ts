@@ -126,7 +126,9 @@ function useAllAccountChainMismatchQueryOptions(): MisMatchQueryOptions[] {
   const chains = useMismatchContext().chains
   const getQueryOptions = useCurrentAccountMismatchQueryOptions()
   return useMemo(() => {
-    return chains.map((chainId) => getQueryOptions(chainId))
+    // EIP-7702 delegation + atomic batching are EVM-only; Solana (101) uses different accounts/RPC.
+    const evmChains = chains.filter((chainId) => chainId !== UniverseChainId.Solana)
+    return evmChains.map((chainId) => getQueryOptions(chainId))
   }, [getQueryOptions, chains])
 }
 

@@ -2,6 +2,8 @@
 
 `getExploreStats` 从 **localPools / localTokens（及 unified 合并结果）** 读池与币。
 
+**与线上面貌差异、无子图时的字段要求、校验命令**：见 [backend/docs/EXPLORE_LOCAL_DATA_PARITY.md](../../docs/EXPLORE_LOCAL_DATA_PARITY.md)。合并后建议：`yarn validate:explore-local-data`。
+
 ## 价历（charts）
 
 走 `getTokenPriceHistory`，本地优先级为：

@@ -5,10 +5,11 @@
 // - config/tsconfig/tests.json 面向 apps/*、packages/* 等 Jest（module: commonjs）；backend 不用它。
 // - ts-jest 下面对 compilerOptions 再合并 NodeNext，避免编译 workspace 依赖时被当成旧 module 触发 TS2823 等。
 //
-// ESM protobuf：`config/jest-presets/jest/backend/node-modules-esm-transform-allowlist.cjs` +
-// `babel-protobuf-cjs-transform.cjs`（与 packages/*/jest-package-mocks.cjs 同为 .cjs 工具）
+// ESM / Connect 客户端：`node-modules-esm-transform-allowlist.cjs` 仅放行 `@uniswap/client-*`（+ lodash-es）；
+// `@bufbuild/protobuf` 不转译，避免 vm-modules 下命名导出丢失。见同目录注释。
 //
-// 运行：`yarn test` 需 Node 带 --experimental-vm-modules（见 backend/package.json scripts）。
+// 运行：CLI 用 `node scripts/run-jest.mjs`（写死 --experimental-vm-modules，见 backend/package.json scripts）。
+// Cursor/VS Code：根目录 `.vscode/settings.json` → `jest.virtualFolders` 中 name 为 `backend` 的项（`jestCommandLine`: `yarn test:jest`）与此一致。
 // 仓库根目录（推荐）：统一走 Turbo，与工作区其它包一致：
 //   yarn g:test:backend              → turbo run test --filter=backend（全量含 redis 段）
 //   yarn g:test:backend:jest -- src/graphql/services/poolService.test.ts --runInBand
@@ -36,7 +37,6 @@ export default {
     '.+@uniswap[\\\\/]client-explore[\\\\/].+\\.js$': protobufNodeModulesTransform,
     '.+@uniswap[\\\\/]client-search[\\\\/].+\\.js$': protobufNodeModulesTransform,
     '.+@uniswap[\\\\/]client-pools[\\\\/].+\\.js$': protobufNodeModulesTransform,
-    '.+@bufbuild[\\\\/]protobuf[\\\\/].+\\.js$': protobufNodeModulesTransform,
     '^.+\\.ts$': [
       'ts-jest',
       {

@@ -4,12 +4,12 @@ import { eventChannel } from 'redux-saga'
 import { foundCloudBackup } from 'src/features/CloudBackup/cloudBackupSlice'
 import { CloudStorageBackupsManagerEventType, CloudStorageMnemonicBackup } from 'src/features/CloudBackup/types'
 import { call, fork, put, take } from 'typed-redux-saga'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 function createCloudStorageBackupManagerChannel(eventEmitter: NativeEventEmitter) {
   return eventChannel<Action>((emit) => {
     const foundCloudBackupHandler = (backup: CloudStorageMnemonicBackup): void => {
-      logger.debug('CloudBackupSaga', 'foundCloudBackupHandler', 'Found account backup', backup)
+      getLogger().debug('CloudBackupSaga', 'foundCloudBackupHandler', 'Found account backup', backup)
       emit(foundCloudBackup({ backup }))
     }
 
@@ -49,7 +49,7 @@ function* watchCloudStorageBackupEvents() {
       const payload = yield* take(channel)
       yield* put(payload)
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'CloudBackup/saga', function: 'watchCloudStorageBackupEvents' },
       })
     }

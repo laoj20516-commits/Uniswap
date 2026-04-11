@@ -16,6 +16,29 @@ const FLOWS_USING_BETA = [TrafficFlows.FOR]
 
 const isDevOrBeta = isPlaywrightEnv() ? false : isDevEnv() || isBetaEnv()
 
+/**
+ * Statsig 代理 URL（与 `statsigBaseConfig.networkConfig.api` 一致，供 Statsig JS SDK 使用）。
+ *
+ * - **优先** `config.statsigProxyUrlOverride`：`STATSIG_PROXY_URL_OVERRIDE` 或（默认）由
+ *   `resolveBackendAffixedPath('/v1/statsig-proxy')` 从 `REACT_APP_BACKEND_BASE_URL` / `BACKEND_BASE_URL` 派生。
+ *   Wallet / 真机：把 backend base 设为开发机 `http://<LAN-IP>:4000`，即可得到 `http://<LAN-IP>:4000/v1/statsig-proxy`
+ *   （无 setupProxy，与 Web 同源相对路径不同，见 `.env.defaults` Statsig 节、`apps/web/src/setupProxy.js`）。
+ * - **Web** 且 override 为空、interface dev/playwright：同源 `/v1/statsig-proxy` → setupProxy → backend。
+ * - 否则：Cloudflare gating 上的 statsig-proxy。
+ */
+function resolveStatsigProxyUrl(): string {
+  if (config.statsigDisabled) {
+    return ''
+  }
+  if (config.statsigProxyUrlOverride) {
+    return config.statsigProxyUrlOverride
+  }
+  if (isInterface && (isDevEnv() || isPlaywrightEnv())) {
+    return '/v1/statsig-proxy'
+  }
+  return `${getCloudflareApiBaseUrl(TrafficFlows.Gating)}/v1/statsig-proxy`
+}
+
 export const UNISWAP_WEB_HOSTNAME = 'app.uniswap.org'
 const EMBEDDED_WALLET_HOSTNAME = isPlaywrightEnv() || isDevEnv() ? 'staging.ew.unihq.org' : UNISWAP_WEB_HOSTNAME
 
@@ -101,7 +124,7 @@ export const uniswapUrls = {
   // Proxies
   amplitudeProxyUrl:
     config.amplitudeProxyUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.Metrics)}/v1/amplitude-proxy`,
-  statsigProxyUrl: config.statsigProxyUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.Gating)}/v1/statsig-proxy`,
+  statsigProxyUrl: resolveStatsigProxyUrl(),
 
   // Feature service URL's
   unitagsApiUrl: config.unitagsApiUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.Unitags)}/v2/unitags`,
@@ -156,6 +179,7 @@ export const uniswapUrls = {
   // Web Interface Urls
   webInterfaceSwapUrl: `${UNISWAP_WEB_URL}/#/swap`,
   webInterfaceTokensUrl: `${UNISWAP_WEB_URL}/explore/tokens`,
+  webInterfacePoolsUrl: `${UNISWAP_WEB_URL}/explore/pools`,
   webInterfaceAddressUrl: `${UNISWAP_WEB_URL}/address`,
   webInterfaceNftItemUrl: `${UNISWAP_WEB_URL}/nfts/asset`,
   webInterfaceNftCollectionUrl: `${UNISWAP_WEB_URL}/nfts/collection`,

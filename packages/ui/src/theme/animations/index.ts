@@ -1,6 +1,5 @@
 import { createAnimations } from '@tamagui/animations-moti'
 import { Easing } from 'react-native-reanimated'
-import { delayAnimations200ms } from 'ui/src/theme/animations/delay200ms'
 
 export const animations = createAnimations({
   '100ms': {
@@ -28,7 +27,13 @@ export const animations = createAnimations({
     type: 'timing',
     duration: 200,
   },
-  ...delayAnimations200ms,
+  /** Base spring for `animation={['staggerSpring200', { delay }]}` (WALL-6098). */
+  staggerSpring200: {
+    type: 'spring',
+    damping: 30,
+    stiffness: 150,
+    mass: 1,
+  },
   '300ms': {
     type: 'timing',
     duration: 300,
@@ -73,7 +78,7 @@ export const animations = createAnimations({
     mass: 0.9,
     stiffness: 390,
   },
-  // Same as quicker but with delay: 70. Use this until AnimationProp types support array form: ['quicker', { delay: N }]
+  // Same as quicker but with delay: 70. Prefer `animation={['quicker', { delay: 70 }]}` when call sites are updated.
   quickishDelayed: {
     type: 'spring',
     damping: 18,

@@ -5,7 +5,7 @@
  * Handles order creation, signature validation, and order storage.
  */
 
-import { logger } from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { parseSafe } from '../../../types/scalars.js'
 import { ChainId, Routing, OrderStatus as BackendOrderStatus } from '../../../types/tradingApi.js'
 import { TradingApiOrderStatus } from '../../../types/tradingApi.js'
@@ -122,7 +122,7 @@ function cleanupExpiredOrders(config: ReturnType<typeof loadOrderServiceConfig>)
   // Remove expired orders
   expiredOrderIds.forEach((orderId) => {
     orderStorage.delete(orderId)
-    logger.debug('orderService', 'cleanupExpiredOrders', 'Removed expired order', { orderId })
+    getLogger().debug('orderService', 'cleanupExpiredOrders', 'Removed expired order', { orderId })
   })
 
   // Remove stale orders (avoid duplicates)
@@ -132,7 +132,7 @@ function cleanupExpiredOrders(config: ReturnType<typeof loadOrderServiceConfig>)
     if (order) {
       const orderAge = currentTime - order.createdAt
       orderStorage.delete(orderId)
-      logger.debug('orderService', 'cleanupExpiredOrders', 'Removed stale order (exceeded TTL)', {
+      getLogger().debug('orderService', 'cleanupExpiredOrders', 'Removed stale order (exceeded TTL)', {
         orderId,
         age: orderAge,
         maxAgeMs: maxOrderAgeMs,
@@ -143,7 +143,7 @@ function cleanupExpiredOrders(config: ReturnType<typeof loadOrderServiceConfig>)
 
   const totalRemoved = expiredOrderIds.length + uniqueStaleIds.length
   if (totalRemoved > 0) {
-    logger.info('orderService', 'cleanupExpiredOrders', 'Cleaned up orders', {
+    getLogger().info('orderService', 'cleanupExpiredOrders', 'Cleaned up orders', {
       expiredCount: expiredOrderIds.length,
       staleCount: uniqueStaleIds.length,
       totalRemoved,
@@ -255,7 +255,7 @@ function decodeEncodedOrderFields(
           permit2Signature: orderData.permit2Signature || defaults.permit2Signature,
         }
       } catch (decodeError) {
-        logger.debug('orderService', 'decodeEncodedOrderFields', 'Failed to decode V3 order, using defaults', {
+        getLogger().debug('orderService', 'decodeEncodedOrderFields', 'Failed to decode V3 order, using defaults', {
           error: getErrorMessage(decodeError),
         })
         return defaults
@@ -281,7 +281,7 @@ function decodeEncodedOrderFields(
           permit2Signature: orderData.permit2Signature || defaults.permit2Signature,
         }
       } catch (decodeError) {
-        logger.debug('orderService', 'decodeEncodedOrderFields', 'Failed to decode PRIORITY order, using defaults', {
+        getLogger().debug('orderService', 'decodeEncodedOrderFields', 'Failed to decode PRIORITY order, using defaults', {
           error: getErrorMessage(decodeError),
         })
         return defaults
@@ -291,7 +291,7 @@ function decodeEncodedOrderFields(
     // Unknown routing type, return defaults
     return defaults
   } catch (error) {
-    logger.debug('orderService', 'decodeEncodedOrderFields', 'Failed to decode encodedOrder, using defaults', {
+    getLogger().debug('orderService', 'decodeEncodedOrderFields', 'Failed to decode encodedOrder, using defaults', {
       error: getErrorMessage(error),
       routingType,
     })
@@ -397,7 +397,7 @@ async function recoverAddressFromSignature(hash: string, signature: string): Pro
     })
     return getAddress(recovered).toLowerCase()
   } catch (error) {
-    logger.error('orderService', 'recoverAddressFromSignature', 'Failed to recover address', {
+    getLogger().error('orderService', 'recoverAddressFromSignature', 'Failed to recover address', {
       error: getErrorMessage(error),
     })
     return null
@@ -664,7 +664,7 @@ async function validateOrderSignature(
 
   // Check that signature exists
   if (!orderRequest.signature || orderRequest.signature.length === 0) {
-    logger.warn('orderService', 'validateOrderSignature', 'Missing signature', {
+    getLogger().warn('orderService', 'validateOrderSignature', 'Missing signature', {
       routingType,
     })
     return false
@@ -677,7 +677,7 @@ async function validateOrderSignature(
     const chainId = orderInfo.chainId
 
     if (!swapper || swapper === NATIVE_ADDRESS_FOR_TRADING_API) {
-      logger.warn('orderService', 'validateOrderSignature', 'Invalid swapper address', {
+      getLogger().warn('orderService', 'validateOrderSignature', 'Invalid swapper address', {
         routingType,
         swapper,
       })
@@ -688,7 +688,7 @@ async function validateOrderSignature(
     const signature = orderRequest.signature
     if (signature.length < 130) {
       // 0x + 130 hex chars = 65 bytes
-      logger.warn('orderService', 'validateOrderSignature', 'Invalid signature length', {
+      getLogger().warn('orderService', 'validateOrderSignature', 'Invalid signature length', {
         routingType,
         signatureLength: signature.length,
       })
@@ -714,7 +714,7 @@ async function validateOrderSignature(
         })
 
         if (!isValid) {
-          logger.warn('orderService', 'validateOrderSignature', 'EIP-712 signature verification failed', {
+          getLogger().warn('orderService', 'validateOrderSignature', 'EIP-712 signature verification failed', {
             routingType,
             swapper,
             chainId,
@@ -722,7 +722,7 @@ async function validateOrderSignature(
           return false
         }
 
-        logger.debug('orderService', 'validateOrderSignature', 'EIP-712 signature verification passed', {
+        getLogger().debug('orderService', 'validateOrderSignature', 'EIP-712 signature verification passed', {
           routingType,
           swapper,
           chainId,
@@ -731,7 +731,7 @@ async function validateOrderSignature(
 
         return true
       } catch (error) {
-        logger.error('orderService', 'validateOrderSignature', 'EIP-712 signature verification error', {
+        getLogger().error('orderService', 'validateOrderSignature', 'EIP-712 signature verification error', {
           routingType,
           swapper,
           chainId,
@@ -759,7 +759,7 @@ async function validateOrderSignature(
             expectedReactor = chainAddressesV3.reactor
           }
           if (expectedReactor && quoteV3.orderInfo.reactor && quoteV3.orderInfo.reactor.toLowerCase() !== expectedReactor.toLowerCase()) {
-            logger.warn('orderService', 'validateOrderSignature', 'V3 reactor address mismatch', {
+            getLogger().warn('orderService', 'validateOrderSignature', 'V3 reactor address mismatch', {
               routingType,
               swapper,
               chainId,
@@ -768,7 +768,7 @@ async function validateOrderSignature(
             })
           }
         } catch (chainAddressError) {
-          logger.debug('orderService', 'validateOrderSignature', 'Skipping V3 reactor validation (unsupported chain)', {
+          getLogger().debug('orderService', 'validateOrderSignature', 'Skipping V3 reactor validation (unsupported chain)', {
             chainId,
             error: getErrorMessage(chainAddressError),
           })
@@ -777,7 +777,7 @@ async function validateOrderSignature(
         // Extract input token from orderInfo
         const inputToken = quoteV3.orderInfo.input?.token || ''
         if (!inputToken) {
-          logger.warn('orderService', 'validateOrderSignature', 'Missing input token for V3 order', {
+          getLogger().warn('orderService', 'validateOrderSignature', 'Missing input token for V3 order', {
             routingType,
             swapper,
             chainId,
@@ -791,7 +791,7 @@ async function validateOrderSignature(
         // Recover signer address from signature
         const recoveredAddress = await recoverAddressFromSignature(orderHash, signature)
         if (!recoveredAddress) {
-          logger.warn('orderService', 'validateOrderSignature', 'Failed to recover address from V3 signature', {
+          getLogger().warn('orderService', 'validateOrderSignature', 'Failed to recover address from V3 signature', {
             routingType,
             swapper,
             chainId,
@@ -802,7 +802,7 @@ async function validateOrderSignature(
         // Compare recovered address with swapper address
         const swapperLower = swapper.toLowerCase()
         if (recoveredAddress !== swapperLower) {
-          logger.warn('orderService', 'validateOrderSignature', 'V3 signature verification failed - address mismatch', {
+          getLogger().warn('orderService', 'validateOrderSignature', 'V3 signature verification failed - address mismatch', {
             routingType,
             swapper,
             recoveredAddress,
@@ -811,7 +811,7 @@ async function validateOrderSignature(
           return false
         }
 
-        logger.debug('orderService', 'validateOrderSignature', 'V3 signature verification passed', {
+        getLogger().debug('orderService', 'validateOrderSignature', 'V3 signature verification passed', {
           routingType,
           swapper,
           chainId,
@@ -820,7 +820,7 @@ async function validateOrderSignature(
 
         return true
       } catch (error) {
-        logger.error('orderService', 'validateOrderSignature', 'V3 signature verification error', {
+        getLogger().error('orderService', 'validateOrderSignature', 'V3 signature verification error', {
           routingType,
           swapper,
           chainId,
@@ -839,7 +839,7 @@ async function validateOrderSignature(
         // Recover signer address from signature
         const recoveredAddress = await recoverAddressFromSignature(orderHash, signature)
         if (!recoveredAddress) {
-          logger.warn('orderService', 'validateOrderSignature', 'Failed to recover address from PRIORITY signature', {
+          getLogger().warn('orderService', 'validateOrderSignature', 'Failed to recover address from PRIORITY signature', {
             routingType,
             swapper,
             chainId,
@@ -850,7 +850,7 @@ async function validateOrderSignature(
         // Compare recovered address with swapper address
         const swapperLower = swapper.toLowerCase()
         if (recoveredAddress !== swapperLower) {
-          logger.warn('orderService', 'validateOrderSignature', 'PRIORITY signature verification failed - address mismatch', {
+          getLogger().warn('orderService', 'validateOrderSignature', 'PRIORITY signature verification failed - address mismatch', {
             routingType,
             swapper,
             recoveredAddress,
@@ -859,7 +859,7 @@ async function validateOrderSignature(
           return false
         }
 
-        logger.debug('orderService', 'validateOrderSignature', 'PRIORITY signature verification passed', {
+        getLogger().debug('orderService', 'validateOrderSignature', 'PRIORITY signature verification passed', {
           routingType,
           swapper,
           chainId,
@@ -868,7 +868,7 @@ async function validateOrderSignature(
 
         return true
       } catch (error) {
-        logger.error('orderService', 'validateOrderSignature', 'PRIORITY signature verification error', {
+        getLogger().error('orderService', 'validateOrderSignature', 'PRIORITY signature verification error', {
           routingType,
           swapper,
           chainId,
@@ -879,14 +879,14 @@ async function validateOrderSignature(
     }
 
     // Unknown routing type
-    logger.warn('orderService', 'validateOrderSignature', 'Unknown routing type for signature verification', {
+    getLogger().warn('orderService', 'validateOrderSignature', 'Unknown routing type for signature verification', {
       routingType,
       swapper,
       chainId,
     })
     return false
   } catch (error) {
-    logger.error('orderService', 'validateOrderSignature', 'Signature validation error', {
+    getLogger().error('orderService', 'validateOrderSignature', 'Signature validation error', {
       routingType,
       error: getErrorMessage(error),
     })
@@ -919,7 +919,7 @@ function validateOrderExpiration(
 
   if (!deadline || deadline === 0) {
     // If no deadline, consider it valid but unverified
-    logger.warn('orderService', 'validateOrderExpiration', 'No deadline found in order', {
+    getLogger().warn('orderService', 'validateOrderExpiration', 'No deadline found in order', {
       routingType,
     })
     return { valid: true, status: BackendOrderStatus.UNVERIFIED, deadline: nowSec + config.expirationBufferSecs }
@@ -927,7 +927,7 @@ function validateOrderExpiration(
 
   // Check if order is expired
   if (nowSec > deadline) {
-    logger.debug('orderService', 'validateOrderExpiration', 'Order expired', {
+    getLogger().debug('orderService', 'validateOrderExpiration', 'Order expired', {
       routingType,
       nowSec,
       deadline,
@@ -939,7 +939,7 @@ function validateOrderExpiration(
   // Check if order expires too soon (within buffer)
   const timeUntilExpiry = deadline - nowSec
   if (timeUntilExpiry < config.expirationBufferSecs) {
-    logger.warn('orderService', 'validateOrderExpiration', 'Order expires too soon', {
+    getLogger().warn('orderService', 'validateOrderExpiration', 'Order expires too soon', {
       routingType,
       nowSec,
       deadline,
@@ -959,7 +959,7 @@ function validateOrderExpiration(
   if (quoteTimestamp) {
     const orderAge = nowSec - quoteTimestamp
     if (orderAge > config.maxOrderAgeSecs) {
-      logger.warn('orderService', 'validateOrderExpiration', 'Order too old', {
+      getLogger().warn('orderService', 'validateOrderExpiration', 'Order too old', {
         routingType,
         nowSec,
         quoteTimestamp,
@@ -1011,7 +1011,7 @@ function getRoutingTypeFromQuote(
   }
 
   // Fallback to DUTCH_LIMIT
-  logger.warn('orderService', 'getRoutingTypeFromQuote', 'Unable to determine routing type, defaulting to DUTCH_LIMIT', {
+  getLogger().warn('orderService', 'getRoutingTypeFromQuote', 'Unable to determine routing type, defaulting to DUTCH_LIMIT', {
     quoteKeys: Object.keys(quote),
   })
   return Routing.DUTCH_LIMIT
@@ -1053,7 +1053,7 @@ function storeOrder(
 
   orderStorage.set(orderId, storedOrder)
 
-  logger.debug('orderService', 'storeOrder', 'Order stored', {
+  getLogger().debug('orderService', 'storeOrder', 'Order stored', {
     orderId,
     requestId,
     routingType,
@@ -1232,7 +1232,7 @@ export async function createOrderService(request: OrderRequest): Promise<OrderRe
     // Validate signature
     const signatureValid = await validateOrderSignature(request, routingType, config)
     if (!signatureValid) {
-      logger.warn('orderService', 'createOrderService', 'Invalid order signature', {
+      getLogger().warn('orderService', 'createOrderService', 'Invalid order signature', {
         requestId,
         routingType,
         swapper: 'orderInfo' in request.quote ? request.quote.orderInfo.swapper : 'unknown',
@@ -1243,7 +1243,7 @@ export async function createOrderService(request: OrderRequest): Promise<OrderRe
     // Validate order expiration
     const expirationCheck = validateOrderExpiration(request.quote, routingType, config)
     if (!expirationCheck.valid) {
-      logger.warn('orderService', 'createOrderService', 'Order validation failed', {
+      getLogger().warn('orderService', 'createOrderService', 'Order validation failed', {
         requestId,
         routingType,
         status: expirationCheck.status,
@@ -1264,7 +1264,7 @@ export async function createOrderService(request: OrderRequest): Promise<OrderRe
       storeOrder(orderId, requestId, request, routingType, expirationCheck.deadline, expirationCheck.status, config)
     }
 
-    logger.info('orderService', 'createOrderService', 'Order created successfully', {
+    getLogger().info('orderService', 'createOrderService', 'Order created successfully', {
       requestId,
       orderId,
       quoteId: quoteId || 'N/A',
@@ -1282,7 +1282,7 @@ export async function createOrderService(request: OrderRequest): Promise<OrderRe
     }
   } catch (error) {
     const errorMessage = getErrorMessage(error)
-    logger.error('orderService', 'createOrderService', 'Failed to create order', {
+    getLogger().error('orderService', 'createOrderService', 'Failed to create order', {
       requestId,
       error: errorMessage,
       routingType: request.routing || 'unknown',
@@ -1313,7 +1313,7 @@ export function getAllStoredOrders(): StoredOrder[] {
  */
 export function clearOrderStorage(): void {
   orderStorage.clear()
-  logger.info('orderService', 'clearOrderStorage', 'All orders cleared from storage')
+  getLogger().info('orderService', 'clearOrderStorage', 'All orders cleared from storage')
 }
 
 /**
@@ -1364,7 +1364,7 @@ function convertStoredOrderToUniswapXOrder(storedOrder: StoredOrder): UniswapXOr
           orderHash = encodedOrder ? keccak256(encodedOrder) : keccak256(JSON.stringify(orderInfo))
         }
       } catch (error) {
-        logger.warn('orderService', 'convertStoredOrderToUniswapXOrder', 'Failed to generate order hash', {
+        getLogger().warn('orderService', 'convertStoredOrderToUniswapXOrder', 'Failed to generate order hash', {
           error: getErrorMessage(error),
         })
         orderHash = keccak256(JSON.stringify(orderInfo))
@@ -1694,7 +1694,7 @@ export function getOrdersService(params: {
       ) {
         startIndex = (cursorData as { index: number }).index
       } else {
-        logger.warn('orderService', 'getOrdersService', 'Invalid cursor format, starting from beginning', {
+        getLogger().warn('orderService', 'getOrdersService', 'Invalid cursor format, starting from beginning', {
           cursor: params.cursor,
         })
         startIndex = 0
@@ -1730,13 +1730,13 @@ export function getOrdersService(params: {
 
         nextCursor = Buffer.from(JSON.stringify(cursorData)).toString('base64')
       } catch (error) {
-        logger.warn('orderService', 'getOrdersService', 'Failed to generate cursor', {
+        getLogger().warn('orderService', 'getOrdersService', 'Failed to generate cursor', {
           error: getErrorMessage(error),
         })
       }
     }
 
-    logger.debug('orderService', 'getOrdersService', 'Retrieved orders', {
+    getLogger().debug('orderService', 'getOrdersService', 'Retrieved orders', {
       requestId,
       totalCount: orders.length,
       returnedCount: paginatedOrders.length,
@@ -1763,7 +1763,7 @@ export function getOrdersService(params: {
       cursor: nextCursor,
     }
   } catch (error) {
-    logger.error('orderService', 'getOrdersService', 'Failed to get orders', {
+    getLogger().error('orderService', 'getOrdersService', 'Failed to get orders', {
       requestId,
       error: getErrorMessage(error),
     })

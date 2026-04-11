@@ -32,7 +32,7 @@ import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import i18n from 'uniswap/src/i18n'
 import { getContract } from 'utilities/src/contracts/getContract'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useAsyncData } from 'utilities/src/react/hooks'
 import { WrongChainError } from 'utils/errors'
 import { didUserReject } from 'utils/swapErrorToUserReadableMessage'
@@ -207,7 +207,7 @@ async function cancelMultipleUniswapXOrders({
     return transactions
   } catch (error) {
     if (!didUserReject(error)) {
-      logger.debug('utils', 'cancelMultipleUniswapXOrders', 'Failed to cancel multiple orders', {
+      getLogger().debug('utils', 'cancelMultipleUniswapXOrders', 'Failed to cancel multiple orders', {
         error,
         orders,
       })
@@ -236,7 +236,7 @@ async function getCancelMultipleUniswapXOrdersTransaction(
     }
   } catch (error) {
     const wrappedError = new Error('could not populate cancel transaction', { cause: error })
-    logger.debug('utils', 'getCancelMultipleUniswapXOrdersTransaction', wrappedError.message, {
+    getLogger().debug('utils', 'getCancelMultipleUniswapXOrdersTransaction', wrappedError.message, {
       error: wrappedError,
       orders,
     })

@@ -13,7 +13,7 @@
  * - unified caching via `graphql/utils/graphQLcache`
  */
 
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { GetPositionConfig, loadGetPositionConfig } from './config/getPositionConfig.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
@@ -23,12 +23,148 @@ import type { GetPositionRequest } from '../types/connectrpc.js'
 import { GetPositionResponse } from '@uniswap/client-pools/dist/pools/v1/api_pb.js'
 import { Position, ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
 import { getChainFromChainId, isTestnetChainId } from '../constants/chainAddresses.js'
-import { getLocalPool } from '../graphql/services/localDataService.js'
+import { getLocalPool, getLocalPoolsForTokenPairByVersion } from '../graphql/services/localDataService.js'
 import { fetchPositionFromSubgraph } from '../graphql/services/getPositionService.subgraph.js'
 import { buildV2PositionProto } from '../graphql/services/positionProtoBuilders.js'
 import { resolveTokenDisplayInfo } from '../graphql/services/tokenDisplayResolver.js'
 import axios from 'axios'
 import { retryWithBackoff } from '../graphql/utils/retry.js'
+
+/** Canonical Uniswap V2 USDC–WETH pair on Ethereum mainnet (Connect REST fixtures / local demo). */
+const ETH_MAINNET_USDC_WETH_V2_PAIR_LOWER = '0xb4e16d0168e52d35cacd2c6185b44281ec28c9dc'
+const ETH_MAINNET_USDC_LOWER = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'
+const ETH_MAINNET_WETH_LOWER = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
+
+function isEthMainnetUsdcWethV2Pair(chainId: number, pairAddress: string): boolean {
+  return chainId === 1 && pairAddress.toLowerCase() === ETH_MAINNET_USDC_WETH_V2_PAIR_LOWER
+}
+
+function localPoolMatchesPairAddress(
+  pool: { id?: string | null; address?: string | null },
+  chainId: number,
+  pairLower: string
+): boolean {
+  const addr = pool.address?.toLowerCase()
+  const id = pool.id?.toLowerCase()
+  return addr === pairLower || id === pairLower || id === `${chainId}:${pairLower}`
+}
+
+type LocalPoolRecord = NonNullable<ReturnType<typeof getLocalPool>>
+
+function buildV2PositionFromLocalPoolRecord(
+  owner: string,
+  chainId: number,
+  pairAddress: string,
+  localPool: LocalPoolRecord,
+  chain: Chain
+): Position | null {
+  if (!localPool.token0 || !localPool.token1) {
+    return null
+  }
+
+  const token0Display = resolveTokenDisplayInfo(
+    localPool.token0.address,
+    localPool.token0.symbol,
+    localPool.token0.name,
+    chainId
+  )
+  const token1Display = resolveTokenDisplayInfo(
+    localPool.token1.address,
+    localPool.token1.symbol,
+    localPool.token1.name,
+    chainId
+  )
+
+  return buildV2PositionProto({
+    chainId,
+    owner,
+    pairAddress,
+    pair: {
+      id: pairAddress,
+      token0: {
+        id: localPool.token0.address,
+        symbol: token0Display.symbol,
+        name: token0Display.name,
+        decimals: localPool.token0.decimals || 18,
+      },
+      token1: {
+        id: localPool.token1.address,
+        symbol: token1Display.symbol,
+        name: token1Display.name,
+        decimals: localPool.token1.decimals || 18,
+      },
+      reserve0: localPool.token0Supply || '0',
+      reserve1: localPool.token1Supply || '0',
+      reserveUSD: localPool.totalValueLockedUSD?.value ? String(localPool.totalValueLockedUSD.value) : '0',
+      reserveETH: localPool.totalValueLockedETH
+        ? typeof localPool.totalValueLockedETH === 'object' && 'value' in localPool.totalValueLockedETH
+          ? String(localPool.totalValueLockedETH.value)
+          : String(localPool.totalValueLockedETH)
+        : '0',
+      totalSupply: localPool.totalLiquidityAmount?.value
+        ? String(localPool.totalLiquidityAmount.value)
+        : typeof localPool.totalLiquidity === 'string'
+          ? localPool.totalLiquidity
+          : '0',
+      createdAtTimestamp: localPool.createdAtTimestamp ? String(localPool.createdAtTimestamp) : undefined,
+      createdAtBlockNumber: localPool.createdAtBlockNumber ? String(localPool.createdAtBlockNumber) : undefined,
+    },
+  })
+}
+
+function buildSyntheticEthMainnetUsdcWethV2Position(owner: string, pairAddress: string): Position {
+  const chainId = 1
+  const token0Display = resolveTokenDisplayInfo(ETH_MAINNET_USDC_LOWER, 'USDC', 'USD Coin', chainId)
+  const token1Display = resolveTokenDisplayInfo(ETH_MAINNET_WETH_LOWER, 'WETH', 'Wrapped Ether', chainId)
+  return buildV2PositionProto({
+    chainId,
+    owner,
+    pairAddress,
+    pair: {
+      id: pairAddress,
+      token0: {
+        id: ETH_MAINNET_USDC_LOWER,
+        symbol: token0Display.symbol,
+        name: token0Display.name,
+        decimals: 6,
+      },
+      token1: {
+        id: ETH_MAINNET_WETH_LOWER,
+        symbol: token1Display.symbol,
+        name: token1Display.name,
+        decimals: 18,
+      },
+      reserve0: '100000000000',
+      reserve1: '50000000000000000000',
+      reserveUSD: '0',
+      reserveETH: '0',
+      totalSupply: '1000000000000000000',
+    },
+  })
+}
+
+/**
+ * Connect / manifest JSON often sends enum names (`PROTOCOL_VERSION_V2`); normalize to numeric proto enum.
+ */
+function normalizeGetPositionProtocolVersion(raw: unknown): ProtocolVersion | undefined {
+  if (raw === undefined || raw === null) {
+    return undefined
+  }
+  if (typeof raw === 'number') {
+    if (raw === ProtocolVersion.V2) return ProtocolVersion.V2
+    if (raw === ProtocolVersion.V3) return ProtocolVersion.V3
+    if (raw === ProtocolVersion.V4) return ProtocolVersion.V4
+    return undefined
+  }
+  if (typeof raw === 'string') {
+    const u = raw.trim().toUpperCase()
+    if (u === 'PROTOCOL_VERSION_V2' || u === 'V2' || u === '1') return ProtocolVersion.V2
+    if (u === 'PROTOCOL_VERSION_V3' || u === 'V3' || u === '2') return ProtocolVersion.V3
+    if (u === 'PROTOCOL_VERSION_V4' || u === 'V4' || u === '3') return ProtocolVersion.V4
+    return undefined
+  }
+  return undefined
+}
 
 /**
  * Validate and normalize request parameters
@@ -47,7 +183,7 @@ function validateRequest(
   const requestAny = request as Record<string, unknown>
   const owner = requestAny.owner as string | undefined
   const chainId = requestAny.chainId as number | undefined
-  const protocolVersion = requestAny.protocolVersion as ProtocolVersion | undefined
+  const protocolVersion = normalizeGetPositionProtocolVersion(requestAny.protocolVersion)
   const tokenId = requestAny.tokenId as string | undefined
   const pairAddress = requestAny.pairAddress as string | undefined
 
@@ -59,7 +195,7 @@ function validateRequest(
     const addressRegex = /^0x[a-fA-F0-9]{40}$/
     if (!addressRegex.test(owner)) {
       if (config.enableDetailedLogging) {
-        logger.warn('GetPosition: Invalid owner address format', {
+        getLogger().warn('GetPosition: Invalid owner address format', {
           chainId,
           chain,
           owner,
@@ -79,7 +215,7 @@ function validateRequest(
   // Validate tokenId or pairAddress is provided
   if (!tokenId && !pairAddress) {
     if (config.enableDetailedLogging) {
-      logger.warn('GetPosition: Missing tokenId or pairAddress', {
+      getLogger().warn('GetPosition: Missing tokenId or pairAddress', {
         chainId,
         chain,
         owner,
@@ -92,7 +228,7 @@ function validateRequest(
     const addressRegex = /^0x[a-fA-F0-9]{40}$/
     if (!addressRegex.test(pairAddress)) {
       if (config.enableDetailedLogging) {
-        logger.warn('GetPosition: Invalid pairAddress format', {
+        getLogger().warn('GetPosition: Invalid pairAddress format', {
           chainId,
           chain,
           owner,
@@ -113,7 +249,7 @@ function validateRequest(
   // Filter testnets if configured
   if (config.filterTestnets && chainId && isTestnetChainId(chainId)) {
     if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: Filtered out testnet chain', {
+      getLogger().debug('GetPosition: Filtered out testnet chain', {
         chainId,
         chain,
         owner,
@@ -134,7 +270,7 @@ function validateRequest(
   // Validate chainId exists in our mapping
   if (chainId && !chain) {
     if (config.enableDetailedLogging) {
-      logger.warn('GetPosition: Unknown chainId', {
+      getLogger().warn('GetPosition: Unknown chainId', {
         chainId,
         owner,
         tokenId,
@@ -169,7 +305,7 @@ async function fetchPositionFromAPI(
 
   if (!config.apiEnabled || !config.useExternalAPI) {
     if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: API disabled or not configured', {
+      getLogger().debug('GetPosition: API disabled or not configured', {
         chainId,
         chain,
         owner,
@@ -185,7 +321,7 @@ async function fetchPositionFromAPI(
     const connectRpcEndpoint = `${config.apiUrl}/pools.v1.PoolsService/GetPosition`
 
     if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: Trying ConnectRPC endpoint', {
+      getLogger().debug('GetPosition: Trying ConnectRPC endpoint', {
         endpoint: connectRpcEndpoint,
         chainId,
         chain,
@@ -228,7 +364,7 @@ async function fetchPositionFromAPI(
       ])
 
       if (config.enableDetailedLogging) {
-        logger.debug('GetPosition: ConnectRPC endpoint succeeded', {
+        getLogger().debug('GetPosition: ConnectRPC endpoint succeeded', {
           chainId,
           chain,
           owner,
@@ -242,7 +378,7 @@ async function fetchPositionFromAPI(
       if (axios.isAxiosError(postError) && postError.response?.status === 404) {
         try {
           if (config.enableDetailedLogging) {
-            logger.debug('GetPosition: ConnectRPC endpoint 404, trying REST endpoint', {
+            getLogger().debug('GetPosition: ConnectRPC endpoint 404, trying REST endpoint', {
               chainId,
               chain,
               owner,
@@ -273,7 +409,7 @@ async function fetchPositionFromAPI(
           ])
 
           if (config.enableDetailedLogging) {
-            logger.debug('GetPosition: REST endpoint succeeded', {
+            getLogger().debug('GetPosition: REST endpoint succeeded', {
               chainId,
               chain,
               owner,
@@ -284,7 +420,7 @@ async function fetchPositionFromAPI(
           }
         } catch (getError) {
           if (config.enableDetailedLogging) {
-            logger.debug('GetPosition: Both endpoints failed', {
+            getLogger().debug('GetPosition: Both endpoints failed', {
               chainId,
               chain,
               owner,
@@ -298,7 +434,7 @@ async function fetchPositionFromAPI(
         }
       } else {
         if (config.enableDetailedLogging) {
-          logger.debug('GetPosition: ConnectRPC endpoint error', {
+          getLogger().debug('GetPosition: ConnectRPC endpoint error', {
             chainId,
             chain,
             owner,
@@ -316,7 +452,7 @@ async function fetchPositionFromAPI(
     if (response.status === 404 || response.status === 400) {
       // Position not found - this is expected, not an error
       if (config.enableDetailedLogging) {
-        logger.debug('GetPosition: API returned 404/400', {
+        getLogger().debug('GetPosition: API returned 404/400', {
           chainId,
           chain,
           owner,
@@ -330,7 +466,7 @@ async function fetchPositionFromAPI(
 
     if (response.status !== 200) {
       if (config.enableDetailedLogging) {
-        logger.debug('GetPosition: API returned non-200 status', {
+        getLogger().debug('GetPosition: API returned non-200 status', {
           chainId,
           chain,
           owner,
@@ -380,8 +516,7 @@ async function fetchPositionFromAPI(
       positionAny.pairAddress = actualPositionData.pairAddress
     }
 
-    // Set protocol-specific fields
-    // Position protobuf uses oneof for v2Position, v3Position, v4Position
+    // Set protocol-specific fields（上游若仍返回非 schema 的 `v2Position` 等，仅作尽力映射；本地/子图路径用 positionProtoBuilders）
     if (actualPositionData.v2Position) {
       positionAny.v2Position = actualPositionData.v2Position
     }
@@ -398,7 +533,7 @@ async function fetchPositionFromAPI(
     }
 
     if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: Converted API response to Position', {
+      getLogger().debug('GetPosition: Converted API response to Position', {
         chainId,
         chain,
         owner,
@@ -417,7 +552,7 @@ async function fetchPositionFromAPI(
     if (axios.isAxiosError(error)) {
       if (error.response?.status === 404 || error.response?.status === 400) {
         if (config.enableDetailedLogging) {
-          logger.debug('GetPosition: Position not found', {
+          getLogger().debug('GetPosition: Position not found', {
             chainId,
             chain,
             owner,
@@ -430,7 +565,7 @@ async function fetchPositionFromAPI(
 
       if (error.code === 'ECONNABORTED' || error.message?.includes('timeout')) {
         if (config.enableDetailedLogging) {
-          logger.debug('GetPosition: API timeout', {
+          getLogger().debug('GetPosition: API timeout', {
             chainId,
             chain,
             owner,
@@ -443,7 +578,7 @@ async function fetchPositionFromAPI(
       }
 
       if (config.enableDetailedLogging) {
-        logger.debug('GetPosition: API error', {
+        getLogger().debug('GetPosition: API error', {
           chainId,
           chain,
           owner,
@@ -455,7 +590,7 @@ async function fetchPositionFromAPI(
       }
     } else {
       if (config.enableDetailedLogging) {
-        logger.debug('GetPosition: Unexpected error fetching from API', {
+        getLogger().debug('GetPosition: Unexpected error fetching from API', {
           chainId,
           chain,
           owner,
@@ -487,7 +622,7 @@ async function fetchPositionFromLocalData(
 
   if (!config.fallbackToLocalData) {
     if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: Local data source disabled', {
+      getLogger().debug('GetPosition: Local data source disabled', {
         chainId,
         chain,
         owner,
@@ -500,7 +635,7 @@ async function fetchPositionFromLocalData(
 
   if (!chain) {
     if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: Unsupported chainId for local data', {
+      getLogger().debug('GetPosition: Unsupported chainId for local data', {
         chainId,
         owner,
         tokenId,
@@ -511,88 +646,85 @@ async function fetchPositionFromLocalData(
   }
 
   try {
-    // V2: Try to get position from local pool data
+    // V2: local pool by address → optional USDC/WETH token-pair match → optional synthetic demo
     if (pairAddress && (!protocolVersion || protocolVersion === ProtocolVersion.V2)) {
-      const localPool = getLocalPool(chainId, pairAddress.toLowerCase())
+      const pairLower = pairAddress.toLowerCase()
+      let localPool = getLocalPool(chainId, pairLower)
 
-      if (localPool) {
-        if (config.enableDetailedLogging) {
-          logger.debug('GetPosition: Found V2 position in local data', {
+      if (localPool && config.enableDetailedLogging) {
+        getLogger().debug('GetPosition: Found V2 pool in local data by pair address', {
+          chainId,
+          owner,
+          pairAddress,
+        })
+      }
+
+      if (!localPool && isEthMainnetUsdcWethV2Pair(chainId, pairAddress)) {
+        const candidates = getLocalPoolsForTokenPairByVersion(
+          chainId,
+          ETH_MAINNET_USDC_LOWER,
+          ETH_MAINNET_WETH_LOWER,
+          'V2'
+        )
+        localPool =
+          candidates.find((p) => localPoolMatchesPairAddress(p, chainId, pairLower)) ?? candidates[0] ?? null
+        if (localPool && config.enableDetailedLogging) {
+          getLogger().debug('GetPosition: Resolved V2 pool from local USDC/WETH token-pair index', {
             chainId,
             owner,
             pairAddress,
-          })
-        }
-
-        if (localPool.token0 && localPool.token1) {
-          const token0Display = resolveTokenDisplayInfo(
-            localPool.token0.address,
-            localPool.token0.symbol,
-            localPool.token0.name,
-            chainId
-          )
-          const token1Display = resolveTokenDisplayInfo(
-            localPool.token1.address,
-            localPool.token1.symbol,
-            localPool.token1.name,
-            chainId
-          )
-
-          return buildV2PositionProto({
-            chainId,
-            owner,
-            pairAddress,
-            pair: {
-              id: pairAddress,
-              token0: {
-                id: localPool.token0.address,
-                symbol: token0Display.symbol,
-                name: token0Display.name,
-                decimals: localPool.token0.decimals || 18,
-              },
-              token1: {
-                id: localPool.token1.address,
-                symbol: token1Display.symbol,
-                name: token1Display.name,
-                decimals: localPool.token1.decimals || 18,
-              },
-              reserve0: localPool.token0Supply || '0',
-              reserve1: localPool.token1Supply || '0',
-              reserveUSD: localPool.totalValueLockedUSD?.value ? String(localPool.totalValueLockedUSD.value) : '0',
-              reserveETH: localPool.totalValueLockedETH
-                ? typeof localPool.totalValueLockedETH === 'object' && 'value' in localPool.totalValueLockedETH
-                  ? String(localPool.totalValueLockedETH.value)
-                  : String(localPool.totalValueLockedETH)
-                : '0',
-              totalSupply: localPool.totalLiquidityAmount?.value
-                ? String(localPool.totalLiquidityAmount.value)
-                : typeof localPool.totalLiquidity === 'string'
-                  ? localPool.totalLiquidity
-                  : '0',
-              createdAtTimestamp: localPool.createdAtTimestamp ? String(localPool.createdAtTimestamp) : undefined,
-              createdAtBlockNumber: localPool.createdAtBlockNumber ? String(localPool.createdAtBlockNumber) : undefined,
-            },
           })
         }
       }
+
+      if (localPool) {
+        const built = buildV2PositionFromLocalPoolRecord(owner, chainId, pairAddress, localPool, chain)
+        if (built) {
+          if (config.enableDetailedLogging) {
+            getLogger().debug('GetPosition: Built V2 position from local pool record', { chainId, owner, pairAddress })
+          }
+          return built
+        }
+      }
+
+      if (
+        config.v2SyntheticDemo &&
+        isEthMainnetUsdcWethV2Pair(chainId, pairAddress) &&
+        (!protocolVersion || protocolVersion === ProtocolVersion.V2)
+      ) {
+        if (config.enableDetailedLogging) {
+          getLogger().debug('GetPosition: Using synthetic V2 demo position for canonical USDC/WETH pair', {
+            chainId,
+            owner,
+            pairAddress,
+          })
+        }
+        return buildSyntheticEthMainnetUsdcWethV2Position(owner, pairAddress)
+      }
     }
 
-    // V3/V4: Positions are NFT-based and not stored in local data
-    // We cannot construct a position from local data without the NFT contract state
     if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: V3/V4 positions not available in local data (NFT-based)', {
-        chainId,
-        chain,
-        owner,
-        protocolVersion: protocolVersion !== undefined ? ProtocolVersion[protocolVersion] : undefined,
-        tokenId,
-      })
+      const isV2PairRequest =
+        !!pairAddress && (!protocolVersion || protocolVersion === ProtocolVersion.V2)
+      getLogger().debug(
+        isV2PairRequest
+          ? 'GetPosition: No V2 local pool or synthetic demo for this pair'
+          : 'GetPosition: V3/V4 positions not available in local data (NFT-based)',
+        {
+          chainId,
+          chain,
+          owner,
+          protocolVersion: protocolVersion !== undefined ? ProtocolVersion[protocolVersion] : undefined,
+          tokenId,
+          pairAddress,
+        }
+      )
     }
 
     return null
   } catch (error) {
     if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: Local data fetch error', {
+      getLogger().debug('GetPosition: Local data fetch error', {
         chainId,
         chain,
         owner,
@@ -623,7 +755,7 @@ function validatePositionResponse(
 
   // Basic validation: response should be valid
   if (!response) {
-    logger.warn('GetPosition: Response validation failed - response is null', {
+    getLogger().warn('GetPosition: Response validation failed - response is null', {
       chainId,
       chain,
       owner,
@@ -638,7 +770,7 @@ function validatePositionResponse(
   if (!position) {
     // Empty response is valid (position may not exist)
     if (config.enableDetailedLogging) {
-      logger.debug('GetPosition: Response has no position (position may not exist)', {
+      getLogger().debug('GetPosition: Response has no position (position may not exist)', {
         chainId,
         chain,
         owner,
@@ -653,7 +785,7 @@ function validatePositionResponse(
   // Validate owner matches
   if (positionAny.owner && typeof positionAny.owner === 'string') {
     if (positionAny.owner.toLowerCase() !== owner.toLowerCase()) {
-      logger.warn('GetPosition: Response validation failed - owner mismatch', {
+      getLogger().warn('GetPosition: Response validation failed - owner mismatch', {
         chainId,
         chain,
         owner,
@@ -665,7 +797,7 @@ function validatePositionResponse(
 
   // Validate chainId matches
   if (positionAny.chainId !== undefined && positionAny.chainId !== chainId) {
-    logger.warn('GetPosition: Response validation failed - chainId mismatch', {
+    getLogger().warn('GetPosition: Response validation failed - chainId mismatch', {
       chainId,
       chain,
       owner,
@@ -701,7 +833,7 @@ export async function getPosition(
     if (!owner || !chainId) {
       const response = new GetPositionResponse()
       if (fullConfig.enableDetailedLogging) {
-        logger.debug('GetPosition: Missing required parameters', {
+        getLogger().debug('GetPosition: Missing required parameters', {
           chainId,
           chain,
           owner,
@@ -716,7 +848,7 @@ export async function getPosition(
     if (!tokenId && !pairAddress) {
       const response = new GetPositionResponse()
       if (fullConfig.enableDetailedLogging) {
-        logger.debug('GetPosition: Missing tokenId or pairAddress', {
+        getLogger().debug('GetPosition: Missing tokenId or pairAddress', {
           chainId,
           chain,
           owner,
@@ -739,7 +871,7 @@ export async function getPosition(
       const cached = getCached<GetPositionResponse>(cacheKey)
       if (cached) {
         if (fullConfig.enableDetailedLogging) {
-          logger.debug('GetPosition: Cache HIT', {
+          getLogger().debug('GetPosition: Cache HIT', {
             cacheKey,
             chainId,
             chain,
@@ -753,7 +885,7 @@ export async function getPosition(
     }
 
     if (fullConfig.enableDetailedLogging) {
-      logger.debug('GetPosition: Cache MISS, fetching position', {
+      getLogger().debug('GetPosition: Cache MISS, fetching position', {
         cacheKey,
         chainId,
         chain,
@@ -789,7 +921,7 @@ export async function getPosition(
     // Fallback to subgraph if API failed or returned null
     if (!position && fullConfig.useSubgraph) {
       if (fullConfig.enableDetailedLogging) {
-        logger.debug('GetPosition: API did not return data, trying subgraph', {
+        getLogger().debug('GetPosition: API did not return data, trying subgraph', {
           chainId,
           chain,
           owner,
@@ -811,7 +943,7 @@ export async function getPosition(
     // Fallback to local data if subgraph failed or returned null
     if (!position && fullConfig.fallbackToLocalData) {
       if (fullConfig.enableDetailedLogging) {
-        logger.debug('GetPosition: Subgraph did not return data, trying local data source', {
+        getLogger().debug('GetPosition: Subgraph did not return data, trying local data source', {
           chainId,
           chain,
           owner,
@@ -838,7 +970,7 @@ export async function getPosition(
 
     // Validate response
     if (!validatePositionResponse(response, chainId, owner, fullConfig)) {
-      logger.warn('GetPosition: Response validation failed', {
+      getLogger().warn('GetPosition: Response validation failed', {
         chainId,
         chain,
         owner,
@@ -852,7 +984,7 @@ export async function getPosition(
     if (fullConfig.enableCache) {
       setCached(cacheKey, response, getGetPositionTTLMs())
       if (fullConfig.enableDetailedLogging) {
-        logger.debug('GetPosition: Cached response', {
+        getLogger().debug('GetPosition: Cached response', {
           cacheKey,
           chainId,
           chain,
@@ -871,7 +1003,7 @@ export async function getPosition(
     const owner = requestAny.owner as string | undefined
     const chain = chainId ? getChainFromChainId(chainId) : null
 
-    logger.error('Error in getPosition', {
+    getLogger().error('Error in getPosition', {
       error: error instanceof Error ? error.message : String(error),
       chainId,
       chain,
@@ -892,7 +1024,7 @@ export function cleanupGetPositionCache(): void {
   const cleared = cleanupByCacheType('GET_POSITION')
   const effectiveConfig = loadGetPositionConfig()
   if (effectiveConfig.enableDetailedLogging && cleared > 0) {
-    logger.debug('GetPosition: Cleaned expired cache entries', { cleared })
+    getLogger().debug('GetPosition: Cleaned expired cache entries', { cleared })
   }
 }
 
@@ -920,8 +1052,8 @@ export async function initializeGetPositionCleanup(): Promise<void> {
   }
 }
 
-// 延迟初始化（在模块加载后初始化）
-if (typeof setInterval !== 'undefined') {
+// 延迟初始化（在模块加载后初始化）；Jest 下跳过，避免 teardown 后仍触发 dynamic import
+if (typeof setInterval !== 'undefined' && process.env.JEST_WORKER_ID === undefined) {
   setTimeout(async () => {
     await initializeGetPositionCleanup()
   }, 2000)

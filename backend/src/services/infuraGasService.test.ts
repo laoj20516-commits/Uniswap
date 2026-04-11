@@ -1,40 +1,31 @@
 /**
  * infuraGasService 单元测试
  * 测试 getGasPriceFromInfuraGasApi：支持链、env、node-fetch 响应与解析。
- * 通过 jest.mock('node-fetch') 注入 mock，不修改 globalThis.fetch。
+ * 使用 unstable_mockModule 注入 node-fetch，与 ESM Jest 一致。
  *
  * 运行：yarn test --testPathPattern="infuraGasService"
  */
 
+// @ts-nocheck
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toEqual: (expected: any) => void
-  toBeNull: () => void
-  toBeDefined: () => void
-  toBeTruthy: () => void
-  toHaveBeenCalledWith: (...args: any[]) => void
-  toHaveBeenCalled: () => void
-  not: { toHaveBeenCalled: () => void }
-}
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-declare const afterEach: (fn: () => void | Promise<void>) => void
-declare const jest: {
-  fn: (impl?: (...args: any[]) => any) => any
-  mock: (module: string, factory: () => { __esModule?: boolean; default: unknown }) => void
-}
-
-jest.mock('node-fetch', () => ({ __esModule: true, default: jest.fn() }))
-
+import { afterEach, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { BigNumber } from '@ethersproject/bignumber'
-import fetchMock from 'node-fetch'
-import { getGasPriceFromInfuraGasApi, clearInfuraGasCacheForTesting } from './infuraGasService.js'
+
+let getGasPriceFromInfuraGasApi: typeof import('./infuraGasService.js').getGasPriceFromInfuraGasApi
+let clearInfuraGasCacheForTesting: typeof import('./infuraGasService.js').clearInfuraGasCacheForTesting
+let mockFetch: jest.Mock
 
 const BASE_URL = 'https://gas.api.infura.io/v3/test-key'
-const mockFetch = fetchMock as unknown as ReturnType<typeof jest.fn>
+
+beforeAll(async () => {
+  mockFetch = jest.fn()
+  await jest.unstable_mockModule('node-fetch', () => ({ __esModule: true, default: mockFetch }))
+  const mod = await import('./infuraGasService.js')
+  getGasPriceFromInfuraGasApi = mod.getGasPriceFromInfuraGasApi
+  clearInfuraGasCacheForTesting = mod.clearInfuraGasCacheForTesting
+})
 
 describe('infuraGasService', () => {
   beforeEach(() => {
@@ -77,7 +68,7 @@ describe('infuraGasService', () => {
       expect(result instanceof BigNumber).toBe(true)
       expect(result!.toString()).toBe('25000000000') // 25 gwei in wei
       expect(mockFetch).toHaveBeenCalled()
-      expect((mockFetch as any).mock.calls[0][0]).toBe('https://gas.api.infura.io/v3/test-key/networks/1/suggestedGasFees')
+      expect(mockFetch.mock.calls[0][0]).toBe('https://gas.api.infura.io/v3/test-key/networks/1/suggestedGasFees')
     })
 
     it('should strip trailing slash from base URL when building request', async () => {
@@ -88,7 +79,7 @@ describe('infuraGasService', () => {
       })
       await getGasPriceFromInfuraGasApi(1)
       expect(mockFetch).toHaveBeenCalled()
-      expect((mockFetch as any).mock.calls[0][0]).toBe('https://gas.api.infura.io/v3/test-key/networks/1/suggestedGasFees')
+      expect(mockFetch.mock.calls[0][0]).toBe('https://gas.api.infura.io/v3/test-key/networks/1/suggestedGasFees')
     })
 
     it('should use standard tier when medium is missing', async () => {
@@ -145,7 +136,7 @@ describe('infuraGasService', () => {
       })
       const result = await getGasPriceFromInfuraGasApi(137)
       expect(result!.toString()).toBe('50000000000')
-      expect(String((mockFetch as any).mock.calls[0]?.[0]).indexOf('/networks/137/suggestedGasFees') >= 0).toBe(true)
+      expect(String(mockFetch.mock.calls[0]?.[0]).indexOf('/networks/137/suggestedGasFees') >= 0).toBe(true)
     })
   })
 })

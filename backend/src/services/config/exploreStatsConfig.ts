@@ -7,6 +7,7 @@
  */
 
 import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
+import { ensureLocalDataTierEnvApplied } from '../../config/applyLocalDataTier.js'
 import { parseServiceEnvBool } from './parseServiceEnvBool.js'
 
 /** @deprecated Use parseServiceEnvBool from parseServiceEnvBool.ts; kept for existing tests/imports. */
@@ -146,6 +147,7 @@ export function normalizeExploreStatsConfig(config: ExploreStatsConfig): Explore
  * Booleans: set to `true`/`1`/`yes` to enable, `false`/`0`/`no` to disable (matches backend/env.example).
  */
 export function loadExploreStatsConfig(): ExploreStatsConfig {
+  ensureLocalDataTierEnvApplied()
   const raw: ExploreStatsConfig = {
     defaultPoolLimit: parseInt(process.env.EXPLORE_STATS_DEFAULT_POOL_LIMIT || '50', 10),
     maxPoolLimit: parseInt(process.env.EXPLORE_STATS_MAX_POOL_LIMIT || '200', 10),

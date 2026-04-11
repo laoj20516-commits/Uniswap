@@ -162,17 +162,15 @@ function ModalFooter({
 }: ModalFooterProps): JSX.Element {
   const { t } = useTranslation()
   const insets = useAppInsets()
-  const { animatedPosition, animatedHandleHeight, animatedFooterHeight, animatedContainerHeight } =
-    useBottomSheetInternal()
+  const { animatedLayoutState, animatedPosition } = useBottomSheetInternal()
 
   // Calculate position of the modal footer to ensure it stays at the bottom of the screen
-  // when the modal content is scrolled
-  const animatedFooterPosition = useDerivedValue(
-    () =>
-      Math.max(0, animatedContainerHeight.value - animatedPosition.value) -
-      animatedFooterHeight.value -
-      animatedHandleHeight.value,
-  )
+  // when the modal content is scrolled (`@gorhom/bottom-sheet` v5 layout state).
+  const animatedFooterPosition = useDerivedValue(() => {
+    const { containerHeight, footerHeight, handleHeight } = animatedLayoutState.get()
+    const position = animatedPosition.get()
+    return Math.max(0, containerHeight - position) - footerHeight - handleHeight
+  }, [animatedLayoutState, animatedPosition])
 
   return (
     <BottomSheetFooter animatedFooterPosition={animatedFooterPosition}>

@@ -17,7 +17,7 @@ import {
 } from '@laotl5342/universal-router/constants'
 import { getWrappedNativeAddress, getUniversalRouterAddress, type UniversalRouterVersion } from './quoteService.addresses.js'
 import type { ClassicQuoteData, V3PoolInRoute, V2PoolInRoute, V4PoolInRoute } from './quoteService.types.js'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 
 /** 是否为原生代币占位地址（0x0000... 或 0xeee...，与 Trading API 约定一致） */
 function isNativePlaceholder(addr: string): boolean {
@@ -98,7 +98,7 @@ export async function encodeUniversalRouterFromClassicQuote(
   const chainId = quote.chainId ?? 0
   const route = quote.route
   if (!route || route.length === 0) {
-    logger.debug('universalRouterEncodeService', 'encodeUniversalRouterFromClassicQuote', 'Empty route')
+    getLogger().debug('universalRouterEncodeService', 'encodeUniversalRouterFromClassicQuote', 'Empty route')
     return null
   }
 
@@ -132,7 +132,7 @@ export async function encodeUniversalRouterFromClassicQuote(
 
   const firstPath = route[0]
   if (!firstPath || firstPath.length === 0) {
-    logger.warn('universalRouterEncodeService', 'encodeUniversalRouterFromClassicQuote', 'First path empty')
+    getLogger().warn('universalRouterEncodeService', 'encodeUniversalRouterFromClassicQuote', 'First path empty')
     return null
   }
 
@@ -178,7 +178,7 @@ export async function encodeUniversalRouterFromClassicQuote(
       ])
     }
   } else {
-    logger.warn('universalRouterEncodeService', 'encodeUniversalRouterFromClassicQuote', 'Unsupported mixed or empty path')
+    getLogger().warn('universalRouterEncodeService', 'encodeUniversalRouterFromClassicQuote', 'Unsupported mixed or empty path')
     return null
   }
 

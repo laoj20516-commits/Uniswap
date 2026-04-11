@@ -1,13 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-declare const expect: any
-declare const jest: {
-  fn: () => any
-  mock: (moduleName: string, factory: () => any) => void
-  spyOn: (object: any, methodName: string) => any
-}
+/**
+ * ESM：与 quoteService.routeUtils.test 一致，mock `localDataServicePools` + 动态 import multihop/routeUtils。
+ */
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import JSBI from 'jsbi'
 import { Token as UniToken } from '@uniswap/sdk-core'
@@ -15,11 +10,12 @@ import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import { TradeType } from '@laotl5342/sdk-core'
 import { LocalGraphRouteProvider } from '@laotl5342/router-sdk'
 
+import { DEFAULT_NATIVE_ADDRESS } from '../constants/chainAddresses.js'
+
 const WETH_MAINNET = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
 const USDC_MAINNET = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'
 const DAI_MAINNET = '0x6b175474e89094c44da98b954eedeac495271d0f'
 
-// V4 pool 只用于触发 `instanceof V4Pool` 分支；后续不需要真实的 swap 计算。
 const uniToken0 = new UniToken(1, '0x0000000000000000000000000000000000000001', 18, 'T0', 'Token0')
 const uniToken1 = new UniToken(1, '0x0000000000000000000000000000000000000002', 18, 'T1', 'Token1')
 const v4Pool = new V4Pool(
@@ -33,23 +29,33 @@ const v4Pool = new V4Pool(
   0
 )
 
-// We'll spy on LocalGraphRouteProvider.prototype.getRoute so the mock applies reliably in ESM.
 const mockGetRoute = jest.fn()
 
-jest.mock('../graphql/services/localDataService.js', () => ({
-  getLocalPoolsByChainId: jest.fn(),
-  getLocalPoolsForTokenPair: jest.fn(),
-}))
+let clearCache: () => void
+let clearLocalGraphPoolCache: () => void
+let clearQuoteServiceConfigCache: () => void
+let buildRouteAndQuote: typeof import('./quoteService.routeUtils.js').buildRouteAndQuote
+let mockGetLocalPoolsByChainId: jest.Mock
+let mockGetLocalPoolsForTokenPair: jest.Mock
 
-import { DEFAULT_NATIVE_ADDRESS } from '../constants/chainAddresses.js'
-import { clearCache } from '../graphql/utils/graphQLcache.js'
-import { getLocalPoolsByChainId, getLocalPoolsForTokenPair } from '../graphql/services/localDataService.js'
-import { clearLocalGraphPoolCache } from './quoteService.multihop.js'
-import { buildRouteAndQuote } from './quoteService.routeUtils.js'
-import { clearQuoteServiceConfigCache } from './config/quoteServiceConfig.js'
+beforeAll(async () => {
+  await jest.unstable_mockModule('../graphql/services/localDataServicePools.js', () => ({
+    getLocalPoolsForTokenPair: jest.fn(),
+    getLocalPoolsByChainId: jest.fn(),
+  }))
+  const pools = await import('../graphql/services/localDataServicePools.js')
+  mockGetLocalPoolsByChainId = pools.getLocalPoolsByChainId as jest.Mock
+  mockGetLocalPoolsForTokenPair = pools.getLocalPoolsForTokenPair as jest.Mock
 
-const mockGetLocalPoolsByChainId = getLocalPoolsByChainId as any
-const mockGetLocalPoolsForTokenPair = getLocalPoolsForTokenPair as any
+  const cache = await import('../graphql/utils/graphQLcache.js')
+  clearCache = cache.clearCache
+  const multihop = await import('./quoteService.multihop.js')
+  clearLocalGraphPoolCache = multihop.clearLocalGraphPoolCache
+  const cfg = await import('./config/quoteServiceConfig.js')
+  clearQuoteServiceConfigCache = cfg.clearQuoteServiceConfigCache
+  const routeUtils = await import('./quoteService.routeUtils.js')
+  buildRouteAndQuote = routeUtils.buildRouteAndQuote
+})
 
 function makeV2Pool(
   token0: { address: string; symbol: string; name: string; decimals: number | string },
@@ -81,13 +87,10 @@ describe('quoteService.multihop - v4 trade fallback', () => {
     mockGetRoute.mockReset()
     delete process.env.QUOTE_SERVICE_ENABLE_ROUTE_CACHE
 
-    // Ensure provider.getRoute returns a trade that contains a V4 pool
-    // (this triggers the new "遇到 V4Pool 直接 return []" logic).
     getRouteSpy = jest.spyOn(LocalGraphRouteProvider.prototype as any, 'getRoute')
   })
 
   it('returns empty legacy route when provider trade contains V4Pool, then falls back to legacy BFS', async () => {
-    // provider-side graph pools must be non-empty, otherwise findMultiHopRouteWithProvider returns early.
     const wethDai = makeV2Pool(
       { address: WETH_MAINNET, symbol: 'WETH', name: 'Wrapped Ether', decimals: 18 },
       { address: DAI_MAINNET, symbol: 'DAI', name: 'Dai Stablecoin', decimals: 18 },
@@ -102,22 +105,20 @@ describe('quoteService.multihop - v4 trade fallback', () => {
     )
     mockGetLocalPoolsByChainId.mockReturnValue([wethDai, daiUsdc])
 
-    // provider returns a trade that contains a V4 pool -> buildLegacyRouteFromTrade returns []
     getRouteSpy.mockResolvedValue({
       tradeType: TradeType.EXACT_INPUT,
       swaps: [{ route: { pools: [v4Pool] } }],
     })
 
-    // legacy BFS should still be able to find a 2-hop V2/V2 route for native -> USDC via WETH+DAI
-    mockGetLocalPoolsForTokenPair.mockImplementation((chainId: number, tokenA: string, tokenB: string) => {
-      const a = tokenA.toLowerCase()
-      const b = tokenB.toLowerCase()
+    mockGetLocalPoolsForTokenPair.mockImplementation((chainId: unknown, tokenA: unknown, tokenB: unknown) => {
+      const a = String(tokenA).toLowerCase()
+      const b = String(tokenB).toLowerCase()
       const native = DEFAULT_NATIVE_ADDRESS.toLowerCase()
       const weth = WETH_MAINNET.toLowerCase()
       const usdc = USDC_MAINNET.toLowerCase()
       const dai = DAI_MAINNET.toLowerCase()
       const pair = [a, b].sort().join(',')
-      if (chainId !== 1) return []
+      if (Number(chainId) !== 1) return []
       if (pair === [native, usdc].sort().join(',') || pair === [weth, usdc].sort().join(',')) return []
       if (pair === [native, dai].sort().join(',') || pair === [weth, dai].sort().join(',')) return [wethDai]
       if (pair === [dai, usdc].sort().join(',')) return [daiUsdc]
@@ -144,9 +145,7 @@ describe('quoteService.multihop - v4 trade fallback', () => {
     expect(result.route[0].map((hop: { type: string }) => hop.type)).toEqual(['v2-pool', 'v2-pool'])
     expect(result.quote === '0').toBe(false)
 
-    // Confirm the provider path executed.
     expect(getRouteSpy).toHaveBeenCalled()
     expect(mockGetLocalPoolsForTokenPair).toHaveBeenCalled()
   })
 })
-

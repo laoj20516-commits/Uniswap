@@ -1,7 +1,7 @@
 import { Percent } from '@uniswap/sdk-core'
 import { DiscriminatedQuoteResponse } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { SwapFee } from 'uniswap/src/features/transactions/swap/types/trade'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export function getSwapFee(quoteResponse?: DiscriminatedQuoteResponse): SwapFee | undefined {
   const quote = quoteResponse?.quote
@@ -32,7 +32,7 @@ export function getSwapFee(quoteResponse?: DiscriminatedQuoteResponse): SwapFee 
   const ulFees = aggregatedOutputs.filter((output) => output.recipient !== swapper)
 
   if (ulFees.length > 1) {
-    logger.error(new Error('Multiple UL fees found in quote'), {
+    getLogger().error(new Error('Multiple UL fees found in quote'), {
       tags: {
         file: 'getSwapFee.ts',
         function: 'getSwapFee',

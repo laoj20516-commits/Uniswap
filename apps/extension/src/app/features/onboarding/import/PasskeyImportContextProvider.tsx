@@ -1,5 +1,6 @@
 import { createContext, PropsWithChildren, useCallback, useContext, useState } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
+import type { Address } from 'viem'
 import { useOnboardingContext } from 'wallet/src/features/onboarding/OnboardingContext'
 import { fetchSeedPhrase } from 'wallet/src/features/passkeys/passkeys'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
@@ -24,9 +25,9 @@ export function PasskeyImportContextProvider({ children }: PropsWithChildren): J
         const mnemonic = await fetchSeedPhrase(credential)
         const account = await Keyring.importMnemonic(mnemonic)
         addOnboardingAccountMnemonic(mnemonic.split(' '))
-        setImportedAddress(account)
+        setImportedAddress(account as Address)
       } catch (caughtError) {
-        logger.error(caughtError, {
+        getLogger().error(caughtError, {
           tags: {
             file: 'PasskeyImportContextProvider.tsx',
             function: 'importWithCredential',

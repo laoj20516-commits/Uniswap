@@ -5,7 +5,7 @@ import {
   ProtectionResult,
   SafetyLevel,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * Helper functions to parse string enum fields from REST API responses into GraphQL enum types.
@@ -23,7 +23,7 @@ export function parseSafetyLevel(safetyLevel?: string): SafetyLevel | undefined 
   if (validSafetyLevels.includes(safetyLevel as SafetyLevel)) {
     return safetyLevel as SafetyLevel
   } else {
-    logger.warn(
+    getLogger().warn(
       'uniswap/data/rest/utils.ts',
       'parseSafetyLevel',
       `Invalid safetyLevel from REST TokenRankings query: ${safetyLevel}`,
@@ -48,7 +48,7 @@ export function parseProtectionInfo(protectionInfo?: ProtectionInfoProtobuf): Pr
   if (validProtectionResults.includes(protectionInfo.result.toUpperCase())) {
     protectionResult = protectionInfo.result.toUpperCase() as ProtectionResult
   } else {
-    logger.warn(
+    getLogger().warn(
       'uniswap/data/rest/utils.ts',
       'parseProtectionInfo',
       `Invalid protectionResult from REST TokenRankings query: ${protectionInfo.result}`,
@@ -61,7 +61,7 @@ export function parseProtectionInfo(protectionInfo?: ProtectionInfoProtobuf): Pr
     .filter((at) => validAttackTypes.includes(at.toUpperCase()))
     .map((at) => at.toUpperCase() as ProtectionAttackType)
   if (attackTypes.length !== protectionInfo.attackTypes.length) {
-    logger.warn(
+    getLogger().warn(
       'uniswap/data/rest/utils.ts',
       'parseProtectionInfo',
       `Invalid attackTypes in REST TokenRankings query: ${protectionInfo.attackTypes}`,

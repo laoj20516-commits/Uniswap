@@ -8,7 +8,7 @@ import { UniversalImageProps, UniversalImageSize } from 'ui/src/components/Unive
 import { Flex } from 'ui/src/components/layout/Flex'
 import { Loader } from 'ui/src/loading/Loader'
 import { isSVGUri, uriToHttpUrls } from 'utilities/src/format/urls'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const LOADING_FALLBACK = <Loader.Image />
 
@@ -93,7 +93,7 @@ export function UniversalImage({
 
   // Debug logging for relative paths
   if (process.env.NODE_ENV === 'development' && uri && uri.startsWith('/')) {
-    logger.debug('UniversalImage', 'UniversalImage', 'Processing relative path', {
+    getLogger().debug('UniversalImage', 'UniversalImage', 'Processing relative path', {
       uri,
       allowLocalUri,
       imageHttpUrl,
@@ -105,7 +105,7 @@ export function UniversalImage({
     const errMsg = errored
       ? 'could not compute sizing information for uri'
       : 'Could not retrieve and format remote image for uri'
-    logger.warn('UniversalImage', 'UniversalImage', errMsg, {
+    getLogger().warn('UniversalImage', 'UniversalImage', errMsg, {
       data: uri,
       allowLocalUri,
       imageHttpUrl,

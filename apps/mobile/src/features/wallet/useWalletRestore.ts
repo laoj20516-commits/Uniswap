@@ -4,7 +4,7 @@ import { navigate } from 'src/app/navigation/rootNavigation'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { ModalName } from 'uniswap/src/features/telemetry/constants'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Keyring } from 'wallet/src/features/wallet/Keyring/Keyring'
 import { useSignerAccounts } from 'wallet/src/features/wallet/hooks'
 
@@ -66,7 +66,7 @@ export function useWalletRestore(params?: Props): {
       .then((result) => {
         setWalletRestoreType(result)
       })
-      .catch((error) => logger.error(error, { tags: { file: 'wallet/hooks', function: 'useWalletRestore' } }))
+      .catch((error) => getLogger().error(error, { tags: { file: 'wallet/hooks', function: 'useWalletRestore' } }))
   }, [mnemonicIdFromLocalState, shouldRestoreSeedPhraseFF])
 
   useFocusEffect(

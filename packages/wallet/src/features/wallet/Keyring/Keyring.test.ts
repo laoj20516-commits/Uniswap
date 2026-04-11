@@ -85,11 +85,24 @@ Object.defineProperty(chrome.storage, 'session', {
 })
 
 const base64EncryptionKey = '9AUCx5ZQFC60vBL51aEwSCPIvAcalrZv3bRKVnRa3E8='
-jest.mock('./crypto', () => ({
-  ...jest.requireActual('./crypto'),
-  exportKey: jest.fn().mockReturnValue('9AUCx5ZQFC60vBL51aEwSCPIvAcalrZv3bRKVnRa3E8='),
-  encrypt: jest.fn().mockResolvedValue('encrypted'),
-  decrypt: jest.fn().mockImplementation(async ({ encryptionKey, ciphertext }): Promise<string> => {
+jest.mock('./crypto', () => {
+  const actual = jest.requireActual<typeof import('./crypto')>('./crypto')
+  return {
+    ...actual,
+    // Argon2-derived keys no longer match this fixed base64; tests use a stable key for the fixture password.
+    getEncryptionKeyFromPassword: jest.fn(
+      async (password: string, secretPayload: import('./crypto').SecretPayload) => {
+        const { SAMPLE_PASSWORD: fixturePassword } =
+          require('uniswap/src/test/fixtures') as typeof import('uniswap/src/test/fixtures')
+        if (password === fixturePassword) {
+          return actual.convertBase64SeedToCryptoKey(base64EncryptionKey)
+        }
+        return actual.getEncryptionKeyFromPassword(password, secretPayload)
+      },
+    ),
+    exportKey: jest.fn().mockReturnValue(base64EncryptionKey),
+    encrypt: jest.fn().mockResolvedValue('encrypted'),
+    decrypt: jest.fn().mockImplementation(async ({ encryptionKey, ciphertext }): Promise<string> => {
     const SAMPLE_SEED_MOCK = [
       'dove',
       'lumber',
@@ -107,18 +120,19 @@ jest.mock('./crypto', () => ({
     if (ciphertext === 'fail') {
       return Promise.resolve('an invalid seed phrase that will fail at Wallet.fromMnemonic()')
     }
-    const b64 = await jest.requireActual('./crypto').exportKey(encryptionKey)
+    const b64 = await actual.exportKey(encryptionKey)
     if (b64 === base64EncryptionKey) {
       return Promise.resolve(SAMPLE_SEED_MOCK)
     }
 
     return Promise.reject('Wrong password')
   }),
-  generateNewSalt: jest
-    .fn()
-    .mockReturnValue(new Uint8Array([190, 197, 42, 2, 229, 18, 122, 161, 234, 166, 219, 110, 247, 102, 197, 214])),
-  generateNewIV: jest.fn().mockReturnValue(new Uint8Array([142, 65, 15, 198, 69, 200, 74, 43, 159, 8, 170, 46])),
-}))
+    generateNewSalt: jest
+      .fn()
+      .mockReturnValue(new Uint8Array([190, 197, 42, 2, 229, 18, 122, 161, 234, 166, 219, 110, 247, 102, 197, 214])),
+    generateNewIV: jest.fn().mockReturnValue(new Uint8Array([142, 65, 15, 198, 69, 200, 74, 43, 159, 8, 170, 46])),
+  }
+})
 
 const mockStore = async ({ data }: { data: Record<string, string> }): Promise<void> => {
   await chrome.storage.local.set(data)

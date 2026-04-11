@@ -6,7 +6,7 @@
  * Env: RESERVOIR_API_KEY (optional, for higher rate limits)
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 // Import types from frontend generated types for consistency
 import { Chain, Chain as ChainEnum } from '../../types/chain.js'
 import { Currency, HistoryDuration } from '../../types/graphql.js'
@@ -69,7 +69,7 @@ function convertToNftCollection(
     if (!isNaN(value) && isFinite(value) && value >= 0) {
       totalVolumeValue = value
     } else {
-      logger.debug('NFT: Invalid totalVolume.value (NaN/Infinity/negative), skipping', {
+      getLogger().debug('NFT: Invalid totalVolume.value (NaN/Infinity/negative), skipping', {
         collectionId: dataSource.id,
         originalValue: rawValue,
       })
@@ -105,7 +105,7 @@ function convertToNftCollection(
 
           // 如果值是 NaN 或 Infinity，返回 undefined
           if (isNaN(value) || !isFinite(value) || value < 0) {
-            logger.warn('NFT: Invalid floorPrice.value (NaN/Infinity/negative), filtering out', {
+            getLogger().warn('NFT: Invalid floorPrice.value (NaN/Infinity/negative), filtering out', {
               collectionId: dataSource.id,
               originalValue: rawValue,
             })
@@ -220,7 +220,7 @@ export async function getNftCollections(
     const convertedCollections = collections.map((ds) => convertToNftCollection(ds, chain))
     const hasNextPage = !!reservoirResult.continuation
 
-    logger.debug('NFT: Fetched collections from Reservoir API', {
+    getLogger().debug('NFT: Fetched collections from Reservoir API', {
       chain,
       count: collections.length,
       hasNextPage,
@@ -243,7 +243,7 @@ export async function getNftCollections(
       }),
     }
   } catch (error) {
-    logger.error('NFT: Error fetching NFT collections:', error)
+    getLogger().error('NFT: Error fetching NFT collections:', error)
     return {
       pageInfo: {
         hasPreviousPage: false,
@@ -284,7 +284,7 @@ export async function getNftCollectionMarket(
     const localCollection: NFTCollectionDataSourceStructure | null = getLocalNftCollection(chain, address)
 
     if (!localCollection) {
-      logger.debug('NFT: Collection not found in local data source', {
+      getLogger().debug('NFT: Collection not found in local data source', {
         collectionId,
         chain,
         address,
@@ -328,7 +328,7 @@ export async function getNftCollectionMarket(
     }> = []
 
     if (floorPriceValue <= 0 || !currencies.length) {
-      logger.debug('NFT: No floor price or no currencies requested', { collectionId, chain, address })
+      getLogger().debug('NFT: No floor price or no currencies requested', { collectionId, chain, address })
       return []
     }
 
@@ -402,7 +402,7 @@ export async function getNftCollectionMarket(
       })
     }
 
-    logger.debug('NFT: Fetched collection market data from local data source', {
+    getLogger().debug('NFT: Fetched collection market data from local data source', {
       collectionId,
       chain,
       address,
@@ -412,7 +412,7 @@ export async function getNftCollectionMarket(
 
     return markets
   } catch (error) {
-    logger.error('NFT: Error fetching NFT collection market data:', error)
+    getLogger().error('NFT: Error fetching NFT collection market data:', error)
     return []
   }
 }
@@ -432,7 +432,7 @@ export async function getNftCollectionFloorPrice(
     const localCollection: NFTCollectionDataSourceStructure | null = getLocalNftCollection(chain, address)
 
     if (!localCollection) {
-      logger.debug('NFT: Collection not found in local data source for floor price', {
+      getLogger().debug('NFT: Collection not found in local data source for floor price', {
         collectionId,
         chain,
         address,
@@ -443,7 +443,7 @@ export async function getNftCollectionFloorPrice(
     // Extract floor price from local data
     const floorPrice = localCollection.floorPrice
     if (!floorPrice || floorPrice.value === null || floorPrice.value === undefined) {
-      logger.debug('NFT: No floor price available in local data', {
+      getLogger().debug('NFT: No floor price available in local data', {
         collectionId,
         chain,
         address,
@@ -460,7 +460,7 @@ export async function getNftCollectionFloorPrice(
       const rateRequested = await getRateToUsd(currency)
       const rateFloor = await getRateToUsd(floorPriceCurrency)
       if (rateRequested == null || rateRequested <= 0 || rateFloor == null || rateFloor <= 0) {
-        logger.debug('NFT: Cannot convert floor price (rate not available)', {
+        getLogger().debug('NFT: Cannot convert floor price (rate not available)', {
           collectionId,
           requestedCurrency: currency,
           availableCurrency: floorPriceCurrency,
@@ -472,7 +472,7 @@ export async function getNftCollectionFloorPrice(
     }
 
     const now = getCurrentTimestamp()
-    logger.debug('NFT: Fetched floor price from local data source', {
+    getLogger().debug('NFT: Fetched floor price from local data source', {
       collectionId,
       chain,
       address,
@@ -486,7 +486,7 @@ export async function getNftCollectionFloorPrice(
       currency: outCurrency,
     }
   } catch (error) {
-    logger.error('NFT: Error fetching NFT collection floor price:', error)
+    getLogger().error('NFT: Error fetching NFT collection floor price:', error)
     return null
   }
 }
@@ -560,7 +560,7 @@ export async function getNftCollectionVolume(
     const durationKey = durationToReservoirVolumeKey(duration)
     const reservoir = await fetchReservoirCollectionVolume(chain, address, durationKey)
     if (reservoir == null) {
-      logger.debug('NFT: No volume from Reservoir for collection', { collectionId, duration, chain, address })
+      getLogger().debug('NFT: No volume from Reservoir for collection', { collectionId, duration, chain, address })
       return null
     }
 
@@ -580,7 +580,7 @@ export async function getNftCollectionVolume(
       currency: outCurrency,
     } as ResolversParentTypes['TimestampedAmount']
   } catch (error) {
-    logger.error('NFT: Error fetching NFT collection volume:', error)
+    getLogger().error('NFT: Error fetching NFT collection volume:', error)
     return null
   }
 }

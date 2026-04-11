@@ -1,6 +1,7 @@
-import { expect, test } from 'playwright/fixtures'
+import { expect, testWithAnvil as test } from 'playwright/fixtures'
 import { TEST_WALLET_ADDRESS } from 'playwright/fixtures/anvil'
-import { stubTradingApiEndpoint } from 'playwright/fixtures/tradingApi'
+import { withEagerlyConnectDisabled } from 'playwright/fixtures/e2eQuery'
+import { routeApiPath, stubTradingApiEndpoint } from 'playwright/fixtures/tradingApi'
 import { USDT } from 'uniswap/src/constants/tokens'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
@@ -9,7 +10,7 @@ import { parseEther } from 'viem'
 
 test.describe('Swap', () => {
   test('should load balances', async ({ page, anvil }) => {
-    await page.goto('/swap')
+    await page.goto(withEagerlyConnectDisabled('/swap'))
     const ethBalance = await anvil.getBalance({
       address: TEST_WALLET_ADDRESS,
     })
@@ -19,7 +20,7 @@ test.describe('Swap', () => {
 
   test('should load erc20 balances', async ({ page, anvil }) => {
     await anvil.setErc20Balance(assume0xAddress(USDT.address), 100_000_000n)
-    await page.goto(`/swap?outputCurrency=${USDT.address}`)
+    await page.goto(withEagerlyConnectDisabled(`/swap?outputCurrency=${USDT.address}`))
 
     const USDTBalance = await anvil.getErc20Balance(assume0xAddress(USDT.address))
 
@@ -30,7 +31,7 @@ test.describe('Swap', () => {
   test('should swap ETH to USDC', async ({ page, anvil }) => {
     await stubTradingApiEndpoint(page, uniswapUrls.tradingApiPaths.swap)
 
-    await page.goto('/swap')
+    await page.goto(withEagerlyConnectDisabled('/swap'))
     await page.getByTestId(TestID.ChooseOutputToken).click()
     // eslint-disable-next-line
     await page.getByTestId('token-option-1-USDC').first().click()
@@ -48,8 +49,9 @@ test.describe('Swap', () => {
   })
 
   test('should be able to swap token with FOT warning via TDP', async ({ page, anvil }) => {
-    await page.route(
-      'https://trading-api-labs.interface.gateway.uniswap.org/v1/swap',
+    await routeApiPath(
+      page,
+      `${uniswapUrls.tradingApiUrl}${uniswapUrls.tradingApiPaths.swap}`,
       async (route) => {
         const request = route.request()
         const postData = request.postDataJSON()
@@ -67,7 +69,11 @@ test.describe('Swap', () => {
       },
     )
 
-    await page.goto('/explore/tokens/ethereum/0x32b053f2cba79f80ada5078cb6b305da92bde6e1')
+    await page.goto(
+      withEagerlyConnectDisabled(
+        '/explore/tokens/ethereum/0x32b053f2cba79f80ada5078cb6b305da92bde6e1',
+      ),
+    )
     await page.getByTestId(TestID.AmountInputIn).click()
     await page.getByTestId(TestID.AmountInputIn).fill('10')
     await page.getByTestId(TestID.ReviewSwap).click()
@@ -98,13 +104,16 @@ test.describe('Swap', () => {
   })
 
   test('should default inputs from URL params ', async ({ page }) => {
-    await page.goto(`/swap?inputCurrency=${USDT.address}`)
+    const gotoSwap = (path: string) =>
+      page.goto(withEagerlyConnectDisabled(path), { waitUntil: 'domcontentloaded' })
+
+    await gotoSwap(`/swap?inputCurrency=${USDT.address}`)
     await expect(page.getByTestId(TestID.ChooseInputToken + '-label')).toHaveText('USDT')
 
-    await page.goto(`/swap?outputCurrency=${USDT.address}`)
+    await gotoSwap(`/swap?outputCurrency=${USDT.address}`)
     await expect(page.getByTestId(TestID.ChooseOutputToken + '-label')).toHaveText('USDT')
 
-    await page.goto(`/swap?inputCurrency=ETH&outputCurrency=${USDT.address}`)
+    await gotoSwap(`/swap?inputCurrency=ETH&outputCurrency=${USDT.address}`)
     await expect(page.getByTestId(TestID.ChooseInputToken + '-label')).toHaveText('ETH')
     await expect(page.getByTestId(TestID.ChooseOutputToken + '-label')).toHaveText('USDT')
   })
@@ -112,7 +121,9 @@ test.describe('Swap', () => {
   test('should reset the dependent input when the independent input is cleared', async ({
     page,
   }) => {
-    await page.goto(`/swap?inputCurrency=ETH&outputCurrency=${USDT.address}`)
+    await page.goto(
+      withEagerlyConnectDisabled(`/swap?inputCurrency=ETH&outputCurrency=${USDT.address}`),
+    )
     await page.getByTestId(TestID.AmountInputIn).fill('0.01')
     await page.getByTestId(TestID.AmountInputIn).clear()
     await expect(page.getByTestId(TestID.AmountInputIn)).toHaveValue('')

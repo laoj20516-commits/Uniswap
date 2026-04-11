@@ -5,6 +5,9 @@
  * - 后端：yarn dev → nodemon 监听 backend/src 下 .ts 变更并自动重启
  * - 前端：yarn start → craco 自带 Fast Refresh，改代码后页面不刷新即可生效
  * 使用：yarn start:fullstack 或 yarn dev
+ *
+ * Statsig：REACT_APP_STATSIG_DISABLED=false 时，后端暴露 GET /v1/statsig-proxy/health；
+ * 前端 dev server 将 http://localhost:3000/v1/statsig-proxy 代理到 4000（apps/web/src/setupProxy.js）。
  */
 
 const { spawn } = require('child_process');
@@ -29,9 +32,12 @@ const CONFIG = {
   // 健康检查 URL
   HEALTH_CHECKS: {
     GRAPH_NODE: 'http://localhost:8000/subgraphs/name/laotl5342/uniswap-v3-local',
-    BACKEND: 'http://localhost:4000/api/stats',
+    /** 主 Express 根健康检查（/api/stats 仅 worker dashboard，主服务用 /health） */
+    BACKEND: 'http://localhost:4000/health',
+    /** 本地 Statsig 实现（backend/src/routes/statsig.ts） */
+    STATSIG_PROXY: 'http://localhost:4000/v1/statsig-proxy/health',
     FRONTEND: 'http://localhost:3000',
-  }
+  },
 };
 
 /**
@@ -234,6 +240,10 @@ async function main() {
     // 5. 等待后端服务启动
     console.log('⏳ 等待后端服务启动...');
     await waitForService(CONFIG.HEALTH_CHECKS.BACKEND, '后端服务');
+
+    // 5b. 确认 Statsig 本地路由已挂载（REACT_APP_STATSIG_DISABLED=false 时前端会打此路径）
+    console.log('⏳ 等待 Statsig 本地代理 /v1/statsig-proxy ...');
+    await waitForService(CONFIG.HEALTH_CHECKS.STATSIG_PROXY, 'Statsig 本地代理');
     
     // 6. 启动前端服务
     await startFrontend();
@@ -251,6 +261,10 @@ async function main() {
     console.log('\n🔍 测试命令:');
     console.log(`   - 测试子图: curl ${CONFIG.HEALTH_CHECKS.GRAPH_NODE}`);
     console.log(`   - 测试后端: curl ${CONFIG.HEALTH_CHECKS.BACKEND}`);
+    console.log(`   - Statsig 直连后端: curl ${CONFIG.HEALTH_CHECKS.STATSIG_PROXY}`);
+    console.log(
+      `   - Statsig 经前端代理（需 3000 已起）: curl http://localhost:${CONFIG.PORTS.FRONTEND}/v1/statsig-proxy/health`,
+    );
     console.log(`   - 测试前端: 访问 ${CONFIG.HEALTH_CHECKS.FRONTEND}`);
     
   } catch (error) {

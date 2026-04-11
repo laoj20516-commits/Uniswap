@@ -24,7 +24,7 @@ import type {
 import { SubscriptionType as SubscriptionTypeEnum, GraphQLTypename, ActivityType } from '../../types/graphql.js'
 import { StatusResolvers } from './StatusResolver.js'
 import { getSubscriptionManager } from './SubscriptionResolver.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { generateTimestamp, getCurrentTimestamp } from '../../services/time-helpers/index.js'
 import { extractFieldsFromInfo, extractFieldArguments } from '../utils/extractFieldsFromInfo.js'
 import { getResolvedFieldCacheKey } from '../utils/resolveFieldCache.js'
@@ -50,14 +50,14 @@ function logErrorWithContext(
   context: Record<string, unknown>
 ): void {
   if (error instanceof Error) {
-    logger.error(`${operation}: ${error.message}`, {
+    getLogger().error(`${operation}: ${error.message}`, {
       ...context,
       error: error.message,
       stack: error.stack,
       timestamp: generateTimestamp('iso'),
     })
   } else {
-    logger.error(`${operation}: Unknown error`, {
+    getLogger().error(`${operation}: Unknown error`, {
       ...context,
       error: String(error),
       timestamp: generateTimestamp('iso'),
@@ -254,7 +254,7 @@ export const MutationResolvers = {
           __typename: GraphQLTypename.AssetActivity,
         }
 
-        logger.debug('Mutation.assetActivity: Created asset activity', {
+        getLogger().debug('Mutation.assetActivity: Created asset activity', {
           ...requestContext,
           activityId,
           timestamp: generateTimestamp('iso'),
@@ -309,7 +309,7 @@ export const MutationResolvers = {
         // Update subscription lastSeen timestamp (heartbeat)
         const manager = getSubscriptionManager()
         const updated = manager.updateLastSeen(subscriptionId, subscriptionType)
-        logger.debug('Mutation.heartbeat: Heartbeat received', {
+        getLogger().debug('Mutation.heartbeat: Heartbeat received', {
           ...requestContext,
           updated,
           timestamp: generateTimestamp('iso'),
@@ -373,7 +373,7 @@ export const MutationResolvers = {
         const manager = getSubscriptionManager()
         const hadMeta = manager.getMeta(subscriptionId) != null
         manager.unsubscribe(subscriptionId)
-        logger.debug('Mutation.unsubscribe: Unsubscribe requested', {
+        getLogger().debug('Mutation.unsubscribe: Unsubscribe requested', {
           ...requestContext,
           hadSubscription: hadMeta,
           timestamp: generateTimestamp('iso'),

@@ -37,7 +37,7 @@ import {
 } from 'src/contentScript/types'
 import { chainIdToHexadecimalString } from 'uniswap/src/features/chains/utils'
 import { EthMethod } from 'uniswap/src/features/dappRequests/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { arraysAreEqual } from 'utilities/src/primitives/array'
 import { walletContextValue } from 'wallet/src/features/wallet/context'
 
@@ -125,7 +125,7 @@ const uniswapMethodHandler = new UniswapMethodHandler(
 )
 
 addWindowMessageListener<WindowEthereumRequest>(isValidWindowEthereumRequest, async (request, source) => {
-  logger.debug('injected.ts', 'Request received for method', JSON.stringify(request), _provider)
+  getLogger().debug('injected.ts', 'Request received for method', JSON.stringify(request), _provider)
 
   if (!backgroundStore.state.isOnboarded) {
     rejectRequestNotOnboarded(request, source).catch((error) =>

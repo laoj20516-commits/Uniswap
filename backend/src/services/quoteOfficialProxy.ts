@@ -1,4 +1,4 @@
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getOfficialUnifiedRoutingQuoteUrl, getUnifiedRoutingQuoteProxyTimeoutMs } from './unifiedRoutingQuoteMode.js'
 
 export type ProxyOfficialQuoteResult = {
@@ -47,7 +47,7 @@ function normalizeClientForwardForOfficialGateway(input: {
   const origin = looksLikeLocalDevHttpUrl(originRaw) ? OFFICIAL_APP_ORIGIN : originRaw
   const referer = looksLikeLocalDevHttpUrl(refererRaw) ? OFFICIAL_APP_REFERER : refererRaw
   if (origin !== originRaw || referer !== refererRaw) {
-    logger.info('quoteOfficialProxy', 'normalized Origin/Referer for upstream gateway', {
+    getLogger().info('quoteOfficialProxy', 'normalized Origin/Referer for upstream gateway', {
       from: { origin: originRaw, referer: refererRaw },
       to: { origin, referer },
     })
@@ -137,7 +137,7 @@ export async function proxyOfficialUnifiedRoutingQuote(input: {
         detail: text.slice(0, 500),
       }
     }
-    logger.info('quoteOfficialProxy', 'proxyOfficialUnifiedRoutingQuote', {
+    getLogger().info('quoteOfficialProxy', 'proxyOfficialUnifiedRoutingQuote', {
       url,
       status: res.status,
       ms: Date.now() - started,
@@ -145,7 +145,7 @@ export async function proxyOfficialUnifiedRoutingQuote(input: {
     return { status: res.status, body }
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err)
-    logger.error('quoteOfficialProxy', 'proxyOfficialUnifiedRoutingQuote failed', { url, msg })
+    getLogger().error('quoteOfficialProxy', 'proxyOfficialUnifiedRoutingQuote failed', { url, msg })
     return {
       status: 502,
       body: {

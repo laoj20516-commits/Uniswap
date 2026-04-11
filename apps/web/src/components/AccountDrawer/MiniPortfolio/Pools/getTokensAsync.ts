@@ -7,7 +7,7 @@ import { Erc20_bytes32Interface } from 'uniswap/src/abis/types/Erc20_bytes32'
 import { UniswapInterfaceMulticall } from 'uniswap/src/abis/types/v3'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isAddress } from 'utilities/src/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { DEFAULT_ERC20_DECIMALS } from 'utilities/src/tokens/constants'
 import { arrayToSlices } from 'utils/arrays'
 import { CurrencyKey, buildCurrencyKey, currencyKey } from 'utils/currencyKey'
@@ -41,7 +41,7 @@ async function fetchChunk(
         ]).then(([c0, c1]) => [...c0, ...c1])
       }
     }
-    logger.debug('getTokensAsync', 'fetchChunk', 'Error fetching chunk', {
+    getLogger().debug('getTokensAsync', 'fetchChunk', 'Error fetching chunk', {
       error,
       extra: { chunk },
     })
@@ -69,7 +69,7 @@ function tryParseToken(address: string, chainId: UniverseChainId, data: CallResu
 
     return new Token(chainId, address, decimals, symbol, name)
   } catch (error) {
-    logger.debug('getTokensAsync', 'tryParseToken', 'Failed to parse token', {
+    getLogger().debug('getTokensAsync', 'tryParseToken', 'Failed to parse token', {
       error,
       address,
       chainId,

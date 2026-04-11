@@ -1,7 +1,6 @@
 import React, { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { FlatList } from 'react-native-gesture-handler'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useDispatch, useSelector } from 'react-redux'
 import { SearchPopularNFTCollections } from 'src/components/explore/search/SearchPopularNFTCollections'
 import { SearchPopularTokens } from 'src/components/explore/search/SearchPopularTokens'
@@ -9,7 +8,6 @@ import { renderSearchItem } from 'src/components/explore/search/SearchResultsSec
 import { SectionHeaderText } from 'src/components/explore/search/SearchSectionHeader'
 import { Flex, Text, TouchableArea, useSporeColors } from 'ui/src'
 import { Clock, InfoCircleFilled, Star, TrendUp } from 'ui/src/components/icons'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { WarningModal } from 'uniswap/src/components/modals/WarningModal/WarningModal'
 import { WarningSeverity } from 'uniswap/src/components/modals/WarningModal/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -44,9 +42,9 @@ export function SearchEmptySection({ selectedChain }: { selectedChain: UniverseC
   // Show search history (if applicable), trending tokens, and wallets
   return (
     <>
-      <AnimatedFlex entering={FadeIn} exiting={FadeOut} gap="$spacing12" pb="$spacing36">
+      <Flex animation="fast" animateEnterExit="fadeInOut" gap="$spacing12" pb="$spacing36">
         {searchHistory.length > 0 && (
-          <AnimatedFlex entering={FadeIn} exiting={FadeOut}>
+          <Flex animation="fast" animateEnterExit="fadeInOut">
             <FlatList
               ListHeaderComponent={
                 <Flex
@@ -70,7 +68,7 @@ export function SearchEmptySection({ selectedChain }: { selectedChain: UniverseC
                 renderSearchItem({ ...props, searchContext: { isHistory: true } })
               }
             />
-          </AnimatedFlex>
+          </Flex>
         )}
         <Flex gap="$spacing4">
           <SectionHeaderText
@@ -87,7 +85,7 @@ export function SearchEmptySection({ selectedChain }: { selectedChain: UniverseC
             <SearchPopularNFTCollections />
           </Flex>
         )}
-      </AnimatedFlex>
+      </Flex>
       <WarningModal
         backgroundIconColor={colors.surface3!.get()}
         caption={t('explore.search.section.popularTokenInfo')}

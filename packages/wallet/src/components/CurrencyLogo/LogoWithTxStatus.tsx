@@ -23,7 +23,7 @@ import {
   TransactionType,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { WalletConnectEvent } from 'uniswap/src/types/walletConnect'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { DappIconPlaceholder } from 'wallet/src/components/WalletConnect/DappIconPlaceholder'
 import { ImageUri } from 'wallet/src/features/images/ImageUri'
 import { NFTViewer } from 'wallet/src/features/images/NFTViewer'
@@ -136,7 +136,7 @@ export function LogoWithTxStatus(props: LogoWithTxStatusProps): JSX.Element {
 
   useEffect(() => {
     if (!icon) {
-      logger.warn('statusIcon', 'GenerateStatusIcon', 'Could not find icon for transaction type:', txType)
+      getLogger().warn('statusIcon', 'GenerateStatusIcon', 'Could not find icon for transaction type:', txType)
     }
   }, [icon, txType])
 

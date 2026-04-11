@@ -1,0 +1,7 @@
+{
+  "version": 2,
+  "description": "Full mirror of packages/uniswap GraphQL operation documents (uniswap-data-api). Excludes schema.graphql. Sync: `yarn workspace backend sync:uniswap-data-api-graphql-mirror`. Validate: `yarn workspace backend validate-interface-proxied-operations`. Runtime: `readUniswapDataApiMirrorGraphql.ts`, `interfaceDataApiForwarder.ts`, POST `/v1/interface-data-api/forward` (enable `INTERFACE_DATA_API_FORWARD_ENABLED`). TokenPrice hot path: generated `tokenPriceQuery.official.ts`.",
+  "uniswapApiRoot": "packages/uniswap/src/data/graphql/uniswap-data-api",
+  "backendMirrorRoot": "backend/src/graphql/queries/interface/uniswap-data-api-mirror",
+  "excludeRelative": ["schema.graphql"]
+}

@@ -10,7 +10,7 @@ import {
   SwapOrderStatus,
   SwapOrderType,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { currencyId } from 'utils/currencyId'
 
 const SIGNATURE_TYPE_MAP: { [key in SwapOrderType]: SignatureType } = {
@@ -34,7 +34,7 @@ export function parseRemote({ chain, details, timestamp }: OrderActivity): Signa
   const chainId = supportedChainIdFromGQLChain(chain)
   if (!chainId) {
     const error = new Error('Invalid activity from unsupported chain received from GQL')
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'parseRemote',
         function: 'parseRemote',

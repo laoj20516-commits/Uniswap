@@ -1,25 +1,45 @@
 import defaultTokenList from '@uniswap/default-token-list'
-import fetch from 'jest-fetch-mock'
 import fetchTokenList from 'lib/hooks/useTokenList/fetchTokenList'
+import { getLogger } from 'utilities/src/logger/logger'
 
-fetch.enableMocks()
+const mockFetch = jest.fn()
+const originalFetch = global.fetch
+
+function jsonResponse(data: unknown, init?: { ok?: boolean; status?: number; statusText?: string }): Response {
+  const ok = init?.ok ?? true
+  const status = init?.status ?? (ok ? 200 : 404)
+  const statusText = init?.statusText ?? (ok ? 'OK' : 'Not Found')
+  return {
+    ok,
+    status,
+    statusText,
+    json: async () => data,
+  } as Response
+}
+
+beforeAll(() => {
+  global.fetch = mockFetch as typeof fetch
+})
+
+afterAll(() => {
+  global.fetch = originalFetch
+})
 
 describe('fetchTokenList', () => {
   const resolver = jest.fn()
 
   beforeEach(() => {
-    jest.spyOn(console, 'debug').mockReturnValue(undefined)
+    mockFetch.mockReset()
+    jest.spyOn(getLogger(), 'debug').mockImplementation(() => undefined)
   })
 
   it('throws on an invalid list url', async () => {
     const url = 'https://example.com/invalid-tokenlist.json'
-    fetch.mockOnceIf(url, () => {
-      throw new Error()
-    })
+    mockFetch.mockRejectedValueOnce(new Error('network'))
     await expect(fetchTokenList(url, resolver)).rejects.toThrow(
       `No valid token list found at any URLs derived from ${url}.`,
     )
-    expect(console.debug).toHaveBeenCalled()
+    expect(getLogger().debug).toHaveBeenCalled()
     expect(resolver).not.toHaveBeenCalled()
   })
 
@@ -37,56 +57,61 @@ describe('fetchTokenList', () => {
     const url = 'example.eth'
     const error = new Error('ENS resolver error')
     resolver.mockRejectedValue(error)
-    await expect(fetchTokenList(url, resolver)).rejects.toThrow(
-      `failed to resolve ENS name: ${url}`,
-    )
+    await expect(fetchTokenList(url, resolver)).rejects.toThrow(`failed to resolve ENS name: ${url}`)
     expect(resolver).toHaveBeenCalledWith(url)
   })
 
   it('fetches and validates a list from an ENS address', async () => {
-    jest.mock('../../utils/contenthashToUri', () =>
-      jest.fn().mockImplementation(() => 'ipfs://QmPgEqyV3m8SB52BS2j2mJpu9zGprhj2BGCHtRiiw2fdM1'),
-    )
     const url = 'example.eth'
     const contenthash =
       '0xe3010170122013e051d1cfff20606de36845d4fe28deb9861a319a5bc8596fa4e610e8803918'
-    const translatedUri = 'https://ipfs.io/ipfs/QmPgEqyV3m8SB52BS2j2mJpu9zGprhj2BGCHtRiiw2fdM1/'
     resolver.mockResolvedValue(contenthash)
-    fetch.mockOnceIf(translatedUri, () => Promise.resolve(JSON.stringify(defaultTokenList)))
+    mockFetch.mockImplementation(async (input: RequestInfo | URL) => {
+      const u = typeof input === 'string' ? input : input.toString()
+      if (u.includes('ipfs.io/ipfs/') || u.includes('hardbin.com/ipfs/')) {
+        return jsonResponse(JSON.parse(JSON.stringify(defaultTokenList)))
+      }
+      return jsonResponse({}, { ok: false, status: 404, statusText: 'Not Found' })
+    })
     await expect(fetchTokenList(url, resolver)).resolves.toStrictEqual(defaultTokenList)
   })
 
   it('throws for an unrecognized list URL protocol', async () => {
     const url = 'unknown://example.com/invalid-tokenlist.json'
-    fetch.mockOnceIf(url, () => Promise.resolve(''))
+    mockFetch.mockResolvedValueOnce(jsonResponse(''))
     await expect(fetchTokenList(url, resolver)).rejects.toThrow(`Unrecognized list URL protocol.`)
   })
 
   it('logs a debug statement if the response is not successful', async () => {
     const url = 'https://example.com/invalid-tokenlist.json'
-    fetch.mockOnceIf(url, () => Promise.resolve({ status: 404 }))
+    mockFetch.mockResolvedValueOnce(jsonResponse({}, { ok: false, status: 404, statusText: 'Not Found' }))
     await expect(fetchTokenList(url, resolver)).rejects.toThrow(
       `No valid token list found at any URLs derived from ${url}.`,
     )
-    expect(console.debug).toHaveBeenCalled()
+    expect(getLogger().debug).toHaveBeenCalled()
     expect(resolver).not.toHaveBeenCalled()
   })
 
   it('throws for a list with invalid json response', async () => {
     const url = 'https://example.com/invalid-tokenlist.json'
-    fetch.mockOnceIf(url, () => Promise.resolve('invalid json'))
+    mockFetch.mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      json: () => Promise.reject(new SyntaxError('Unexpected token i in JSON at position 0')),
+    } as Response)
     await expect(fetchTokenList(url, resolver)).rejects.toThrow(
       `No valid token list found at any URLs derived from ${url}.`,
     )
-    expect(console.debug).toHaveBeenCalled()
+    expect(getLogger().debug).toHaveBeenCalled()
     expect(resolver).not.toHaveBeenCalled()
   })
 
   it('uses cached value the second time', async () => {
     const url = 'https://example.com/invalid-tokenlist.json'
-    fetch.mockOnceIf(url, () => Promise.resolve(JSON.stringify(defaultTokenList)))
+    mockFetch.mockResolvedValueOnce(jsonResponse(JSON.parse(JSON.stringify(defaultTokenList))))
     await expect(fetchTokenList(url, resolver)).resolves.toStrictEqual(defaultTokenList)
     await expect(fetchTokenList(url, resolver)).resolves.toStrictEqual(defaultTokenList)
-    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(mockFetch).toHaveBeenCalledTimes(1)
   })
 })

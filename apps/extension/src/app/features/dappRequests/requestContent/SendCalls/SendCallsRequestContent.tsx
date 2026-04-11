@@ -14,11 +14,19 @@ import {
 import { UNISWAP_DELEGATION_ADDRESS } from 'uniswap/src/constants/addresses'
 import { PollingInterval } from 'uniswap/src/constants/misc'
 import { useWalletEncode7702Query } from 'uniswap/src/data/apiClients/tradingApi/useWalletEncode7702Query'
-import { useTransactionGasFee } from 'uniswap/src/features/gas/hooks'
+import {
+  combineSequentialGasFeeResults,
+  useSequentialTransactionGasFees,
+  useTransactionGasFee,
+} from 'uniswap/src/features/gas/hooks'
 import { GasFeeResult } from 'uniswap/src/features/gas/types'
 import { TransactionType, TransactionTypeInfo } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { BatchedRequestDetailsContent } from 'wallet/src/components/BatchedTransactions/BatchedTransactionDetails'
-import { transformCallsToTransactionRequests } from 'wallet/src/features/batchedTransactions/utils'
+import {
+  shouldSendWalletCallsSequentially,
+  transactionRequestsToEthTransactions,
+  transformCallsToTransactionRequests,
+} from 'wallet/src/features/batchedTransactions/utils'
 import { useActiveAccountAddressWithThrow } from 'wallet/src/features/wallet/hooks'
 
 interface SendCallsRequestContentProps {
@@ -45,7 +53,11 @@ function SendCallsRequestContent({
       title={t('dapp.request.base.title')}
       transactionGasFeeResult={transactionGasFeeResult}
       showNetworkCost
-      disableConfirm={!transactionGasFeeResult.value}
+      disableConfirm={
+        !transactionGasFeeResult.value ||
+        transactionGasFeeResult.isLoading ||
+        !!transactionGasFeeResult.error
+      }
       onCancel={onCancel}
       onConfirm={() => onConfirm()}
       contentHorizontalPadding="$none"
@@ -63,6 +75,16 @@ export function SendCallsRequestHandler({ request }: { request: DappRequestStore
 
   const { dappRequest } = request
 
+  const transformedCalls = useMemo(
+    () =>
+      chainId ? transformCallsToTransactionRequests(dappRequest.calls, chainId, activeAccountAddress) : [],
+    [activeAccountAddress, chainId, dappRequest.calls],
+  )
+
+  const useSequentialSend =
+    !isBatchedSwapRequest(dappRequest) &&
+    shouldSendWalletCallsSequentially(dappRequest.atomicRequired, transformedCalls.length)
+
   const parsedSwapCalldata = useMemo(() => {
     return isBatchedSwapRequest(dappRequest)
       ? dappRequest.calls
@@ -72,9 +94,9 @@ export function SendCallsRequestHandler({ request }: { request: DappRequestStore
   }, [dappRequest])
 
   const { data: encoded7702data } = useWalletEncode7702Query({
-    enabled: !!chainId,
+    enabled: !!chainId && !useSequentialSend,
     params: {
-      calls: chainId ? transformCallsToTransactionRequests(dappRequest.calls, chainId, activeAccountAddress) : [],
+      calls: transformedCalls,
       smartContractDelegationAddress: UNISWAP_DELEGATION_ADDRESS,
       // @ts-ignore - walletAddress is needed for the API but not in the type yet
       // TODO: remove this once the API is updated
@@ -86,7 +108,13 @@ export function SendCallsRequestHandler({ request }: { request: DappRequestStore
   const encodedTransaction = encoded7702data?.encoded
   const encodedRequestId = encoded7702data?.requestId
 
-  const formattedTxnForGasQuery = useMemo(
+  const sequentialGasFeeResults = useSequentialTransactionGasFees(
+    useSequentialSend ? transformedCalls : undefined,
+    !useSequentialSend,
+    PollingInterval.LightningMcQueen,
+  )
+
+  const formattedTxnForGasQueryBundled = useMemo(
     () => ({
       chainId,
       ...encodedTransaction,
@@ -94,20 +122,42 @@ export function SendCallsRequestHandler({ request }: { request: DappRequestStore
     [chainId, encodedTransaction],
   )
 
-  const transactionGasFeeResult = useTransactionGasFee(
-    formattedTxnForGasQuery,
-    /*skip=*/ !formattedTxnForGasQuery.to,
-    /*pollingInterval=*/ PollingInterval.LightningMcQueen,
+  const bundledGasFeeResult = useTransactionGasFee(
+    formattedTxnForGasQueryBundled,
+    useSequentialSend || !formattedTxnForGasQueryBundled.to,
+    PollingInterval.LightningMcQueen,
+  )
+
+  const transactionGasFeeResult = useMemo(
+    () =>
+      useSequentialSend ? combineSequentialGasFeeResults(sequentialGasFeeResults) : bundledGasFeeResult,
+    [bundledGasFeeResult, sequentialGasFeeResults, useSequentialSend],
   )
 
   const onConfirmRequest = useCallback(async () => {
-    const transactionTypeInfo: TransactionTypeInfo = {
-      type: TransactionType.SendCalls,
-      encodedTransaction,
-      encodedRequestId,
-    }
+    const transactionTypeInfo: TransactionTypeInfo = useSequentialSend
+      ? {
+          type: TransactionType.SendCalls,
+          sequentialEthTransactions: transactionRequestsToEthTransactions(transformedCalls),
+          encodedRequestId: `seq:${dappRequest.id ?? 'batch'}`,
+          sequentialGasFees: sequentialGasFeeResults,
+        }
+      : {
+          type: TransactionType.SendCalls,
+          encodedTransaction,
+          encodedRequestId,
+        }
     await onConfirm(request, transactionTypeInfo)
-  }, [encodedTransaction, encodedRequestId, onConfirm, request])
+  }, [
+    dappRequest.id,
+    encodedRequestId,
+    encodedTransaction,
+    onConfirm,
+    request,
+    sequentialGasFeeResults,
+    transformedCalls,
+    useSequentialSend,
+  ])
 
   const onCancelRequest = useCallback(async () => {
     await onCancel(request)

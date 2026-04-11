@@ -16,7 +16,7 @@
 import type { Request, Response } from 'express'
 import http from 'http'
 import { createProxyMiddleware } from 'http-proxy-middleware'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 
 // Cloudflare Pages / app URL（/api/image Functions 部署于此）
 const IMAGE_OG_TARGET =
@@ -108,7 +108,7 @@ function createServiceProxy(serviceName: string) {
         }
 
         if (process.env.NODE_ENV === 'development') {
-          logger.debug('Cloudflare Gateway proxy request', {
+          getLogger().debug('Cloudflare Gateway proxy request', {
             service: serviceName,
             method: req.method,
             originalUrl: req.originalUrl,
@@ -130,7 +130,7 @@ function createServiceProxy(serviceName: string) {
         }
 
         if (process.env.NODE_ENV === 'development') {
-          logger.debug('Cloudflare Gateway proxy response', {
+          getLogger().debug('Cloudflare Gateway proxy response', {
             service: serviceName,
             status: proxyRes.statusCode,
             originalUrl: req.originalUrl,
@@ -138,7 +138,7 @@ function createServiceProxy(serviceName: string) {
         }
       },
       error: (err: Error, req: Request, res: Response) => {
-        logger.error('Error proxying Cloudflare Gateway request', {
+        getLogger().error('Error proxying Cloudflare Gateway request', {
           service: serviceName,
           error: err.message,
           originalUrl: req.originalUrl,
@@ -198,7 +198,7 @@ export function createCloudflareGatewayProxy() {
       // Execute the proxy middleware
       proxy(req, res, (err?: any) => {
         if (err) {
-          logger.error('Cloudflare Gateway proxy middleware error', {
+          getLogger().error('Cloudflare Gateway proxy middleware error', {
             service: serviceName,
             error: err instanceof Error ? err.message : String(err),
             path: req.path,
@@ -215,7 +215,7 @@ export function createCloudflareGatewayProxy() {
         }
       })
     } catch (error) {
-      logger.error('Failed to create Cloudflare Gateway proxy', {
+      getLogger().error('Failed to create Cloudflare Gateway proxy', {
         service: serviceName,
         error: error instanceof Error ? error.message : String(error),
         path: req.path,

@@ -581,6 +581,10 @@ export interface LocalTokenData {
     volume24H?: AmountValue
     volume?: AmountValue
     volumeUSD?: AmountValue
+    volume1Hour?: AmountValue
+    volume1Week?: AmountValue
+    volume1Month?: AmountValue
+    volume1Year?: AmountValue
     price?: AmountValue
     priceUSD?: AmountValue
     totalValueLocked?: AmountValue
@@ -588,6 +592,11 @@ export interface LocalTokenData {
     pricePercentChange24H?: AmountValue
     pricePercentChange?: AmountValue
     fullyDilutedValuation?: AmountValue
+    pricePercentChange1Hour?: AmountValue
+    pricePercentChange1Day?: AmountValue
+    pricePercentChange1Week?: AmountValue
+    pricePercentChange1Month?: AmountValue
+    pricePercentChange1Year?: AmountValue
   }
   volumeUSD?: AmountValue
   price?: AmountValue
@@ -597,6 +606,8 @@ export interface LocalTokenData {
   pricePercentChange24H?: AmountValue
   pricePercentChange?: AmountValue
   fullyDilutedValuation?: AmountValue
+  /** 与 market.pricePercentChange1Hour 二选一；来自 localTokens 快捷字段 */
+  priceChange1h?: number
   // Additional fields for explore stats response
   volume1Day?: AmountValue
   volume1Hour?: AmountValue
@@ -605,6 +616,9 @@ export interface LocalTokenData {
   volume1Year?: AmountValue
   pricePercentChange1Hour?: AmountValue
   pricePercentChange1Day?: AmountValue
+  pricePercentChange1Week?: AmountValue
+  pricePercentChange1Month?: AmountValue
+  pricePercentChange1Year?: AmountValue
   logoUrl?: string | null
   project?: ProjectData | null
   // Price history fields (frontend expects these for charts)

@@ -39,7 +39,7 @@ import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import i18n from 'uniswap/src/i18n'
 import { EthEvent, WalletConnectEvent } from 'uniswap/src/types/walletConnect'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 import { selectAccounts, selectActiveAccountAddress } from 'wallet/src/features/wallet/selectors'
 
@@ -92,7 +92,7 @@ function* watchWalletConnectEvents() {
         yield* call(handleSessionDelete, event.session)
       }
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'walletConnect/saga', function: 'watchWalletConnectEvents' },
       })
     }
@@ -203,7 +203,7 @@ function* handleSessionProposal(proposal: ProposalTypes.Struct) {
 
     yield* cancelErrorSession(dapp.name, chainLabels, proposal.id)
 
-    logger.debug(
+    getLogger().debug(
       'WalletConnectSaga',
       'sessionProposalHandler',
       'Rejected session proposal due to invalid proposal namespaces: ',
@@ -286,7 +286,7 @@ function* handleSessionRequest(sessionRequest: PendingRequestTypes.Struct) {
     }
     default:
       // Reject request for an invalid method
-      logger.warn('WalletConnectSaga', 'sessionRequestHandler', `Session request method is unsupported: ${method}`)
+      getLogger().warn('WalletConnectSaga', 'sessionRequestHandler', `Session request method is unsupported: ${method}`)
       yield* call([wcWeb3Wallet, wcWeb3Wallet.respondSessionRequest], {
         topic,
         response: {

@@ -18,7 +18,7 @@ import { getEnabledChainIdsSaga } from 'uniswap/src/features/settings/saga'
 import { TransactionDetails } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ONE_SECOND_MS } from 'utilities/src/time/time'
 
 const REFETCH_DELAY = ONE_SECOND_MS * 3
@@ -68,7 +68,7 @@ function* modifyLocalCache({
   ownerAddress: string
   currencyIds: Set<CurrencyId>
 }) {
-  logger.debug(
+  getLogger().debug(
     'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
     'modifyLocalCache',
     `[ITBU] modifyLocalCache called with ${currencyIds.size} currencyIds`,
@@ -93,7 +93,7 @@ function* modifyLocalCache({
   })?.portfolios?.[0]
 
   if (!cachedPortfolio) {
-    logger.warn(
+    getLogger().warn(
       'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
       'modifyLocalCache',
       '[ITBU] No `cachedPortfolio` found',
@@ -123,7 +123,7 @@ function* modifyLocalCache({
           const tokenAddress = chainId ? readField<Address>('address', tokenRef) ?? getNativeAddress(chainId) : null
 
           if (!tokenRef || !chainId || !tokenAddress) {
-            logger.error(new Error('Missing required value: `tokenRef`, `chainId` or `tokenAddress`'), {
+            getLogger().error(new Error('Missing required value: `tokenRef`, `chainId` or `tokenAddress`'), {
               tags: {
                 file: 'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
                 function: 'modifyLocalCache',
@@ -144,7 +144,7 @@ function* modifyLocalCache({
           onchainBalancesByCurrencyId.delete(currencyId)
 
           if (onchainQuantity === undefined) {
-            logger.warn(
+            getLogger().warn(
               'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
               'modifyLocalCache',
               '[ITBU] Unable to override local cache because of missing `onchainQuantity`',
@@ -159,7 +159,7 @@ function* modifyLocalCache({
 
           const tokenBalanceId = apolloClient.cache.identify(tokenBalanceRef)
 
-          logger.debug(
+          getLogger().debug(
             'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
             'modifyLocalCache',
             `[ITBU] Calling apolloClient.cache.modify for ${currencyId}`,
@@ -174,7 +174,7 @@ function* modifyLocalCache({
               },
               denominatedValue: (cachedDenominatedValue: Reference | AsStoreObject<Amount> | null) => {
                 if (!cachedDenominatedValue) {
-                  logger.debug(
+                  getLogger().debug(
                     'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
                     'modifyLocalCache',
                     `[ITBU] No cachedDenominatedValue found for ${currencyId}`,
@@ -183,7 +183,7 @@ function* modifyLocalCache({
                 }
 
                 if (!cachedQuantity) {
-                  logger.debug(
+                  getLogger().debug(
                     'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
                     'modifyLocalCache',
                     `[ITBU] No cachedQuantity found for ${currencyId}`,
@@ -193,7 +193,7 @@ function* modifyLocalCache({
 
                 if (isReference(cachedDenominatedValue)) {
                   // This should never happen unless there's a regression in our apollo cache config.
-                  logger.error(new Error('Unexpected `cachedDenominatedValue` as Reference instead of Amount'), {
+                  getLogger().error(new Error('Unexpected `cachedDenominatedValue` as Reference instead of Amount'), {
                     tags: {
                       file: 'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
                       function: 'modifyLocalCache',
@@ -208,7 +208,7 @@ function* modifyLocalCache({
 
                 const value = (cachedDenominatedValue.value * onchainQuantity) / cachedQuantity
 
-                logger.debug(
+                getLogger().debug(
                   'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
                   'modifyLocalCache',
                   `[ITBU] Overriding ${currencyId} with $${value}`,
@@ -231,7 +231,7 @@ function* modifyLocalCache({
           const denominatedValue = onchainBalancesByCurrencyId.get(currencyId)?.denominatedValue
 
           if (onchainBalanceQuantity === undefined) {
-            logger.warn(
+            getLogger().warn(
               'refetchGQLQueriesViaOnchainOverrideVariantSaga.ts',
               'modifyLocalCache',
               '[ITBU] No `onchainBalance.quantity` found for token',

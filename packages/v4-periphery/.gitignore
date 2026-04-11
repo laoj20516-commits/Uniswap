@@ -1,6 +1,8 @@
 # if you add a file here, add it to `.npmignore` too
 .env
 .forge-build.log
+.forge-build-full.txt
+.forge-build*.txt
 .forge-test.log
 cache/
 foundry-out/

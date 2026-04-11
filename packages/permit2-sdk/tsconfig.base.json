@@ -1,15 +1,16 @@
 {
   "compilerOptions": {
-    "rootDir": ".",
     "baseUrl": ".",
     "target": "ES2020",
-    "module": "esnext",
+    "module": "ESNext",
     "importHelpers": true,
     "strict": true,
-    "moduleResolution": "node",
+    "moduleResolution": "Node",
     "resolveJsonModule": true,
     "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
     "skipLibCheck": true,
-    "isolatedModules": true
+    "isolatedModules": true,
+    "forceConsistentCasingInFileNames": true
   }
 }

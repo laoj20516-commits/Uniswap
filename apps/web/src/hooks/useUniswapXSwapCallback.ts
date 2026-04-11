@@ -33,7 +33,7 @@ import { trace } from 'tracing/trace'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { getUniswapGatewayDnsUrl } from 'utilities/src/environment/gateway'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 import {
   SignatureExpiredError,
@@ -78,7 +78,7 @@ async function getUpdatedNonce(swapper: string, chainId: number): Promise<BigNum
     const { nonce } = await res.json()
     return BigNumber.from(nonce).add(1)
   } catch (e) {
-    logger.error(e, {
+    getLogger().error(e, {
       tags: {
         file: 'useUniswapXSwapCallback',
         function: 'getUpdatedNonce',

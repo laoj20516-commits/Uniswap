@@ -1,0 +1,22 @@
+{
+  "name": "@laotl5342/uniswap-data-api-meta-queries",
+  "version": "0.0.1",
+  "description": "Minimal GraphQL documents for OG/meta (uniswap-data-api schema); used by backend metaWebDataService via process-local execute",
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "import": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
+  },
+  "dependencies": {
+    "graphql": "16.11.0",
+    "graphql-tag": "2.12.6"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  },
+  "license": "GPL-3.0-or-later"
+}

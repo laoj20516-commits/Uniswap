@@ -1,0 +1,75 @@
+{
+  "name": "@laotl5342/uniswapx-sdk",
+  "version": "3.0.0-beta.7",
+  "author": "Uniswap",
+  "dependencies": {
+    "@ethersproject/bytes": "^5.7.0",
+    "@ethersproject/contracts": "5.8.0",
+    "@ethersproject/keccak256": "^5.7.0",
+    "@ethersproject/providers": "^5.7.0",
+    "@ethersproject/strings": "^5.7.0",
+    "@laotl5342/permit2-sdk": "workspace:*",
+    "@laotl5342/sdk-core": "workspace:*",
+    "ethers": "^5.7.0",
+    "tiny-invariant": "^1.3.1"
+  },
+  "devDependencies": {
+    "@ethersproject/abi": "5.7.0",
+    "@typechain/ethers-v5": "^10.1.0",
+    "@types/jest": "^29.0.3",
+    "@types/node": "^18.7.16",
+    "@typescript-eslint/eslint-plugin": "^5.62",
+    "@typescript-eslint/parser": "^5.62",
+    "eslint": "8.57.1",
+    "eslint-config-prettier": "^6.11.0",
+    "eslint-plugin-eslint-comments": "^3.2.0",
+    "eslint-plugin-functional": "^3.0.2",
+    "eslint-plugin-import": "^2.22.0",
+    "jest": "^29.0.3",
+    "npm-run-all": "^4.1.5",
+    "prettier": "^2.1.1",
+    "ts-jest": "^29.0.1",
+    "ts-node": "^10.9.1",
+    "tsup": "8.5.0",
+    "typechain": "^8.1.0",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=10"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs",
+      "default": "./dist/index.js"
+    },
+    "./abis/*": "./abis/*"
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "license": "MIT",
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "private": true,
+  "scripts": {
+    "generate:abis": "node ./scripts/generate-abis-from-json.mjs",
+    "check:integration-artifact-parity": "node ./scripts/run-integration-artifact-parity.mjs",
+    "build": "yarn generate:abis && npm run typechain && tsup",
+    "fix": "run-s fix:*",
+    "fix:lint": "eslint src --ext .ts --fix",
+    "fix:prettier": "prettier \"src/**/*.ts\" --write",
+    "prepare": "echo 'Skipping prepare for uniswapx-sdk'",
+    "test": "run-s build test:*",
+    "test:integration": "cd integration && yarn && yarn test",
+    "test:lint": "eslint src --ext .ts",
+    "test:prettier": "prettier \"src/**/*.ts\" --list-different",
+    "test:unit": "jest --testPathPattern src --detectOpenHandles --forceExit --testPathIgnorePatterns dist",
+    "typechain": "typechain --target=ethers-v5 --out-dir src/contracts --glob ./abis/**/*.json && node ./patch-common.js && node ./patch-contracts-js-extensions.js && node ./patch-dutch-order-reactor-exports.js",
+    "watch": "tsup --watch"
+  },
+  "type": "module",
+  "typings": "./dist/index.d.ts"
+}

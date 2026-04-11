@@ -27,7 +27,7 @@ import { createChainApolloClient } from '../graphql/client.js'
 import { getTokenMarketData } from '../graphql/services/tokenMarketService.js'
 import { getTokenProjectData } from '../graphql/services/tokenProjectService.js'
 import type { LocalTokenDataSource, LocalPoolDataSource } from '../types/dataSource.types.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { Chain } from '../types/chain.js'
 import { Currency, GraphQLTypename } from '../types/graphql.js'
 import { getChainId } from '../graphql/client.js'
@@ -379,7 +379,7 @@ async function transformTokenFromSubgraph(
       token.market = market
     }
   } catch (error) {
-    logger.debug(`Failed to fetch market data for token ${address}:`, error)
+    getLogger().debug(`Failed to fetch market data for token ${address}:`, error)
     throw error // 重新抛出以便记录失败项
   }
 
@@ -413,7 +413,7 @@ async function transformTokenFromSubgraph(
       }
     }
   } catch (error) {
-    logger.debug(`Failed to fetch project data for token ${address}:`, error)
+    getLogger().debug(`Failed to fetch project data for token ${address}:`, error)
     // 项目数据失败不影响整体，不抛出错误
   }
 

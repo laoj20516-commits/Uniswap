@@ -1,0 +1,70 @@
+{
+  "name": "@laotl5342/v3-core",
+  "description": "Core smart contracts of Uniswap V3",
+  "version": "1.0.1",
+  "devDependencies": {
+    "@ethereum-waffle/chai": "^3.4.4",
+    "@ethereum-waffle/provider": "^3.4.4",
+    "@ethersproject/abi": "5.7.0",
+    "@ethersproject/providers": "5.7.2",
+    "@nomiclabs/hardhat-ethers": "^2.2.2",
+    "@nomiclabs/hardhat-etherscan": "^2.1.8",
+    "@nomiclabs/hardhat-waffle": "^2.0.1",
+    "@typechain/ethers-v5": "11.1.2",
+    "@typechain/hardhat": "^9.1.0",
+    "@types/chai": "^4.2.6",
+    "@types/mocha": "^5.2.7",
+    "@types/node": "^20.0.0",
+    "@types/sinon-chai": "^3.2.0",
+    "chai": "^4.2.0",
+    "decimal.js": "^10.2.1",
+    "ethereum-waffle": "^3.0.2",
+    "ethers": "^5.7.2",
+    "hardhat": "2.22.14",
+    "mocha": "^6.2.2",
+    "mocha-chai-jest-snapshot": "^1.1.0",
+    "prettier": "^2.0.5",
+    "prettier-plugin-solidity": "^1.0.0-alpha.59",
+    "solhint": "^3.2.1",
+    "solhint-plugin-prettier": "^0.0.5",
+    "ts-node": "^8.5.4",
+    "tsup": "8.5.0",
+    "typechain": "8.3.2",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=10"
+  },
+  "exports": {
+    "./artifacts/contracts/interfaces/pool/IUniswapV3PoolState.sol/IUniswapV3PoolState.json": "./abis/IUniswapV3PoolState.json",
+    "./artifacts/*": "./artifacts/*"
+  },
+  "files": [
+    "abis",
+    "contracts/interfaces",
+    "contracts/libraries",
+    "scripts/full-compile-build.mjs",
+    "artifacts/contracts/UniswapV3Factory.sol/UniswapV3Factory.json",
+    "artifacts/contracts/UniswapV3Pool.sol/UniswapV3Pool.json",
+    "artifacts/contracts/interfaces/**/*.json",
+    "!artifacts/contracts/interfaces/**/*.dbg.json"
+  ],
+  "homepage": "https://uniswap.org",
+  "keywords": [
+    "core",
+    "uniswap",
+    "v3"
+  ],
+  "license": "BUSL-1.1",
+  "private": true,
+  "repository": "Uniswap/uniswap-v3-core",
+  "scripts": {
+    "build": "yarn full-compile && tsup",
+    "full-compile": "node scripts/full-compile-build.mjs",
+    "compile": "hardhat compile",
+    "prepack": "echo 'Skipping prepack build for v3-core'",
+    "test": "hardhat test",
+    "test:update-snapshots": "node scripts/update-test-snapshots.mjs",
+    "watch": "tsup --watch"
+  }
+}

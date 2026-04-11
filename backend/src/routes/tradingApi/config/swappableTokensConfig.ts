@@ -43,7 +43,7 @@ import type { NativeCurrencyInfo } from '../../../types/chainInfo.types.js'
 import { getNativeCurrencyInfo } from '../../../types/chainInfo.types.js'
 import { getNativeSymbolForChainId } from '../../../types/tradingApi.js'
 import { mapTradingApiChainIdToGraphqlChain, mapGraphqlChainToTradingApiChainId } from '../../../constants/chainAddresses.js'
-import logger from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 
 /**
  * Ethereum 主网 chainId。
@@ -295,7 +295,7 @@ function getConfiguredSubgraphChainIdsFromEnv(): ChainId[] | null {
 function getConfiguredCrossChainBridgingChainIds(): ChainId[] {
   const fromEnv = getConfiguredSubgraphChainIdsFromEnv()
   if (fromEnv != null && fromEnv.length > 0) {
-    logger.info('Using CONFIGURED_SUBGRAPH_CHAIN_IDS from env (order preserved)', {
+    getLogger().info('Using CONFIGURED_SUBGRAPH_CHAIN_IDS from env (order preserved)', {
       count: fromEnv.length,
       chainIds: fromEnv.map((id) => String(id as unknown as number)),
     })
@@ -308,7 +308,7 @@ function getConfiguredCrossChainBridgingChainIds(): ChainId[] {
 export const DEFAULT_CONFIGURED_SUBGRAPH_CHAIN_IDS: ChainId[] = getConfiguredCrossChainBridgingChainIds()
 
 // Log the configured chains for debugging
-logger.debug('Configured cross-chain bridging chains', {
+getLogger().debug('Configured cross-chain bridging chains', {
   count: DEFAULT_CONFIGURED_SUBGRAPH_CHAIN_IDS.length,
   chains: DEFAULT_CONFIGURED_SUBGRAPH_CHAIN_IDS.map(id => `${id}`),
 })
@@ -356,7 +356,7 @@ export function validateSwappableTokensConfig(chainIds: ChainId[], chains: Chain
     const chain = chains[i]
     const chainIdNumber = chainId as unknown as number
     if (!validateChainFromChainIdSafe(chainIdNumber)) {
-      logger.warn(`ChainId ${chainIdNumber} at index ${i} is not recognized as a valid Chain by GraphQL validation.`)
+      getLogger().warn(`ChainId ${chainIdNumber} at index ${i} is not recognized as a valid Chain by GraphQL validation.`)
     }
     const expectedChainId = mapGraphqlChainToTradingApiChainId(chain)
     if (expectedChainId === null) {
@@ -394,7 +394,7 @@ export const DEFAULT_CHAIN_NATIVE_CURRENCY_MAP: Partial<Record<ChainId, Swappabl
           decimals: nativeCurrencyInfo.decimals,
         }
       } catch (error) {
-        logger.warn('Failed to get native currency info for chain', {
+        getLogger().warn('Failed to get native currency info for chain', {
           chainId: chainIdEnum,
           chain,
           error: error instanceof Error ? error.message : String(error),

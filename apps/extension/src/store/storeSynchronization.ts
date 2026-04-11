@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { getReduxPersistor, initializeReduxStore } from 'src/store/store'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { v4 as uuid } from 'uuid'
 import { PersistedStorage } from 'wallet/src/utils/persistedStorage'
 
@@ -35,7 +35,7 @@ export enum ExtensionAppLocation {
 async function initPrimaryInstanceHandler(appLocation: ExtensionAppLocation): Promise<void> {
   if (isInitialized) {
     // This is just to prevent bugs being introduced in the future.
-    logger.error(new Error('`initPrimaryInstanceHandler` called when already initialized'), {
+    getLogger().error(new Error('`initPrimaryInstanceHandler` called when already initialized'), {
       tags: {
         file: 'storeSynchronization.ts',
         function: 'initPrimaryInstanceHandler',
@@ -61,11 +61,11 @@ async function initPrimaryInstanceHandler(appLocation: ExtensionAppLocation): Pr
       const persistor = getReduxPersistor()
 
       if (isPrimaryAppInstance) {
-        logger.debug('store-synchronization', 'chrome.storage.onChanged', 'Resuming redux persistor')
+        getLogger().debug('store-synchronization', 'chrome.storage.onChanged', 'Resuming redux persistor')
 
         persistor.persist()
       } else {
-        logger.debug('store-synchronization', 'chrome.storage.onChanged', 'Pausing redux persistor')
+        getLogger().debug('store-synchronization', 'chrome.storage.onChanged', 'Pausing redux persistor')
         await persistor.flush()
         persistor.pause()
       }
@@ -80,7 +80,7 @@ async function initPrimaryInstanceHandler(appLocation: ExtensionAppLocation): Pr
     const { id: currentWindowId } = await chrome.windows.getCurrent()
 
     if (focusedWindowId === currentWindowId) {
-      logger.debug('store-synchronization', 'chrome.windows.onFocusChanged', 'Window focused')
+      getLogger().debug('store-synchronization', 'chrome.windows.onFocusChanged', 'Window focused')
       await sessionStorage.setItem(PRIMARY_APP_INSTANCE_ID_KEY, currentAppInstanceId)
     }
   }
@@ -89,7 +89,7 @@ async function initPrimaryInstanceHandler(appLocation: ExtensionAppLocation): Pr
     // We set a slight delay to ensure that the `chrome.windows.onFocusChanged` listener runs first.
     // This is to handle the case where we have a sidebar and an onboarding instance running on the same window.
     setTimeout(async () => {
-      logger.debug('store-synchronization', 'window.onFocus', 'Window focused')
+      getLogger().debug('store-synchronization', 'window.onFocus', 'Window focused')
       await sessionStorage.setItem(PRIMARY_APP_INSTANCE_ID_KEY, currentAppInstanceId)
     }, 25)
   }
@@ -141,7 +141,7 @@ export function useIsPrimaryAppInstance(): boolean {
 
 export function terminateStoreSynchronization(): void {
   StoreSynchronization.terminate?.().catch((error) => {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'storeSynchronization.ts', function: 'useTerminateStoreSynchronization' },
     })
   })

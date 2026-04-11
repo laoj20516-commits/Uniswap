@@ -7,9 +7,70 @@ import { createClient } from 'graphql-ws'
 import { config } from 'uniswap/src/config'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { REQUEST_SOURCE, getVersionHeader } from 'uniswap/src/data/constants'
+import { buildDefaultGraphqlHttpHeaders, buildGraphqlWsConnectionParams, isLocalOrRelativeGraphqlHttpUrl } from 'uniswap/src/data/graphqlHttpHeaders'
 import { stripOriginHeaders } from 'uniswap/src/data/sanitizeRequestHeaders'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileApp } from 'utilities/src/platform'
+
+/**
+ * 将 GraphQL HTTP(S) 地址转为 graphql-ws 的 WebSocket URL。
+ * 与 `apps/web/src/graphql/data/apollo/client.ts` 中订阅链路语义对齐，供 web 与 `getGraphqlHttpLink` / `getCustomGraphqlHttpLink` 共用。
+ *
+ * - 绝对 `https:` / `http:`：协议替换为 `wss:` / `ws:`（不依赖 `window`，RN 也可用）。
+ * - 相对路径：需 `window`（本地 CRA + `/v1/graphql`）或 `BACKEND_BASE_URL` / `REACT_APP_BACKEND_PORT` 回退。
+ * - Jest：返回 `undefined`，仅走 HTTP。
+ */
+export function resolveGraphqlSubscriptionWsUrl(graphqlHttpUrl: string): string | undefined {
+  if (typeof process !== 'undefined' && process.env.JEST_WORKER_ID) {
+    return undefined
+  }
+
+  if (/^https:\/\//i.test(graphqlHttpUrl)) {
+    return graphqlHttpUrl.replace(/^https/i, 'wss')
+  }
+  if (/^http:\/\//i.test(graphqlHttpUrl)) {
+    return graphqlHttpUrl.replace(/^http/i, 'ws')
+  }
+
+  if (typeof window === 'undefined') {
+    return undefined
+  }
+
+  const isLoopbackHost =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1'
+
+  if (graphqlHttpUrl.startsWith('/') && isLoopbackHost) {
+    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+    const wsUrl = `${wsProto}//${window.location.host}${graphqlHttpUrl}`
+    if (wsUrl.includes('localhost') || wsUrl.includes('127.0.0.1')) {
+      getLogger().debug('data/links', 'resolveGraphqlSubscriptionWsUrl', `Local subgraph WebSocket URL: ${wsUrl}`)
+    }
+    return wsUrl
+  }
+
+  const backendBase =
+    (typeof process !== 'undefined' &&
+      (process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL)) ||
+    ''
+
+  if (backendBase) {
+    try {
+      const u = new URL(backendBase)
+      const wsProto = u.protocol === 'https:' ? 'wss:' : 'ws:'
+      return `${wsProto}//${u.host}/v1/graphql`
+    } catch {
+      /* continue */
+    }
+  }
+
+  if (graphqlHttpUrl.startsWith('/')) {
+    const port = (typeof process !== 'undefined' && process.env.REACT_APP_BACKEND_PORT) || '4000'
+    const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
+    return `${wsProto}//${window.location.hostname}:${port}${graphqlHttpUrl}`
+  }
+
+  return undefined
+}
 
 // Handles fetching data from REST APIs
 // Responses will be stored in graphql cache
@@ -49,7 +110,10 @@ export const getCustomGraphqlHttpLink = (endpoint: CustomEndpoint): ApolloLink =
   // 支持 WebSocket 的环境（含 Web 和移动端，后端已支持 mobile origin）
   if (typeof WebSocket !== 'undefined') {
     try {
-      const wsUrl = getWebSocketUrl(endpoint.url)
+      const wsUrl = resolveGraphqlSubscriptionWsUrl(endpoint.url)
+      if (!wsUrl) {
+        return httpLink
+      }
       const wsLink = createWebSocketLink(wsUrl)
 
       // 如果 WebSocket 链接创建失败（例如缺少 API 密钥），直接返回 HTTP 链接
@@ -69,7 +133,7 @@ export const getCustomGraphqlHttpLink = (endpoint: CustomEndpoint): ApolloLink =
     } catch (error: unknown) {
       // 如果 WebSocket 创建失败，回退到仅使用 HTTP 链接
       const errorMessage = error instanceof Error ? error.message : String(error)
-      logger.debug(
+      getLogger().debug(
         'data/links',
         'getCustomGraphqlHttpLink',
         `WebSocket not available, using HTTP only: ${errorMessage}`
@@ -81,10 +145,6 @@ export const getCustomGraphqlHttpLink = (endpoint: CustomEndpoint): ApolloLink =
   return httpLink
 }
 
-/**
- * 将 HTTP URL 转换为 WebSocket URL
- * Graph Node 的 WebSocket 端点与 HTTP 端点使用相同的路径
- */
 /**
  * MOB-3883：在请求进入 GraphQL HTTP/WS 终结 link 之前，移除 `operation` 上下文中误设的 `Origin`/`origin`
  *（例如其它 link 或默认 client headers 注入），避免覆盖浏览器/原生真实来源。
@@ -103,20 +163,6 @@ export function createStripOriginHeaderApolloLink(): ApolloLink {
   })
 }
 
-function getWebSocketUrl(httpUrl: string): string {
-  const url = new URL(httpUrl)
-  // 将协议从 http/https 转换为 ws/wss
-  const wsProtocol = url.protocol === 'https:' ? 'wss:' : 'ws:'
-  const wsUrl = `${wsProtocol}//${url.host}${url.pathname}`
-
-  // 记录 WebSocket URL（仅用于调试）
-  if (wsUrl.includes('localhost') || wsUrl.includes('127.0.0.1')) {
-    logger.debug('data/links', 'getWebSocketUrl', `Local subgraph WebSocket URL: ${wsUrl}`)
-  }
-
-  return wsUrl
-}
-
 /**
  * 创建 WebSocket 链接用于 GraphQL Subscriptions（graphql-ws 协议）
  * 支持 Web 和移动端，与后端 websocketServer 使用相同协议
@@ -127,21 +173,11 @@ function createWebSocketLink(wsUrl: string): ApolloLink | null {
     return null
   }
 
-  const isLocalSubgraph = wsUrl.includes('localhost') ||
-                          wsUrl.includes('127.0.0.1') ||
-                          wsUrl.includes('0.0.0.0')
-
-  const connectionParams: Record<string, string> = stripOriginHeaders({
-    'x-request-source': REQUEST_SOURCE,
-    'x-app-version': getVersionHeader(),
-  })
-  if (!isLocalSubgraph && config.uniswapApiKey && config.uniswapApiKey !== 'demo-key' && config.uniswapApiKey.trim() !== '') {
-    connectionParams['X-API-KEY'] = config.uniswapApiKey
-  }
+  const isLocalSubgraph = isLocalOrRelativeGraphqlHttpUrl(wsUrl)
 
   const wsClient = createClient({
     url: wsUrl,
-    connectionParams,
+    connectionParams: () => buildGraphqlWsConnectionParams(wsUrl),
     lazy: true,
     retryAttempts: isLocalSubgraph ? 10 : 5,
     retryWait: async (retries) => {
@@ -151,12 +187,12 @@ function createWebSocketLink(wsUrl: string): ApolloLink | null {
     webSocketImpl: typeof WebSocket !== 'undefined' ? WebSocket : undefined,
     on: {
       connected: () => {
-        logger.debug('data/links', 'createWebSocketLink', `WebSocket connected (${isLocalSubgraph ? 'local' : 'remote'})`)
+        getLogger().debug('data/links', 'createWebSocketLink', `WebSocket connected (${isLocalSubgraph ? 'local' : 'remote'})`)
       },
       closed: (event: unknown) => {
         const ev = event as { code?: number; reason?: string }
         if (ev?.code !== 1000) {
-          logger.debug('data/links', 'createWebSocketLink', `WebSocket closed: ${ev?.code} ${ev?.reason}`)
+          getLogger().debug('data/links', 'createWebSocketLink', `WebSocket closed: ${ev?.code} ${ev?.reason}`)
         }
       },
     },
@@ -169,20 +205,7 @@ function createWebSocketLink(wsUrl: string): ApolloLink | null {
  * 创建 GraphQL 链接，支持查询/变更（HTTP）和订阅（WebSocket）
  */
 export const getGraphqlHttpLink = (): ApolloLink => {
-  // 检测是否为本地子图
-  const isLocalSubgraph = uniswapUrls.graphQLUrl.includes('localhost') ||
-                          uniswapUrls.graphQLUrl.includes('127.0.0.1') ||
-                          uniswapUrls.graphQLUrl.includes('0.0.0.0')
-
-  const headers: Record<string, string> = stripOriginHeaders({
-    'Content-Type': 'application/json',
-    'x-request-source': REQUEST_SOURCE,
-    'x-app-version': getVersionHeader(),
-  })
-
-  if (!isLocalSubgraph) {
-    headers['X-API-KEY'] = config.uniswapApiKey
-  }
+  const headers = buildDefaultGraphqlHttpHeaders({ graphqlHttpUrl: uniswapUrls.graphQLUrl })
 
   const httpLink = createHttpLink({
     uri: uniswapUrls.graphQLUrl,
@@ -192,7 +215,10 @@ export const getGraphqlHttpLink = (): ApolloLink => {
   // 支持 WebSocket 的环境（含 Web 和移动端，后端已支持 mobile origin）
   if (typeof WebSocket !== 'undefined') {
     try {
-      const wsUrl = getWebSocketUrl(uniswapUrls.graphQLUrl)
+      const wsUrl = resolveGraphqlSubscriptionWsUrl(uniswapUrls.graphQLUrl)
+      if (!wsUrl) {
+        return httpLink
+      }
       const wsLink = createWebSocketLink(wsUrl)
 
       // 如果 WebSocket 链接创建失败（例如缺少 API 密钥），直接返回 HTTP 链接
@@ -211,7 +237,7 @@ export const getGraphqlHttpLink = (): ApolloLink => {
       )
     } catch (error: unknown) {
       // 如果 WebSocket 创建失败，回退到仅使用 HTTP 链接
-      logger.debug(
+      getLogger().debug(
         'data/links',
         'getGraphqlHttpLink',
         `WebSocket not available, using HTTP only: ${
@@ -249,7 +275,7 @@ export function getErrorLink(
       graphQLErrors.forEach(({ message, locations, path }) => {
         sample(
           () =>
-            logger.error(`GraphQL ${operationName} error: ${message}`, {
+            getLogger().error(`GraphQL ${operationName} error: ${message}`, {
               tags: {
                 file: 'data/links',
                 function: 'getErrorLink',
@@ -263,7 +289,7 @@ export function getErrorLink(
     // We use DataDog to catch network errors on Mobile
     if (networkError && !isMobileApp) {
       sample(
-        () => logger.error(networkError, { tags: { file: 'data/links', function: 'getErrorLink' } }),
+        () => getLogger().error(networkError, { tags: { file: 'data/links', function: 'getErrorLink' } }),
         networkErrorSamplingRate,
       )
     }

@@ -12,7 +12,7 @@ import { OnboardingMessageType } from 'src/background/messagePassing/types/Exten
 import { initializeReduxStore } from 'src/store/store'
 import { ExtensionAppLocation, StoreSynchronization } from 'src/store/storeSynchronization'
 import { initializeScrollWatcher } from 'uniswap/src/components/modals/ScrollLock'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 ;(globalThis as any).regeneratorRuntime = undefined // eslint-disable-line @typescript-eslint/no-explicit-any
 // The globalThis.regeneratorRuntime = undefined addresses a potentially unsafe-eval problem
 // see https://github.com/facebook/regenerator/issues/378#issuecomment-802628326
@@ -34,7 +34,7 @@ async function initSidebar(): Promise<void> {
 }
 
 StoreSynchronization.init(ExtensionAppLocation.SidePanel).catch((error) => {
-  logger.error(error, {
+  getLogger().error(error, {
     tags: {
       file: 'sidebar.ts',
       function: 'initPrimaryInstanceHandler',
@@ -43,7 +43,7 @@ StoreSynchronization.init(ExtensionAppLocation.SidePanel).catch((error) => {
 })
 
 initSidebar().catch((error) => {
-  logger.error(error, {
+  getLogger().error(error, {
     tags: {
       file: 'sidebar.ts',
       function: 'initSidebar',

@@ -1,3 +1,5 @@
+# Source of truth for web; backend keeps a byte copy under `uniswap-data-api-mirror` (see repo `manifest.json` + `sync:uniswap-data-api-graphql-mirror`).
+# Multi-operation document: callers that only run TokenPrice must send `operationName: TokenPrice`.
 
 fragment CandlestickOHLC on TimestampedOhlc {
   id

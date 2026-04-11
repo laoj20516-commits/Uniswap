@@ -1,5 +1,5 @@
 // 自动获取后端期望的 API-KEY
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { fetchWithCsrf } from 'utils/csrf'
 
 export async function fetchApiKey(): Promise<string | null> {
@@ -26,7 +26,7 @@ export async function fetchApiKey(): Promise<string | null> {
       }
     }
   } catch (error) {
-    logger.debug('getApiKey', 'fetchApiKey', 'Error fetching API key:', error)
+    getLogger().debug('getApiKey', 'fetchApiKey', 'Error fetching API key:', error)
     /* 离线时直接返回 null */
   }
   return null

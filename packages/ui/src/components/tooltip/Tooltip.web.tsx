@@ -1,4 +1,5 @@
-import { Tooltip as TamaguiTooltip, styled, withStaticProperties } from 'tamagui'
+import type { Ref } from 'react'
+import { Tooltip as TamaguiTooltip, styled, withStaticProperties, type TamaguiElement } from 'tamagui'
 import { TooltipContentProps } from 'ui/src/components/tooltip/Tooltip'
 
 export type { TooltipProps } from 'tamagui'
@@ -6,7 +7,8 @@ export type { TooltipProps } from 'tamagui'
 const ANIMATION_OFFSET = 4
 
 const StyledContent = styled(TamaguiTooltip.Content)
-const HigherOrderStyledContent = StyledContent.styleable<TooltipContentProps>((props, ref) => {
+const HigherOrderStyledContent = StyledContent.styleable<TooltipContentProps>(
+  (props: TooltipContentProps, ref: Ref<TamaguiElement>) => {
   const { animationDirection = 'top' } = props
 
   const animationStyles: {
@@ -33,7 +35,8 @@ const HigherOrderStyledContent = StyledContent.styleable<TooltipContentProps>((p
   }
 
   return <StyledContent ref={ref} enterStyle={animationStyles} exitStyle={animationStyles} {...props} />
-})
+  },
+)
 
 const Content = styled(HigherOrderStyledContent, {
   animation: 'simple',

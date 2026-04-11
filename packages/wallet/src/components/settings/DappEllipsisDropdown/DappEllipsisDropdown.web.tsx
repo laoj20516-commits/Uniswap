@@ -6,7 +6,7 @@ import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import { ExtensionEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ContextMenu } from 'wallet/src/components/menu/ContextMenu'
 import { type DappEllipsisDropdownProps } from 'wallet/src/components/settings/DappEllipsisDropdown/DappEllipsisDropdown'
 import { DappEllipsisDropdownIcon } from 'wallet/src/components/settings/DappEllipsisDropdown/internal/DappEllipsisDropdownIcon'
@@ -29,7 +29,7 @@ export function DappEllipsisDropdown({
   const activeAccount = useActiveAccountWithThrow()
 
   if (isEditing !== undefined || setIsEditing) {
-    logger.warn(
+    getLogger().warn(
       'DappEllipsisDropdown.web.tsx',
       'render',
       '`isEditing` and/or `setIsEditing` are not expected to be defined',

@@ -5,6 +5,16 @@ node_modules
 .pnp
 .pnp.js
 
+# SWC (downloaded native plugins + cache; machine-local, should not be committed)
+.swc/
+
+# TypeScript incremental build info (generated)
+*.tsbuildinfo
+
+# ESLint cache (often under package dirs or repo root)
+.eslintcache
+**/.eslintcache
+
 # testing
 coverage
 

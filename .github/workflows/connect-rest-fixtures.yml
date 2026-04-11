@@ -1,0 +1,76 @@
+# 校验 Connect REST explore fixture：生成默认 enabled 条目后 copy 到 web public，且 --strict 下无缺文件。
+
+name: Connect REST fixtures
+
+on:
+  push:
+    paths:
+      - 'packages/uniswap/src/data/rest/fixtures/**'
+      - 'packages/uniswap/scripts/generate-connect-rest-fixtures.mjs'
+      - 'packages/uniswap/scripts/copy-connect-rest-fixtures-to-web.mjs'
+      - 'packages/uniswap/src/data/rest/exploreStats.ts'
+      - 'packages/uniswap/src/data/rest/protocolStats.ts'
+      - 'packages/uniswap/src/data/rest/tokenRankings.ts'
+      - 'packages/uniswap/src/data/rest/getPair.ts'
+      - 'packages/uniswap/src/data/rest/getPools.ts'
+      - 'packages/uniswap/src/data/rest/getPoolsRewards.ts'
+      - 'packages/uniswap/src/data/rest/getPosition.ts'
+      - 'packages/uniswap/src/data/rest/getPositions.ts'
+      - '.github/workflows/connect-rest-fixtures.yml'
+  pull_request:
+    paths:
+      - 'packages/uniswap/src/data/rest/fixtures/**'
+      - 'packages/uniswap/scripts/generate-connect-rest-fixtures.mjs'
+      - 'packages/uniswap/scripts/copy-connect-rest-fixtures-to-web.mjs'
+      - 'packages/uniswap/src/data/rest/exploreStats.ts'
+      - 'packages/uniswap/src/data/rest/protocolStats.ts'
+      - 'packages/uniswap/src/data/rest/tokenRankings.ts'
+      - 'packages/uniswap/src/data/rest/getPair.ts'
+      - 'packages/uniswap/src/data/rest/getPools.ts'
+      - 'packages/uniswap/src/data/rest/getPoolsRewards.ts'
+      - 'packages/uniswap/src/data/rest/getPosition.ts'
+      - 'packages/uniswap/src/data/rest/getPositions.ts'
+      - '.github/workflows/connect-rest-fixtures.yml'
+  workflow_dispatch:
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Fixture filename + fetch helper tests
+        run: yarn workspace uniswap test --testPathPattern='connectRestFixtureFilenames|fetchConnectRestExploreFixture|connectRestPoolsFixtureHash'
+
+  generate-copy-strict:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Generate default connect-rest fixtures
+        run: yarn workspace uniswap generate:connect-rest-fixtures
+
+      - name: Copy to web public (--only-enabled --strict)
+        run: yarn workspace uniswap copy:connect-rest-fixtures-to-web -- --only-enabled --strict

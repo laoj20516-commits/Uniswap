@@ -3,7 +3,7 @@ import EventEmitter from 'eventemitter3'
 import { addWindowMessageListener, removeWindowMessageListener } from 'src/background/messagePassing/messageUtils'
 import { BaseEthereumRequest, BaseEthereumRequestSchema } from 'src/contentScript/WindowEthereumRequestTypes'
 import { ExtensionResponse, isValidExtensionResponse } from 'src/contentScript/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { v4 as uuidv4 } from 'uuid'
 import { ZodError } from 'zod'
 
@@ -108,7 +108,7 @@ export class WindowEthereumProxy extends EventEmitter {
         })
         return Promise.resolve()
       } catch (error) {
-        logger.info('WindowEthereumProxy.ts', 'request', 'Invalid request', args)
+        getLogger().info('WindowEthereumProxy.ts', 'request', 'Invalid request', args)
 
         // Based on the zod error, we can determine the type of error and reject accordingly
         if (error instanceof ZodError) {
@@ -138,7 +138,7 @@ export class WindowEthereumProxy extends EventEmitter {
     const { requestId, result, error } = response
     const promise = this.pendingRequests[requestId]
     if (!promise) {
-      logger.debug('WindowEthereumProxy.ts', 'handleResponse', 'No promise found for request id:', requestId)
+      getLogger().debug('WindowEthereumProxy.ts', 'handleResponse', 'No promise found for request id:', requestId)
       return false
     }
 

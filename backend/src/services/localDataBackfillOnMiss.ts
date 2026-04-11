@@ -18,7 +18,7 @@ import { clearCacheKey } from '../graphql/utils/graphQLcache.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getBackendRootDir, getBackendWebDir } from '../utils/runtimePaths.js'
 import { runYarnScript } from './localDataMaximizePipeline.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 
 /** addTokenToLocalTokens 写入的 JSON；日志里标明数据源路径 */
 function localTokensBackfillMeta(): { dataTarget: string; writerScript: string } {
@@ -88,7 +88,7 @@ function runAddTokenScript(chainStr: string, address: string): Promise<number> {
     child.on('error', reject)
     child.on('close', (code) => {
       if (code !== 0 && stderr) {
-        logger.debug('localDataBackfillOnMiss: addToken stderr', {
+        getLogger().debug('localDataBackfillOnMiss: addToken stderr', {
           ...localTokensBackfillMeta(),
           chain: chainStr,
           address,
@@ -118,7 +118,7 @@ async function flushQueue(): Promise<void> {
       pendingKeys.add(k)
     }
 
-    logger.info('localDataBackfillOnMiss: flushing queue', {
+    getLogger().info('localDataBackfillOnMiss: flushing queue', {
       count: slice.length,
       ...localTokensBackfillMeta(),
     })
@@ -133,13 +133,13 @@ async function flushQueue(): Promise<void> {
         const code = await runAddTokenScript(chainStr, address)
         if (code === 0) {
           clearCacheKey(CacheKeys.token({ chain: chainStr as Chain, address }))
-          logger.info('localDataBackfillOnMiss: addToken OK', {
+          getLogger().info('localDataBackfillOnMiss: addToken OK', {
             ...localTokensBackfillMeta(),
             chain: chainStr,
             address,
           })
         } else {
-          logger.warn('localDataBackfillOnMiss: addToken non-zero exit', {
+          getLogger().warn('localDataBackfillOnMiss: addToken non-zero exit', {
             ...localTokensBackfillMeta(),
             chain: chainStr,
             address,
@@ -147,7 +147,7 @@ async function flushQueue(): Promise<void> {
           })
         }
       } catch (e) {
-        logger.warn('localDataBackfillOnMiss: addToken spawn error', {
+        getLogger().warn('localDataBackfillOnMiss: addToken spawn error', {
           ...localTokensBackfillMeta(),
           chain: chainStr,
           address,
@@ -162,11 +162,11 @@ async function flushQueue(): Promise<void> {
       const c = await runYarnScript('consolidate:unified-data-source', { stdio: 'pipe' })
       if (c === 0) {
         clearCaches()
-        logger.info('localDataBackfillOnMiss: consolidate done', {
+        getLogger().info('localDataBackfillOnMiss: consolidate done', {
           pipelineScript: 'consolidate:unified-data-source',
         })
       } else {
-        logger.warn('localDataBackfillOnMiss: consolidate failed', {
+        getLogger().warn('localDataBackfillOnMiss: consolidate failed', {
           pipelineScript: 'consolidate:unified-data-source',
           code: c,
         })

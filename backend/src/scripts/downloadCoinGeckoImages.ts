@@ -17,7 +17,7 @@ import fs from 'fs'
 import path from 'path'
 import axios from 'axios'
 import { HttpsProxyAgent } from 'https-proxy-agent'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
 import { parseSafe } from '../types/scalars.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
@@ -30,13 +30,13 @@ const COINGECKO_IMAGE_HOST = 'coin-images.coingecko.com'
 /** 从 unifiedDataSource.json 提取所有 coin-images.coingecko.com 的 logo URL（去重） */
 function extractCoinGeckoUrls(): string[] {
   if (!fs.existsSync(UNIFIED_PATH)) {
-    logger.warn('downloadCoinGeckoImages: unifiedDataSource.json not found', { path: UNIFIED_PATH })
+    getLogger().warn('downloadCoinGeckoImages: unifiedDataSource.json not found', { path: UNIFIED_PATH })
     return []
   }
   const raw = fs.readFileSync(UNIFIED_PATH, 'utf-8')
   const parsed = parseSafe(raw)
   if (!parsed || typeof parsed !== 'object' || !('tokens' in parsed) || !Array.isArray(parsed.tokens)) {
-    logger.warn('downloadCoinGeckoImages: Invalid unifiedDataSource.json structure')
+    getLogger().warn('downloadCoinGeckoImages: Invalid unifiedDataSource.json structure')
     return []
   }
   const seen = new Set<string>()
@@ -103,12 +103,12 @@ async function main() {
   const proxyUrl = process.env.HTTPS_PROXY || process.env.https_proxy || process.env.HTTP_PROXY || process.env.http_proxy
   const httpsAgent = proxyUrl ? new HttpsProxyAgent(proxyUrl) : undefined
   if (proxyUrl) {
-    logger.info('downloadCoinGeckoImages: Using proxy', { proxy: proxyUrl.replace(/:[^:@]+@/, ':****@') })
+    getLogger().info('downloadCoinGeckoImages: Using proxy', { proxy: proxyUrl.replace(/:[^:@]+@/, ':****@') })
   }
 
   const urls = extractCoinGeckoUrls()
   if (urls.length === 0) {
-    logger.info('downloadCoinGeckoImages: No coin-images.coingecko.com URLs found')
+    getLogger().info('downloadCoinGeckoImages: No coin-images.coingecko.com URLs found')
     return
   }
 
@@ -117,7 +117,7 @@ async function main() {
   let fail = 0
   const CONCURRENCY = 3
 
-  logger.info('downloadCoinGeckoImages: Starting', {
+  getLogger().info('downloadCoinGeckoImages: Starting', {
     total: urls.length,
     force,
   })
@@ -163,21 +163,21 @@ async function main() {
         } catch (e) {
           fail++
           const errMsg = e instanceof Error ? e.message : String(e)
-          logger.warn('downloadCoinGeckoImages: Failed', { url: url.slice(0, 80), error: errMsg })
+          getLogger().warn('downloadCoinGeckoImages: Failed', { url: url.slice(0, 80), error: errMsg })
           // 下载失败：不写入 empty-token 占位图，避免向实际路径添加扩展名（使用 {}）
         }
       }),
     )
 
     if ((i + CONCURRENCY) % 30 === 0 || i + CONCURRENCY >= urls.length) {
-      logger.info(`downloadCoinGeckoImages: Progress ${Math.min(i + CONCURRENCY, urls.length)}/${urls.length}`)
+      getLogger().info(`downloadCoinGeckoImages: Progress ${Math.min(i + CONCURRENCY, urls.length)}/${urls.length}`)
     }
     if (i + CONCURRENCY < urls.length) {
       await new Promise((r) => setTimeout(r, 300))
     }
   }
 
-  logger.info('downloadCoinGeckoImages: Done', {
+  getLogger().info('downloadCoinGeckoImages: Done', {
     total: urls.length,
     ok,
     skipped,
@@ -186,6 +186,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  logger.error('downloadCoinGeckoImages: Fatal', { error: e instanceof Error ? e.message : String(e) })
+  getLogger().error('downloadCoinGeckoImages: Fatal', { error: e instanceof Error ? e.message : String(e) })
   process.exit(1)
 })

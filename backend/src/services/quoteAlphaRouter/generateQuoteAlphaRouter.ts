@@ -1,6 +1,10 @@
 /**
  * 使用 @uniswap/smart-order-router AlphaRouter 生成 CLASSIC URA 报价。
  * 非 CLASSIC 路由类型委托给内置 generateQuote（与 slice 多 configs 行为一致）。
+ *
+ * Trading API 上多策略 `gasEstimates` 与 EIP-1559/legacy 费用计算集中在
+ * `routes/tradingApi/services/gasEstimates.ts`（在拿到 `TransactionRequest` 后由 swap/approval 等调用），
+ * 不在本模块内实现。
  */
 
 import { BigNumber } from '@ethersproject/bignumber'
@@ -11,7 +15,7 @@ import { Protocol } from '@laotl5342/router-sdk'
 import { getChainFromChainId, UNCONNECTED_ADDRESS } from '../../constants/chainAddresses.js'
 import { currencyFromChainAndAddress } from '../../graphql/utils/currencyResolver.js'
 import { getRpcProviderByChainId } from '../../utils/rpc.js'
-import { logger } from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { computeClassicMarketPrice, generateQuote, sanitizeRouteTokenDecimals } from '../quoteService.js'
 import { computeMidPriceFormatted } from '../quoteService.calculations.js'
 import { computeClassicPortionFields } from '../quoteService.portion.js'
@@ -144,7 +148,7 @@ export async function generateQuoteAlphaRouter(
     intent === 'limit_market_price' && routingType === 'LIMIT_ORDER'
 
   if (routingType !== 'CLASSIC' && !limitMarketPriceUsesSor) {
-    logger.info('quoteAlphaRouter', 'Non-CLASSIC routing; delegating to local generateQuote', { routingType })
+    getLogger().info('quoteAlphaRouter', 'Non-CLASSIC routing; delegating to local generateQuote', { routingType })
     return generateQuote(request, options)
   }
 
@@ -158,7 +162,7 @@ export async function generateQuoteAlphaRouter(
   } = request
 
   if (tokenInChainId !== tokenOutChainId) {
-    logger.warn('quoteAlphaRouter', 'Cross-chain not supported by AlphaRouter mode; using local generateQuote')
+    getLogger().warn('quoteAlphaRouter', 'Cross-chain not supported by AlphaRouter mode; using local generateQuote')
     return generateQuote(request, options)
   }
 
@@ -342,7 +346,7 @@ export async function generateQuoteAlphaRouter(
         const limitOrderQuote = await generateLimitOrderQuote(request, classic, swapper, limitPrice.toString(), {
           syncAmountsWithClassic: true,
         })
-        logger.info('quoteAlphaRouter', 'limit_market_price: LIMIT_ORDER built from SOR classic (generateLimitOrderQuote)', {
+        getLogger().info('quoteAlphaRouter', 'limit_market_price: LIMIT_ORDER built from SOR classic (generateLimitOrderQuote)', {
           requestId: classic.requestId,
           quoteId: limitOrderQuote.quoteId,
           limitPrice: limitPrice.toString(),
@@ -362,7 +366,7 @@ export async function generateQuoteAlphaRouter(
           ],
         }
       } catch (enc: unknown) {
-        logger.warn('quoteAlphaRouter', 'SOR classic OK but generateLimitOrderQuote failed; falling back to local generateQuote', {
+        getLogger().warn('quoteAlphaRouter', 'SOR classic OK but generateLimitOrderQuote failed; falling back to local generateQuote', {
           error: enc instanceof Error ? enc.message : String(enc),
           stack: enc instanceof Error ? enc.stack : undefined,
         })
@@ -377,14 +381,14 @@ export async function generateQuoteAlphaRouter(
     }
   } catch (e: unknown) {
     if (isAlphaRouterTimeoutError(e)) {
-      logger.warn('quoteAlphaRouter', 'SOR timed out; falling back to local generateQuote', {
+      getLogger().warn('quoteAlphaRouter', 'SOR timed out; falling back to local generateQuote', {
         error: e instanceof Error ? e.message : String(e),
         stack: e instanceof Error ? e.stack : undefined,
       })
       return generateQuote(request, options)
     }
     if (limitMarketPriceUsesSor) {
-      logger.warn('quoteAlphaRouter', 'SOR failed for limit_market_price; falling back to local generateQuote', {
+      getLogger().warn('quoteAlphaRouter', 'SOR failed for limit_market_price; falling back to local generateQuote', {
         error: e instanceof Error ? e.message : String(e),
         stack: e instanceof Error ? e.stack : undefined,
       })

@@ -4,7 +4,7 @@
  */
 
 import axios, { AxiosError, AxiosInstance, AxiosResponse, InternalAxiosRequestConfig } from 'axios'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { getCsrfToken } from 'utils/csrf'
 
 // 创建 axios 实例
@@ -25,13 +25,13 @@ api.interceptors.request.use(
 
     // 保护性检查：防止重复/api前缀
     if (config.url?.startsWith('/api/')) {
-      logger.debug(
+      getLogger().debug(
         'api',
         'request',
         '[axios warning] 请求路径已包含 /api，可能会导致重复前缀:',
         config.url,
       )
-      logger.debug('api', 'request', '[axios warning] 建议改为:', config.url.replace('/api/', '/'))
+      getLogger().debug('api', 'request', '[axios warning] 建议改为:', config.url.replace('/api/', '/'))
     }
 
     try {

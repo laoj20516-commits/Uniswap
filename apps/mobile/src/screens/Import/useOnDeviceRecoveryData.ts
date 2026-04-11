@@ -5,7 +5,7 @@ import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledCh
 import { usePortfolioValueModifiers } from 'uniswap/src/features/dataApi/balances'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { areAddressesEqual } from 'uniswap/src/utils/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Address } from 'viem'
 import { NUMBER_OF_WALLETS_TO_GENERATE } from 'wallet/src/features/onboarding/OnboardingContext'
 import {
@@ -40,7 +40,7 @@ function useStoredAddressesForMnemonic(mnemonicId: Address | undefined): {
           try {
             return Keyring.generateAndStorePrivateKey(mnemonicId, index)
           } catch (error) {
-            logger.error(`Failed to generate address for mnemonicId: ${mnemonicId}`, {
+            getLogger().error(`Failed to generate address for mnemonicId: ${mnemonicId}`, {
               tags: { file: 'useOnDeviceRecoveryData', function: 'getAddresses' },
             })
             return undefined

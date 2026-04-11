@@ -23,7 +23,7 @@ if (process.env.NODE_ENV !== 'production') {
   loadDevMessages()
   loadErrorMessages()
 }
-import logger from '../utils/logger.js';
+import { getLogger } from '../utils/logger.js';
 import type { ChainApolloClientOptions } from './chainApolloClientOptionsFromContext.js';
 // Import ChainId enum to avoid circular dependency
 import { ChainId } from '../types/tradingApi.js'
@@ -338,13 +338,13 @@ export function getSubgraphUrlForChain(chain: Chain): string {
 
   // Validate chain ID (with chain parameter for accurate validation)
   if (!isValidChainId(chainId, chain)) {
-    logger.warn(`Invalid chain ID ${chainId} for chain ${chain}, using default subgraph URL`);
+    getLogger().warn(`Invalid chain ID ${chainId} for chain ${chain}, using default subgraph URL`);
     return graphQLConfig.UNISWAP_V3_SUBGRAPH_URL || buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey);
   }
 
   const config = CHAIN_TO_SUBGRAPH_CONFIG[chain];
   if (!config) {
-    logger.warn(`No subgraph configuration found for chain ${chain}, using default subgraph URL`);
+    getLogger().warn(`No subgraph configuration found for chain ${chain}, using default subgraph URL`);
     return graphQLConfig.UNISWAP_V3_SUBGRAPH_URL || buildSubgraphUrlWithApiKey(SUBGRAPH_URLS.ethereum.mainnet, apiKey);
   }
 
@@ -371,14 +371,14 @@ export function getSubgraphUrlForChain(chain: Chain): string {
 
   // If required but not found, log error and use fallback
   if (config.required) {
-    logger.error(`Required subgraph URL not found for chain ${chain} (${config.key}.${config.subKey}), using fallback`);
+    getLogger().error(`Required subgraph URL not found for chain ${chain} (${config.key}.${config.subKey}), using fallback`);
     const fallback = config.fallback || graphQLConfig.UNISWAP_V3_SUBGRAPH_URL || SUBGRAPH_URLS.ethereum.mainnet;
     return buildSubgraphUrlWithApiKey(fallback, apiKey);
   }
 
   // If optional and not found, use configured fallback or default
   if (config.fallback) {
-    logger.debug(`Optional subgraph URL not configured for ${chain}, using fallback: ${config.fallback}`);
+    getLogger().debug(`Optional subgraph URL not configured for ${chain}, using fallback: ${config.fallback}`);
     return buildSubgraphUrlWithApiKey(config.fallback, apiKey);
   }
 
@@ -398,9 +398,9 @@ export function getSubgraphUrlForChain(chain: Chain): string {
 
   if (!loggedChains.has(fallbackLogKey)) {
     if (isTestnetChainId(chainId)) {
-      logger.debug(`Using fallback subgraph URL for testnet chain ${chain} (chainId: ${chainId}): ${finalUrl}`);
+      getLogger().debug(`Using fallback subgraph URL for testnet chain ${chain} (chainId: ${chainId}): ${finalUrl}`);
     } else {
-      logger.debug(`Using fallback subgraph URL for chain ${chain} (chainId: ${chainId}): ${finalUrl}. Consider configuring ${chain.toUpperCase()}_SUBGRAPH_URL environment variable.`);
+      getLogger().debug(`Using fallback subgraph URL for chain ${chain} (chainId: ${chainId}): ${finalUrl}. Consider configuring ${chain.toUpperCase()}_SUBGRAPH_URL environment variable.`);
     }
     loggedChains.add(fallbackLogKey);
     globalState.__fallbackSubgraphLogged = loggedChains;
@@ -681,7 +681,7 @@ export function createChainApolloClient(
 
   apolloClientCache.set(cacheKey, client)
 
-  logger.debug(`Created and cached Apollo Client for chain ${chain} protocol ${protocolVersion} (subgraph: ${subgraphUrl}, timeout: ${queryTimeout}ms)`);
+  getLogger().debug(`Created and cached Apollo Client for chain ${chain} protocol ${protocolVersion} (subgraph: ${subgraphUrl}, timeout: ${queryTimeout}ms)`);
 
   return client;
 }

@@ -1,5 +1,6 @@
-import { expect, test } from 'playwright/fixtures'
-import { stubTradingApiEndpoint } from 'playwright/fixtures/tradingApi'
+import { expect, testWithAnvil as test } from 'playwright/fixtures'
+import { withEagerlyConnectDisabled } from 'playwright/fixtures/e2eQuery'
+import { routeApiPath, stubTradingApiEndpoint } from 'playwright/fixtures/tradingApi'
 import uniswapXFeeQuote from 'playwright/fixtures/uniswapXFeeQuote.json'
 import { DAI, USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
@@ -10,7 +11,11 @@ test.describe('Fees', () => {
   test('should not display fee on swaps without fees', async ({ page, graphql }) => {
     await graphql.intercept('SearchTokens', 'search_token_dai.json')
 
-    await page.goto(`/swap?inputCurrency=${DAI.address}&outputCurrency=${USDC_MAINNET.address}`)
+    await page.goto(
+      withEagerlyConnectDisabled(
+        `/swap?inputCurrency=${DAI.address}&outputCurrency=${USDC_MAINNET.address}`,
+      ),
+    )
 
     // Enter amount
     await page.getByTestId(TestID.AmountInputOut).fill('1')
@@ -25,14 +30,25 @@ test.describe('Fees', () => {
   test('swaps ETH for USDC exact-in with swap fee', async ({ page, anvil }) => {
     await stubTradingApiEndpoint(page, uniswapUrls.tradingApiPaths.swap)
 
-    await page.goto(`/swap?inputCurrency=ETH&outputCurrency=${USDC_MAINNET.address}`)
+    await page.goto(
+      withEagerlyConnectDisabled(
+        `/swap?inputCurrency=ETH&outputCurrency=${USDC_MAINNET.address}`,
+      ),
+    )
 
     // Set up swap
+    const quoteResponsePromise = page.waitForResponse((res) => {
+      try {
+        const u = new URL(res.url())
+        const p = u.pathname
+        return (p.endsWith('/v1/quote') || p.endsWith('/quote')) && res.status() === 200
+      } catch {
+        return false
+      }
+    })
     await page.getByTestId(TestID.AmountInputOut).fill('1')
 
-    const response = await page.waitForResponse(
-      'https://trading-api-labs.interface.gateway.uniswap.org/v1/quote',
-    )
+    const response = await quoteResponsePromise
     const {
       quote: { portionBips, portionRecipient },
     } = await response.json()
@@ -60,14 +76,21 @@ test.describe('Fees', () => {
   test('displays UniswapX fee in UI', async ({ page }) => {
     await stubTradingApiEndpoint(page, uniswapUrls.tradingApiPaths.swap)
 
-    await page.goto(`/swap?inputCurrency=ETH&outputCurrency=${USDC_MAINNET.address}`)
+    await routeApiPath(
+      page,
+      `${uniswapUrls.tradingApiUrl}${uniswapUrls.tradingApiPaths.quote}`,
+      async (route) => {
+        await route.fulfill({
+          body: JSON.stringify(uniswapXFeeQuote),
+        })
+      },
+    )
 
-    // use playwright to stub the response to https://interface.gateway.uniswap.org/v1/quote
-    await page.route('https://interface.gateway.uniswap.org/v1/quote', async (route) => {
-      await route.fulfill({
-        body: JSON.stringify(uniswapXFeeQuote),
-      })
-    })
+    await page.goto(
+      withEagerlyConnectDisabled(
+        `/swap?inputCurrency=ETH&outputCurrency=${USDC_MAINNET.address}`,
+      ),
+    )
 
     // Set up swap
     await page.getByTestId(TestID.AmountInputOut).fill('1')

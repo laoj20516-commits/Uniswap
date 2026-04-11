@@ -28,7 +28,7 @@ import { ElementName, ModalName } from 'uniswap/src/features/telemetry/constants
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 import { UwULinkRequest } from 'uniswap/src/types/walletConnect'
 import { isBetaEnv, isDevEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { WalletQRCode } from 'wallet/src/components/QRCodeScanner/WalletQRCode'
 import { ScannerModalState } from 'wallet/src/components/QRCodeScanner/constants'
 import { useContractManager, useProviderManager } from 'wallet/src/features/wallet/context'
@@ -123,7 +123,7 @@ export function WalletConnectModal({
         try {
           await pairWithWalletConnectURI(supportedURI.value)
         } catch (error) {
-          logger.error(error, {
+          getLogger().error(error, {
             tags: { file: 'WalletConnectModal', function: 'onScanCode' },
             extra: { wcUri: supportedURI.value },
           })

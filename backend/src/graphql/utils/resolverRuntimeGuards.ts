@@ -4,7 +4,7 @@
  * - GRAPHQL_STRICT_RESOLVER_ASSERTS=true 时在非 production 对「声明为非空却返回 null/undefined」打 warn。
  * - 供新 resolver 或重构时按需调用；不要求全库一次性改完。
  */
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 
 function strictAssertsEnabled(): boolean {
   if (process.env.NODE_ENV === 'production') return false
@@ -21,7 +21,7 @@ export function assertResolverField<T>(
 ): T | null | undefined {
   if (!strictAssertsEnabled()) return value
   if (!allowNull && (value === undefined || value === null)) {
-    logger.warn('GraphQL resolver: unexpected null/undefined for non-null field', { resolverPath })
+    getLogger().warn('GraphQL resolver: unexpected null/undefined for non-null field', { resolverPath })
   }
   return value
 }

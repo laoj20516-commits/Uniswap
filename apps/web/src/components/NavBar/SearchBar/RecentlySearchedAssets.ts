@@ -26,20 +26,21 @@ export function useRecentlySearchedAssets(): {
   loading: boolean
 } {
   const history = useSelector(selectSearchHistory)
-  const shortenedHistory = useMemo(
-    () =>
-      history
-        .filter((item) => item.type !== SearchResultType.NFTCollection)
-        .slice(0, MAX_RECENT_SEARCH_RESULTS),
+  const recentHistory = useMemo(
+    () => history.slice(0, MAX_RECENT_SEARCH_RESULTS),
     [history],
+  )
+  const shortenedHistory = useMemo(
+    () => recentHistory.filter((item) => item.type !== SearchResultType.NFTCollection),
+    [recentHistory],
   )
 
   const { data: queryData, loading } = useRecentlySearchedAssetsQuery({
     variables: {
-      collectionAddresses: shortenedHistory
+      collectionAddresses: recentHistory
         .filter(isNFTCollectionSearchResult)
         .map((asset) => asset.address),
-      contracts: shortenedHistory.filter(isTokenSearchResult).map((token) => ({
+      contracts: recentHistory.filter(isTokenSearchResult).map((token) => ({
         address: token.address ?? undefined,
         chain: toGraphQLChain(token.chainId),
       })),

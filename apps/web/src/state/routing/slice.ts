@@ -26,7 +26,7 @@ import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { logSwapQuoteFetch } from 'uniswap/src/features/transactions/swap/analytics'
 import { getUniswapGatewayDnsUrl } from 'utilities/src/environment/gateway'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const UNISWAP_GATEWAY_DNS_URL = getUniswapGatewayDnsUrl()
 
@@ -264,7 +264,7 @@ export const routingApi = createApi({
 
               // 检查响应数据是否存在且有效
               if (!response.data) {
-                logger.warn('routing/slice', 'queryFn', 'No data in response', { response })
+                getLogger().warn('routing/slice', 'queryFn', 'No data in response', { response })
                 return {
                   data: { state: QuoteState.NOT_FOUND, latencyMs: trace.now() },
                 }
@@ -272,7 +272,7 @@ export const routingApi = createApi({
 
               // 检查响应数据是否是错误格式
               if (isErrorResponse(response.data)) {
-                logger.warn('routing/slice', 'queryFn', 'Error response from server', {
+                getLogger().warn('routing/slice', 'queryFn', 'Error response from server', {
                   errorCode: response.data.errorCode,
                   detail: response.data.detail,
                 })
@@ -286,7 +286,7 @@ export const routingApi = createApi({
 
               // 验证 URAQuoteResponse 格式
               if (!isValidURAQuoteResponse(response.data)) {
-                logger.warn('routing/slice', 'queryFn', 'Invalid URAQuoteResponse format', {
+                getLogger().warn('routing/slice', 'queryFn', 'Invalid URAQuoteResponse format', {
                   responseDataType: typeof response.data,
                   hasData: !!response.data,
                 })
@@ -317,7 +317,7 @@ export const routingApi = createApi({
                   ? String((error as any).detail)
                   : String(error)
 
-            logger.warn('routing/slice', 'queryFn', 'GetQuote failed on Unified Routing API', {
+            getLogger().warn('routing/slice', 'queryFn', 'GetQuote failed on Unified Routing API', {
               error: errorMessage,
               chainId: args.tokenInChainId,
               tokenIn: args.tokenInAddress,

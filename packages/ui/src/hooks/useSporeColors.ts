@@ -1,6 +1,6 @@
 // until the web app needs all of tamagui, avoid heavy imports there
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { ColorTokens, ThemeKeys, ThemeProps, useTheme } from '@tamagui/core'
+import { type ColorTokens, type ThemeKeys, type ThemeProps, useTheme } from 'tamagui'
 import { useMemo } from 'react'
 
 // copied from react-native (avoiding import for web)

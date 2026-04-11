@@ -20,7 +20,7 @@ import zhCN from 'uniswap/src/i18n/locales/translations/zh-CN.json'
 import zhTW from 'uniswap/src/i18n/locales/translations/zh-TW.json'
 import { MissingI18nInterpolationError } from 'uniswap/src/i18n/shared'
 import { I18N_SHARED_CONFIG } from 'uniswap/src/i18n/sharedConfig'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const resources = {
   'zh-Hans': { translation: zhCN, statsigKey: 'zh-CN' },
@@ -76,7 +76,7 @@ i18n
       transSupportBasicHtmlNodes: false, // disabling since this breaks for mobile
     },
     missingInterpolationHandler: (text) => {
-      logger.error(new MissingI18nInterpolationError(`Missing i18n interpolation value: ${text}`), {
+      getLogger().error(new MissingI18nInterpolationError(`Missing i18n interpolation value: ${text}`), {
         tags: {
           file: 'i18n.ts',
           function: 'init',
@@ -88,7 +88,7 @@ i18n
   .catch(() => undefined)
 
 i18n.on('missingKey', (_lngs, _ns, key, _res) => {
-  logger.error(new Error(`Missing i18n string key ${key} for language ${i18n.language}`), {
+  getLogger().error(new Error(`Missing i18n string key ${key} for language ${i18n.language}`), {
     tags: {
       file: 'i18n.ts',
       function: 'onMissingKey',

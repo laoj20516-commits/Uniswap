@@ -12,7 +12,7 @@
 
 import type { Chain } from '../../types/chain.js'
 import type { TokenKeyType } from '../../constants/tokenKeys.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { currencyFromChainAndAddress, isNativeCurrency } from './currencyResolver.js'
 import { AddressValidator } from '../utils/validation.js'
 // ✅ 导入 chainInfo 类型和函数，确保使用统一的链信息接口
@@ -89,7 +89,7 @@ export async function queryMultipleChainsConcurrently<T>(
         results[i] = { chain, result }
       } catch (error) {
         const err = error instanceof Error ? error : new Error(String(error))
-        logger.error(`${operation}: Error querying chain ${chain}`, {
+        getLogger().error(`${operation}: Error querying chain ${chain}`, {
           operation,
           chain,
           error: err.message,
@@ -215,7 +215,7 @@ export function normalizeAddressForChain(
     const normalized = AddressValidator.normalizeToken(chain, address)
 
     if (!normalized) {
-      logger.debug(`multiChainQuery: Cannot normalize address ${address} for chain ${chain}`)
+      getLogger().debug(`multiChainQuery: Cannot normalize address ${address} for chain ${chain}`)
       return undefined
     }
 
@@ -230,7 +230,7 @@ export function normalizeAddressForChain(
       return normalized.toLowerCase()
     }
   } catch (error) {
-    logger.error(`multiChainQuery: Error normalizing address ${address} for chain ${chain}`, {
+    getLogger().error(`multiChainQuery: Error normalizing address ${address} for chain ${chain}`, {
       chain,
       address,
       error: error instanceof Error ? error.message : String(error),
@@ -302,7 +302,7 @@ export function validateAndNormalizeAddressForChain(
     // ✅ 使用 getBackendChainInfo 来验证链信息（可选，用于日志和调试）
     const chainInfo = getBackendChainInfo(validatedChain)
     if (chainInfo && process.env.VERBOSE_LOGS === 'true') {
-      logger.debug(`multiChainQuery: Chain info validated`, {
+      getLogger().debug(`multiChainQuery: Chain info validated`, {
         chain: validatedChain,
         chainId: chainInfo.chainId,
         name: chainInfo.name,
@@ -313,13 +313,13 @@ export function validateAndNormalizeAddressForChain(
     const normalizedAddress = normalizeAddressForChain(validatedChain, address)
 
     if (!normalizedAddress) {
-      logger.debug(`multiChainQuery: Cannot normalize address ${address} for chain ${validatedChain}`)
+      getLogger().debug(`multiChainQuery: Cannot normalize address ${address} for chain ${validatedChain}`)
       return undefined
     }
 
     // ✅ Validate normalized address format
     if (!AddressValidator.isValid(normalizedAddress, validatedChain)) {
-      logger.debug(`multiChainQuery: Invalid address format after normalization`, {
+      getLogger().debug(`multiChainQuery: Invalid address format after normalization`, {
         chain: validatedChain,
         address,
         normalizedAddress,
@@ -329,7 +329,7 @@ export function validateAndNormalizeAddressForChain(
 
     return { chain: validatedChain, address: normalizedAddress }
   } catch (error) {
-    logger.error(`multiChainQuery: Error validating and normalizing address`, {
+    getLogger().error(`multiChainQuery: Error validating and normalizing address`, {
       chain,
       address,
       error: error instanceof Error ? error.message : String(error),
@@ -460,7 +460,7 @@ export function validateChains(chains: (string | Chain)[]): {
       valid.push(validatedChain)
     } catch (error) {
       invalid.push(String(chain))
-      logger.debug(`multiChainQuery: Invalid chain ${chain}`, {
+      getLogger().debug(`multiChainQuery: Invalid chain ${chain}`, {
         chain,
         error: error instanceof Error ? error.message : String(error),
       })

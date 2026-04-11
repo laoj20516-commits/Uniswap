@@ -1,5 +1,11 @@
 // this allows us to use es6, es2017, es2018 syntax (const, spread operators outside of array literals, etc.)
 /* eslint-env es6, es2017, es2018 */
+/**
+ * Windows Jest transform-cache EPERM: packages should set `cacheDirectory` via
+ * `jest-cache-directory.cjs` (see `*-jest-cache-directory.cjs` next to this file for web, uniswap, ui, wallet,
+ * utilities, extension, mobile).
+ * This preset omits `cacheDirectory` so each consumer can use a unique `windowsTempSubdir`.
+ */
 const globals = require('./globals')
 
 /** @type any */
@@ -21,6 +27,8 @@ module.exports = {
   moduleDirectories: ['node_modules', 'src'],
   moduleFileExtensions: ['jest.tsx', 'jest.ts', 'ts', 'tsx', 'js', 'mjs', 'cjs', 'jsx', 'json', 'node', 'mp4'],
   moduleNameMapper: {
+    // Force preset consumers (ui, uniswap, …) to the stub even when Yarn nests reanimated under packages/ui.
+    '^react-native-reanimated$': require.resolve('./jest-react-native-reanimated-shim.cjs'),
     '.+\\.(css|style|less|sass|scss|png|jpg|ttf|woff|woff2|mp4)$': 'jest-transform-stub',
     // Jest by default doesn't support absolute imports out of the box
     '^src/(.*)$': '<rootDir>/src/$1',
@@ -31,12 +39,13 @@ module.exports = {
   modulePathIgnorePatterns: ['<rootDir>/node_modules'],
   testPathIgnorePatterns: ['<rootDir>/node_modules', '<rootDir>/dist'],
   testMatch: ['<rootDir>/**/*.(spec|test).[jt]s?(x)'],
+  setupFiles: [require.resolve('./jest-react-act-env.cjs')],
   setupFilesAfterEnv: ['<rootDir>/../../config/jest-presets/jest/setup.js'],
   // consider enabling for speed
   // changedSince: 'master',
   // https://github.com/facebook/jest/issues/2663#issuecomment-341384494
   transformIgnorePatterns: [
-    'node_modules/(?!(react-native|react-native-web|react-native-modal-selector|react-native-modal-datetime-picker|@storybook/react-native|@react-native-community/datetimepicker|react-native-image-colors|uuid|react-native-reanimated|react-native-safe-area-context|react-native-localize|@react-native-masked-view|@statsig-js/js-client|@statsig/react-native-bindings|@statsig/react-bindings|@statsig/js-local-overrides|@react-native|@react-native-firebase|@uniswap/client-embeddedwallet|react-native-webview|@gorhom|expo.*|d3-(array|color|format|interpolate|path|scale|shape|time-format|time)|internmap|react-native-qrcode-svg|react-native-modal|react-native-animatable|react-native-masked-view|redux-persist|react-native-url-polyfill|react-native-context-menu-view|react-native-wagmi-charts|react-native-markdown-display|react-native-redash|@walletconnect|moti|react-native-image-picker|wagmi|viem|rn-qr-generator)/)',
+    'node_modules/(?!(react-native|react-native-web|react-native-modal-selector|react-native-modal-datetime-picker|@storybook/react-native|@react-native-community/datetimepicker|react-native-image-colors|uuid|react-native-reanimated|react-native-safe-area-context|react-native-localize|@react-native-masked-view|@statsig-js/js-client|@statsig/react-native-bindings|@statsig/react-bindings|@statsig/js-local-overrides|@react-native|@react-native-firebase|@uniswap/client-embeddedwallet|react-native-webview|@gorhom|expo.*|d3-(array|color|format|interpolate|path|scale|shape|time-format|time)|internmap|react-native-qrcode-svg|react-native-modal|react-native-animatable|react-native-masked-view|redux-persist|react-native-url-polyfill|react-native-context-menu-view|react-native-wagmi-charts|react-native-markdown-display|react-native-redash|@walletconnect|moti|react-native-image-picker|wagmi|viem|rn-qr-generator|@shopify/react-native-skia)/)',
   ],
   collectCoverage: false, // only collect in CI
   clearMocks: true,

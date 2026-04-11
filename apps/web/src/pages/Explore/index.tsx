@@ -11,7 +11,6 @@ import { TopTokensTable } from 'components/Tokens/TokenTable'
 import TableNetworkFilter from 'components/Tokens/TokenTable/NetworkFilter'
 import SearchBar from 'components/Tokens/TokenTable/SearchBar'
 import VolumeTimeFrameSelector from 'components/Tokens/TokenTable/VolumeTimeFrameSelector'
-import { MAX_WIDTH_MEDIA_BREAKPOINT } from 'components/Tokens/constants'
 import { manualChainOutageAtom } from 'featureFlags/flags/outageBanner'
 import { getTokenExploreURL } from 'graphql/data/util'
 import { useOnGlobalChainSwitch } from 'hooks/useGlobalChainSwitch'
@@ -29,6 +28,7 @@ import { setOpenModal } from 'state/application/reducer'
 import { ExploreContextProvider } from 'state/explore'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
 import { Button, Flex, Text, styled as tamaguiStyled, useMedia } from 'ui/src'
+import { exploreMaxContentWidth } from 'ui/src/theme'
 import { Plus } from 'ui/src/components/icons/Plus'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { isBackendSupportedChain, toGraphQLChain } from 'uniswap/src/features/chains/utils'
@@ -197,7 +197,7 @@ const Explore = ({ initialTab }: { initialTab?: ExploreTab }) => {
           <Flex
             ref={tabNavRef}
             row
-            maxWidth={MAX_WIDTH_MEDIA_BREAKPOINT}
+            maxWidth={exploreMaxContentWidth}
             mt={80}
             mx="auto"
             mb="$spacing4"

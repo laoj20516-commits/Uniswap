@@ -86,6 +86,8 @@ const config: StorybookConfig = {
       ...config.resolve,
       alias: {
         ...config?.resolve?.alias,
+        // Same punycode alias as craco; Vite/Rspack: ../../../config/bundler-punycode-alias.examples.md
+        punycode: require.resolve('punycode/punycode.js'),
         'react-native$': 'react-native-web',
         'expo-blur': require.resolve('./__mocks__/expo-blur.js'),
         'hooks/useConnect': require('path').resolve(__dirname, '../src/hooks/useConnect.tsx'),

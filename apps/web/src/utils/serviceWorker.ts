@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export function unregister() {
   if ('serviceWorker' in navigator) {
@@ -7,7 +7,7 @@ export function unregister() {
         registration.unregister()
       })
       .catch((error) => {
-        logger.warn('serviceWorker', 'unregister', 'Service worker unregister failed', error)
+        getLogger().warn('serviceWorker', 'unregister', 'Service worker unregister failed', error)
       })
   }
 }

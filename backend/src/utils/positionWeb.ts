@@ -17,7 +17,7 @@ import {
   GET_V4_POSITION_META_QUERY,
 } from '../graphql/queries/poolQueries.js'
 import type { Chain } from '../types/chain.js'
-import logger from './logger.js'
+import { getLogger } from './logger.js'
 
 interface PoolMeta {
   id: string
@@ -81,7 +81,7 @@ export async function queryV3PositionMeta(
     const data = poolToData(pool, chainName, requestUrl, ProtocolVersion.V3)
     return data ?? undefined
   } catch (e) {
-    logger.warn('[positionWeb] V3 position meta failed', {
+    getLogger().warn('[positionWeb] V3 position meta failed', {
       chainName,
       tokenId,
       error: e instanceof Error ? e.message : String(e),
@@ -112,7 +112,7 @@ export async function queryV4PositionMeta(
     const data = poolToData(pool, chainName, requestUrl, ProtocolVersion.V4)
     return data ?? undefined
   } catch (e) {
-    logger.warn('[positionWeb] V4 position meta failed', {
+    getLogger().warn('[positionWeb] V4 position meta failed', {
       chainName,
       tokenId,
       error: e instanceof Error ? e.message : String(e),

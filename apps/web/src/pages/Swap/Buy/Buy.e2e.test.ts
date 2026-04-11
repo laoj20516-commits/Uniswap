@@ -1,8 +1,15 @@
 import { expect, test } from 'playwright/fixtures'
+import { withEagerlyConnectDisabled } from 'playwright/fixtures/e2eQuery'
 import { Mocks } from 'playwright/mocks/mocks'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
 
+const BUY_UI_TIMEOUT_MS = 20_000
+
 test.describe('Buy Crypto Form', () => {
+  test.afterEach(async ({ page }) => {
+    await page.unrouteAll({ behavior: 'ignoreErrors' })
+  })
+
   test.beforeEach(async ({ page }) => {
     const mockRoutes = [
       { pattern: '**/fiat-on-ramp/get-country', file: Mocks.FiatOnRamp.get_country },
@@ -24,11 +31,11 @@ test.describe('Buy Crypto Form', () => {
       })
     }
 
-    await page.goto('/buy')
+    await page.goto(withEagerlyConnectDisabled('/buy'), { waitUntil: 'domcontentloaded' })
 
     await page.getByTestId(TestID.ChooseInputToken).click()
-    // eslint-disable-next-line
-    await page.getByTestId('for-currency-list-wrapper').getByText('Ethereum').nth(1).click()
+    const list = page.getByTestId('for-currency-list-wrapper')
+    await list.getByText('Ethereum', { exact: true }).first().click({ timeout: BUY_UI_TIMEOUT_MS })
   })
 
   test('quick amount select', async ({ page }) => {
@@ -46,8 +53,11 @@ test.describe('Buy Crypto Form', () => {
 
   test('change input token', async ({ page }) => {
     await page.getByTestId(TestID.ChooseInputToken).click()
-    // eslint-disable-next-line
-    await page.getByTestId('for-currency-list-wrapper').getByText('DAI').nth(1).click()
+    await page
+      .getByTestId('for-currency-list-wrapper')
+      .getByText('DAI', { exact: true })
+      .first()
+      .click({ timeout: BUY_UI_TIMEOUT_MS })
     await page.getByTestId(TestID.BuyFormAmountInput).fill('123')
     await page.getByRole('button', { name: 'Continue' }).click()
     await expect(page.getByText('Checkout with')).toBeVisible()

@@ -1,5 +1,4 @@
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { createTokens } from '@tamagui/core'
+import { createTokens } from 'tamagui'
 import { colorsDark, colorsLight } from 'ui/src/theme/color/colors'
 
 // remove $none from theme because it causes issues where $none tokens always resolve to transparent color
@@ -10,7 +9,7 @@ const { none: lightTransparent, ...tamaguiColorsLight } = colorsLight
 
 // Pre-tokenize theme colors so Tamagui doesn't have to convert raw values at runtime
 // Cast to Tamagui's expected theme value type (string | number | Variable)
-type ThemeTokenValue = string | number | import('@tamagui/core').Variable
+type ThemeTokenValue = string | number | import('tamagui').Variable
 const lightColorTokens = createTokens({ color: tamaguiColorsLight }).color as Record<
   string,
   ThemeTokenValue

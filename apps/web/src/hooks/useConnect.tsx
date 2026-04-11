@@ -6,7 +6,7 @@ import {
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { Connector } from 'wagmi'
 import { useAccount, useChainId, useDisconnect } from 'wagmi'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export { ConnectionProvider } from 'hooks/connectionProvider'
 export type { ConnectionContextType, WagmiConnectType } from 'hooks/connectionProvider'
@@ -78,7 +78,7 @@ export function useConnect() {
         setError(err as Error)
         setIsConnecting(false)
         variablesRef.current = {}
-        logger.debug(ConnectionLoggerTag.Connect, 'useConnect', '[useConnect] connectWallet error', err)
+        getLogger().debug(ConnectionLoggerTag.Connect, 'useConnect', '[useConnect] connectWallet error', err)
       }
     },
     [connection, isConnecting],
@@ -95,7 +95,7 @@ export function useConnect() {
       postWalletDisconnectedToPermitChannel()
     } catch (err) {
       setError(err as Error)
-      logger.debug(ConnectionLoggerTag.Connect, 'useConnect', '[useConnect] disconnectWallet error', err)
+      getLogger().debug(ConnectionLoggerTag.Connect, 'useConnect', '[useConnect] disconnectWallet error', err)
     }
     return
   }, [disconnect, connection])

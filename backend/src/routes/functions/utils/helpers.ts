@@ -8,13 +8,33 @@ import axios from 'axios'
 import path from 'path'
 import fs from 'fs'
 import type { Data } from '../types.js'
-import logger from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { getRepoRootDir, resolveFirstExistingPath } from '../../../utils/runtimePaths.js'
 
 export function getBaseUrl(): string {
   const url = process.env.META_PAGE_BASE_URL || process.env.REACT_APP_DOMAIN || process.env.DOMAIN
   if (url) return url.replace(/\/$/, '')
   return 'http://localhost:3000'
+}
+
+/**
+ * Node（后端）拉取 webpack dev server 时，`localhost` 在 Windows 上常优先解析到 ::1，
+ * 而 CRA 多监听 IPv4 → 连接失败 → 回退 public/index.html → 未替换的 %PUBLIC_URL%。
+ * 对同源请求改用 127.0.0.1；并同时尝试原始 URL 与改写 URL。
+ */
+function indexHtmlFetchOrigins(baseUrl: string): string[] {
+  const trimmed = baseUrl.replace(/\/$/, '')
+  const out: string[] = [trimmed]
+  try {
+    const parsed = new URL(trimmed.includes('://') ? trimmed : `http://${trimmed}`)
+    if (parsed.hostname === 'localhost') {
+      parsed.hostname = '127.0.0.1'
+      out.push(parsed.origin)
+    }
+  } catch {
+    // ignore malformed baseUrl
+  }
+  return [...new Set(out)]
 }
 
 export async function fetchIndexHtml(): Promise<string> {
@@ -41,19 +61,28 @@ export async function fetchIndexHtml(): Promise<string> {
   // 优先从 baseUrl 拉取 index.html；失败再回退到本地 build。
   // 这样无需区分“开发/生产”，并且避免 hash 不一致导致的 Unexpected token '<'。
   if (baseUrl) {
-    try {
-      const res = await axios.get(`${baseUrl}/`, {
-        timeout: 10000,
-        responseType: 'text',
-        validateStatus: () => true,
-      })
-      if (res.status === 200 && typeof res.data === 'string') return res.data
-    } catch (e) {
-      logger.debug('[functions] Failed to fetch index.html from base URL (using fallback)', {
-        baseUrl,
-        error: e instanceof Error ? e.message : String(e),
-      })
+    const origins = indexHtmlFetchOrigins(baseUrl)
+    for (const origin of origins) {
+      try {
+        const res = await axios.get(`${origin}/`, {
+          timeout: 20_000,
+          responseType: 'text',
+          validateStatus: () => true,
+        })
+        if (res.status === 200 && typeof res.data === 'string' && res.data.length > 100) {
+          return res.data
+        }
+        if (res.status !== 200) {
+          getLogger().debug('[functions] fetch index.html non-200', { origin, status: res.status })
+        }
+      } catch (e) {
+        getLogger().debug('[functions] Failed to fetch index.html from base URL (try next origin)', {
+          origin,
+          error: e instanceof Error ? e.message : String(e),
+        })
+      }
     }
+    getLogger().debug('[functions] Failed to fetch index.html from base URL (using fallback)', { baseUrl, tried: origins })
   }
   // baseUrl 不可用时回退到本地 build
   if (fs.existsSync(webBuildPath)) {

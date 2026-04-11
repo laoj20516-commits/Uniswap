@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import {
   ColorTokens,
   Flex,
+  FlexReanimated,
   PlusMinusButton,
   PlusMinusButtonType,
   Text,
@@ -12,7 +13,6 @@ import {
   useSporeColors,
 } from 'ui/src'
 import { AlertTriangleFilled } from 'ui/src/components/icons/AlertTriangleFilled'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { fonts, iconSizes, spacing } from 'ui/src/theme'
 import { BottomSheetTextInput } from 'uniswap/src/components/modals/Modal'
 import { LearnMoreLink } from 'uniswap/src/components/text/LearnMoreLink'
@@ -158,7 +158,7 @@ export function SlippageScreenNative(): JSX.Element {
             type={PlusMinusButtonType.Minus}
             onPress={onPressPlusMinusButton}
           />
-          <AnimatedFlex
+          <FlexReanimated
             row
             alignItems="center"
             backgroundColor={isEditingSlippage || isBridgeTrade ? '$surface2' : '$surface1'}
@@ -206,7 +206,7 @@ export function SlippageScreenNative(): JSX.Element {
                 %
               </Text>
             </Flex>
-          </AnimatedFlex>
+          </FlexReanimated>
           <PlusMinusButton
             disabled={currentSlippageTolerance === MAX_CUSTOM_SLIPPAGE_TOLERANCE || isBridgeTrade}
             type={PlusMinusButtonType.Plus}

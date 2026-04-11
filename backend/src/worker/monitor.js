@@ -1,4 +1,4 @@
-import { logger } from '../utils/logger.js';
+import { getLogger } from '../utils/logger.js';
 import { getCurrentTimestamp } from '../services/time-helpers/index.js';
 import os from 'os';
 import fs from 'fs';
@@ -24,11 +24,11 @@ class MonitorWorker {
 
     async start() {
         if (this.isRunning) {
-            logger.warn('Monitor worker already running');
+            getLogger().warn('Monitor worker already running');
             return;
         }
 
-        logger.info('Starting monitor worker...');
+        getLogger().info('Starting monitor worker...');
         this.isRunning = true;
         this.stats.startTime = new Date();
 
@@ -37,16 +37,16 @@ class MonitorWorker {
             this.performHealthCheck();
         }, 30000); // 每30秒检查一次
 
-        logger.info('Monitor worker started successfully');
+        getLogger().info('Monitor worker started successfully');
     }
 
     async stop() {
         if (!this.isRunning) {
-            logger.warn('Monitor worker not running');
+            getLogger().warn('Monitor worker not running');
             return;
         }
 
-        logger.info('Stopping monitor worker...');
+        getLogger().info('Stopping monitor worker...');
         this.isRunning = false;
 
         if (this.monitoringInterval) {
@@ -54,7 +54,7 @@ class MonitorWorker {
             this.monitoringInterval = null;
         }
 
-        logger.info('Monitor worker stopped successfully');
+        getLogger().info('Monitor worker stopped successfully');
     }
 
     async shutdown() {
@@ -80,14 +80,14 @@ class MonitorWorker {
                 this.handleAlerts(alerts);
             }
 
-            logger.debug('Health check completed', {
+            getLogger().debug('Health check completed', {
                 checks: this.stats.checks,
                 alerts: alerts.length,
                 timestamp: this.stats.lastCheck
             });
 
         } catch (error) {
-            logger.error('Health check failed:', error);
+            getLogger().error('Health check failed:', error);
             this.stats.alerts++;
         }
     }
@@ -144,7 +144,7 @@ class MonitorWorker {
                 message: `Disk usage: ${diskUsage.toFixed(2)}%`
             };
         } catch (error) {
-            logger.warn('Disk usage check failed:', error);
+            getLogger().warn('Disk usage check failed:', error);
             return {
                 type: 'disk',
                 value: 0,
@@ -169,7 +169,7 @@ class MonitorWorker {
 
     handleAlerts(alerts) {
         alerts.forEach(alert => {
-            logger.warn('System alert:', {
+            getLogger().warn('System alert:', {
                 type: alert.type,
                 value: alert.value,
                 message: alert.message,
@@ -185,7 +185,7 @@ class MonitorWorker {
     sendAlertNotification(alert) {
         // 实现告警通知逻辑
         // 例如：发送邮件、Slack、钉钉等
-        logger.info('Sending alert notification:', alert);
+        getLogger().info('Sending alert notification:', alert);
         
         // 示例：发送到 Slack
         // this.sendSlackAlert(alert);
@@ -215,9 +215,9 @@ class MonitorWorker {
     setAlertThreshold(type, value) {
         if (this.alertThresholds.hasOwnProperty(type)) {
             this.alertThresholds[type] = value;
-            logger.info(`Alert threshold updated: ${type} = ${value}`);
+            getLogger().info(`Alert threshold updated: ${type} = ${value}`);
         } else {
-            logger.warn(`Unknown alert threshold type: ${type}`);
+            getLogger().warn(`Unknown alert threshold type: ${type}`);
         }
     }
 

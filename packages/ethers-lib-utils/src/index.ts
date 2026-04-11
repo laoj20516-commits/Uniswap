@@ -4,6 +4,7 @@
  * Use this package when the workspace (or consumer) has ethers v6 and
  * `import x from 'ethers/lib/utils'` would fail. Import from
  * `@laotl5342/ethers-lib-utils` instead of `ethers/lib/utils`.
+ * If the consumer is on ethers v6, prefer `@laotl5342/ethers-v6-lib-utils`.
  *
  * API matches ethers v5 utils: https://docs.ethers.org/v5/api/utils/
  */

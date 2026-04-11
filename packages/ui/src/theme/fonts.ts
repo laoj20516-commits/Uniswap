@@ -1,6 +1,5 @@
-// until the web app needs all of tamagui, avoid heavy imports there
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { createFont, isAndroid, isWeb } from '@tamagui/core'
+import { isAndroid } from '@tamagui/constants'
+import { createFont, isWeb } from 'tamagui'
 import type { FontTokens } from 'tamagui'
 import { needsSmallFont } from 'ui/src/utils/needs-small-font'
 import { isInterface } from 'utilities/src/platform'

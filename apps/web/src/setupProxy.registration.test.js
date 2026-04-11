@@ -12,13 +12,17 @@ describe('setupProxy registration', () => {
   let envSnapshot = {}
 
   function loadSetupProxyWithMockProxy() {
+    /** @type {{ opts: Record<string, unknown>, upgradeMock: jest.Mock }[]} */
     const proxies = []
     jest.doMock('http-proxy-middleware', () => ({
       createProxyMiddleware: jest.fn((opts) => {
-        proxies.push(opts)
-        return function noopProxy(_req, _res, next) {
+        const upgradeMock = jest.fn()
+        proxies.push({ opts, upgradeMock })
+        function noopProxy(_req, _res, next) {
           if (typeof next === 'function') next()
         }
+        noopProxy.upgrade = upgradeMock
+        return noopProxy
       }),
     }))
     // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -56,19 +60,20 @@ describe('setupProxy registration', () => {
 
     expect(app.use).toHaveBeenCalled()
     const v2 = proxies.find(
-      (o) => typeof o.pathRewrite === 'function' && o.pathRewrite('/suffix') === '/v2/suffix',
+      (p) =>
+        typeof p.opts.pathRewrite === 'function' && p.opts.pathRewrite('/suffix') === '/v2/suffix',
     )
     expect(v2).toBeDefined()
-    expect(v2.target).toBe('http://127.0.0.1:4000')
-    expect(v2.timeout).toBe(CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS)
-    expect(v2.proxyTimeout).toBe(CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS)
+    expect(v2.opts.target).toBe('http://127.0.0.1:4000')
+    expect(v2.opts.timeout).toBe(CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS)
+    expect(v2.opts.proxyTimeout).toBe(CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS)
 
     const api = proxies.find(
-      (o) => typeof o.pathRewrite === 'function' && o.pathRewrite('/rpc') === '/api/rpc',
+      (p) => typeof p.opts.pathRewrite === 'function' && p.opts.pathRewrite('/rpc') === '/api/rpc',
     )
     expect(api).toBeDefined()
-    expect(api.target).toBe('http://127.0.0.1:4000')
-    expect(api.timeout).toBe(CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS)
+    expect(api.opts.target).toBe('http://127.0.0.1:4000')
+    expect(api.opts.timeout).toBe(CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS)
   })
 
   it('should use REACT_APP_BACKEND_BASE_URL when it is an absolute URL', () => {
@@ -76,7 +81,7 @@ describe('setupProxy registration', () => {
     const { setupProxy, proxies } = loadSetupProxyWithMockProxy()
     setupProxy({ use: jest.fn() })
 
-    expect(proxies.every((o) => o.target === 'https://my-backend.test')).toBe(true)
+    expect(proxies.every((p) => p.opts.target === 'https://my-backend.test')).toBe(true)
   })
 
   it('should rewrite GraphQL path to /v1/graphql', () => {
@@ -84,7 +89,8 @@ describe('setupProxy registration', () => {
     setupProxy({ use: jest.fn() })
 
     const gql = proxies.find(
-      (o) => typeof o.pathRewrite === 'function' && o.pathRewrite('/anything') === '/v1/graphql',
+      (p) =>
+        typeof p.opts.pathRewrite === 'function' && p.opts.pathRewrite('/anything') === '/v1/graphql',
     )
     expect(gql).toBeDefined()
   })
@@ -94,12 +100,15 @@ describe('setupProxy registration', () => {
     setupProxy({ use: jest.fn() })
 
     const statsig = proxies.find(
-      (o) => typeof o.pathRewrite === 'function' && o.pathRewrite('/x') === '/v1/statsig-proxy/x',
+      (p) =>
+        typeof p.opts.pathRewrite === 'function' && p.opts.pathRewrite('/x') === '/v1/statsig-proxy/x',
     )
     expect(statsig).toBeDefined()
 
     const trading = proxies.find(
-      (o) => typeof o.pathRewrite === 'function' && o.pathRewrite('/v1/quote') === '/api/trading/v1/quote',
+      (p) =>
+        typeof p.opts.pathRewrite === 'function' &&
+        p.opts.pathRewrite('/v1/quote') === '/api/trading/v1/quote',
     )
     expect(trading).toBeDefined()
   })
@@ -112,5 +121,31 @@ describe('setupProxy registration', () => {
 
     /** Full setup registers 10 `app.use` proxies; skip removes explore×2, /tokens, /positions (4). */
     expect(app.use.mock.calls.length).toBe(6)
+  })
+
+  it('should leave graphqlWsUpgrade null until setupProxy(app) runs', () => {
+    const { setupProxy } = loadSetupProxyWithMockProxy()
+    expect(setupProxy.graphqlWsUpgrade).toBeNull()
+  })
+
+  it('should set graphqlWsUpgrade to the GraphQL proxy upgrade and forward (req, socket, head)', () => {
+    const { setupProxy, proxies } = loadSetupProxyWithMockProxy()
+    setupProxy({ use: jest.fn() })
+
+    const gql = proxies.find(
+      (p) =>
+        typeof p.opts.pathRewrite === 'function' && p.opts.pathRewrite('/anything') === '/v1/graphql',
+    )
+    expect(gql).toBeDefined()
+    expect(gql.opts.ws).toBe(true)
+    expect(typeof setupProxy.graphqlWsUpgrade).toBe('function')
+    expect(setupProxy.graphqlWsUpgrade).toBe(gql.upgradeMock)
+
+    const req = { url: '/v1/graphql' }
+    const socket = {}
+    const head = Buffer.alloc(0)
+    setupProxy.graphqlWsUpgrade(req, socket, head)
+    expect(gql.upgradeMock).toHaveBeenCalledTimes(1)
+    expect(gql.upgradeMock).toHaveBeenCalledWith(req, socket, head)
   })
 })

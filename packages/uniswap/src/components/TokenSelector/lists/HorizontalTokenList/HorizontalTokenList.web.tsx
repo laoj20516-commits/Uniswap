@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react'
-import { Flex, Text, TouchableArea } from 'ui/src/'
+import { Flex, Text, TouchableArea } from 'ui'
 import { TokenCard } from 'uniswap/src/components/TokenSelector/items/tokens/TokenCard'
 import { HorizontalTokenListProps } from 'uniswap/src/components/TokenSelector/lists/HorizontalTokenList/HorizontalTokenList'
 

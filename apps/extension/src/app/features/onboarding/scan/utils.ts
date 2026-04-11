@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { ScantasticParams } from 'wallet/src/features/scantastic/types'
 
 export const KEY_PARAMS = {
@@ -46,7 +46,7 @@ export async function decryptMessage(privateKey: CryptoKey, ciphertext: string):
     const textDecoder = new TextDecoder()
     return textDecoder.decode(decryptedArrayBuffer)
   } catch (e) {
-    logger.error(e, { tags: { file: 'scan/utils.ts', function: 'decryptMessage' } })
+    getLogger().error(e, { tags: { file: 'scan/utils.ts', function: 'decryptMessage' } })
     return ''
   }
 }

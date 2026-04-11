@@ -1,4 +1,5 @@
 import { parseServiceEnvBool } from '../services/config/parseServiceEnvBool.js'
+import { ensureLocalDataTierEnvApplied } from './applyLocalDataTier.js'
 
 /**
  * 本地数据源优先策略（与根目录 .env.defaults 中 USE_LOCAL_ONLY 一致）
@@ -9,5 +10,6 @@ import { parseServiceEnvBool } from '../services/config/parseServiceEnvBool.js'
  * 布尔解析与 `parseServiceEnvBool` 一致（true/1/yes/on）。
  */
 export function isLocalDataOnlyMode(): boolean {
+  ensureLocalDataTierEnvApplied()
   return parseServiceEnvBool('USE_LOCAL_ONLY', false)
 }

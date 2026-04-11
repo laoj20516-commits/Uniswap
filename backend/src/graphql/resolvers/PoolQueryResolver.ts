@@ -9,7 +9,7 @@
  * - GET_V2_PAIRS_FOR_PAIR_QUERY (from poolQueries.ts)
  */
 
-import { logger } from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getPoolsFromSubgraph } from '../services/poolService.js'
 import type {
   PoolInfo,
@@ -46,7 +46,7 @@ export const PoolQueryResolvers = {
     _info?: GraphQLResolveInfo
   ): Promise<{ v3Pools: PoolInfo[]; v2Pools: V2PairFromSubgraph[] }> => {
     try {
-      logger.debug('PoolQueryResolver', 'getPoolsForPair', 'Fetching pools for pair', {
+      getLogger().debug('PoolQueryResolver', 'getPoolsForPair', 'Fetching pools for pair', {
         chainId,
         tokenIn,
         tokenOut,
@@ -55,7 +55,7 @@ export const PoolQueryResolvers = {
       // Solana (chainId 101) doesn't use Uniswap pools
       // Routing for Solana should use Jupiter API instead
       if (chainId === 101) {
-        logger.debug('PoolQueryResolver', 'getPoolsForPair', 'Solana chain has no Uniswap pools', {
+        getLogger().debug('PoolQueryResolver', 'getPoolsForPair', 'Solana chain has no Uniswap pools', {
           chainId,
           tokenIn,
           tokenOut,
@@ -68,7 +68,7 @@ export const PoolQueryResolvers = {
       // - GET_V2_PAIRS_FOR_PAIR_QUERY for V2 pairs
       const result = await getPoolsFromSubgraph(chainId, tokenIn, tokenOut)
 
-      logger.debug('PoolQueryResolver', 'getPoolsForPair', 'Successfully fetched pools', {
+      getLogger().debug('PoolQueryResolver', 'getPoolsForPair', 'Successfully fetched pools', {
         chainId,
         tokenIn,
         tokenOut,
@@ -78,7 +78,7 @@ export const PoolQueryResolvers = {
 
       return result
     } catch (error) {
-      logger.error('PoolQueryResolver', 'getPoolsForPair', 'Failed to get pools for pair', {
+      getLogger().error('PoolQueryResolver', 'getPoolsForPair', 'Failed to get pools for pair', {
         error: error instanceof Error ? error.message : String(error),
         chainId,
         tokenIn,
@@ -110,7 +110,7 @@ export const PoolQueryResolvers = {
       const { v3Pools } = await PoolQueryResolvers.getPoolsForPair(chainId, tokenIn, tokenOut, _args, _graphQLContext, _info)
       return v3Pools
     } catch (error) {
-      logger.error('PoolQueryResolver', 'getV3PoolsForPair', 'Failed to get V3 pools', {
+      getLogger().error('PoolQueryResolver', 'getV3PoolsForPair', 'Failed to get V3 pools', {
         error: error instanceof Error ? error.message : String(error),
         chainId,
         tokenIn,
@@ -142,7 +142,7 @@ export const PoolQueryResolvers = {
       const { v2Pools } = await PoolQueryResolvers.getPoolsForPair(chainId, tokenIn, tokenOut, _args, _graphQLContext, _info)
       return v2Pools
     } catch (error) {
-      logger.error('PoolQueryResolver', 'getV2PairsForPair', 'Failed to get V2 pairs', {
+      getLogger().error('PoolQueryResolver', 'getV2PairsForPair', 'Failed to get V2 pairs', {
         error: error instanceof Error ? error.message : String(error),
         chainId,
         tokenIn,

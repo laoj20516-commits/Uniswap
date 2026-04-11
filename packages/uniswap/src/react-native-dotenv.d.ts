@@ -30,6 +30,8 @@ declare module 'react-native-dotenv' {
   export const DATA_API_URL_OVERRIDE: string
   export const SCANTASTIC_API_URL_OVERRIDE: string
   export const STATSIG_API_KEY: string
+  /** true：禁用 Statsig 网络与真实 SDK key，仅用本地 mock / override */
+  export const REACT_APP_STATSIG_DISABLED: string
   export const STATSIG_PROXY_URL_OVERRIDE: string
   export const TRADING_API_URL_OVERRIDE: string
   export const UNITAGS_API_URL_OVERRIDE: string

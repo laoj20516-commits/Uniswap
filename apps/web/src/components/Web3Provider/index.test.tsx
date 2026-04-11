@@ -1,11 +1,21 @@
 import { InterfaceEventName, WalletConnectionResult } from 'uniswap/src/features/telemetry/events'
 import { useAccount } from 'hooks/useAccount'
+import {
+  createMockAppAccountConnected,
+  type MockAppAccount,
+} from 'test-utils/appAccountTestDoubles'
 import { flushProviderAsyncState } from 'test-utils/flushProviderAsyncState'
 import { mocked } from 'test-utils/mocked'
+import {
+  installStatsigNock,
+  statsigNockExtraProxyOriginsFromEnv,
+} from 'test-utils/statsigTestNetwork'
 import { act, render } from 'test-utils/render'
+import { StatsigTestProvider } from 'uniswap/src/features/gating/StatsigTestProvider'
 import { Flex } from 'ui/src'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { setUserProperty } from 'uniswap/src/features/telemetry/user'
+import type { Connector } from 'wagmi'
 
 jest.mock('hooks/useAccount')
 jest.mock('hooks/useEthersProvider', () => ({
@@ -16,12 +26,18 @@ jest.mock('hooks/useEthersProvider', () => ({
 
 const ACCOUNT1 = '0x0000000000000000000000000000000000000000'
 const ACCOUNT2 = '0x0000000000000000000000000000000000000001'
-const account1Result = { address: ACCOUNT1, connector: { name: 'test' } } as unknown as ReturnType<
-  typeof useAccount
->
-const account2Result = { address: ACCOUNT2, connector: { name: 'test' } } as unknown as ReturnType<
-  typeof useAccount
->
+const testConnector = { name: 'test' } as Connector
+
+const account1Result: MockAppAccount = createMockAppAccountConnected({
+  address: ACCOUNT1,
+  chainId: 1,
+  connector: testConnector,
+})
+const account2Result: MockAppAccount = createMockAppAccountConnected({
+  address: ACCOUNT2,
+  chainId: 1,
+  connector: testConnector,
+})
 
 jest.mock('uniswap/src/features/telemetry/send', () => ({
   sendAnalyticsEvent: jest.fn(),
@@ -89,6 +105,33 @@ describe('Web3Provider', () => {
         is_reconnect: true,
         peer_wallet_agent: '(Injected)',
       })
+    })
+  })
+
+  describe('Statsig event logging pipeline (nock)', () => {
+    let restoreNock: () => void
+
+    beforeAll(() => {
+      restoreNock = installStatsigNock({
+        extraProxyOrigins: statsigNockExtraProxyOriginsFromEnv(),
+      })
+    })
+
+    afterAll(() => {
+      restoreNock()
+    })
+
+    it('wallet analytics still run with inner enableStatsigEventLogging client', async () => {
+      mocked(useAccount).mockReturnValue(account1Result)
+      const { unmount } = render(
+        <StatsigTestProvider enableStatsigEventLogging>
+          <Flex />
+        </StatsigTestProvider>,
+        { web3Updater: true },
+      )
+      await flushProviderAsyncState()
+      expect(sendAnalyticsEvent).toHaveBeenCalledTimes(1)
+      unmount()
     })
   })
 })

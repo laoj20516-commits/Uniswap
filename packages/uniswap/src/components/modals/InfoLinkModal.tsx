@@ -6,7 +6,7 @@ import { Modal } from 'uniswap/src/components/modals/Modal'
 import { ModalProps } from 'uniswap/src/components/modals/ModalProps'
 import { ModalNameType } from 'uniswap/src/features/telemetry/events'
 import { openURL } from 'uniswap/src/utils/link'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 interface InfoModalProps {
   name: ModalNameType
@@ -50,7 +50,7 @@ export function InfoLinkModal({
       await openURL(linkUrl)
       onAnalyticsEvent?.()
     } catch (error) {
-      logger.error(error, { tags: { file: 'InfoLinkModal.tsx', function: 'openUniswapURL' } })
+      getLogger().error(error, { tags: { file: 'InfoLinkModal.tsx', function: 'openUniswapURL' } })
     }
   }
 

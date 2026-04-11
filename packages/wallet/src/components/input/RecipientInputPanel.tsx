@@ -22,7 +22,13 @@ export function RecipientInputPanel({
   return (
     <TouchableArea px="$spacing32" py="$spacing16" testID={TestID.SelectRecipient} onPress={onShowRecipientSelector}>
       <Flex centered gap="$spacing4" py="$spacing12">
-        <AddressDisplay hideAddressInSubtitle address={recipientAddress} variant="heading3" />
+        <AddressDisplay
+          centered
+          disableForcedWidth
+          hideAddressInSubtitle
+          address={recipientAddress}
+          variant="heading3"
+        />
         {recipientAddress && <RecipientPrevTransfers recipient={recipientAddress} />}
       </Flex>
     </TouchableArea>

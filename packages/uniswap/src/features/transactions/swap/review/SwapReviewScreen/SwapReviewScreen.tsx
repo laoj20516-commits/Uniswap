@@ -26,7 +26,7 @@ import { SwapReviewTransactionContextProvider } from 'uniswap/src/features/trans
 import { SwapReviewWarningStateContextProvider } from 'uniswap/src/features/transactions/swap/review/contexts/SwapReviewWarningStateContextProvider'
 import { useAcceptedTrade } from 'uniswap/src/features/transactions/swap/review/hooks/useAcceptedTrade'
 import { useSwapOnPrevious } from 'uniswap/src/features/transactions/swap/review/hooks/useSwapOnPrevious'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 interface SwapReviewScreenProps {
   hideContent: boolean
@@ -95,7 +95,7 @@ function SwapReviewContent(): JSX.Element | null {
 
   if (isSwapMissingParams) {
     // This should never happen, but sometimes it does because tamagui renders the mobile web drawer when isModalOpen is false.
-    logger.error('Missing required props in `derivedSwapInfo` to render `SwapReview` screen.', {
+    getLogger().error('Missing required props in `derivedSwapInfo` to render `SwapReview` screen.', {
       tags: {
         file: 'SwapReviewScreen',
         function: 'render',

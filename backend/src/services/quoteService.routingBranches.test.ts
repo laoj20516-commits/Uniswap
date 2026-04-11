@@ -1,38 +1,46 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const beforeEach: (fn: () => void) => void
-declare const afterEach: (fn: () => void) => void
-declare const expect: ((value: any) => {
-  toContain: (expected: any) => void
-  toHaveBeenCalled: () => void
-  toHaveBeenCalledWith: (...args: any[]) => void
-}) & { any: (type: any) => any }
-declare const jest: {
-  fn: (impl?: (...args: any[]) => any) => any
-  mock: (path: string, factory: () => any) => void
-}
+import { afterEach, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 const mockWarn = jest.fn()
 const mockInfo = jest.fn()
 
-jest.mock('../utils/logger.js', () => ({
-  __esModule: true,
-  default: {
-    warn: (...args: any[]) => mockWarn(...args),
-    info: (...args: any[]) => mockInfo(...args),
-    debug: jest.fn(),
-    error: jest.fn(),
-  },
-  logger: {
-    warn: (...args: any[]) => mockWarn(...args),
-    info: (...args: any[]) => mockInfo(...args),
-    debug: jest.fn(),
-    error: jest.fn(),
-  },
-}))
+let generateQuote: typeof import('./quoteService.js').generateQuote
 
-import { generateQuote } from './quoteService.js'
+beforeAll(async () => {
+  const loggerStub = {
+    warn: (...args: any[]) => mockWarn(...args),
+    info: (...args: any[]) => mockInfo(...args),
+    debug: jest.fn(),
+    error: jest.fn(),
+    http: jest.fn(),
+    verbose: jest.fn(),
+    silly: jest.fn(),
+  }
+  await jest.unstable_mockModule('../utils/logger.js', () => ({
+    __esModule: true,
+    default: loggerStub,
+    logger: loggerStub,
+    getLogger: () => loggerStub,
+    rawLogger: loggerStub,
+    logInfo: jest.fn(),
+    logWarn: jest.fn(),
+    logError: jest.fn(),
+    logDebug: jest.fn(),
+    logHttp: jest.fn(),
+    logVerbose: jest.fn(),
+    logDebugWithDevWarnAndStderr: jest.fn(),
+    closeWinstonTransports: jest.fn(),
+    requestLogger: jest.fn((_req: any, _res: any, next: any) => next?.()),
+    startupLogger: jest.fn(),
+    shutdownLogger: jest.fn(),
+    performanceLogger: jest.fn(),
+    auditLogger: jest.fn(),
+    securityLogger: jest.fn(),
+    businessLogger: jest.fn(),
+  }))
+
+  ;({ generateQuote } = await import('./quoteService.js'))
+})
 
 describe('quoteService routing branch behavior', () => {
   const oldForce = process.env.QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER

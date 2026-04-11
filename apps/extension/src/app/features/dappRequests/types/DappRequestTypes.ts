@@ -1,6 +1,17 @@
 /* eslint-disable import/no-unused-modules */
+import { EvmAddressSchema } from 'src/app/features/dappRequests/types/utilityTypes'
 import { EthereumRpcErrorSchema } from 'src/app/features/dappRequests/types/ErrorTypes'
-import { BatchIdSchema, CallSchema, CapabilitySchema, GetCallsStatusResultSchema, SendCallsResultSchema } from 'wallet/src/features/dappRequests/types'
+import {
+  BatchIdSchema,
+  CapabilitySchema,
+  Eip5792AddressHexSchema,
+  Eip5792CallFieldsSchema,
+  Eip5792CallSchema,
+  Eip5792ChainIdHexSchema,
+  GetCallsStatusResultSchema,
+  SendCallsResultSchema,
+  refineEip5792CallToOrData,
+} from 'wallet/src/features/dappRequests/types'
 import {
   EthersTransactionRequestSchema,
   EthersTransactionResponseSchema,
@@ -192,7 +203,7 @@ export type ChangeChainResponse = z.infer<typeof ChangeChainResponseSchema>
 
 export const AccountResponseSchema = BaseDappResponseSchema.extend({
   type: z.literal(DappResponseType.AccountResponse),
-  connectedAddresses: z.array(z.string()),
+  connectedAddresses: z.array(EvmAddressSchema),
   chainId: z.string(),
   providerUrl: z.string(),
 })
@@ -233,10 +244,12 @@ export const ErrorResponseSchema = BaseDappResponseSchema.extend({
 })
 export type ErrorResponse = z.infer<typeof ErrorResponseSchema>
 
-const ParsedCallSchema = CallSchema.extend({
+const ParsedCallSchema = Eip5792CallFieldsSchema.extend({
   functionSignature: z.string().optional(),
   contractInteractions: z.nativeEnum(EthSendTransactionRPCActions).optional(),
   parsedCalldata: UniversalRouterCallSchema.optional(),
+}).superRefine((call, ctx) => {
+  refineEip5792CallToOrData(call, ctx)
 })
 export type ParsedCall = z.infer<typeof ParsedCallSchema>
 
@@ -244,16 +257,18 @@ export const SendCallsRequestSchema = BaseDappRequestSchema.extend({
   type: z.literal(DappRequestType.SendCalls),
   version: z.string(),
   id: BatchIdSchema.optional(),
-  from: z.string().optional(),
-  chainId: z.string(),
-  calls: z.array(z.union([CallSchema, ParsedCallSchema])),
+  from: Eip5792AddressHexSchema.optional(),
+  chainId: Eip5792ChainIdHexSchema,
+  atomicRequired: z.boolean().default(true),
+  /** `z.union` avoids a Zod/TS `never` when {@link ParsedCallSchema} uses `superRefine`; first branch preserves enrichment keys. */
+  calls: z.array(z.union([ParsedCallSchema, Eip5792CallSchema])).min(1),
   capabilities: z.record(z.string(), CapabilitySchema).optional(),
 })
 export type SendCallsRequest = z.infer<typeof SendCallsRequestSchema>
 
 export const GetCallsStatusRequestSchema = BaseDappRequestSchema.extend({
   type: z.literal(DappRequestType.GetCallsStatus),
-  batchId: z.string(),
+  batchId: BatchIdSchema,
 })
 export type GetCallsStatusRequest = z.infer<typeof GetCallsStatusRequestSchema>
 
@@ -283,13 +298,17 @@ export type GetCapabilitiesResponse = z.infer<typeof GetCapabilitiesResponseSche
 
 const BatchedSwapSendTransactionRequestSchema = SendCallsRequestSchema.extend({
   calls: z.array(ParsedCallSchema).refine(
-    (calls) => calls.filter(call => {
-      const parsedCallResult = ParsedCallSchema.safeParse(call);
-      return parsedCallResult.success && parsedCallResult.data.contractInteractions === EthSendTransactionRPCActions.Swap;
-    }).length === 1,
+    (calls) =>
+      calls.filter((call) => {
+        const parsedCallResult = ParsedCallSchema.safeParse(call)
+        return (
+          parsedCallResult.success &&
+          parsedCallResult.data.contractInteractions === EthSendTransactionRPCActions.Swap
+        )
+      }).length === 1,
     {
-      message: "Exactly one call must have contractInteractions set to Swap"
-    }
+      message: 'Exactly one call must have contractInteractions set to Swap',
+    },
   ),
 })
 export type BatchedSwapSendTransactionRequest = z.infer<typeof BatchedSwapSendTransactionRequestSchema>

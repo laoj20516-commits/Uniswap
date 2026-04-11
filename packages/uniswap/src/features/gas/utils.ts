@@ -1,7 +1,8 @@
 import { Currency, CurrencyAmount, NativeCurrency } from '@uniswap/sdk-core'
+import { BigNumber } from 'ethers/lib/ethers'
 import JSBI from 'jsbi'
 import { GasEstimate } from 'uniswap/src/data/tradingApi/types'
-import { areEqualGasStrategies } from 'uniswap/src/features/gas/types'
+import { areEqualGasStrategies, GasFeeResult } from 'uniswap/src/features/gas/types'
 import {
   DynamicConfigs,
   GasStrategies,
@@ -82,4 +83,44 @@ export function findLocalGasStrategy(
   return gasStrategies.strategies.find(
     (s) => s.conditions.types === type && areEqualGasStrategies(s.strategy, gasEstimate.strategy),
   )
+}
+
+/** Aggregate sequential per-tx estimates for network-cost display and “all ready” gating. */
+export function combineSequentialGasFeeResults(results: GasFeeResult[]): GasFeeResult {
+  if (results.length === 0) {
+    return { isLoading: false, error: null }
+  }
+
+  const isLoading = results.some((r) => r.isLoading)
+  const firstError = results.map((r) => r.error).find(Boolean) ?? null
+  const allReady =
+    !isLoading &&
+    !firstError &&
+    results.every((r) => r.params != null && r.value != null)
+
+  let totalValue: BigNumber | undefined
+  if (allReady) {
+    totalValue = BigNumber.from(0)
+    for (const r of results) {
+      totalValue = totalValue.add(r.value!)
+    }
+  }
+
+  const allHaveDisplay = allReady && results.every((r) => r.displayValue != null)
+  let totalDisplay: BigNumber | undefined
+  if (allHaveDisplay) {
+    totalDisplay = BigNumber.from(0)
+    for (const r of results) {
+      totalDisplay = totalDisplay.add(r.displayValue!)
+    }
+  }
+
+  return {
+    value: totalValue?.toString(),
+    displayValue: totalDisplay?.toString(),
+    isLoading,
+    error: firstError,
+    params: undefined,
+    gasEstimates: undefined,
+  }
 }

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { validateFlashbotsMevRefunds, type FlashbotsMevRefundEntry } from './FlashbotsRpcProvider'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const RefundEntrySchema = z.object({
   address: z.string(),
@@ -27,7 +27,7 @@ export function parseFlashbotsMevRefundsFromStatsigValue(raw: unknown): Flashbot
     try {
       parsed = JSON.parse(trimmed)
     } catch (e) {
-      logger.warn('flashbotsProtectStatsig', 'parseFlashbotsMevRefundsFromStatsigValue', 'Invalid JSON', e)
+      getLogger().warn('flashbotsProtectStatsig', 'parseFlashbotsMevRefundsFromStatsigValue', 'Invalid JSON', e)
       return undefined
     }
   } else if (Array.isArray(raw)) {
@@ -38,14 +38,14 @@ export function parseFlashbotsMevRefundsFromStatsigValue(raw: unknown): Flashbot
 
   const data = RefundsArraySchema.safeParse(parsed)
   if (!data.success) {
-    logger.warn('flashbotsProtectStatsig', 'parseFlashbotsMevRefundsFromStatsigValue', 'Schema mismatch', data.error)
+    getLogger().warn('flashbotsProtectStatsig', 'parseFlashbotsMevRefundsFromStatsigValue', 'Schema mismatch', data.error)
     return undefined
   }
 
   try {
     validateFlashbotsMevRefunds(data.data)
   } catch (e) {
-    logger.warn('flashbotsProtectStatsig', 'parseFlashbotsMevRefundsFromStatsigValue', 'Validation failed', e)
+    getLogger().warn('flashbotsProtectStatsig', 'parseFlashbotsMevRefundsFromStatsigValue', 'Validation failed', e)
     return undefined
   }
 

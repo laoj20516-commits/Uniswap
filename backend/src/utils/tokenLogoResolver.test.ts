@@ -6,34 +6,46 @@
  * 运行：yarn test --testPathPattern="tokenLogoResolver"
  */
 
+// @ts-nocheck
+
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => { toBe: (expected: any) => void; toEqual: (expected: any) => void; toBeNull: () => void }
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-declare const jest: { fn: (impl?: (...args: any[]) => any) => any; mock: (path: string, factory: () => any) => void }
-
-const mockExistsSync = jest.fn() as any
-const mockReadFileSync = jest.fn() as any
-
-jest.mock('fs', () => ({
-  existsSync: (...args: unknown[]) => mockExistsSync(...args),
-  readFileSync: (...args: unknown[]) => mockReadFileSync(...args),
-}))
-
-jest.mock('./runtimePaths.js', () => ({
-  getBackendWebDir: () => '/mock/web',
-  getAppsWebPublicDir: () => '/mock/apps/public',
-}))
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import path from 'path'
-import type { LogoResolverCacheBag } from './tokenLogoResolver.js'
-import {
-  resolveLogoUrlFromJson,
-  clearLogoResolverCacheForTesting,
-  LOGO_URIS_FILENAMES,
-} from './tokenLogoResolver.js'
+
+let resolveLogoUrlFromJson: typeof import('./tokenLogoResolver.js').resolveLogoUrlFromJson
+let clearLogoResolverCacheForTesting: typeof import('./tokenLogoResolver.js').clearLogoResolverCacheForTesting
+let LOGO_URIS_FILENAMES: typeof import('./tokenLogoResolver.js').LOGO_URIS_FILENAMES
+type LogoResolverCacheBag = import('./tokenLogoResolver.js').LogoResolverCacheBag
+
+let mockExistsSync: jest.Mock
+let mockReadFileSync: jest.Mock
+
+beforeAll(async () => {
+  mockExistsSync = jest.fn()
+  mockReadFileSync = jest.fn()
+
+  await jest.unstable_mockModule('fs', () => ({
+    __esModule: true,
+    default: {
+      existsSync: mockExistsSync,
+      readFileSync: mockReadFileSync,
+    },
+    existsSync: mockExistsSync,
+    readFileSync: mockReadFileSync,
+  }))
+
+  await jest.unstable_mockModule('./runtimePaths.js', () => ({
+    getBackendWebDir: () => '/mock/web',
+    getAppsWebPublicDir: () => '/mock/apps/public',
+  }))
+
+  const mod = await import('./tokenLogoResolver.js')
+  resolveLogoUrlFromJson = mod.resolveLogoUrlFromJson
+  clearLogoResolverCacheForTesting = mod.clearLogoResolverCacheForTesting
+  LOGO_URIS_FILENAMES = mod.LOGO_URIS_FILENAMES
+})
 
 /** 用 path.basename 识别文件名（与 loadJsonAt 中 path.join(dir, filename) 产出一致），跨平台 */
 function basename(p: unknown): string {
@@ -57,7 +69,6 @@ describe('tokenLogoResolver', () => {
 
   describe('resolveLogoUrlFromJson', () => {
     it('should return URL from coingecko when chain and logo empty via cache injection', () => {
-      // 通过注入 cache 袋测 coingecko 回退逻辑，避免 Jest ESM 下 fs mock 隔离导致 readFileSync 只生效 1 次。
       const address = '0xdef0123456789abcdef0123456789abcdef01234' // 0x + 40 hex
       const expectedUrl = 'https://coingecko.example/b.png'
       const cache: LogoResolverCacheBag = {
@@ -126,8 +137,6 @@ describe('tokenLogoResolver', () => {
     })
 
     it('should return null for logo/coingecko when address is not 0x+40hex (guards real behavior)', () => {
-      // 生产逻辑：仅对符合 ^0x[a-f0-9]{40}$ 的 address 查 logo_uris / coingecko_uris；否则直接 null。
-      // 若有人误放宽正则或漏校验，此用例应失败，从而发现真实问题。
       const invalidLengthAddress = '0xdef0123456789abcdef0123456789abcdef012345' // 41 hex -> 不查 logo/coingecko
       const cache: LogoResolverCacheBag = {
         chain: {},

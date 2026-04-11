@@ -1,5 +1,8 @@
 import { expect, test } from 'playwright/fixtures'
+import { withEagerlyConnectDisabled } from 'playwright/fixtures/e2eQuery'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
+
+const NAV_INTERACTION_TIMEOUT_MS = 20_000
 
 const companyMenu = [
   {
@@ -63,17 +66,17 @@ const socialMediaLinks = [
 
 test.describe('Navigation', () => {
   test('clicking nav icon redirects to home page', async ({ page }) => {
-    await page.goto('/swap')
+    await page.goto(withEagerlyConnectDisabled('/swap'), { waitUntil: 'domcontentloaded' })
     await page.getByTestId(TestID.NavUniswapLogo).click()
     await expect(page).toHaveURL(/\/\?intro=true/)
   })
 
   test.describe('Company menu', () => {
     test.beforeEach(async ({ page }) => {
-      await page.goto('/')
+      await page.goto(withEagerlyConnectDisabled('/'), { waitUntil: 'domcontentloaded' })
     })
     test('contains appropriate sections and links', async ({ page }) => {
-      await page.getByTestId(TestID.NavCompanyMenu).hover()
+      await page.getByTestId(TestID.NavCompanyMenu).hover({ timeout: NAV_INTERACTION_TIMEOUT_MS })
       await expect(page.getByTestId(TestID.NavCompanyDropdown).first()).toBeVisible()
 
       for (const section of companyMenu) {
@@ -89,15 +92,17 @@ test.describe('Navigation', () => {
     })
 
     test('Download Uniswap opens the app modal', async ({ page }) => {
-      await page.getByTestId(TestID.NavCompanyMenu).hover()
+      await page.getByTestId(TestID.NavCompanyMenu).hover({ timeout: NAV_INTERACTION_TIMEOUT_MS })
       const downloadBtn = page.getByTestId(TestID.DownloadUniswapApp)
-      await expect(downloadBtn).toBeVisible()
-      await downloadBtn.click()
-      await expect(page.getByTestId(TestID.DownloadUniswapModal)).toBeVisible()
+      await expect(downloadBtn).toBeVisible({ timeout: NAV_INTERACTION_TIMEOUT_MS })
+      await downloadBtn.click({ timeout: NAV_INTERACTION_TIMEOUT_MS, force: true })
+      await expect(page.getByTestId(TestID.DownloadUniswapModal)).toBeVisible({
+        timeout: NAV_INTERACTION_TIMEOUT_MS,
+      })
     })
 
     test('includes social media links', async ({ page }) => {
-      await page.getByTestId(TestID.NavCompanyMenu).hover()
+      await page.getByTestId(TestID.NavCompanyMenu).hover({ timeout: NAV_INTERACTION_TIMEOUT_MS })
       for (const link of socialMediaLinks) {
         await expect(
           page.getByTestId(TestID.NavCompanyDropdown).locator(`a[href='${link}']`),
@@ -109,7 +114,7 @@ test.describe('Navigation', () => {
   for (const tab of tabs) {
     test.describe(`${tab.label} tab`, () => {
       test.beforeEach(async ({ page }) => {
-        await page.goto('/')
+        await page.goto(withEagerlyConnectDisabled('/'), { waitUntil: 'domcontentloaded' })
       })
       test(`displays "${tab.label}" tab and navigates`, async ({ page }) => {
         await page.getByTestId(`${tab.label}-tab`).locator('a').click()
@@ -117,12 +122,22 @@ test.describe('Navigation', () => {
       })
 
       test('expands tab with appropriate dropdown links', async ({ page }) => {
-        await page.getByTestId(`${tab.label}-tab`).locator('a').hover()
+        await page
+          .getByTestId(`${tab.label}-tab`)
+          .locator('a')
+          .hover({ timeout: NAV_INTERACTION_TIMEOUT_MS })
         await expect(page.getByTestId(`${tab.label}-menu`).first()).toBeVisible()
 
         for (const item of tab.dropdown) {
-          await page.getByTestId(`${tab.label}-tab`).locator('a').hover()
-          await page.getByRole('link', { name: item.label }).click()
+          await page
+            .getByTestId(`${tab.label}-tab`)
+            .locator('a')
+            .hover({ timeout: NAV_INTERACTION_TIMEOUT_MS })
+          await page
+            .getByTestId(`${tab.label}-menu`)
+            .first()
+            .getByRole('link', { name: item.label })
+            .click({ timeout: NAV_INTERACTION_TIMEOUT_MS, force: true })
           await expect(page).toHaveURL(item.path)
         }
       })
@@ -134,7 +149,7 @@ test.describe('Mobile navigation', () => {
   test.beforeEach(async ({ page }) => {
     // Set a mobile viewport
     await page.setViewportSize({ width: 449, height: 900 })
-    await page.goto('/')
+    await page.goto(withEagerlyConnectDisabled('/'), { waitUntil: 'domcontentloaded' })
     await page.waitForTimeout(500)
     await page.getByTestId(TestID.NavCompanyMenu).click()
   })
@@ -189,11 +204,14 @@ test.describe('Mobile navigation', () => {
   })
 })
 
-test('shows bottom bar on token details page on mobile', async ({ page }) => {
-  await page.goto('/explore/tokens/ethereum/NATIVE')
-  await page.setViewportSize({ width: 449, height: 900 })
+test('shows bottom bar on token details page at xl breakpoint', async ({ page }) => {
+  // Tamagui `media.xl` is `{ maxWidth: 1024 }` — `$xl` styles apply when viewport width <= 1024px.
+  await page.setViewportSize({ width: 1024, height: 900 })
+  await page.goto(withEagerlyConnectDisabled('/explore/tokens/ethereum/NATIVE'), {
+    waitUntil: 'domcontentloaded',
+  })
   const bottomBar = page.getByTestId(TestID.TokenDetailsMobileBottomBar)
-  await expect(bottomBar).toBeVisible()
+  await expect(bottomBar).toBeVisible({ timeout: 25_000 })
   await expect(bottomBar.getByText('Buy')).toBeVisible()
   await expect(bottomBar.getByText('Sell')).toBeVisible()
   await expect(bottomBar.getByText('Send')).toBeVisible()

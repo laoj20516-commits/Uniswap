@@ -143,41 +143,49 @@ export function validateFlashbotsMevRefunds(refunds: FlashbotsMevRefundEntry[]):
  * When `options.refunds` is non-empty, validated `refund=` pairs are included; otherwise legacy
  * single `refund=` is appended by {@link FlashbotsRpcProvider}.
  */
+function encodeQueryPair(key: string, value: string): string {
+  return `${encodeURIComponent(key)}=${encodeURIComponent(value)}`
+}
+
+/**
+ * Build query string without `URL` / `URLSearchParams`: React Native's Jest polyfill omits
+ * `URLSearchParams#set`, and module-scope URL building must not depend on it.
+ */
 export function buildFlashbotsProtectRpcUrl(options: FlashbotsProtectRpcOptions = {}): string {
-  const url = new URL(FLASHBOTS_PROTECT_FAST_URL)
-  const { searchParams } = url
-  searchParams.set('originId', options.originId ?? 'uniswapwallet')
+  const pairs: string[] = []
+  pairs.push(encodeQueryPair('originId', options.originId ?? 'uniswapwallet'))
   for (const hint of options.hints ?? []) {
-    searchParams.append('hint', hint)
+    pairs.push(encodeQueryPair('hint', hint))
   }
   for (const builder of options.builders ?? []) {
-    searchParams.append('builder', builder)
+    pairs.push(encodeQueryPair('builder', builder))
   }
   if (options.useMempool) {
-    searchParams.set('useMempool', 'true')
+    pairs.push(encodeQueryPair('useMempool', 'true'))
   }
   if (options.mempoolRpc) {
-    searchParams.set('mempoolRpc', options.mempoolRpc)
+    pairs.push(encodeQueryPair('mempoolRpc', options.mempoolRpc))
   }
   if (options.canRevert) {
-    searchParams.set('canRevert', 'true')
+    pairs.push(encodeQueryPair('canRevert', 'true'))
   }
   if (options.blockRange !== undefined) {
-    searchParams.set('blockRange', String(options.blockRange))
+    pairs.push(encodeQueryPair('blockRange', String(options.blockRange)))
   }
   if (options.readRpcUrl) {
-    searchParams.set('url', options.readRpcUrl)
+    pairs.push(encodeQueryPair('url', options.readRpcUrl))
   }
   if (options.auctionTimeoutMs !== undefined) {
-    searchParams.set('auctionTimeout', String(options.auctionTimeoutMs))
+    pairs.push(encodeQueryPair('auctionTimeout', String(options.auctionTimeoutMs)))
   }
   if (options.refunds?.length) {
     validateFlashbotsMevRefunds(options.refunds)
     for (const { address, percent } of options.refunds) {
-      searchParams.append('refund', `${address.trim()}:${percent}`)
+      pairs.push(encodeQueryPair('refund', `${address.trim()}:${percent}`))
     }
   }
-  return url.toString()
+  const q = pairs.join('&')
+  return q ? `${FLASHBOTS_PROTECT_FAST_URL}?${q}` : FLASHBOTS_PROTECT_FAST_URL
 }
 
 /** Default Fast Protect URL (originId only). Kept for callers that need a string constant. */

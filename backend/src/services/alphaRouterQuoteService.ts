@@ -14,7 +14,7 @@ import { getCurrentBlockNumber, getGasPrice } from './quoteService.blockchain.js
 import { estimateGasUsage } from './quoteService.blockchain.js'
 import { buildTradeFromClassicQuote } from './swapRouterEncodeService.js'
 import type { ClassicQuoteData } from './quoteService.types.js'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 
 /** 适配后端 getCurrentBlockNumber / getGasPrice 为 AlphaRouter 所需的 provider 形状 */
 function createProviderAdapter(chainId: number): AlphaRouterConfig['provider'] {
@@ -74,7 +74,7 @@ export async function getSwapRouteFromClassicQuote(
     })
     return swapRoute
   } catch (err) {
-    logger.warn('alphaRouterQuoteService', 'getSwapRouteFromClassicQuote', 'AlphaRouter.routeWithTrade failed', {
+    getLogger().warn('alphaRouterQuoteService', 'getSwapRouteFromClassicQuote', 'AlphaRouter.routeWithTrade failed', {
       error: err instanceof Error ? err.message : String(err),
       chainId,
     })

@@ -6,7 +6,7 @@ import {
   TwoDecimalsCurrency,
 } from 'utilities/src/format/localeBasedFormats'
 import { NumberType } from 'utilities/src/format/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 type Maybe<T> = T | null | undefined
 
@@ -21,7 +21,7 @@ function getFormatterRule(input: number, type: NumberType): FormatterRule {
     }
   }
 
-  logger.error('Invalid input or misconfigured formatter rules for type', {
+  getLogger().error('Invalid input or misconfigured formatter rules for type', {
     tags: {
       file: 'localeBased',
       function: 'getFormatterRule',

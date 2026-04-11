@@ -8,7 +8,7 @@ import { GraphQLTypename } from '../../types/graphql.js'
 import { ActivityType as ActivityTypeEnum, TransactionStatus as TransactionStatusEnum, TokenStandard as TokenStandardEnum } from '../../types/graphql.js'
 import type { Chain } from '../../types/chain.js'
 import { getChainFromChainId } from '../../constants/chainAddresses.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getOffRampTransferDetails } from '../../routes/for/services/offRampTransferDetailsService.js'
 import { getCurrentUnixTimestamp } from '../../services/time-helpers/index.js'
 
@@ -107,12 +107,12 @@ export async function fetchOffRampActivities(
         if (!raw?.chainId) return null
         const chain = chainIdStringToChain(raw.chainId)
         if (!chain) {
-          logger.debug('assetActivityRampService: unsupported chainId for offramp', { sessionId: sessionId.slice(0, 8), chainId: raw.chainId })
+          getLogger().debug('assetActivityRampService: unsupported chainId for offramp', { sessionId: sessionId.slice(0, 8), chainId: raw.chainId })
           return null
         }
         return buildOffRampAssetActivity(sessionId, raw, ownerAddress, chain)
       } catch (err) {
-        logger.debug('assetActivityRampService: failed to fetch offramp', {
+        getLogger().debug('assetActivityRampService: failed to fetch offramp', {
           sessionId: sessionId.slice(0, 8),
           error: err instanceof Error ? err.message : String(err),
         })

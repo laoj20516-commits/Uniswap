@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2020",
+    "module": "commonjs",
+    "moduleResolution": "node",
+    "esModuleInterop": true,
+    "forceConsistentCasingInFileNames": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "noEmit": true
+  },
+  "include": [
+    "chai-hardhat-augment.d.ts",
+    "hardhat.config.ts",
+    "test/**/*.ts",
+    "../abis/**/*.ts"
+  ],
+  "exclude": ["../src/**/*.test.ts"]
+}

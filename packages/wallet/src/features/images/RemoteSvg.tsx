@@ -1,7 +1,7 @@
 import { useCallback } from 'react'
 import { View } from 'react-native'
 import { parse, SvgXml } from 'react-native-svg'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useAsyncData } from 'utilities/src/react/hooks'
 
 type Props = {
@@ -34,7 +34,7 @@ export const RemoteSvg = ({
       parse(svgStr)
       return svgStr
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'RemoteSvg', function: 'fetchSvg' },
         extra: { imageHttpUrl },
       })

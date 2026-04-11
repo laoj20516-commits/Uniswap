@@ -5,7 +5,7 @@
 
 import fs from 'fs'
 import path from 'path'
-import logger from './logger.js'
+import { getLogger } from './logger.js'
 import { getBackendWebDir } from './runtimePaths.js'
 
 /**
@@ -16,7 +16,7 @@ export function resolveOptionalTokenListJsonPathFromEnv(): string | null {
   if (!raw) return null
   const resolved = path.isAbsolute(raw) ? raw : path.join(process.cwd(), raw)
   if (fs.existsSync(resolved)) return resolved
-  logger.warn('[tokenlist] TOKENLIST_JSON_PATH set but file not found', { resolved })
+  getLogger().warn('[tokenlist] TOKENLIST_JSON_PATH set but file not found', { resolved })
   return null
 }
 

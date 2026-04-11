@@ -11,14 +11,14 @@ import {
   type TransactionDetails,
 } from 'uniswap/src/features/transactions/types/transactionDetails'
 import type { UniswapState } from 'uniswap/src/state/uniswapReducer'
-import { logger } from 'utilities/src/logger/logger'
+import type { Logger } from 'utilities/src/logger/logger'
 import type { TransactionRepository } from 'wallet/src/features/transactions/executeTransaction/services/TransactionRepository/transactionRepository'
 import { RunSagaEffect } from 'wallet/src/state/createSagaEffectRunner'
 
 interface TransactionRepositoryReduxContext {
   actions: typeof transactionActions
   makeSelectAddressTransactions: () => AddressTransactionsSelector
-  logger: typeof logger
+  logger: Logger
   runSagaEffect: RunSagaEffect
 }
 

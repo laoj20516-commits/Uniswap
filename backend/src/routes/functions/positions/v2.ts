@@ -10,7 +10,7 @@ import { z } from 'zod'
 import { queryPoolWeb } from '../utils/poolWeb.js'
 import { buildMetaTags, buildRequestUrl, fetchIndexHtml, injectMetaIntoHtml } from '../utils/helpers.js'
 import { parseRequest, REQUEST_VALIDATION_ERROR } from '../../../utils/validateRequestBody.js'
-import logger from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 
 const router = express.Router()
 const PositionV2ParamsSchema = z.object({
@@ -37,7 +37,7 @@ router.get('/positions/v2/:chain/:pairAddress', async (req, res) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
     return res.send(html)
   } catch (e) {
-    logger.warn('[functions/positions/v2] Pool meta failed', {
+    getLogger().warn('[functions/positions/v2] Pool meta failed', {
       chain,
       pairAddress,
       error: e instanceof Error ? e.message : String(e),

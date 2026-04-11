@@ -10,10 +10,8 @@ import { ChartQueryResult } from 'components/Tokens/TokenDetails/ChartSection/ut
 import type { PDPChartQueryVars } from 'hooks/usePoolPriceChartData'
 
 // ---------------------------------------------------------------------------
-// Constants
+// Constants (chart canvas height: `exploreDetailChartHeightPx` in `ui/src/theme/layout`)
 // ---------------------------------------------------------------------------
-
-export const PDP_CHART_HEIGHT_PX = 356
 
 export const PDP_CHART_SELECTOR_OPTIONS = [
   ChartType.VOLUME,

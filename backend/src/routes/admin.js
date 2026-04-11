@@ -1,5 +1,5 @@
 import express from 'express';
-import { logger } from '../utils/logger.js';
+import { getLogger } from '../utils/logger.js';
 
 const router = express.Router();
 
@@ -50,7 +50,7 @@ router.get('/workers', requireAdmin, (req, res) => {
       }
     });
   } catch (error) {
-    logger.error('Error getting worker status:', error);
+    getLogger().error('Error getting worker status:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -76,7 +76,7 @@ router.get('/workers/:workerName', requireAdmin, (req, res) => {
       }
     });
   } catch (error) {
-    logger.error(`Error getting worker ${req.params.workerName} status:`, error);
+    getLogger().error(`Error getting worker ${req.params.workerName} status:`, error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -109,7 +109,7 @@ router.post('/workers/:workerName/start', requireAdmin, async (req, res) => {
       message: `Worker ${workerName} started successfully`
     });
   } catch (error) {
-    logger.error(`Error starting worker ${req.params.workerName}:`, error);
+    getLogger().error(`Error starting worker ${req.params.workerName}:`, error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -130,7 +130,7 @@ router.post('/workers/:workerName/stop', requireAdmin, async (req, res) => {
       message: `Worker ${workerName} stopped successfully`
     });
   } catch (error) {
-    logger.error(`Error stopping worker ${req.params.workerName}:`, error);
+    getLogger().error(`Error stopping worker ${req.params.workerName}:`, error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -151,7 +151,7 @@ router.post('/workers/:workerName/restart', requireAdmin, async (req, res) => {
       message: `Worker ${workerName} restarted successfully`
     });
   } catch (error) {
-    logger.error(`Error restarting worker ${req.params.workerName}:`, error);
+    getLogger().error(`Error restarting worker ${req.params.workerName}:`, error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -172,7 +172,7 @@ router.get('/workers/health', requireAdmin, async (req, res) => {
       data: health
     });
   } catch (error) {
-    logger.error('Error checking worker health:', error);
+    getLogger().error('Error checking worker health:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -198,7 +198,7 @@ router.get('/scheduler/jobs', requireAdmin, (req, res) => {
       data: jobList
     });
   } catch (error) {
-    logger.error('Error getting scheduler jobs:', error);
+    getLogger().error('Error getting scheduler jobs:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -224,7 +224,7 @@ router.post('/scheduler/jobs/:jobName/execute', requireAdmin, async (req, res) =
       message: `Job ${jobName} executed successfully`
     });
   } catch (error) {
-    logger.error(`Error executing job ${req.params.jobName}:`, error);
+    getLogger().error(`Error executing job ${req.params.jobName}:`, error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -260,7 +260,7 @@ router.get('/system/info', requireAdmin, (req, res) => {
       data: systemInfo
     });
   } catch (error) {
-    logger.error('Error getting system info:', error);
+    getLogger().error('Error getting system info:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -296,7 +296,7 @@ router.get('/logs', requireAdmin, (req, res) => {
       data: { logs: recentLogs }
     });
   } catch (error) {
-    logger.error('Error reading logs:', error);
+    getLogger().error('Error reading logs:', error);
     res.status(500).json({ error: 'Internal server error' });
   }
 });

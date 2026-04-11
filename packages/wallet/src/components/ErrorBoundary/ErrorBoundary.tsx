@@ -7,7 +7,7 @@ import { Button, Flex, Text } from 'ui/src'
 import { DEAD_LUNI } from 'ui/src/assets'
 import { pushNotification, resetNotifications } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { restartApp } from 'wallet/src/components/ErrorBoundary/restart'
 import { useAccounts } from 'wallet/src/features/wallet/hooks'
 import { setFinishedOnboarding } from 'wallet/src/features/wallet/slice'
@@ -51,7 +51,7 @@ class InternalErrorBoundary extends React.Component<
     errorBoundaryError.stack = errorInfo.componentStack ?? undefined
     error.cause = errorBoundaryError
 
-    logger.error(error, {
+    getLogger().error(error, {
       level: 'error',
       tags: {
         file: 'ErrorBoundary',

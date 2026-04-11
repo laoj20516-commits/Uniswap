@@ -10,7 +10,7 @@ import { execute, type DocumentNode, type ExecutionResult } from 'graphql'
 import type { Chain } from '../../types/chain.js'
 import type { ProtocolVersion } from '../../types/graphql.js'
 import type { Data } from '../../routes/functions/types.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getLocalDataSourceApi } from './localDataService.js'
 import { getGraphQLSchema, buildInternalGraphQLContext } from '../server.js'
 import {
@@ -104,7 +104,7 @@ async function runGraphql(
   try {
     return await Promise.race([exec, timeout])
   } catch (e) {
-    logger.debug('metaWebDataService: graphql execute timeout or error', {
+    getLogger().debug('metaWebDataService: graphql execute timeout or error', {
       error: e instanceof Error ? e.message : String(e),
     })
     return { data: null }
@@ -160,7 +160,7 @@ export async function queryTokenWebForMeta(
     )
 
     if (result.errors?.length) {
-      logger.debug('metaWebDataService: token graphql errors', {
+      getLogger().debug('metaWebDataService: token graphql errors', {
         errors: result.errors.map((e) => e.message).join('; '),
       })
     }
@@ -194,7 +194,7 @@ export async function queryTokenWebForMeta(
     setCachedTokenMeta(origin, uppercaseNetworkName, tokenAddress, formattedAsset)
     return formattedAsset
   } catch (error) {
-    logger.warn('metaWebDataService: queryTokenWebForMeta failed', {
+    getLogger().warn('metaWebDataService: queryTokenWebForMeta failed', {
       error: error instanceof Error ? error.message : String(error),
     })
     return undefined
@@ -298,7 +298,7 @@ export async function queryPoolWebForMeta(
     setCachedPoolMeta(origin, uppercaseNetworkName, poolAddress, formattedAsset)
     return formattedAsset
   } catch (error) {
-    logger.warn('metaWebDataService: queryPoolWebForMeta failed', {
+    getLogger().warn('metaWebDataService: queryPoolWebForMeta failed', {
       error: error instanceof Error ? error.message : String(error),
     })
     return undefined

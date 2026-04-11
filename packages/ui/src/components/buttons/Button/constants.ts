@@ -6,17 +6,32 @@ export const buttonStyledContext = createStyledContext<ButtonVariantProps>({
   size: 'medium',
   variant: 'default',
   emphasis: 'primary',
-  isDisabled: false,
+  disabled: false,
   'custom-background-color': undefined,
 })
 
-export const lineHeights = {
+const buttonLineHeightTokenBySize = {
   xxsmall: '$micro',
   xsmall: '$small',
   small: '$small',
   medium: '$large',
   large: '$large',
-} satisfies Record<Required<ButtonVariantProps>['size'], GetThemeValueForKey<'lineHeight'>>
+} as const satisfies Record<
+  Required<ButtonVariantProps>['size'],
+  '$micro' | '$small' | '$medium' | '$large'
+>
+
+/** Tamagui `lineHeight` tokens for `CustomButtonText` `size` variants */
+export const lineHeights: Record<
+  Required<ButtonVariantProps>['size'],
+  GetThemeValueForKey<'lineHeight'>
+> = buttonLineHeightTokenBySize
+
+/** Same mapping as `lineHeights`, narrowed for `getLineHeightForButtonFontTokenKey` */
+export const buttonFontLineHeightTokens: Record<
+  Required<ButtonVariantProps>['size'],
+  '$micro' | '$small' | '$medium' | '$large'
+> = buttonLineHeightTokenBySize
 
 export const lineHeightFallbacks: Record<'$micro' | '$small' | '$medium' | '$large', number> = {
   $micro: 16,

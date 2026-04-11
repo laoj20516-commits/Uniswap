@@ -6,7 +6,7 @@
  * Supports optional gasStrategies (same as Approval/Swap) and returns gasEstimates when provided.
  */
 
-import { logger } from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { getRpcProviderByChainId } from '../../../utils/rpc.js'
 import { BigNumber } from '@ethersproject/bignumber'
 import { formatUnits, parseUnits } from '@ethersproject/units'
@@ -59,7 +59,7 @@ async function getTokenDecimals(
   try {
     const provider = getRpcProviderByChainId(chainId)
     if (!provider) {
-      logger.debug(
+      getLogger().debug(
         `getTokenDecimals: RPC provider not available for chainId ${chainId}`
       )
       return null
@@ -69,7 +69,7 @@ async function getTokenDecimals(
     const decimals = await tokenContract.decimals()
     return decimals
   } catch (error) {
-    logger.error(`Error fetching decimals for ${tokenAddress}:`, {
+    getLogger().error(`Error fetching decimals for ${tokenAddress}:`, {
       tokenAddress,
       chainId,
       error: error instanceof Error ? error.message : String(error),
@@ -92,7 +92,7 @@ function calculateGasFee(transaction: TransactionRequest): gasFee | undefined {
   const gasFeeBN = gasLimitBN.mul(gasPriceBN)
   const gasFeeWei = gasFeeBN.toString()
 
-  logger.debug('sendService', 'calculateGasFee', 'Gas fee calculated', {
+  getLogger().debug('sendService', 'calculateGasFee', 'Gas fee calculated', {
     gasLimit: transaction.gasLimit,
     gasPrice: transaction.gasPrice,
     gasFeeWei,
@@ -129,7 +129,7 @@ async function calculateGasFeeUSD(
     )
 
     if (!ethToUsdResult) {
-      logger.warn('sendService', 'calculateGasFeeUSD', 'Failed to fetch ETH/USD price', {
+      getLogger().warn('sendService', 'calculateGasFeeUSD', 'Failed to fetch ETH/USD price', {
         chainId,
       })
       return undefined
@@ -142,7 +142,7 @@ async function calculateGasFeeUSD(
     // Format to string with appropriate precision
     const gasFeeUSDString = gasFeeUSDValue.toFixed(6)
 
-    logger.debug('sendService', 'calculateGasFeeUSD', 'Gas fee USD calculated', {
+    getLogger().debug('sendService', 'calculateGasFeeUSD', 'Gas fee USD calculated', {
       chainId,
       gasFeeWei,
       gasFeeETH,
@@ -152,7 +152,7 @@ async function calculateGasFeeUSD(
 
     return gasFeeUSDString
   } catch (error) {
-    logger.warn('sendService', 'calculateGasFeeUSD', 'Failed to calculate gas fee USD', {
+    getLogger().warn('sendService', 'calculateGasFeeUSD', 'Failed to calculate gas fee USD', {
       chainId,
       gasFeeWei,
       error: error instanceof Error ? error.message : String(error),
@@ -233,7 +233,7 @@ export async function createSendService(
       sendTransaction.gasLimit = estimatedGas.toHexString()
       sendTransaction.gasPrice = adjustedGasPrice.toString() as TransactionRequest['gasPrice']
     } catch (gasError) {
-      logger.warn('sendService', 'createSendService', 'Failed to estimate gas', {
+      getLogger().warn('sendService', 'createSendService', 'Failed to estimate gas', {
         requestId,
         chainId,
         error: gasError instanceof Error ? gasError.message : String(gasError),
@@ -261,7 +261,7 @@ export async function createSendService(
         effectiveGasStrategies
       )
     } catch (gasEstError) {
-      logger.warn('sendService', 'createSendService', 'Failed to generate gas estimates', {
+      getLogger().warn('sendService', 'createSendService', 'Failed to generate gas estimates', {
         requestId,
         chainId,
         error: gasEstError instanceof Error ? gasEstError.message : String(gasEstError),
@@ -279,7 +279,7 @@ export async function createSendService(
     // Format gas fee for logging
     const gasFeeFormatted = gasFee ? formatUnits(BigNumber.from(gasFee), 18) : 'N/A'
 
-    logger.info('sendService', 'createSendService', 'Send transaction created', {
+    getLogger().info('sendService', 'createSendService', 'Send transaction created', {
       requestId,
       chainId,
       token: request.token,
@@ -296,7 +296,7 @@ export async function createSendService(
     return response
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
-    logger.error('sendService', 'createSendService', 'Failed to create send transaction', {
+    getLogger().error('sendService', 'createSendService', 'Failed to create send transaction', {
       requestId,
       error: errorMessage,
     })

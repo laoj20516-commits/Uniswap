@@ -8,13 +8,21 @@
  * getBundle / getPriceInUsdFromChainAndAddress / getFiatUsdPerUnit，无默认兜底。
  */
 
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { parseSafe } from '../types/scalars.js'
 import { ConversionProxyConfig, loadConversionProxyConfig } from './config/conversionProxyConfig.js'
 import type { ProxyRequest } from '../types/connectrpc.js'
 import { Currency } from '../types/graphql.js'
-import { ProxyResponse, Header } from '../../../packages/uniswap/src/data/rest/conversionTracking/api/api_pb.js'
 import axios, { AxiosRequestConfig } from 'axios'
+
+/** Plain JSON shapes for conversionproxy.v1 (match api_pb / frontend fromJson; no runtime import from packages/uniswap in Node). */
+export type ConversionProxyHeader = { key: string; value: string }
+export type ConversionProxyResponsePlain = {
+  status: number
+  statusText: string
+  body: string
+  headers: ConversionProxyHeader[]
+}
 import { retryWithBackoff } from '../graphql/utils/retry.js'
 
 /**
@@ -66,7 +74,7 @@ function validateRequest(
       }
     } catch (error) {
       if (config.enableDetailedLogging) {
-        logger.warn('ConversionProxy: Invalid blocked URL pattern', { pattern, error })
+        getLogger().warn('ConversionProxy: Invalid blocked URL pattern', { pattern, error })
       }
     }
   }
@@ -82,7 +90,7 @@ function validateRequest(
       }
     } catch (error) {
       if (config.enableDetailedLogging) {
-        logger.warn('ConversionProxy: Invalid allowed URL pattern', { pattern, error })
+        getLogger().warn('ConversionProxy: Invalid allowed URL pattern', { pattern, error })
       }
     }
   }
@@ -112,7 +120,7 @@ function validateRequest(
 /**
  * Convert Header array to axios headers object
  */
-function convertHeadersToAxiosHeaders(headers: Header[]): Record<string, string> {
+function convertHeadersToAxiosHeaders(headers: ConversionProxyHeader[]): Record<string, string> {
   const axiosHeaders: Record<string, string> = {}
   for (const header of headers) {
     if (header.key && header.value) {
@@ -125,10 +133,10 @@ function convertHeadersToAxiosHeaders(headers: Header[]): Record<string, string>
 /**
  * Convert axios response headers to Header array
  */
-function convertAxiosHeadersToHeaders(headers: Record<string, string>): Header[] {
-  const headerArray: Header[] = []
+function convertAxiosHeadersToHeaders(headers: Record<string, string>): ConversionProxyHeader[] {
+  const headerArray: ConversionProxyHeader[] = []
   for (const [key, value] of Object.entries(headers)) {
-    headerArray.push(new Header({ key, value: String(value) }))
+    headerArray.push({ key, value: String(value) })
   }
   return headerArray
 }
@@ -139,15 +147,15 @@ function convertAxiosHeadersToHeaders(headers: Record<string, string>): Header[]
 async function proxyRequest(
   request: Partial<ProxyRequest>,
   config: ConversionProxyConfig
-): Promise<ProxyResponse> {
+): Promise<ConversionProxyResponsePlain> {
   const requestAny = request as Record<string, unknown>
   const targetUrl = requestAny.to as string
   const method = (requestAny.method as string).toUpperCase()
   const body = requestAny.body as string | undefined
-  const headers = (requestAny.headers as Header[]) || []
+  const headers = (requestAny.headers as ConversionProxyHeader[]) || []
 
   if (config.enableDetailedLogging) {
-    logger.debug('ConversionProxy: Proxying request', {
+    getLogger().debug('ConversionProxy: Proxying request', {
       targetUrl,
       method,
       hasBody: !!body,
@@ -186,16 +194,16 @@ async function proxyRequest(
       }
     )
 
-    // Convert response to ProxyResponse
-    const proxyResponse = new ProxyResponse({
+    // Convert response to plain ProxyResponse JSON shape
+    const proxyResponse: ConversionProxyResponsePlain = {
       status: response.status,
       statusText: response.statusText || getStatusText(response.status),
       body: typeof response.data === 'string' ? response.data : JSON.stringify(response.data),
       headers: convertAxiosHeadersToHeaders(response.headers as Record<string, string>),
-    })
+    }
 
     if (config.enableDetailedLogging) {
-      logger.debug('ConversionProxy: Proxy response received', {
+      getLogger().debug('ConversionProxy: Proxy response received', {
         targetUrl,
         method,
         status: response.status,
@@ -207,14 +215,14 @@ async function proxyRequest(
 
     return proxyResponse
   } catch (error) {
-    logger.error('ConversionProxy: Proxy request failed', {
+    getLogger().error('ConversionProxy: Proxy request failed', {
       targetUrl,
       method,
       error: error instanceof Error ? error.message : String(error),
     })
 
     // Return error response
-    const errorResponse = new ProxyResponse({
+    const errorResponse: ConversionProxyResponsePlain = {
       status: 500,
       statusText: 'Internal Server Error',
       body: JSON.stringify({
@@ -222,7 +230,7 @@ async function proxyRequest(
         message: error instanceof Error ? error.message : String(error),
       }),
       headers: [],
-    })
+    }
 
     return errorResponse
   }
@@ -260,13 +268,13 @@ function getStatusText(status: number): string {
 async function handleCurrencyConversion(
   request: Partial<ProxyRequest>,
   config: ConversionProxyConfig
-): Promise<ProxyResponse> {
+): Promise<ConversionProxyResponsePlain> {
   try {
     const requestAny = request as Record<string, unknown>
     const body = requestAny.body as string | undefined
 
     if (config.enableDetailedLogging) {
-      logger.debug('ConversionProxy: Handling currency conversion request', {
+      getLogger().debug('ConversionProxy: Handling currency conversion request', {
         hasBody: !!body,
         bodySize: body ? Buffer.byteLength(body, 'utf8') : 0,
       })
@@ -274,14 +282,14 @@ async function handleCurrencyConversion(
 
     if (!body) {
       if (config.enableDetailedLogging) {
-        logger.warn('ConversionProxy: Request body is missing for currency conversion')
+        getLogger().warn('ConversionProxy: Request body is missing for currency conversion')
       }
-      return new ProxyResponse({
+      return {
         status: 400,
         statusText: 'Bad Request',
         body: JSON.stringify({ error: 'Request body is required for currency conversion' }),
         headers: [],
-      })
+      }
     }
 
     // ✅ 使用 config.maxBodySize 验证请求体大小
@@ -289,32 +297,32 @@ async function handleCurrencyConversion(
     const bodySize = Buffer.byteLength(body, 'utf8')
     if (bodySize > config.maxBodySize) {
       if (config.enableDetailedLogging) {
-        logger.warn('ConversionProxy: Request body size exceeds maximum', {
+        getLogger().warn('ConversionProxy: Request body size exceeds maximum', {
           bodySize,
           maxBodySize: config.maxBodySize,
         })
       }
-      return new ProxyResponse({
+      return {
         status: 400,
         statusText: 'Bad Request',
         body: JSON.stringify({
           error: `Request body size (${bodySize}) exceeds maximum (${config.maxBodySize})`
         }),
         headers: [],
-      })
+      }
     }
 
     const parsed = parseSafe(body)
     if (parsed === null || typeof parsed !== 'object' || Array.isArray(parsed)) {
       if (config.enableDetailedLogging) {
-        logger.warn('ConversionProxy: Invalid JSON in request body')
+        getLogger().warn('ConversionProxy: Invalid JSON in request body')
       }
-      return new ProxyResponse({
+      return {
         status: 400,
         statusText: 'Bad Request',
         body: JSON.stringify({ error: 'Invalid JSON in request body' }),
         headers: [],
-      })
+      }
     }
     const conversionParams = parsed as { fromAmount?: { currency: string; value: number }; toCurrency?: string }
 
@@ -325,43 +333,43 @@ async function handleCurrencyConversion(
     if (config.enableValidation) {
       if (!fromAmount || !toCurrency) {
         if (config.enableDetailedLogging) {
-          logger.warn('ConversionProxy: Missing required parameters', {
+          getLogger().warn('ConversionProxy: Missing required parameters', {
             hasFromAmount: !!fromAmount,
             hasToCurrency: !!toCurrency,
           })
         }
-        return new ProxyResponse({
+        return {
           status: 400,
           statusText: 'Bad Request',
           body: JSON.stringify({ error: 'Missing required parameters: fromAmount and toCurrency are required' }),
           headers: [],
-        })
+        }
       }
 
       // 验证 fromAmount 结构
       if (!fromAmount.currency || typeof fromAmount.value !== 'number') {
         if (config.enableDetailedLogging) {
-          logger.warn('ConversionProxy: Invalid fromAmount structure', { fromAmount })
+          getLogger().warn('ConversionProxy: Invalid fromAmount structure', { fromAmount })
         }
-        return new ProxyResponse({
+        return {
           status: 400,
           statusText: 'Bad Request',
           body: JSON.stringify({ error: 'Invalid fromAmount structure: currency and value are required' }),
           headers: [],
-        })
+        }
       }
 
       // 验证 value 是有效数字
       if (isNaN(fromAmount.value) || !isFinite(fromAmount.value)) {
         if (config.enableDetailedLogging) {
-          logger.warn('ConversionProxy: Invalid fromAmount.value', { value: fromAmount.value })
+          getLogger().warn('ConversionProxy: Invalid fromAmount.value', { value: fromAmount.value })
         }
-        return new ProxyResponse({
+        return {
           status: 400,
           statusText: 'Bad Request',
           body: JSON.stringify({ error: 'Invalid fromAmount.value: must be a valid number' }),
           headers: [],
-        })
+        }
       }
     }
 
@@ -371,14 +379,14 @@ async function handleCurrencyConversion(
     const validCurrencies = new Set(Object.values(Currency) as string[])
     if (!validCurrencies.has(fromCurrencyStr) || !validCurrencies.has(toCurrencyStr)) {
       if (config.enableDetailedLogging) {
-        logger.warn('ConversionProxy: Invalid currency', { fromCurrencyStr, toCurrencyStr })
+        getLogger().warn('ConversionProxy: Invalid currency', { fromCurrencyStr, toCurrencyStr })
       }
-      return new ProxyResponse({
+      return {
         status: 400,
         statusText: 'Bad Request',
         body: JSON.stringify({ error: 'Invalid currency: fromAmount.currency and toCurrency must be valid Currency enum values' }),
         headers: [],
-      })
+      }
     }
 
     const fromCurrency = fromCurrencyStr as Currency
@@ -388,7 +396,7 @@ async function handleCurrencyConversion(
     const { convertUsingDerivedETHAndBundle } = await import('../graphql/services/convertDataApiService.js')
 
     if (config.enableDetailedLogging) {
-      logger.debug('ConversionProxy: Calling convertUsingDerivedETHAndBundle', {
+      getLogger().debug('ConversionProxy: Calling convertUsingDerivedETHAndBundle', {
         fromAmount: { currency: fromCurrency, value: fromAmount!.value },
         toCurrency: toCurrencyEnum,
       })
@@ -400,7 +408,7 @@ async function handleCurrencyConversion(
     })
 
     if (config.enableDetailedLogging) {
-      logger.debug('ConversionProxy: convertUsingDerivedETHAndBundle result', {
+      getLogger().debug('ConversionProxy: convertUsingDerivedETHAndBundle result', {
         result,
         hasResult: !!result,
         fromAmount,
@@ -410,17 +418,17 @@ async function handleCurrencyConversion(
 
     if (!result) {
       if (config.enableDetailedLogging) {
-        logger.warn('ConversionProxy: Currency conversion returned null', {
+        getLogger().warn('ConversionProxy: Currency conversion returned null', {
           fromAmount,
           toCurrency,
         })
       }
-      return new ProxyResponse({
+      return {
         status: 404,
         statusText: 'Not Found',
         body: JSON.stringify({ error: 'Currency conversion failed or exchange rate not available' }),
         headers: [],
-      })
+      }
     }
 
     const responseBody = JSON.stringify({
@@ -433,20 +441,20 @@ async function handleCurrencyConversion(
 
     // ✅ 根据 config.enableCors 添加 CORS 头（如果需要）
     // Add CORS headers based on config.enableCors if needed
-    const headers: Header[] = [
-      new Header({ key: 'content-type', value: 'application/json' }),
+    const headers: ConversionProxyHeader[] = [
+      { key: 'content-type', value: 'application/json' },
     ]
 
     if (config.enableCors) {
       headers.push(
-        new Header({ key: 'Access-Control-Allow-Origin', value: '*' }),
-        new Header({ key: 'Access-Control-Allow-Methods', value: 'POST, GET, OPTIONS' }),
-        new Header({ key: 'Access-Control-Allow-Headers', value: 'Content-Type' }),
+        { key: 'Access-Control-Allow-Origin', value: '*' },
+        { key: 'Access-Control-Allow-Methods', value: 'POST, GET, OPTIONS' },
+        { key: 'Access-Control-Allow-Headers', value: 'Content-Type' },
       )
     }
 
     if (config.enableDetailedLogging) {
-      logger.debug('ConversionProxy: Currency conversion successful', {
+      getLogger().debug('ConversionProxy: Currency conversion successful', {
         fromAmount,
         toCurrency,
         result,
@@ -454,26 +462,26 @@ async function handleCurrencyConversion(
       })
     }
 
-    return new ProxyResponse({
+    return {
       status: 200,
       statusText: 'OK',
       body: responseBody,
       headers,
-    })
+    }
   } catch (error) {
-    logger.error('ConversionProxy: Currency conversion error:', error)
+    getLogger().error('ConversionProxy: Currency conversion error:', error)
 
     // ✅ 根据 config.enableDetailedLogging 记录详细错误信息
     // Log detailed error information based on config.enableDetailedLogging
     if (config.enableDetailedLogging) {
-      logger.error('ConversionProxy: Currency conversion error details', {
+      getLogger().error('ConversionProxy: Currency conversion error details', {
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
         request: request,
       })
     }
 
-    return new ProxyResponse({
+    return {
       status: 500,
       statusText: 'Internal Server Error',
       body: JSON.stringify({
@@ -481,7 +489,7 @@ async function handleCurrencyConversion(
         message: error instanceof Error ? error.message : String(error),
       }),
       headers: [],
-    })
+    }
   }
 }
 
@@ -495,7 +503,7 @@ async function handleCurrencyConversion(
 export async function getConversionProxy(
   request: Partial<ProxyRequest>,
   config?: Partial<ConversionProxyConfig>
-): Promise<ProxyResponse> {
+): Promise<ConversionProxyResponsePlain> {
   try {
     // Load configuration
     const fullConfig = config ? { ...loadConversionProxyConfig(), ...config } : loadConversionProxyConfig()
@@ -507,7 +515,7 @@ export async function getConversionProxy(
     // requestType can be 'currency_conversion', 'convert', or similar
     if (requestType && (requestType === 'currency_conversion' || requestType === 'convert' || requestType.toLowerCase().includes('currency'))) {
       if (fullConfig.enableDetailedLogging) {
-        logger.debug('ConversionProxy: Handling currency conversion request', { requestType })
+        getLogger().debug('ConversionProxy: Handling currency conversion request', { requestType })
       }
       return await handleCurrencyConversion(request, fullConfig)
     }
@@ -518,19 +526,19 @@ export async function getConversionProxy(
       const validation = validateRequest(request, fullConfig)
       if (!validation.isValid) {
         if (fullConfig.enableDetailedLogging) {
-          logger.warn('ConversionProxy: Request validation failed', {
+          getLogger().warn('ConversionProxy: Request validation failed', {
             error: validation.error,
             requestType: requestType,
             targetUrl: requestAny.to,
           })
         }
 
-        return new ProxyResponse({
+        return {
           status: 400,
           statusText: 'Bad Request',
           body: JSON.stringify({ error: validation.error }),
           headers: [],
-        })
+        }
       }
     }
 
@@ -538,7 +546,7 @@ export async function getConversionProxy(
     const response = await proxyRequest(request, fullConfig)
 
     if (fullConfig.enableDetailedLogging) {
-      logger.info('ConversionProxy: Request completed', {
+      getLogger().info('ConversionProxy: Request completed', {
         requestType: requestType,
         targetUrl: requestAny.to,
         method: requestAny.method,
@@ -549,9 +557,9 @@ export async function getConversionProxy(
 
     return response
   } catch (error) {
-    logger.error('Error in getConversionProxy:', error)
+    getLogger().error('Error in getConversionProxy:', error)
 
-    return new ProxyResponse({
+    return {
       status: 500,
       statusText: 'Internal Server Error',
       body: JSON.stringify({
@@ -559,7 +567,7 @@ export async function getConversionProxy(
         message: error instanceof Error ? error.message : String(error),
       }),
       headers: [],
-    })
+    }
   }
 }
 
@@ -576,25 +584,23 @@ export async function convertCurrencyForGraphQL(
   toCurrency: string
 ): Promise<{ value: number; currency: string } | null> {
   try {
-    logger.debug('ConversionProxy: convertCurrencyForGraphQL called', {
+    getLogger().debug('ConversionProxy: convertCurrencyForGraphQL called', {
       fromAmount,
       toCurrency,
     })
 
-    // Create ProxyRequest for currency conversion
-    const proxyRequest: Partial<ProxyRequest> = {
+    // Create ProxyRequest for currency conversion（Wire JSON 与 proto 一致；类型为生成的 Message Header）
+    const proxyRequest = {
       requestType: 'currency_conversion',
       method: 'POST',
       body: JSON.stringify({
         fromAmount,
         toCurrency,
       }),
-      headers: [
-        new Header({ key: 'content-type', value: 'application/json' }),
-      ],
-    }
+      headers: [{ key: 'content-type', value: 'application/json' }],
+    } as Partial<ProxyRequest>
 
-    logger.debug('ConversionProxy: Calling getConversionProxy', {
+    getLogger().debug('ConversionProxy: Calling getConversionProxy', {
       requestType: proxyRequest.requestType,
       body: proxyRequest.body,
     })
@@ -602,7 +608,7 @@ export async function convertCurrencyForGraphQL(
     // Call conversion proxy service
     const response = await getConversionProxy(proxyRequest)
 
-    logger.debug('ConversionProxy: Response received', {
+    getLogger().debug('ConversionProxy: Response received', {
       status: response.status,
       statusText: response.statusText,
       hasBody: !!response.body,
@@ -613,10 +619,10 @@ export async function convertCurrencyForGraphQL(
     if (response.status === 200 && response.body) {
       const responseData = parseSafe(response.body)
       if (responseData !== null && typeof responseData === 'object' && !Array.isArray(responseData)) {
-        logger.debug('ConversionProxy: Parsed response data', { responseData })
+        getLogger().debug('ConversionProxy: Parsed response data', { responseData })
         const data = responseData as { success?: boolean; data?: { value: number; currency: string } }
         if (data.success && data.data) {
-          logger.debug('ConversionProxy: Currency conversion successful', {
+          getLogger().debug('ConversionProxy: Currency conversion successful', {
             fromAmount,
             toCurrency,
             result: data.data,
@@ -626,19 +632,19 @@ export async function convertCurrencyForGraphQL(
             currency: data.data.currency,
           }
         } else {
-          logger.warn('ConversionProxy: Response indicates failure', {
+          getLogger().warn('ConversionProxy: Response indicates failure', {
             status: response.status,
             responseData: data,
           })
         }
       } else {
-        logger.error('ConversionProxy: Failed to parse response body', {
+        getLogger().error('ConversionProxy: Failed to parse response body', {
           body: response.body,
           status: response.status,
         })
       }
     } else {
-      logger.warn('ConversionProxy: Invalid response status or missing body', {
+      getLogger().warn('ConversionProxy: Invalid response status or missing body', {
         status: response.status,
         statusText: response.statusText,
         hasBody: !!response.body,
@@ -648,7 +654,7 @@ export async function convertCurrencyForGraphQL(
 
     return null
   } catch (error) {
-    logger.error('ConversionProxy: Error in convertCurrencyForGraphQL', { error })
+    getLogger().error('ConversionProxy: Error in convertCurrencyForGraphQL', { error })
     return null
   }
 }

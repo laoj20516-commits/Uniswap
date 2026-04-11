@@ -4,7 +4,8 @@
  * 全系统统一从 repo 根目录 .env.defaults 获取环境变量，测试前加载，不断言「无 env」。
  * 顺序：env 覆盖 → QuickNode → Default(FALLBACK_RPC_URLS) → Fallback(FALLBACK_RPC_URLS_EXTRA)。
  *
- * 运行：yarn test --testPathPattern="rpcConfig.test"
+ * 运行：yarn workspace backend test:rpc-config-and-tier
+ * 或：yarn workspace backend test:jest --testPathPattern=rpcConfig.test（run-jest 会将 . 按字面量转义）
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -21,14 +22,10 @@ declare const expect: (value: any) => {
   toBeLessThan: (n: number) => void
 }
 
-import path from 'path'
-import dotenv from 'dotenv'
-import { getRepoRootDir } from './runtimePaths.js'
+import { loadRepoEnvDefaultsOnce } from '../config/loadRepoEnvDefaults.js'
 
-// 与 index.ts / config/env.ts 一致：统一从 .env.defaults 加载
-const repoRoot = getRepoRootDir()
-const defaultsPath = path.join(repoRoot, '.env.defaults')
-dotenv.config({ path: defaultsPath, override: false })
+// 与 index.ts / config/env.ts 一致：统一从 repo 根 .env.defaults 加载（幂等）
+loadRepoEnvDefaultsOnce()
 
 import { ChainId } from '../types/tradingApi.js'
 import {

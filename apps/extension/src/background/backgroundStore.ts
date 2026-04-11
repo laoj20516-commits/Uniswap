@@ -1,6 +1,6 @@
 import { readIsOnboardedFromStorage, readReduxStateFromStorage } from 'src/background/utils/persistedStateUtils'
 import { ExtensionState } from 'src/store/extensionReducer'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const DEFAULT_INACTIVITY_MINUTES = 60 * 24 // 1 day
 
@@ -35,16 +35,19 @@ async function initInternal(): Promise<void> {
     const reduxState = await readReduxStateFromStorage()
 
     if (!reduxState) {
-      logger.debug('backgroundStore.ts', 'initInternal', 'Failed to read redux state from storage')
+      getLogger().debug('backgroundStore.ts', 'initInternal', 'Failed to read redux state from storage')
     }
 
     await updateFromReduxState(reduxState)
-    chrome.storage.local.onChanged.addListener(async (changes) => {
+    chrome.storage.onChanged.addListener(async (changes, areaName) => {
+      if (areaName !== 'local') {
+        return
+      }
       const newReduxState = await readReduxStateFromStorage(changes)
       await updateFromReduxState(newReduxState)
     })
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: {
         file: 'backgroundStore.ts',
         function: 'init',

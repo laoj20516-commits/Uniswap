@@ -8,7 +8,7 @@
  * 写入 Pool.boostedApr 与 Pool.totalApr（与本地 LocalPoolDataSource.rewardsCampaign 语义对齐）。
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { createChainApolloClient } from '../client.js'
 import type { ChainApolloClientOptions } from '../chainApolloClientOptionsFromContext.js'
 import { getChainFromChainId, isTestnetChainId } from '../../constants/chainAddresses.js'
@@ -225,7 +225,7 @@ async function runPoolQuery<T>(
     })
   } catch (error) {
     if (config.enableDetailedLogging) {
-      logger.debug(`GetPool subgraph: ${label} exhausted or failed`, {
+      getLogger().debug(`GetPool subgraph: ${label} exhausted or failed`, {
         error: error instanceof Error ? error.message : String(error),
       })
     }
@@ -331,7 +331,7 @@ async function fetchV4PoolFromSubgraph(
 
   const boosted = boostedAprFromV4RewardsPool(rewardsRow)
   if (boosted > 0 && config.enableDetailedLogging) {
-    logger.debug('GetPool subgraph: V4 merged boostedApr from rewards query', {
+    getLogger().debug('GetPool subgraph: V4 merged boostedApr from rewards query', {
       chainId,
       poolId: poolIdLower,
       boostedApr: boosted,

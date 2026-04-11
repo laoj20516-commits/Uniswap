@@ -1,4 +1,4 @@
-import logger from './logger.js';
+import { getLogger } from './logger.js';
 import { ChainId } from '../types/tradingApi.js';
 import { MAINNET_CHAIN_ID } from '../constants/chainAddresses.js';
 
@@ -21,7 +21,7 @@ function logRpcOnce(globalKey: string, chainId: ChainId | number, message: strin
   const set = ((global as any)[globalKey] ?? new Set<number>()) as Set<number>;
   const id = Number(chainId);
   if (set.has(id)) return;
-  logger.debug(message);
+  getLogger().debug(message);
   set.add(id);
   (global as any)[globalKey] = set;
 }
@@ -293,7 +293,7 @@ export function getOrderedRpcUrls(chainId: ChainId | number): string[] {
     if (out.length > 0) {
       return out;
     }
-    logger.warn('[rpc] RPC_LOCAL_NODE_EXCLUSIVE is set but no RPC URLs resolved; falling back to default ordered list', {
+    getLogger().warn('[rpc] RPC_LOCAL_NODE_EXCLUSIVE is set but no RPC URLs resolved; falling back to default ordered list', {
       chainId: chainIdEnum,
     });
   } else if (localNode) {

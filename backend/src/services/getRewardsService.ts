@@ -9,7 +9,7 @@
  * 与 getPairService、listPoolsService、listPositionsService、getPositionService 一致，单一数据源。
  */
 
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { GetRewardsConfig, loadGetRewardsConfig } from './config/getRewardsConfig.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
@@ -42,7 +42,7 @@ function validateRequest(
   if (config.filterTestnets && chainIds.length > 0) {
     const filtered = chainIds.filter((id) => !isTestnetChainId(id))
     if (filtered.length !== chainIds.length && config.enableDetailedLogging) {
-      logger.debug('GetRewards: Filtered out testnet chainIds', { chainIds, filtered })
+      getLogger().debug('GetRewards: Filtered out testnet chainIds', { chainIds, filtered })
     }
     return { walletAddress, chainIds: filtered, reload }
   }
@@ -63,7 +63,7 @@ export async function getRewardsDataByPool(
   const chain = getChainFromChainId(chainId)
   if (!chain) {
     if (fullConfig.enableDetailedLogging) {
-      logger.debug('GetRewards: Invalid chainId for pool rewards lookup', { chainId, poolId })
+      getLogger().debug('GetRewards: Invalid chainId for pool rewards lookup', { chainId, poolId })
     }
     return null
   }
@@ -71,7 +71,7 @@ export async function getRewardsDataByPool(
   try {
     return await fetchV4PoolRewardsCampaign(chain, poolId)
   } catch (error) {
-    logger.debug('GetRewards: Error fetching pool rewards via shared rewards service', {
+    getLogger().debug('GetRewards: Error fetching pool rewards via shared rewards service', {
       error: error instanceof Error ? error.message : String(error),
       chainId,
       chain,
@@ -101,11 +101,11 @@ function validateRewardsResponse(
     return true
   }
   if (!response) {
-    logger.warn('GetRewards: Response validation failed - response is null')
+    getLogger().warn('GetRewards: Response validation failed - response is null')
     return false
   }
   if (typeof response.totalUnclaimedAmountUni !== 'string') {
-    logger.warn('GetRewards: Response validation failed - totalUnclaimedAmountUni must be string')
+    getLogger().warn('GetRewards: Response validation failed - totalUnclaimedAmountUni must be string')
     return false
   }
   return true
@@ -130,7 +130,7 @@ export async function getRewards(
 
     if (!walletAddress) {
       if (fullConfig.enableDetailedLogging) {
-        logger.debug('GetRewards: Missing walletAddress', { chainIds, reload })
+        getLogger().debug('GetRewards: Missing walletAddress', { chainIds, reload })
       }
       return buildGetRewardsResponse('0')
     }
@@ -141,14 +141,14 @@ export async function getRewards(
       const cached = getCached<GetRewardsResponse>(cacheKey)
       if (cached) {
         if (fullConfig.enableDetailedLogging) {
-          logger.debug('GetRewards: Cache HIT', { cacheKey, walletAddress, chainIds })
+          getLogger().debug('GetRewards: Cache HIT', { cacheKey, walletAddress, chainIds })
         }
         return cached
       }
     }
 
     if (fullConfig.enableDetailedLogging) {
-      logger.debug('GetRewards: Cache MISS or reload, computing rewards', {
+      getLogger().debug('GetRewards: Cache MISS or reload, computing rewards', {
         cacheKey,
         walletAddress,
         chainIds,
@@ -162,14 +162,14 @@ export async function getRewards(
     const response = buildGetRewardsResponse(totalUnclaimedAmountUni)
 
     if (!validateRewardsResponse(response, fullConfig)) {
-      logger.warn('GetRewards: Response validation failed', { walletAddress, chainIds })
+      getLogger().warn('GetRewards: Response validation failed', { walletAddress, chainIds })
       return buildGetRewardsResponse('0')
     }
 
     if (fullConfig.enableCache) {
       setCached(cacheKey, response, getGetRewardsTTLMs())
       if (fullConfig.enableDetailedLogging) {
-        logger.debug('GetRewards: Cached response', {
+        getLogger().debug('GetRewards: Cached response', {
           cacheKey,
           walletAddress,
           chainIds,
@@ -184,7 +184,7 @@ export async function getRewards(
     const walletAddress = requestAny.walletAddress as string | undefined
     const chainIds = requestAny.chainIds as number[] | undefined
 
-    logger.error('Error in getRewards', {
+    getLogger().error('Error in getRewards', {
       error: error instanceof Error ? error.message : String(error),
       walletAddress,
       chainIds,
@@ -201,7 +201,7 @@ export function cleanupGetRewardsCache(): void {
   const cleared = cleanupByCacheType('GET_REWARDS')
   const effectiveConfig = loadGetRewardsConfig()
   if (effectiveConfig.enableDetailedLogging && cleared > 0) {
-    logger.debug('GetRewards: Cleared expired cache entries', { cleared })
+    getLogger().debug('GetRewards: Cleared expired cache entries', { cleared })
   }
 }
 
@@ -226,10 +226,34 @@ export async function initializeGetRewardsCleanup(): Promise<void> {
   }
 }
 
-// 延迟初始化（在模块加载后初始化）
-if (typeof setInterval !== 'undefined') {
-  setTimeout(async () => {
+/** Jest / Vitest：避免模块级 setTimeout 在 worker  teardown 之后仍触发 dynamic import，导致 VM Modules 报错。 */
+function isDeferredCleanupDisabledForTestRuntime(): boolean {
+  if (typeof process === 'undefined' || !process.env) {
+    return false
+  }
+  const e = process.env
+  return e.NODE_ENV === 'test' || e.JEST_WORKER_ID != null || e.VITEST === 'true'
+}
+
+let scheduledGetRewardsCleanupTimeout: ReturnType<typeof setTimeout> | null = null
+
+/** 取消模块加载时预约的清理初始化（测试 teardown 或短生命周期进程可选用）。 */
+export function cancelScheduledGetRewardsCleanupInit(): void {
+  if (scheduledGetRewardsCleanupTimeout != null) {
+    clearTimeout(scheduledGetRewardsCleanupTimeout)
+    scheduledGetRewardsCleanupTimeout = null
+  }
+}
+
+// 延迟初始化（在模块加载后初始化）；测试环境不预约，由上面函数也可在运行中取消
+if (typeof setTimeout !== 'undefined' && !isDeferredCleanupDisabledForTestRuntime()) {
+  scheduledGetRewardsCleanupTimeout = setTimeout(async () => {
+    scheduledGetRewardsCleanupTimeout = null
     await initializeGetRewardsCleanup()
   }, 2000)
+  const handle = scheduledGetRewardsCleanupTimeout
+  if (handle !== null && typeof handle === 'object' && 'unref' in handle && typeof (handle as NodeJS.Timeout).unref === 'function') {
+    ;(handle as NodeJS.Timeout).unref()
+  }
 }
 

@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "dependencies": {
     "graph": "^0.2.0",
-    "husky": "8.0.3",
     "lint-staged": "^15.2.7",
     "yaml": "^2.3.4"
   },
@@ -14,7 +13,7 @@
     "@typescript-eslint/eslint-plugin": "^2.0.0",
     "@typescript-eslint/parser": "^2.0.0",
     "@uniswap/eslint-config": "^1.2.0",
-    "eslint": "patch:eslint@npm%3A8.44.0#~/.yarn/patches/eslint-npm-8.44.0-658d375d8a.patch",
+    "eslint": "8.57.1",
     "eslint-config-prettier": "^6.1.0",
     "matchstick-as": "^0.6.0",
     "node-fetch": "2.7.0",
@@ -46,7 +45,6 @@
     "generate-subgraph": "ts-node scripts/generate-subgraph.ts",
     "lint": "eslint . --ext .ts",
     "lint:fix": "eslint . --ext .ts --fix",
-    "prepare": "husky install",
     "test": "graph test -d",
     "test:no-tty": "docker run -i --rm --mount type=bind,source=$INIT_CWD,target=/matchstick matchstick",
     "update-networks": "ts-node scripts/update-networks.ts"

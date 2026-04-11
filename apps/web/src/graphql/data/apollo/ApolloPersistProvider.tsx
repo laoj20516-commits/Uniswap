@@ -1,11 +1,10 @@
 import { ApolloProvider } from '@apollo/client'
-import type { NormalizedCacheObject } from '@apollo/client'
 import { persistCache } from 'apollo3-cache-persist'
 import type { PersistentStorage } from 'apollo3-cache-persist/lib/types'
 import { createApolloClient, setApolloClient } from 'graphql/data/apollo/client'
 import { setupSharedApolloCache } from 'uniswap/src/data/cache'
 import { isTestEnv } from 'utilities/src/environment/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { PropsWithChildren, useEffect, useState } from 'react'
 
 const MAX_CACHE_SIZE_BYTES = 2 * 1024 * 1024 // 2MB
@@ -35,7 +34,7 @@ export function ApolloPersistProvider({ children }: PropsWithChildren) {
 
   useEffect(() => {
     if (isTestEnv()) {
-      const cache = setupSharedApolloCache() as unknown as import('@apollo/client').ApolloCache<NormalizedCacheObject>
+      const cache = setupSharedApolloCache()
       const c = createApolloClient(cache)
       setApolloClient(c)
       setClient(c)
@@ -43,7 +42,7 @@ export function ApolloPersistProvider({ children }: PropsWithChildren) {
     }
 
     let cancelled = false
-    const cache = setupSharedApolloCache() as unknown as import('@apollo/client').InMemoryCache
+    const cache = setupSharedApolloCache()
 
     persistCache({
       cache,
@@ -54,16 +53,16 @@ export function ApolloPersistProvider({ children }: PropsWithChildren) {
         if (cancelled) {
           return
         }
-        const c = createApolloClient(cache as unknown as import('@apollo/client').ApolloCache<NormalizedCacheObject>)
+        const c = createApolloClient(cache)
         setApolloClient(c)
         setClient(c)
       })
       .catch((err) => {
-        logger.error(err, { tags: { file: 'ApolloPersistProvider', function: 'persistCache' } })
+        getLogger().error(err, { tags: { file: 'ApolloPersistProvider', function: 'persistCache' } })
         if (cancelled) {
           return
         }
-        const c = createApolloClient(cache as unknown as import('@apollo/client').ApolloCache<NormalizedCacheObject>)
+        const c = createApolloClient(cache)
         setApolloClient(c)
         setClient(c)
       })

@@ -6,6 +6,7 @@ import { Routing, TransactionFailureReason } from 'uniswap/src/data/tradingApi/_
 import { GasEstimate } from 'uniswap/src/data/tradingApi/types'
 import { AssetType } from 'uniswap/src/entities/assets'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import type { GasFeeResult } from 'uniswap/src/features/gas/types'
 import { DappInfo, EthTransaction } from 'uniswap/src/types/walletConnect'
 import { Address } from 'viem'
 
@@ -476,6 +477,10 @@ export interface SendCallsTransactionInfo extends BaseTransactionInfo {
   encodedTransaction?: EthTransaction
   encodedRequestId?: string
   dappInfo?: DappInfoTransactionDetails
+  /** Non-atomic batch: one on-chain tx per entry, executed in order (`atomicRequired: false`). */
+  sequentialEthTransactions?: EthTransaction[]
+  /** One gas estimate per `sequentialEthTransactions` entry (same order). */
+  sequentialGasFees?: GasFeeResult[]
 }
 
 export type TransactionTypeInfo =

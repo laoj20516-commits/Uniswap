@@ -179,11 +179,14 @@ export interface TokenProject {
 }
 
 /**
- * Token 市场价格数据 - 对应 GraphQL TokenMarket 类型
- * 用于 Token.market 字段
+ * Token 市场价格数据 — 用于 `localTokens.json` / `unifiedDataSource` 中嵌套的 `market` 对象。
  *
- * 注意：`token` 字段在 JSON 数据中可能存在，但在 Resolver 中是从 parent 传递的，
- * 不是从 localMarket.token 读取的，所以标记为可选。
+ * 与 `backend/src/graphql/schema.ts` 里 `type TokenMarket` 的关系：
+ * - API 层使用参数化字段（如 `volume(duration: HistoryDuration!)`、`pricePercentChange(duration: …)`）。
+ * - 本地 JSON 常把常用 duration **物化**为扁平名：`volume24H`、`volumeUSD`、`pricePercentChange24H` 等。
+ * - 因此本接口是 **本地/统一数据源形状**，字段是上述物化列的超集；不等同于 SDL 字面量列表。
+ *
+ * 注意：`token` 字段在 JSON 中可能存在，但在 Resolver 中通常从 parent 注入，故标为可选。
  */
 export interface TokenMarket {
   /** 市场数据的唯一标识符 */
@@ -192,14 +195,36 @@ export interface TokenMarket {
   token?: TokenReference
   /** 当前价格 */
   price?: Amount
+  /** 与 `price` 并列时常表示 USD 计价（本地 JSON / 部分管道字段名） */
+  priceUSD?: Amount
   /** 总锁定价值 (TVL) - 如果存在，value 字段是必需的 */
   totalValueLocked?: Amount
+  /** 与 `totalValueLocked` 同义的本地简写 */
+  tvl?: Amount
   /** 交易量（通用） */
   volume?: Amount
   /** 24小时交易量 */
   volume24H?: Amount
+  /**
+   * 24h 成交量（USD）— 与 `volume` / `volume24H` 常等价之一即可存在（子图、Explore、脚本常用此键名）。
+   * 对应 API 概念上的 `volume(duration: DAY)`，非 GraphQL schema 顶层固定字段名。
+   */
+  volumeUSD?: Amount
+  /** Explore / 前端多周期量（可由 consolidate 从池子聚合估算写入） */
+  volume1Hour?: Amount
+  volume1Week?: Amount
+  volume1Month?: Amount
+  volume1Year?: Amount
   /** 价格变化百分比（可以是负数） */
   pricePercentChange?: Amount
+  /** 24h 涨跌幅；与 `pricePercentChange` 二选一或并存 */
+  pricePercentChange24H?: Amount
+  /** 多周期涨跌幅（数据源或下游可能写入） */
+  pricePercentChange1Hour?: Amount
+  pricePercentChange1Day?: Amount
+  pricePercentChange1Week?: Amount
+  pricePercentChange1Month?: Amount
+  pricePercentChange1Year?: Amount
   /** 52周最高价 - 如果存在，value 字段是必需的 */
   priceHigh52W?: Amount
   /** 52周最低价 - 如果存在，value 字段是必需的 */
@@ -209,7 +234,7 @@ export interface TokenMarket {
   /** 市值 */
   marketCap?: Amount
   /** 价格来源 */
-  priceSource?: 'SUBGRAPH_V2' | 'SUBGRAPH_V3' | 'SUBGRAPH_V4'
+  priceSource?: 'SUBGRAPH_V2' | 'SUBGRAPH_V3' | 'SUBGRAPH_V4' | 'UNISWAP_X'
   /** GraphQL 类型名称 */
   __typename?: typeof GraphQLTypename.TokenMarket
 }
@@ -301,10 +326,10 @@ export interface LocalTokenDataSource {
   /** Token 的唯一标识符，格式: "chainId:address"（必需） */
   id?: string
 
-  /** 链 ID（数字） */
+  /** 链 ID（数字）；与 `chain` 并存时，合并阶段以 `chainId` 为准对齐 `chain`（与前端 UniverseChainId / GraphQL Chain 一致，见 localDataService.normalizeTokenForMerge）。 */
   chainId?: number
 
-  /** 链名称（枚举，必需） */
+  /** 链名称（GraphQL Chain 枚举） */
   chain?: Chain
 
   /** Token 合约地址（原生 Token 可以为 null） */

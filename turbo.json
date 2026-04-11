@@ -1,5 +1,6 @@
 {
   "$schema": "https://turbo.build/schema.json",
+  "daemon": false,
   "remoteCache": {
     "enabled": true
   },
@@ -8,11 +9,6 @@
       "inputs": [
         "package.json"
       ]
-    },
-    "uniswap-v4-subgraph#prepare": {
-      "inputs": ["package.json"],
-      "outputs": [],
-      "cache": false
     },
     "@uniswap/interface#prepare": {
       "inputs": [
@@ -34,6 +30,28 @@
         "graphql:generate",
         "tradingapi:generate",
         "^prepare"
+      ]
+    },
+    "uniswap#test:smoke": {
+      "dependsOn": [
+        "^prepare",
+        "prepare"
+      ],
+      "inputs": [
+        "package.json",
+        "jest.config.js",
+        "jest-setup.js",
+        "jest-setup-after-env.js",
+        "jest-setup-wagmi-mock.cjs",
+        "src/data/tradingApi/__generated__/initOpenAPI.ts",
+        "src/data/tradingApi/__generated__/initOpenAPI.smoke.test.ts",
+        "src/data/tradingApi/__generated__/core/OpenAPI.ts",
+        "../../config/jest-presets/jest/**"
+      ],
+      "outputs": [],
+      "env": [
+        "CI",
+        "NODE_OPTIONS"
       ]
     },
     "uniswap#tradingapi:generate:openapi": {
@@ -128,6 +146,24 @@
       "outputs": ["docker/graph-node-config.toml"],
       "cache": false
     },
+    "@laotl5342/permit2#sync:forge-std": {
+      "inputs": [
+        "scripts/sync-forge-std.mjs",
+        "scripts/normalize-vendored-line-endings.mjs",
+        "packages/permit2/foundry.toml"
+      ],
+      "outputs": [],
+      "cache": false
+    },
+    "@laotl5342/permit2#sync:solmate": {
+      "inputs": [
+        "scripts/sync-solmate.mjs",
+        "scripts/normalize-vendored-line-endings.mjs",
+        "packages/permit2/foundry.toml"
+      ],
+      "outputs": [],
+      "cache": false
+    },
     "typecheck": {
       "inputs": [
         "src/**.ts",
@@ -167,6 +203,62 @@
       "dependsOn": [
         "^prepare"
       ]
+    },
+    "test:coverage:ci": {
+      "dependsOn": [
+        "^prepare"
+      ]
+    },
+    "@laotl5342/uniswapx-sdk#build": {
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsup.config.ts",
+        "abis/**/*.json",
+        "scripts/generate-abis-from-json.mjs",
+        "src/**/*.ts",
+        "patch-common.js",
+        "patch-contracts-js-extensions.js"
+      ],
+      "outputs": [
+        "dist/**",
+        "src/contracts/**"
+      ],
+      "dependsOn": [
+        "^build"
+      ]
+    },
+    "@laotl5342/uniswapx-sdk#check:integration-artifact-parity": {
+      "dependsOn": [
+        "@laotl5342/uniswapx-sdk#build"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsconfig.json",
+        "scripts/run-integration-artifact-parity.mjs",
+        "scripts/**/*.ts",
+        "abis/**/*.json",
+        "abis/**/*.ts",
+        "src/contracts/factories/**/*.ts"
+      ],
+      "outputs": [],
+      "cache": false
+    },
+    "@laotl5342/uniswapx-sdk#test": {
+      "dependsOn": [
+        "^prepare",
+        "@laotl5342/uniswapx-sdk#check:integration-artifact-parity"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "jest.config.cjs",
+        "src/**/*.ts",
+        "integration/**"
+      ],
+      "outputs": [],
+      "env": ["CI", "NODE_OPTIONS"]
     },
     "@laotl5342/router-sdk#test": {
       "dependsOn": [
@@ -268,6 +360,7 @@
     "@laotl5342/universal-router#compile": {
       "inputs": [
         "contracts/**",
+        "lib/forge-std/**",
         "hardhat.config.cjs",
         "remappings.txt",
         "scripts/sync-erc20-abi.cjs",
@@ -289,6 +382,7 @@
         "package.json",
         "src/**/*.ts",
         "contracts/**",
+        "lib/forge-std/**",
         "hardhat.config.cjs",
         "remappings.txt",
         "scripts/sync-erc20-abi.cjs",
@@ -382,6 +476,44 @@
         "build"
       ]
     },
+    "compile": {
+      "dependsOn": [
+        "^prepare"
+      ],
+      "outputs": []
+    },
+    "@laotl5342/lib#compile": {
+      "dependsOn": [
+        "^prepare"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "scripts/compile-solc.cjs",
+        "contracts/**/*.sol"
+      ],
+      "outputs": [
+        "build/**"
+      ]
+    },
+    "@laotl5342/lib#build": {
+      "dependsOn": [
+        "^build",
+        "@laotl5342/lib#compile"
+      ],
+      "inputs": [
+        "yarn.lock",
+        "package.json",
+        "tsup.config.ts",
+        "src/**/*.ts",
+        "scripts/compile-solc.cjs",
+        "contracts/**/*.sol",
+        "build/**"
+      ],
+      "outputs": [
+        "dist/**"
+      ]
+    },
     "build": {
       "inputs": [
         "yarn.lock",
@@ -412,7 +544,8 @@
         "public/web/**"
       ],
       "dependsOn": [
-        "@uniswap/interface#build"
+        "@uniswap/interface#build",
+        "@laotl5342/uniswapx-sdk#build"
       ]
     },
     "backend#typecheck": {
@@ -437,7 +570,8 @@
     "backend#test": {
       "dependsOn": [
         "^prepare",
-        "@uniswap/smart-order-router#build"
+        "@uniswap/smart-order-router#build",
+        "@laotl5342/uniswapx-sdk#build"
       ],
       "inputs": [
         "yarn.lock",
@@ -459,7 +593,8 @@
     "backend#test:jest": {
       "dependsOn": [
         "^prepare",
-        "@uniswap/smart-order-router#build"
+        "@uniswap/smart-order-router#build",
+        "@laotl5342/uniswapx-sdk#build"
       ],
       "inputs": [
         "yarn.lock",

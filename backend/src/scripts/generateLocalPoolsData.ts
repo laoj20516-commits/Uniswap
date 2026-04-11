@@ -62,7 +62,7 @@ import type { Chain } from '../types/chain.js'
 import { ProtocolVersion, Currency as CurrencyEnum } from '../types/graphql.js'
 import { getCurrentUnixTimestamp } from '../services/time-helpers/index.js'
 import type { LocalPoolDataSource, PoolToken, TokenStandard, V4PoolHookDataSource } from '../types/dataSource.types.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { isNativeTokenAddress, getNativeAddress } from '../graphql/utils/validation.js'
 import { normalizeTimestampToUnix } from '../services/time-helpers/index.js'
 import { cleanFeeTier } from '../graphql/utils/cleanup.js'
@@ -254,7 +254,7 @@ function capLocalPoolsForChainProtocol(
   }
   const capSkipAbove = maxPools * LOCAL_POOLS_CAP_SKIP_ABOVE_POOLS_PER_CHAIN_FACTOR
   if (matched.length > capSkipAbove) {
-    logger.warn(
+    getLogger().warn(
       `Skip TVL cap for ${protocolVersion} on ${chain} (chainId: ${chainId}): ${matched.length} local rows > poolsPerChain×${LOCAL_POOLS_CAP_SKIP_ABOVE_POOLS_PER_CHAIN_FACTOR}=${capSkipAbove} (archival-scale; not trimming to ${maxPools})`,
     )
     return 0
@@ -310,7 +310,7 @@ function loadConfig(): Config {
       }
     }
   } catch (error) {
-    logger.warn(`Failed to load config from ${CONFIG_PATH}: ${error instanceof Error ? error.message : String(error)}, using defaults`)
+    getLogger().warn(`Failed to load config from ${CONFIG_PATH}: ${error instanceof Error ? error.message : String(error)}, using defaults`)
   }
   return DEFAULT_CONFIG
 }
@@ -355,7 +355,7 @@ function loadExistingData(): LocalPool[] {
       return JSON.parse(dataContent) as LocalPool[]
     }
   } catch (error) {
-    logger.warn(`Failed to load existing data from ${LOCAL_POOLS_PATH}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().warn(`Failed to load existing data from ${LOCAL_POOLS_PATH}: ${error instanceof Error ? error.message : String(error)}`)
   }
   return []
 }
@@ -431,7 +431,7 @@ function validateAndFixPoolAddress(address: Maybe<string>, poolId: string, proto
       }
     }
     // If it's shorter but valid hex, it might be truncated (unlikely for V4)
-    logger.warn(`Invalid V4 pool address format: ${address} (expected 64 chars, got ${trimmed.length})`)
+    getLogger().warn(`Invalid V4 pool address format: ${address} (expected 64 chars, got ${trimmed.length})`)
     return null
   }
 
@@ -448,13 +448,13 @@ function validateAndFixPoolAddress(address: Maybe<string>, poolId: string, proto
     if (/^[a-f0-9]+$/.test(hexPart) && hexPart.length >= 8) {
       const padded = '0x' + hexPart.padEnd(40, '0')
       if (/^0x[a-f0-9]{40}$/.test(padded)) {
-        logger.debug(`Fixed truncated pool address: ${address} -> ${padded}`)
+        getLogger().debug(`Fixed truncated pool address: ${address} -> ${padded}`)
         return padded
       }
     }
   }
 
-  logger.warn(`Invalid pool address format: ${address} (poolId: ${poolId}, protocolVersion: ${protocolVersion || 'unknown'})`)
+  getLogger().warn(`Invalid pool address format: ${address} (poolId: ${poolId}, protocolVersion: ${protocolVersion || 'unknown'})`)
   return null
 }
 
@@ -495,7 +495,7 @@ function transformV2Pair(pair: any, chain: Chain, chainId: number): LocalPool | 
   // Validate pool address
   const poolAddress = validateAndFixPoolAddress(pair.id, pair.id || 'unknown')
   if (!poolAddress) {
-    logger.warn(`Skipping V2 pair with invalid address: ${pair.id} (chain: ${chain})`)
+    getLogger().warn(`Skipping V2 pair with invalid address: ${pair.id} (chain: ${chain})`)
     return null
   }
 
@@ -588,7 +588,7 @@ function transformV3Pool(pool: any, chain: Chain, chainId: number): LocalPool | 
   // Validate pool address
   const poolAddress = validateAndFixPoolAddress(pool.id, pool.id || 'unknown')
   if (!poolAddress) {
-    logger.warn(`Skipping V3 pool with invalid address: ${pool.id} (chain: ${chain})`)
+    getLogger().warn(`Skipping V3 pool with invalid address: ${pool.id} (chain: ${chain})`)
     return null
   }
 
@@ -708,7 +708,7 @@ function transformV4Pool(pool: any, chain: Chain, chainId: number): LocalPool | 
   // Validate pool address (V4 uses 64-character hashes)
   const poolAddress = validateAndFixPoolAddress(pool.id, pool.id || 'unknown', 'V4')
   if (!poolAddress) {
-    logger.warn(`Skipping V4 pool with invalid address: ${pool.id} (chain: ${chain})`)
+    getLogger().warn(`Skipping V4 pool with invalid address: ${pool.id} (chain: ${chain})`)
     return null
   }
 
@@ -976,11 +976,11 @@ function logEmptySubgraphListNoErrors(params: {
 }): void {
   const { chain, chainId, protocol, listField, subgraphUrl, first, extraDebug } = params
   const base = redactSubgraphUrlForLog(subgraphUrl)
-  logger.warn(
+  getLogger().warn(
     `Empty subgraph ${listField} (HTTP OK, no GraphQL errors): protocol=${protocol} chain=${chain} chainId=${chainId} first=${first} subgraph=${base}`,
   )
   if (extraDebug) {
-    logger.debug(extraDebug)
+    getLogger().debug(extraDebug)
   }
 }
 
@@ -995,7 +995,7 @@ function logSubgraphRawDroppedByTransform(params: {
 }): void {
   const { chain, chainId, protocol, listField, rawCount, subgraphUrl } = params
   const base = redactSubgraphUrlForLog(subgraphUrl)
-  logger.warn(
+  getLogger().warn(
     `Subgraph returned ${rawCount} ${listField} but all were dropped by transform/filter: protocol=${protocol} chain=${chain} chainId=${chainId} subgraph=${base}`,
   )
 }
@@ -1029,7 +1029,7 @@ async function withTransientSubgraphRetry<T>(chain: Chain, label: string, run: (
       }
       const delay =
         SUBGRAPH_TRANSIENT_RETRY_BASE_MS + Math.floor(Math.random() * SUBGRAPH_TRANSIENT_RETRY_JITTER_MS)
-      logger.debug(
+      getLogger().debug(
         `Subgraph ${label} transient error for ${chain}, retry in ${delay}ms:\n${formatSubgraphApolloError(e)}`,
       )
       await sleep(delay)
@@ -1123,7 +1123,7 @@ async function enrichV3PoolsWithTicksFromSubgraph(
       if (rows.length > 0) {
         pool.ticks = mapSubgraphTicksToLocalTicks(rows, addr)
         pool.updatedAt = getCurrentUnixTimestamp()
-        logger.debug(`v3Ticks: wrote ${pool.ticks.length} ticks for ${pool.chain} ${addr.slice(0, 10)}…`)
+        getLogger().debug(`v3Ticks: wrote ${pool.ticks.length} ticks for ${pool.chain} ${addr.slice(0, 10)}…`)
       }
     } catch (err) {
       tickSkipCount++
@@ -1134,7 +1134,7 @@ async function enrichV3PoolsWithTicksFromSubgraph(
   }
   if (tickSkipCount > 0) {
     const chainLabel = pools.find((p) => p.protocolVersion === 'V3')?.chain ?? pools[0]?.chain ?? '?'
-    logger.debug(
+    getLogger().debug(
       `v3Ticks: skipped ${tickSkipCount} pool(s) on ${chainLabel} (e.g. ${truncateForLog(tickSkipReasonSample, 160)})`,
     )
   }
@@ -1243,7 +1243,7 @@ async function fetchPoolsForChain(
     if (protocolVersion === 'V2') {
       const probeOk = await probeV2Subgraph(chainClient, chain)
       if (!probeOk) {
-        logger.debug(`V2 subgraph probe failed for ${chain} (chainId: ${chainId}), skipping pairs fetch`)
+        getLogger().debug(`V2 subgraph probe failed for ${chain} (chainId: ${chainId}), skipping pairs fetch`)
         return { pools: [], pruneChainProtocolIfEmpty: false }
       }
 
@@ -1267,10 +1267,10 @@ async function fetchPoolsForChain(
         const errorDetail = formatSubgraphApolloError(error)
         const matchMsg = joinApolloErrorMessagesForMatch(error)
         if (isSubgraphNotFoundOrNoAllocationsMessage(matchMsg)) {
-          logger.debug(`Subgraph for ${chain} ${protocolVersion} not available: ${errorDetail}`)
+          getLogger().debug(`Subgraph for ${chain} ${protocolVersion} not available: ${errorDetail}`)
           result = { data: { pairs: [] } } as Awaited<ReturnType<typeof chainClient.query>>
         } else if (isLikelyPriceUsdOrMissingFieldGraphQLError(error)) {
-          logger.debug(
+          getLogger().debug(
             `Subgraph for ${chain} ${protocolVersion} doesn't support priceUSD field, trying simplified query`,
           )
           try {
@@ -1286,13 +1286,13 @@ async function fetchPoolsForChain(
             listQueryResolvedSuccessfully = true
           } catch (retryError) {
             hadListQueryWarnFailure = true
-            logger.warn(
+            getLogger().warn(
               `Failed to fetch ${protocolVersion} pairs for ${chain} even with simplified query:\n${formatSubgraphApolloError(retryError)}`,
             )
             result = { data: { pairs: [] } } as Awaited<ReturnType<typeof chainClient.query>>
           }
         } else {
-          logger.debug(`Error fetching ${protocolVersion} pairs for ${chain}:\n${errorDetail}`)
+          getLogger().debug(`Error fetching ${protocolVersion} pairs for ${chain}:\n${errorDetail}`)
           hadListQueryWarnFailure = true
           result = { data: { pairs: [] } } as Awaited<ReturnType<typeof chainClient.query>>
         }
@@ -1310,7 +1310,7 @@ async function fetchPoolsForChain(
           extraDebug: `usedSimpleQuery=${usedSimpleQuery}`,
         })
       } else if (pairs.length > 0 && usedSimpleQuery) {
-        logger.debug(`Successfully fetched ${pairs.length} ${protocolVersion} pairs for ${chain} using simplified query`)
+        getLogger().debug(`Successfully fetched ${pairs.length} ${protocolVersion} pairs for ${chain} using simplified query`)
       }
       const pairsSlice = pairs.slice(0, poolsPerChain)
       pools = pairsSlice
@@ -1333,12 +1333,12 @@ async function fetchPoolsForChain(
         rawListEmpty &&
         !hadListQueryWarnFailure &&
         !subgraphListHadErrors
-      logger.debug(`Fetched ${pools.length} ${protocolVersion} pools for ${chain} (chainId: ${chainId})`)
+      getLogger().debug(`Fetched ${pools.length} ${protocolVersion} pools for ${chain} (chainId: ${chainId})`)
       return { pools, pruneChainProtocolIfEmpty }
     } else if (protocolVersion === 'V3') {
       const probeOk = await probeV3Subgraph(chainClient)
       if (!probeOk) {
-        logger.debug(`V3 subgraph probe failed for ${chain} (chainId: ${chainId}), skipping pools fetch`)
+        getLogger().debug(`V3 subgraph probe failed for ${chain} (chainId: ${chainId}), skipping pools fetch`)
         return { pools: [], pruneChainProtocolIfEmpty: false }
       }
 
@@ -1361,10 +1361,10 @@ async function fetchPoolsForChain(
         const errorDetail = formatSubgraphApolloError(error)
         const matchMsg = joinApolloErrorMessagesForMatch(error)
         if (isSubgraphNotFoundOrNoAllocationsMessage(matchMsg)) {
-          logger.debug(`Subgraph for ${chain} ${protocolVersion} not available: ${errorDetail}`)
+          getLogger().debug(`Subgraph for ${chain} ${protocolVersion} not available: ${errorDetail}`)
           result = { data: { pools: [] } } as Awaited<ReturnType<typeof chainClient.query>>
         } else if (isLikelyPriceUsdOrMissingFieldGraphQLError(error)) {
-          logger.debug(
+          getLogger().debug(
             `Subgraph for ${chain} ${protocolVersion} doesn't support priceUSD field, trying simplified query`,
           )
           try {
@@ -1380,13 +1380,13 @@ async function fetchPoolsForChain(
             listQueryResolvedSuccessfully = true
           } catch (retryError) {
             hadListQueryWarnFailure = true
-            logger.warn(
+            getLogger().warn(
               `Failed to fetch ${protocolVersion} pools for ${chain} even with simplified query:\n${formatSubgraphApolloError(retryError)}`,
             )
             result = { data: { pools: [] } } as Awaited<ReturnType<typeof chainClient.query>>
           }
         } else {
-          logger.debug(`Error fetching ${protocolVersion} pools for ${chain}:\n${errorDetail}`)
+          getLogger().debug(`Error fetching ${protocolVersion} pools for ${chain}:\n${errorDetail}`)
           hadListQueryWarnFailure = true
           result = { data: { pools: [] } } as Awaited<ReturnType<typeof chainClient.query>>
         }
@@ -1404,7 +1404,7 @@ async function fetchPoolsForChain(
           extraDebug: `usedSimpleQuery=${usedSimpleQuery}`,
         })
       } else if (v3Pools.length > 0 && usedSimpleQuery) {
-        logger.debug(`Successfully fetched ${v3Pools.length} ${protocolVersion} pools for ${chain} using simplified query`)
+        getLogger().debug(`Successfully fetched ${v3Pools.length} ${protocolVersion} pools for ${chain} using simplified query`)
       }
       const v3Slice = v3Pools.slice(0, poolsPerChain)
       pools = v3Slice
@@ -1427,12 +1427,12 @@ async function fetchPoolsForChain(
         rawListEmptyV3 &&
         !hadListQueryWarnFailure &&
         !subgraphListHadErrorsV3
-      logger.debug(`Fetched ${pools.length} ${protocolVersion} pools for ${chain} (chainId: ${chainId})`)
+      getLogger().debug(`Fetched ${pools.length} ${protocolVersion} pools for ${chain} (chainId: ${chainId})`)
       return { pools, pruneChainProtocolIfEmpty: pruneChainProtocolIfEmptyV3 }
     } else if (protocolVersion === 'V4') {
       const probeOk = await probeV4Subgraph(chainClient)
       if (!probeOk) {
-        logger.debug(`V4 subgraph probe failed for ${chain} (chainId: ${chainId}), skipping pools fetch`)
+        getLogger().debug(`V4 subgraph probe failed for ${chain} (chainId: ${chainId}), skipping pools fetch`)
         return { pools: [], pruneChainProtocolIfEmpty: false }
       }
 
@@ -1463,15 +1463,15 @@ async function fetchPoolsForChain(
         const errorDetail = formatSubgraphApolloError(error)
         const matchMsg = joinApolloErrorMessagesForMatch(error)
         if (isSubgraphNotFoundOrNoAllocationsMessage(matchMsg)) {
-          logger.debug(`Subgraph for ${chain} ${protocolVersion} not available: ${errorDetail}`)
+          getLogger().debug(`Subgraph for ${chain} ${protocolVersion} not available: ${errorDetail}`)
           result = { data: { pools: [] } } as Awaited<ReturnType<typeof chainClient.query>>
         } else {
           if (/bad indexers/i.test(matchMsg)) {
-            logger.debug(
+            getLogger().debug(
               `GraphQL indexer issue for ${protocolVersion} on ${chain} (chainId: ${chainId}): ${matchMsg}`,
             )
           }
-          logger.debug(
+          getLogger().debug(
             `V4 full query failed for ${chain} after transient retries:\n${errorDetail}\nTrying simplified query.`,
           )
           try {
@@ -1487,7 +1487,7 @@ async function fetchPoolsForChain(
             listQueryResolvedSuccessfully = true
           } catch (e2) {
             try {
-              logger.debug(
+              getLogger().debug(
                 `V4 simplified first=${v4ListFirst} failed for ${chain}, trying first=${v4SmallFirst}:\n${formatSubgraphApolloError(e2)}`,
               )
               result = await withTransientSubgraphRetry(chain, 'V4 simplified small (full-failed)', () =>
@@ -1502,7 +1502,7 @@ async function fetchPoolsForChain(
               listQueryResolvedSuccessfully = true
             } catch (e3) {
               hadListQueryWarnFailure = true
-              logger.warn(
+              getLogger().warn(
                 `Failed to fetch ${protocolVersion} pools for ${chain} after full→simplified→small retries:\n${formatSubgraphApolloError(e3)}`,
               )
               result = { data: { pools: [] } } as Awaited<ReturnType<typeof chainClient.query>>
@@ -1523,7 +1523,7 @@ async function fetchPoolsForChain(
           extraDebug: `usedSimpleQuery=${usedSimpleQuery} v4ListFirst=${v4ListFirst} v4SmallFirst=${v4SmallFirst}`,
         })
       } else if (v4Pools.length > 0 && usedSimpleQuery) {
-        logger.debug(`Successfully fetched ${v4Pools.length} ${protocolVersion} pools for ${chain} using simplified query`)
+        getLogger().debug(`Successfully fetched ${v4Pools.length} ${protocolVersion} pools for ${chain} using simplified query`)
       }
       const v4Slice = v4Pools.slice(0, poolsPerChain)
       pools = v4Slice
@@ -1546,19 +1546,19 @@ async function fetchPoolsForChain(
         rawListEmptyV4 &&
         !hadListQueryWarnFailure &&
         !subgraphListHadErrorsV4
-      logger.debug(`Fetched ${pools.length} ${protocolVersion} pools for ${chain} (chainId: ${chainId})`)
+      getLogger().debug(`Fetched ${pools.length} ${protocolVersion} pools for ${chain} (chainId: ${chainId})`)
       return { pools, pruneChainProtocolIfEmpty: pruneChainProtocolIfEmptyV4 }
     }
 
-    logger.debug(`Fetched ${pools.length} ${protocolVersion} pools for ${chain} (chainId: ${chainId})`)
+    getLogger().debug(`Fetched ${pools.length} ${protocolVersion} pools for ${chain} (chainId: ${chainId})`)
     return { pools, pruneChainProtocolIfEmpty: false }
   } catch (error) {
     const errorStack = error instanceof Error ? error.stack : undefined
-    logger.warn(
+    getLogger().warn(
       `Error fetching ${protocolVersion} pools for ${chain}:\n${formatSubgraphApolloError(error)}`,
     )
-    if (errorStack && logger.debug) {
-      logger.debug(`Stack trace: ${errorStack}`)
+    if (errorStack && getLogger().debug) {
+      getLogger().debug(`Stack trace: ${errorStack}`)
     }
     return { pools: [], pruneChainProtocolIfEmpty: false }
   }
@@ -1572,7 +1572,7 @@ function mergePoolsIntoUnifiedDataSource(localPools: LocalPool[], config: Config
     return
   }
   if (!fs.existsSync(UNIFIED_DATA_SOURCE_PATH)) {
-    logger.warn(`unifiedDataSource.json not found at ${UNIFIED_DATA_SOURCE_PATH}, skip merge`)
+    getLogger().warn(`unifiedDataSource.json not found at ${UNIFIED_DATA_SOURCE_PATH}, skip merge`)
     return
   }
   try {
@@ -1591,9 +1591,9 @@ function mergePoolsIntoUnifiedDataSource(localPools: LocalPool[], config: Config
     }
     data.pools = existingPools
     fs.writeFileSync(UNIFIED_DATA_SOURCE_PATH, JSON.stringify(data, null, 2), 'utf-8')
-    logger.info(`Merged ${added} new pools into unifiedDataSource.json (total pools: ${existingPools.length})`)
+    getLogger().info(`Merged ${added} new pools into unifiedDataSource.json (total pools: ${existingPools.length})`)
   } catch (error) {
-    logger.error(`Failed to merge pools into unifiedDataSource.json: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().error(`Failed to merge pools into unifiedDataSource.json: ${error instanceof Error ? error.message : String(error)}`)
   }
 }
 
@@ -1603,8 +1603,8 @@ function mergePoolsIntoUnifiedDataSource(localPools: LocalPool[], config: Config
 async function generateLocalPoolsData(): Promise<void> {
   const config = loadConfig()
   const listSubgraphTimeoutMs = resolveSubgraphListQueryTimeoutMs(config)
-  logger.info('Starting local pools data generation...')
-  logger.info(
+  getLogger().info('Starting local pools data generation...')
+  getLogger().info(
     `Configuration: batchSize=${config.batchSize}, delay=${config.delayBetweenBatches}ms, poolsPerChain=${config.poolsPerChain}, subgraphListTimeoutMs=${listSubgraphTimeoutMs}`,
   )
 
@@ -1651,8 +1651,8 @@ async function generateLocalPoolsData(): Promise<void> {
     return priorityA - priorityB
   })
 
-  logger.info(`Processing ${sortedChains.length} chains: ${sortedChains.join(', ')}`)
-  logger.info(
+  getLogger().info(`Processing ${sortedChains.length} chains: ${sortedChains.join(', ')}`)
+  getLogger().info(
     `Chain universe: ${config.useAllValidChains ? 'useAllValidChains (VALID_CHAINS − Solana/Unknown)' : `getChainsForLocalPoolGeneration(includeTestnets=${includeTestnets})`}`
   )
 
@@ -1668,7 +1668,7 @@ async function generateLocalPoolsData(): Promise<void> {
     protocolVersions.push('V4')
   }
 
-  logger.info(`Fetching pools for protocol versions: ${protocolVersions.join(', ')}`)
+  getLogger().info(`Fetching pools for protocol versions: ${protocolVersions.join(', ')}`)
 
   // Calculate total tasks
   const totalTasks = sortedChains.length * protocolVersions.length
@@ -1703,7 +1703,7 @@ async function generateLocalPoolsData(): Promise<void> {
     const totalBatches = Math.ceil(sortedChains.length / config.batchSize)
 
     if (!config.progressBar || !progressBar) {
-      logger.info(`Processing batch ${batchNumber}/${totalBatches} (${batch.length} chains)`)
+      getLogger().info(`Processing batch ${batchNumber}/${totalBatches} (${batch.length} chains)`)
     }
 
     // 批次内必须串行：共享 `localPools`（push / cap / replace）若并行会在 await 边界交错写入，产生竞态与损坏。
@@ -1729,7 +1729,7 @@ async function generateLocalPoolsData(): Promise<void> {
             const removed = removeLocalPoolsForChainProtocol(localPools, chain, chainId, version)
             if (removed > 0) {
               prunedPoolsCount += removed
-              logger.info(
+              getLogger().info(
                 `Pruned ${removed} stale ${version} pool(s) for ${chain} (chainId: ${chainId}): authoritative empty subgraph list`,
               )
             }
@@ -1780,7 +1780,7 @@ async function generateLocalPoolsData(): Promise<void> {
             config.poolsPerChain,
           )
           if (capped > 0) {
-            logger.debug(
+            getLogger().debug(
               `Capped ${version} pools for ${chain} (chainId: ${chainId}) to ${config.poolsPerChain} (dropped ${capped} lowest-TVL row(s))`,
             )
           }
@@ -1794,7 +1794,7 @@ async function generateLocalPoolsData(): Promise<void> {
           }
         } catch (error) {
           errorCount++
-          logger.warn(`Error processing ${chain} ${version}: ${error instanceof Error ? error.message : String(error)}`)
+          getLogger().warn(`Error processing ${chain} ${version}: ${error instanceof Error ? error.message : String(error)}`)
           processedCount++
 
           if (config.progressBar && progressBar) {
@@ -1820,11 +1820,11 @@ async function generateLocalPoolsData(): Promise<void> {
     const dir = path.dirname(LOCAL_POOLS_PATH)
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true })
-      logger.debug(`Created directory: ${dir}`)
+      getLogger().debug(`Created directory: ${dir}`)
     }
 
     fs.writeFileSync(LOCAL_POOLS_PATH, JSON.stringify(localPools, null, 2), 'utf-8')
-    logger.info(`Successfully saved ${localPools.length} pools to ${LOCAL_POOLS_PATH}`)
+    getLogger().info(`Successfully saved ${localPools.length} pools to ${LOCAL_POOLS_PATH}`)
 
     // 可选：合并进 unifiedDataSource.json（默认关闭；池数据以 localPools.json 为准）
     mergePoolsIntoUnifiedDataSource(localPools, config)
@@ -1844,30 +1844,30 @@ async function generateLocalPoolsData(): Promise<void> {
     const chainsWithData = new Set(Object.keys(chainStats))
     const chainsWithNoData = sortedChains.filter(chain => !chainsWithData.has(chain))
 
-    logger.info('\n=== Statistics ===')
-    logger.info(`Total pools: ${localPools.length}`)
-    logger.info(`Updated: ${updatedCount}`)
-    logger.info(`Skipped: ${skippedCount}`)
-    logger.info(`Pruned (authoritative empty fetch): ${prunedPoolsCount}`)
-    logger.info(`Errors: ${errorCount}`)
-    logger.info('\nBy chain:')
+    getLogger().info('\n=== Statistics ===')
+    getLogger().info(`Total pools: ${localPools.length}`)
+    getLogger().info(`Updated: ${updatedCount}`)
+    getLogger().info(`Skipped: ${skippedCount}`)
+    getLogger().info(`Pruned (authoritative empty fetch): ${prunedPoolsCount}`)
+    getLogger().info(`Errors: ${errorCount}`)
+    getLogger().info('\nBy chain:')
     for (const [chain, stats] of Object.entries(chainStats)) {
-      logger.info(`  ${chain}: ${stats.total} pools (V2: ${stats.V2}, V3: ${stats.V3}, V4: ${stats.V4})`)
+      getLogger().info(`  ${chain}: ${stats.total} pools (V2: ${stats.V2}, V3: ${stats.V3}, V4: ${stats.V4})`)
     }
     if (chainsWithNoData.length > 0) {
-      logger.info(`\n⚠️  Chains with no data (${chainsWithNoData.length}): ${chainsWithNoData.join(', ')}`)
-      logger.info('   This usually means:')
-      logger.info('   1. Subgraph URL not configured for these chains (check environment variables)')
-      logger.info('   2. Subgraph may not have data for these chains')
-      logger.info('   3. Query failed silently (check logs above for errors)')
+      getLogger().info(`\n⚠️  Chains with no data (${chainsWithNoData.length}): ${chainsWithNoData.join(', ')}`)
+      getLogger().info('   This usually means:')
+      getLogger().info('   1. Subgraph URL not configured for these chains (check environment variables)')
+      getLogger().info('   2. Subgraph may not have data for these chains')
+      getLogger().info('   3. Query failed silently (check logs above for errors)')
     }
-    logger.info('==================\n')
+    getLogger().info('==================\n')
   } catch (error) {
-    logger.error(`Error saving local pools data: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().error(`Error saving local pools data: ${error instanceof Error ? error.message : String(error)}`)
     process.exit(1)
   }
 
-  logger.info('Local pools data generation completed!')
+  getLogger().info('Local pools data generation completed!')
 }
 
 // Run the script if executed directly
@@ -1877,7 +1877,7 @@ if (import.meta.url === pathToFileURL(process.argv[1]).href || import.meta.url.e
       process.exit(0)
     })
     .catch((error) => {
-      logger.error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
+      getLogger().error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
       process.exit(1)
     })
 }

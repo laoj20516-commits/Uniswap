@@ -8,7 +8,7 @@
  * ListPools flow uses local data first; this module is for fallback when external data is needed.
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { createChainApolloClient } from '../client.js'
 import type { ChainApolloClientOptions } from '../chainApolloClientOptionsFromContext.js'
 import { getChainFromChainId, isTestnetChainId } from '../../constants/chainAddresses.js'
@@ -325,7 +325,7 @@ export async function fetchPoolsFromSubgraph(
       }
     } catch (error) {
       if (config.enableDetailedLogging) {
-        logger.debug('ListPools subgraph: Query error for chain', {
+        getLogger().debug('ListPools subgraph: Query error for chain', {
           chainId,
           error: error instanceof Error ? error.message : String(error),
         })
@@ -335,7 +335,7 @@ export async function fetchPoolsFromSubgraph(
 
   const paginatedPools = allPools.slice(skip, skip + pageSize)
   if (config.enableDetailedLogging) {
-    logger.debug('ListPools subgraph: Fetched pools', {
+    getLogger().debug('ListPools subgraph: Fetched pools', {
       token0,
       token1,
       chainIds,

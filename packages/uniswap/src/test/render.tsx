@@ -13,7 +13,9 @@ import {
 import { ParsedQs } from 'qs'
 import { PropsWithChildren } from 'react'
 import { Provider as ReduxProvider } from 'react-redux'
-import { TamaguiProvider as OGTamaguiProvider, TamaguiProviderProps } from 'ui/src'
+// Import Tamagui from `tamagui`, not `ui/src`. The `ui/src` barrel re-exports Unicon → `@shopify/react-native-skia`
+// (ESM in node_modules); Jest does not transform it → "Cannot use import statement outside a module".
+import { TamaguiProvider as OGTamaguiProvider, type TamaguiProviderProps } from 'tamagui'
 import { config } from 'ui/src/tamagui.config'
 import { UrlContext } from 'uniswap/src/contexts/UrlContext'
 import { SharedPersistQueryClientProvider } from 'uniswap/src/data/apiClients/SharedPersistQueryClientProvider'

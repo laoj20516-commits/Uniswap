@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import api from 'utils/api'
 import type { Address, Hash } from 'viem'
 
@@ -43,7 +43,7 @@ export async function submitPermit2(body: SubmitPermit2Body & { from: string }) 
     return res.data
   } catch (err: unknown) {
     // 生产标准：详细日志
-    logger.debug(
+    getLogger().debug(
       'permit2Service',
       'submitPermit2',
       'error:',

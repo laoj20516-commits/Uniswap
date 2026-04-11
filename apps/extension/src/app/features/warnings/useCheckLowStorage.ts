@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { GlobalErrorEvent } from 'src/app/events/constants'
 import { globalEventEmitter } from 'src/app/events/global'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const REMAINING_STORAGE_THRESHOLD_BYTES = 500000 // 500KB
 
@@ -27,7 +27,7 @@ export function useCheckLowStorage({ isOnboarding }: { isOnboarding: boolean }):
         .then(({ quota }) => {
           if (quota && quota < REMAINING_STORAGE_THRESHOLD_BYTES) {
             triggerStorageWarning()
-            logger.info('useCheckLowStorage.ts', 'useCheckLowStorage', 'Low storage warning shown')
+            getLogger().info('useCheckLowStorage.ts', 'useCheckLowStorage', 'Low storage warning shown')
           }
         })
         .catch(() => {})

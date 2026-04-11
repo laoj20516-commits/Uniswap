@@ -1,0 +1,34 @@
+[
+  {
+    "name": "Celo",
+    "address": "0x471EcE3750Da237f93B8E339c536989b8978a438",
+    "symbol": "CELO",
+    "decimals": 18,
+    "chainId": 42220,
+    "logoURI": "https://raw.githubusercontent.com/ubeswap/default-token-list/master/assets/asset_CELO.png"
+  },
+  {
+    "name": "Celo Dollar",
+    "address": "0x765DE816845861e75A25fCA122bb6898B8B1282a",
+    "symbol": "cUSD",
+    "decimals": 18,
+    "chainId": 42220,
+    "logoURI": "https://raw.githubusercontent.com/ubeswap/default-token-list/master/assets/asset_cUSD.png"
+  },
+  {
+    "name": "USD Coin",
+    "address": "0xcebA9300f2b948710d2653dD7B07f33A8B32118C",
+    "symbol": "USDC",
+    "decimals": 6,
+    "chainId": 42220,
+    "logoURI": "https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png"
+  },
+  {
+    "name": "Wrapped Bitcoin",
+    "address": "0xD629eb00dEced2a080B7EC630eF6aC117e614f1b",
+    "symbol": "BTC",
+    "decimals": 18,
+    "chainId": 42220,
+    "logoURI": "https://raw.githubusercontent.com/ubeswap/default-token-list/master/assets/asset_WBTC.png"
+  }
+]

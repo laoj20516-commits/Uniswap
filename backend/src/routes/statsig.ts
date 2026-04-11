@@ -4,11 +4,21 @@
  * Local implementation of Statsig API endpoints
  * Uses gatingFlags.ts to provide feature flag functionality without external Statsig API dependency
  * Supports all Statsig API endpoints: check_gate, get_experiment, get_dynamic_config, get_layer, log_event, initialize
+ *
+ * ## Frontend (already wired — no duplicate “local StatsigProvider” type)
+ * The interface uses the **official** `@statsig/react-bindings` `StatsigProvider` via
+ * `packages/uniswap/src/features/gating/StatsigProviderWrapper.tsx` and
+ * `packages/uniswap/src/features/gating/statsigBaseConfig.ts`:
+ * - `networkConfig.api` → same base as `GET/POST …/v1/statsig-proxy` (see `uniswapUrls.statsigProxyUrl`).
+ * - Client SDK key for this router: `LOCAL_STATSIG_CLIENT_SDK_KEY` in `backend/src/constants.ts`, mirrored in
+ *   `packages/uniswap/src/features/gating/constants.ts`; the app picks it automatically when the proxy/backend
+ *   URL is local (see `resolveStatsigApiKeyFromInputs` in `statsigLocalResolution.ts`).
+ * Gate/config payloads match `gatingFlags.ts` + `gatingConfigs.ts` so UI and API stay consistent.
  */
 
 import type { Request, Response } from 'express'
 import { Router as ExpressRouter } from 'express'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import {
   FeatureFlagClient,
   getAllFeatureFlagNames,
@@ -58,7 +68,7 @@ function loadFeatureFlagOverrides(): Record<string, boolean> {
       const flagValue = value?.toLowerCase() === 'true'
       overrides[flagName] = flagValue
       if (process.env.NODE_ENV === 'development') {
-        logger.debug('Loaded feature flag override', { flagName, flagValue, envKey: key })
+        getLogger().debug('Loaded feature flag override', { flagName, flagValue, envKey: key })
       }
     }
   }
@@ -113,7 +123,7 @@ export function clearFeatureFlagCache(): void {
 export function reloadFeatureFlagOverrides(): void {
   clearFeatureFlagCache()
   featureFlagOverrides = loadFeatureFlagOverrides()
-  logger.info('Feature flag overrides reloaded', {
+  getLogger().info('Feature flag overrides reloaded', {
     overrideCount: Object.keys(featureFlagOverrides).length,
   })
 }
@@ -147,7 +157,7 @@ function getLocalPrivateRpcExperimentValue(): Record<string, unknown> {
     if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
       return { ...DEFAULT_PRIVATE_RPC_EXPERIMENT, ...(parsed as Record<string, unknown>) }
     }
-    logger.warn('Invalid JSON for private_rpc experiment env', {
+    getLogger().warn('Invalid JSON for private_rpc experiment env', {
       env: STATSIG_EXPERIMENT_PRIVATE_RPC_ENV,
     })
   }
@@ -324,7 +334,7 @@ router.post('/check_gate', (req: Request, res: Response) => {
         source = 'config-default'
       }
 
-      logger.debug('Statsig check_gate', {
+      getLogger().debug('Statsig check_gate', {
         gateName,
         value,
         userID: user?.userID,
@@ -334,7 +344,7 @@ router.post('/check_gate', (req: Request, res: Response) => {
 
     res.json(response)
   } catch (error) {
-    logger.error('Error in check_gate', {
+    getLogger().error('Error in check_gate', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
@@ -380,7 +390,7 @@ router.post('/get_experiment', (req: Request, res: Response) => {
     }
 
     if (process.env.NODE_ENV === 'development') {
-      logger.debug('Statsig get_experiment', {
+      getLogger().debug('Statsig get_experiment', {
         experimentName,
         userID: user?.userID,
         valueKeys: Object.keys(value),
@@ -389,7 +399,7 @@ router.post('/get_experiment', (req: Request, res: Response) => {
 
     res.json(response)
   } catch (error) {
-    logger.error('Error in get_experiment', {
+    getLogger().error('Error in get_experiment', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
@@ -429,7 +439,7 @@ router.post('/get_dynamic_config', (req: Request, res: Response) => {
     }
 
     if (process.env.NODE_ENV === 'development') {
-      logger.debug('Statsig get_dynamic_config', {
+      getLogger().debug('Statsig get_dynamic_config', {
         configName,
         userID: user?.userID,
         valueKeys: Object.keys(configValue),
@@ -438,7 +448,7 @@ router.post('/get_dynamic_config', (req: Request, res: Response) => {
 
     res.json(response)
   } catch (error) {
-    logger.error('Error in get_dynamic_config', {
+    getLogger().error('Error in get_dynamic_config', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
@@ -476,7 +486,7 @@ router.post('/get_layer', (req: Request, res: Response) => {
     }
 
     if (process.env.NODE_ENV === 'development') {
-      logger.debug('Statsig get_layer', {
+      getLogger().debug('Statsig get_layer', {
         layerName,
         userID: user?.userID,
       })
@@ -484,7 +494,7 @@ router.post('/get_layer', (req: Request, res: Response) => {
 
     res.json(response)
   } catch (error) {
-    logger.error('Error in get_layer', {
+    getLogger().error('Error in get_layer', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
@@ -507,7 +517,7 @@ router.post('/log_event', (req: Request, res: Response) => {
     const { events } = body
 
     if (process.env.NODE_ENV === 'development') {
-      logger.debug('Statsig log_event', {
+      getLogger().debug('Statsig log_event', {
         eventCount: events?.length || 0,
         events: events?.map((e) => ({
           name: e.eventName,
@@ -522,7 +532,7 @@ router.post('/log_event', (req: Request, res: Response) => {
       success: true,
     })
   } catch (error) {
-    logger.error('Error in log_event', {
+    getLogger().error('Error in log_event', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
@@ -580,7 +590,7 @@ router.post('/initialize', (req: Request, res: Response) => {
     }
 
     if (process.env.NODE_ENV === 'development') {
-      logger.debug('Statsig initialize', {
+      getLogger().debug('Statsig initialize', {
         userID: user?.userID,
         gateCount: Object.keys(feature_gates).length,
         enabledCount: Object.values(feature_gates).filter((g) => g.value).length,
@@ -590,7 +600,7 @@ router.post('/initialize', (req: Request, res: Response) => {
 
     res.json(response)
   } catch (error) {
-    logger.error('Error in initialize', {
+    getLogger().error('Error in initialize', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
@@ -658,7 +668,7 @@ router.get('/flags', (_req: Request, res: Response) => {
       },
     })
   } catch (error) {
-    logger.error('Error in flags endpoint', {
+    getLogger().error('Error in flags endpoint', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
@@ -678,14 +688,14 @@ router.get('/flags', (_req: Request, res: Response) => {
 router.post('/reload', (_req: Request, res: Response) => {
   try {
     reloadFeatureFlagOverrides()
-    logger.info('Feature flag overrides reloaded')
+    getLogger().info('Feature flag overrides reloaded')
     res.json({
       success: true,
       message: 'Feature flag overrides reloaded',
       timestamp: getCurrentTimestamp(),
     })
   } catch (error) {
-    logger.error('Error in reload endpoint', {
+    getLogger().error('Error in reload endpoint', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })

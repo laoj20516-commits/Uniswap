@@ -10,9 +10,8 @@ import type { ButtonEmphasis, ButtonVariant } from 'ui/src/components/buttons/Bu
 
 type ButtonStyleLookup = {
   [variant in ButtonVariant]: {
-    [emphasis in ButtonEmphasis]: Pick<
-      XStackProps,
-      'backgroundColor' | 'borderColor' | 'hoverStyle' | 'focusVisibleStyle' | 'pressStyle'
+    [emphasis in ButtonEmphasis]: Partial<
+      Pick<XStackProps, 'backgroundColor' | 'borderColor' | 'hoverStyle' | 'focusVisibleStyle' | 'pressStyle'>
     >
   }
 }

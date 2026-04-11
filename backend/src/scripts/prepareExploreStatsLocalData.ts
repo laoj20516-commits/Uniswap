@@ -175,8 +175,10 @@ async function main(): Promise<void> {
 
   printLocalSnapshot()
   console.log(
-    '\n✅ 完成。Explore 读 localTokens：价历走 historical/unified；价量/TVL 已尽量由 [market] 写入 market.*（仍可能需运行时 tokenProject 补 logo）。',
+    '\n✅ 完成。Explore 读 localTokens：价历走 historical/unified；价量/TVL/涨跌幅由 enrich:local-tokens-market（子图+可选 CoinGecko）与 consolidate（historical 序列推算）写入 market.* / priceChange1h（仍可能需运行时 tokenProject 补 logo）。',
   )
+  console.log('   建议随后运行: yarn validate:explore-local-data（可加 --strict 做阈值门禁）')
+  console.log('   字段与「无子图等价线上」边界见: backend/docs/EXPLORE_LOCAL_DATA_PARITY.md')
 }
 
 const isMain =

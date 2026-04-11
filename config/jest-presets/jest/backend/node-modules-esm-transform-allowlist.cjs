@@ -1,6 +1,10 @@
 'use strict'
 /**
- * Backend Jest：需要转译的 node_modules（发布为纯 ESM 的 `.js`，例如 Buf protobuf）。
+ * Backend Jest：需要转译的 node_modules（发布为纯 ESM 的 `.js`，主要为 `@uniswap/client-*` 生成代码）。
+ *
+ * `@bufbuild/protobuf` **不在**白名单内：对其做 Babel→loose CJS 会在 `experimental-vm-modules` 下
+ * 破坏 `import { isMessage } from '@bufbuild/protobuf'` 等命名导出解析；由 Node 按 package exports
+ * 加载 `dist/esm` 即可（与生产/开发直连 Node 行为一致）。
  *
  * 用 `.cjs` 扩展名：与 `packages/utilities/jest-package-mocks.cjs` 等一致，保证在
  * `"type": "module"` 的包或 ESM 的 `jest.config` 里仍可用 `require()` 拉取，避免
@@ -19,7 +23,7 @@ const protobufNodeModulesTransform = require.resolve('./babel-protobuf-cjs-trans
  * @type {string[]}
  */
 const transformIgnorePatterns = [
-  '[/\\\\]node_modules[/\\\\](?!(@uniswap[/\\\\](?:client-pools|client-explore|client-search)|@bufbuild[/\\\\]protobuf|lodash-es)([/\\\\]|$))',
+  '[/\\\\]node_modules[/\\\\](?!(@uniswap[/\\\\](?:client-pools|client-explore|client-search)|lodash-es)([/\\\\]|$))',
 ]
 
 module.exports = {

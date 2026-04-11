@@ -1,0 +1,15 @@
+{
+  "extends": "./tsconfig.json",
+  "include": ["src"],
+  "exclude": [
+    "**/*.test.ts",
+    "**/*.spec.ts", 
+    "**/__tests__/**",
+    "test",
+    "src/**/*.test.ts"
+  ],
+  "compilerOptions": {
+    "declaration": true,
+    "outDir": "dist"
+  }
+} 

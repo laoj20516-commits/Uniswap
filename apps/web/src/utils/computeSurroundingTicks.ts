@@ -7,6 +7,15 @@ import { Ticks } from 'graphql/data/AllV3TicksQuery'
 import JSBI from 'jsbi'
 
 const PRICE_FIXED_DIGITS = 8
+const ZERO_LIQ = JSBI.BigInt(0)
+
+/**
+ * WEB-3672: subgraph tick ordering / liquidityNet drift (or bad REST `liquidity`) can yield negative
+ * active liquidity; clamp to 0 for stable chart / tooltip math.
+ */
+export function clampLiquidityActiveNonNegative(liq: JSBI): JSBI {
+  return JSBI.lessThan(liq, ZERO_LIQ) ? ZERO_LIQ : liq
+}
 
 // Tick with fields parsed to JSBIs, and active liquidity computed.
 export interface TickProcessed {
@@ -29,6 +38,7 @@ export default function computeSurroundingTicks(
 ): TickProcessed[] {
   let previousTickProcessed: TickProcessed = {
     ...activeTickProcessed,
+    liquidityActive: clampLiquidityActiveNonNegative(activeTickProcessed.liquidityActive),
   }
 
   if (version === ProtocolVersion.V3 && (token0.isNative || token1.isNative)) {
@@ -61,15 +71,16 @@ export default function computeSurroundingTicks(
     // it to the current processed tick we are building.
     // If we are iterating descending, we don't want to apply the net liquidity until the following tick.
     if (ascending) {
-      currentTickProcessed.liquidityActive = JSBI.add(
-        previousTickProcessed.liquidityActive,
-        JSBI.BigInt(sortedTickData[i]?.liquidityNet ?? 0),
+      currentTickProcessed.liquidityActive = clampLiquidityActiveNonNegative(
+        JSBI.add(
+          previousTickProcessed.liquidityActive,
+          JSBI.BigInt(sortedTickData[i]?.liquidityNet ?? 0),
+        ),
       )
     } else if (!ascending && JSBI.notEqual(previousTickProcessed.liquidityNet, JSBI.BigInt(0))) {
       // We are iterating descending, so look at the previous tick and apply any net liquidity.
-      currentTickProcessed.liquidityActive = JSBI.subtract(
-        previousTickProcessed.liquidityActive,
-        previousTickProcessed.liquidityNet,
+      currentTickProcessed.liquidityActive = clampLiquidityActiveNonNegative(
+        JSBI.subtract(previousTickProcessed.liquidityActive, previousTickProcessed.liquidityNet),
       )
     }
 

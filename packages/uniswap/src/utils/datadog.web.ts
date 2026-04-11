@@ -16,7 +16,7 @@ import { getUniqueId } from 'utilities/src/device/getUniqueId'
 import { datadogEnabledBuild, localDevDatadogEnabled } from 'utilities/src/environment/constants'
 import { isBetaEnv } from 'utilities/src/environment/env'
 import { getDatadogEnvironment } from 'utilities/src/logger/datadog/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isExtension, isInterface } from 'utilities/src/platform'
 
 // In case Statsig is not available
@@ -113,7 +113,7 @@ export async function initializeDatadog(appName: string): Promise<void> {
       site: 'datadoghq.com',
       forwardErrorsToLogs: false,
     })
-    logger.setDatadogEnabled(true)
+    getLogger().setDatadogEnabled(true)
   }
 
   try {
@@ -122,7 +122,7 @@ export async function initializeDatadog(appName: string): Promise<void> {
       id: userId,
     })
   } catch (e) {
-    logger.error(e, {
+    getLogger().error(e, {
       tags: { file: 'datadog.ts', function: 'initializeDatadog' },
     })
   }

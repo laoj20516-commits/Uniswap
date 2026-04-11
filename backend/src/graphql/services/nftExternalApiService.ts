@@ -8,7 +8,7 @@
 
 import { Chain } from '../../types/chain.js'
 import type { NFTCollectionDataSourceStructure } from '../../types/dataSource.types.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 
 const RESERVOIR_BASE = 'https://api.reservoir.tools'
 
@@ -141,7 +141,7 @@ export async function fetchReservoirCollections(
 }> {
   const chainParam = CHAIN_TO_RESERVOIR[chain]
   if (!chainParam) {
-    logger.debug('nftExternalApi: Chain not supported by Reservoir', { chain })
+    getLogger().debug('nftExternalApi: Chain not supported by Reservoir', { chain })
     return { collections: [] }
   }
 
@@ -173,7 +173,7 @@ export async function fetchReservoirCollections(
     })
 
     if (!res.ok) {
-      logger.warn('nftExternalApi: Reservoir API error', {
+      getLogger().warn('nftExternalApi: Reservoir API error', {
         status: res.status,
         chain,
         url,
@@ -190,7 +190,7 @@ export async function fetchReservoirCollections(
       continuation: json.continuation,
     }
   } catch (error) {
-    logger.warn('nftExternalApi: Fetch failed', {
+    getLogger().warn('nftExternalApi: Fetch failed', {
       chain,
       error: error instanceof Error ? error.message : String(error),
     })

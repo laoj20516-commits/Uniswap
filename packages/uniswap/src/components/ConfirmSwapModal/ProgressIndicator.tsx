@@ -60,9 +60,8 @@ export function ProgressIndicator({ currentStep, steps }: ProgressIndicatorProps
   const typeIndices = useMemo(() => {
     const indices: Record<string, number> = {}
     return steps.map((step) => {
-      indices[step.type] = indices[step.type] || 0
-      const typeIndex = indices[step.type]
-      indices[step.type]++
+      const typeIndex = indices[step.type] ?? 0
+      indices[step.type] = typeIndex + 1
       return typeIndex
     })
   }, [steps])

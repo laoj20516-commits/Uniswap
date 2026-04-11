@@ -18,7 +18,7 @@ import type {
 } from '../../types/dataSource.types.js'
 import { AddressValidator } from './validation.js'
 import { cleanPoolData } from './cleanup.js'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 
 /**
  * Handle Solana chain early return
@@ -40,7 +40,7 @@ export function handleSolanaChain<T extends unknown[] | null>(
   cacheTTL?: number
 ): T | null {
   if (AddressValidator.isSolana(chain)) {
-    logger.debug(`${operation}: Solana chain has no Uniswap pools`, { chain, operation })
+    getLogger().debug(`${operation}: Solana chain has no Uniswap pools`, { chain, operation })
 
     if (cacheKey && cacheTTL) {
       const { setCached } = require('./graphQLcache.js')

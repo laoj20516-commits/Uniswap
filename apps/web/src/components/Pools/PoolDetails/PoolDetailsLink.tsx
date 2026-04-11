@@ -148,7 +148,7 @@ export function PoolDetailsLink({ address, chainId, tokens, loading }: PoolDetai
 
   if (loading || !chainId) {
     return (
-      <Flex gap="$spacing8">
+      <Flex gap="$spacing8" data-testid="pdp-links-loading-skeleton">
         <LoadingBubble containerWidth="100%" width="100%" />
         <LoadingBubble containerWidth="100%" width="100%" />
       </Flex>

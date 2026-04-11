@@ -4,7 +4,7 @@ import apolloClient from '../graphql/client.js';
 import AppDataSource from '../ormconfig.js';
 import { MoreThanOrEqual } from 'typeorm';
 import { TransactionEntity } from '../entities/Transaction.js';
-import { logger } from '../utils/logger.js';
+import { getLogger } from '../utils/logger.js';
 import { getChainFromChainId } from '../constants/chainAddresses.js';
 
 const router = Router();
@@ -125,7 +125,7 @@ router.get('/overview', async (req, res) => {
       },
     });
   } catch (error) {
-    logger.error('Error fetching overview stats', error);
+    getLogger().error('Error fetching overview stats', error);
     res.status(500).json({
       success: false,
       error: 'Failed to fetch overview stats',
@@ -168,7 +168,7 @@ router.get('/tokens', async (req, res) => {
       },
     });
   } catch (error) {
-    logger.error('Error fetching token stats', error);
+    getLogger().error('Error fetching token stats', error);
     res.status(500).json({
       success: false,
       error: 'Failed to fetch token stats',
@@ -211,7 +211,7 @@ router.get('/pools', async (req, res) => {
       },
     });
   } catch (error) {
-    logger.error('Error fetching pool stats', error);
+    getLogger().error('Error fetching pool stats', error);
     res.status(500).json({
       success: false,
       error: 'Failed to fetch pool stats',
@@ -309,7 +309,7 @@ router.get('/transactions', async (req, res) => {
       },
     });
   } catch (error) {
-    logger.error('Error fetching transaction stats', error);
+    getLogger().error('Error fetching transaction stats', error);
     res.status(500).json({
       success: false,
       error: 'Failed to fetch transaction stats',
@@ -346,7 +346,7 @@ router.get('/realtime', async (req, res) => {
       },
     });
   } catch (error) {
-    logger.error('Error fetching realtime stats', error);
+    getLogger().error('Error fetching realtime stats', error);
     res.status(500).json({
       success: false,
       error: 'Failed to fetch realtime stats',

@@ -1,11 +1,9 @@
 import { useScrollToTop } from '@react-navigation/native'
 import React, { ReactElement, useMemo } from 'react'
-import { StyleProp, ViewStyle } from 'react-native'
-import Animated, { Extrapolate, SharedValue, interpolate, useAnimatedStyle } from 'react-native-reanimated'
+import { Extrapolate, SharedValue, interpolate, useAnimatedStyle } from 'react-native-reanimated'
 import { BackButton } from 'src/components/buttons/BackButton'
 import { WithScrollToTop } from 'src/components/layout/screens/WithScrollToTop'
-import { ColorTokens, Flex } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
+import { ColorTokens, Flex, FlexProps, FlexReanimated } from 'ui/src'
 import { iconSizes, zIndexes } from 'ui/src/theme'
 import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 
@@ -59,7 +57,9 @@ export function ScrollHeader({
       : { paddingTop: 0 }
   }, [fullScreen, insets.top])
 
-  const headerWrapperStyles = fullScreen ? [visibleOnScrollStyle, { zIndex: zIndexes.popover }] : []
+  const headerWrapperStyles: FlexProps['style'] | undefined = fullScreen
+    ? ([visibleOnScrollStyle, { zIndex: zIndexes.popover }] as FlexProps['style'])
+    : undefined
 
   return (
     <HeaderWrapper backgroundColor={backgroundColor} fullScreen={fullScreen} style={headerWrapperStyles}>
@@ -77,12 +77,12 @@ export function ScrollHeader({
             {alwaysShowCenterElement ? (
               centerElement
             ) : (
-              <AnimatedFlex style={visibleOnScrollStyle}>{centerElement}</AnimatedFlex>
+              <FlexReanimated style={visibleOnScrollStyle}>{centerElement}</FlexReanimated>
             )}
           </Flex>
           {rightElement}
         </Flex>
-        <AnimatedFlex
+        <FlexReanimated
           borderBottomColor={backgroundColor ?? '$surface3'}
           borderBottomWidth={0.25}
           height={1}
@@ -103,14 +103,14 @@ function HeaderWrapper({
 }: {
   fullScreen: boolean
   children: ReactElement
-  style?: StyleProp<Animated.AnimateStyle<StyleProp<ViewStyle>>>
+  style?: FlexProps['style']
   backgroundColor?: ColorTokens
 }): JSX.Element {
   if (!fullScreen) {
     return <Flex backgroundColor={backgroundColor}>{children}</Flex>
   }
   return (
-    <AnimatedFlex
+    <FlexReanimated
       backgroundColor={backgroundColor}
       left={0}
       opacity={0}
@@ -120,6 +120,6 @@ function HeaderWrapper({
       top={0}
     >
       {children}
-    </AnimatedFlex>
+    </FlexReanimated>
   )
 }

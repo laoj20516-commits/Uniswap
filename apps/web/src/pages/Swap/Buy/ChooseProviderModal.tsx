@@ -14,7 +14,7 @@ import { Modal } from 'uniswap/src/components/modals/Modal'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { FORQuote, FORServiceProvider } from 'uniswap/src/features/fiatOnRamp/types'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useInterval } from 'utilities/src/time/timing'
 
 interface ChooseProviderModal {
@@ -64,7 +64,7 @@ function ChooseProviderModalContent({ closeModal }: ChooseProviderModal) {
   const quoteCurrencyCode = quoteCurrency?.meldCurrencyCode
   const recipientAddress = account.address
   if (!selectedCountry || !quoteCurrencyCode || !meldSupportedFiatCurrency || !recipientAddress) {
-    logger.debug(
+    getLogger().debug(
       'ChooseProviderModal',
       'ChooseProviderModalContent',
       'Modal opened with invalid state. Closing modal.',

@@ -12,7 +12,7 @@ import {
   validBEPoolToken0,
   validBEPoolToken1,
 } from 'test-utils/pools/fixtures'
-import { act, render, screen } from 'test-utils/render'
+import { render, screen } from 'test-utils/render'
 import { useUniswapContext } from 'uniswap/src/contexts/UniswapContext'
 import {
   Currency,
@@ -52,6 +52,7 @@ describe('PoolDetailsStatsButton', () => {
     navigateToReceive: () => {},
     handleShareToken: () => {},
     navigateToTokenDetails: () => {},
+    navigateToPoolDetails: () => {},
     navigateToExternalProfile: () => {},
     navigateToNftCollection: () => {},
     onSwapChainsChanged: () => {},
@@ -119,6 +120,10 @@ describe('PoolDetailsStatsButton', () => {
     )
   })
 
+  afterEach(() => {
+    jest.useRealTimers()
+  })
+
   it('loading skeleton shown correctly', () => {
     const { asFragment } = render(<PoolDetailsStatsButtons {...mockProps} loading={true} />)
     expect(asFragment()).toMatchSnapshot()
@@ -126,16 +131,14 @@ describe('PoolDetailsStatsButton', () => {
     expect(screen.getByTestId('pdp-buttons-loading-skeleton')).toBeVisible()
   })
 
-  it('renders both buttons correctly', async () => {
-    jest.useFakeTimers()
+  it('renders both buttons correctly', () => {
     window.history.pushState({}, '', '/swap')
-    const { asFragment } = await act(() => render(<PoolDetailsStatsButtons {...mockProps} />))
+    const { asFragment } = render(<PoolDetailsStatsButtons {...mockProps} />)
 
     expect(asFragment()).toMatchSnapshot()
 
     expect(screen.getByTestId('pool-details-add-liquidity-button')).toBeVisible()
     expect(screen.getByTestId('pool-details-swap-button')).toBeVisible()
-    jest.useRealTimers()
   })
 
   it('clicking swap reveals swap modal', async () => {
@@ -150,8 +153,9 @@ describe('PoolDetailsStatsButton', () => {
     render(<PoolDetailsStatsButtons {...mockPropsTokensReversed} />)
 
     await userEvent.click(screen.getByTestId('pool-details-add-liquidity-button'))
-    expect(globalThis.window.location.href).toContain(
-      '/positions/create/v3?currencyA=0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2&currencyB=0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48&chain=ethereum',
+    const { pathname, search } = new URL(globalThis.window.location.href)
+    expect(`${pathname}${search}`.toLowerCase()).toBe(
+      '/positions/create/v3?currencya=0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2&currencyb=0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48&chain=ethereum',
     )
   })
 })

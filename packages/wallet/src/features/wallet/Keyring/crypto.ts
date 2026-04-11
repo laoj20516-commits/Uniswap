@@ -1,5 +1,5 @@
 import { argon2id } from '@noble/hashes/argon2'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export const PBKDF2_PARAMS: Omit<Pbkdf2Params, 'salt'> & { hash: string } = {
   name: 'PBKDF2',
@@ -123,7 +123,7 @@ export async function decrypt({
     )
     return decoder.decode(result)
   } catch (error) {
-    logger.debug('crypto', 'decryptPassword', 'incorrect password')
+    getLogger().debug('crypto', 'decryptPassword', 'incorrect password')
     return undefined
   }
 }

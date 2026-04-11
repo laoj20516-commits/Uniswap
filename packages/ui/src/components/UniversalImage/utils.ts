@@ -1,5 +1,5 @@
 import { useCallback, useRef } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useAsyncData } from 'utilities/src/react/hooks'
 
 const VIEWBOX_REGEX = /viewBox=["']\d+ \d+ (\d+) (\d+)["']/
@@ -22,7 +22,7 @@ export async function fetchSVG(uri: string, autoplay: boolean, signal?: AbortSig
   const viewboxHeight = result?.[2]
 
   if (!formatted) {
-    logger.warn('images/utils', 'fetchSVG', `Could not retrieve and format SVG content ${uri}`)
+    getLogger().warn('images/utils', 'fetchSVG', `Could not retrieve and format SVG content ${uri}`)
     return INVALID_SVG
   }
 
@@ -30,7 +30,7 @@ export async function fetchSVG(uri: string, autoplay: boolean, signal?: AbortSig
   try {
     aspectRatio = viewboxHeight && viewboxWidth ? +viewboxWidth / +viewboxHeight : FALLBACK_ASPECT_RATIO
   } catch (e) {
-    logger.debug('images/utils', 'fetchSVG', 'Could not calculate aspect ratio ' + e)
+    getLogger().debug('images/utils', 'fetchSVG', 'Could not calculate aspect ratio ' + e)
   }
 
   return { content: formatted, aspectRatio }
@@ -50,7 +50,7 @@ export function useSvgData(uri: string, autoplay = false): SvgData | undefined {
     try {
       return await fetchSVG(uri, autoplay, controllerRef.current.signal)
     } catch (error) {
-      logger.error(error, { tags: { file: 'WebSvgUri', function: 'fetchSvg' }, extra: { uri } })
+      getLogger().error(error, { tags: { file: 'WebSvgUri', function: 'fetchSvg' }, extra: { uri } })
       return undefined
     }
   }, [autoplay, uri])

@@ -6,10 +6,12 @@
  * Supports external API (Blockaid, Token Sniffer) for security result/verdict.
  * Combines: external API + getTokenProject + on-chain analysis (analyzeOnChain).
  * When tokenMetadata.symbol/name are missing, complements from getTokenInfoOnChain.
+ *
+ * @see {@link ./localDataService.ts} tokenlist/合并项 = 元数据；本服务 TVL/volume 等多来自传入 metadata / 链上 / fee，非列表行情序列
  */
 
 import axios from 'axios'
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { getTokenProject, type TokenProject } from '../../utils/getTokenProject.js'
 import { getChainId } from '../client.js'
 // Import types and enums from frontend generated types for consistency
@@ -109,7 +111,7 @@ async function fetchProtectionFromExternalAPI(
 
     const result = mapExternalResultToProtectionResult(rawResult, isSpam)
 
-    logger.debug(`ProtectionInfo: External API result for ${chain}:${addressForApi}`, {
+    getLogger().debug(`ProtectionInfo: External API result for ${chain}:${addressForApi}`, {
       rawResult,
       mappedResult: result,
     })
@@ -119,7 +121,7 @@ async function fetchProtectionFromExternalAPI(
       attackTypes: Array.isArray(data.attackTypes) ? data.attackTypes : undefined,
     }
   } catch (error) {
-    logger.debug(`ProtectionInfo: External API fetch failed for ${chain}:${tokenAddress}`, {
+    getLogger().debug(`ProtectionInfo: External API fetch failed for ${chain}:${tokenAddress}`, {
       error: error instanceof Error ? error.message : String(error),
     })
     return null
@@ -442,10 +444,10 @@ function inferAttackTypes(
 
     // Validate numeric values are reasonable
     if (isNaN(tvl) || tvl < 0 || !isFinite(tvl)) {
-      logger.debug('ProtectionInfo: Invalid TVL value detected', { tvl: tokenMetadata?.totalValueLockedUSD })
+      getLogger().debug('ProtectionInfo: Invalid TVL value detected', { tvl: tokenMetadata?.totalValueLockedUSD })
     }
     if (isNaN(volume) || volume < 0 || !isFinite(volume)) {
-      logger.debug('ProtectionInfo: Invalid volume value detected', { volume: tokenMetadata?.volumeUSD })
+      getLogger().debug('ProtectionInfo: Invalid volume value detected', { volume: tokenMetadata?.volumeUSD })
     }
 
     const validTvl = isNaN(tvl) || tvl < 0 || !isFinite(tvl) ? 0 : tvl
@@ -457,7 +459,7 @@ function inferAttackTypes(
       const volumeToTvlRatio = validVolume / validTvl
       if (volumeToTvlRatio > 100) {
         attackTypes.push(ProtectionAttackType.InorganicVolume)
-        logger.debug('ProtectionInfo: Detected inorganic volume pattern', {
+        getLogger().debug('ProtectionInfo: Detected inorganic volume pattern', {
           tvl: validTvl,
           volume: validVolume,
           ratio: volumeToTvlRatio.toFixed(2),
@@ -469,7 +471,7 @@ function inferAttackTypes(
     // Threshold: TVL < $1000 but has volume suggests potential rugpull
     if (validTvl > 0 && validTvl < 1000 && validVolume > 0) {
       attackTypes.push(ProtectionAttackType.Rugpull)
-      logger.debug('ProtectionInfo: Detected potential rugpull pattern', {
+      getLogger().debug('ProtectionInfo: Detected potential rugpull pattern', {
         tvl: validTvl,
         volume: validVolume,
       })
@@ -513,7 +515,7 @@ async function fetchBlockaidFees(
   try {
     const feeData = await getTokenFeeData(chain, tokenAddress)
     if (!feeData) {
-      logger.debug(`ProtectionInfo: No FeeData (local or external) for ${chain}:${tokenAddress}`, {
+      getLogger().debug(`ProtectionInfo: No FeeData (local or external) for ${chain}:${tokenAddress}`, {
         chain,
         tokenAddress,
         symbol: tokenMetadata?.symbol,
@@ -538,7 +540,7 @@ async function fetchBlockaidFees(
     }
     return Object.keys(result).length > 0 ? result : null
   } catch (error) {
-    logger.debug(`ProtectionInfo: Error fetching Blockaid fees for ${chain}:${tokenAddress}:`, {
+    getLogger().debug(`ProtectionInfo: Error fetching Blockaid fees for ${chain}:${tokenAddress}:`, {
       error: error instanceof Error ? error.message : String(error),
       chain,
       tokenAddress,
@@ -563,7 +565,7 @@ export async function getTokenProtectionInfo(
   }
 ): Promise<ProtectionInfo | null> {
   if (tokenAddress == null || typeof tokenAddress !== 'string') {
-    logger.warn('ProtectionInfo: Invalid tokenAddress provided', { tokenAddress, chain })
+    getLogger().warn('ProtectionInfo: Invalid tokenAddress provided', { tokenAddress, chain })
     return null
   }
 
@@ -573,7 +575,7 @@ export async function getTokenProtectionInfo(
 
   // Validate address format (supports EVM 0x and Solana base58)
   if (!isValidAddress(addressForKey, chain as ChainEnum)) {
-    logger.warn('ProtectionInfo: Invalid token address format', { tokenAddress: addressForKey, chain })
+    getLogger().warn('ProtectionInfo: Invalid token address format', { tokenAddress: addressForKey, chain })
     return null
   }
 
@@ -586,7 +588,7 @@ export async function getTokenProtectionInfo(
       cached.ttlMs ??
       getTTLByKeySync(CacheKeys.protectionInfo({ chain: chain as ChainEnum, address: addressForKey }))
     if (getCurrentTimestamp() - cached.timestamp <= ttlMs) {
-      logger.debug(`ProtectionInfo: Cache HIT for ${cacheKey}`)
+      getLogger().debug(`ProtectionInfo: Cache HIT for ${cacheKey}`)
       return cached.data
     }
   }
@@ -607,7 +609,7 @@ export async function getTokenProtectionInfo(
             name: tokenMetadata?.name || onChainInfo.name || undefined,
           }
           if (process.env.VERBOSE_LOGS === 'true') {
-            logger.debug('ProtectionInfo: Complemented symbol/name from onChain', {
+            getLogger().debug('ProtectionInfo: Complemented symbol/name from onChain', {
               chain,
               tokenAddress: addressForKey,
               symbol: resolvedMetadata?.symbol,
@@ -616,7 +618,7 @@ export async function getTokenProtectionInfo(
           }
         }
       } catch (e) {
-        logger.debug('ProtectionInfo: getTokenInfoOnChain failed, using provided metadata only', {
+        getLogger().debug('ProtectionInfo: getTokenInfoOnChain failed, using provided metadata only', {
           chain,
           tokenAddress: addressForKey,
           error: e instanceof Error ? e.message : String(e),
@@ -648,7 +650,7 @@ export async function getTokenProtectionInfo(
             const combined = [...(protectionData.attackTypes ?? []), ...onChainAttackTypes]
             protectionData.attackTypes = [...new Set(combined)].slice(0, 10)
           }
-          logger.debug('ProtectionInfo: Merged on-chain analysis into external result', {
+          getLogger().debug('ProtectionInfo: Merged on-chain analysis into external result', {
             cacheKey,
             block: onChainResult.block,
             riskScore: onChainResult.riskScore,
@@ -656,7 +658,7 @@ export async function getTokenProtectionInfo(
           })
         }
       } catch (onChainErr) {
-        logger.debug('ProtectionInfo: analyzeOnChain failed (non-blocking)', {
+        getLogger().debug('ProtectionInfo: analyzeOnChain failed (non-blocking)', {
           cacheKey,
           error: onChainErr instanceof Error ? onChainErr.message : String(onChainErr),
         })
@@ -682,7 +684,7 @@ export async function getTokenProtectionInfo(
         data: protectionData,
         timestamp: getCurrentTimestamp(),
       })
-      logger.debug(`ProtectionInfo: Using external API result for ${cacheKey}`)
+      getLogger().debug(`ProtectionInfo: Using external API result for ${cacheKey}`)
       return protectionData
     }
 
@@ -701,7 +703,7 @@ export async function getTokenProtectionInfo(
       ])
     } catch (metadataError) {
       if (metadataError instanceof Error && metadataError.message.includes('timeout')) {
-        logger.debug(`ProtectionInfo: getTokenProject timeout for ${cacheKey}, using on-chain + fees fallback`, {
+        getLogger().debug(`ProtectionInfo: getTokenProject timeout for ${cacheKey}, using on-chain + fees fallback`, {
           chain,
           tokenAddress: addressForKey,
         })
@@ -716,7 +718,7 @@ export async function getTokenProtectionInfo(
             fallbackAttackTypes = mapSuspiciousPatternsToAttackTypes(onChainResult.suspiciousPatterns).slice(0, 10)
           }
         } catch (onChainErr) {
-          logger.debug('ProtectionInfo: analyzeOnChain failed in timeout fallback', {
+          getLogger().debug('ProtectionInfo: analyzeOnChain failed in timeout fallback', {
             cacheKey,
             error: onChainErr instanceof Error ? onChainErr.message : String(onChainErr),
           })
@@ -778,7 +780,7 @@ export async function getTokenProtectionInfo(
         if (onChainResult.block && result !== ProtectionResult.Malicious && result !== ProtectionResult.Spam) {
           finalResultComputed = ProtectionResult.Malicious
         }
-        logger.debug('ProtectionInfo: Merged on-chain analysis into project result', {
+        getLogger().debug('ProtectionInfo: Merged on-chain analysis into project result', {
           cacheKey,
           block: onChainResult.block,
           riskScore: onChainResult.riskScore,
@@ -786,7 +788,7 @@ export async function getTokenProtectionInfo(
         })
       }
     } catch (onChainErr) {
-      logger.debug('ProtectionInfo: analyzeOnChain failed (non-blocking)', {
+      getLogger().debug('ProtectionInfo: analyzeOnChain failed (non-blocking)', {
         cacheKey,
         error: onChainErr instanceof Error ? onChainErr.message : String(onChainErr),
       })
@@ -808,7 +810,7 @@ export async function getTokenProtectionInfo(
       blockaidFees = feeResult || undefined
     } catch (feeError) {
       // Fee fetching is non-critical, log but continue
-      logger.debug(`ProtectionInfo: Fee fetch failed or timeout for ${cacheKey}`, {
+      getLogger().debug(`ProtectionInfo: Fee fetch failed or timeout for ${cacheKey}`, {
         chain,
         tokenAddress: addressForKey,
         error: feeError instanceof Error ? feeError.message : String(feeError),
@@ -828,10 +830,10 @@ export async function getTokenProtectionInfo(
       timestamp: getCurrentTimestamp(),
     })
 
-    logger.debug(`ProtectionInfo: Fetched and cached data for ${cacheKey}`)
+    getLogger().debug(`ProtectionInfo: Fetched and cached data for ${cacheKey}`)
     return protectionData
   } catch (error) {
-    logger.error(`ProtectionInfo: Error fetching protection data for ${chain}:${addressForKey}:`, error)
+    getLogger().error(`ProtectionInfo: Error fetching protection data for ${chain}:${addressForKey}:`, error)
 
     // Return default unknown protection info on error
     return {
@@ -858,7 +860,7 @@ export function cleanupProtectionCache(): void {
   }
 
   if (cleanedCount > 0) {
-    logger.debug(`ProtectionInfo: Cleaned up ${cleanedCount} expired cache entries`)
+    getLogger().debug(`ProtectionInfo: Cleaned up ${cleanedCount} expired cache entries`)
   }
 }
 
@@ -883,8 +885,45 @@ export async function initializeProtectionCleanup(): Promise<void> {
   }
 }
 
-// 延迟初始化（在模块加载后初始化）
-setTimeout(async () => {
-  await initializeProtectionCleanup()
-}, 2000)
+/** Jest：重置「已向 CacheCleanupManager 注册」标记，便于测试中多次调用 `initializeProtectionCleanup()`。 */
+export function resetProtectionCleanupInitForTests(): void {
+  if (process.env.JEST_WORKER_ID === undefined) {
+    throw new Error('resetProtectionCleanupInitForTests is only for Jest')
+  }
+  cleanupManagerInitialized = false
+}
+
+/** Jest：清空 protection 内存缓存（隔离用例）。 */
+export function clearProtectionCacheForTests(): void {
+  if (process.env.JEST_WORKER_ID === undefined) {
+    throw new Error('clearProtectionCacheForTests is only for Jest')
+  }
+  protectionCache.clear()
+}
+
+/** Jest：写入一条缓存条目（用于断言 `cleanupProtectionCache` 按 TTL 淘汰）。 */
+export function seedProtectionCacheForTests(
+  key: string,
+  entry: { data: ProtectionInfo; timestamp: number; ttlMs?: number },
+): void {
+  if (process.env.JEST_WORKER_ID === undefined) {
+    throw new Error('seedProtectionCacheForTests is only for Jest')
+  }
+  protectionCache.set(key, entry)
+}
+
+/** Jest：当前 protection 缓存条目数。 */
+export function getProtectionCacheSizeForTests(): number {
+  if (process.env.JEST_WORKER_ID === undefined) {
+    throw new Error('getProtectionCacheSizeForTests is only for Jest')
+  }
+  return protectionCache.size
+}
+
+// 延迟初始化（在模块加载后初始化）。Jest 下跳过：避免 worker 结束后仍触发动态 import，导致 “environment torn down”。
+if (process.env.JEST_WORKER_ID === undefined) {
+  setTimeout(async () => {
+    await initializeProtectionCleanup()
+  }, 2000)
+}
 

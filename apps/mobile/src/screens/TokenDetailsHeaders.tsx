@@ -1,6 +1,5 @@
 import React, { memo, useMemo } from 'react'
 import { useTranslation } from 'react-i18next'
-import { FadeIn } from 'react-native-reanimated'
 import { useTokenDetailsContext } from 'src/components/TokenDetails/TokenDetailsContext'
 import { TokenDetailsFavoriteButton } from 'src/components/TokenDetails/TokenDetailsFavoriteButton'
 import { useTokenDetailsCurrentChainBalance } from 'src/components/TokenDetails/useTokenDetailsCurrentChainBalance'
@@ -16,7 +15,6 @@ import {
   SendAction,
   ShareArrow,
 } from 'ui/src/components/icons'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { iconSizes, spacing } from 'ui/src/theme'
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
 import { ContextMenu, MenuOptionItem } from 'uniswap/src/components/menus/ContextMenuV2'
@@ -117,7 +115,7 @@ export const HeaderRightElement = memo(function HeaderRightElement(): JSX.Elemen
   }, [isVisible, menuActions, colors.statusCritical!.val, colors.neutral2!.val])
 
   return (
-    <AnimatedFlex row alignItems="center" entering={FadeIn} gap="$spacing12">
+    <Flex animation="fast" animateEnter="fadeIn" row alignItems="center" gap="$spacing12">
       <ContextMenu
         menuItems={actionsWithIcons}
         triggerMode={ContextMenuTriggerMode.Primary}
@@ -139,6 +137,6 @@ export const HeaderRightElement = memo(function HeaderRightElement(): JSX.Elemen
         </Flex>
       </ContextMenu>
       <TokenDetailsFavoriteButton currencyId={currencyId} />
-    </AnimatedFlex>
+    </Flex>
   )
 })

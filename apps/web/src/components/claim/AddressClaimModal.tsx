@@ -30,7 +30,7 @@ import { useENS } from 'uniswap/src/features/ens/useENS'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
 import { shortenAddress } from 'utilities/src/addresses'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export default function AddressClaimModal({ isOpen, closeModal }: ModalState) {
   const account = useAccount()
@@ -71,7 +71,7 @@ export default function AddressClaimModal({ isOpen, closeModal }: ModalState) {
       // reset modal and log error
       .catch((error) => {
         setAttempting(false)
-        logger.warn('AddressClaimModal', 'onClaim', 'error', error)
+        getLogger().warn('AddressClaimModal', 'onClaim', 'error', error)
       })
   }
 

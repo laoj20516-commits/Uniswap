@@ -11,7 +11,7 @@
  * @see {@link ../services/tokenProjectsService.ts} 唯一数据源
  */
 
-import logger from '../../utils/logger.js'
+import { getLogger } from '../../utils/logger.js'
 import { setCached, CACHE_TTL } from '../utils/graphQLcache.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
 import { AddressValidator } from '../utils/validation.js'
@@ -55,12 +55,12 @@ function logErrorWithContext(
   const isValidationError = error instanceof AddressValidator.ValidationError
 
   if (isValidationError) {
-    logger.debug(`${operation}: Validation error`, {
+    getLogger().debug(`${operation}: Validation error`, {
       ...context,
       error: errorMessage,
     })
   } else {
-    logger.error(`${operation}: Error`, {
+    getLogger().error(`${operation}: Error`, {
       ...context,
       error: errorMessage,
       stack: error instanceof Error ? error.stack : undefined,
@@ -81,7 +81,7 @@ async function measurePerformance<T>(
     const result = await fn()
     const duration = Number(generateTimestamp('ms')) - startTime
     if (duration > 1000) {
-      logger.debug(`${operation}: Slow operation`, {
+      getLogger().debug(`${operation}: Slow operation`, {
         ...context,
         duration: `${duration}ms`,
       })
@@ -132,7 +132,7 @@ async function getTokenProjectsFromMultiLayerCache(
 ): Promise<TokenProjectsResolverResult | null> {
   const memoryCached = context.cacheDataSource.getCached<TokenProjectsResolverResult>(cacheKey)
   if (memoryCached != null) {
-    logger.debug('tokenProjects cache HIT (Layer2 - Memory)', {
+    getLogger().debug('tokenProjects cache HIT (Layer2 - Memory)', {
       ...logContext,
       cacheKey,
       count: memoryCached.length,
@@ -142,7 +142,7 @@ async function getTokenProjectsFromMultiLayerCache(
   const { cacheGet } = await import('../utils/redis.js')
   const redisCached = await cacheGet<TokenProjectsResolverResult>(cacheKey)
   if (redisCached != null && Array.isArray(redisCached)) {
-    logger.debug('tokenProjects cache HIT (Layer3 - Redis)', {
+    getLogger().debug('tokenProjects cache HIT (Layer3 - Redis)', {
       ...logContext,
       cacheKey,
       count: redisCached.length,
@@ -239,7 +239,7 @@ export async function tokenProjects(
         )
         if (cached != null) return deduplicateTokenProjectsTokens(cached)
 
-        logger.debug('tokenProjects cache MISS, fetching project data', {
+        getLogger().debug('tokenProjects cache MISS, fetching project data', {
           ...requestContext,
           cacheKey,
         })
@@ -255,7 +255,7 @@ export async function tokenProjects(
         })
 
         await writeToMultiLayerCache(cacheKey, validProjects, requestContext)
-        logger.debug('tokenProjects: Returning projects', {
+        getLogger().debug('tokenProjects: Returning projects', {
           ...requestContext,
           projectCount: validProjects.length,
           projectsWithLogo: validProjects.filter((p) => p?.logo).length,
@@ -270,7 +270,7 @@ export async function tokenProjects(
           const cacheKey = buildCacheKey()
           const staleMemoryCache = context.cacheDataSource.getCached<TokenProjectsResolverResult>(cacheKey)
           if (staleMemoryCache != null && staleMemoryCache.length > 0) {
-            logger.debug('tokenProjects: Returning stale cache data due to error', {
+            getLogger().debug('tokenProjects: Returning stale cache data due to error', {
               ...requestContext,
               cacheKey,
               count: staleMemoryCache.length,
@@ -292,12 +292,12 @@ export async function tokenProjects(
     const isValidationError = error instanceof AddressValidator.ValidationError
 
     if (isValidationError) {
-      logger.debug('tokenProjects: Validation error (caught in outer catch)', {
+      getLogger().debug('tokenProjects: Validation error (caught in outer catch)', {
         ...requestContext,
         error: errorMessage,
       })
     } else {
-      logger.error('tokenProjects: Unhandled error (caught in outer catch)', {
+      getLogger().error('tokenProjects: Unhandled error (caught in outer catch)', {
         ...requestContext,
         error: errorMessage,
         stack: error instanceof Error ? error.stack : undefined,

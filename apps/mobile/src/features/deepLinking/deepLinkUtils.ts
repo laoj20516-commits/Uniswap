@@ -8,7 +8,7 @@ import {
 } from 'src/features/deepLinking/constants'
 import { UNISWAP_WEB_HOSTNAME } from 'uniswap/src/constants/urls'
 import { isCurrencyIdValid } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const UNISWAP_URL_SCHEME_WIDGET = 'uniswap://widget/'
 const WALLETCONNECT_URI_SCHEME = 'wc:' // https://eips.ethereum.org/EIPS/eip-1328
@@ -185,7 +185,7 @@ export function parseDeepLinkUrl(urlString: string): DeepLinkActionResult {
     return { action: DeepLinkAction.WalletConnect, data: { ...data, wcUri } }
   }
 
-  logger.error(`Unknown deep link action for url=${urlString}`, {
+  getLogger().error(`Unknown deep link action for url=${urlString}`, {
     tags: { file: 'deepLinkUtils', function: 'parseDeepLinkUrl' },
   })
   return { action: DeepLinkAction.Unknown, data }
@@ -254,7 +254,7 @@ function logAndReturnError(
   urlString: string,
   data: DeepLinkActionResult['data'],
 ): DeepLinkActionResult {
-  logger.error(`${errorMsg} for action=${action} in deep link url=${urlString}`, {
+  getLogger().error(`${errorMsg} for action=${action} in deep link url=${urlString}`, {
     tags: {
       file: 'deepLinkUtils',
       function: 'parseDeepLinkUrl',

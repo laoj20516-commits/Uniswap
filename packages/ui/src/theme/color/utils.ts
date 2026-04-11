@@ -1,5 +1,5 @@
 import { ColorTokens } from 'tamagui'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 const HEX_REGEX = /^#([0-9A-Fa-f]{3}|[0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$/
 
@@ -36,7 +36,7 @@ export function opacifyRaw(opacity: number, color: string): string {
     }
     throw new Error(`provided color ${color} is neither a hex nor an rgb color`)
   } catch (e) {
-    logger.warn('color/utils', 'opacifyRaw', `Error opacifying color ${color} with opacity ${opacity}: ${e}`)
+    getLogger().warn('color/utils', 'opacifyRaw', `Error opacifying color ${color} with opacity ${opacity}: ${e}`)
   }
   return color
 }

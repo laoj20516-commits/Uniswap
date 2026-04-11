@@ -1,4 +1,4 @@
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // 性能指标类型
 export type MetricType = 'pageview' | 'click' | 'transaction' | 'error'
@@ -32,7 +32,7 @@ export const trackMetric = (metric: Metric) => {
   }
 
   // 实现指标上报逻辑
-  logger.debug('analytics', 'trackMetric', '[Analytics]', data)
+  getLogger().debug('analytics', 'trackMetric', '[Analytics]', data)
 }
 
 // 页面访问跟踪
@@ -78,6 +78,6 @@ export const trackError = (error: Error, context: string) => {
 // 统一埋点函数，后续可无缝切换第三方埋点SDK
 export function trackEvent(event: string, data?: Record<string, any>) {
   if (process.env.NODE_ENV !== 'production') {
-    logger.debug('analytics', 'trackEvent', '[埋点]', { event, data })
+    getLogger().debug('analytics', 'trackEvent', '[埋点]', { event, data })
   }
 }

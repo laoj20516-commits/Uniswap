@@ -7,7 +7,7 @@
 
 import { z } from 'zod';
 import { QuoteAmountSchema, QuoteChainIdSchema, QuoteSlippageToleranceSchema } from './quoteQueryParamsSchema.js';
-import { logger } from './logger.js';
+import { getLogger } from './logger.js';
 import { isNativeTokenAddress } from '../graphql/utils/validation.js';
 import { NATIVE_ADDRESS_FOR_TRADING_API } from '../constants/chainAddresses.js';
 import { BNB_CHAIN_ID, BNB_BRIDGED_WETH_ADDRESS } from '../routes/tradingApi/config/swappableTokensConfig.js';
@@ -583,7 +583,7 @@ export function validateGetSwappableTokensResponse(
       const tokenErrors = error.issues.filter(issue => issue.path[0] === 'tokens')
       const otherErrors = error.issues.filter(issue => issue.path[0] !== 'tokens')
 
-      logger.error('Response validation failed:', {
+      getLogger().error('Response validation failed:', {
         totalIssues: error.issues.length,
         tokenErrors: tokenErrors.length,
         otherErrors: otherErrors.length,
@@ -682,7 +682,7 @@ export function validateQuoteRequest(
     return QuoteRequestSchema.parse(request) as QuoteRequest;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Request validation failed:', {
+      getLogger().error('Request validation failed:', {
         issues: error.issues,
         request: JSON.stringify(request, null, 2),
       });
@@ -704,7 +704,7 @@ export function validateQuoteResponse(
     return QuoteResponseSchema.parse(response) as QuoteResponse;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Response validation failed:', {
+      getLogger().error('Response validation failed:', {
         issues: error.issues,
         response: JSON.stringify(response, null, 2),
       });
@@ -726,7 +726,7 @@ export function validateCreateSwapRequest(
     return CreateSwapRequestSchema.parse(request) as CreateSwapRequest;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Request validation failed:', {
+      getLogger().error('Request validation failed:', {
         issues: error.issues,
         request: JSON.stringify(request, null, 2),
       });
@@ -748,7 +748,7 @@ export function validateCreateSwapResponse(
     return CreateSwapResponseSchema.parse(response) as CreateSwapResponse;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Response validation failed:', {
+      getLogger().error('Response validation failed:', {
         issues: error.issues,
         response: JSON.stringify(response, null, 2),
       });
@@ -770,7 +770,7 @@ export function validateOrderRequest(
     return OrderRequestSchema.parse(request) as OrderRequest;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Request validation failed:', {
+      getLogger().error('Request validation failed:', {
         issues: error.issues,
         request: JSON.stringify(request, null, 2),
       });
@@ -792,7 +792,7 @@ export function validateOrderResponse(
     return OrderResponseSchema.parse(response) as OrderResponse;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Response validation failed:', {
+      getLogger().error('Response validation failed:', {
         issues: error.issues,
         response: JSON.stringify(response, null, 2),
       });
@@ -1136,7 +1136,7 @@ export function validateApprovalRequest(
     return ApprovalRequestSchema.parse(request) as ApprovalRequest;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Request validation failed:', {
+      getLogger().error('Request validation failed:', {
         issues: error.issues,
         request: JSON.stringify(request, null, 2),
       });
@@ -1158,7 +1158,7 @@ export function validateApprovalResponse(
     return ApprovalResponseSchema.parse(response) as ApprovalResponse;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Response validation failed:', {
+      getLogger().error('Response validation failed:', {
         issues: error.issues,
         response: JSON.stringify(response, null, 2),
       });
@@ -1180,7 +1180,7 @@ export function validateCreateSendRequest(
     return CreateSendRequestSchema.parse(request) as CreateSendRequest;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Request validation failed:', {
+      getLogger().error('Request validation failed:', {
         issues: error.issues,
         request: JSON.stringify(request, null, 2),
       });
@@ -1202,7 +1202,7 @@ export function validateCreateSendResponse(
     return CreateSendResponseSchema.parse(response) as CreateSendResponse;
   } catch (error) {
     if (error instanceof z.ZodError) {
-      logger.error('Response validation failed:', {
+      getLogger().error('Response validation failed:', {
         issues: error.issues,
         response: JSON.stringify(response, null, 2),
       });
@@ -1380,7 +1380,7 @@ export function validateResponse(response: unknown, responseType: string): {
           ? (response as { tokens: unknown[] }).tokens
           : []
 
-        logger.error('GetSwappableTokensResponse validation failed:', {
+        getLogger().error('GetSwappableTokensResponse validation failed:', {
           error: validation.error,
           issuesCount: validation.issues?.length || 0,
           issues: validation.issues || [],
@@ -1579,13 +1579,13 @@ export function validateAndLogResponse(
 ): void {
   const validation = validateResponse(response, responseType);
   if (!validation.success) {
-    logger.error(`Response validation failed for ${operationId}:`, {
+    getLogger().error(`Response validation failed for ${operationId}:`, {
       responseType,
       error: validation.error,
       response: JSON.stringify(response, null, 2),
     });
   } else {
-    logger.debug(`Response validation passed for ${operationId} (${responseType})`);
+    getLogger().debug(`Response validation passed for ${operationId} (${responseType})`);
   }
 }
 
@@ -1912,14 +1912,14 @@ export function validateAndLogRequest(
 ): boolean {
   const validation = validateRequest(request, requestType);
   if (!validation.success) {
-    logger.error(`Request validation failed for ${operationId}:`, {
+    getLogger().error(`Request validation failed for ${operationId}:`, {
       requestType,
       error: validation.error,
       request: JSON.stringify(request, null, 2),
     });
     return false;
   } else {
-    logger.debug(`Request validation passed for ${operationId} (${requestType})`);
+    getLogger().debug(`Request validation passed for ${operationId} (${requestType})`);
     return true;
   }
 }

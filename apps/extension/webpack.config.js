@@ -171,6 +171,12 @@ module.exports = (env) => {
 
   return {
     mode: NODE_ENV,
+    // Browser-extension bundles are multi‑MiB by design; webpack’s default 244 KiB hints are noise here.
+    performance: { hints: false },
+    ignoreWarnings: [
+      // CJS builds in workspace SDK packages use dynamic require(); safe to ignore for extension bundle.
+      /Critical dependency: require function is used in a way in which dependencies cannot be statically extracted/,
+    ],
     entry: {
       background: './src/background/background.ts',
       onboarding: './src/entry/onboarding.tsx',
@@ -276,7 +282,13 @@ module.exports = (env) => {
       ],
     },
     resolve: {
+      // TS/NodeNext 源码里 `import './x.js'`，磁盘为 `x.ts`；与 apps/web craco `extensionAlias` 一致，否则 permit2-sdk、utilities 等 workspace 包在 extension 构建中报 Module not found。
+      extensionAlias: {
+        '.js': ['.ts', '.tsx', '.js'],
+      },
       alias: {
+        // Same as apps/web craco; Vite/Rspack: config/bundler-punycode-alias.examples.md
+        punycode: require.resolve('punycode/punycode.js'),
         'react-native$': 'react-native-web',
         'react-native-reanimated$': require.resolve('react-native-reanimated'),
         'react-native-vector-icons$': 'react-native-vector-icons/dist',
@@ -285,6 +297,7 @@ module.exports = (env) => {
         'expo-blur': require.resolve('./__mocks__/expo-blur.js'),
         // Map @uniswap/sdk-core to local workspace package
         '@uniswap/sdk-core': path.resolve(__dirname, '../../packages/sdk-core'),
+        '@uniswap/permit2-sdk': path.resolve(__dirname, '../../packages/permit2-sdk/src/index.ts'),
       },
       // Add support for web-based extensions so we can share code between mobile/extension
       extensions: [
@@ -305,10 +318,10 @@ module.exports = (env) => {
       new DotenvPlugin({
         path: path.resolve(__dirname, '../../.env.defaults'),
       }),
+      // Do not set `process.env.NODE_ENV` here — `mode: NODE_ENV` already defines it; a second DefinePlugin key triggers webpack warnings.
       new DefinePlugin({
         __DEV__: NODE_ENV === 'development' ? 'true' : 'false',
         'process.env.IS_STATIC': '""',
-        'process.env.NODE_ENV': JSON.stringify(NODE_ENV),
         'process.env.DEBUG': JSON.stringify(process.env.DEBUG || '0'),
         'process.env.VERSION': JSON.stringify(EXTENSION_VERSION),
         'process.env.IS_UNISWAP_EXTENSION': '"true"',

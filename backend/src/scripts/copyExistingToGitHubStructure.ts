@@ -11,7 +11,7 @@ import fs from 'fs'
 import path from 'path'
 import { urlToLocalPath } from '../utils/urlPathUtils.js'
 import { APPROVED_ERC20_LOGO_URLS } from './approvedTokensLogoUrls.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 
 const WEB_DATA_DIR = getBackendWebDir()
@@ -175,7 +175,7 @@ async function main() {
       const dest = targetPath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, ext)
       fs.copyFileSync(existing, dest)
       copied++
-      logger.info('copyExistingToGitHubStructure: Copied', {
+      getLogger().info('copyExistingToGitHubStructure: Copied', {
         from: path.relative(WEB_DATA_DIR, existing),
         to: path.relative(WEB_DATA_DIR, dest),
       })
@@ -184,7 +184,7 @@ async function main() {
     }
   }
 
-  logger.info('copyExistingToGitHubStructure: Done', {
+  getLogger().info('copyExistingToGitHubStructure: Done', {
     copied,
     skipped,
     notFound,
@@ -193,6 +193,6 @@ async function main() {
 }
 
 main().catch((e) => {
-  logger.error('copyExistingToGitHubStructure: Fatal', { error: String(e) })
+  getLogger().error('copyExistingToGitHubStructure: Fatal', { error: String(e) })
   process.exit(1)
 })

@@ -8,6 +8,8 @@ import { CoinConvert } from 'ui/src/components/icons/CoinConvert'
 import { CopyAlt } from 'ui/src/components/icons/CopyAlt'
 import { Heart } from 'ui/src/components/icons/Heart'
 import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
+import { Eye } from 'ui/src/components/icons/Eye'
+import { EyeOff } from 'ui/src/components/icons/EyeOff'
 import { ReceiveAlt } from 'ui/src/components/icons/ReceiveAlt'
 import { SendAction } from 'ui/src/components/icons/SendAction'
 import { ShareArrow } from 'ui/src/components/icons/ShareArrow'
@@ -16,12 +18,15 @@ import { ContextMenuTriggerMode } from 'uniswap/src/components/menus/types'
 import { UNISWAP_WEB_URL } from 'uniswap/src/constants/urls'
 import { useAccountMeta, useUniswapContext } from 'uniswap/src/contexts/UniswapContext'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
+import { usePortfolioCacheUpdater } from 'uniswap/src/features/dataApi/balances'
+import { PortfolioBalance } from 'uniswap/src/features/dataApi/types'
 import { useSelectHasTokenFavorited } from 'uniswap/src/features/favorites/useSelectHasTokenFavorited'
 import { useToggleFavoriteCallback } from 'uniswap/src/features/favorites/useToggleFavoriteCallback'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType, CopyNotificationType } from 'uniswap/src/features/notifications/types'
 import { ElementName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send.web'
+import { setTokenVisibility } from 'uniswap/src/features/visibility/slice'
 import { setClipboard } from 'uniswap/src/utils/clipboard'
 import { currencyAddress, currencyId, currencyIdToAddress, currencyIdToChain } from 'uniswap/src/utils/currencyId'
 import { getTokenDetailsURL } from 'uniswap/src/utils/linking'
@@ -38,13 +43,14 @@ export enum TokenContextMenuAction {
   Receive = 'receive',
   Share = 'share',
   ViewDetails = 'viewDetails',
-  HideToken = 'hideToken', // TODO(WEB-7614): implement hide token from portfolio
+  HideToken = 'hideToken',
 }
 
 interface TokenOptionItemContextMenuProps {
   children: ReactNode
   currency: Currency
-  isHiddenFromPortfolio?: boolean
+  /** When set (e.g. token row from portfolio), user can hide/unhide from portfolio totals. */
+  portfolioBalance?: PortfolioBalance
   isOpen: boolean
   openMenu?: ContextMenuProps['openMenu']
   closeMenu: ContextMenuProps['closeMenu']
@@ -55,6 +61,7 @@ interface TokenOptionItemContextMenuProps {
 function _TokenOptionItemContextMenu({
   children,
   currency,
+  portfolioBalance,
   isOpen,
   openMenu,
   closeMenu,
@@ -70,6 +77,9 @@ function _TokenOptionItemContextMenu({
   const [copiedAddress, setCopiedAddress] = useState(false)
   const [copiedUrl, setCopiedUrl] = useState(false)
   const trace = useTrace()
+
+  const walletAddress = account?.address ?? ''
+  const updatePortfolioCache = usePortfolioCacheUpdater(walletAddress)
 
   const id = currencyId(currency)
 
@@ -131,6 +141,22 @@ function _TokenOptionItemContextMenu({
     navigateToReceive()
   }, [closeMenu, navigateToReceive])
 
+  const onTogglePortfolioTokenVisibility = useCallback(() => {
+    if (!portfolioBalance || !walletAddress) {
+      return
+    }
+    const isVisible = !(portfolioBalance.isHidden ?? false)
+    // `usePortfolioCacheUpdater` names the first arg `hidden`; callers pass current `isVisible` so the next `isHidden` matches toggle intent (same as web `useTokenContextMenu`).
+    updatePortfolioCache(isVisible, portfolioBalance)
+    dispatch(
+      setTokenVisibility({
+        currencyId: portfolioBalance.currencyInfo.currencyId.toLowerCase(),
+        isVisible: !isVisible,
+      }),
+    )
+    closeMenu()
+  }, [portfolioBalance, walletAddress, updatePortfolioCache, dispatch, closeMenu])
+
   const onShare = useCallback(async () => {
     if (isWeb) {
       const url =
@@ -153,6 +179,12 @@ function _TokenOptionItemContextMenu({
 
   const dropdownOptions: MenuOptionItem[] = useMemo(() => {
     const options: MenuOptionItem[] = []
+
+    const hasMeaningfulPortfolioBalance =
+      portfolioBalance &&
+      portfolioBalance.quantity > 0 &&
+      portfolioBalance.balanceUSD != null &&
+      portfolioBalance.balanceUSD > 0
 
     if (actions.includes(TokenContextMenuAction.CopyAddress)) {
       if (isWeb) {
@@ -234,10 +266,24 @@ function _TokenOptionItemContextMenu({
       })
     }
 
+    if (actions.includes(TokenContextMenuAction.HideToken) && hasMeaningfulPortfolioBalance && walletAddress) {
+      const isVisible = !(portfolioBalance.isHidden ?? false)
+      options.push({
+        onPress: onTogglePortfolioTokenVisibility,
+        label: isVisible ? t('tokens.action.hide') : t('tokens.action.unhide'),
+        Icon: isVisible ? EyeOff : Eye,
+        showDivider: true,
+        iconColor: '$neutral2',
+      })
+    }
+
     return options
   }, [
     actions,
     account,
+    portfolioBalance,
+    walletAddress,
+    onTogglePortfolioTokenVisibility,
     onCopyAddress,
     currency.isNative,
     copiedAddress,

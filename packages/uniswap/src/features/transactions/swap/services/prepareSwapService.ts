@@ -10,11 +10,11 @@ import { WarningService } from 'uniswap/src/features/transactions/swap/services/
 import type { DerivedSwapInfo } from 'uniswap/src/features/transactions/swap/types/derivedSwapInfo'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { createTransactionId } from 'uniswap/src/utils/createTransactionId'
-import { logger } from 'utilities/src/logger/logger'
+import type { Logger } from 'utilities/src/logger/logger'
 
 // this will be in swapService
 export function createPrepareSwap(
-  ctx: HandleEventActionContext & GetActionContext & { warningService: WarningService; logger?: typeof logger },
+  ctx: HandleEventActionContext & GetActionContext & { warningService: WarningService; logger?: Logger },
 ): () => void {
   function prepareSwap(): void {
     try {

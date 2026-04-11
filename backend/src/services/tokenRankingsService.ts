@@ -9,7 +9,7 @@
  * This service reads from local data files (localTokens.json) to get tokens ordered by volumeUSD
  */
 
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getLocalTokensByChainId } from '../graphql/services/localDataService.js'
 import { getChainFromChainId } from '../constants/chainAddresses.js'
 import type { Chain } from '../types/chain.js'
@@ -136,7 +136,7 @@ export async function getTokenRankings(
     // Load configuration
     const fullConfig = config ? { ...loadTokenRankingsConfig(), ...config } : loadTokenRankingsConfig()
 
-    logger.info(`getTokenRankings: Starting for chainId=${chainIdNorm}, limit=${limit}`)
+    getLogger().info(`getTokenRankings: Starting for chainId=${chainIdNorm}, limit=${limit}`)
 
     // Build cache key
     const cacheKey = CacheKeys.tokenRankings({ chainId: chainIdNorm, limit })
@@ -151,17 +151,17 @@ export async function getTokenRankings(
         // However, getTokenRankings should never return null (it returns TokenData[] which may be empty)
         // This check is defensive programming to handle edge cases
         if (cached !== null && cached !== undefined) {
-          logger.debug('getTokenRankings: Cache HIT', { cacheKey, chainId: chainIdNorm, limit, tokenCount: cached.length })
+          getLogger().debug('getTokenRankings: Cache HIT', { cacheKey, chainId: chainIdNorm, limit, tokenCount: cached.length })
           return cached
         } else {
           // Cached null value (should not happen, but handle defensively)
-          logger.warn('getTokenRankings: Cached null value detected (unexpected)', { cacheKey, chainId: chainIdNorm, limit })
+          getLogger().warn('getTokenRankings: Cached null value detected (unexpected)', { cacheKey, chainId: chainIdNorm, limit })
           // Continue to fetch fresh data instead of returning null
         }
       }
     }
 
-    logger.debug('getTokenRankings: Cache MISS, fetching token rankings', {
+    getLogger().debug('getTokenRankings: Cache MISS, fetching token rankings', {
       cacheKey,
       chainId: chainIdNorm,
       limit,
@@ -169,15 +169,15 @@ export async function getTokenRankings(
 
     // ✅ 统一传 chainId（含 'ALL_NETWORKS'）给 localDataService
     const localTokens = getLocalTokensByChainId(chainIdNorm)
-    logger.info(`getTokenRankings: Total local tokens for chainId=${chainIdNorm}: ${localTokens.length}`)
+    getLogger().info(`getTokenRankings: Total local tokens for chainId=${chainIdNorm}: ${localTokens.length}`)
 
     if (localTokens.length === 0) {
-      logger.warn(`getTokenRankings: No local tokens found for chainId=${chainIdNorm}`)
+      getLogger().warn(`getTokenRankings: No local tokens found for chainId=${chainIdNorm}`)
       return []
     }
 
     const result = mapLocalTokensToTokenDataAndTopByVolume(localTokens, limit)
-    logger.info(`getTokenRankings: Returning ${result.length} tokens for chainId=${chainIdNorm}`, {
+    getLogger().info(`getTokenRankings: Returning ${result.length} tokens for chainId=${chainIdNorm}`, {
       totalAvailable: localTokens.length,
       limit,
       resultCount: result.length,
@@ -188,7 +188,7 @@ export async function getTokenRankings(
       try {
         const ttlMs = getTokenRankingsTTLMs(chainIdNorm)
         setCached(cacheKey, result, ttlMs)
-        logger.debug('getTokenRankings: Cached result', {
+        getLogger().debug('getTokenRankings: Cached result', {
           cacheKey,
           chainId: chainIdNorm,
           limit,
@@ -197,7 +197,7 @@ export async function getTokenRankings(
         })
       } catch (cacheError) {
         // Log cache error but don't fail the request
-        logger.warn('getTokenRankings: Failed to cache result', {
+        getLogger().warn('getTokenRankings: Failed to cache result', {
           cacheKey,
           chainId: chainIdNorm,
           limit,
@@ -208,7 +208,7 @@ export async function getTokenRankings(
 
     return result
   } catch (error) {
-    logger.error('Error in getTokenRankings:', error)
+    getLogger().error('Error in getTokenRankings:', error)
     throw error
   }
 }
@@ -224,7 +224,7 @@ export function cleanupTokenRankingsCache(): void {
   const cleared = cleanupByCacheType('TOKEN_RANKINGS')
   const effectiveConfig = loadTokenRankingsConfig()
   if (effectiveConfig.enableDetailedLogging && cleared > 0) {
-    logger.debug('TokenRankings: Cleaned expired cache entries', { cleared })
+    getLogger().debug('TokenRankings: Cleaned expired cache entries', { cleared })
   }
 }
 

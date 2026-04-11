@@ -20,14 +20,30 @@ const CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS = require(path.join(
   '../../../packages/utilities/src/time/connect-rpc-long-timeout-ms.json',
 )).milliseconds
 
-module.exports = function (app) {
+/**
+ * webpack-dev-server setupProxy。`setupProxy.graphqlWsUpgrade` 供 craco 注册 HTTP `upgrade`，
+ * 将同源 `ws://…/v1/graphql` 转到后端（须与下方 `graphqlProxyMiddleware` 为同一实例）。
+ * 执行顺序见 apps/web/PROXY_IMPLEMENTATION.md「GraphQL 订阅（WebSocket）与 craco / setupProxy 顺序」。
+ */
+function setupProxy(app) {
+  /** 浏览器访问前端的 origin（须与 CRA PORT / REACT_APP_DOMAIN 一致；默认 :3000 → 后端代理 :4000） */
+  const devBrowserOrigin = (() => {
+    const fromDomain = (process.env.REACT_APP_DOMAIN || process.env.DOMAIN || '').trim().replace(/\/$/, '')
+    if (fromDomain) {
+      return fromDomain
+    }
+    const p = Number.parseInt(String(process.env.PORT || '3000'), 10)
+    const port = Number.isFinite(p) && p > 0 ? p : 3000
+    return `http://localhost:${port}`
+  })()
+
   // 添加日志，确认 setupProxy.js 被加载
   console.log('[setupProxy] ==========================================')
   console.log('[setupProxy] setupProxy.js loaded successfully')
   console.log('[setupProxy] Proxy configuration:')
   console.log('[setupProxy]   - /v1/amplitude-proxy → http://127.0.0.1:4000 (Amplitude 本地 noop)')
   console.log('[setupProxy]   - /v1/statsig-proxy → http://127.0.0.1:4000 (Statsig 本地后端代理)')
-  console.log('[setupProxy]   - /v1/graphql → http://127.0.0.1:4000')
+  console.log('[setupProxy]   - /v1/graphql → backend（HTTP + WebSocket upgrade，WS 经 dev server 同源转发）')
   console.log('[setupProxy]   - /v2/* (ConnectRPC) → backend（整段转发，与后端「本地 + 未命中转生产」一致）')
   console.log('[setupProxy]   - SETUP_PROXY_VERBOSE=1 时打印每条 /v2 代理日志')
   console.log('[setupProxy]   - /api → http://127.0.0.1:4000')
@@ -46,7 +62,7 @@ module.exports = function (app) {
   const setupProxyVerbose = process.env.SETUP_PROXY_VERBOSE === '1'
   console.log('[setupProxy] ConnectRPC /v2 proxy target:', connectRpcV2Target)
   console.log(
-    '[setupProxy] Tip: 请统一用 http://localhost:3000 打开前端（勿与 127.0.0.1 混用）；SSR meta 与 /v2 同 target，需先起 backend 或设 REACT_APP_BACKEND_BASE_URL',
+    `[setupProxy] Tip: 请统一用 ${devBrowserOrigin} 打开前端（勿与 127.0.0.1 混用）；SSR meta 与 /v2 同 target，需先起 backend（默认 :4000）或设 REACT_APP_BACKEND_BASE_URL`,
   )
 
   app.use(
@@ -62,7 +78,7 @@ module.exports = function (app) {
       pathRewrite: (path) => '/v2' + path,
       secure: false,
       onProxyReq: (proxyReq, req) => {
-        proxyReq.setHeader('Origin', 'http://localhost:3000')
+        proxyReq.setHeader('Origin', devBrowserOrigin)
         if (req.headers['content-type']) {
           proxyReq.setHeader('Content-Type', req.headers['content-type'])
         }
@@ -102,7 +118,7 @@ module.exports = function (app) {
           logLevel: 'warn',
           pathRewrite: (path) => basePath + (path || ''),
           onProxyReq: (proxyReq) => {
-            proxyReq.setHeader('Origin', 'http://localhost:3000')
+            proxyReq.setHeader('Origin', devBrowserOrigin)
           },
           onError: (err, req, res) => {
             console.error('[setupProxy] explore meta proxy failed', {
@@ -136,7 +152,7 @@ module.exports = function (app) {
         logLevel: 'warn',
         pathRewrite: (path) => '/tokens' + (path || ''),
         onProxyReq: (proxyReq) => {
-          proxyReq.setHeader('Origin', 'http://localhost:3000')
+          proxyReq.setHeader('Origin', devBrowserOrigin)
         },
         onError: (err, req, res) => {
           console.error('[setupProxy] /tokens proxy failed', { target: connectRpcV2Target, message: err.message })
@@ -156,7 +172,7 @@ module.exports = function (app) {
         logLevel: 'warn',
         pathRewrite: (path) => '/positions' + (path || ''),
         onProxyReq: (proxyReq) => {
-          proxyReq.setHeader('Origin', 'http://localhost:3000')
+          proxyReq.setHeader('Origin', devBrowserOrigin)
         },
         onError: (err, req, res) => {
           console.error('[setupProxy] /positions proxy failed', { target: connectRpcV2Target, message: err.message })
@@ -180,7 +196,7 @@ module.exports = function (app) {
       logLevel: 'warn',
       pathRewrite: (path) => '/v1/amplitude-proxy' + (path || ''),
       onProxyReq: (proxyReq, req) => {
-        proxyReq.setHeader('Origin', 'http://localhost:3000')
+        proxyReq.setHeader('Origin', devBrowserOrigin)
         if (req.headers['content-type']) {
           proxyReq.setHeader('Content-Type', req.headers['content-type'])
         }
@@ -213,7 +229,7 @@ module.exports = function (app) {
         return newPath
       },
       onProxyReq(proxyReq, req) {
-        proxyReq.setHeader('Origin', 'http://localhost:3000')
+        proxyReq.setHeader('Origin', devBrowserOrigin)
         if (req.headers['content-type']) {
           proxyReq.setHeader('Content-Type', req.headers['content-type'])
         }
@@ -239,28 +255,31 @@ module.exports = function (app) {
   )
 
   // ----------------------------------------------------------
-  //  /v1/graphql → 后端 GraphQL API http://localhost:4000
+  //  /v1/graphql → 后端 GraphQL（HTTP POST + graphql-ws WebSocket）
+  //  pathFilter 必设：http-proxy-middleware@3 默认 pathFilter 为 '/' 时会把 /ws（HMR）也误判为可代理。
+  // ws: true + craco 注册 upgrade：在首次 GraphQL HTTP 之前订阅也能连上 WS。
   // 必须在 /api 之前注册，避免被 /api 路由匹配
   // ----------------------------------------------------------
-  app.use(
-    '/v1/graphql',
-    createProxyMiddleware({
-      target: connectRpcV2Target,
-      changeOrigin: true,
-      logLevel: 'warn', // 减少日志输出：从 'debug' 改为 'warn'
-      // 确保路径正确转发：/v1/graphql → http://localhost:4000/v1/graphql
-      pathRewrite() {
-        return '/v1/graphql'
-      },
-      onProxyReq: (proxyReq, req) => {
-        proxyReq.setHeader('Origin', 'http://localhost:3000')
-        // 确保 Content-Type 正确设置
+  const graphqlProxyMiddleware = createProxyMiddleware({
+    target: connectRpcV2Target,
+    changeOrigin: true,
+    ws: true,
+    logLevel: 'warn',
+    // upgrade 上 req.url 多为完整 `/v1/graphql`；Express 挂载后内部 HTTP 的 req.url 常为 `''` 或 `/`
+    pathFilter: (pathname) => {
+      const p = String(pathname || '').split('?')[0]
+      return p === '/v1/graphql' || p === '/' || p === ''
+    },
+    pathRewrite() {
+      return '/v1/graphql'
+    },
+    on: {
+      proxyReq: (proxyReq, req) => {
+        proxyReq.setHeader('Origin', devBrowserOrigin)
         if (req.headers['content-type']) {
           proxyReq.setHeader('Content-Type', req.headers['content-type'])
         }
 
-        // http-proxy-middleware 会自动处理请求体转发
-        // 但需要确保请求体没有被提前消费
         if (process.env.NODE_ENV === 'development') {
           console.log('[setupProxy] ✅ Proxying /v1/graphql request:', {
             method: req.method,
@@ -275,7 +294,10 @@ module.exports = function (app) {
           })
         }
       },
-      onError: (err, req, res) => {
+      proxyReqWs: (proxyReq) => {
+        proxyReq.setHeader('Origin', devBrowserOrigin)
+      },
+      error: (err, req, res) => {
         console.error('[setupProxy] ❌ GraphQL proxy error:', {
           error: err.message,
           code: err.code,
@@ -284,23 +306,31 @@ module.exports = function (app) {
           path: req.path,
           originalUrl: req.originalUrl,
         })
-        if (!res.headersSent) {
-          res.status(502).json({
-            errors: [{
+        if (!res || res.headersSent) {
+          return
+        }
+        const payload = {
+          errors: [
+            {
               message: 'Proxy error: Failed to connect to GraphQL server',
-              extensions: { code: 'PROXY_ERROR' }
-            }]
-          })
+              extensions: { code: 'PROXY_ERROR' },
+            },
+          ],
+        }
+        if (typeof res.status === 'function' && typeof res.json === 'function') {
+          res.status(502).json(payload)
+        } else if (typeof res.writeHead === 'function') {
+          res.writeHead(502, { 'Content-Type': 'application/json' })
+          res.end(JSON.stringify(payload))
         }
       },
-      onProxyRes: (proxyRes, req) => {
-        // Set CORS headers
-        proxyRes.setHeader('access-control-allow-origin', '*')
-        proxyRes.setHeader('access-control-allow-methods', 'GET, POST, OPTIONS')
-        proxyRes.setHeader('access-control-allow-headers', 'Content-Type, Authorization, X-API-Key, _dd-custom-header-graph-ql-operation-name, _dd-custom-header-graph-ql-operation-type')
-        proxyRes.setHeader('access-control-allow-credentials', 'true')
+      proxyRes: (proxyRes, req) => {
+        proxyRes.headers['access-control-allow-origin'] = '*'
+        proxyRes.headers['access-control-allow-methods'] = 'GET, POST, OPTIONS'
+        proxyRes.headers['access-control-allow-headers'] =
+          'Content-Type, Authorization, X-API-Key, _dd-custom-header-graph-ql-operation-name, _dd-custom-header-graph-ql-operation-type'
+        proxyRes.headers['access-control-allow-credentials'] = 'true'
 
-        // Log error responses for debugging
         if (process.env.NODE_ENV === 'development' && proxyRes.statusCode >= 400) {
           console.warn('[setupProxy] ⚠️ GraphQL proxy response with error status:', {
             statusCode: proxyRes.statusCode,
@@ -312,8 +342,11 @@ module.exports = function (app) {
           })
         }
       },
-    }),
-  )
+    },
+  })
+
+  setupProxy.graphqlWsUpgrade = graphqlProxyMiddleware.upgrade
+  app.use('/v1/graphql', graphqlProxyMiddleware)
 
   // ----------------------------------------------------------
   //  /api/trading/* → 本地 Node 服务 http://localhost:4000
@@ -360,15 +393,7 @@ module.exports = function (app) {
         return '/api' + path
       },
       secure: false,
-      // ws: false - 默认值，不需要显式设置
-      //
-      // WebSocket 连接说明：
-      // 1. 开发环境：WebSocket 连接（如 GraphQL subscriptions）直接连接到后端 Apollo Server
-      //    (例如 ws://localhost:4000/v1/graphql)，不通过 /api 路径，也不通过 setupProxy.js
-      //    (因为 setupProxy.js 只在 webpack-dev-server 中运行，而 WebSocket 是浏览器直接发起的)
-      // 2. 生产环境：WebSocket 连接通过 Nginx 代理到后端或直接连接到子图
-      //    (取决于前端配置的 GraphQL URL)
-      // 3. 因此，/api 路径的代理不需要处理 WebSocket 连接
+      // ws: false（默认）。GraphQL 订阅走 `/v1/graphql` 专用代理（含 WS upgrade + craco），不经 /api。
       onProxyReq: (proxyReq, req) => {
         // 对于图片请求，设置适当的请求头
         if (req.url.includes('image-proxy')) {
@@ -425,3 +450,7 @@ module.exports = function (app) {
   )
 }
 
+/** @type {((req: import('http').IncomingMessage, socket: import('stream').Duplex, head: Buffer) => void) | null} */
+setupProxy.graphqlWsUpgrade = null
+
+module.exports = setupProxy

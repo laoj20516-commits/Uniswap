@@ -1,0 +1,70 @@
+{
+  "name": "@laotl5342/v3-periphery",
+  "description": "Peripheral smart contracts for interacting with Uniswap V3",
+  "version": "1.4.4",
+  "dependencies": {
+    "@laotl5342/lib": "workspace:*",
+    "@laotl5342/v2-core": "workspace:*",
+    "@laotl5342/v3-core": "workspace:*",
+    "@openzeppelin/contracts": "3.4.2-solc-0.7",
+    "base64-sol": "1.0.1"
+  },
+  "devDependencies": {
+    "@ethersproject/abi": "5.7.0",
+    "@ethersproject/providers": "5.7.2",
+    "@nomiclabs/hardhat-ethers": "^2.0.2",
+    "@nomiclabs/hardhat-etherscan": "^2.1.8",
+    "@nomiclabs/hardhat-waffle": "^2.0.1",
+    "@typechain/ethers-v5": "^4.0.0",
+    "@types/chai": "^4.2.6",
+    "@types/mocha": "^5.2.7",
+    "@types/node": "^20.0.0",
+    "@types/sinon-chai": "^3.2.0",
+    "chai": "^4.2.0",
+    "decimal.js": "^10.2.1",
+    "ethereum-waffle": "^3.0.2",
+    "ethers": "^5.0.8",
+    "hardhat": "^2.6.8",
+    "hardhat-typechain": "^0.3.5",
+    "hardhat-watcher": "^2.1.1",
+    "is-svg": "^4.3.1",
+    "mocha": "^6.2.2",
+    "mocha-chai-jest-snapshot": "^1.1.0",
+    "prettier": "^2.0.5",
+    "prettier-plugin-solidity": "^1.0.0-beta.10",
+    "solhint": "^3.2.1",
+    "solhint-plugin-prettier": "^0.0.5",
+    "ts-generator": "^0.1.1",
+    "ts-node": "^8.5.4",
+    "tsup": "8.5.0",
+    "typechain": "^4.0.0",
+    "typescript": "5.9.3"
+  },
+  "engines": {
+    "node": ">=10"
+  },
+  "files": [
+    "contracts/base",
+    "contracts/interfaces",
+    "contracts/libraries",
+    "artifacts/contracts/**/*.json",
+    "!artifacts/contracts/**/*.dbg.json",
+    "!artifacts/contracts/test/**/*",
+    "!artifacts/contracts/base/**/*"
+  ],
+  "homepage": "https://uniswap.org",
+  "keywords": [
+    "periphery",
+    "uniswap",
+    "v3"
+  ],
+  "license": "GPL-2.0-or-later",
+  "private": true,
+  "repository": "laotl5342/v3-periphery",
+  "scripts": {
+    "build": "tsup",
+    "compile": "hardhat compile",
+    "test": "hardhat test",
+    "watch": "tsup --watch"
+  }
+}

@@ -5,8 +5,13 @@ import { preloadedWalletPackageState } from 'wallet/src/test/fixtures'
 
 type PreloadedExtensionStateOptions = Record<string, never>
 
-export const preloadedExtensionState = createFixture<PreloadedState<ExtensionState>, PreloadedExtensionStateOptions>(
-  {},
-)(() => ({
-  ...preloadedWalletPackageState(),
-}))
+function createPreloadedExtensionState(): PreloadedState<ExtensionState> {
+  return {
+    ...preloadedWalletPackageState(),
+  }
+}
+
+export const preloadedExtensionState: () => PreloadedState<ExtensionState> = createFixture<
+  PreloadedState<ExtensionState>,
+  PreloadedExtensionStateOptions
+>({})(createPreloadedExtensionState)

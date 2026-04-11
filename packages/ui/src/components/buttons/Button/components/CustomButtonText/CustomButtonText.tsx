@@ -1,7 +1,7 @@
-import { Text, styled } from 'tamagui'
+import { Text, styled, type TextProps, type VariantSpreadExtras } from 'tamagui'
 import { variantEmphasisHash } from 'ui/src/components/buttons/Button/components/CustomButtonText/variantEmphasisHash'
 import { buttonStyledContext, lineHeights } from 'ui/src/components/buttons/Button/constants'
-import type { ButtonEmphasis, ButtonVariantProps } from 'ui/src/components/buttons/Button/types'
+import type { ButtonEmphasis, ButtonVariant, ButtonVariantProps } from 'ui/src/components/buttons/Button/types'
 import { getMaybeHexOrRGBColor } from 'ui/src/components/buttons/Button/utils/getMaybeHexOrRGBColor'
 import { getContrastPassingTextColor } from 'ui/src/utils/colors'
 
@@ -20,17 +20,16 @@ export const CustomButtonText = styled(Text, {
   numberOfLines: 1,
   variants: {
     variant: {
-      // @ts-expect-error we know variant will be ButtonVariant
-      ':string': (variant: Required<ButtonVariantProps>['variant'], { props }) => {
-        // TODO(WEB-6347): change name back to `disabled`
-        // @ts-expect-error we know isDisabled will be ButtonVariantProps['isDisabled']
-        if (props.isDisabled) {
+      ':string': (
+        variant: string | undefined,
+        { props }: VariantSpreadExtras<ButtonVariantProps & Pick<TextProps, 'color'>>,
+      ) => {
+        if (props.disabled) {
           return {
             color: '$neutral2',
           }
         }
 
-        // @ts-expect-error we know 'custom-background-color' might be on `props` via `buttonStyledContext`, and if it is, it's a GetThemeValueForKey<'backgroundColor'> | OpaqueColorValue
         const customBackgroundColor = props['custom-background-color']
         const maybeCustomColorProp = getMaybeHexOrRGBColor(props.color)
 
@@ -51,11 +50,10 @@ export const CustomButtonText = styled(Text, {
           }
         }
 
-        const emphasis =
-          // @ts-expect-error we know emphasis will be ButtonEmphasis
-          (props.emphasis || 'primary') as NonNullable<ButtonEmphasis>
+        const emphasis = (props.emphasis || 'primary') as NonNullable<ButtonEmphasis>
+        const variantKey = (variant || 'default') as ButtonVariant
 
-        return variantEmphasisHash[variant][emphasis]
+        return variantEmphasisHash[variantKey][emphasis]
       },
     },
     // these are taken from Figma and mapped to the values in fonts.ts > buttonFont

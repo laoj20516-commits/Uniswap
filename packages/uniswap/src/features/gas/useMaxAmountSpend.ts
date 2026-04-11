@@ -5,7 +5,7 @@ import { DynamicConfigs, SwapConfigKey } from 'uniswap/src/features/gating/confi
 import { useDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
 import { ValueType, getCurrencyAmount } from 'uniswap/src/features/tokens/getCurrencyAmount'
 import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // Type alias for global types
 type Maybe<T> = T | null | undefined
@@ -96,7 +96,7 @@ function useGetMinAmount(chainId?: UniverseChainId, txType?: TransactionType): J
     case UniverseChainId.Soneium:
       return MIN_L2_FOR_GAS
     default:
-      logger.error(new Error('unhandled chain when getting min gas amount'), {
+      getLogger().error(new Error('unhandled chain when getting min gas amount'), {
         tags: {
           file: 'useMaxAmountSpend.ts',
           function: 'getMinAmount',

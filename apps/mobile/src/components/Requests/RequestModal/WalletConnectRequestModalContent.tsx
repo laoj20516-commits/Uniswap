@@ -18,7 +18,7 @@ import { NativeCurrency } from 'uniswap/src/features/tokens/NativeCurrency'
 import { BlockedAddressWarning } from 'uniswap/src/features/transactions/modals/BlockedAddressWarning'
 import { isPrimaryTypePermit } from 'uniswap/src/types/walletConnect'
 import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { MAX_HIDDEN_CALLS_BY_DEFAULT } from 'wallet/src/components/BatchedTransactions/BatchedTransactionDetails'
 import { WarningBox } from 'wallet/src/components/WarningBox/WarningBox'
 import { AddressFooter } from 'wallet/src/features/transactions/TransactionRequest/AddressFooter'
@@ -47,7 +47,7 @@ const getPermitInfo = (request: WalletConnectSigningRequest): PermitInfo | undef
 
     return { currencyId, amount }
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'WalletConnectRequestModal', function: 'getPermitInfo' },
     })
     return undefined
@@ -72,12 +72,12 @@ export function WalletConnectRequestModalContent({
   const nativeCurrency = chainId && NativeCurrency.onChain(chainId)
 
   const { t } = useTranslation()
-  const { animatedFooterHeight } = useBottomSheetInternal()
+  const { animatedLayoutState } = useBottomSheetInternal()
 
   const netInfo = useNetInfo()
 
   const bottomSpacerStyle = useAnimatedStyle(() => ({
-    height: animatedFooterHeight.value,
+    height: animatedLayoutState.get().footerHeight,
   }))
 
   const hasGasFee = getDoesMethodCostGas(request)

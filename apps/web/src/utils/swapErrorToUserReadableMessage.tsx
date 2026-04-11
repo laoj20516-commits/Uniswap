@@ -1,5 +1,5 @@
 import { TFunction } from 'i18next'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { UserRejectedRequestError } from 'utils/errors'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -76,7 +76,7 @@ export function swapErrorToUserReadableMessage(t: TFunction, error: any): string
       return t('swap.error.v3.transferOutput')
     default:
       if (reason?.indexOf('undefined is not an object') !== -1) {
-        logger.warn(
+        getLogger().warn(
           'swapErrorToUserReadableMessage',
           'swapErrorToUserReadableMessage',
           'Undefined object error',

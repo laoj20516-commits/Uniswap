@@ -1,15 +1,5 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toEqual: (expected: any) => void
-  toHaveLength: (expected: number) => void
-  toThrow: (expected?: any) => void
-  toContain: (expected: any) => void
-  toMatch: (expected: RegExp) => void
-}
-declare const jest: { fn: (impl?: (...args: any[]) => any) => any; mock: (path: string, factory: () => any) => void }
+import { beforeAll, describe, expect, it, jest } from '@jest/globals'
 
 class MockV3Pool {
   public token0: { equals: (other: any) => boolean }
@@ -22,34 +12,39 @@ class MockV3Pool {
   }
 }
 
-jest.mock('@laotl5342/router-sdk', () => ({
-  Protocol: { V2: 'V2', V3: 'V3', MIXED: 'MIXED' },
-}))
+let Protocol: typeof import('@laotl5342/router-sdk').Protocol
+let sorSwapRouteToUraRoute: typeof import('./sorSwapRouteToUraRoute.js').sorSwapRouteToUraRoute
 
-jest.mock('@uniswap/smart-order-router', () => ({
-  getAddress: (token: { address: string }) => token.address,
-  routeAmountsToString: () => 'route-string',
-  V4_ETH_WETH_FAKE_POOL: {},
-  MixedRoute: class {},
-  V2Route: class {},
-  V3Route: class {},
-  V4Route: class {},
-}))
+beforeAll(async () => {
+  await jest.unstable_mockModule('@laotl5342/router-sdk', () => ({
+    Protocol: { V2: 'V2', V3: 'V3', MIXED: 'MIXED' },
+  }))
 
-jest.mock('@laotl5342/v2-sdk', () => ({
-  Pair: class {},
-}))
+  await jest.unstable_mockModule('@uniswap/smart-order-router', () => ({
+    getAddress: (token: { address: string }) => token.address,
+    routeAmountsToString: () => 'route-string',
+    V4_ETH_WETH_FAKE_POOL: {},
+    MixedRoute: class MixedRoute {},
+    V2Route: class V2Route {},
+    V3Route: class V3Route {},
+    V4Route: class V4Route {},
+  }))
 
-jest.mock('@laotl5342/v3-sdk', () => ({
-  Pool: MockV3Pool,
-}))
+  await jest.unstable_mockModule('@laotl5342/v2-sdk', () => ({
+    Pair: class Pair {},
+  }))
 
-jest.mock('@uniswap/v4-sdk', () => ({
-  Pool: class {},
-}))
+  await jest.unstable_mockModule('@laotl5342/v3-sdk', () => ({
+    Pool: MockV3Pool,
+  }))
 
-import { Protocol } from '@laotl5342/router-sdk'
-import { sorSwapRouteToUraRoute } from './sorSwapRouteToUraRoute.js'
+  await jest.unstable_mockModule('@uniswap/v4-sdk', () => ({
+    Pool: class V4Pool {},
+  }))
+
+  ;({ sorSwapRouteToUraRoute } = await import('./sorSwapRouteToUraRoute.js'))
+  ;({ Protocol } = await import('@laotl5342/router-sdk'))
+})
 
 describe('sorSwapRouteToUraRoute', () => {
   it('maps v3 route to URA route structure', () => {

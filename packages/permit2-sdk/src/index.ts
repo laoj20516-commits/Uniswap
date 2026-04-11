@@ -2,6 +2,7 @@
 // Jest/Webpack: apps/web uses `jest-permit2-resolver.cjs` + craco to map `./foo.js` → `foo.ts`.
 export * from './signatureTransfer.js'
 export * from './providers/index.js'
+export { PERMIT2_INTERFACE } from './abis/permit2Interface.js'
 export {
   PERMIT2_ADDRESS,
   permit2Address,

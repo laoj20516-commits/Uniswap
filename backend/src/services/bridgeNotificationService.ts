@@ -10,7 +10,7 @@
 import { getChainId } from '../constants/chainAddresses.js'
 import type { Chain } from '../types/chain.js'
 import { getBridgeInfo } from '../utils/bridgeInfo.js'
-import { logger } from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import type { LocalTransactionDataSource } from '../types/dataSource.types.js'
 
 /** 0x + 40 hex */
@@ -59,7 +59,7 @@ export async function isTransactionBridgingRelevant(
   const chainId = getChainId(chain)
   const addresses = collectTokenAddressesFromTransaction(transaction)
   if (addresses.length === 0) {
-    logger.debug('bridgeNotificationService', 'isTransactionBridgingRelevant', 'No token addresses in tx', {
+    getLogger().debug('bridgeNotificationService', 'isTransactionBridgingRelevant', 'No token addresses in tx', {
       chain,
       chainId,
     })
@@ -69,7 +69,7 @@ export async function isTransactionBridgingRelevant(
   for (const addr of addresses) {
     const bridgeInfo = await getBridgeInfo(addr, chainId)
     if (bridgeInfo && typeof bridgeInfo === 'object' && Object.keys(bridgeInfo).length > 0) {
-      logger.debug('bridgeNotificationService', 'isTransactionBridgingRelevant', 'Tx has bridged token', {
+      getLogger().debug('bridgeNotificationService', 'isTransactionBridgingRelevant', 'Tx has bridged token', {
         chain,
         chainId,
         tokenAddress: addr,

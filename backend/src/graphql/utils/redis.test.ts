@@ -115,6 +115,12 @@ async function setupMocks(): Promise<void> {
       warn: () => {},
       error: () => {},
     },
+    getLogger: () => ({
+      debug: () => {},
+      info: () => {},
+      warn: () => {},
+      error: () => {},
+    }),
     default: {
       debug: () => {},
       info: () => {},

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { logger } from 'utilities/src/logger/logger'
+import { unstable_batchedUpdates } from 'react-dom'
+import { getLogger } from 'utilities/src/logger/logger'
 
 interface AsyncMemoState<T> {
   loading: boolean
@@ -42,7 +43,9 @@ export function useAsyncMemo<T>(
     lastPromise.current = thisPromise
     lastFactory.current = factory
 
-    setState((prev) => ({ ...prev, loading: true }))
+    unstable_batchedUpdates(() => {
+      setState((prev) => ({ ...prev, loading: true }))
+    })
 
     // 返回清理函数
     const cleanup = () => {
@@ -59,10 +62,12 @@ export function useAsyncMemo<T>(
           return
         }
 
-        setState({
-          loading: false,
-          error: null,
-          value: result,
+        unstable_batchedUpdates(() => {
+          setState({
+            loading: false,
+            error: null,
+            value: result,
+          })
         })
       },
       (error) => {
@@ -71,11 +76,13 @@ export function useAsyncMemo<T>(
           return
         }
 
-        logger.debug('useAsyncMemo', 'useAsyncMemo', 'Error in useAsyncMemo:', error)
-        setState({
-          loading: false,
-          error: error instanceof Error ? error : new Error(String(error)),
-          value: initial,
+        getLogger().debug('useAsyncMemo', 'useAsyncMemo', 'Error in useAsyncMemo:', error)
+        unstable_batchedUpdates(() => {
+          setState({
+            loading: false,
+            error: error instanceof Error ? error : new Error(String(error)),
+            value: initial,
+          })
         })
       },
     )

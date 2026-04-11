@@ -13,7 +13,12 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { EthMethod, EthSignMethod, WalletConnectEthMethod } from 'uniswap/src/features/dappRequests/types'
 import { generateBatchId } from 'wallet/src/features/batchedTransactions/utils'
-import { GetCallsStatusParams, SendCallsParams } from 'wallet/src/features/dappRequests/types'
+import {
+  GetCallsStatusParams,
+  GetCallsStatusParamsSchema,
+  SendCallsParamsSchema,
+  SendCallsParamsWire,
+} from 'wallet/src/features/dappRequests/types'
 /**
  * Construct WalletConnect 2.0 session namespaces to complete a new pairing. Used when approving a new pairing request.
  * Assumes each namespace has been validated and is supported by the app with `validateProposalNamespaces()`.
@@ -218,20 +223,21 @@ export const parseSendCallsRequest = (
   internalId: number,
   chainId: number,
   dapp: SignClientTypes.Metadata,
-  requestParams: [SendCallsParams],
+  requestParams: [SendCallsParamsWire],
   account: Address,
 ): WalletSendCallsRequest => {
-  const sendCallsParam = requestParams[0]
-  const requestId = sendCallsParam.id || generateBatchId()
-  const fromAddress = (sendCallsParam.from as Address | undefined) ?? account
+  const parsed = SendCallsParamsSchema.parse(requestParams[0])
+  const requestId = parsed.id || generateBatchId()
+  const fromAddress = (parsed.from as Address | undefined) ?? account
   return {
     ...createBaseRequest(EthMethod.WalletSendCalls, topic, internalId, fromAddress, dapp),
     chainId,
-    calls: sendCallsParam.calls,
-    capabilities: sendCallsParam.capabilities || {},
+    calls: parsed.calls,
+    capabilities: parsed.capabilities || {},
     account: fromAddress,
     id: requestId,
-    version: sendCallsParam.version,
+    version: parsed.version,
+    atomicRequired: parsed.atomicRequired,
   }
 }
 
@@ -243,7 +249,7 @@ export const parseGetCallsStatusRequest = (
   requestParams: [GetCallsStatusParams],
   account: Address,
 ): WalletGetCallsStatusRequest => {
-  const requestId = requestParams[0]
+  const requestId = GetCallsStatusParamsSchema.parse(requestParams[0])
   return {
     ...createBaseRequest(EthMethod.WalletGetCallsStatus, topic, internalId, account, dapp),
     chainId,

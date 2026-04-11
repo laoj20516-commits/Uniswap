@@ -33,7 +33,7 @@ import { useCurrencyIdToVisibility } from 'uniswap/src/features/transactions/sel
 import { CurrencyId } from 'uniswap/src/types/currency'
 import { currencyId } from 'uniswap/src/utils/currencyId'
 import { usePlatformBasedFetchPolicy } from 'uniswap/src/utils/usePlatformBasedFetchPolicy'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 export type SortedPortfolioBalances = {
   balances: PortfolioBalance[]
@@ -512,22 +512,11 @@ export function sortPortfolioBalances({
 export function usePortfolioCacheUpdater(address: string): PortfolioCacheUpdater {
   const apolloClient = useApolloClient()
   const { gqlChains } = useEnabledChains()
+  const valueModifiers = usePortfolioValueModifiers(address as Address)
 
   const updater = useCallback(
     (hidden: boolean, portfolioBalance?: PortfolioBalance) => {
       if (!portfolioBalance) {
-        return
-      }
-
-      const cachedPortfolio = apolloClient.readQuery<PortfolioBalancesQuery>({
-        query: PortfolioBalancesDocument,
-        variables: {
-          ownerAddress: address,
-          chains: gqlChains,
-        },
-      })?.portfolios?.[0]
-
-      if (!cachedPortfolio) {
         return
       }
 
@@ -540,13 +529,26 @@ export function usePortfolioCacheUpdater(address: string): PortfolioCacheUpdater
         },
       })
 
+      const cachedPortfolio = apolloClient.readQuery<PortfolioBalancesQuery>({
+        query: PortfolioBalancesDocument,
+        variables: {
+          ownerAddress: address,
+          chains: gqlChains,
+          valueModifiers,
+        },
+      })?.portfolios?.[0]
+
+      if (!cachedPortfolio) {
+        return
+      }
+
       apolloClient.cache.modify({
         id: apolloClient.cache.identify(cachedPortfolio),
         fields: {
           tokensTotalDenominatedValue(amount: Reference | IAmount, { isReference }) {
             if (isReference(amount)) {
               // I don't think this should ever happen, but this is required to keep TS happy after upgrading to @apollo/client > 3.8.
-              logger.error(new Error('Unable to modify cache for `tokensTotalDenominatedValue`'), {
+              getLogger().error(new Error('Unable to modify cache for `tokensTotalDenominatedValue`'), {
                 tags: {
                   file: 'balances.ts',
                   function: 'usePortfolioCacheUpdater',
@@ -568,7 +570,7 @@ export function usePortfolioCacheUpdater(address: string): PortfolioCacheUpdater
         },
       })
     },
-    [apolloClient, address, gqlChains],
+    [apolloClient, address, gqlChains, valueModifiers],
   )
 
   return updater

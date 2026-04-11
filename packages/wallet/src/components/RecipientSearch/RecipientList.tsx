@@ -1,9 +1,7 @@
 import { BottomSheetSectionList } from '@gorhom/bottom-sheet'
-import { memo, useCallback } from 'react'
-import { ListRenderItemInfo, SectionList, SectionListData } from 'react-native'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
-import { Text, TouchableArea, isWeb } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
+import { memo, useCallback, useMemo } from 'react'
+import { ListRenderItemInfo, Platform, SectionList, SectionListData } from 'react-native'
+import { Flex, Text, TouchableArea, isWeb } from 'ui/src'
 import { spacing } from 'ui/src/theme'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { SearchableRecipient } from 'uniswap/src/features/address/types'
@@ -21,8 +19,29 @@ interface RecipientListProps {
   onPress: (recipient: string) => void
 }
 
+/**
+ * Web：虚拟列表 + 退场动画易闪屏/错位（EXT-526），仅进场 fadeIn。
+ * Native：完整 fadeInOut。removeClippedSubviews 在 iOS/Android 开启；Web 关闭（与 Platform.OS !== 'web' 等价）。
+ */
+const listFlexEnterExitProps = isWeb
+  ? { animateEnter: 'fadeIn' as const }
+  : { animateEnterExit: 'fadeInOut' as const }
+
 export function RecipientList({ onPress, sections, renderedInModal = false }: RecipientListProps): JSX.Element {
   const insets = useAppInsets()
+
+  const sectionsWithStableKeys = useMemo(
+    () =>
+      sections.map((section, index) => ({
+        ...section,
+        key:
+          section.key ??
+          (typeof section.title === 'string' && section.title.length > 0
+            ? `recipient-section-${section.title}`
+            : `recipient-section-${index}`),
+      })),
+    [sections],
+  )
 
   const onRecipientPress = useCallback(
     (recipient: SearchableRecipient) => {
@@ -33,10 +52,9 @@ export function RecipientList({ onPress, sections, renderedInModal = false }: Re
 
   const renderItem = function ({ item }: ListRenderItemInfo<SearchableRecipient>): JSX.Element {
     return (
-      // TODO(EXT-526): re-enable `exiting` animation when it's fixed.
-      <AnimatedFlex entering={FadeIn} exiting={isWeb ? undefined : FadeOut} py="$spacing12">
+      <Flex animation="fast" py="$spacing12" {...listFlexEnterExitProps}>
         <RecipientRow recipient={item} onPress={onRecipientPress} />
-      </AnimatedFlex>
+      </Flex>
     )
   }
 
@@ -51,9 +69,10 @@ export function RecipientList({ onPress, sections, renderedInModal = false }: Re
         keyExtractor={key}
         keyboardDismissMode="on-drag"
         keyboardShouldPersistTaps="always"
+        removeClippedSubviews={Platform.OS === 'android' || Platform.OS === 'ios'}
         renderItem={renderItem}
         renderSectionHeader={SectionHeader}
-        sections={sections}
+        sections={sectionsWithStableKeys}
         showsVerticalScrollIndicator={false}
       />
     </>
@@ -62,22 +81,16 @@ export function RecipientList({ onPress, sections, renderedInModal = false }: Re
 
 function SectionHeader(info: { section: SectionListData<SearchableRecipient> }): JSX.Element | null {
   return info.section.title ? (
-    <AnimatedFlex
-      backgroundColor="$surface1"
-      entering={FadeIn}
-      // TODO(EXT-526): re-enable `exiting` animation when it's fixed.
-      exiting={isWeb ? undefined : FadeOut}
-      py="$spacing8"
-    >
+    <Flex animation="fast" backgroundColor="$surface1" py="$spacing8" {...listFlexEnterExitProps}>
       <Text color="$neutral2" variant="subheading2">
         {info.section.title}
       </Text>
-    </AnimatedFlex>
+    </Flex>
   ) : null
 }
 
 function key(recipient: SearchableRecipient): string {
-  return `recipient-${recipient.address}`
+  return `recipient-${recipient.address.trim().toLowerCase()}`
 }
 
 interface RecipientProps {
@@ -106,6 +119,7 @@ export const RecipientRow = memo(function RecipientRow({ recipient, onPress }: R
   return (
     <TouchableArea onPress={onPressWithAnalytics}>
       <AddressDisplay
+        disableForcedWidth
         includeUnitagSuffix
         address={recipient.address}
         overrideDisplayName={isNonUnitagSubdomain && recipient.name ? recipient.name : undefined}

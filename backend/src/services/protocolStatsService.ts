@@ -6,7 +6,7 @@
  * `graphql/utils/graphQLcache`.
  */
 
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { TimestampedAmount } from '../types/graphql.js'
 import { getChainFromChainId, getChainId } from '../graphql/services/chainService.js'
 import type { LocalPoolData } from './exploreStatsService.types.js'
@@ -77,7 +77,7 @@ function validateHistoricalStatsPoint(
     if (!isFinite(value) || value < 0 || value > config.maxSafeTvlValue) {
       // Only log in verbose mode to reduce log noise
       if (config.enableDetailedLogging) {
-        logger.debug('validateHistoricalStatsPoint: TVL value out of safe bounds, filtering point', {
+        getLogger().debug('validateHistoricalStatsPoint: TVL value out of safe bounds, filtering point', {
           timestamp: point.timestamp,
           version,
           value,
@@ -97,7 +97,7 @@ function validateHistoricalStatsPoint(
     if (!isFinite(value) || value < 0 || value > config.maxSafeVolumeValue) {
       // Only log in verbose mode to reduce log noise
       if (config.enableDetailedLogging) {
-        logger.debug('validateHistoricalStatsPoint: Volume value out of safe bounds, filtering point', {
+        getLogger().debug('validateHistoricalStatsPoint: Volume value out of safe bounds, filtering point', {
           timestamp: point.timestamp,
           version,
           value,
@@ -129,7 +129,7 @@ function loadHistoricalProtocolStats(config: ProtocolStatsConfig): Record<string
     for (const [chainIdStr, points] of Object.entries(rawData || {})) {
       // points is Array<HistoricalProtocolStatsDataPoint> (单层数组，不是嵌套数组)
       if (!Array.isArray(points) || points.length === 0) {
-        logger.warn('loadHistoricalProtocolStats: Invalid data format for chain', { chainIdStr })
+        getLogger().warn('loadHistoricalProtocolStats: Invalid data format for chain', { chainIdStr })
         continue
       }
 
@@ -155,7 +155,7 @@ function loadHistoricalProtocolStats(config: ProtocolStatsConfig): Record<string
     }
 
     if (filteredPoints > 0 && config.enableDetailedLogging) {
-      logger.info('loadHistoricalProtocolStats: Filtered invalid data points', {
+      getLogger().info('loadHistoricalProtocolStats: Filtered invalid data points', {
         totalPoints,
         filteredPoints,
         remainingPoints: totalPoints - filteredPoints,
@@ -165,7 +165,7 @@ function loadHistoricalProtocolStats(config: ProtocolStatsConfig): Record<string
 
     return validatedData
   } catch (error) {
-    logger.debug('Failed to load historical protocol stats, will use placeholder data', {
+    getLogger().debug('Failed to load historical protocol stats, will use placeholder data', {
       error: error instanceof Error ? error.message : String(error),
     })
     return {}
@@ -202,7 +202,7 @@ function aggregateProtocolStats(
 
     // Skip pools with invalid protocol versions
     if (version !== 'V2' && version !== 'V3' && version !== 'V4') {
-      logger.debug('aggregateProtocolStats: Skipping pool with invalid protocol version', {
+      getLogger().debug('aggregateProtocolStats: Skipping pool with invalid protocol version', {
         poolId: pool.id,
         version,
       })
@@ -246,7 +246,7 @@ function aggregateProtocolStats(
     // can cause display issues, calculation errors, or UI overflow
     if (tvlValue > config.maxSafeTvlValue) {
       if (config.enableDetailedLogging) {
-        logger.warn('aggregateProtocolStats: TVL value seems abnormally large - skipping to ensure frontend compatibility', {
+        getLogger().warn('aggregateProtocolStats: TVL value seems abnormally large - skipping to ensure frontend compatibility', {
           poolId: pool.id,
           chain: pool.chain,
           chainId: pool.chainId,
@@ -298,7 +298,7 @@ function aggregateProtocolStats(
     // can cause display issues, calculation errors, or UI overflow
     if (volumeValue > config.maxSafeVolumeValue) {
       if (config.enableDetailedLogging) {
-        logger.warn('aggregateProtocolStats: Volume value seems abnormally large - skipping to ensure frontend compatibility', {
+        getLogger().warn('aggregateProtocolStats: Volume value seems abnormally large - skipping to ensure frontend compatibility', {
           poolId: pool.id,
           chain: pool.chain,
           chainId: pool.chainId,
@@ -506,13 +506,23 @@ function generateHistoricalProtocolVolume(
   }
 }
 
+/** Optional inputs for {@link getProtocolStats} (e.g. exploreStats reuses one local pool snapshot). */
+export type GetProtocolStatsOptions = {
+  /**
+   * Pools already loaded for this `chainId` (same snapshot as explore). On cache miss, skips a second
+   * `getLocalPoolsByChainId` read. Cache hit path is unchanged (pools not consulted).
+   */
+  preloadedPools?: readonly LocalPoolData[]
+}
+
 /**
  * Get protocol statistics
  * Aggregates TVL and volume data from local pools
  */
 export async function getProtocolStats(
   chainId?: string,
-  config: ProtocolStatsConfig = DEFAULT_PROTOCOL_STATS_CONFIG
+  config: ProtocolStatsConfig = DEFAULT_PROTOCOL_STATS_CONFIG,
+  options?: GetProtocolStatsOptions
 ): Promise<{
   dailyProtocolTvl: {
     v2: ProtocolStatsTimestampedAmount[]
@@ -554,22 +564,25 @@ export async function getProtocolStats(
         // This check is defensive programming to handle edge cases
         if (cached !== null && cached !== undefined) {
           if (config.enableDetailedLogging) {
-            logger.debug('getProtocolStats: Cache HIT', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
+            getLogger().debug('getProtocolStats: Cache HIT', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
           }
           return cached
         } else {
           // Cached null value (should not happen, but handle defensively)
-          logger.warn('getProtocolStats: Cached null value detected (unexpected)', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
+          getLogger().warn('getProtocolStats: Cached null value detected (unexpected)', { chainId: chainIdNorm, cacheKey: CacheKeys.parse(cacheKey) })
           // Continue to fetch fresh data instead of returning null
         }
       }
     }
 
-    // ✅ 统一传 chainIdNorm（含 'ALL_NETWORKS'）给 localDataService
-    const pools = getLocalPoolsByChainId(chainIdNorm) as LocalPoolData[]
+    // ✅ 统一传 chainIdNorm（含 'ALL_NETWORKS'）给 localDataService；explore 等可注入同一次已加载的快照避免重复读
+    const pools =
+      options?.preloadedPools != null
+        ? [...options.preloadedPools]
+        : (getLocalPoolsByChainId(chainIdNorm) as LocalPoolData[])
 
     if (pools.length === 0) {
-      logger.warn('getProtocolStats: No pools data available')
+      getLogger().warn('getProtocolStats: No pools data available')
       const emptyResult = {
         dailyProtocolTvl: {
           v2: [],
@@ -590,7 +603,7 @@ export async function getProtocolStats(
           const ttlMs = getProtocolStatsTTLMs(chainIdNorm)
           setCached(cacheKey, emptyResult, ttlMs)
           if (config.enableDetailedLogging) {
-            logger.debug('getProtocolStats: Cached empty result', {
+            getLogger().debug('getProtocolStats: Cached empty result', {
               chainId: chainIdNorm,
               cacheKey,
               ttlMs,
@@ -598,7 +611,7 @@ export async function getProtocolStats(
           }
         } catch (cacheError) {
           // Log cache error but don't fail the request
-          logger.warn('getProtocolStats: Failed to cache empty result', {
+          getLogger().warn('getProtocolStats: Failed to cache empty result', {
             chainId: chainIdNorm,
             cacheKey,
             error: cacheError instanceof Error ? cacheError.message : String(cacheError),
@@ -669,7 +682,7 @@ export async function getProtocolStats(
           }
 
           if (config.enableDetailedLogging) {
-            logger.debug('getProtocolStats: Using historical stats from historicalProtocolStats.json', {
+            getLogger().debug('getProtocolStats: Using historical stats from historicalProtocolStats.json', {
               chainId: chainIdStr,
               historicalTimestamp: closestPoint.timestamp,
               targetTimestamp: oneDayAgo,
@@ -709,7 +722,7 @@ export async function getProtocolStats(
         previousStats = aggTvl
         previousVolumeStats = aggVol
         if (config.enableDetailedLogging) {
-          logger.debug('getProtocolStats: Ordinal fallback (second-to-last point per chain)', {
+          getLogger().debug('getProtocolStats: Ordinal fallback (second-to-last point per chain)', {
             chainId: chainIdNorm,
             chainsChecked: chainIdsToCheck.length,
           })
@@ -732,7 +745,7 @@ export async function getProtocolStats(
       }
 
       if (config.enableDetailedLogging) {
-        logger.debug('getProtocolStats: Using placeholder historical stats (90% of current)', {
+        getLogger().debug('getProtocolStats: Using placeholder historical stats (90% of current)', {
           chainId,
           previousStats,
           previousVolumeStats,
@@ -759,7 +772,7 @@ export async function getProtocolStats(
         const ttlMs = getProtocolStatsTTLMs(chainIdNorm)
         setCached(cacheKey, result, ttlMs)
         if (config.enableDetailedLogging) {
-          logger.debug('getProtocolStats: Cached result', {
+          getLogger().debug('getProtocolStats: Cached result', {
             chainId,
             cacheKey,
             ttlMs,
@@ -767,7 +780,7 @@ export async function getProtocolStats(
         }
       } catch (cacheError) {
         // Log cache error but don't fail the request
-        logger.warn('getProtocolStats: Failed to cache result', {
+        getLogger().warn('getProtocolStats: Failed to cache result', {
           chainId,
           cacheKey,
           error: cacheError instanceof Error ? cacheError.message : String(cacheError),
@@ -776,7 +789,7 @@ export async function getProtocolStats(
     }
 
     if (config.enableDetailedLogging) {
-      logger.info('getProtocolStats: Protocol stats aggregated', {
+      getLogger().info('getProtocolStats: Protocol stats aggregated', {
         chainId: chainIdNorm,
         totalPools: pools.length,
         filteredPools: !isAllNetworksRequest(chainIdNorm) ? pools.filter((p) => {
@@ -799,7 +812,7 @@ export async function getProtocolStats(
 
     return result
   } catch (error) {
-    logger.error('Error in getProtocolStats:', error)
+    getLogger().error('Error in getProtocolStats:', error)
     throw error
   }
 }

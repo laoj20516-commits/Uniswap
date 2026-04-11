@@ -7,7 +7,11 @@
  * Usage:
  *   After updating Trading API schema:
  *     1. cd packages/uniswap && yarn tradingapi:generate
- *     2. cd ../../server && yarn generate:trading-api-endpoints
+ *     2. cd ../../backend && yarn generate:trading-api-endpoints
+ *
+ * Overwrite guard: if index.ts already looks like a hand-implemented router (no schema-stub
+ * `// TODO: Implement endpoint logic` markers), the script exits unless you pass `--force` or
+ * set TRADING_API_GEN_FORCE=1 (back up / commit first).
  */
 
 import fs from 'fs';
@@ -22,9 +26,42 @@ const API_SCHEMA_FILE = path.join(__dirname, '../../packages/uniswap/src/data/tr
 const ENDPOINTS_OUTPUT_DIR = path.join(__dirname, '../src/routes/tradingApi');
 const ENDPOINTS_INDEX_FILE = path.join(ENDPOINTS_OUTPUT_DIR, 'index.ts');
 
+/** Present in every handler this generator emits; absent from the production Trading API router. */
+const GENERATOR_STUB_TODO = '// TODO: Implement endpoint logic';
+
+const FORCE_OVERWRITE_IMPLEMENTED =
+  process.argv.includes('--force') ||
+  process.env.TRADING_API_GEN_FORCE === '1' ||
+  process.env.TRADING_API_GEN_FORCE === 'true';
+
 // Ensure output directory exists
 if (!fs.existsSync(ENDPOINTS_OUTPUT_DIR)) {
   fs.mkdirSync(ENDPOINTS_OUTPUT_DIR, { recursive: true });
+}
+
+/** Wrapped in `backend/src/routes/tradingApi/index.ts` so regenerations keep swap + gas import lines. */
+const PRESERVE_IMPORTS_BEGIN = '// @trading-api-generator-preserve:imports-begin';
+const PRESERVE_IMPORTS_END = '// @trading-api-generator-preserve:imports-end';
+
+/** Used when there is no prior file or no markers (quote flow needs gas types + helpers). */
+const DEFAULT_PRESERVED_SERVICE_IMPORTS = `import { createSwapService, getGasEstimatesForClassicQuote } from './services/swapService.js';
+import { DEFAULT_GAS_STRATEGY, type GasEstimate, type GasStrategy } from './services/gasEstimates.js';`;
+
+/**
+ * @param {string} existingContent full previous index.ts (may be empty)
+ * @returns {string} import lines to inject after the tradingApi type import
+ */
+function extractPreservedServiceImports(existingContent) {
+  if (!existingContent) {
+    return DEFAULT_PRESERVED_SERVICE_IMPORTS;
+  }
+  const i = existingContent.indexOf(PRESERVE_IMPORTS_BEGIN);
+  const j = existingContent.indexOf(PRESERVE_IMPORTS_END);
+  if (i === -1 || j === -1 || j <= i) {
+    return DEFAULT_PRESERVED_SERVICE_IMPORTS;
+  }
+  const inner = existingContent.slice(i + PRESERVE_IMPORTS_BEGIN.length, j).trim();
+  return inner || DEFAULT_PRESERVED_SERVICE_IMPORTS;
 }
 
 // Helper function to resolve $ref
@@ -275,12 +312,12 @@ ${responseFieldsCode}
     }
 
     const duration = Date.now() - startTime;
-    logger.info(\`${operationId} completed in \${duration}ms\`);
+    getLogger().info(\`${operationId} completed in \${duration}ms\`);
 
     res.status(${statusCode}).json(response);
   } catch (error: unknown) {
     const duration = Date.now() - startTime;
-    logger.error(\`Error in ${operationId} (\${duration}ms):\`, error);
+    getLogger().error(\`Error in ${operationId} (\${duration}ms):\`, error);
 
     if (error instanceof Error) {
       return res.status(500).json({
@@ -347,12 +384,13 @@ function generateEndpointsFromSchema() {
     }
   }
 
-  // Read existing file to preserve manually added endpoints
+  // Read existing file to preserve manually added endpoints and marked import blocks
   // Look for content between the last auto-generated endpoint and "export default router;"
   let manualEndpoints = '';
   let needsRandomBytesImport = false;
+  let existingContent = '';
   if (fs.existsSync(ENDPOINTS_INDEX_FILE)) {
-    const existingContent = fs.readFileSync(ENDPOINTS_INDEX_FILE, 'utf-8');
+    existingContent = fs.readFileSync(ENDPOINTS_INDEX_FILE, 'utf-8');
 
     // Find the section between the last auto-generated endpoint and "export default router;"
     // Auto-generated endpoints end with "});" followed by newlines, then "export default router;"
@@ -372,6 +410,25 @@ function generateEndpointsFromSchema() {
         console.log('📝 Preserving manually added endpoints...');
       }
     }
+  }
+
+  const preservedServiceImports = extractPreservedServiceImports(existingContent);
+  if (existingContent.includes(PRESERVE_IMPORTS_BEGIN) && existingContent.includes(PRESERVE_IMPORTS_END)) {
+    console.log('📝 Preserving service imports between @trading-api-generator-preserve:imports markers...');
+  }
+
+  const looksLikeImplementedRouter =
+    existingContent.length > 4000 && !existingContent.includes(GENERATOR_STUB_TODO);
+  if (looksLikeImplementedRouter && !FORCE_OVERWRITE_IMPLEMENTED) {
+    console.error(
+      '❌ Refusing to overwrite src/routes/tradingApi/index.ts: file looks like a fully implemented router (no schema stub TODO markers).',
+    );
+    console.error('   Back up or commit, then run:  yarn generate:trading-api-endpoints --force');
+    console.error('   Or:  TRADING_API_GEN_FORCE=1 yarn generate:trading-api-endpoints');
+    process.exit(1);
+  }
+  if (looksLikeImplementedRouter && FORCE_OVERWRITE_IMPLEMENTED) {
+    console.warn('⚠️  --force / TRADING_API_GEN_FORCE: overwriting implemented router with OpenAPI stubs + preserved import/manual sections.');
   }
 
   // Generate index file
@@ -394,18 +451,25 @@ function generateEndpointsFromSchema() {
  *
  * Or after updating Trading API schema:
  *   cd packages/uniswap && yarn tradingapi:generate
- *   cd ../../server && yarn generate:trading-api-endpoints
+ *   cd ../../backend && yarn generate:trading-api-endpoints
  *
  * Note: Manually added endpoints (like /csrf-token) are preserved between regenerations.
  *       Place manual endpoints between the last auto-generated endpoint and "export default router;"
+ *
+ * Service imports (swap + gasEstimates): wrap lines in index.ts between
+ *   // @trading-api-generator-preserve:imports-begin
+ *   // @trading-api-generator-preserve:imports-end
+ * If markers are missing, defaults include gasEstimates + swapService quote helpers.
  */
 
 import { Router, type Request, type Response } from 'express';
-${additionalImports}import { logger } from '../../utils/logger.js';
+${additionalImports}import { getLogger } from '../../utils/logger.js';
 import { validateAndLogResponse, validateAndLogRequest } from '../../utils/validateTradingApiResponse.js';
 import type {
 ${sortedImports.length > 0 ? sortedImports.map(t => `  ${t},`).join('\n') : '  // No types to import'}
 } from '../../types/tradingApi.js';
+
+${preservedServiceImports}
 
 const router = Router();
 
@@ -428,10 +492,10 @@ export default router;
   });
 
   console.log('\n💡 Next steps:');
-  console.log('   1. Review generated handlers in server/src/routes/tradingApi/index.ts');
+  console.log('   1. Review generated handlers in backend/src/routes/tradingApi/index.ts');
   console.log('   2. Implement business logic for each endpoint');
   console.log('   3. Add request/response validation using validateTradingApiResponse utilities');
-  console.log('   4. Register router in server/src/index.ts:');
+  console.log('   4. Register router in backend/src/index.ts:');
   console.log('      import tradingApiRouter from "./routes/tradingApi/index.js";');
   console.log('      app.use("/api/proxy/v1", tradingApiRouter);\n');
 }

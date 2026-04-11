@@ -11,7 +11,7 @@
  * - 缓存：`graphql/utils/graphQLcache` + `CacheKeys.getPool` + `routeCacheTTL.getGetPoolTTLMs`
  */
 
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { GetPoolConfig, loadGetPoolConfig } from './config/getPoolConfig.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached, clearExpiredEntries } from '../graphql/utils/graphQLcache.js'
@@ -200,7 +200,7 @@ function fetchPoolFromLocalData(
   const chain: Chain | null = getChainFromChainId(chainId)
   if (!chain) {
     if (config.enableDetailedLogging) {
-      logger.debug('GetPool: Unsupported chainId for local data', { chainId, poolId })
+      getLogger().debug('GetPool: Unsupported chainId for local data', { chainId, poolId })
     }
     return null
   }
@@ -208,7 +208,7 @@ function fetchPoolFromLocalData(
   const local = getLocalPool(chainId, poolId.toLowerCase())
   if (!local) {
     if (config.enableDetailedLogging) {
-      logger.debug('GetPool: Pool not found in local data', { chainId, chain, poolId })
+      getLogger().debug('GetPool: Pool not found in local data', { chainId, chain, poolId })
     }
     return null
   }
@@ -216,7 +216,7 @@ function fetchPoolFromLocalData(
   const converted = convertLocalPoolToPool(local, chainId, protocolVersion)
   if (!converted || !validatePool(converted, config)) {
     if (config.enableDetailedLogging) {
-      logger.debug('GetPool: Local pool present but conversion or validation failed', {
+      getLogger().debug('GetPool: Local pool present but conversion or validation failed', {
         chainId,
         chain,
         poolId: local.address ?? local.poolId ?? local.id,
@@ -227,7 +227,7 @@ function fetchPoolFromLocalData(
   }
 
   if (config.enableDetailedLogging) {
-    logger.debug('GetPool: Resolved pool from local data', {
+    getLogger().debug('GetPool: Resolved pool from local data', {
       chainId,
       chain,
       poolId: local.address ?? local.poolId ?? local.id,
@@ -254,14 +254,14 @@ export async function getPool(
     const cached = getCached<GetPoolResponse>(cacheKey)
     if (cached) {
       if (config.enableDetailedLogging) {
-        logger.debug('GetPool: Cache HIT', { cacheKey, chainId, poolId })
+        getLogger().debug('GetPool: Cache HIT', { cacheKey, chainId, poolId })
       }
       return cached
     }
   }
 
   if (config.enableDetailedLogging) {
-    logger.debug('GetPool: Cache MISS, fetching from local data', {
+    getLogger().debug('GetPool: Cache MISS, fetching from local data', {
       cacheKey,
       chainId,
       poolId,
@@ -286,7 +286,7 @@ export async function getPool(
         pool = null
       }
       if (pool && config.enableDetailedLogging) {
-        logger.debug('GetPool: Resolved pool from subgraph fallback', {
+        getLogger().debug('GetPool: Resolved pool from subgraph fallback', {
           chainId,
           poolId,
           protocolVersion,
@@ -294,7 +294,7 @@ export async function getPool(
       }
     } catch (error) {
       if (config.enableDetailedLogging) {
-        logger.debug('GetPool: Subgraph fallback failed', {
+        getLogger().debug('GetPool: Subgraph fallback failed', {
           chainId,
           poolId,
           error: error instanceof Error ? error.message : String(error),

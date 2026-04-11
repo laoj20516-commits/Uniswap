@@ -1,52 +1,36 @@
+// @ts-nocheck — @jest/globals 下 jest.fn()/mock 推断过严，本文件以集成 mock 为主
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-// 为了在不依赖全局 Jest 类型配置的情况下通过本文件的类型检查，
-// 这里提供最小的本地 Jest 声明。实际运行时仍由 Jest 提供真实实现。
-declare const describe: (name: string, fn: () => void) => void
-declare const it: (name: string, fn: () => void | Promise<void>) => void
-declare const expect: (value: any) => {
-  toBe: (expected: any) => void
-  toBeDefined: () => void
-  toBeNull: () => void
-  toEqual: (expected: any) => void
-  toHaveProperty: (prop: string, value?: any) => void
-  toContain: (item: any) => void
-  toHaveLength: (n: number) => void
-  toHaveBeenCalledTimes: (n: number) => void
-  toMatch: (pattern: RegExp | string) => void
-}
-declare const jest: {
-  fn: () => any
-  mock: (moduleName: string, factory: () => any) => void
-  Mock: new (...args: any[]) => any
-  requireActual: (module: string) => any
-}
-declare const beforeEach: (fn: () => void | Promise<void>) => void
-
-// 必须在 import 之前 mock，jest.mock 会被提升，这样 index.js 加载时才能拿到 mock
-jest.mock('../../services/quoteService.js', () => ({
-  generateQuote: jest.fn(),
-}))
-
-jest.mock('./services/swapService.js', () => {
-  const actual = jest.requireActual('./services/swapService.js') as any
-  return {
-    ...actual,
-    getGasEstimatesForClassicQuote: jest.fn().mockResolvedValue([]),
-  }
-})
+import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import express from 'express'
 import request from 'supertest'
 import type { Express } from 'express'
 
 import { DEFAULT_NATIVE_ADDRESS } from '../../constants/chainAddresses.js'
-import tradingApiRouter from './index.js'
-import { generateQuote } from '../../services/quoteService.js'
-import * as swapService from './services/swapService.js'
 
-const mockGenerateQuote = generateQuote as jest.Mock
-const mockGetGasEstimatesForClassicQuote = swapService.getGasEstimatesForClassicQuote as jest.Mock
+let tradingApiRouter: typeof import('./index.js').default
+let mockGenerateQuote: jest.Mock
+let mockGetGasEstimatesForClassicQuote: jest.Mock
+
+beforeAll(async () => {
+  mockGenerateQuote = jest.fn()
+  mockGetGasEstimatesForClassicQuote = jest.fn().mockResolvedValue([])
+
+  const swapActual = await import('./services/swapService.js')
+
+  await jest.unstable_mockModule('../../services/quoteService.js', () => ({
+    generateQuote: (...args: unknown[]) => mockGenerateQuote(...args),
+  }))
+
+  await jest.unstable_mockModule('./services/swapService.js', () => ({
+    __esModule: true,
+    ...swapActual,
+    getGasEstimatesForClassicQuote: mockGetGasEstimatesForClassicQuote,
+  }))
+
+  ;({ default: tradingApiRouter } = await import('./index.js'))
+})
 import type {
   URAQuoteResponse,
   DutchOrderV2QuoteData,

@@ -5,10 +5,10 @@
  * Handles transaction building, gas estimation, and simulation.
  */
 
-import { logger } from '../../../utils/logger.js'
+import { getLogger } from '../../../utils/logger.js'
 import { getRpcProviderByChainId } from '../../../utils/rpc.js'
 import { BigNumber } from '@ethersproject/bignumber'
-import { formatUnits, parseUnits } from '@ethersproject/units'
+import { formatUnits } from '@ethersproject/units'
 import { Contract } from '@ethersproject/contracts'
 import { defaultAbiCoder, Interface } from '@ethersproject/abi'
 import { AddressValidator } from '../../../graphql/utils/validation.js'
@@ -31,57 +31,16 @@ import { ChainId } from '../../../types/tradingApi.js'
 import { NATIVE_ADDRESS_FOR_TRADING_API, UNCONNECTED_ADDRESS } from '../../../constants/chainAddresses.js'
 import { getChainAddresses, getActualChainIdForWormholeToken } from '../../../services/quoteService.addresses.js'
 import { generateRequestId } from '../../../services/hash-helpers.js'
+import {
+  DEFAULT_GAS_STRATEGY,
+  generateGasEstimates,
+  generateGasEstimatesWithBaseGasLimit,
+  type GasEstimate,
+  type GasStrategy,
+} from './gasEstimates.js'
 
-// Gas-related types and helpers: shared with approvalService and sendService (frontend sends gasStrategies, expects gasEstimates)
-export type GasStrategy = {
-  limitInflationFactor: number
-  displayLimitInflationFactor: number
-  priceInflationFactor: number
-  percentileThresholdFor1559Fee: number
-  thresholdToInflateLastBlockBaseFee?: number | null
-  baseFeeMultiplier?: number | null
-  baseFeeHistoryWindow?: number | null
-  minPriorityFeeRatioOfBaseFee?: number | null
-  minPriorityFeeGwei?: number | null
-  maxPriorityFeeGwei?: number | null
-}
-
-export const DEFAULT_GAS_STRATEGY: GasStrategy = {
-  limitInflationFactor: 1.15,
-  displayLimitInflationFactor: 1,
-  priceInflationFactor: 1.5,
-  percentileThresholdFor1559Fee: 75,
-  thresholdToInflateLastBlockBaseFee: 0,
-  baseFeeMultiplier: 1.05,
-  baseFeeHistoryWindow: 100,
-  minPriorityFeeRatioOfBaseFee: undefined,
-  minPriorityFeeGwei: 2,
-  maxPriorityFeeGwei: 9,
-}
-
-enum FeeType {
-  LEGACY = 'legacy',
-  EIP1559 = 'eip1559',
-}
-
-type GasEstimateLegacy = {
-  gasPrice: string
-  gasLimit: string
-  type: FeeType.LEGACY
-  strategy: GasStrategy
-  gasFee: string
-}
-
-type GasEstimateEip1559 = {
-  maxFeePerGas: string
-  maxPriorityFeePerGas: string
-  gasLimit: string
-  type: FeeType.EIP1559
-  strategy: GasStrategy
-  gasFee: string
-}
-
-export type GasEstimate = GasEstimateLegacy | GasEstimateEip1559
+export type { GasStrategy, GasEstimate }
+export { DEFAULT_GAS_STRATEGY, generateGasEstimates, generateGasEstimatesWithBaseGasLimit }
 
 // WETH ABI (仅包含 deposit 和 withdraw 函数)
 const WETH_ABI = [
@@ -93,103 +52,6 @@ const WETH_ABI = [
 const UNIVERSAL_ROUTER_EXECUTE_ABI = [
   'function execute(bytes calldata commands, bytes[] calldata inputs, uint256 deadline) external payable',
 ]
-
-// Best-effort revert decoding: universal-router custom errors (and standard Error/Panic)
-// Only used for logging; does not affect business logic.
-const UNIVERSAL_ROUTER_ERROR_FRAGMENTS = [
-  // IUniversalRouter.sol
-  'error ExecutionFailed(uint256 commandIndex, bytes message)',
-  'error ETHNotAccepted()',
-  'error TransactionDeadlinePassed()',
-  'error LengthMismatch()',
-  'error InvalidEthSender()',
-
-  // Dispatcher/Modules (subset; enough for selector->name mapping)
-  'error InvalidCommandType(uint256 commandType)',
-  'error BalanceTooLow()',
-  'error ContractLocked()',
-
-  // Payments
-  'error InsufficientToken()',
-  'error InsufficientETH()',
-  'error FromAddressIsNotOwner()',
-
-  // V2 Swap Router / libraries
-  'error V2TooLittleReceived()',
-  'error V2TooMuchRequested()',
-  'error V2InvalidPath()',
-  'error InvalidReserves()',
-  'error InvalidPath()',
-
-  // V3 Swap Router / modules
-  'error V3InvalidSwap()',
-  'error V3TooLittleReceived()',
-  'error V3TooMuchRequested()',
-  'error V3InvalidAmountOut()',
-  'error V3InvalidCaller()',
-
-  // V3 BytesLib
-  'error SliceOutOfBounds()',
-
-  // Misc modules
-  'error NotAllowedReenter()',
-  'error InvalidSignature()',
-  'error UnsafeCast()',
-  'error UnsupportedProtocolError()',
-  // ignore test-only errors; harmless if interface doesn't know selector
-  'error CauseRevert()',
-]
-
-const universalRouterErrorInterface = new Interface(UNIVERSAL_ROUTER_ERROR_FRAGMENTS)
-
-function extractRevertData(error: unknown): string | undefined {
-  const anyErr = error as any
-  const data: unknown =
-    anyErr?.error?.data ??
-    anyErr?.data ??
-    anyErr?.error?.body?.data
-  if (typeof data === 'string' && data.startsWith('0x')) return data
-  return undefined
-}
-
-function decodeRevertData(
-  revertData: string | undefined
-): { selector?: string; errorName?: string; decodedArgs?: string[]; kind: string } | null {
-  if (!revertData || !revertData.startsWith('0x')) return null
-  if (revertData.length < 10) return null
-
-  const selector = revertData.slice(0, 10)
-
-  // Try custom errors (including Error/Panic) via known ABI fragments.
-  try {
-    const parsed = universalRouterErrorInterface.parseError(revertData)
-    return {
-      kind: 'custom-or-standard-error',
-      selector,
-      errorName: parsed.name,
-      decodedArgs: parsed.args.map((a: any) => (typeof a === 'string' ? a : a?.toString?.() ?? String(a))),
-    }
-  } catch {
-    // ignore; fallthrough to basic decoding checks
-  }
-
-  // Fallback: attempt Error(string) / Panic(uint256) decoding.
-  // Error(string): selector 0x08c379a0, Panic(uint256): selector 0x4e487b71
-  try {
-    if (selector === '0x08c379a0') {
-      const [msg] = defaultAbiCoder.decode(['string'], '0x' + revertData.slice(10))
-      return { kind: 'Error(string)', selector, errorName: 'Error(string)', decodedArgs: [String(msg)] }
-    }
-    if (selector === '0x4e487b71') {
-      const [code] = defaultAbiCoder.decode(['uint256'], '0x' + revertData.slice(10))
-      return { kind: 'Panic(uint256)', selector, errorName: 'Panic(uint256)', decodedArgs: [String(code)] }
-    }
-  } catch {
-    // ignore decode errors
-  }
-
-  return { kind: 'unknown', selector }
-}
 
 /**
  * Convert number to FrontendChainId type
@@ -222,7 +84,7 @@ async function resolveExecutionChainId(
         'Ensure quote contains token addresses with bridgeInfo.'
     )
   }
-  logger.debug('swapService', 'resolveExecutionChainId', 'Resolved chainId 143 to actual chain', {
+  getLogger().debug('swapService', 'resolveExecutionChainId', 'Resolved chainId 143 to actual chain', {
     virtualChainId: 143,
     actualChainId,
     tokenAddress: tokenAddress || 'none',
@@ -291,7 +153,7 @@ async function buildTransactionFromClassicQuote(
       AddressValidator.isNativePlaceholder(inputToken) ||
       AddressValidator.isNativeAssetSymbol(inputToken)
     const value = isNativeInput && quote.input?.amount ? quote.input.amount : '0'
-    logger.debug('swapService', 'buildTransactionFromClassicQuote', 'Using Universal Router transaction', {
+    getLogger().debug('swapService', 'buildTransactionFromClassicQuote', 'Using Universal Router transaction', {
       routerAddress: ur.routerAddress,
       chainId: executionChainId,
       isNativeInput,
@@ -406,7 +268,7 @@ async function buildTransactionFromBridgeQuote(
         maxPriorityFeePerGas: bridgeTx.maxPriorityFeePerGas as TransactionRequest['maxPriorityFeePerGas'],
       }),
     }
-    logger.debug('swapService', 'buildTransactionFromBridgeQuote', 'Using Across transaction', {
+    getLogger().debug('swapService', 'buildTransactionFromBridgeQuote', 'Using Across transaction', {
       to: bridgeTx.to,
       chainId: bridgeTx.chainId,
     })
@@ -429,7 +291,7 @@ async function buildTransactionFromBridgeQuote(
     AddressValidator.isNativePlaceholder(tokenIn) ||
     AddressValidator.isNativeAssetSymbol(tokenIn)
 
-  logger.debug('swapService', 'buildTransactionFromBridgeQuote', 'Using placeholder (Across tx not available)')
+  getLogger().debug('swapService', 'buildTransactionFromBridgeQuote', 'Using placeholder (Across tx not available)')
   return {
     to: bridgeContractAddress as TransactionRequest['to'],
     from: swapper as TransactionRequest['from'],
@@ -491,7 +353,7 @@ async function buildTransactionFromWrapUnwrapQuote(
     transactionData = wethContract.interface.encodeFunctionData('withdraw', [withdrawAmountBN])
   }
 
-  logger.debug('swapService', 'buildTransactionFromWrapUnwrapQuote', 'WETH function encoded', {
+  getLogger().debug('swapService', 'buildTransactionFromWrapUnwrapQuote', 'WETH function encoded', {
     chainId: executionChainId,
     isWrap,
     functionSignature,
@@ -545,7 +407,7 @@ async function simulateTransaction(
     return { success: true }
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
-    logger.warn('swapService', 'simulateTransaction', 'Transaction simulation failed', {
+    getLogger().warn('swapService', 'simulateTransaction', 'Transaction simulation failed', {
       error: errorMessage,
       chainId,
     })
@@ -569,7 +431,7 @@ function calculateGasFee(transaction: TransactionRequest): gasFee | undefined {
 
   // Format gas fee for logging (human-readable format)
   const gasFeeFormatted = formatUnits(gasFeeBN, 18) // Assuming 18 decimals for native token
-  logger.debug('swapService', 'calculateGasFee', 'Gas fee calculated', {
+  getLogger().debug('swapService', 'calculateGasFee', 'Gas fee calculated', {
     gasLimit: transaction.gasLimit,
     gasPrice: transaction.gasPrice,
     gasFeeWei,
@@ -577,32 +439,6 @@ function calculateGasFee(transaction: TransactionRequest): gasFee | undefined {
   })
 
   return gasFeeWei
-}
-
-/**
- * Check if chain supports EIP-1559
- *
- * @param chainId - Chain ID
- * @returns True if chain supports EIP-1559, false otherwise
- */
-async function chainSupportsEip1559(chainId: number): Promise<boolean> {
-  try {
-    const provider = getRpcProviderByChainId(chainId)
-    if (!provider) {
-      return false
-    }
-
-    // Try to get fee data - if it has maxFeePerGas, chain supports EIP-1559
-    const feeData = await provider.getFeeData()
-    return feeData.maxFeePerGas !== null && feeData.maxFeePerGas !== undefined
-  } catch (error) {
-    logger.debug('swapService', 'chainSupportsEip1559', 'Failed to check EIP-1559 support', {
-      chainId,
-      error: error instanceof Error ? error.message : String(error),
-    })
-    // Default to legacy if check fails
-    return false
-  }
 }
 
 const MAX_QUOTE_GAS_LIMIT_HINT = BigNumber.from(50_000_000)
@@ -628,271 +464,6 @@ function parseClassicQuoteBaseGasLimit(quote: ClassicQuote): BigNumber | null {
     return bn
   } catch {
     return null
-  }
-}
-
-/**
- * Build gasEstimates using a known gas limit (from quote) and live RPC fee data — no estimateGas.
- */
-async function generateGasEstimatesWithBaseGasLimit(
-  transaction: TransactionRequest,
-  fromAddress: string,
-  chainId: number,
-  gasStrategies: GasStrategy[],
-  baseGasLimit: BigNumber
-): Promise<GasEstimate[]> {
-  if (!gasStrategies?.length) {
-    return []
-  }
-  const provider = getRpcProviderByChainId(chainId)
-  if (!provider) {
-    return []
-  }
-  const supportsEip1559 = await chainSupportsEip1559(chainId)
-  const estimates = await Promise.all(
-    gasStrategies.map((strategy) =>
-      generateGasEstimateForStrategy(transaction, fromAddress, chainId, strategy, baseGasLimit, supportsEip1559)
-    )
-  )
-  return estimates.filter((estimate): estimate is GasEstimate => estimate !== null)
-}
-
-/**
- * Generate legacy gas estimate
- *
- * @param provider - Ethers provider
- * @param gasStrategy - Gas strategy
- * @param inflatedGasLimit - Inflated gas limit
- * @returns Legacy gas estimate
- */
-async function generateLegacyGasEstimate(
-  provider: any,
-  gasStrategy: GasStrategy,
-  inflatedGasLimit: BigNumber
-): Promise<GasEstimateLegacy> {
-  const gasPrice = await provider.getGasPrice()
-
-  // Apply price inflation factor
-  const inflatedGasPrice = gasPrice
-    .mul(Math.floor(gasStrategy.priceInflationFactor * 100))
-    .div(100)
-
-  const gasFee = inflatedGasLimit.mul(inflatedGasPrice)
-
-  return {
-    gasPrice: inflatedGasPrice.toHexString(),
-    gasLimit: inflatedGasLimit.toHexString(),
-    type: FeeType.LEGACY,
-    strategy: gasStrategy,
-    gasFee: gasFee.toHexString(),
-  }
-}
-
-/**
- * Generate gas estimate for a single gas strategy
- *
- * @param transaction - Transaction request
- * @param fromAddress - From address
- * @param chainId - Chain ID
- * @param gasStrategy - Gas strategy to apply
- * @param baseGasLimit - Base gas limit (before inflation)
- * @param supportsEip1559 - Whether chain supports EIP-1559
- * @returns Gas estimate for the strategy, or null if estimation failed
- */
-async function generateGasEstimateForStrategy(
-  transaction: TransactionRequest,
-  fromAddress: string,
-  chainId: number,
-  gasStrategy: GasStrategy,
-  baseGasLimit: BigNumber,
-  supportsEip1559: boolean
-): Promise<GasEstimate | null> {
-  try {
-    const provider = getRpcProviderByChainId(chainId)
-    if (!provider) {
-      return null
-    }
-
-    // Apply limit inflation factor
-    const inflatedGasLimit = baseGasLimit
-      .mul(Math.floor(gasStrategy.limitInflationFactor * 100))
-      .div(100)
-
-    if (supportsEip1559) {
-      // Generate EIP-1559 gas estimate
-      const feeData = await provider.getFeeData()
-
-      if (!feeData.maxFeePerGas || !feeData.maxPriorityFeePerGas) {
-        // Fallback to legacy if fee data is incomplete
-        return generateLegacyGasEstimate(provider, gasStrategy, inflatedGasLimit)
-      }
-
-      // Apply price inflation factor to base fee
-      const baseFeePerGas = feeData.maxFeePerGas.sub(feeData.maxPriorityFeePerGas)
-      const inflatedBaseFee = baseFeePerGas
-        .mul(Math.floor(gasStrategy.priceInflationFactor * 100))
-        .div(100)
-
-      // Calculate priority fee with constraints
-      let priorityFee = feeData.maxPriorityFeePerGas
-
-      // Apply min/max priority fee constraints if specified
-      if (gasStrategy.minPriorityFeeGwei !== null && gasStrategy.minPriorityFeeGwei !== undefined) {
-        const minPriorityFeeWei = parseUnits(gasStrategy.minPriorityFeeGwei.toString(), 'gwei')
-        if (priorityFee.lt(minPriorityFeeWei)) {
-          priorityFee = minPriorityFeeWei
-        }
-      }
-
-      if (gasStrategy.maxPriorityFeeGwei !== null && gasStrategy.maxPriorityFeeGwei !== undefined) {
-        const maxPriorityFeeWei = parseUnits(gasStrategy.maxPriorityFeeGwei.toString(), 'gwei')
-        if (priorityFee.gt(maxPriorityFeeWei)) {
-          priorityFee = maxPriorityFeeWei
-        }
-      }
-
-      // Apply min priority fee ratio of base fee if specified
-      if (
-        gasStrategy.minPriorityFeeRatioOfBaseFee !== null &&
-        gasStrategy.minPriorityFeeRatioOfBaseFee !== undefined
-      ) {
-        const minPriorityFromBaseFee = inflatedBaseFee
-          .mul(Math.floor(gasStrategy.minPriorityFeeRatioOfBaseFee * 100))
-          .div(100)
-        if (priorityFee.lt(minPriorityFromBaseFee)) {
-          priorityFee = minPriorityFromBaseFee
-        }
-      }
-
-      const maxFeePerGas = inflatedBaseFee.add(priorityFee)
-      const gasFee = inflatedGasLimit.mul(maxFeePerGas)
-
-      const estimate: GasEstimateEip1559 = {
-        maxFeePerGas: maxFeePerGas.toHexString(),
-        maxPriorityFeePerGas: priorityFee.toHexString(),
-        gasLimit: inflatedGasLimit.toHexString(),
-        type: FeeType.EIP1559,
-        strategy: gasStrategy,
-        gasFee: gasFee.toHexString(),
-      }
-
-      return estimate
-    } else {
-      // Generate legacy gas estimate
-      return generateLegacyGasEstimate(provider, gasStrategy, inflatedGasLimit)
-    }
-  } catch (error) {
-    logger.warn('swapService', 'generateGasEstimateForStrategy', 'Failed to generate gas estimate for strategy', {
-      chainId,
-      transaction: {
-        to: transaction.to,
-        from: transaction.from,
-        data: transaction.data ? `${transaction.data.substring(0, 10)}...` : undefined,
-        value: transaction.value,
-      },
-      fromAddress,
-      strategy: gasStrategy,
-      error: error instanceof Error ? error.message : String(error),
-    })
-    return null
-  }
-}
-
-/**
- * Generate gas estimates for multiple gas strategies.
- * Exported for use by sendService and approvalService (same request/response shape as swap).
- *
- * @param transaction - Transaction request
- * @param fromAddress - From address
- * @param chainId - Chain ID
- * @param gasStrategies - Array of gas strategies
- * @returns Array of gas estimates, one for each strategy
- */
-export async function generateGasEstimates(
-  transaction: TransactionRequest,
-  fromAddress: string,
-  chainId: number,
-  gasStrategies: GasStrategy[]
-): Promise<GasEstimate[]> {
-  if (!gasStrategies || gasStrategies.length === 0) {
-    return []
-  }
-
-  try {
-    // Get base gas limit
-    const provider = getRpcProviderByChainId(chainId)
-    if (!provider) {
-      logger.warn('swapService', 'generateGasEstimates', 'No provider available for gas estimation', { chainId })
-      return []
-    }
-
-    const baseGasEstimate = await provider.estimateGas({
-      to: transaction.to,
-      data: transaction.data,
-      from: fromAddress,
-      // If the router expects native ETH, omitting `value` will make estimateGas simulate with 0 wei
-      // and can deterministically revert with Universal Router `InsufficientETH()`.
-      value: transaction.value ?? '0',
-    })
-
-    const baseGasLimit = BigNumber.from(baseGasEstimate)
-
-    // Check if chain supports EIP-1559
-    const supportsEip1559 = await chainSupportsEip1559(chainId)
-
-    // Generate estimates for each strategy
-    const estimates = await Promise.all(
-      gasStrategies.map((strategy) =>
-        generateGasEstimateForStrategy(
-          transaction,
-          fromAddress,
-          chainId,
-          strategy,
-          baseGasLimit,
-          supportsEip1559
-        )
-      )
-    )
-
-    // Filter out null estimates
-    return estimates.filter((estimate): estimate is GasEstimate => estimate !== null)
-  } catch (error) {
-    const errorMessage = error instanceof Error ? error.message : String(error)
-    const revertData = extractRevertData(error)
-    const decodedRevert = decodeRevertData(revertData)
-    const payload = {
-      transaction: {
-        to: transaction.to,
-        from: transaction.from,
-        value: transaction.value,
-        dataPrefix: transaction.data ? transaction.data.substring(0, 10) : undefined,
-      },
-      fromAddress,
-      chainId,
-      error: errorMessage,
-      revertData,
-      decodedRevert,
-    }
-    // 未连接钱包占位地址 + 主网 estimateGas：无 ETH / revert 为预期，不必用 warn 刷屏
-    const placeholderSender =
-      fromAddress.toLowerCase() === UNCONNECTED_ADDRESS.toLowerCase()
-    const expectedPlaceholderFailure =
-      placeholderSender &&
-      (errorMessage.includes('INSUFFICIENT_FUNDS') ||
-        errorMessage.includes('UNPREDICTABLE_GAS_LIMIT') ||
-        errorMessage.includes('execution reverted'))
-    if (expectedPlaceholderFailure) {
-      logger.debug(
-        'swapService',
-        'generateGasEstimates',
-        'Gas estimate skipped (placeholder sender / typical simulation failure)',
-        payload
-      )
-    } else {
-      // 常见原因：provider.estimateGas 模拟执行 revert（余额/授权不足、报价过期、滑点）、RPC 超时/限流、链不支持
-      logger.warn('swapService', 'generateGasEstimates', `Failed to generate gas estimates: ${errorMessage}`, payload)
-    }
-    return []
   }
 }
 
@@ -925,10 +496,11 @@ export async function getGasEstimatesForClassicQuote(
           sender,
           chainId,
           gasStrategies,
-          baseLimit
+          baseLimit,
+          'swapService'
         )
         if (estimates.length > 0) {
-          logger.debug('swapService', 'getGasEstimatesForClassicQuote', 'Filled gasEstimates from quote gasUseEstimate', {
+          getLogger().debug('swapService', 'getGasEstimatesForClassicQuote', 'Filled gasEstimates from quote gasUseEstimate', {
             chainId,
             baseGasLimit: baseLimit.toString(),
           })
@@ -937,7 +509,7 @@ export async function getGasEstimatesForClassicQuote(
     }
     return estimates
   } catch (error) {
-    logger.warn('swapService', 'getGasEstimatesForClassicQuote', 'Failed to build tx or generate gas estimates', {
+    getLogger().warn('swapService', 'getGasEstimatesForClassicQuote', 'Failed to build tx or generate gas estimates', {
       chainId,
       error: error instanceof Error ? error.message : String(error),
     })
@@ -973,7 +545,7 @@ export async function createSwapService(
     if ('route' in quote || 'routeString' in quote) {
       // ClassicQuote - has route or routeString
       transaction = await buildTransactionFromClassicQuote(quote as ClassicQuote, config)
-      logger.debug('swapService', 'createSwapService', 'Building transaction from ClassicQuote', {
+      getLogger().debug('swapService', 'createSwapService', 'Building transaction from ClassicQuote', {
         requestId,
         hasRoute: 'route' in quote,
         hasRouteString: 'routeString' in quote,
@@ -981,7 +553,7 @@ export async function createSwapService(
     } else if ('destinationChainId' in quote) {
       // BridgeQuote - has destinationChainId
       transaction = await buildTransactionFromBridgeQuote(quote as BridgeQuote, config)
-      logger.debug('swapService', 'createSwapService', 'Building transaction from BridgeQuote', {
+      getLogger().debug('swapService', 'createSwapService', 'Building transaction from BridgeQuote', {
         requestId,
         destinationChainId: (quote as BridgeQuote).destinationChainId,
       })
@@ -1005,7 +577,7 @@ export async function createSwapService(
 
       if (isNativeInput || isNativeOutput) {
         transaction = await buildTransactionFromWrapUnwrapQuote(quote as WrapUnwrapQuote, config)
-        logger.debug('swapService', 'createSwapService', 'Building transaction from WrapUnwrapQuote', {
+        getLogger().debug('swapService', 'createSwapService', 'Building transaction from WrapUnwrapQuote', {
           requestId,
           isNativeInput,
           isNativeOutput,
@@ -1064,11 +636,12 @@ export async function createSwapService(
             fromAddress,
             chainId,
             effectiveGasStrategies,
-            baseLimit
+            baseLimit,
+            'swapService'
           )
           if (fromQuote.length > 0) {
             gasEstimates = fromQuote
-            logger.debug('swapService', 'createSwapService', 'Filled gasEstimates from quote gasUseEstimate', {
+            getLogger().debug('swapService', 'createSwapService', 'Filled gasEstimates from quote gasUseEstimate', {
               requestId,
               baseGasLimit: baseLimit.toString(),
             })
@@ -1081,14 +654,14 @@ export async function createSwapService(
         const activeEstimate = gasEstimates[0]
         if (activeEstimate.gasFee) {
           // gasFee is already calculated, but we can use estimate's gasFee for consistency
-          logger.debug('swapService', 'createSwapService', 'Using gasFee from first estimate', {
+          getLogger().debug('swapService', 'createSwapService', 'Using gasFee from first estimate', {
             requestId,
             gasFee: activeEstimate.gasFee,
           })
         }
       }
     } catch (error) {
-      logger.warn('swapService', 'createSwapService', 'Failed to generate gas estimates', {
+      getLogger().warn('swapService', 'createSwapService', 'Failed to generate gas estimates', {
         requestId,
         error: error instanceof Error ? error.message : String(error),
       })
@@ -1106,7 +679,7 @@ export async function createSwapService(
     // Format gas fee for logging (human-readable format)
     const gasFeeFormatted = gasFee ? formatUnits(BigNumber.from(gasFee), 18) : 'N/A'
 
-    logger.info('swapService', 'createSwapService', 'Swap transaction created', {
+    getLogger().info('swapService', 'createSwapService', 'Swap transaction created', {
       requestId,
       chainId: transaction.chainId,
       to: transaction.to,
@@ -1123,7 +696,7 @@ export async function createSwapService(
     return response
   } catch (error) {
     const errorMessage = error instanceof Error ? error.message : String(error)
-    logger.error('swapService', 'createSwapService', 'Failed to create swap transaction', {
+    getLogger().error('swapService', 'createSwapService', 'Failed to create swap transaction', {
       requestId,
       error: errorMessage,
     })

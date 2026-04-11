@@ -19,7 +19,7 @@ import { getDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
 import { datadogEnabledBuild, isJestRun, localDevDatadogEnabled } from 'utilities/src/environment/constants'
 import { setAttributesToDatadog } from 'utilities/src/logger/datadog/Datadog'
 import { getDatadogEnvironment } from 'utilities/src/logger/datadog/env'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 // In case Statsig is not available
 export const MOBILE_DEFAULT_DATADOG_SESSION_SAMPLE_RATE = 10 // percent
@@ -106,14 +106,14 @@ export function DatadogProviderWrapper({
   if (isJestRun) {
     return <>{children}</>
   }
-  logger.setDatadogEnabled(true)
+  getLogger().setDatadogEnabled(true)
   return (
     <DatadogProvider
       configuration={datadogAutoInstrumentation}
       onInitialization={async () => {
         const sessionId = await DdRum.getCurrentSessionId()
         // we do not want to log anything if session is not sampled
-        logger.setDatadogEnabled(sessionId !== undefined)
+        getLogger().setDatadogEnabled(sessionId !== undefined)
       }}
     >
       {children}

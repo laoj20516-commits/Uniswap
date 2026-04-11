@@ -5,7 +5,7 @@ import { FeeType } from 'uniswap/src/data/tradingApi/types'
 import { CancellationGasFeeDetails, useTransactionGasFee } from 'uniswap/src/features/gas/hooks'
 import { isClassic, isUniswapX } from 'uniswap/src/features/transactions/swap/utils/routing'
 import { TransactionDetails } from 'uniswap/src/features/transactions/types/transactionDetails'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { useAsyncData } from 'utilities/src/react/hooks'
 import { FeeDetails, getAdjustedGasFeeDetails } from 'wallet/src/features/gas/adjustGasFee'
 import { getCancelOrderTxRequest } from 'wallet/src/features/transactions/cancelTransactionSaga'
@@ -60,7 +60,7 @@ export function useCancellationGasFeeInfo(transaction: TransactionDetails): Canc
         TRANSACTION_CANCELLATION_GAS_FACTOR,
       )
     } catch (error) {
-      logger.error(error, {
+      getLogger().error(error, {
         tags: { file: 'features/gas/hooks.ts', function: 'getAdjustedGasFeeDetails' },
         extra: { request: transaction.options.request, currentGasFeeParams: baseTxGasFee.params },
       })

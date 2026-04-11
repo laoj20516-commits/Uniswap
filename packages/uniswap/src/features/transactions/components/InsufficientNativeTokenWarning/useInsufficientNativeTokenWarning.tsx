@@ -15,7 +15,7 @@ import { INSUFFICIENT_NATIVE_TOKEN_TEXT_VARIANT } from 'uniswap/src/features/tra
 import { useUSDCValue } from 'uniswap/src/features/transactions/hooks/useUSDCPrice'
 import { useNetworkColors } from 'uniswap/src/utils/colors'
 import { NumberType } from 'utilities/src/format/types'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 
 /**
  * Shows a warning in 2 different cases:
@@ -77,7 +77,7 @@ export function useInsufficientNativeTokenWarning({
   }
 
   if (warning.type === WarningLabel.InsufficientGasFunds && !gasAmount) {
-    logger.warn(
+    getLogger().warn(
       'useInsufficientNativeTokenWarning',
       'useInsufficientNativeTokenWarning',
       'No `gasAmount` found when trying to render `InsufficientNativeTokenWarning`',

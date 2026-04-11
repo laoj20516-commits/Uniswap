@@ -30,7 +30,7 @@ import {
   parseRequestBody as parseTradingRequestBody,
   type ParseRequestBodyResult,
 } from './validateTradingApiResponse.js'
-import { logger } from './logger.js'
+import { getLogger } from './logger.js'
 
 /** 统一校验结果 */
 export type ParseRequestResult<T = Record<string, unknown>> =
@@ -359,7 +359,7 @@ export function parseRequest<T = Record<string, unknown>>(
     }
 
     default: {
-      logger.warn('parseRequest: Unknown apiType', { apiType: options.apiType })
+      getLogger().warn('parseRequest: Unknown apiType', { apiType: options.apiType })
       return { success: false, error: `Unknown apiType: ${options.apiType}` }
     }
   }

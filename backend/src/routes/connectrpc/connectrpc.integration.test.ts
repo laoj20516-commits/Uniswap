@@ -312,13 +312,64 @@ describe('ConnectRPC v2 routes (integration, mocked connectrpcService)', () => {
     expect(res.body.tokens[0].chainName).toBeDefined()
   })
 
-  it('ConversionProxy: returns connectRpcResponseToJson result', async () => {
-    mockConversionProxyService.mockResolvedValue({ ok: true })
+  const validProxyRequestBody = {
+    requestType: 'Wallet Connected - Web - CAPI',
+    identifier: '0xnamehash',
+    to: 'https://ads-api.x.com/12/measurement/conversions/ojxcz',
+    method: 'POST',
+    headers: [{ key: 'content-type', value: 'application/json' }],
+    body: JSON.stringify({ conversions: [] }),
+  }
+
+  it('ConversionProxy: POST forwards ProxyRequest to conversionProxyService and returns JSON', async () => {
+    mockConversionProxyService.mockResolvedValue({ status: 200, statusText: 'OK', body: '' })
     const res = await request(app)
       .post('/v2/conversionproxy.v1.ConversionProxyService/Proxy')
-      .send({ target: 'https://example.com' })
+      .set('Content-Type', 'application/json')
+      .send(validProxyRequestBody)
       .expect(200)
-    expect(res.body).toEqual({ ok: true })
+      .expect('Content-Type', /json/)
+
+    expect(mockConversionProxyService).toHaveBeenCalledTimes(1)
+    expect(mockConversionProxyService.mock.calls[0][0]).toMatchObject(validProxyRequestBody)
+    expect(res.body).toMatchObject({ status: 200, statusText: 'OK' })
+  })
+
+  it('ConversionProxy: GET with connect=v1&encoding=json&message forwards same shape', async () => {
+    mockConversionProxyService.mockResolvedValue({
+      toJson: () => ({ status: 204, statusText: 'No Content' }),
+    })
+    const res = await request(app)
+      .get('/v2/conversionproxy.v1.ConversionProxyService/Proxy')
+      .query({
+        connect: 'v1',
+        encoding: 'json',
+        message: JSON.stringify(validProxyRequestBody),
+      })
+      .expect(200)
+
+    expect(mockConversionProxyService).toHaveBeenCalledTimes(1)
+    expect(mockConversionProxyService.mock.calls[0][0]).toMatchObject(validProxyRequestBody)
+    expect(res.body.status).toBe(204)
+  })
+
+  it('ConversionProxy: invalid ProxyRequest field type returns 400 and does not call service', async () => {
+    const res = await request(app)
+      .post('/v2/conversionproxy.v1.ConversionProxyService/Proxy')
+      .send({ ...validProxyRequestBody, headers: 'not-an-array' })
+      .expect(400)
+    expect(res.body.code).toBe('INVALID_ARGUMENT')
+    expect(mockConversionProxyService).not.toHaveBeenCalled()
+  })
+
+  it('ConversionProxy: conversionProxyService throws → 500 INTERNAL', async () => {
+    mockConversionProxyService.mockRejectedValue(new Error('upstream failure'))
+    const res = await request(app)
+      .post('/v2/conversionproxy.v1.ConversionProxyService/Proxy')
+      .send(validProxyRequestBody)
+      .expect(500)
+    expect(res.body.code).toBe('INTERNAL')
+    expect(String(res.body.message)).toContain('upstream failure')
   })
 
   it('returns 400 INVALID_ARGUMENT when Connect message contains non-JSON (URI-safe)', async () => {
@@ -329,5 +380,147 @@ describe('ConnectRPC v2 routes (integration, mocked connectrpcService)', () => {
       .expect(400)
     expect(res.body.code).toBe('INVALID_ARGUMENT')
     expect(mockGetExploreStatsService).not.toHaveBeenCalled()
+  })
+
+  it('ExploreStats: GET with connect=v1&encoding=json&message matches fixture generator query shape', async () => {
+    mockGetExploreStatsService.mockResolvedValue(exploreStatsPayloadForValidation())
+    const message = { chainId: '1', poolLimit: 4, tokenLimit: 4 }
+
+    const res = await request(app)
+      .get('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats')
+      .query({
+        connect: 'v1',
+        encoding: 'json',
+        message: JSON.stringify(message),
+      })
+      .expect(200)
+      .expect('Content-Type', /json/)
+
+    expect(mockGetExploreStatsService).toHaveBeenCalledTimes(1)
+    expect(mockGetExploreStatsService.mock.calls[0][0]).toMatchObject(message)
+    expect(res.body.stats).toBeDefined()
+  })
+
+  it('GetPair: GET with connect=v1&encoding=json&message matches fixture generator query shape', async () => {
+    mockGetPairService.mockResolvedValue({
+      toJson: () => ({
+        chainId: 1,
+        pair: { chainId: 1, token0: { chain: 'ETHEREUM' }, token1: { chain: 'ETHEREUM' } },
+      }),
+    })
+    const message = { chainId: 1, pairAddress: '0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc' }
+
+    const res = await request(app)
+      .get('/v2/pools.v1.PoolsService/GetPair')
+      .query({
+        connect: 'v1',
+        encoding: 'json',
+        message: JSON.stringify(message),
+      })
+      .expect(200)
+
+    expect(mockGetPairService).toHaveBeenCalledTimes(1)
+    expect(mockGetPairService.mock.calls[0][0]).toMatchObject(message)
+    expect(res.body.chainName).toBeDefined()
+  })
+
+  it('ListPositions: GET with pageToken (infinite query page 2 shape)', async () => {
+    mockListPositionsService.mockResolvedValueOnce({
+      toJson: () => ({ positions: [{ chainId: 1, id: 'p2' }], nextPageToken: 'page_0_40' }),
+    })
+    const message = {
+      address: '0xd8dA6BF26964aF9D7eEd9e03E53415D37aA96045',
+      chainIds: [1],
+      pageSize: 20,
+      pageToken: 'page_0_20',
+    }
+    const res = await request(app)
+      .get('/v2/pools.v1.PoolsService/ListPositions')
+      .query({
+        connect: 'v1',
+        encoding: 'json',
+        message: JSON.stringify(message),
+      })
+      .expect(200)
+    expect(mockListPositionsService).toHaveBeenCalledTimes(1)
+    expect(mockListPositionsService.mock.calls[0][0]).toMatchObject(message)
+    expect(res.body.positions[0].chainName).toBeDefined()
+  })
+
+  it('GetPool: GET with connect=v1&encoding=json&message matches fixture generator query shape', async () => {
+    mockGetPoolService.mockResolvedValue({
+      toJson: () => ({
+        chainId: 1,
+        pool: { chainId: 1, id: '0x8ad599c3a0ff1de082011efddc58f1908eb6e6d8' },
+      }),
+    })
+    const message = {
+      chainId: 1,
+      poolId: '0x8ad599c3A0ff1De082011EFDDc58f1908eb6e6D8',
+      protocolVersion: 2,
+    }
+
+    const res = await request(app)
+      .get('/v2/pools.v1.PoolsService/GetPool')
+      .query({
+        connect: 'v1',
+        encoding: 'json',
+        message: JSON.stringify(message),
+      })
+      .expect(200)
+
+    expect(mockGetPoolService).toHaveBeenCalledTimes(1)
+    expect(mockGetPoolService.mock.calls[0][0]).toMatchObject(message)
+    expect(res.body.chainName).toBeDefined()
+  })
+
+  describe('EmbeddedWallet: upstream forward (fetch)', () => {
+    let fetchSpy: jest.SpiedFunction<typeof fetch>
+
+    beforeEach(() => {
+      fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(async () => {
+        return new Response('{"walletAddress":"0x0000000000000000000000000000000000000001"}', {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      })
+    })
+
+    afterEach(() => {
+      fetchSpy.mockRestore()
+    })
+
+    it('POST CreateWallet forwards to upstream EmbeddedWallet path and returns JSON body', async () => {
+      const res = await request(app)
+        .post('/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/CreateWallet')
+        .set('Content-Type', 'application/json')
+        .set('Connect-Protocol-Version', '1')
+        .send({ credential: 'test-cred' })
+        .expect(200)
+        .expect('Content-Type', /json/)
+
+      expect(fetchSpy).toHaveBeenCalledTimes(1)
+      const callUrl = String(fetchSpy.mock.calls[0][0])
+      expect(callUrl).toContain('uniswap.embeddedwallet.v1.EmbeddedWalletService/CreateWallet')
+      expect(callUrl).toMatch(/\/v2\/uniswap\.embeddedwallet\.v1\.EmbeddedWalletService\/CreateWallet$/)
+      expect(res.body.walletAddress).toBe('0x0000000000000000000000000000000000000001')
+    })
+
+    it('unknown method returns 400 and does not call fetch', async () => {
+      await request(app)
+        .post('/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/NotAMethod')
+        .send({})
+        .expect(400)
+      expect(fetchSpy).not.toHaveBeenCalled()
+    })
+
+    it('fetch failure returns 502 UNAVAILABLE', async () => {
+      fetchSpy.mockRejectedValueOnce(new Error('network down'))
+      const res = await request(app)
+        .post('/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/DisconnectWallet')
+        .send({})
+        .expect(502)
+      expect(res.body.code).toBe('UNAVAILABLE')
+    })
   })
 })

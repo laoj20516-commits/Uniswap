@@ -1,9 +1,7 @@
 import React from 'react'
 import { useTranslation } from 'react-i18next'
-import { FadeIn, FadeOut } from 'react-native-reanimated'
 import { TokenFiatOnRampList } from 'src/components/TokenSelector/TokenFiatOnRampList'
 import { Flex, Text, useSporeColors } from 'ui/src'
-import { AnimatedFlex } from 'ui/src/components/layout/AnimatedFlex'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { PortfolioBalance } from 'uniswap/src/features/dataApi/types'
 import { FOR_MODAL_SNAP_POINTS } from 'uniswap/src/features/fiatOnRamp/constants'
@@ -55,7 +53,7 @@ export function FiatOnRampTokenSelectorModal({
           <Text color="$neutral1" mt="$spacing2" textAlign="center" variant="subheading1">
             {t('fiatOnRamp.button.chooseToken')}
           </Text>
-          <AnimatedFlex grow entering={FadeIn} exiting={FadeOut}>
+          <Flex grow animation="fast" animateEnterExit="fadeInOut">
             <TokenFiatOnRampList
               balancesById={balancesById}
               error={error}
@@ -66,7 +64,7 @@ export function FiatOnRampTokenSelectorModal({
               onRetry={onRetry}
               onSelectCurrency={onSelectCurrency}
             />
-          </AnimatedFlex>
+          </Flex>
         </Flex>
       </Trace>
     </Modal>

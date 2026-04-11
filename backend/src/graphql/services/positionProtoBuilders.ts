@@ -1,4 +1,11 @@
-import { Position, ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
+import {
+  PairPosition,
+  PoolPosition,
+  Position,
+  ProtocolVersion,
+  Token,
+  V4Position,
+} from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
 
 type ProtoTokenInput = {
   id: string
@@ -81,98 +88,79 @@ export function normalizeFeeTier(feeTier: string | number | null | undefined): s
   return String(Math.round(value))
 }
 
+function buildToken(chainId: number, t: ProtoTokenInput): Token {
+  return new Token({
+    chainId,
+    address: t.id,
+    symbol: t.symbol || '',
+    name: t.name || '',
+    decimals: parseTokenDecimals(t.decimals),
+  })
+}
+
+/**
+ * V2：使用官方 `Position.position` oneof 的 `v2Pair`（PairPosition），不再写入非 schema 的 `v2Position`。
+ * `owner` / `pairAddress` 由 Connect GetPosition 路由在 `toJson` 后按请求补全（见 routes/connectrpc/index.ts）。
+ */
 export function buildV2PositionProto(input: V2PositionBuildInput): Position {
-  const position = new Position()
-  const positionAny = position as unknown as Record<string, unknown>
-  positionAny.chainId = input.chainId
-  positionAny.protocolVersion = ProtocolVersion.V2
-  positionAny.owner = input.owner
-  positionAny.pairAddress = input.pairAddress
-  positionAny.v2Position = {
-    pair: {
-      id: input.pair.id,
-      token0: {
-        id: input.pair.token0.id,
-        symbol: input.pair.token0.symbol || '',
-        name: input.pair.token0.name || '',
-        decimals: parseTokenDecimals(input.pair.token0.decimals),
-      },
-      token1: {
-        id: input.pair.token1.id,
-        symbol: input.pair.token1.symbol || '',
-        name: input.pair.token1.name || '',
-        decimals: parseTokenDecimals(input.pair.token1.decimals),
-      },
-      reserve0: input.pair.reserve0 || '0',
-      reserve1: input.pair.reserve1 || '0',
-      reserveUSD: input.pair.reserveUSD || '0',
-      reserveETH: input.pair.reserveETH || '0',
-      totalSupply: input.pair.totalSupply || '0',
-      createdAtTimestamp: input.pair.createdAtTimestamp ? String(input.pair.createdAtTimestamp) : undefined,
-      createdAtBlockNumber: input.pair.createdAtBlockNumber ? String(input.pair.createdAtBlockNumber) : undefined,
-    },
-  }
-  return position
+  const v2Pair = new PairPosition({
+    token0: buildToken(input.chainId, input.pair.token0),
+    token1: buildToken(input.chainId, input.pair.token1),
+    reserve0: input.pair.reserve0 || '0',
+    reserve1: input.pair.reserve1 || '0',
+    totalSupply: input.pair.totalSupply || '0',
+    liquidity: input.pair.reserve0 || '0',
+  })
+
+  return new Position({
+    chainId: input.chainId,
+    protocolVersion: ProtocolVersion.V2,
+    position: { case: 'v2Pair', value: v2Pair },
+  })
 }
 
 export function buildV3PositionProto(input: V3PositionBuildInput): Position {
-  const position = new Position()
-  const positionAny = position as unknown as Record<string, unknown>
-  positionAny.chainId = input.chainId
-  positionAny.protocolVersion = ProtocolVersion.V3
-  positionAny.owner = input.owner
-  positionAny.tokenId = input.tokenId
-  positionAny.v3Position = {
+  const feeTier = normalizeFeeTier(input.pool.feeTier) ?? ''
+  const poolPosition = new PoolPosition({
     tokenId: input.tokenId,
-    pool: {
-      id: input.pool.id,
-      token0: {
-        id: input.pool.token0.id,
-        symbol: input.pool.token0.symbol || '',
-        name: input.pool.token0.name || '',
-        decimals: parseTokenDecimals(input.pool.token0.decimals),
-      },
-      token1: {
-        id: input.pool.token1.id,
-        symbol: input.pool.token1.symbol || '',
-        name: input.pool.token1.name || '',
-        decimals: parseTokenDecimals(input.pool.token1.decimals),
-      },
-      feeTier: normalizeFeeTier(input.pool.feeTier),
-      liquidity: input.pool.liquidity || '0',
-      sqrtPrice: input.pool.sqrtPrice || '0',
-      tick: input.pool.tick ? String(input.pool.tick) : undefined,
-      token0Price: input.pool.token0Price || '0',
-      token1Price: input.pool.token1Price || '0',
-      totalValueLockedToken0: input.pool.totalValueLockedToken0 || '0',
-      totalValueLockedToken1: input.pool.totalValueLockedToken1 || '0',
-      totalValueLockedUSD: input.pool.totalValueLockedUSD || '0',
-    },
-    tickLower: input.tickLower,
-    tickUpper: input.tickUpper,
+    tickLower: input.tickLower ?? '',
+    tickUpper: input.tickUpper ?? '',
     liquidity: input.liquidity || '0',
-    depositedToken0: input.depositedToken0 || '0',
-    depositedToken1: input.depositedToken1 || '0',
-    withdrawnToken0: input.withdrawnToken0 || '0',
-    withdrawnToken1: input.withdrawnToken1 || '0',
-    collectedFeesToken0: input.collectedFeesToken0 || '0',
-    collectedFeesToken1: input.collectedFeesToken1 || '0',
-  }
-  return position
+    token0: buildToken(input.chainId, input.pool.token0),
+    token1: buildToken(input.chainId, input.pool.token1),
+    feeTier,
+    currentTick: input.pool.tick != null ? String(input.pool.tick) : '',
+    currentPrice: input.pool.token0Price || input.pool.token1Price || '0',
+    poolId: input.pool.id,
+    owner: input.owner,
+    amount0: input.depositedToken0 || '0',
+    amount1: input.depositedToken1 || '0',
+    token0UncollectedFees: input.collectedFeesToken0 || '0',
+    token1UncollectedFees: input.collectedFeesToken1 || '0',
+    totalLiquidityUsd: input.pool.totalValueLockedUSD || '0',
+    currentLiquidity: input.pool.liquidity || '0',
+  })
+
+  return new Position({
+    chainId: input.chainId,
+    protocolVersion: ProtocolVersion.V3,
+    position: { case: 'v3Position', value: poolPosition },
+  })
 }
 
 export function buildV4PositionProto(input: V4PositionBuildInput): Position {
-  const position = new Position()
-  const positionAny = position as unknown as Record<string, unknown>
-  positionAny.chainId = input.chainId
-  positionAny.protocolVersion = ProtocolVersion.V4
-  positionAny.owner = input.owner
-  positionAny.tokenId = input.tokenId
-  positionAny.v4Position = {
+  const poolPosition = new PoolPosition({
     tokenId: input.tokenId,
     owner: input.owner,
-    origin: input.origin || input.owner,
-    createdAtTimestamp: input.createdAtTimestamp ? String(input.createdAtTimestamp) : undefined,
-  }
-  return position
+  })
+  const v4 = new V4Position({
+    poolPosition,
+    hooks: [],
+  })
+
+  return new Position({
+    chainId: input.chainId,
+    protocolVersion: ProtocolVersion.V4,
+    position: { case: 'v4Position', value: v4 },
+  })
 }

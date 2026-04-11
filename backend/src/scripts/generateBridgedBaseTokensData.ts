@@ -24,7 +24,7 @@ import { Chain } from '../types/chain.js'
 import { Currency, GraphQLTypename, TokenStandard } from '../types/graphql.js'
 import type { LocalTokenDataSource, TokenReference, FeeData, BlockaidFees } from '../types/dataSource.types.js'
 import { getBackendChainInfo } from '../types/chainInfo.types.js'
-import logger from '../utils/logger.js'
+import { getLogger } from '../utils/logger.js'
 import { getAbsoluteLogoUrl } from '../utils/logoUrl.js'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 
@@ -155,7 +155,7 @@ function loadExistingTokens(): LocalTokenDataSource[] {
       return JSON.parse(dataContent) as LocalTokenDataSource[]
     }
   } catch (error) {
-    logger.warn(`Failed to load existing tokens from ${LOCAL_TOKENS_PATH}: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().warn(`Failed to load existing tokens from ${LOCAL_TOKENS_PATH}: ${error instanceof Error ? error.message : String(error)}`)
   }
   return []
 }
@@ -345,14 +345,14 @@ function createBridgedTokenEntry(address: string): LocalTokenDataSource {
  */
 async function generateBridgedBaseTokensData(): Promise<void> {
   const bridgedBaseAddresses = getBridgedBaseAddressesFlat()
-  logger.info('Starting bridged base tokens data generation...')
-  logger.info(
+  getLogger().info('Starting bridged base tokens data generation...')
+  getLogger().info(
     `Checking ${bridgedBaseAddresses.length} bridged base token addresses (mainnet, from BRIDGED_BASE; 10 L2 chains in token-list-bridge-utils providers)`
   )
 
   // Load existing tokens
   const existingTokens = loadExistingTokens()
-  logger.info(`Loaded ${existingTokens.length} existing tokens from ${LOCAL_TOKENS_PATH}`)
+  getLogger().info(`Loaded ${existingTokens.length} existing tokens from ${LOCAL_TOKENS_PATH}`)
 
   // Find missing tokens
   const missingTokens: string[] = []
@@ -366,12 +366,12 @@ async function generateBridgedBaseTokensData(): Promise<void> {
     }
   }
 
-  logger.info(`Found ${existingAddresses.length} existing tokens`)
-  logger.info(`Found ${missingTokens.length} missing tokens`)
+  getLogger().info(`Found ${existingAddresses.length} existing tokens`)
+  getLogger().info(`Found ${missingTokens.length} missing tokens`)
 
   if (missingTokens.length === 0) {
-    logger.info('✅ All bridged base tokens (BRIDGED_BASE_ADDRESSES_BY_CHAIN) already exist in localTokens.json')
-    logger.info('No action needed.')
+    getLogger().info('✅ All bridged base tokens (BRIDGED_BASE_ADDRESSES_BY_CHAIN) already exist in localTokens.json')
+    getLogger().info('No action needed.')
     return
   }
 
@@ -380,7 +380,7 @@ async function generateBridgedBaseTokensData(): Promise<void> {
   for (const address of missingTokens) {
     const tokenEntry = createBridgedTokenEntry(address)
     newTokens.push(tokenEntry)
-    logger.info(`Created entry for ${tokenEntry.symbol} (${address})`)
+    getLogger().info(`Created entry for ${tokenEntry.symbol} (${address})`)
   }
 
   // Merge with existing tokens
@@ -401,35 +401,35 @@ async function generateBridgedBaseTokensData(): Promise<void> {
     const dir = path.dirname(LOCAL_TOKENS_PATH)
     if (!fs.existsSync(dir)) {
       fs.mkdirSync(dir, { recursive: true })
-      logger.debug(`Created directory: ${dir}`)
+      getLogger().debug(`Created directory: ${dir}`)
     }
 
     fs.writeFileSync(LOCAL_TOKENS_PATH, JSON.stringify(allTokens, null, 2), 'utf-8')
-    logger.info(`✅ Successfully saved ${allTokens.length} tokens to ${LOCAL_TOKENS_PATH}`)
-    logger.info(`   Added ${newTokens.length} new bridged base tokens`)
-    logger.info(`   Preserved ${existingTokens.length} existing tokens`)
+    getLogger().info(`✅ Successfully saved ${allTokens.length} tokens to ${LOCAL_TOKENS_PATH}`)
+    getLogger().info(`   Added ${newTokens.length} new bridged base tokens`)
+    getLogger().info(`   Preserved ${existingTokens.length} existing tokens`)
 
     // Log summary
-    logger.info('\n=== Summary ===')
-    logger.info(`Total tokens: ${allTokens.length}`)
-    logger.info(`New tokens added: ${newTokens.length}`)
-    logger.info(`Existing tokens: ${existingTokens.length}`)
-    logger.info('\nNew tokens:')
+    getLogger().info('\n=== Summary ===')
+    getLogger().info(`Total tokens: ${allTokens.length}`)
+    getLogger().info(`New tokens added: ${newTokens.length}`)
+    getLogger().info(`Existing tokens: ${existingTokens.length}`)
+    getLogger().info('\nNew tokens:')
     for (const token of newTokens) {
-      logger.info(`  - ${token.symbol} (${token.address})`)
+      getLogger().info(`  - ${token.symbol} (${token.address})`)
     }
-    logger.info('================\n')
+    getLogger().info('================\n')
   } catch (error) {
-    logger.error(`Error saving tokens data: ${error instanceof Error ? error.message : String(error)}`)
+    getLogger().error(`Error saving tokens data: ${error instanceof Error ? error.message : String(error)}`)
     process.exit(1)
   }
 
-  logger.info('Bridged base tokens data generation completed!')
-  logger.info('\n⚠️  Next steps:')
-  logger.info('1. Run the consolidation script to update unifiedDataSource.json:')
-  logger.info('   npm run consolidate:unified-data-source')
-  logger.info('   or')
-  logger.info('   tsx server/src/scripts/consolidateDataSource.ts')
+  getLogger().info('Bridged base tokens data generation completed!')
+  getLogger().info('\n⚠️  Next steps:')
+  getLogger().info('1. Run the consolidation script to update unifiedDataSource.json:')
+  getLogger().info('   npm run consolidate:unified-data-source')
+  getLogger().info('   or')
+  getLogger().info('   tsx server/src/scripts/consolidateDataSource.ts')
 }
 
 // Run the script if executed directly
@@ -439,7 +439,7 @@ if (import.meta.url === `file://${process.argv[1]}` || import.meta.url.endsWith(
       process.exit(0)
     })
     .catch((error) => {
-      logger.error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
+      getLogger().error(`Script failed: ${error instanceof Error ? error.message : String(error)}`)
       process.exit(1)
     })
 }

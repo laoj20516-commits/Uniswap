@@ -2,13 +2,21 @@
 /**
  * 启动 Anvil 分叉链（Windows 可用）。用法: node scripts/run-anvil-fork.mjs mainnet | base
  *
- * Fork URL 解析顺序（与 packages/smart-order-router/scripts/run-integ-shards.mjs 对齐）：
- * 1. ANVIL_FORK_URL — 任意链 RPC，优先级最高
- * 2. mainnet: ETH_RPC_URL → MAINNET_RPC_URL
- *    base: BASE_RPC_URL → REACT_APP_RPC_URL_8453（来自下方 .env.defaults 解析）
- * 3. 否则用仓库根目录 .env.defaults 里的 QuickNode（REACT_APP_QUICKNODE_*）拼 URL
+ * Fork URL 解析顺序 — **mainnet** 与 `packages/smart-order-router/scripts/run-integ-shards.mjs`
+ * 中 `resolveForkUrl()`（约 59–64 行）一致：
+ *   1. ANVIL_FORK_URL
+ *   2. ETH_RPC_URL
+ *   3. MAINNET_RPC_URL
+ * integ 脚本只读 `process.env`；本脚本通过 `envKey()` 对每项优先 `process.env`、再合并仓库根 `.env.defaults`（Playwright / 本地无需先 export）。
+ * 上述三项皆空时，再用本仓库的 QuickNode（REACT_APP_QUICKNODE_*）拼 URL（integ 无此步，属 interface 扩展）。
+ *
+ * **base** 模式（integ 未定义）：ANVIL_FORK_URL → BASE_RPC_URL → REACT_APP_RPC_URL_8453 → GRAPH_NODE_BASE_RPC_URL → QuickNode。
+ *
+ * Infura 429：分叉 RPC 量大，免费档易 `Too Many Requests`；可设 `ANVIL_FORK_URL` 换提供商或依赖 QuickNode 回退。
+ * `~/.foundry/cache/rpc/... storage.json` NotFound 首次分叉属正常 WARN。
  *
  * 其它环境变量：
+ * - UNISWAP_MONOREPO_ROOT — 仓库根（含 .env.defaults）；Playwright globalSetup 会注入，手动跑脚本可不设（用脚本路径推导）
  * - ANVIL_FORK_BLOCK_NUMBER — 传给 `anvil --fork-block-number`
  * - ANVIL_PATH — anvil 可执行文件路径（未设置则在 PATH / ~/.foundry/bin 查找）
  * - RUST_LOG — 若已设置则沿用（Foundry/Alloy 日志级别）
@@ -21,14 +29,39 @@
  */
 
 import { readFileSync, existsSync } from 'fs'
-import { join } from 'path'
+import { join, resolve, dirname } from 'path'
+import { fileURLToPath } from 'url'
 import { spawn, spawnSync } from 'child_process'
 import { getRepoRootDir } from './utils/repoPaths.mjs'
 
 /** Default RUST_LOG for anvil child when parent does not set RUST_LOG (see file header). */
 const DEFAULT_ANVIL_RUST_LOG = 'warn,foundry_fork_db=error'
 
-const repoRoot = getRepoRootDir()
+function isRepoRootDir(dir) {
+  return (
+    existsSync(join(dir, 'packages')) &&
+    (existsSync(join(dir, 'apps')) || existsSync(join(dir, 'backend')))
+  )
+}
+
+/**
+ * 优先 UNISWAP_MONOREPO_ROOT（Playwright globalSetup 注入），其次本文件相对路径（不依赖 process.cwd）。
+ * getRepoRootDir() 仅依赖 cwd 向上找，在 Turbo/IDE/非 apps/web  cwd 下易误判导致读不到 .env.defaults → forkUrl 空 → exit 1。
+ */
+function resolveRepoRoot() {
+  const fromEnv = process.env.UNISWAP_MONOREPO_ROOT?.trim()
+  if (fromEnv) {
+    const abs = resolve(fromEnv)
+    if (existsSync(join(abs, '.env.defaults'))) return abs
+    if (isRepoRootDir(abs)) return abs
+  }
+  const scriptDir = dirname(fileURLToPath(import.meta.url))
+  const fromScript = resolve(scriptDir, '..', '..', '..')
+  if (isRepoRootDir(fromScript)) return fromScript
+  return getRepoRootDir()
+}
+
+const repoRoot = resolveRepoRoot()
 const defaultsPath = join(repoRoot, '.env.defaults')
 
 /** @returns {Record<string, string>} */
@@ -81,21 +114,27 @@ function buildQuickNodeForkUrl() {
     : `https://${name}.quiknode.pro/${token}`
 }
 
+/**
+ * Mainnet 与 `run-integ-shards.mjs` 的 `resolveForkUrl` 顺序一致；最后回退 QuickNode（仅本脚本）。
+ * @returns {string | null}
+ */
 function resolveForkUrl() {
   const explicit = envKey('ANVIL_FORK_URL')
   if (explicit) return explicit
 
-  if (mode === 'base') {
-    const base =
-      envKey('BASE_RPC_URL') ||
-      envKey('REACT_APP_RPC_URL_8453') ||
-      envKey('GRAPH_NODE_BASE_RPC_URL')
-    if (base) return base
-  } else {
-    const eth = envKey('ETH_RPC_URL', 'MAINNET_RPC_URL')
+  if (mode === 'mainnet') {
+    const eth = envKey('ETH_RPC_URL')
     if (eth) return eth
+    const mainnetRpc = envKey('MAINNET_RPC_URL')
+    if (mainnetRpc) return mainnetRpc
+    return buildQuickNodeForkUrl()
   }
 
+  const base =
+    envKey('BASE_RPC_URL') ||
+    envKey('REACT_APP_RPC_URL_8453') ||
+    envKey('GRAPH_NODE_BASE_RPC_URL')
+  if (base) return base
   return buildQuickNodeForkUrl()
 }
 
@@ -110,6 +149,8 @@ if (!forkUrl) {
     console.error('   - 或 ETH_RPC_URL / MAINNET_RPC_URL')
   }
   console.error('   - 或在 .env.defaults 中配置 REACT_APP_QUICKNODE_ENDPOINT_NAME 与 TOKEN')
+  console.error(`   [debug] repoRoot=${repoRoot}`)
+  console.error(`   [debug] .env.defaults exists=${existsSync(defaultsPath)} path=${defaultsPath}`)
   process.exit(1)
 }
 
@@ -159,6 +200,11 @@ if (childEnv.RUST_LOG === undefined || childEnv.RUST_LOG === '') {
 console.log('[anvil] 模式:', mode)
 if (existsSync(defaultsPath)) {
   console.log('[anvil] 已合并仓库根目录 .env.defaults（shell 环境变量优先）')
+}
+if (/infura\.io/i.test(forkUrl)) {
+  console.warn(
+    '[anvil] fork-url 指向 Infura：分叉会产生大量 RPC，易触发 429。可设 ANVIL_FORK_URL 换提供商；或在未设置 ETH_RPC_URL/MAINNET_RPC_URL 时用 QuickNode 回退。',
+  )
 }
 console.log('[anvil] fork-url:', forkUrlRedacted)
 if (blockNum) console.log('[anvil] fork-block-number:', blockNum)

@@ -1,0 +1,78 @@
+# 定期用与 Web 相同的 TokenPrice GraphQL 刷新 apps/web/src/components/Charts/data.json，并开 PR 合入。
+# 周期列表单一事实源：apps/web/src/components/Charts/chartPriceFixture.durations.json（与官方 TDP TimePeriod + MAX 对齐）。
+# 对齐 token 在下方 env 与 apps/web/scripts/README-chart-price-fixture.md 中维护。
+
+name: Refresh chart price fixture
+
+on:
+  schedule:
+    # 每周一 06:00 UTC（可按需改 cron）
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+concurrency:
+  group: chart-price-fixture
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    env:
+      # 与仓库提交的 data.json 对齐的 canonical token（修改时请同步 README-chart-price-fixture.md）
+      CHART_FIXTURE_CHAIN: ETHEREUM
+      CHART_FIXTURE_ADDRESS: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2'
+      CHART_FIXTURE_GRAPHQL_ORIGIN: https://app.uniswap.org
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: yarn
+          cache-dependency-path: yarn.lock
+
+      - run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Regenerate data.json
+        env:
+          # 可选：在仓库 Settings → Secrets 中设置 CHART_FIXTURE_GRAPHQL_URL 指向自建/代理 GraphQL；未设置则用官方 interface gateway
+          CHART_FIXTURE_GRAPHQL_URL: ${{ secrets.CHART_FIXTURE_GRAPHQL_URL }}
+        run: |
+          DEFAULT_GQL='https://graphql.interface.gateway.uniswap.org/v1/graphql'
+          export CHART_FIXTURE_GRAPHQL_URL="${CHART_FIXTURE_GRAPHQL_URL:-$DEFAULT_GQL}"
+          yarn workspace @uniswap/interface generate:chart-price-fixture
+
+      # 仅当价史序列相对 HEAD 有变化时才保留变更，避免仅 _meta.generatedAt 更新也每周开 PR
+      - name: Revert if only generatedAt changed
+        run: |
+          set -euo pipefail
+          FILE="apps/web/src/components/Charts/data.json"
+          jq 'del(._meta.generatedAt)' "$FILE" > /tmp/chart-fixture-new.json
+          if git show "HEAD:$FILE" 2>/dev/null | jq 'del(._meta.generatedAt)' > /tmp/chart-fixture-old.json; then
+            if cmp -s /tmp/chart-fixture-new.json /tmp/chart-fixture-old.json; then
+              git checkout HEAD -- "$FILE"
+            fi
+          fi
+
+      - name: Create Pull Request
+        uses: peter-evans/create-pull-request@v6
+        with:
+          commit-message: 'chore(web): refresh chart price fixture data.json'
+          title: 'chore(web): refresh chart price fixture (data.json)'
+          body: |
+            Automated refresh of `apps/web/src/components/Charts/data.json` using the same `TokenPrice` GraphQL query as the token details price chart.
+
+            **Canonical token:** `${{ env.CHART_FIXTURE_CHAIN }}` / `${{ env.CHART_FIXTURE_ADDRESS }}` (see `apps/web/scripts/README-chart-price-fixture.md`).
+
+            **Triggers:** weekly schedule (Monday 06:00 UTC) and [workflow_dispatch](https://docs.github.com/en/actions/using-workflows/manually-running-a-workflow).
+
+            If `data.json` is already up to date, this PR will not be created.
+          branch: automation/refresh-chart-price-fixture
+          delete-branch: true

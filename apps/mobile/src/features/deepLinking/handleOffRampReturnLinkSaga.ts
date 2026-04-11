@@ -14,7 +14,7 @@ import i18n from 'uniswap/src/i18n'
 import { CurrencyField } from 'uniswap/src/types/currency'
 import { MobileScreens } from 'uniswap/src/types/screens/mobile'
 import { createTransactionId } from 'uniswap/src/utils/createTransactionId'
-import { logger } from 'utilities/src/logger/logger'
+import { getLogger } from 'utilities/src/logger/logger'
 import { Address } from 'viem'
 import { fetchOffRampTransferDetails } from 'wallet/src/features/fiatOnRamp/api'
 
@@ -37,7 +37,7 @@ function* _handleOffRampReturnLink(url: URL) {
   try {
     offRampTransferDetails = yield* call(fetchOffRampTransferDetails, sessionId)
   } catch (error) {
-    logger.error(error, {
+    getLogger().error(error, {
       tags: { file: 'handleOffRampReturnLinkSaga', function: 'handleOffRampReturnLink' },
       extra: { url: url.toString() },
     })
