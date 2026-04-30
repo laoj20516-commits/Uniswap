@@ -27,9 +27,22 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { getStatsigEnvName } from 'uniswap/src/features/gating/getStatsigEnvName'
 import { StatsigOptions, getOverrideAdapter } from 'uniswap/src/features/gating/sdk/statsig'
 
+/**
+ * Dev-only: Statsig SDK default network timeout is 10s (`@statsig/client-core` NetworkCore). Local
+ * `POST /v1/statsig-proxy/initialize` is fast when the Node process is idle, but a busy backend
+ * (e.g. long ExploreStats / RPC work) can delay the response past 10s → console spam and init failures.
+ */
+export const STATSIG_DEV_NETWORK_TIMEOUT_MS = 60_000
+
+/** Wrapper `StatsigInitWithRetry` should wait slightly longer than {@link STATSIG_DEV_NETWORK_TIMEOUT_MS}. */
+export const STATSIG_DEV_WRAPPER_INIT_TIMEOUT_MS = STATSIG_DEV_NETWORK_TIMEOUT_MS + 5_000
+
 export const statsigBaseConfig: StatsigOptions = {
   networkConfig: {
     ...(uniswapUrls.statsigProxyUrl ? { api: uniswapUrls.statsigProxyUrl } : {}),
+    ...(process.env.NODE_ENV === 'development' && !config.statsigDisabled
+      ? { networkTimeoutMs: STATSIG_DEV_NETWORK_TIMEOUT_MS }
+      : {}),
     ...(config.statsigDisabled
       ? { preventAllNetworkTraffic: true, disableLogging: true }
       : {}),

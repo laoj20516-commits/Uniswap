@@ -36,7 +36,7 @@ export type { BridgeInfoMap } from './bridgeInfoCore.js'
  */
 export function resolveAddressForBridgeInfoLookup(tokenAddress: string, chainId: number): string {
   const lower = (tokenAddress ?? '').toLowerCase()
-  if (!lower || !/^0x[a-f0-9]{40}$/i.test(lower)) return tokenAddress
+  if (!lower || !/^0x[a-f0-9]{40}$/i.test(lower)) {return tokenAddress}
 
   if (lower === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()) {
     return getWrappedNativeAddressByChainIdSync(chainId)
@@ -55,7 +55,7 @@ export function resolveAddressForBridgeInfoLookup(tokenAddress: string, chainId:
  */
 export async function getBridgeInfo(tokenAddress: string, chainId: number): Promise<BridgeInfoMap | null> {
   const lowerAddr = (tokenAddress ?? '').toLowerCase()
-  if (!lowerAddr || !/^0x[a-f0-9]{40}$/i.test(lowerAddr)) return null
+  if (!lowerAddr || !/^0x[a-f0-9]{40}$/i.test(lowerAddr)) {return null}
 
   const lookupAddress = resolveAddressForBridgeInfoLookup(tokenAddress, chainId)
   const { getTokenFromChainifiedListByAddress } = await import(
@@ -106,7 +106,7 @@ export async function getBridgedTokenAddress(
   sourceChainId: number,
   targetChainId: number
 ): Promise<string | null> {
-  if (sourceChainId === targetChainId) return tokenAddress
+  if (sourceChainId === targetChainId) {return tokenAddress}
 
   const bridgeInfo = await getBridgeInfo(tokenAddress, sourceChainId)
   return getBridgedAddressFromMap(bridgeInfo, targetChainId)
@@ -121,7 +121,7 @@ export async function resolveTokenAddressForBridgeApi(
   requestChainId: number,
   actualSourceChainId: number
 ): Promise<string> {
-  if (actualSourceChainId === requestChainId) return tokenAddress
+  if (actualSourceChainId === requestChainId) {return tokenAddress}
 
   const resolved = await getBridgedTokenAddress(tokenAddress, actualSourceChainId, requestChainId)
   if (resolved) {

@@ -1,9 +1,10 @@
-import { BigNumberish, constants, Signature, Wallet } from 'ethers'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { BigNumberish, constants, Signature } from 'ethers'
 import { splitSignature } from 'ethers/lib/utils'
 import { TestERC20, TestERC20PermitAllowed } from '../../typechain'
 
 export async function getPermitSignature(
-  wallet: Wallet,
+  wallet: SignerWithAddress,
   token: TestERC20 | TestERC20PermitAllowed,
   spender: string,
   value: BigNumberish = constants.MaxUint256,

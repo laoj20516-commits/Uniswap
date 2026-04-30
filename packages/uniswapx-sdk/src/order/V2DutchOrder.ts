@@ -5,14 +5,17 @@ import {
   SignatureTransfer,
   Witness,
 } from "@laotl5342/permit2-sdk";
-import type { Signer } from "ethers";
 import { BigNumber, ethers } from "ethers";
 
+import { getPermit2 } from "../utils/index.js";
 import { ResolvedUniswapXOrder } from "../utils/OrderQuoter.js";
 import { getDecayedAmount } from "../utils/dutchDecay.js";
-import { getPermit2 } from "../utils/index.js";
+import { originalIfZero } from "../utils/order.js";
 
 import {
+  BlockOverrides,
+  CosignerData,
+  CosignerDataJSON,
   DutchInput,
   DutchInputJSON,
   DutchOutput,
@@ -22,24 +25,6 @@ import {
   OrderResolutionOptions,
 } from "./types.js";
 import { CustomOrderValidation, parseValidation } from "./validation.js";
-
-export type CosignerData = {
-  decayStartTime: number;
-  decayEndTime: number;
-  exclusiveFiller: string;
-  exclusivityOverrideBps: BigNumber;
-  inputOverride: BigNumber;
-  outputOverrides: BigNumber[];
-};
-
-export type CosignerDataJSON = {
-  decayStartTime: number;
-  decayEndTime: number;
-  exclusiveFiller: string;
-  exclusivityOverrideBps: number;
-  inputOverride: string;
-  outputOverrides: string[];
-};
 
 export type UnsignedV2DutchOrderInfo = OrderInfo & {
   cosigner: string;
@@ -116,12 +101,6 @@ const V2_DUTCH_ORDER_ABI = [
     ")",
 ];
 
-/**
- * V2 Dutch order signed only by the swapper (maker).
- * Has no cosignerData or cosignature — those are added by the cosigner (e.g. filler)
- * when they cosign. Use CosignedV2DutchOrder for the fully cosigned order and for
- * resolve(timestamp) to get decayed amounts.
- */
 export class UnsignedV2DutchOrder implements OffChainOrder {
   public permit2Address: string;
 
@@ -205,6 +184,13 @@ export class UnsignedV2DutchOrder implements OffChainOrder {
   /**
    * @inheritdoc order
    */
+  get blockOverrides(): BlockOverrides {
+      return undefined
+  }
+
+  /**
+   * @inheritdoc order
+   */
   serialize(): string {
     const abiCoder = new ethers.utils.AbiCoder();
     return abiCoder.encode(V2_DUTCH_ORDER_ABI, [
@@ -275,12 +261,12 @@ export class UnsignedV2DutchOrder implements OffChainOrder {
   }
 
   /**
-   * Resolution is not available on UnsignedV2DutchOrder: decay curve and overrides
-   * come from cosignerData, which only exists after the cosigner signs (CosignedV2DutchOrder).
-   * Use CosignedV2DutchOrder.resolve(options) for resolution.
+   * Returns the resolved order with the given options
+   * @return The resolved order
    */
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- interface requires param; resolution not supported for unsigned order
-  resolve(_: OrderResolutionOptions): ResolvedUniswapXOrder {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  resolve(_options: OrderResolutionOptions): ResolvedUniswapXOrder {
+    // no cosigner data so no resolution possible
     throw new Error("Method not implemented");
   }
 
@@ -358,16 +344,8 @@ export class UnsignedV2DutchOrder implements OffChainOrder {
   }
 }
 
-/**
- * V2 Dutch order signed by both swapper and cosigner (full order with cosignerData + cosignature).
- * Use this for:
- * - Complete order flow: UnsignedV2DutchOrder → cosigner signs → CosignedV2DutchOrder (e.g. createFromUnsigned or fromUnsignedOrder).
- * - Resolving amounts by time: order.resolveAt(timestamp) or order.resolve({ timestamp }).
- */
 export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
-  /**
-   * Build a cosigned order from an unsigned order plus cosigner data and signature.
-   */
+  // build a cosigned order from an unsigned order plus cosigner data
   static fromUnsignedOrder(
     order: UnsignedV2DutchOrder,
     cosignerData: CosignerData,
@@ -384,28 +362,7 @@ export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
     );
   }
 
-  /**
-   * Build a full cosigned order: cosigner signs over hash(order || cosignerData)
-   * and returns a CosignedV2DutchOrder. Use this when the cosigner (e.g. filler)
-   * has an ethers Signer and wants to produce the complete order in one step.
-   */
-  static async createFromUnsigned(
-    order: UnsignedV2DutchOrder,
-    cosignerData: CosignerData,
-    cosignerSigner: Signer
-  ): Promise<CosignedV2DutchOrder> {
-    const hash = order.cosignatureHash(cosignerData);
-    const cosignature = await cosignerSigner.signMessage(hash);
-    return CosignedV2DutchOrder.fromUnsignedOrder(
-      order,
-      cosignerData,
-      cosignature
-    );
-  }
-
-  /**
-   * Build a cosigned order from JSON.
-   */
+  // build a cosigned order from json
   static fromJSON(
     json: CosignedV2DutchOrderInfoJSON,
     chainId: number,
@@ -491,7 +448,7 @@ export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
   }
 
   /**
-   * Resolve the order to input/output amounts at a given timestamp (decay curve from cosignerData).
+   * @inheritdoc Order
    */
   resolve(options: OrderResolutionOptions): ResolvedUniswapXOrder {
     return {
@@ -515,9 +472,12 @@ export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
           token: output.token,
           amount: getDecayedAmount(
             {
+              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
               decayStartTime: this.info.cosignerData!.decayStartTime,
+              // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
               decayEndTime: this.info.cosignerData!.decayEndTime,
               startAmount: originalIfZero(
+                // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
                 this.info.cosignerData!.outputOverrides[idx],
                 output.startAmount
               ),
@@ -528,14 +488,6 @@ export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
         };
       }),
     };
-  }
-
-  /**
-   * Resolve amounts at a single timestamp. Convenience for "按时间解析金额".
-   * @param timestamp - Unix timestamp (seconds) at which to evaluate the decay curve.
-   */
-  resolveAt(timestamp: number): ResolvedUniswapXOrder {
-    return this.resolve({ timestamp });
   }
 
   /**
@@ -588,10 +540,6 @@ export class CosignedV2DutchOrder extends UnsignedV2DutchOrder {
       this.info.cosignature
     );
   }
-}
-
-function originalIfZero(value: BigNumber, original: BigNumber): BigNumber {
-  return value.isZero() ? original : value;
 }
 
 function parseSerializedOrder(serialized: string): CosignedV2DutchOrderInfo {

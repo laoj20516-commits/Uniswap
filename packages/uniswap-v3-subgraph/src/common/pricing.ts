@@ -46,7 +46,7 @@ export function getEthPriceInUSD(): BigDecimal {
 
 /** 查找某代币按 ETH 计价的价格（derivedETH） */
 export function findEthPerToken(token: Token): BigDecimal {
-  if (token.id == REFERENCE_TOKEN) return ONE_BD
+  if (token.id == REFERENCE_TOKEN) {return ONE_BD}
 
   const whiteList            = token.whitelistPools
   let   largestLiquidityETH  = ZERO_BD
@@ -59,7 +59,7 @@ export function findEthPerToken(token: Token): BigDecimal {
   } else {
     for (let i = 0; i < whiteList.length; i++) {
       const pool = Pool.load(whiteList[i])
-      if (!pool || pool.liquidity.le(ZERO_BI)) continue
+      if (!pool || pool.liquidity.le(ZERO_BI)) {continue}
 
       if (pool.token0 == token.id) {
         const t1 = Token.load(pool.token1)
@@ -100,13 +100,13 @@ export function getTrackedAmountUSD(
   const t1White = WHITELIST_TOKENS.includes(token1.id.toHexString())
 
   if (t0White && t1White)
-    return tokenAmount0.times(price0US).plus(tokenAmount1.times(price1US))
+    {return tokenAmount0.times(price0US).plus(tokenAmount1.times(price1US))}
 
   if (t0White && !t1White)
-    return tokenAmount0.times(price0US).times(BigDecimal.fromString('2'))
+    {return tokenAmount0.times(price0US).times(BigDecimal.fromString('2'))}
 
   if (!t0White && t1White)
-    return tokenAmount1.times(price1US).times(BigDecimal.fromString('2'))
+    {return tokenAmount1.times(price1US).times(BigDecimal.fromString('2'))}
 
   return ZERO_BD
 }

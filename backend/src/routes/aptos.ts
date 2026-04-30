@@ -17,8 +17,8 @@ router.get('/list', async (req, res) => {
     const page = Math.max(1, Number(req.query.page ?? 1));
     const limit = Math.min(100, Number(req.query.limit ?? 50));
     const where = { network: 'aptos' } as any;
-    if (typeof req.query.address === 'string') where.address = req.query.address;
-    if (typeof req.query.token === 'string') where.token = req.query.token;
+    if (typeof req.query.address === 'string') {where.address = req.query.address;}
+    if (typeof req.query.token === 'string') {where.token = req.query.token;}
     const repo = AppDataSource.getRepository(PermitSigEntity);
     const [rows, total] = await repo.findAndCount({
       where,

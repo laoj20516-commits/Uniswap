@@ -4,7 +4,15 @@ import AppJsonRpcProvider from 'rpc/AppJsonRpcProvider'
 
 expect.extend(matchers)
 
-jest.mock('@ethersproject/providers')
+jest.mock('@ethersproject/providers', () => {
+  const actual = jest.requireActual<typeof import('@ethersproject/providers')>('@ethersproject/providers')
+  return {
+    ...actual,
+    JsonRpcProvider: jest.fn().mockImplementation(function JsonRpcProviderMock(this: { perform: jest.Mock }) {
+      this.perform = jest.fn()
+    }),
+  }
+})
 
 describe('AppJsonRpcProvider', () => {
   let mockProviders: JsonRpcProvider[]

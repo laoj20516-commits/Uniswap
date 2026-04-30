@@ -3,7 +3,7 @@ import { BigNumber } from '@ethersproject/bignumber'
 import { MixedRouteSDK } from '@uniswap/router-sdk'
 import { Currency, CurrencyAmount, Token, TradeType } from '@uniswap/sdk-core'
 import { Address } from 'viem'
-import { Pair, Route as V2Route } from '@uniswap/v2-sdk'
+import { Pair, Route as V2Route } from '@laotl5342/v2-sdk'
 import { FeeAmount, Pool as V3Pool, Route as V3Route, TickMath } from '@uniswap/v3-sdk'
 import JSBI from 'jsbi'
 import { Pool as V4Pool, Route as V4Route } from '@uniswap/v4-sdk'
@@ -202,8 +202,20 @@ export function computeRoutes(
 
       return {
         routev4: isOnlyV4 ? new V4Route(v4Routes.map(parseV4PoolApi), parsedCurrencyIn, parsedCurrencyOut) : null,
-        routev3: isOnlyV3 ? new V3Route(route.map(parseV3PoolApi), parsedCurrencyIn, parsedCurrencyOut) : null,
-        routev2: isOnlyV2 ? new V2Route(route.map(parseV2PairApi), parsedCurrencyIn, parsedCurrencyOut) : null,
+        routev3: isOnlyV3
+          ? new V3Route(
+              route.map((p) => parseV3PoolApi(p as TradingApiV3PoolInRoute)),
+              parsedCurrencyIn,
+              parsedCurrencyOut,
+            )
+          : null,
+        routev2: isOnlyV2
+          ? new V2Route(
+              route.map((p) => parseV2PairApi(p as TradingApiV2PoolInRoute)),
+              parsedCurrencyIn,
+              parsedCurrencyOut,
+            )
+          : null,
         mixedRoute:
           !isOnlyV3 && !isOnlyV2 && !isOnlyV4
             ? new MixedRouteSDK(
@@ -423,6 +435,55 @@ export function getBridgeQuoteFromResponse(quote?: QuoteResponse): BridgeQuote |
   return quote?.routing === Routing.BRIDGE ? quote.quote : undefined
 }
 
+/** Lowercase hex; aligned with `backend/src/config/interfaceTokenExpectations.ts` (Optimism canonical + USDC.e). */
+const OPTIMISM_USDC_CANONICAL_LC = '0x0b2c639c533813f4aa9d7837caf62653d097ff85'
+const OPTIMISM_USDC_LEGACY_BRIDGED_LC = '0x7f5c764cbc14f9669b88837ca1490cca17c31607'
+
+/**
+ * True when both addresses are the same Optimism USDC “family” (native USDC vs legacy USDC.e).
+ * Keeps frontend `validateTrade` aligned with `analyzeClassicQuoteInterfaceAlignment` on the backend.
+ */
+export function areOptimismUsdcFamilyAddresses(a: Address, b: Address): boolean {
+  const al = String(a).toLowerCase()
+  const bl = String(b).toLowerCase()
+  if (al === bl) {
+    return true
+  }
+  const family = new Set([OPTIMISM_USDC_CANONICAL_LC, OPTIMISM_USDC_LEGACY_BRIDGED_LC])
+  return family.has(al) && family.has(bl)
+}
+
+function tradeValidationSidesMatch(formCurrency: Currency, tradeLegCurrency: Currency): boolean {
+  const a = formCurrency.wrapped.address as Address
+  const b = tradeLegCurrency.wrapped.address as Address
+  if (areAddressesEqual(a, b)) {
+    return true
+  }
+  if (formCurrency.chainId !== tradeLegCurrency.chainId) {
+    return false
+  }
+  if (formCurrency.chainId === UniverseChainId.Optimism) {
+    return areOptimismUsdcFamilyAddresses(a, b)
+  }
+  return false
+}
+
+function exactAmountMatchesTradeLeg(
+  exactAmount: CurrencyAmount<Currency>,
+  trade: Trade<Currency, Currency, TradeType>,
+  exactCurrencyField: CurrencyField,
+): boolean {
+  const leg =
+    exactCurrencyField === CurrencyField.INPUT ? trade.inputAmount : trade.outputAmount
+  if (exactAmount.equalTo(leg)) {
+    return true
+  }
+  if (exactAmount.quotient !== leg.quotient) {
+    return false
+  }
+  return tradeValidationSidesMatch(exactAmount.currency, leg.currency)
+}
+
 /**
  * The trade object should always have the same currencies and amounts as the form values
  * from state - to avoid bad swap submissions we should invalidate the trade object if there are mismatches.
@@ -433,45 +494,48 @@ export function validateTrade({
   currencyOut,
   exactAmount,
   exactCurrencyField,
+  /** When false, mismatch is still discarded (returns null) but no warn is emitted — use while fetching/debouncing to avoid noisy transient logs. */
+  logMismatch = true,
 }: {
   trade: Trade | null
   currencyIn: Maybe<Currency>
   currencyOut: Maybe<Currency>
   exactAmount: Maybe<CurrencyAmount<Currency>>
   exactCurrencyField: CurrencyField
+  logMismatch?: boolean
 }): Trade<Currency, Currency, TradeType> | null {
   // skip if no valid trade object
   if (!trade || !currencyIn || !currencyOut || !exactAmount) {
     return null
   }
 
-  const inputsMatch = areAddressesEqual(currencyIn.wrapped.address as Address, trade?.inputAmount.currency.wrapped.address as Address)
-  const outputsMatch = areAddressesEqual(currencyOut.wrapped.address as Address, trade.outputAmount.currency.wrapped.address as Address)
+  const inputsMatch = tradeValidationSidesMatch(currencyIn, trade.inputAmount.currency)
+  const outputsMatch = tradeValidationSidesMatch(currencyOut, trade.outputAmount.currency)
 
   const tokenAddressesMatch = inputsMatch && outputsMatch
-  const exactAmountMatches =
-    exactCurrencyField === CurrencyField.INPUT
-      ? exactAmount.equalTo(trade.inputAmount)
-      : exactAmount.equalTo(trade.outputAmount)
+  const exactAmountMatches = exactAmountMatchesTradeLeg(exactAmount, trade, exactCurrencyField)
 
   if (!tokenAddressesMatch || !exactAmountMatches) {
-    getLogger().error(
-      new Error(
-        !tokenAddressesMatch ? `Mismatched address in swap trade` : `Mismatched exact amount in swap trade`,
-      ),
-      {
-        tags: { file: 'tradingApi/utils', function: 'validateTrade' },
-        extra: {
+    // 常见原因：React Query 仍持有上一轮 quote 的 `data`，而表单 `currencyIn`/`currencyOut`/`amount` 已变；
+    // 或 USD 参考价轮询与 Classic 路由解析的瞬时不一致。此处已安全丢弃该 trade（返回 null），
+    // 用 warn 避免误报为可提交的错误（此前 getLogger().error 会在 Buy/USDC 价等路径刷屏）。
+    if (logMismatch) {
+      getLogger().warn(
+        'tradingApi/utils',
+        'validateTrade',
+        !tokenAddressesMatch ? 'Mismatched address in swap trade (discarded)' : 'Mismatched exact amount in swap trade (discarded)',
+        {
           formState: {
             currencyIdIn: currencyId(currencyIn),
             currencyIdOut: currencyId(currencyOut),
             exactAmount: exactAmount.toExact(),
             exactCurrencyField,
           },
-          tradeProperties: trade,
+          tradeInput: trade.inputAmount.currency ? currencyId(trade.inputAmount.currency) : undefined,
+          tradeOutput: trade.outputAmount.currency ? currencyId(trade.outputAmount.currency) : undefined,
         },
-      },
-    )
+      )
+    }
 
     return null
   }

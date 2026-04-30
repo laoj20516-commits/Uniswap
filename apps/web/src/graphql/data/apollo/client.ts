@@ -10,8 +10,13 @@ import {
   buildGraphqlWsConnectionParams,
   isLocalOrRelativeGraphqlHttpUrl,
 } from 'uniswap/src/data/graphqlHttpHeaders'
+import { normalizeGraphqlWsSubscribeError } from 'uniswap/src/data/graphqlWsClientError'
+import { getLogger } from 'utilities/src/logger/logger'
 import { resolveGraphqlSubscriptionWsUrl } from 'uniswap/src/data/links'
 import { getDatadogApolloLink } from 'utilities/src/logger/datadog/datadogLink'
+import { matchRecoverableWsInterruptionError } from 'graphql/data/isRecoverableWsInterruptionError'
+import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/constants/interface'
+import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 
 // GraphQL URL 统一走 config：graphqlUrlOverride（GRAPHQL_URL_OVERRIDE）或 Cloudflare
 // 本地开发：BACKEND_BASE_URL 设置后，GraphQL/Statsig/Amplitude 等统一走本地
@@ -29,6 +34,30 @@ const httpLinkChain: ApolloLink = isLocalBackend
       getDatadogApolloLink(),
       httpLink,
     ])
+const seenRecoverableInterruptionTags = new Set<string>()
+export const telemetryDispatchers = { sendAnalyticsEvent }
+
+export function recordRecoverableGraphqlWsInterruptionForTelemetry(
+  telemetryTag: string | undefined,
+  surface: 'apollo' | 'global_guard' | 'permit_hook' = 'apollo',
+): void {
+  if (!telemetryTag) {
+    return
+  }
+  const dedupeKey = `${surface}:${telemetryTag}`
+  if (seenRecoverableInterruptionTags.has(dedupeKey)) {
+    return
+  }
+  seenRecoverableInterruptionTags.add(dedupeKey)
+  telemetryDispatchers.sendAnalyticsEvent(InterfaceEventNameLocal.RecoverableGraphqlWsInterruptionSuppressed, {
+    telemetryTag,
+    surface,
+  })
+}
+
+export function resetRecoverableGraphqlWsInterruptionTelemetryDedupeForTests(): void {
+  seenRecoverableInterruptionTags.clear()
+}
 
 function buildApolloLink(): import('@apollo/client').ApolloLink {
   const wsUrl = resolveGraphqlSubscriptionWsUrl(API_URL)
@@ -40,7 +69,25 @@ function buildApolloLink(): import('@apollo/client').ApolloLink {
     createClient({
       url: wsUrl,
       shouldRetry: () => true,
-      connectionParams: () => buildGraphqlWsConnectionParams(wsUrl),
+      connectionParams: () => buildGraphqlWsConnectionParams(API_URL),
+      on: {
+        error: (raw: unknown) => {
+          const normalized = normalizeGraphqlWsSubscribeError(raw)
+          if (normalized.wsCloseCode === 1000 && normalized.kind === 'close') {
+            return
+          }
+          const recoverable = matchRecoverableWsInterruptionError(normalized.message)
+          if (recoverable.isRecoverable) {
+            recordRecoverableGraphqlWsInterruptionForTelemetry(recoverable.telemetryTag, 'apollo')
+            getLogger().debug('apollo/client', 'graphql-ws', 'recoverable interruption', {
+              ...normalized,
+              telemetryTag: recoverable.telemetryTag,
+            })
+            return
+          }
+          getLogger().debug('apollo/client', 'graphql-ws', 'client error', normalized)
+        },
+      },
     }),
   )
 

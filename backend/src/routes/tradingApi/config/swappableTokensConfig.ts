@@ -204,9 +204,9 @@ const _nativeTokenCache: Map<number, NativeTokenForChain> = new Map()
  */
 export function getNativeTokenForChain(chainId: number): NativeTokenForChain | null {
   const cached = _nativeTokenCache.get(chainId)
-  if (cached) return cached
+  if (cached) {return cached}
   const chain = mapTradingApiChainIdToGraphqlChain(chainId)
-  if (!chain) return null
+  if (!chain) {return null}
   const info = getNativeTokenInfoForSwappableTokens(chainId, chain)
   const token: NativeTokenForChain = {
     chainId,
@@ -268,17 +268,17 @@ const CONFIGURED_SUBGRAPH_CHAIN_IDS_ENV = 'CONFIGURED_SUBGRAPH_CHAIN_IDS'
  */
 function getConfiguredSubgraphChainIdsFromEnv(): ChainId[] | null {
   const raw = process.env[CONFIGURED_SUBGRAPH_CHAIN_IDS_ENV]?.trim()
-  if (!raw) return null
+  if (!raw) {return null}
   const parts = raw.split(',').map((s) => s.trim()).filter(Boolean)
-  if (parts.length === 0) return null
+  if (parts.length === 0) {return null}
   const supportedSet = new Set(SUPPORTED_MAINNET_CHAIN_IDS_ORDER.map((id) => String(id)))
   const seen = new Set<number>()
   const result: ChainId[] = []
   for (const part of parts) {
     const num = parseInt(part, 10)
-    if (Number.isNaN(num) || num <= 0 || !supportedSet.has(String(num)) || seen.has(num)) continue
+    if (Number.isNaN(num) || num <= 0 || !supportedSet.has(String(num)) || seen.has(num)) {continue}
     const chain = mapTradingApiChainIdToGraphqlChain(num as unknown as ChainId)
-    if (!chain || isTestnetChain(chain)) continue
+    if (!chain || isTestnetChain(chain)) {continue}
     seen.add(num)
     result.push(num as unknown as ChainId)
   }

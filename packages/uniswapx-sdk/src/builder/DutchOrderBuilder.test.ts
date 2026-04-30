@@ -1,9 +1,9 @@
 import { BigNumber } from "ethers";
 
-import { DutchOrder } from "../order/DutchOrder.js";
-import { encodeExclusiveFillerData, ValidationType } from "../order/validation.js";
+import { DutchOrder } from "../order/DutchOrder";
+import { encodeExclusiveFillerData, ValidationType } from "../order/validation";
 
-import { DutchOrderBuilder } from "./DutchOrderBuilder.js";
+import { DutchOrderBuilder } from "./DutchOrderBuilder";
 
 describe("DutchOrderBuilder", () => {
   let builder: DutchOrderBuilder;

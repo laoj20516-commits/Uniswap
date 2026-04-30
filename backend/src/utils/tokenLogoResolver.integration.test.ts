@@ -41,7 +41,7 @@ function getRealBaseDirs(): string[] {
 function findRealCoingeckoPath(): string | null {
   for (const dir of getRealBaseDirs()) {
     const filePath = path.join(dir, COINGECKO_FILENAME)
-    if (fs.existsSync(filePath)) return filePath
+    if (fs.existsSync(filePath)) {return filePath}
   }
   return null
 }
@@ -49,7 +49,7 @@ function findRealCoingeckoPath(): string | null {
 /** 从真实 coingecko_uris.json 读出一条 (address, url)，用于校验 */
 function getOneEntryFromRealCoingecko(): { address: string; url: string } | null {
   const filePath = findRealCoingeckoPath()
-  if (!filePath) return null
+  if (!filePath) {return null}
   try {
     const raw = fs.readFileSync(filePath, 'utf-8')
     const parsed = JSON.parse(raw) as Record<string, string>
@@ -58,7 +58,7 @@ function getOneEntryFromRealCoingecko(): { address: string; url: string } | null
         typeof url === 'string' &&
         (url.startsWith('http://') || url.startsWith('https://') || url.startsWith('ipfs://'))
     )
-    if (entries.length === 0) return null
+    if (entries.length === 0) {return null}
     const [address, url] = entries[0]
     return { address, url }
   } catch {

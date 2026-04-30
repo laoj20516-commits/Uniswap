@@ -12,6 +12,10 @@ import {
   forwardEmbeddedWalletUnary,
 } from '../../services/embeddedWalletConnectProxyService.js'
 import { getLogger } from '../../utils/logger.js'
+import {
+  type EmbeddedWalletMethodName,
+  validateEmbeddedWalletForwardRequest,
+} from './validateEmbeddedWalletForward.js'
 
 /**
  * @route GET/POST/OPTIONS /v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/:methodName
@@ -27,18 +31,27 @@ export function registerEmbeddedWalletConnectForwardRoutes(app: Application): vo
           message: `Unknown EmbeddedWallet Unary method: ${methodName}`,
         })
       }
+      const parsed = validateEmbeddedWalletForwardRequest(req, methodName as EmbeddedWalletMethodName)
+      if (!parsed.success) {
+        return res.status(400).json({
+          code: 'INVALID_ARGUMENT',
+          message: parsed.error,
+        })
+      }
       try {
         const forward = await forwardEmbeddedWalletUnary(req, methodName)
         applyEmbeddedWalletForwardResponse(res, forward)
+        return undefined
       } catch (error: unknown) {
         getLogger().error('Error in ConnectRPC EmbeddedWallet forward:', error)
         if (!res.headersSent) {
-          res.status(502).json({
+          return res.status(502).json({
             code: 'UNAVAILABLE',
             message:
               error instanceof Error ? error.message : 'EmbeddedWallet upstream request failed',
           })
         }
+        return undefined
       }
     },
   )

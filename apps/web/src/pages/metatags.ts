@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { MetaTagInjectorInput } from 'shared-cloud/metatags'
 import i18n from 'uniswap/src/i18n'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 
-const BASE_URL = process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'https://app.uniswap.org'
+const BASE_URL = readReactAppEnvVar('REACT_APP_DOMAIN') || process.env.DOMAIN || 'https://app.uniswap.org'
 
 const DEFAULT_METATAGS: MetaTagInjectorInput = {
   title: i18n.t('interface.metatags.title'),

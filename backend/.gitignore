@@ -57,6 +57,9 @@ public/web/
 # TypeScript cache
 *.tsbuildinfo
 
+# Jest transform cache（backend/jest.config.js cacheDirectory）
+.jest-cache/
+
 # IDE files
 .vscode/
 .idea/

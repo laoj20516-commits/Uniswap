@@ -6,6 +6,7 @@
  */
 
 import { defaultAbiCoder, Interface } from '@ethersproject/abi'
+import { flatV4ToPoolKeyAndDirection } from '@uniswap/trading-api-route-types'
 import { getV4RouterWithNativeAddress } from './quoteService.addresses.js'
 import type { ClassicQuoteData, V4PoolInRoute, V4PoolKey } from './quoteService.types.js'
 import { getLogger } from '../utils/logger.js'
@@ -96,14 +97,14 @@ export async function encodeV4RouterUnlockFromQuote(
   }
 
   const route = quote.route
-  if (!route || route.length === 0) return null
+  if (!route || route.length === 0) {return null}
   const path = route[0]
-  if (!path || path.length === 0) return null
+  if (!path || path.length === 0) {return null}
 
   const allV4 = path.every((p) => p.type === 'v4-pool')
-  if (!allV4) return null
+  if (!allV4) {return null}
 
-  const v4Path = path as V4PoolInRoute[]
+  const v4Path = path.filter((p): p is V4PoolInRoute => p.type === 'v4-pool')
   const isExactInput = quote.tradeType === 'EXACT_INPUT'
   const amountRaw = quote.amount
   const quoteRaw = quote.quote
@@ -121,6 +122,7 @@ export async function encodeV4RouterUnlockFromQuote(
 
   for (let i = 0; i < v4Path.length; i++) {
     const hop = v4Path[i]
+    const { poolKey, zeroForOne } = flatV4ToPoolKeyAndDirection(hop)
     const amountIn = hop.amountIn ?? amountRaw
     const amountOut = hop.amountOut ?? quoteRaw
     const minOut = isExactInput
@@ -132,10 +134,10 @@ export async function encodeV4RouterUnlockFromQuote(
 
     if (isExactInput) {
       actions.push(SWAP_EXACT_IN_SINGLE)
-      params.push(encodeSwapExactInSingleParams(hop.poolKey, hop.zeroForOne, amountIn, minOut, '0x'))
+      params.push(encodeSwapExactInSingleParams(poolKey, zeroForOne, amountIn, minOut, '0x'))
     } else {
       actions.push(SWAP_EXACT_OUT_SINGLE)
-      params.push(encodeSwapExactOutSingleParams(hop.poolKey, hop.zeroForOne, amountOut, maxIn, '0x'))
+      params.push(encodeSwapExactOutSingleParams(poolKey, zeroForOne, amountOut, maxIn, '0x'))
     }
   }
 
@@ -149,8 +151,8 @@ export async function encodeV4RouterUnlockFromQuote(
 
 export async function canEncodeQuoteAsV4(quote: ClassicQuoteData): Promise<boolean> {
   const chainId = quote.chainId ?? 0
-  if (!getV4RouterWithNativeAddress(chainId)) return false
+  if (!getV4RouterWithNativeAddress(chainId)) {return false}
   const path = quote.route?.[0]
-  if (!path?.length) return false
+  if (!path?.length) {return false}
   return path.every((p) => p.type === 'v4-pool')
 }

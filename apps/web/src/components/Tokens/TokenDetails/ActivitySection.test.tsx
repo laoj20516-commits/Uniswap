@@ -1,7 +1,7 @@
-import { screen } from '@testing-library/react'
 import { Token } from '@uniswap/sdk-core'
 import { ActivitySection } from 'components/Tokens/TokenDetails/ActivitySection'
-import { render } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 const mockToken = new Token(
   1,
@@ -20,8 +20,8 @@ jest.mock('pages/TokenDetails/TDPContext', () => ({
 }))
 
 describe('ActivitySection', () => {
-  it('has Pools and Transactions tabs', () => {
-    render(<ActivitySection />)
+  it('has Pools and Transactions tabs', async () => {
+    await renderAndFlush(<ActivitySection />)
 
     expect(screen.getByText('Pools')).toBeInTheDocument()
     expect(screen.getByText('Transactions')).toBeInTheDocument()

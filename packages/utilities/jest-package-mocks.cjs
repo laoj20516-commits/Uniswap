@@ -24,6 +24,27 @@ jest.mock('react-native-device-info', () => ({
   },
 }))
 
+// `utilities` logger resolves `Datadog.native.ts` under Jest `react-native` conditions; the real package
+// touches `NativeModules` at import time. Stub before any file pulls `utilities/src/logger/logger`.
+jest.mock('@datadog/mobile-react-native', () => ({
+  __esModule: true,
+  ErrorSource: { SOURCE: 'source' },
+  RumActionType: { CUSTOM: 'custom' },
+  DdLogs: {
+    debug: jest.fn(() => Promise.resolve()),
+    info: jest.fn(() => Promise.resolve()),
+    warn: jest.fn(() => Promise.resolve()),
+    error: jest.fn(() => Promise.resolve()),
+  },
+  DdRum: {
+    addAction: jest.fn(() => Promise.resolve()),
+    addError: jest.fn(() => Promise.resolve()),
+  },
+  DdSdkReactNative: {
+    setAttributes: jest.fn(() => Promise.resolve()),
+  },
+}))
+
 jest.mock('expo-localization', () => ({
   getLocales: () => [
     {

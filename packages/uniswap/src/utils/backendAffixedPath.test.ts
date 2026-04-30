@@ -1,4 +1,8 @@
-import { resolveBackendAffixedPath, shouldPreferSameOriginBackendProxy } from 'uniswap/src/utils/backendAffixedPath'
+import {
+  coerceLoopbackBackendUrlToSameOriginPath,
+  resolveBackendAffixedPath,
+  shouldPreferSameOriginBackendProxy,
+} from 'uniswap/src/utils/backendAffixedPath'
 
 describe('shouldPreferSameOriginBackendProxy', () => {
   it('should return false when hostname is undefined', () => {
@@ -38,9 +42,9 @@ describe('resolveBackendAffixedPath', () => {
     )
   })
 
-  it('should return absolute URL when page is production host even if backend is loopback', () => {
+  it('should return relative path for any browser host when backend is loopback', () => {
     expect(resolveBackendAffixedPath(path, 'http://localhost:4000', 'app.uniswap.org')).toBe(
-      'http://localhost:4000/v1/graphql',
+      '/v1/graphql',
     )
   })
 
@@ -51,5 +55,32 @@ describe('resolveBackendAffixedPath', () => {
     expect(
       resolveBackendAffixedPath('/v2/data.v1.DataApiService', 'https://api.example.com/', 'localhost'),
     ).toBe('https://api.example.com/v2/data.v1.DataApiService')
+  })
+})
+
+describe('coerceLoopbackBackendUrlToSameOriginPath', () => {
+  const originalWindow = globalThis.window
+
+  afterEach(() => {
+    globalThis.window = originalWindow
+  })
+
+  it('should strip loopback host to path when page is localhost', () => {
+    globalThis.window = {
+      location: { hostname: 'localhost', origin: 'http://localhost:3000' },
+    } as unknown as Window & typeof globalThis
+    expect(coerceLoopbackBackendUrlToSameOriginPath('http://127.0.0.1:4000/v1/amplitude-proxy')).toBe(
+      '/v1/amplitude-proxy',
+    )
+    expect(coerceLoopbackBackendUrlToSameOriginPath('/v1/amplitude-proxy')).toBe('/v1/amplitude-proxy')
+  })
+
+  it('should leave non-loopback targets unchanged on localhost page', () => {
+    globalThis.window = {
+      location: { hostname: 'localhost', origin: 'http://localhost:3000' },
+    } as unknown as Window & typeof globalThis
+    expect(coerceLoopbackBackendUrlToSameOriginPath('https://metrics.interface.gateway.uniswap.org/v1/x')).toBe(
+      'https://metrics.interface.gateway.uniswap.org/v1/x',
+    )
   })
 })

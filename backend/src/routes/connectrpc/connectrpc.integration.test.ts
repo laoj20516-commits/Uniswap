@@ -1,16 +1,51 @@
+// @ts-nocheck — jest.mocked service fns expect protobuf types; plain JSON/toJson stubs match runtime only
 /**
- * ConnectRPC /v2 路由集成测试：锁死 `routes/connectrpc/index.ts` 与各 `connectrpcService` 入口的 HTTP 契约。
- * 使用 `jest.unstable_mockModule` + 动态 `import`，确保在 ESM 下先替换模块再加载 `index.ts`（避免误加载真实 `connectrpcService` → `searchTokensService` → `@uniswap/client-search` ESM）。
+ * ConnectRPC /v2 路由集成测试：锁死 `routes/connectrpc/index.ts` 与各 `connectrpcService` 入口的 HTTP 契约
+ *（`connectrpcService` 为 **jest mock**，用于路由解析、configOverride、enrich、错误码等**接线**）。
+ * **`./proxy.js` 不 mock**：与生产相同注册真实 `createConnectRpcProxyMiddleware`；`NODE_ENV=test` 时
+ * `proxy.ts` 默认将未命中 `/v2` 指到黑洞端口（见 `resolveConnectRpcProductionGatewayUrl`），避免 Jest 误连生产网关。
+ *
+ * **真实数据 + 与前端契约一致**（不 mock `connectrpcService` / explore / protocol / pools 业务层）见：
+ * `connectrpc.real.integration.test.ts` → `yarn workspace backend test:connectrpc-real-integration`
  *
  * 运行：
- *   yarn workspace backend test:connectrpc-integration
- *   或 yarn workspace backend test --testPathPattern=connectrpc.integration
+ *   yarn workspace backend test:connectrpc-integration（`exploreStatsService.test.ts` 服务层 + 本文件 mock 接线 + `connectrpc.real.integration.test.ts` 真栈，`--runInBand`、180s 超时）
+ *   或仅本文件：`yarn workspace backend test --testPathPattern=connectrpc.integration.test`
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { describe, it, expect, beforeAll, beforeEach, jest } from '@jest/globals'
+import { describe, it, expect, afterAll, beforeAll, beforeEach, jest } from '@jest/globals'
 import express, { type Express } from 'express'
 import request from 'supertest'
+
+jest.mock('../../services/connectrpcService.js', () => ({
+  getExploreStatsService: jest.fn(),
+  getPairService: jest.fn(),
+  getPoolService: jest.fn(),
+  getPositionService: jest.fn(),
+  getProtocolStatsService: jest.fn(),
+  getRewardsService: jest.fn(),
+  getTokenRankingsService: jest.fn(),
+  listPoolsService: jest.fn(),
+  listPositionsService: jest.fn(),
+  searchTokensService: jest.fn(),
+  conversionProxyService: jest.fn(),
+}))
+
+import * as connectrpcSvc from '../../services/connectrpcService.js'
+import { registerConnectRpcEndpoints } from './index.js'
+
+const mockGetExploreStatsService = jest.mocked(connectrpcSvc.getExploreStatsService)
+const mockGetProtocolStatsService = jest.mocked(connectrpcSvc.getProtocolStatsService)
+const mockGetTokenRankingsService = jest.mocked(connectrpcSvc.getTokenRankingsService)
+const mockGetPairService = jest.mocked(connectrpcSvc.getPairService)
+const mockGetPoolService = jest.mocked(connectrpcSvc.getPoolService)
+const mockGetRewardsService = jest.mocked(connectrpcSvc.getRewardsService)
+const mockGetPositionService = jest.mocked(connectrpcSvc.getPositionService)
+const mockListPositionsService = jest.mocked(connectrpcSvc.listPositionsService)
+const mockListPoolsService = jest.mocked(connectrpcSvc.listPoolsService)
+const mockSearchTokensService = jest.mocked(connectrpcSvc.searchTokensService)
+const mockConversionProxyService = jest.mocked(connectrpcSvc.conversionProxyService)
 
 /** 与 listPositionsService.MissingOwnerAddressError 同形，避免静态 import 拉取 client-pools */
 class MissingOwnerAddressError extends Error {
@@ -21,20 +56,6 @@ class MissingOwnerAddressError extends Error {
     super(message)
   }
 }
-
-let registerConnectRpcEndpoints: (app: express.Application) => Promise<void>
-
-let mockGetExploreStatsService: any
-let mockGetProtocolStatsService: any
-let mockGetTokenRankingsService: any
-let mockGetPairService: any
-let mockGetPoolService: any
-let mockGetRewardsService: any
-let mockGetPositionService: any
-let mockListPositionsService: any
-let mockListPoolsService: any
-let mockSearchTokensService: any
-let mockConversionProxyService: any
 
 function exploreStatsPayloadForValidation() {
   return {
@@ -99,42 +120,6 @@ describe('ConnectRPC v2 routes (integration, mocked connectrpcService)', () => {
   let app: Express
 
   beforeAll(async () => {
-    await jest.unstable_mockModule('../../services/connectrpcService.js', () => ({
-      getExploreStatsService: jest.fn(),
-      getPairService: jest.fn(),
-      getPoolService: jest.fn(),
-      getPositionService: jest.fn(),
-      getProtocolStatsService: jest.fn(),
-      getRewardsService: jest.fn(),
-      getTokenRankingsService: jest.fn(),
-      listPoolsService: jest.fn(),
-      listPositionsService: jest.fn(),
-      searchTokensService: jest.fn(),
-      conversionProxyService: jest.fn(),
-    }))
-
-    await jest.unstable_mockModule('./proxy.js', () => ({
-      createConnectRpcProxyMiddleware: jest.fn(() => (_req: any, res: any, _next: any) => {
-        res.status(404).json({ code: 'NOT_FOUND', message: 'connectrpc proxy not used in this test' })
-      }),
-    }))
-
-    const svc = await import('../../services/connectrpcService.js')
-    mockGetExploreStatsService = svc.getExploreStatsService
-    mockGetProtocolStatsService = svc.getProtocolStatsService
-    mockGetTokenRankingsService = svc.getTokenRankingsService
-    mockGetPairService = svc.getPairService
-    mockGetPoolService = svc.getPoolService
-    mockGetRewardsService = svc.getRewardsService
-    mockGetPositionService = svc.getPositionService
-    mockListPositionsService = svc.listPositionsService
-    mockListPoolsService = svc.listPoolsService
-    mockSearchTokensService = svc.searchTokensService
-    mockConversionProxyService = svc.conversionProxyService
-
-    const index = await import('./index.js')
-    registerConnectRpcEndpoints = index.registerConnectRpcEndpoints
-
     app = await createConnectRpcTestApp()
   })
 
@@ -476,6 +461,21 @@ describe('ConnectRPC v2 routes (integration, mocked connectrpcService)', () => {
 
   describe('EmbeddedWallet: upstream forward (fetch)', () => {
     let fetchSpy: jest.SpiedFunction<typeof fetch>
+    let prevEmbeddedWalletLocalStub: string | undefined
+
+    beforeAll(() => {
+      // `.env.defaults` 常设 `EMBEDDED_WALLET_LOCAL_STUB=true`，会走本地桩而不调用 `fetch`；本组用例专测上游转发。
+      prevEmbeddedWalletLocalStub = process.env.EMBEDDED_WALLET_LOCAL_STUB
+      process.env.EMBEDDED_WALLET_LOCAL_STUB = 'false'
+    })
+
+    afterAll(() => {
+      if (prevEmbeddedWalletLocalStub === undefined) {
+        delete process.env.EMBEDDED_WALLET_LOCAL_STUB
+      } else {
+        process.env.EMBEDDED_WALLET_LOCAL_STUB = prevEmbeddedWalletLocalStub
+      }
+    })
 
     beforeEach(() => {
       fetchSpy = jest.spyOn(globalThis, 'fetch').mockImplementation(async () => {
@@ -521,6 +521,42 @@ describe('ConnectRPC v2 routes (integration, mocked connectrpcService)', () => {
         .send({})
         .expect(502)
       expect(res.body.code).toBe('UNAVAILABLE')
+    })
+
+    it('returns 400 INVALID_ARGUMENT for CreateWallet when credential missing', async () => {
+      const res = await request(app)
+        .post('/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/CreateWallet')
+        .set('Content-Type', 'application/json')
+        .send({})
+        .expect(400)
+      expect(res.body.code).toBe('INVALID_ARGUMENT')
+      expect(String(res.body.message)).toContain('CreateWallet')
+      expect(fetchSpy).not.toHaveBeenCalled()
+    })
+
+    it('returns 400 INVALID_ARGUMENT when EmbeddedWallet message query is invalid JSON', async () => {
+      const res = await request(app)
+        .get('/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/DisconnectWallet')
+        .query({
+          connect: 'v1',
+          encoding: 'json',
+          message: '%7Bbad-json',
+        })
+        .expect(400)
+      expect(res.body.code).toBe('INVALID_ARGUMENT')
+      expect(String(res.body.message)).toContain('Invalid JSON in message parameter')
+      expect(fetchSpy).not.toHaveBeenCalled()
+    })
+
+    it('returns 400 INVALID_ARGUMENT for DeleteAuthenticator when required fields missing', async () => {
+      const res = await request(app)
+        .post('/v2/uniswap.embeddedwallet.v1.EmbeddedWalletService/DeleteAuthenticator')
+        .set('Content-Type', 'application/json')
+        .send({ credential: 'abc' })
+        .expect(400)
+      expect(res.body.code).toBe('INVALID_ARGUMENT')
+      expect(String(res.body.message)).toContain('DeleteAuthenticator')
+      expect(fetchSpy).not.toHaveBeenCalled()
     })
   })
 })

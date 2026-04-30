@@ -54,7 +54,9 @@ export const useAvatarUploadCredsWithRefresh = ({
     const intervalId = setInterval(fetchAvatarUploadUrl, (AVATAR_UPLOAD_CREDS_EXPIRY_SECONDS - 10) * ONE_SECOND_MS)
 
     // Clear the interval on component unmount
-    return () => clearInterval(intervalId)
+    return (): void => {
+      clearInterval(intervalId)
+    }
   }, [unitag, account, signerManager])
 
   return { avatarUploadUrlLoading, avatarUploadUrlResponse }

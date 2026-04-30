@@ -25,10 +25,10 @@ export type TokenListPayload = {
 let fileCache: TokenListPayload | null = null
 
 function readTokenListFromFile(): TokenListPayload | null {
-  if (fileCache) return fileCache
+  if (fileCache) {return fileCache}
   try {
     const resolved = path.resolve(resolvedTokenListPath())
-    if (!fs.existsSync(resolved)) return null
+    if (!fs.existsSync(resolved)) {return null}
     const raw = fs.readFileSync(resolved, 'utf-8')
     const data = parseSafe(raw)
     if (
@@ -84,7 +84,7 @@ export type DefaultListTokenAsLocal = {
  */
 export function getDefaultListTokensAsLocal(): DefaultListTokenAsLocal[] {
   const list = readTokenListFromFile()
-  if (!list?.tokens?.length) return []
+  if (!list?.tokens?.length) {return []}
 
   return list.tokens.map((t) => {
     const row = t as Record<string, unknown>

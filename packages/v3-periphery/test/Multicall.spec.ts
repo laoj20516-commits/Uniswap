@@ -1,17 +1,17 @@
-import { Wallet } from 'ethers'
-import { ethers, waffle } from 'hardhat'
-import { TestMulticall } from '../typechain/TestMulticall'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { ethers } from 'hardhat'
+import type { TestMulticall } from '../typechain'
 import { expect } from './shared/expect'
 
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 
 describe('Multicall', async () => {
-  let wallets: Wallet[]
+  let wallets: SignerWithAddress[]
 
   let multicall: TestMulticall
 
   before('get wallets', async () => {
-    wallets = await (ethers as any).getSigners()
+    wallets = await ethers.getSigners()
   })
 
   beforeEach('create multicall', async () => {

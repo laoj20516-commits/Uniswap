@@ -58,7 +58,7 @@ export function loadGetPoolConfig(): GetPoolConfig {
       if (raw !== undefined && raw !== '') {
         return parseServiceEnvBool('GET_POOL_USE_SUBGRAPH', DEFAULT_GET_POOL_CONFIG.useSubgraph)
       }
-      if (isLocalDataOnlyMode()) return false
+      if (isLocalDataOnlyMode()) {return false}
       return DEFAULT_GET_POOL_CONFIG.useSubgraph
     })(),
     fallbackToLocalData: parseServiceEnvBool(

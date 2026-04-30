@@ -8,11 +8,12 @@ import {
   TEST_TRADE_FEE_ON_BUY,
   TEST_TRADE_FEE_ON_SELL,
 } from 'test-utils/constants'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 describe('SwapDetailsDropdown.tsx', () => {
-  it('renders a trade', () => {
-    const { asFragment } = render(
+  it('renders a trade', async () => {
+    const { asFragment } = await renderAndFlush(
       <SwapDetailsDropdown
         trade={TEST_TRADE_EXACT_INPUT}
         syncing={false}
@@ -23,8 +24,8 @@ describe('SwapDetailsDropdown.tsx', () => {
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('renders loading state', () => {
-    render(
+  it('renders loading state', async () => {
+    await renderAndFlush(
       <SwapDetailsDropdown
         trade={undefined}
         syncing={true}
@@ -37,7 +38,7 @@ describe('SwapDetailsDropdown.tsx', () => {
 
   it('is interactive once loaded', async () => {
     TEST_TRADE_EXACT_INPUT.gasUseEstimateUSD = 1.0
-    render(
+    await renderAndFlush(
       <SwapDetailsDropdown
         trade={TEST_TRADE_EXACT_INPUT}
         syncing={false}
@@ -52,7 +53,7 @@ describe('SwapDetailsDropdown.tsx', () => {
   })
 
   it('renders fee on input transfer information', async () => {
-    render(
+    await renderAndFlush(
       <SwapDetailsDropdown
         trade={TEST_TRADE_FEE_ON_SELL}
         syncing={false}
@@ -71,7 +72,7 @@ describe('SwapDetailsDropdown.tsx', () => {
   })
 
   it('renders fee on ouput transfer information', async () => {
-    render(
+    await renderAndFlush(
       <SwapDetailsDropdown
         trade={TEST_TRADE_FEE_ON_BUY}
         syncing={false}

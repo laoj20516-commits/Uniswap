@@ -1,21 +1,25 @@
-import { Contract } from 'ethers'
-import { Web3Provider } from 'ethers/providers'
-import {
-  BigNumber,
-  bigNumberify,
-  getAddress,
-  keccak256,
-  defaultAbiCoder,
-  toUtf8Bytes,
-  solidityPack
-} from 'ethers/utils'
+import { defaultAbiCoder } from '@ethersproject/abi'
+import { getAddress } from '@ethersproject/address'
+import { hexlify } from '@ethersproject/bytes'
+import { keccak256 } from '@ethersproject/keccak256'
+import { pack as solidityPack } from '@ethersproject/solidity'
+import { toUtf8Bytes } from '@ethersproject/strings'
+import { BigNumber, Contract, constants } from 'ethers'
+import hre from 'hardhat'
+
+const ethers = hre.ethers
+
+/**
+ * ABI / 哈希 / solidityPack 等与 `ethers` v5 `utils` 及 `@laotl5342/ethers-lib-utils` 同源（@ethersproject/*）。
+ * 测试由 Hardhat+ts-node 以 CJS 加载，故直接引用 @ethersproject（ESM-only 的 workspace 包不宜在此 require）。
+ */
 
 const PERMIT_TYPEHASH = keccak256(
-  toUtf8Bytes('Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)')
+  toUtf8Bytes('Permit(address owner,address spender,uint256 value,uint256 nonce,uint256 deadline)'),
 )
 
 export function expandTo18Decimals(n: number): BigNumber {
-  return bigNumberify(n).mul(bigNumberify(10).pow(18))
+  return BigNumber.from(n).mul(BigNumber.from(10).pow(18))
 }
 
 function getDomainSeparator(name: string, tokenAddress: string) {
@@ -23,29 +27,31 @@ function getDomainSeparator(name: string, tokenAddress: string) {
     defaultAbiCoder.encode(
       ['bytes32', 'bytes32', 'bytes32', 'uint256', 'address'],
       [
-        keccak256(toUtf8Bytes('EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)')),
+        keccak256(
+          toUtf8Bytes('EIP712Domain(string name,string version,uint256 chainId,address verifyingContract)'),
+        ),
         keccak256(toUtf8Bytes(name)),
         keccak256(toUtf8Bytes('1')),
         1,
-        tokenAddress
-      ]
-    )
+        tokenAddress,
+      ],
+    ),
   )
 }
 
 export function getCreate2Address(
   factoryAddress: string,
   [tokenA, tokenB]: [string, string],
-  bytecode: string
+  bytecode: string,
 ): string {
   const [token0, token1] = tokenA < tokenB ? [tokenA, tokenB] : [tokenB, tokenA]
   const create2Inputs = [
     '0xff',
     factoryAddress,
     keccak256(solidityPack(['address', 'address'], [token0, token1])),
-    keccak256(bytecode)
+    keccak256(bytecode),
   ]
-  const sanitizedInputs = `0x${create2Inputs.map(i => i.slice(2)).join('')}`
+  const sanitizedInputs = `0x${create2Inputs.map((i) => i.slice(2)).join('')}`
   return getAddress(`0x${keccak256(sanitizedInputs).slice(-40)}`)
 }
 
@@ -57,7 +63,7 @@ export async function getApprovalDigest(
     value: BigNumber
   },
   nonce: BigNumber,
-  deadline: BigNumber
+  deadline: BigNumber,
 ): Promise<string> {
   const name = await token.name()
   const DOMAIN_SEPARATOR = getDomainSeparator(name, token.address)
@@ -71,29 +77,30 @@ export async function getApprovalDigest(
         keccak256(
           defaultAbiCoder.encode(
             ['bytes32', 'address', 'address', 'uint256', 'uint256', 'uint256'],
-            [PERMIT_TYPEHASH, approve.owner, approve.spender, approve.value, nonce, deadline]
-          )
-        )
-      ]
-    )
+            [PERMIT_TYPEHASH, approve.owner, approve.spender, approve.value, nonce, deadline],
+          ),
+        ),
+      ],
+    ),
   )
 }
 
-export async function mineBlock(provider: Web3Provider, timestamp: number): Promise<void> {
-  await new Promise(async (resolve, reject) => {
-    ;(provider._web3Provider.sendAsync as any)(
-      { jsonrpc: '2.0', method: 'evm_mine', params: [timestamp] },
-      (error: any, result: any): void => {
-        if (error) {
-          reject(error)
-        } else {
-          resolve(result)
-        }
-      }
-    )
-  })
+/** 仅设置下一区块时间戳（下一笔交易会挖出有该时间戳的块；用于避免「先 mine 再发交易」导致时间戳被连挖两次）。 */
+export async function setNextBlockTimestamp(timestamp: number): Promise<void> {
+  await ethers.provider.send('evm_setNextBlockTimestamp', [timestamp])
+}
+
+/** Hardhat：将下一区块时间设为 `timestamp` 并立即挖出空块。 */
+export async function mineBlock(timestamp: number): Promise<void> {
+  await ethers.provider.send('evm_setNextBlockTimestamp', [timestamp])
+  await ethers.provider.send('evm_mine', [])
 }
 
 export function encodePrice(reserve0: BigNumber, reserve1: BigNumber) {
-  return [reserve1.mul(bigNumberify(2).pow(112)).div(reserve0), reserve0.mul(bigNumberify(2).pow(112)).div(reserve1)]
+  return [
+    reserve1.mul(BigNumber.from(2).pow(112)).div(reserve0),
+    reserve0.mul(BigNumber.from(2).pow(112)).div(reserve1),
+  ]
 }
+
+export { constants, BigNumber, hexlify }

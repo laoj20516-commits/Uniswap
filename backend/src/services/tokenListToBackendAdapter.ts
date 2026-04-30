@@ -62,7 +62,7 @@ export function buildTokenListLookupMap(
   for (const t of tokens) {
     const chainId = typeof t.chainId === 'number' ? t.chainId : parseInt(String(t.chainId ?? 0), 10)
     const address = (t.address ?? '').trim()
-    if (!address) continue
+    if (!address) {continue}
     const key = toLookupKey(chainId, address)
     map.set(key, tokenListTokenToBackendTokenInfo(t, options))
   }
@@ -77,7 +77,7 @@ export function getBackendTokenInfoFromMap(
   address: string,
   map: Map<string, BackendTokenInfo>
 ): BackendTokenInfo | null {
-  if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) return null
+  if (!address || !/^0x[a-fA-F0-9]{40}$/.test(address)) {return null}
   return map.get(toLookupKey(chainId, address)) ?? null
 }
 

@@ -8,7 +8,7 @@
  * Usage:
  * - If an endpoint is implemented locally (in connectrpc/index.ts), it is
  *   handled by the registered app.all('/v2/...') route and never reaches this proxy.
- * - Any other /v2/* request is forwarded to CONNECT_RPC_PRODUCTION_GATEWAY_URL (config.connectRpcProxy) with path /v2/...
+ * - Any other /v2/* request is forwarded到 {@link resolveConnectRpcProductionGatewayUrl}（运行时读 env；Jest 默认黑洞）+ path /v2/...
  *   (same host family as frontend getCloudflareApiBaseUrl()/v2 — see packages/uniswap/src/constants/urls.ts)
  *
  * Locally handled (NOT proxied) — 10 ConnectRPC 实现 + EmbeddedWallet 显式转发 + 1 Data API POST:
@@ -34,10 +34,30 @@
 import type { Request, Response } from 'express'
 import http from 'http'
 import { createProxyMiddleware } from 'http-proxy-middleware'
-import { config } from '../../config/env.js'
 import { getLogger } from '../../utils/logger.js'
 
-const PRODUCTION_GATEWAY_URL = config.connectRpcProxy.productionGatewayUrl
+/**
+ * 未命中本地 `app.all('/v2/...')` 时转发的上游 base（scheme://host，无路径）。
+ * - 默认：`CONNECT_RPC_PRODUCTION_GATEWAY_URL` 或 `https://interface.gateway.uniswap.org`
+ * - **Jest（`NODE_ENV=test`）**：默认改为 `CONNECT_RPC_TEST_PROXY_UPSTREAM`（缺省 `http://127.0.0.1:9`），避免误连生产；
+ *   若确需测真实网关转发，设 `CONNECT_RPC_PROXY_ALLOW_PRODUCTION_IN_TEST=1`。
+ *
+ * 使用 `router` 在**每次**代理请求时解析，便于测试中 `beforeAll` 改 env；与 `config.connectRpcProxy` 单次快照解耦。
+ */
+export function resolveConnectRpcProductionGatewayUrl(): string {
+  if (process.env.NODE_ENV === 'test') {
+    const allowProd =
+      process.env.CONNECT_RPC_PROXY_ALLOW_PRODUCTION_IN_TEST === '1' ||
+      process.env.CONNECT_RPC_PROXY_ALLOW_PRODUCTION_IN_TEST === 'true'
+    if (!allowProd) {
+      const testUpstream = (process.env.CONNECT_RPC_TEST_PROXY_UPSTREAM || 'http://127.0.0.1:9').trim()
+      return testUpstream.replace(/\/$/, '')
+    }
+  }
+  const raw = (process.env.CONNECT_RPC_PRODUCTION_GATEWAY_URL || '').trim()
+  const base = raw || 'https://interface.gateway.uniswap.org'
+  return base.replace(/\/$/, '')
+}
 
 /**
  * Create a proxy middleware for unhandled ConnectRPC v2 endpoints
@@ -47,8 +67,10 @@ const PRODUCTION_GATEWAY_URL = config.connectRpcProxy.productionGatewayUrl
  * automatically forwarding them to the production Cloudflare Gateway.
  */
 export function createConnectRpcProxyMiddleware() {
+  /** 在注册时解析一次；Jest 须在首次 `import`/`registerConnectRpcEndpoints` 之前设好 `NODE_ENV` / env。 */
+  const target = resolveConnectRpcProductionGatewayUrl()
   return createProxyMiddleware({
-    target: PRODUCTION_GATEWAY_URL,
+    target,
     changeOrigin: true,
     // Express mounts this middleware at app.use('/v2', ...), so pathRewrite receives req.url
     // *without* the /v2 prefix (e.g. /uniswap.explore.v1.ExploreStatsService/ExploreStats).
@@ -71,11 +93,12 @@ export function createConnectRpcProxyMiddleware() {
         // Forward all original headers
         // ConnectRPC uses specific headers like Connect-Protocol-Version, etc.
         if (process.env.NODE_ENV === 'development') {
+          const base = resolveConnectRpcProductionGatewayUrl()
           getLogger().debug('ConnectRPC proxy request', {
             service: 'connectrpc-v2',
             method: req.method,
             originalUrl: req.originalUrl,
-            targetUrl: `${PRODUCTION_GATEWAY_URL}${req.originalUrl}`,
+            targetUrl: `${base}${req.originalUrl}`,
             path: req.path,
           })
         }
@@ -105,7 +128,7 @@ export function createConnectRpcProxyMiddleware() {
           service: 'connectrpc-v2',
           error: err.message,
           originalUrl: req.originalUrl,
-          targetUrl: `${PRODUCTION_GATEWAY_URL}${req.originalUrl}`,
+          targetUrl: `${resolveConnectRpcProductionGatewayUrl()}${req.originalUrl}`,
           path: req.path,
         })
         if (!res.headersSent) {

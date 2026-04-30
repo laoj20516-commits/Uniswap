@@ -32,7 +32,7 @@ function poolToData(
   requestUrl: string,
   protocolVersion: ProtocolVersion
 ): Data | null {
-  if (!pool?.token0 || !pool?.token1) return null
+  if (!pool?.token0 || !pool?.token1) {return null}
   const token0 = pool.token0
   const token1 = pool.token1
   const feeTierNum = typeof pool.feeTier === 'number' ? pool.feeTier : parseFloat(String(pool.feeTier || 3000))
@@ -77,7 +77,7 @@ export async function queryV3PositionMeta(
       fetchPolicy: 'network-only',
     })
     const pool = result?.data?.position?.pool
-    if (!pool) return undefined
+    if (!pool) {return undefined}
     const data = poolToData(pool, chainName, requestUrl, ProtocolVersion.V3)
     return data ?? undefined
   } catch (e) {
@@ -108,7 +108,7 @@ export async function queryV4PositionMeta(
       fetchPolicy: 'network-only',
     })
     const pool = result?.data?.position?.pool
-    if (!pool) return undefined
+    if (!pool) {return undefined}
     const data = poolToData(pool, chainName, requestUrl, ProtocolVersion.V4)
     return data ?? undefined
   } catch (e) {

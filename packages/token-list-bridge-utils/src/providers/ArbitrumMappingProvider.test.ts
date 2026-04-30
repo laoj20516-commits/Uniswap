@@ -3,8 +3,16 @@ import { getL2TokenAddressesFromL1 } from '../arbitrum/gateway.js'
 import { getNetworkConfig } from '../arbitrum/instantiate_bridge.js'
 import { TokenList } from '@laotl5342/token-lists'
 
-jest.mock('../arbitrum/gateway.js')
-jest.mock('../arbitrum/instantiate_bridge.js')
+jest.mock('../arbitrum/gateway.js', () => ({
+  getL2TokenAddressesFromL1: jest.fn(),
+}))
+jest.mock('../arbitrum/instantiate_bridge.js', () => ({
+  getNetworkConfig: jest.fn(),
+}))
+
+const ADDR_1 = '0x1111111111111111111111111111111111111111'
+const ADDR_2 = '0x2222222222222222222222222222222222222222'
+const ADDR_3 = '0x3333333333333333333333333333333333333333'
 
 describe('ArbitrumMappingProvider', () => {
   const mockL1TokenList: TokenList = {
@@ -13,21 +21,21 @@ describe('ArbitrumMappingProvider', () => {
     version: { major: 1, minor: 0, patch: 0 },
     tokens: [
       {
-        address: '0x1234',
+        address: ADDR_1,
         chainId: 1,
         decimals: 18,
         name: 'Token1',
         symbol: 'TK1',
       },
       {
-        address: '0x5678',
+        address: ADDR_2,
         chainId: 1,
         decimals: 18,
         name: 'Token2',
         symbol: 'TK2',
       },
       {
-        address: '0x9abc',
+        address: ADDR_3,
         chainId: 1,
         decimals: 18,
         name: 'Token3',
@@ -61,14 +69,17 @@ describe('ArbitrumMappingProvider', () => {
     const provider = new ArbitrumMappingProvider(mockL1TokenList)
     const result = await provider.provide()
 
+    const k1 = ADDR_1.toLowerCase()
+    const k2 = ADDR_2.toLowerCase()
+    const k3 = ADDR_3.toLowerCase()
     expect(result).toEqual({
-      '0x1234': '0x1234L2',
-      '0x5678': '0x5678L2',
-      '0x9abc': '0x9abcL2',
+      [k1]: '0x1234L2',
+      [k2]: '0x5678L2',
+      [k3]: '0x9abcL2',
     })
 
     expect(getL2TokenAddressesFromL1).toHaveBeenCalledWith(
-      ['0x1234', '0x5678', '0x9abc'].map((addr) => addr.toLowerCase()),
+      [k1, k2, k3],
       'mockMultiCaller',
       '0xgatewayAddress'
     )
@@ -76,32 +87,28 @@ describe('ArbitrumMappingProvider', () => {
 
   it('should handle undefined L2 addresses correctly', async () => {
     const mockL2Addresses = ['0x1234L2', undefined, '0x9abcL2']
-    ;(getL2TokenAddressesFromL1 as jest.Mock).mockImplementation(
-      (addresses) => {
-        // Return only the defined addresses from our mock data
-        return mockL2Addresses.filter((addr) => addr !== undefined)
-      }
+    ;(getL2TokenAddressesFromL1 as jest.Mock).mockImplementation(() =>
+      Promise.resolve(mockL2Addresses.filter((addr) => addr !== undefined))
     )
 
     const provider = new ArbitrumMappingProvider(mockL1TokenList)
     const result = await provider.provide()
 
-    // Our implementation filters out undefined values before adding to batches array,
-    // so the indexes will shift. The final mapping will have undefined for any
-    // addresses that don't have a corresponding L2 address in order
+    const k1 = ADDR_1.toLowerCase()
+    const k2 = ADDR_2.toLowerCase()
+    const k3 = ADDR_3.toLowerCase()
     expect(result).toEqual({
-      '0x1234': '0x1234L2',
-      '0x5678': '0x9abcL2', // Gets the next available L2 address
-      '0x9abc': undefined, // No more L2 addresses available
+      [k1]: '0x1234L2',
+      [k2]: '0x9abcL2',
     })
+    expect(result[k3]).toBeUndefined()
   })
 
   it('should process tokens in batches of 100', async () => {
-    // Create a token list with 150 tokens
     const largeTokenList: TokenList = {
       ...mockL1TokenList,
       tokens: Array.from({ length: 150 }, (_, i) => ({
-        address: `0x${i}`,
+        address: `0x${i.toString(16).padStart(40, '0')}`,
         chainId: 1,
         decimals: 18,
         name: `Token${i}`,
@@ -109,11 +116,13 @@ describe('ArbitrumMappingProvider', () => {
       })),
     }
 
+    ;(getL2TokenAddressesFromL1 as jest.Mock).mockImplementation((batch: string[]) =>
+      Promise.resolve(batch.map((a) => `${a}L2`))
+    )
+
     const provider = new ArbitrumMappingProvider(largeTokenList)
     await provider.provide()
 
-    // Verify that getL2TokenAddressesFromL1 was called twice
-    // Once with 100 tokens and once with 50 tokens
     expect(getL2TokenAddressesFromL1).toHaveBeenCalledTimes(2)
     const firstCall = (getL2TokenAddressesFromL1 as jest.Mock).mock.calls[0][0]
     const secondCall = (getL2TokenAddressesFromL1 as jest.Mock).mock.calls[1][0]

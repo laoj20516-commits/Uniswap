@@ -18,7 +18,7 @@ describe('validateAndNormalizeGraphQLHttpBody', () => {
   it('should accept missing variables as empty object', () => {
     const r = validateAndNormalizeGraphQLHttpBody({ query: '{ __typename }' })
     expect(r.ok).toBe(true)
-    if (r.ok) expect(r.body.variables).toEqual({})
+    if (r.ok) {expect(r.body.variables).toEqual({})}
   })
 
   it('should reject variables as array', () => {
@@ -35,7 +35,7 @@ describe('validateAndNormalizeGraphQLHttpBody', () => {
       variables: '{"chain":"ETHEREUM"}' as unknown as Record<string, unknown>,
     })
     expect(r.ok).toBe(true)
-    if (r.ok) expect((r.body.variables as { chain: string }).chain).toBe('ETHEREUM')
+    if (r.ok) {expect((r.body.variables as { chain: string }).chain).toBe('ETHEREUM')}
   })
 
   it('should reject excessive nesting', () => {

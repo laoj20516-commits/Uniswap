@@ -1,5 +1,5 @@
 import { BigNumber, Wallet } from 'ethers'
-import { LoadFixtureFunction } from '../types'
+import { ethers } from 'hardhat'
 import { TestERC20 } from '../../typechain'
 import { uniswapFixture, mintPosition, UniswapFixtureType } from '../shared/fixtures'
 import {
@@ -17,34 +17,36 @@ import {
   makeTimestamps,
   maxGas,
 } from '../shared'
-import { createFixtureLoader, provider } from '../shared/provider'
+import { loadFixture } from '../shared/provider'
 import { HelperCommands, ERC20Helper, incentiveResultToStakeAdapter } from '../helpers'
 import { ContractParams } from '../../types/contractParams'
 import { createTimeMachine } from '../shared/time'
 import { HelperTypes } from '../helpers/types'
 
-let loadFixture: LoadFixtureFunction
-
 describe('unit/Stakes', () => {
-  const actors = new ActorFixture(provider.getWallets(), provider)
-  const incentiveCreator = actors.incentiveCreator()
-  const lpUser0 = actors.lpUser0()
+  let actors: ActorFixture
+  let incentiveCreator: Wallet
+  let lpUser0: Wallet
+  let Time: ReturnType<typeof createTimeMachine>
   const amountDesired = BNe18(10)
   const totalReward = BNe18(100)
   const erc20Helper = new ERC20Helper()
-  const Time = createTimeMachine(provider)
   let helpers: HelperCommands
   let context: UniswapFixtureType
   let timestamps: ContractParams.Timestamps
   let tokenId: string
 
-  before('loader', async () => {
-    loadFixture = createFixtureLoader(provider.getWallets(), provider)
+  before(async () => {
+    const wallets = await ethers.getSigners()
+    actors = new ActorFixture(wallets, ethers.provider)
+    incentiveCreator = actors.incentiveCreator()
+    lpUser0 = actors.lpUser0()
+    Time = createTimeMachine(ethers.provider)
   })
 
   beforeEach('create fixture loader', async () => {
     context = await loadFixture(uniswapFixture)
-    helpers = HelperCommands.fromTestContext(context, actors, provider)
+    helpers = HelperCommands.fromTestContext(context, actors, ethers.provider)
   })
 
   describe('#stakeToken', () => {
@@ -54,7 +56,7 @@ describe('unit/Stakes', () => {
 
     beforeEach(async () => {
       context = await loadFixture(uniswapFixture)
-      helpers = HelperCommands.fromTestContext(context, actors, provider)
+      helpers = HelperCommands.fromTestContext(context, actors, ethers.provider)
 
       /* We will be doing a lot of time-testing here, so leave some room between
         and when the incentive starts */
@@ -315,7 +317,7 @@ describe('unit/Stakes', () => {
     it('returns correct rewardAmount and secondsInsideX128 for the position', async () => {
       const pool = context.poolObj.connect(actors.lpUser0())
 
-      await provider.send('evm_mine', [timestamps.startTime + 100])
+      await Time.setAndMine(timestamps.startTime + 100)
 
       const rewardInfo = await context.staker.connect(lpUser0).getRewardInfo(stakeIncentiveKey, tokenId)
 
@@ -595,8 +597,56 @@ describe('unit/Stakes', () => {
         })
       })
 
-      it('calculates the right secondsPerLiquidity')
-      it('does not overflow totalSecondsUnclaimed')
+      it('calculates the right secondsPerLiquidity', async () => {
+        await Time.setAndMine(timestamps.startTime + 50)
+
+        const stakeKey: ContractParams.IncentiveKey = {
+          refundee: createIncentiveResult.refundee,
+          rewardToken: createIncentiveResult.rewardToken.address,
+          pool: context.pool01,
+          startTime: createIncentiveResult.startTime,
+          endTime: createIncentiveResult.endTime,
+        }
+
+        const { secondsInsideX128 } = await context.staker.getRewardInfo(stakeKey, tokenId)
+        const pool = context.poolObj.connect(lpUser0)
+        const { tickLower, tickUpper } = await context.nft.positions(tokenId)
+        const { secondsPerLiquidityInsideX128 } = await pool.snapshotCumulativesInside(tickLower, tickUpper)
+        const stake = await context.staker.stakes(tokenId, incentiveId)
+
+        const expectedSecondsInside = secondsPerLiquidityInsideX128
+          .sub(stake.secondsPerLiquidityInsideInitialX128)
+          .mul(stake.liquidity)
+
+        expect(secondsInsideX128).to.eq(expectedSecondsInside)
+      })
+
+      it('does not overflow totalSecondsUnclaimed', async () => {
+        await Time.setAndMine(timestamps.startTime + 40)
+
+        const incentiveKey = incentiveResultToStakeAdapter(createIncentiveResult)
+        const iface = context.staker.interface
+
+        // UniswapV3Staker inherits Multicall (delegatecall to self): one tx ⇒ one block.timestamp
+        // and the same pool snapshot for getRewardInfo and unstakeToken, so secondsInsideX128
+        // matches the increment added to totalSecondsClaimedX128 (strict eq below).
+        const data = [
+          iface.encodeFunctionData('incentives', [incentiveId]),
+          iface.encodeFunctionData('getRewardInfo', [incentiveKey, tokenId]),
+          iface.encodeFunctionData('unstakeToken', [incentiveKey, tokenId]),
+          iface.encodeFunctionData('incentives', [incentiveId]),
+        ]
+
+        // `multicall` returns TransactionResponse on send — use callStatic to read the returned bytes[]
+        // from one eth_call (same delegatecall batch as a mined multicall tx).
+        const results = await context.staker.connect(lpUser0).callStatic.multicall(data)
+
+        const claimedBefore = iface.decodeFunctionResult('incentives', results[0])[1] as BigNumber
+        const secondsInsideX128 = iface.decodeFunctionResult('getRewardInfo', results[1])[1] as BigNumber
+        const claimedAfter = iface.decodeFunctionResult('incentives', results[3])[1] as BigNumber
+
+        expect(claimedAfter.sub(claimedBefore)).to.eq(secondsInsideX128)
+      })
     })
 
     describe('fails if', () => {
@@ -608,14 +658,16 @@ describe('unit/Stakes', () => {
 
       it('you have not staked', async () => {
         await expect(subject(actors.lpUser2())).to.revertedWith(
-          'UniswapV3Staker::unstakeToken: only owner can withdraw token'
+          'UniswapV3Staker::unstakeToken: only owner can withdraw token before incentive end time'
         )
       })
 
       it('non-owner tries to unstake before the end time', async () => {
         const nonOwner = actors.lpUser2()
         await Time.setAndMine(timestamps.startTime + 100)
-        await expect(subject(nonOwner)).to.revertedWith('UniswapV3Staker::unstakeToken: only owner can withdraw token')
+        await expect(subject(nonOwner)).to.revertedWith(
+          'UniswapV3Staker::unstakeToken: only owner can withdraw token before incentive end time'
+        )
         expect(await blockTimestamp(), 'test setup: after end time').to.be.lt(timestamps.endTime)
       })
     })

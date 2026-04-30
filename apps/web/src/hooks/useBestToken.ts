@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { erc20Abi as ERC20_ABI, getAddress, type Address } from 'viem'
-import { useAccount, useChainId, usePublicClient } from 'wagmi'
+import { useWagmiAccount, useWagmiChainId, useWagmiPublicClient } from 'hooks/wagmiHooks'
 
 import aptosTokens from 'config/aptosTokens.json'
 import solanaTokens from 'config/solanaTokens.json'
@@ -20,9 +20,9 @@ interface UseBestTokenResult {
 /* ------------------------- Hook 本体 ------------------------ */
 export function useBestToken(opts: { autoReload?: boolean } = {}): UseBestTokenResult {
   /* wagmi */
-  const account = useAccount()
-  const chainId = useChainId()
-  const publicClient = usePublicClient()
+  const account = useWagmiAccount()
+  const chainId = useWagmiChainId()
+  const publicClient = useWagmiPublicClient()
 
   /* local state */
   const [bestToken, setBestToken] = useState<TokenInfo | null>(null)

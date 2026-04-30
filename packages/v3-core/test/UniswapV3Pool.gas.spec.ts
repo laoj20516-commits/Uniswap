@@ -1,6 +1,7 @@
-import { ethers, waffle } from 'hardhat'
-import { Wallet } from 'ethers'
-import { MockTimeUniswapV3Pool } from '../typechain/MockTimeUniswapV3Pool'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { MockTimeUniswapV3Pool } from '../typechain/test/MockTimeUniswapV3Pool'
 import { expect } from './shared/expect'
 
 import { poolFixture } from './shared/fixtures'
@@ -22,16 +23,11 @@ import {
   MIN_SQRT_RATIO,
 } from './shared/utilities'
 
-const createFixtureLoader = waffle.createFixtureLoader
-
 describe('UniswapV3Pool gas tests', () => {
-  let wallet: Wallet, other: Wallet
+  let wallet: SignerWithAddress, other: SignerWithAddress
 
-  let loadFixture: ReturnType<typeof createFixtureLoader>
-
-  before('create fixture loader', async () => {
-    ;[wallet, other] = await (ethers as any).getSigners()
-    loadFixture = createFixtureLoader([wallet, other])
+  before('get signers', async () => {
+    ;[wallet, other] = await ethers.getSigners()
   })
 
   for (const feeProtocol of [0, 6]) {
@@ -43,8 +39,8 @@ describe('UniswapV3Pool gas tests', () => {
       const minTick = getMinTick(tickSpacing)
       const maxTick = getMaxTick(tickSpacing)
 
-      const gasTestFixture = async ([wallet]: Wallet[]) => {
-        const fix = await poolFixture([wallet], waffle.provider)
+      const gasTestFixture = async () => {
+        const fix = await poolFixture()
 
         const pool = await fix.createPool(feeAmount, tickSpacing)
 

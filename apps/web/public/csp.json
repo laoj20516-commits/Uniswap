@@ -4,6 +4,7 @@
   ],
   "scriptSrc": [
     "'self'",
+    "blob:",
     "data:",
     "'wasm-unsafe-eval'",
     "'unsafe-inline'",
@@ -116,6 +117,7 @@
     "https://ipv6-check-perf.radar.cloudflare.com/",
     "https://lh3.googleusercontent.com/",
     "https://mainnet.base.org/",
+    "https://base-rpc.publicnode.com/",
     "https://browser-intake-datadoghq.com",
     "https://openseauserdata.com/",
     "https://performance.radar.cloudflare.com/",
@@ -149,6 +151,7 @@
     "https://8mr3mthjba.execute-api.us-east-2.amazonaws.com",
     "https://mainnet.unichain.org/",
     "https://api.web3modal.org",
+    "wss://api.web3modal.org",
     "https://api.statsig.com",
     "https://featuregates.org",
     "https://events.statsigapi.net",

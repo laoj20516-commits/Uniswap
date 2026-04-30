@@ -40,9 +40,9 @@ const BASIS_POINTS_NUM = Number(V2_BASIS_POINTS.toString())
 function poolAddressesEqual(a: string, b: string, chainId: number): boolean {
   const la = a.toLowerCase()
   const lb = b.toLowerCase()
-  if (la === lb) return true
+  if (la === lb) {return true}
   const chain = getChainFromChainId(chainId)
-  if (!chain) return false
+  if (!chain) {return false}
   const nativeAddr = getNativeAddress(chain).toLowerCase()
   const wrappedAddr = getWrappedNativeAddressByChainIdSync(chainId).toLowerCase()
   return (la === nativeAddr && lb === wrappedAddr) || (la === wrappedAddr && lb === nativeAddr)
@@ -63,14 +63,14 @@ const CENTS_PER_DOLLAR = 100 // 美分/美元转换
  * 后端若返回浮点或带小数的字符串，前端 parseV3PoolApi 会抛错。
  */
 export function toBigIntSafeString(value: string | number | undefined): string {
-  if (value === null || value === undefined) return '0'
+  if (value === null || value === undefined) {return '0'}
   const s = typeof value === 'string' ? value.trim() : String(value)
-  if (s === '' || s === '-') return '0'
+  if (s === '' || s === '-') {return '0'}
   const dot = s.indexOf('.')
-  if (dot >= 0) return s.slice(0, dot) || '0'
-  if (/^\d+$/.test(s)) return s
+  if (dot >= 0) {return s.slice(0, dot) || '0'}
+  if (/^\d+$/.test(s)) {return s}
   const num = parseFloat(s)
-  if (!Number.isFinite(num) || num < 0) return '0'
+  if (!Number.isFinite(num) || num < 0) {return '0'}
   return Math.floor(num).toString()
 }
 
@@ -97,33 +97,33 @@ export function isValidRequestDecimals(d: number): boolean {
  */
 /** 将 fee/feeTier 规范为基点整数字符串，避免 BigNumber.from('0.05') 抛错 */
 function normalizeFeeBps(fee: string | number | undefined): string {
-  if (fee === undefined || fee === null) return '3000'
+  if (fee === undefined || fee === null) {return '3000'}
   const n = typeof fee === 'number' ? fee : parseFloat(String(fee).trim())
-  if (!Number.isFinite(n) || n < 0) return '3000'
-  if (n <= 0) return '0'
-  if (n < 1) return String(Math.round(n * 10000))
+  if (!Number.isFinite(n) || n < 0) {return '3000'}
+  if (n <= 0) {return '0'}
+  if (n < 1) {return String(Math.round(n * 10000))}
   return String(Math.round(n))
 }
 
 /** 将 fee 映射到 v3-sdk FeeAmount 枚举（100/500/3000/10000），供 SwapMath.computeSwapStep 使用 */
 function feeToFeeAmount(fee: string | number | undefined): FeeAmount {
   const n = typeof fee === 'number' ? fee : parseFloat(String(fee ?? '3000').trim())
-  if (!Number.isFinite(n) || n <= 0) return FeeAmount.MEDIUM
+  if (!Number.isFinite(n) || n <= 0) {return FeeAmount.MEDIUM}
   const rounded = Math.round(n)
-  if (rounded <= 100) return FeeAmount.LOWEST
-  if (rounded <= 500) return FeeAmount.LOW
-  if (rounded <= 3000) return FeeAmount.MEDIUM
+  if (rounded <= 100) {return FeeAmount.LOWEST}
+  if (rounded <= 500) {return FeeAmount.LOW}
+  if (rounded <= 3000) {return FeeAmount.MEDIUM}
   return FeeAmount.HIGH
 }
 
 /** 将字符串解析为可传给 JSBI.BigInt 的整数字符串；无效时返回 null（与 v3-sdk/jsbi 一致） */
 function parseToBigIntString(s: string | undefined): string | null {
   const t = (s ?? '').trim()
-  if (!t || t === '0') return null
+  if (!t || t === '0') {return null}
   try {
-    if (/^\d+$/.test(t)) return t
+    if (/^\d+$/.test(t)) {return t}
     const num = parseFloat(t)
-    if (!Number.isFinite(num) || num <= 0) return null
+    if (!Number.isFinite(num) || num <= 0) {return null}
     return Math.floor(num).toString()
   } catch {
     return null
@@ -151,7 +151,7 @@ export function stringToJSBIForTickMath(s: string): Parameters<typeof TickMath.g
  * `Invariant failed: PRICE_BOUNDS`。链上 slot0 中二者本为一体，应以 sqrt 为准用 TickMath 反推 tick。
  */
 export function getTickAtSqrtRatioX96Safe(sqrtRatioX96: string): number | null {
-  if (!isValidSqrtPriceX96(sqrtRatioX96)) return null
+  if (!isValidSqrtPriceX96(sqrtRatioX96)) {return null}
   try {
     return TickMath.getTickAtSqrtRatio(stringToJSBIForTickMath(sqrtRatioX96.trim()))
   } catch {
@@ -179,10 +179,10 @@ export function deriveV3SqrtRatioX96FromLocalPoolData(localPool: LocalPoolDataSo
  */
 export function normalizeLocalPoolV3V4TickInPlace(pool: LocalPoolDataSource): void {
   const pv = String(pool.protocolVersion ?? '').toUpperCase()
-  if (pv !== 'V3' && pv !== 'V4') return
+  if (pv !== 'V3' && pv !== 'V4') {return}
   const sqrt = deriveV3SqrtRatioX96FromLocalPoolData(pool)
   const tick = getTickAtSqrtRatioX96Safe(sqrt)
-  if (tick === null) return
+  if (tick === null) {return}
   pool.tick = tick
 }
 
@@ -207,12 +207,12 @@ function calculateV3OutputWithSwapMath(
 ): BigNumber | null {
   const sqrtStr = parseToBigIntString(sqrtPriceX96)
   const liqStr = parseToBigIntString(liquidity)
-  if (!sqrtStr || !liqStr) return null
+  if (!sqrtStr || !liqStr) {return null}
   const sqrtCurrent = _JSBI.BigInt(sqrtStr)
   const liquidityJSBI = _JSBI.BigInt(liqStr)
   const zero = _JSBI.BigInt(0)
   const one = _JSBI.BigInt(1)
-  if (!_JSBI.greaterThan(sqrtCurrent, zero) || !_JSBI.greaterThan(liquidityJSBI, zero)) return null
+  if (!_JSBI.greaterThan(sqrtCurrent, zero) || !_JSBI.greaterThan(liquidityJSBI, zero)) {return null}
 
   const feeAmount = feeToFeeAmount(fee)
   const sqrtTarget = zeroForOne
@@ -231,7 +231,7 @@ function calculateV3OutputWithSwapMath(
       feeAmount
     )
     const result = isExactInput ? stepAmountOut : stepAmountIn
-    if (!result || !_JSBI.greaterThan(result, zero)) return null
+    if (!result || !_JSBI.greaterThan(result, zero)) {return null}
     return BigNumber.from(result.toString())
   } catch {
     return null
@@ -735,7 +735,7 @@ export function calculateGasCostInOutputToken(
   const gasUseEstimateUSD = BigNumber.from(Math.floor(gasCostUSD * CENTS_PER_DOLLAR))
 
   let tokenOutPrice = tokenOutPriceUSD ? safeToNumber(tokenOutPriceUSD, 0) : nativePrice
-  if (!Number.isFinite(tokenOutPrice) || tokenOutPrice <= 0) tokenOutPrice = nativePrice
+  if (!Number.isFinite(tokenOutPrice) || tokenOutPrice <= 0) {tokenOutPrice = nativePrice}
   if (tokenOutPrice <= 0) {
     return { gasUseEstimateQuote: BigNumber.from(0), gasUseEstimateUSD }
   }
@@ -840,14 +840,14 @@ export function computeMidPriceFormatted(
   try {
     const amountBN = BigNumber.from(amountRaw)
     const quoteBN = BigNumber.from(quoteRaw)
-    if (!amountBN.gt(0)) return undefined
+    if (!amountBN.gt(0)) {return undefined}
     const amountHuman = formatUnits(amountBN, tokenInDecimals)
     const quoteHuman = formatUnits(quoteBN, tokenOutDecimals)
     const amountNum = parseFloat(amountHuman)
     const quoteNum = parseFloat(quoteHuman)
-    if (!Number.isFinite(amountNum) || !Number.isFinite(quoteNum) || amountNum <= 0) return undefined
+    if (!Number.isFinite(amountNum) || !Number.isFinite(quoteNum) || amountNum <= 0) {return undefined}
     const ratio = quoteNum / amountNum
-    if (!Number.isFinite(ratio)) return undefined
+    if (!Number.isFinite(ratio)) {return undefined}
     return ratio.toFixed(6)
   } catch {
     return undefined
@@ -866,14 +866,14 @@ export function computeMidPriceFormattedInverted(
   try {
     const amountBN = BigNumber.from(amountRaw)
     const quoteBN = BigNumber.from(quoteRaw)
-    if (!quoteBN.gt(0)) return undefined
+    if (!quoteBN.gt(0)) {return undefined}
     const amountHuman = formatUnits(amountBN, tokenInDecimals)
     const quoteHuman = formatUnits(quoteBN, tokenOutDecimals)
     const amountNum = parseFloat(amountHuman)
     const quoteNum = parseFloat(quoteHuman)
-    if (!Number.isFinite(amountNum) || !Number.isFinite(quoteNum) || quoteNum <= 0) return undefined
+    if (!Number.isFinite(amountNum) || !Number.isFinite(quoteNum) || quoteNum <= 0) {return undefined}
     const ratio = amountNum / quoteNum
-    if (!Number.isFinite(ratio)) return undefined
+    if (!Number.isFinite(ratio)) {return undefined}
     return ratio.toFixed(6)
   } catch {
     return undefined

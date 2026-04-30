@@ -46,11 +46,11 @@ type TokenGqlShape = {
 }
 
 function resolveProjectLogoUrl(project: TokenProjectShape): string | undefined {
-  if (!project) return undefined
+  if (!project) {return undefined}
   const u = project.logo?.url
-  if (typeof u === 'string' && u.length > 0) return u
+  if (typeof u === 'string' && u.length > 0) {return u}
   const legacy = project.logoUrl
-  if (typeof legacy === 'string' && legacy.length > 0) return legacy
+  if (typeof legacy === 'string' && legacy.length > 0) {return legacy}
   return undefined
 }
 

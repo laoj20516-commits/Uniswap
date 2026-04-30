@@ -1,8 +1,8 @@
 import { BigNumber, ethers } from "ethers";
+import invariant from "tiny-invariant";
 
-import { OrderInfo, UniswapXOrder } from "../order/index.js";
-import { ValidationInfo } from "../order/validation.js";
-import { invariant } from "../utils/invariant.js";
+import { OrderInfo, UniswapXOrder } from "../order";
+import { ValidationInfo } from "../order/validation";
 
 /**
  * Builder for generating orders
@@ -63,12 +63,12 @@ export abstract class OrderBuilder {
       "validation data not set"
     );
     return {
-      reactor: this.orderInfo.reactor!,
-      swapper: this.orderInfo.swapper!,
-      nonce: this.orderInfo.nonce!,
-      deadline: this.orderInfo.deadline!,
-      additionalValidationContract: this.orderInfo.additionalValidationContract!,
-      additionalValidationData: this.orderInfo.additionalValidationData!,
+      reactor: this.orderInfo.reactor,
+      swapper: this.orderInfo.swapper,
+      nonce: this.orderInfo.nonce,
+      deadline: this.orderInfo.deadline,
+      additionalValidationContract: this.orderInfo.additionalValidationContract,
+      additionalValidationData: this.orderInfo.additionalValidationData,
     };
   }
 

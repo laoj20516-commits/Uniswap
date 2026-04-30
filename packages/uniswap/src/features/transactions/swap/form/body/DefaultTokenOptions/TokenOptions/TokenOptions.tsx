@@ -26,7 +26,7 @@ const useCommonTokensOptionsInfo = (): {
     const seen = new Set<string>()
     return list.filter((info) => {
       const key = createKey(info.currency)
-      if (seen.has(key)) return false
+      if (seen.has(key)) {return false}
       seen.add(key)
       return true
     })

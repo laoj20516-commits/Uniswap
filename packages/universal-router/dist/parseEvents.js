@@ -47,8 +47,8 @@ var require_bn = __commonJS({
         ctor.prototype = new TempCtor();
         ctor.prototype.constructor = ctor;
       }
-      function BN3(number, base, endian) {
-        if (BN3.isBN(number)) {
+      function BN2(number, base, endian) {
+        if (BN2.isBN(number)) {
           return number;
         }
         this.negative = 0;
@@ -64,12 +64,12 @@ var require_bn = __commonJS({
         }
       }
       if (typeof module2 === "object") {
-        module2.exports = BN3;
+        module2.exports = BN2;
       } else {
-        exports2.BN = BN3;
+        exports2.BN = BN2;
       }
-      BN3.BN = BN3;
-      BN3.wordSize = 26;
+      BN2.BN = BN2;
+      BN2.wordSize = 26;
       var Buffer2;
       try {
         if (typeof window !== "undefined" && typeof window.Buffer !== "undefined") {
@@ -79,21 +79,21 @@ var require_bn = __commonJS({
         }
       } catch (e) {
       }
-      BN3.isBN = function isBN(num) {
-        if (num instanceof BN3) {
+      BN2.isBN = function isBN(num) {
+        if (num instanceof BN2) {
           return true;
         }
-        return num !== null && typeof num === "object" && num.constructor.wordSize === BN3.wordSize && Array.isArray(num.words);
+        return num !== null && typeof num === "object" && num.constructor.wordSize === BN2.wordSize && Array.isArray(num.words);
       };
-      BN3.max = function max(left, right) {
+      BN2.max = function max(left, right) {
         if (left.cmp(right) > 0) return left;
         return right;
       };
-      BN3.min = function min(left, right) {
+      BN2.min = function min(left, right) {
         if (left.cmp(right) < 0) return left;
         return right;
       };
-      BN3.prototype._init = function init(number, base, endian) {
+      BN2.prototype._init = function init(number, base, endian) {
         if (typeof number === "number") {
           return this._initNumber(number, base, endian);
         }
@@ -121,7 +121,7 @@ var require_bn = __commonJS({
           }
         }
       };
-      BN3.prototype._initNumber = function _initNumber(number, base, endian) {
+      BN2.prototype._initNumber = function _initNumber(number, base, endian) {
         if (number < 0) {
           this.negative = 1;
           number = -number;
@@ -147,7 +147,7 @@ var require_bn = __commonJS({
         if (endian !== "le") return;
         this._initArray(this.toArray(), base, endian);
       };
-      BN3.prototype._initArray = function _initArray(number, base, endian) {
+      BN2.prototype._initArray = function _initArray(number, base, endian) {
         assert(typeof number.length === "number");
         if (number.length <= 0) {
           this.words = [0];
@@ -205,7 +205,7 @@ var require_bn = __commonJS({
         }
         return r;
       }
-      BN3.prototype._parseHex = function _parseHex(number, start, endian) {
+      BN2.prototype._parseHex = function _parseHex(number, start, endian) {
         this.length = Math.ceil((number.length - start) / 6);
         this.words = new Array(this.length);
         for (var i = 0; i < this.length; i++) {
@@ -261,7 +261,7 @@ var require_bn = __commonJS({
         }
         return r;
       }
-      BN3.prototype._parseBase = function _parseBase(number, base, start) {
+      BN2.prototype._parseBase = function _parseBase(number, base, start) {
         this.words = [0];
         this.length = 1;
         for (var limbLen = 0, limbPow = 1; limbPow <= 67108863; limbPow *= base) {
@@ -297,7 +297,7 @@ var require_bn = __commonJS({
         }
         this._strip();
       };
-      BN3.prototype.copy = function copy(dest) {
+      BN2.prototype.copy = function copy(dest) {
         dest.words = new Array(this.length);
         for (var i = 0; i < this.length; i++) {
           dest.words[i] = this.words[i];
@@ -312,27 +312,27 @@ var require_bn = __commonJS({
         dest.negative = src.negative;
         dest.red = src.red;
       }
-      BN3.prototype._move = function _move(dest) {
+      BN2.prototype._move = function _move(dest) {
         move(dest, this);
       };
-      BN3.prototype.clone = function clone() {
-        var r = new BN3(null);
+      BN2.prototype.clone = function clone() {
+        var r = new BN2(null);
         this.copy(r);
         return r;
       };
-      BN3.prototype._expand = function _expand(size) {
+      BN2.prototype._expand = function _expand(size) {
         while (this.length < size) {
           this.words[this.length++] = 0;
         }
         return this;
       };
-      BN3.prototype._strip = function strip() {
+      BN2.prototype._strip = function strip() {
         while (this.length > 1 && this.words[this.length - 1] === 0) {
           this.length--;
         }
         return this._normSign();
       };
-      BN3.prototype._normSign = function _normSign() {
+      BN2.prototype._normSign = function _normSign() {
         if (this.length === 1 && this.words[0] === 0) {
           this.negative = 0;
         }
@@ -340,12 +340,12 @@ var require_bn = __commonJS({
       };
       if (typeof Symbol !== "undefined" && typeof Symbol.for === "function") {
         try {
-          BN3.prototype[Symbol.for("nodejs.util.inspect.custom")] = inspect;
+          BN2.prototype[Symbol.for("nodejs.util.inspect.custom")] = inspect;
         } catch (e) {
-          BN3.prototype.inspect = inspect;
+          BN2.prototype.inspect = inspect;
         }
       } else {
-        BN3.prototype.inspect = inspect;
+        BN2.prototype.inspect = inspect;
       }
       function inspect() {
         return (this.red ? "<BN-R: " : "<BN: ") + this.toString(16) + ">";
@@ -456,7 +456,7 @@ var require_bn = __commonJS({
         52521875,
         60466176
       ];
-      BN3.prototype.toString = function toString(base, padding) {
+      BN2.prototype.toString = function toString(base, padding) {
         base = base || 10;
         padding = padding | 0 || 1;
         var out;
@@ -518,7 +518,7 @@ var require_bn = __commonJS({
         }
         assert(false, "Base should be between 2 and 36");
       };
-      BN3.prototype.toNumber = function toNumber() {
+      BN2.prototype.toNumber = function toNumber() {
         var ret = this.words[0];
         if (this.length === 2) {
           ret += this.words[1] * 67108864;
@@ -529,15 +529,15 @@ var require_bn = __commonJS({
         }
         return this.negative !== 0 ? -ret : ret;
       };
-      BN3.prototype.toJSON = function toJSON() {
+      BN2.prototype.toJSON = function toJSON() {
         return this.toString(16, 2);
       };
       if (Buffer2) {
-        BN3.prototype.toBuffer = function toBuffer(endian, length) {
+        BN2.prototype.toBuffer = function toBuffer(endian, length) {
           return this.toArrayLike(Buffer2, endian, length);
         };
       }
-      BN3.prototype.toArray = function toArray(endian, length) {
+      BN2.prototype.toArray = function toArray(endian, length) {
         return this.toArrayLike(Array, endian, length);
       };
       var allocate = function allocate2(ArrayType, size) {
@@ -546,7 +546,7 @@ var require_bn = __commonJS({
         }
         return new ArrayType(size);
       };
-      BN3.prototype.toArrayLike = function toArrayLike(ArrayType, endian, length) {
+      BN2.prototype.toArrayLike = function toArrayLike(ArrayType, endian, length) {
         this._strip();
         var byteLength = this.byteLength();
         var reqLength = length || Math.max(1, byteLength);
@@ -557,7 +557,7 @@ var require_bn = __commonJS({
         this["_toArrayLike" + postfix](res, byteLength);
         return res;
       };
-      BN3.prototype._toArrayLikeLE = function _toArrayLikeLE(res, byteLength) {
+      BN2.prototype._toArrayLikeLE = function _toArrayLikeLE(res, byteLength) {
         var position = 0;
         var carry = 0;
         for (var i = 0, shift = 0; i < this.length; i++) {
@@ -587,7 +587,7 @@ var require_bn = __commonJS({
           }
         }
       };
-      BN3.prototype._toArrayLikeBE = function _toArrayLikeBE(res, byteLength) {
+      BN2.prototype._toArrayLikeBE = function _toArrayLikeBE(res, byteLength) {
         var position = res.length - 1;
         var carry = 0;
         for (var i = 0, shift = 0; i < this.length; i++) {
@@ -618,11 +618,11 @@ var require_bn = __commonJS({
         }
       };
       if (Math.clz32) {
-        BN3.prototype._countBits = function _countBits(w) {
+        BN2.prototype._countBits = function _countBits(w) {
           return 32 - Math.clz32(w);
         };
       } else {
-        BN3.prototype._countBits = function _countBits(w) {
+        BN2.prototype._countBits = function _countBits(w) {
           var t = w;
           var r = 0;
           if (t >= 4096) {
@@ -644,7 +644,7 @@ var require_bn = __commonJS({
           return r + t;
         };
       }
-      BN3.prototype._zeroBits = function _zeroBits(w) {
+      BN2.prototype._zeroBits = function _zeroBits(w) {
         if (w === 0) return 26;
         var t = w;
         var r = 0;
@@ -669,7 +669,7 @@ var require_bn = __commonJS({
         }
         return r;
       };
-      BN3.prototype.bitLength = function bitLength() {
+      BN2.prototype.bitLength = function bitLength() {
         var w = this.words[this.length - 1];
         var hi = this._countBits(w);
         return (this.length - 1) * 26 + hi;
@@ -683,7 +683,7 @@ var require_bn = __commonJS({
         }
         return w;
       }
-      BN3.prototype.zeroBits = function zeroBits() {
+      BN2.prototype.zeroBits = function zeroBits() {
         if (this.isZero()) return 0;
         var r = 0;
         for (var i = 0; i < this.length; i++) {
@@ -693,34 +693,34 @@ var require_bn = __commonJS({
         }
         return r;
       };
-      BN3.prototype.byteLength = function byteLength() {
+      BN2.prototype.byteLength = function byteLength() {
         return Math.ceil(this.bitLength() / 8);
       };
-      BN3.prototype.toTwos = function toTwos(width) {
+      BN2.prototype.toTwos = function toTwos(width) {
         if (this.negative !== 0) {
           return this.abs().inotn(width).iaddn(1);
         }
         return this.clone();
       };
-      BN3.prototype.fromTwos = function fromTwos(width) {
+      BN2.prototype.fromTwos = function fromTwos(width) {
         if (this.testn(width - 1)) {
           return this.notn(width).iaddn(1).ineg();
         }
         return this.clone();
       };
-      BN3.prototype.isNeg = function isNeg() {
+      BN2.prototype.isNeg = function isNeg() {
         return this.negative !== 0;
       };
-      BN3.prototype.neg = function neg() {
+      BN2.prototype.neg = function neg() {
         return this.clone().ineg();
       };
-      BN3.prototype.ineg = function ineg() {
+      BN2.prototype.ineg = function ineg() {
         if (!this.isZero()) {
           this.negative ^= 1;
         }
         return this;
       };
-      BN3.prototype.iuor = function iuor(num) {
+      BN2.prototype.iuor = function iuor(num) {
         while (this.length < num.length) {
           this.words[this.length++] = 0;
         }
@@ -729,19 +729,19 @@ var require_bn = __commonJS({
         }
         return this._strip();
       };
-      BN3.prototype.ior = function ior(num) {
+      BN2.prototype.ior = function ior(num) {
         assert((this.negative | num.negative) === 0);
         return this.iuor(num);
       };
-      BN3.prototype.or = function or(num) {
+      BN2.prototype.or = function or(num) {
         if (this.length > num.length) return this.clone().ior(num);
         return num.clone().ior(this);
       };
-      BN3.prototype.uor = function uor(num) {
+      BN2.prototype.uor = function uor(num) {
         if (this.length > num.length) return this.clone().iuor(num);
         return num.clone().iuor(this);
       };
-      BN3.prototype.iuand = function iuand(num) {
+      BN2.prototype.iuand = function iuand(num) {
         var b;
         if (this.length > num.length) {
           b = num;
@@ -754,19 +754,19 @@ var require_bn = __commonJS({
         this.length = b.length;
         return this._strip();
       };
-      BN3.prototype.iand = function iand(num) {
+      BN2.prototype.iand = function iand(num) {
         assert((this.negative | num.negative) === 0);
         return this.iuand(num);
       };
-      BN3.prototype.and = function and(num) {
+      BN2.prototype.and = function and(num) {
         if (this.length > num.length) return this.clone().iand(num);
         return num.clone().iand(this);
       };
-      BN3.prototype.uand = function uand(num) {
+      BN2.prototype.uand = function uand(num) {
         if (this.length > num.length) return this.clone().iuand(num);
         return num.clone().iuand(this);
       };
-      BN3.prototype.iuxor = function iuxor(num) {
+      BN2.prototype.iuxor = function iuxor(num) {
         var a;
         var b;
         if (this.length > num.length) {
@@ -787,19 +787,19 @@ var require_bn = __commonJS({
         this.length = a.length;
         return this._strip();
       };
-      BN3.prototype.ixor = function ixor(num) {
+      BN2.prototype.ixor = function ixor(num) {
         assert((this.negative | num.negative) === 0);
         return this.iuxor(num);
       };
-      BN3.prototype.xor = function xor(num) {
+      BN2.prototype.xor = function xor(num) {
         if (this.length > num.length) return this.clone().ixor(num);
         return num.clone().ixor(this);
       };
-      BN3.prototype.uxor = function uxor(num) {
+      BN2.prototype.uxor = function uxor(num) {
         if (this.length > num.length) return this.clone().iuxor(num);
         return num.clone().iuxor(this);
       };
-      BN3.prototype.inotn = function inotn(width) {
+      BN2.prototype.inotn = function inotn(width) {
         assert(typeof width === "number" && width >= 0);
         var bytesNeeded = Math.ceil(width / 26) | 0;
         var bitsLeft = width % 26;
@@ -815,10 +815,10 @@ var require_bn = __commonJS({
         }
         return this._strip();
       };
-      BN3.prototype.notn = function notn(width) {
+      BN2.prototype.notn = function notn(width) {
         return this.clone().inotn(width);
       };
-      BN3.prototype.setn = function setn(bit, val) {
+      BN2.prototype.setn = function setn(bit, val) {
         assert(typeof bit === "number" && bit >= 0);
         var off = bit / 26 | 0;
         var wbit = bit % 26;
@@ -830,7 +830,7 @@ var require_bn = __commonJS({
         }
         return this._strip();
       };
-      BN3.prototype.iadd = function iadd(num) {
+      BN2.prototype.iadd = function iadd(num) {
         var r;
         if (this.negative !== 0 && num.negative === 0) {
           this.negative = 0;
@@ -873,7 +873,7 @@ var require_bn = __commonJS({
         }
         return this;
       };
-      BN3.prototype.add = function add(num) {
+      BN2.prototype.add = function add(num) {
         var res;
         if (num.negative !== 0 && this.negative === 0) {
           num.negative = 0;
@@ -889,7 +889,7 @@ var require_bn = __commonJS({
         if (this.length > num.length) return this.clone().iadd(num);
         return num.clone().iadd(this);
       };
-      BN3.prototype.isub = function isub(num) {
+      BN2.prototype.isub = function isub(num) {
         if (num.negative !== 0) {
           num.negative = 0;
           var r = this.iadd(num);
@@ -938,7 +938,7 @@ var require_bn = __commonJS({
         }
         return this._strip();
       };
-      BN3.prototype.sub = function sub(num) {
+      BN2.prototype.sub = function sub(num) {
         return this.clone().isub(num);
       };
       function smallMulTo(self2, num, out) {
@@ -1566,7 +1566,7 @@ var require_bn = __commonJS({
       function jumboMulTo(self2, num, out) {
         return bigMulTo(self2, num, out);
       }
-      BN3.prototype.mulTo = function mulTo(num, out) {
+      BN2.prototype.mulTo = function mulTo(num, out) {
         var res;
         var len = this.length + num.length;
         if (this.length === 10 && num.length === 10) {
@@ -1586,7 +1586,7 @@ var require_bn = __commonJS({
       }
       FFTM.prototype.makeRBT = function makeRBT(N) {
         var t = new Array(N);
-        var l = BN3.prototype._countBits(N) - 1;
+        var l = BN2.prototype._countBits(N) - 1;
         for (var i = 0; i < N; i++) {
           t[i] = this.revBin(i, l, N);
         }
@@ -1721,20 +1721,20 @@ var require_bn = __commonJS({
         out.length = x.length + y.length;
         return out._strip();
       };
-      BN3.prototype.mul = function mul(num) {
-        var out = new BN3(null);
+      BN2.prototype.mul = function mul(num) {
+        var out = new BN2(null);
         out.words = new Array(this.length + num.length);
         return this.mulTo(num, out);
       };
-      BN3.prototype.mulf = function mulf(num) {
-        var out = new BN3(null);
+      BN2.prototype.mulf = function mulf(num) {
+        var out = new BN2(null);
         out.words = new Array(this.length + num.length);
         return jumboMulTo(this, num, out);
       };
-      BN3.prototype.imul = function imul(num) {
+      BN2.prototype.imul = function imul(num) {
         return this.clone().mulTo(num, this);
       };
-      BN3.prototype.imuln = function imuln(num) {
+      BN2.prototype.imuln = function imuln(num) {
         var isNegNum = num < 0;
         if (isNegNum) num = -num;
         assert(typeof num === "number");
@@ -1755,18 +1755,18 @@ var require_bn = __commonJS({
         this.length = num === 0 ? 1 : this.length;
         return isNegNum ? this.ineg() : this;
       };
-      BN3.prototype.muln = function muln(num) {
+      BN2.prototype.muln = function muln(num) {
         return this.clone().imuln(num);
       };
-      BN3.prototype.sqr = function sqr() {
+      BN2.prototype.sqr = function sqr() {
         return this.mul(this);
       };
-      BN3.prototype.isqr = function isqr() {
+      BN2.prototype.isqr = function isqr() {
         return this.imul(this.clone());
       };
-      BN3.prototype.pow = function pow(num) {
+      BN2.prototype.pow = function pow(num) {
         var w = toBitArray(num);
-        if (w.length === 0) return new BN3(1);
+        if (w.length === 0) return new BN2(1);
         var res = this;
         for (var i = 0; i < w.length; i++, res = res.sqr()) {
           if (w[i] !== 0) break;
@@ -1779,7 +1779,7 @@ var require_bn = __commonJS({
         }
         return res;
       };
-      BN3.prototype.iushln = function iushln(bits) {
+      BN2.prototype.iushln = function iushln(bits) {
         assert(typeof bits === "number" && bits >= 0);
         var r = bits % 26;
         var s = (bits - r) / 26;
@@ -1809,11 +1809,11 @@ var require_bn = __commonJS({
         }
         return this._strip();
       };
-      BN3.prototype.ishln = function ishln(bits) {
+      BN2.prototype.ishln = function ishln(bits) {
         assert(this.negative === 0);
         return this.iushln(bits);
       };
-      BN3.prototype.iushrn = function iushrn(bits, hint, extended) {
+      BN2.prototype.iushrn = function iushrn(bits, hint, extended) {
         assert(typeof bits === "number" && bits >= 0);
         var h;
         if (hint) {
@@ -1858,23 +1858,23 @@ var require_bn = __commonJS({
         }
         return this._strip();
       };
-      BN3.prototype.ishrn = function ishrn(bits, hint, extended) {
+      BN2.prototype.ishrn = function ishrn(bits, hint, extended) {
         assert(this.negative === 0);
         return this.iushrn(bits, hint, extended);
       };
-      BN3.prototype.shln = function shln(bits) {
+      BN2.prototype.shln = function shln(bits) {
         return this.clone().ishln(bits);
       };
-      BN3.prototype.ushln = function ushln(bits) {
+      BN2.prototype.ushln = function ushln(bits) {
         return this.clone().iushln(bits);
       };
-      BN3.prototype.shrn = function shrn(bits) {
+      BN2.prototype.shrn = function shrn(bits) {
         return this.clone().ishrn(bits);
       };
-      BN3.prototype.ushrn = function ushrn(bits) {
+      BN2.prototype.ushrn = function ushrn(bits) {
         return this.clone().iushrn(bits);
       };
-      BN3.prototype.testn = function testn(bit) {
+      BN2.prototype.testn = function testn(bit) {
         assert(typeof bit === "number" && bit >= 0);
         var r = bit % 26;
         var s = (bit - r) / 26;
@@ -1883,7 +1883,7 @@ var require_bn = __commonJS({
         var w = this.words[s];
         return !!(w & q);
       };
-      BN3.prototype.imaskn = function imaskn(bits) {
+      BN2.prototype.imaskn = function imaskn(bits) {
         assert(typeof bits === "number" && bits >= 0);
         var r = bits % 26;
         var s = (bits - r) / 26;
@@ -1901,10 +1901,10 @@ var require_bn = __commonJS({
         }
         return this._strip();
       };
-      BN3.prototype.maskn = function maskn(bits) {
+      BN2.prototype.maskn = function maskn(bits) {
         return this.clone().imaskn(bits);
       };
-      BN3.prototype.iaddn = function iaddn(num) {
+      BN2.prototype.iaddn = function iaddn(num) {
         assert(typeof num === "number");
         assert(num < 67108864);
         if (num < 0) return this.isubn(-num);
@@ -1921,7 +1921,7 @@ var require_bn = __commonJS({
         }
         return this._iaddn(num);
       };
-      BN3.prototype._iaddn = function _iaddn(num) {
+      BN2.prototype._iaddn = function _iaddn(num) {
         this.words[0] += num;
         for (var i = 0; i < this.length && this.words[i] >= 67108864; i++) {
           this.words[i] -= 67108864;
@@ -1934,7 +1934,7 @@ var require_bn = __commonJS({
         this.length = Math.max(this.length, i + 1);
         return this;
       };
-      BN3.prototype.isubn = function isubn(num) {
+      BN2.prototype.isubn = function isubn(num) {
         assert(typeof num === "number");
         assert(num < 67108864);
         if (num < 0) return this.iaddn(-num);
@@ -1956,20 +1956,20 @@ var require_bn = __commonJS({
         }
         return this._strip();
       };
-      BN3.prototype.addn = function addn(num) {
+      BN2.prototype.addn = function addn(num) {
         return this.clone().iaddn(num);
       };
-      BN3.prototype.subn = function subn(num) {
+      BN2.prototype.subn = function subn(num) {
         return this.clone().isubn(num);
       };
-      BN3.prototype.iabs = function iabs() {
+      BN2.prototype.iabs = function iabs() {
         this.negative = 0;
         return this;
       };
-      BN3.prototype.abs = function abs() {
+      BN2.prototype.abs = function abs() {
         return this.clone().iabs();
       };
-      BN3.prototype._ishlnsubmul = function _ishlnsubmul(num, mul, shift) {
+      BN2.prototype._ishlnsubmul = function _ishlnsubmul(num, mul, shift) {
         var len = num.length + shift;
         var i;
         this._expand(len);
@@ -1998,7 +1998,7 @@ var require_bn = __commonJS({
         this.negative = 1;
         return this._strip();
       };
-      BN3.prototype._wordDiv = function _wordDiv(num, mode) {
+      BN2.prototype._wordDiv = function _wordDiv(num, mode) {
         var shift = this.length - num.length;
         var a = this.clone();
         var b = num;
@@ -2013,7 +2013,7 @@ var require_bn = __commonJS({
         var m = a.length - b.length;
         var q;
         if (mode !== "mod") {
-          q = new BN3(null);
+          q = new BN2(null);
           q.length = m + 1;
           q.words = new Array(q.length);
           for (var i = 0; i < q.length; i++) {
@@ -2055,12 +2055,12 @@ var require_bn = __commonJS({
           mod: a
         };
       };
-      BN3.prototype.divmod = function divmod(num, mode, positive) {
+      BN2.prototype.divmod = function divmod(num, mode, positive) {
         assert(!num.isZero());
         if (this.isZero()) {
           return {
-            div: new BN3(0),
-            mod: new BN3(0)
+            div: new BN2(0),
+            mod: new BN2(0)
           };
         }
         var div, mod, res;
@@ -2105,7 +2105,7 @@ var require_bn = __commonJS({
         }
         if (num.length > this.length || this.cmp(num) < 0) {
           return {
-            div: new BN3(0),
+            div: new BN2(0),
             mod: this
           };
         }
@@ -2119,26 +2119,26 @@ var require_bn = __commonJS({
           if (mode === "mod") {
             return {
               div: null,
-              mod: new BN3(this.modrn(num.words[0]))
+              mod: new BN2(this.modrn(num.words[0]))
             };
           }
           return {
             div: this.divn(num.words[0]),
-            mod: new BN3(this.modrn(num.words[0]))
+            mod: new BN2(this.modrn(num.words[0]))
           };
         }
         return this._wordDiv(num, mode);
       };
-      BN3.prototype.div = function div(num) {
+      BN2.prototype.div = function div(num) {
         return this.divmod(num, "div", false).div;
       };
-      BN3.prototype.mod = function mod(num) {
+      BN2.prototype.mod = function mod(num) {
         return this.divmod(num, "mod", false).mod;
       };
-      BN3.prototype.umod = function umod(num) {
+      BN2.prototype.umod = function umod(num) {
         return this.divmod(num, "mod", true).mod;
       };
-      BN3.prototype.divRound = function divRound(num) {
+      BN2.prototype.divRound = function divRound(num) {
         var dm = this.divmod(num);
         if (dm.mod.isZero()) return dm.div;
         var mod = dm.div.negative !== 0 ? dm.mod.isub(num) : dm.mod;
@@ -2148,7 +2148,7 @@ var require_bn = __commonJS({
         if (cmp < 0 || r2 === 1 && cmp === 0) return dm.div;
         return dm.div.negative !== 0 ? dm.div.isubn(1) : dm.div.iaddn(1);
       };
-      BN3.prototype.modrn = function modrn(num) {
+      BN2.prototype.modrn = function modrn(num) {
         var isNegNum = num < 0;
         if (isNegNum) num = -num;
         assert(num <= 67108863);
@@ -2159,10 +2159,10 @@ var require_bn = __commonJS({
         }
         return isNegNum ? -acc : acc;
       };
-      BN3.prototype.modn = function modn(num) {
+      BN2.prototype.modn = function modn(num) {
         return this.modrn(num);
       };
-      BN3.prototype.idivn = function idivn(num) {
+      BN2.prototype.idivn = function idivn(num) {
         var isNegNum = num < 0;
         if (isNegNum) num = -num;
         assert(num <= 67108863);
@@ -2175,10 +2175,10 @@ var require_bn = __commonJS({
         this._strip();
         return isNegNum ? this.ineg() : this;
       };
-      BN3.prototype.divn = function divn(num) {
+      BN2.prototype.divn = function divn(num) {
         return this.clone().idivn(num);
       };
-      BN3.prototype.egcd = function egcd(p) {
+      BN2.prototype.egcd = function egcd(p) {
         assert(p.negative === 0);
         assert(!p.isZero());
         var x = this;
@@ -2188,10 +2188,10 @@ var require_bn = __commonJS({
         } else {
           x = x.clone();
         }
-        var A = new BN3(1);
-        var B = new BN3(0);
-        var C = new BN3(0);
-        var D = new BN3(1);
+        var A = new BN2(1);
+        var B = new BN2(0);
+        var C = new BN2(0);
+        var D = new BN2(1);
         var g = 0;
         while (x.isEven() && y.isEven()) {
           x.iushrn(1);
@@ -2241,7 +2241,7 @@ var require_bn = __commonJS({
           gcd: y.iushln(g)
         };
       };
-      BN3.prototype._invmp = function _invmp(p) {
+      BN2.prototype._invmp = function _invmp(p) {
         assert(p.negative === 0);
         assert(!p.isZero());
         var a = this;
@@ -2251,8 +2251,8 @@ var require_bn = __commonJS({
         } else {
           a = a.clone();
         }
-        var x1 = new BN3(1);
-        var x2 = new BN3(0);
+        var x1 = new BN2(1);
+        var x2 = new BN2(0);
         var delta = b.clone();
         while (a.cmpn(1) > 0 && b.cmpn(1) > 0) {
           for (var i = 0, im = 1; (a.words[0] & im) === 0 && i < 26; ++i, im <<= 1) ;
@@ -2294,7 +2294,7 @@ var require_bn = __commonJS({
         }
         return res;
       };
-      BN3.prototype.gcd = function gcd(num) {
+      BN2.prototype.gcd = function gcd(num) {
         if (this.isZero()) return num.abs();
         if (num.isZero()) return this.abs();
         var a = this.clone();
@@ -2324,19 +2324,19 @@ var require_bn = __commonJS({
         } while (true);
         return b.iushln(shift);
       };
-      BN3.prototype.invm = function invm(num) {
+      BN2.prototype.invm = function invm(num) {
         return this.egcd(num).a.umod(num);
       };
-      BN3.prototype.isEven = function isEven() {
+      BN2.prototype.isEven = function isEven() {
         return (this.words[0] & 1) === 0;
       };
-      BN3.prototype.isOdd = function isOdd() {
+      BN2.prototype.isOdd = function isOdd() {
         return (this.words[0] & 1) === 1;
       };
-      BN3.prototype.andln = function andln(num) {
+      BN2.prototype.andln = function andln(num) {
         return this.words[0] & num;
       };
-      BN3.prototype.bincn = function bincn(bit) {
+      BN2.prototype.bincn = function bincn(bit) {
         assert(typeof bit === "number");
         var r = bit % 26;
         var s = (bit - r) / 26;
@@ -2360,10 +2360,10 @@ var require_bn = __commonJS({
         }
         return this;
       };
-      BN3.prototype.isZero = function isZero() {
+      BN2.prototype.isZero = function isZero() {
         return this.length === 1 && this.words[0] === 0;
       };
-      BN3.prototype.cmpn = function cmpn(num) {
+      BN2.prototype.cmpn = function cmpn(num) {
         var negative = num < 0;
         if (this.negative !== 0 && !negative) return -1;
         if (this.negative === 0 && negative) return 1;
@@ -2382,14 +2382,14 @@ var require_bn = __commonJS({
         if (this.negative !== 0) return -res | 0;
         return res;
       };
-      BN3.prototype.cmp = function cmp(num) {
+      BN2.prototype.cmp = function cmp(num) {
         if (this.negative !== 0 && num.negative === 0) return -1;
         if (this.negative === 0 && num.negative !== 0) return 1;
         var res = this.ucmp(num);
         if (this.negative !== 0) return -res | 0;
         return res;
       };
-      BN3.prototype.ucmp = function ucmp(num) {
+      BN2.prototype.ucmp = function ucmp(num) {
         if (this.length > num.length) return 1;
         if (this.length < num.length) return -1;
         var res = 0;
@@ -2406,112 +2406,112 @@ var require_bn = __commonJS({
         }
         return res;
       };
-      BN3.prototype.gtn = function gtn(num) {
+      BN2.prototype.gtn = function gtn(num) {
         return this.cmpn(num) === 1;
       };
-      BN3.prototype.gt = function gt(num) {
+      BN2.prototype.gt = function gt(num) {
         return this.cmp(num) === 1;
       };
-      BN3.prototype.gten = function gten(num) {
+      BN2.prototype.gten = function gten(num) {
         return this.cmpn(num) >= 0;
       };
-      BN3.prototype.gte = function gte(num) {
+      BN2.prototype.gte = function gte(num) {
         return this.cmp(num) >= 0;
       };
-      BN3.prototype.ltn = function ltn(num) {
+      BN2.prototype.ltn = function ltn(num) {
         return this.cmpn(num) === -1;
       };
-      BN3.prototype.lt = function lt(num) {
+      BN2.prototype.lt = function lt(num) {
         return this.cmp(num) === -1;
       };
-      BN3.prototype.lten = function lten(num) {
+      BN2.prototype.lten = function lten(num) {
         return this.cmpn(num) <= 0;
       };
-      BN3.prototype.lte = function lte(num) {
+      BN2.prototype.lte = function lte(num) {
         return this.cmp(num) <= 0;
       };
-      BN3.prototype.eqn = function eqn(num) {
+      BN2.prototype.eqn = function eqn(num) {
         return this.cmpn(num) === 0;
       };
-      BN3.prototype.eq = function eq(num) {
+      BN2.prototype.eq = function eq(num) {
         return this.cmp(num) === 0;
       };
-      BN3.red = function red(num) {
+      BN2.red = function red(num) {
         return new Red(num);
       };
-      BN3.prototype.toRed = function toRed(ctx) {
+      BN2.prototype.toRed = function toRed(ctx) {
         assert(!this.red, "Already a number in reduction context");
         assert(this.negative === 0, "red works only with positives");
         return ctx.convertTo(this)._forceRed(ctx);
       };
-      BN3.prototype.fromRed = function fromRed() {
+      BN2.prototype.fromRed = function fromRed() {
         assert(this.red, "fromRed works only with numbers in reduction context");
         return this.red.convertFrom(this);
       };
-      BN3.prototype._forceRed = function _forceRed(ctx) {
+      BN2.prototype._forceRed = function _forceRed(ctx) {
         this.red = ctx;
         return this;
       };
-      BN3.prototype.forceRed = function forceRed(ctx) {
+      BN2.prototype.forceRed = function forceRed(ctx) {
         assert(!this.red, "Already a number in reduction context");
         return this._forceRed(ctx);
       };
-      BN3.prototype.redAdd = function redAdd(num) {
+      BN2.prototype.redAdd = function redAdd(num) {
         assert(this.red, "redAdd works only with red numbers");
         return this.red.add(this, num);
       };
-      BN3.prototype.redIAdd = function redIAdd(num) {
+      BN2.prototype.redIAdd = function redIAdd(num) {
         assert(this.red, "redIAdd works only with red numbers");
         return this.red.iadd(this, num);
       };
-      BN3.prototype.redSub = function redSub(num) {
+      BN2.prototype.redSub = function redSub(num) {
         assert(this.red, "redSub works only with red numbers");
         return this.red.sub(this, num);
       };
-      BN3.prototype.redISub = function redISub(num) {
+      BN2.prototype.redISub = function redISub(num) {
         assert(this.red, "redISub works only with red numbers");
         return this.red.isub(this, num);
       };
-      BN3.prototype.redShl = function redShl(num) {
+      BN2.prototype.redShl = function redShl(num) {
         assert(this.red, "redShl works only with red numbers");
         return this.red.shl(this, num);
       };
-      BN3.prototype.redMul = function redMul(num) {
+      BN2.prototype.redMul = function redMul(num) {
         assert(this.red, "redMul works only with red numbers");
         this.red._verify2(this, num);
         return this.red.mul(this, num);
       };
-      BN3.prototype.redIMul = function redIMul(num) {
+      BN2.prototype.redIMul = function redIMul(num) {
         assert(this.red, "redMul works only with red numbers");
         this.red._verify2(this, num);
         return this.red.imul(this, num);
       };
-      BN3.prototype.redSqr = function redSqr() {
+      BN2.prototype.redSqr = function redSqr() {
         assert(this.red, "redSqr works only with red numbers");
         this.red._verify1(this);
         return this.red.sqr(this);
       };
-      BN3.prototype.redISqr = function redISqr() {
+      BN2.prototype.redISqr = function redISqr() {
         assert(this.red, "redISqr works only with red numbers");
         this.red._verify1(this);
         return this.red.isqr(this);
       };
-      BN3.prototype.redSqrt = function redSqrt() {
+      BN2.prototype.redSqrt = function redSqrt() {
         assert(this.red, "redSqrt works only with red numbers");
         this.red._verify1(this);
         return this.red.sqrt(this);
       };
-      BN3.prototype.redInvm = function redInvm() {
+      BN2.prototype.redInvm = function redInvm() {
         assert(this.red, "redInvm works only with red numbers");
         this.red._verify1(this);
         return this.red.invm(this);
       };
-      BN3.prototype.redNeg = function redNeg() {
+      BN2.prototype.redNeg = function redNeg() {
         assert(this.red, "redNeg works only with red numbers");
         this.red._verify1(this);
         return this.red.neg(this);
       };
-      BN3.prototype.redPow = function redPow(num) {
+      BN2.prototype.redPow = function redPow(num) {
         assert(this.red && !num.red, "redPow(normalNum)");
         this.red._verify1(this);
         return this.red.pow(this, num);
@@ -2524,13 +2524,13 @@ var require_bn = __commonJS({
       };
       function MPrime(name, p) {
         this.name = name;
-        this.p = new BN3(p, 16);
+        this.p = new BN2(p, 16);
         this.n = this.p.bitLength();
-        this.k = new BN3(1).iushln(this.n).isub(this.p);
+        this.k = new BN2(1).iushln(this.n).isub(this.p);
         this.tmp = this._tmp();
       }
       MPrime.prototype._tmp = function _tmp() {
-        var tmp = new BN3(null);
+        var tmp = new BN2(null);
         tmp.words = new Array(Math.ceil(this.n / 13));
         return tmp;
       };
@@ -2656,7 +2656,7 @@ var require_bn = __commonJS({
         }
         return num;
       };
-      BN3._prime = function prime(name) {
+      BN2._prime = function prime(name) {
         if (primes[name]) return primes[name];
         var prime2;
         if (name === "k256") {
@@ -2675,7 +2675,7 @@ var require_bn = __commonJS({
       };
       function Red(m) {
         if (typeof m === "string") {
-          var prime = BN3._prime(m);
+          var prime = BN2._prime(m);
           this.m = prime.p;
           this.prime = prime;
         } else {
@@ -2761,7 +2761,7 @@ var require_bn = __commonJS({
         var mod3 = this.m.andln(3);
         assert(mod3 % 2 === 1);
         if (mod3 === 3) {
-          var pow = this.m.add(new BN3(1)).iushrn(2);
+          var pow = this.m.add(new BN2(1)).iushrn(2);
           return this.pow(a, pow);
         }
         var q = this.m.subn(1);
@@ -2771,11 +2771,11 @@ var require_bn = __commonJS({
           q.iushrn(1);
         }
         assert(!q.isZero());
-        var one = new BN3(1).toRed(this);
+        var one = new BN2(1).toRed(this);
         var nOne = one.redNeg();
         var lpow = this.m.subn(1).iushrn(1);
         var z = this.m.bitLength();
-        z = new BN3(2 * z * z).toRed(this);
+        z = new BN2(2 * z * z).toRed(this);
         while (this.pow(z, lpow).cmp(nOne) !== 0) {
           z.redIAdd(nOne);
         }
@@ -2789,7 +2789,7 @@ var require_bn = __commonJS({
             tmp = tmp.redSqr();
           }
           assert(i < m);
-          var b = this.pow(c, new BN3(1).iushln(m - i - 1));
+          var b = this.pow(c, new BN2(1).iushln(m - i - 1));
           r = r.redMul(b);
           c = b.redSqr();
           t = t.redMul(c);
@@ -2807,11 +2807,11 @@ var require_bn = __commonJS({
         }
       };
       Red.prototype.pow = function pow(a, num) {
-        if (num.isZero()) return new BN3(1).toRed(this);
+        if (num.isZero()) return new BN2(1).toRed(this);
         if (num.cmpn(1) === 0) return a.clone();
         var windowSize = 4;
         var wnd = new Array(1 << windowSize);
-        wnd[0] = new BN3(1).toRed(this);
+        wnd[0] = new BN2(1).toRed(this);
         wnd[1] = a;
         for (var i = 2; i < wnd.length; i++) {
           wnd[i] = this.mul(wnd[i - 1], a);
@@ -2855,7 +2855,7 @@ var require_bn = __commonJS({
         res.red = null;
         return res;
       };
-      BN3.mont = function mont(num) {
+      BN2.mont = function mont(num) {
         return new Mont(num);
       };
       function Mont(m) {
@@ -2864,7 +2864,7 @@ var require_bn = __commonJS({
         if (this.shift % 26 !== 0) {
           this.shift += 26 - this.shift % 26;
         }
-        this.r = new BN3(1).iushln(this.shift);
+        this.r = new BN2(1).iushln(this.shift);
         this.r2 = this.imod(this.r.sqr());
         this.rinv = this.r._invmp(this.m);
         this.minv = this.rinv.mul(this.r).isubn(1).div(this.m);
@@ -2898,7 +2898,7 @@ var require_bn = __commonJS({
         return res._forceRed(this);
       };
       Mont.prototype.mul = function mul(a, b) {
-        if (a.isZero() || b.isZero()) return new BN3(0)._forceRed(this);
+        if (a.isZero() || b.isZero()) return new BN2(0)._forceRed(this);
         var t = a.mul(b);
         var c = t.maskn(this.shift).mul(this.minv).imaskn(this.shift).mul(this.m);
         var u = t.isub(c).iushrn(this.shift);
@@ -3568,7 +3568,7 @@ var require_sha3 = __commonJS({
   }
 });
 
-// ../../node_modules/@ethersproject/abi/node_modules/@ethersproject/bignumber/lib.esm/bignumber.js
+// ../../node_modules/@ethersproject/bignumber/lib.esm/bignumber.js
 var import_bn = __toESM(require_bn());
 
 // ../../node_modules/@ethersproject/logger/lib.esm/_version.js
@@ -3637,10 +3637,10 @@ var ErrorCode;
 })(ErrorCode || (ErrorCode = {}));
 var HEX = "0123456789abcdef";
 var Logger = class _Logger {
-  constructor(version9) {
+  constructor(version8) {
     Object.defineProperty(this, "version", {
       enumerable: true,
-      value: version9,
+      value: version8,
       writable: false
     });
   }
@@ -3855,8 +3855,8 @@ var Logger = class _Logger {
     }
     _logLevel = level;
   }
-  static from(version9) {
-    return new _Logger(version9);
+  static from(version8) {
+    return new _Logger(version8);
   }
 };
 Logger.errors = ErrorCode;
@@ -4056,10 +4056,10 @@ function hexZeroPad(value, length) {
   return value;
 }
 
-// ../../node_modules/@ethersproject/abi/node_modules/@ethersproject/bignumber/lib.esm/_version.js
+// ../../node_modules/@ethersproject/bignumber/lib.esm/_version.js
 var version3 = "bignumber/5.8.0";
 
-// ../../node_modules/@ethersproject/abi/node_modules/@ethersproject/bignumber/lib.esm/bignumber.js
+// ../../node_modules/@ethersproject/bignumber/lib.esm/bignumber.js
 var BN = import_bn.default.BN;
 var logger2 = new Logger(version3);
 var _constructorGuard = {};
@@ -4314,6 +4314,9 @@ function throwFault(fault, operation, value) {
     params.value = value;
   }
   return logger2.throwError(fault, Logger.errors.NUMERIC_FAULT, params);
+}
+function _base36To16(value) {
+  return new BN(value, 36).toString(16);
 }
 
 // ../../node_modules/@ethersproject/abi/node_modules/@ethersproject/properties/lib.esm/_version.js
@@ -5332,19 +5335,6 @@ var Reader = class _Reader {
   }
 };
 
-// ../../node_modules/@ethersproject/address/node_modules/@ethersproject/bignumber/lib.esm/bignumber.js
-var import_bn2 = __toESM(require_bn());
-
-// ../../node_modules/@ethersproject/address/node_modules/@ethersproject/bignumber/lib.esm/_version.js
-var version6 = "bignumber/5.8.0";
-
-// ../../node_modules/@ethersproject/address/node_modules/@ethersproject/bignumber/lib.esm/bignumber.js
-var BN2 = import_bn2.default.BN;
-var logger6 = new Logger(version6);
-function _base36To16(value) {
-  return new BN2(value, 36).toString(16);
-}
-
 // ../../node_modules/@ethersproject/address/node_modules/@ethersproject/keccak256/lib.esm/index.js
 var import_js_sha3 = __toESM(require_sha3());
 function keccak256(data) {
@@ -5352,13 +5342,13 @@ function keccak256(data) {
 }
 
 // ../../node_modules/@ethersproject/address/lib.esm/_version.js
-var version7 = "address/5.8.0";
+var version6 = "address/5.8.0";
 
 // ../../node_modules/@ethersproject/address/lib.esm/index.js
-var logger7 = new Logger(version7);
+var logger6 = new Logger(version6);
 function getChecksumAddress(address) {
   if (!isHexString(address, 20)) {
-    logger7.throwArgumentError("invalid address", "address", address);
+    logger6.throwArgumentError("invalid address", "address", address);
   }
   address = address.toLowerCase();
   const chars = address.substring(2).split("");
@@ -5411,7 +5401,7 @@ function ibanChecksum(address) {
 function getAddress(address) {
   let result = null;
   if (typeof address !== "string") {
-    logger7.throwArgumentError("invalid address", "address", address);
+    logger6.throwArgumentError("invalid address", "address", address);
   }
   if (address.match(/^(0x)?[0-9a-fA-F]{40}$/)) {
     if (address.substring(0, 2) !== "0x") {
@@ -5419,11 +5409,11 @@ function getAddress(address) {
     }
     result = getChecksumAddress(address);
     if (address.match(/([A-F].*[a-f])|([a-f].*[A-F])/) && result !== address) {
-      logger7.throwArgumentError("bad address checksum", "address", address);
+      logger6.throwArgumentError("bad address checksum", "address", address);
     }
   } else if (address.match(/^XE[0-9]{2}[0-9A-Za-z]{30,31}$/)) {
     if (address.substring(2, 4) !== ibanChecksum(address)) {
-      logger7.throwArgumentError("bad icap checksum", "address", address);
+      logger6.throwArgumentError("bad icap checksum", "address", address);
     }
     result = _base36To16(address.substring(4));
     while (result.length < 40) {
@@ -5431,7 +5421,7 @@ function getAddress(address) {
     }
     result = getChecksumAddress("0x" + result);
   } else {
-    logger7.throwArgumentError("invalid address", "address", address);
+    logger6.throwArgumentError("invalid address", "address", address);
   }
   return result;
 }
@@ -5475,7 +5465,7 @@ var AnonymousCoder = class extends Coder {
 };
 
 // ../../node_modules/@ethersproject/abi/lib.esm/coders/array.js
-var logger8 = new Logger(version5);
+var logger7 = new Logger(version5);
 function pack(writer, coders, values) {
   let arrayValues = null;
   if (Array.isArray(values)) {
@@ -5485,14 +5475,14 @@ function pack(writer, coders, values) {
     arrayValues = coders.map((coder) => {
       const name = coder.localName;
       if (!name) {
-        logger8.throwError("cannot encode object for signature with missing names", Logger.errors.INVALID_ARGUMENT, {
+        logger7.throwError("cannot encode object for signature with missing names", Logger.errors.INVALID_ARGUMENT, {
           argument: "values",
           coder,
           value: values
         });
       }
       if (unique[name]) {
-        logger8.throwError("cannot encode object for signature with duplicate names", Logger.errors.INVALID_ARGUMENT, {
+        logger7.throwError("cannot encode object for signature with duplicate names", Logger.errors.INVALID_ARGUMENT, {
           argument: "values",
           coder,
           value: values
@@ -5502,10 +5492,10 @@ function pack(writer, coders, values) {
       return values[name];
     });
   } else {
-    logger8.throwArgumentError("invalid tuple value", "tuple", values);
+    logger7.throwArgumentError("invalid tuple value", "tuple", values);
   }
   if (coders.length !== arrayValues.length) {
-    logger8.throwArgumentError("types/value length mismatch", "tuple", values);
+    logger7.throwArgumentError("types/value length mismatch", "tuple", values);
   }
   let staticWriter = new Writer(writer.wordSize);
   let dynamicWriter = new Writer(writer.wordSize);
@@ -5637,7 +5627,7 @@ var ArrayCoder = class extends Coder {
       count = value.length;
       writer.writeValue(value.length);
     }
-    logger8.checkArgumentCount(value.length, count, "coder array" + (this.localName ? " " + this.localName : ""));
+    logger7.checkArgumentCount(value.length, count, "coder array" + (this.localName ? " " + this.localName : ""));
     let coders = [];
     for (let i = 0; i < value.length; i++) {
       coders.push(this.coder);
@@ -5649,7 +5639,7 @@ var ArrayCoder = class extends Coder {
     if (count === -1) {
       count = reader.readValue().toNumber();
       if (count * 32 > reader._data.length) {
-        logger8.throwError("insufficient data length", Logger.errors.BUFFER_OVERRUN, {
+        logger7.throwError("insufficient data length", Logger.errors.BUFFER_OVERRUN, {
           length: reader._data.length,
           count
         });
@@ -5792,10 +5782,10 @@ var NumberCoder = class extends Coder {
 };
 
 // ../../node_modules/@ethersproject/strings/lib.esm/_version.js
-var version8 = "strings/5.8.0";
+var version7 = "strings/5.8.0";
 
 // ../../node_modules/@ethersproject/strings/lib.esm/utf8.js
-var logger9 = new Logger(version8);
+var logger8 = new Logger(version7);
 var UnicodeNormalizationForm;
 (function(UnicodeNormalizationForm2) {
   UnicodeNormalizationForm2["current"] = "";
@@ -5815,7 +5805,7 @@ var Utf8ErrorReason;
   Utf8ErrorReason2["OVERLONG"] = "overlong representation";
 })(Utf8ErrorReason || (Utf8ErrorReason = {}));
 function errorFunc(reason, offset, bytes, output, badCodepoint) {
-  return logger9.throwArgumentError(`invalid codepoint at offset ${offset}; ${reason}`, "bytes", bytes);
+  return logger8.throwArgumentError(`invalid codepoint at offset ${offset}; ${reason}`, "bytes", bytes);
 }
 function ignoreFunc(reason, offset, bytes, output, badCodepoint) {
   if (reason === Utf8ErrorReason.BAD_PREFIX || reason === Utf8ErrorReason.UNEXPECTED_CONTINUE) {
@@ -5915,7 +5905,7 @@ function getUtf8CodePoints(bytes, onError) {
 }
 function toUtf8Bytes(str, form = UnicodeNormalizationForm.current) {
   if (form != UnicodeNormalizationForm.current) {
-    logger9.checkNormalize();
+    logger8.checkNormalize();
     str = str.normalize(form);
   }
   let result = [];
@@ -6028,7 +6018,7 @@ var TupleCoder = class extends Coder {
 };
 
 // ../../node_modules/@ethersproject/abi/lib.esm/abi-coder.js
-var logger10 = new Logger(version5);
+var logger9 = new Logger(version5);
 var paramTypeBytes = new RegExp(/^bytes([0-9]*)$/);
 var paramTypeNumber = new RegExp(/^(u?int)([0-9]*)$/);
 var AbiCoder = class {
@@ -6058,7 +6048,7 @@ var AbiCoder = class {
     if (match) {
       let size = parseInt(match[2] || "256");
       if (size === 0 || size > 256 || size % 8 !== 0) {
-        logger10.throwArgumentError("invalid " + match[1] + " bit length", "param", param);
+        logger9.throwArgumentError("invalid " + match[1] + " bit length", "param", param);
       }
       return new NumberCoder(size / 8, match[1] === "int", param.name);
     }
@@ -6066,11 +6056,11 @@ var AbiCoder = class {
     if (match) {
       let size = parseInt(match[1]);
       if (size === 0 || size > 32) {
-        logger10.throwArgumentError("invalid bytes length", "param", param);
+        logger9.throwArgumentError("invalid bytes length", "param", param);
       }
       return new FixedBytesCoder(size, param.name);
     }
-    return logger10.throwArgumentError("invalid type", "type", param.type);
+    return logger9.throwArgumentError("invalid type", "type", param.type);
   }
   _getWordSize() {
     return 32;
@@ -6088,7 +6078,7 @@ var AbiCoder = class {
   }
   encode(types, values) {
     if (types.length !== values.length) {
-      logger10.throwError("types/values length mismatch", Logger.errors.INVALID_ARGUMENT, {
+      logger9.throwError("types/values length mismatch", Logger.errors.INVALID_ARGUMENT, {
         count: { types: types.length, values: values.length },
         value: { types, values }
       });
@@ -6125,7 +6115,7 @@ function keccak2563(data) {
 }
 
 // ../../node_modules/@ethersproject/abi/lib.esm/interface.js
-var logger11 = new Logger(version5);
+var logger10 = new Logger(version5);
 var LogDescription = class extends Description {
 };
 var TransactionDescription = class extends Description {
@@ -6167,7 +6157,7 @@ var Interface = class {
       switch (fragment.type) {
         case "constructor":
           if (this.deploy) {
-            logger11.warn("duplicate definition - constructor");
+            logger10.warn("duplicate definition - constructor");
             return;
           }
           defineReadOnly(this, "deploy", fragment);
@@ -6186,7 +6176,7 @@ var Interface = class {
       }
       let signature = fragment.format();
       if (bucket[signature]) {
-        logger11.warn("duplicate definition - " + signature);
+        logger10.warn("duplicate definition - " + signature);
         return;
       }
       bucket[signature] = fragment;
@@ -6204,7 +6194,7 @@ var Interface = class {
       format = FormatTypes.full;
     }
     if (format === FormatTypes.sighash) {
-      logger11.throwArgumentError("interface does not support formatting sighash", "format", format);
+      logger10.throwArgumentError("interface does not support formatting sighash", "format", format);
     }
     const abi = this.fragments.map((fragment) => fragment.format(format));
     if (format === FormatTypes.json) {
@@ -6233,7 +6223,7 @@ var Interface = class {
           return this.functions[name];
         }
       }
-      logger11.throwArgumentError("no matching function", "sighash", nameOrSignatureOrSighash);
+      logger10.throwArgumentError("no matching function", "sighash", nameOrSignatureOrSighash);
     }
     if (nameOrSignatureOrSighash.indexOf("(") === -1) {
       const name = nameOrSignatureOrSighash.trim();
@@ -6242,15 +6232,15 @@ var Interface = class {
         /* fix:) */
       )[0] === name);
       if (matching.length === 0) {
-        logger11.throwArgumentError("no matching function", "name", name);
+        logger10.throwArgumentError("no matching function", "name", name);
       } else if (matching.length > 1) {
-        logger11.throwArgumentError("multiple matching functions", "name", name);
+        logger10.throwArgumentError("multiple matching functions", "name", name);
       }
       return this.functions[matching[0]];
     }
     const result = this.functions[FunctionFragment.fromString(nameOrSignatureOrSighash).format()];
     if (!result) {
-      logger11.throwArgumentError("no matching function", "signature", nameOrSignatureOrSighash);
+      logger10.throwArgumentError("no matching function", "signature", nameOrSignatureOrSighash);
     }
     return result;
   }
@@ -6263,7 +6253,7 @@ var Interface = class {
           return this.events[name];
         }
       }
-      logger11.throwArgumentError("no matching event", "topichash", topichash);
+      logger10.throwArgumentError("no matching event", "topichash", topichash);
     }
     if (nameOrSignatureOrTopic.indexOf("(") === -1) {
       const name = nameOrSignatureOrTopic.trim();
@@ -6272,15 +6262,15 @@ var Interface = class {
         /* fix:) */
       )[0] === name);
       if (matching.length === 0) {
-        logger11.throwArgumentError("no matching event", "name", name);
+        logger10.throwArgumentError("no matching event", "name", name);
       } else if (matching.length > 1) {
-        logger11.throwArgumentError("multiple matching events", "name", name);
+        logger10.throwArgumentError("multiple matching events", "name", name);
       }
       return this.events[matching[0]];
     }
     const result = this.events[EventFragment.fromString(nameOrSignatureOrTopic).format()];
     if (!result) {
-      logger11.throwArgumentError("no matching event", "signature", nameOrSignatureOrTopic);
+      logger10.throwArgumentError("no matching event", "signature", nameOrSignatureOrTopic);
     }
     return result;
   }
@@ -6294,7 +6284,7 @@ var Interface = class {
           return this.errors[name];
         }
       }
-      logger11.throwArgumentError("no matching error", "sighash", nameOrSignatureOrSighash);
+      logger10.throwArgumentError("no matching error", "sighash", nameOrSignatureOrSighash);
     }
     if (nameOrSignatureOrSighash.indexOf("(") === -1) {
       const name = nameOrSignatureOrSighash.trim();
@@ -6303,15 +6293,15 @@ var Interface = class {
         /* fix:) */
       )[0] === name);
       if (matching.length === 0) {
-        logger11.throwArgumentError("no matching error", "name", name);
+        logger10.throwArgumentError("no matching error", "name", name);
       } else if (matching.length > 1) {
-        logger11.throwArgumentError("multiple matching errors", "name", name);
+        logger10.throwArgumentError("multiple matching errors", "name", name);
       }
       return this.errors[matching[0]];
     }
     const result = this.errors[FunctionFragment.fromString(nameOrSignatureOrSighash).format()];
     if (!result) {
-      logger11.throwArgumentError("no matching error", "signature", nameOrSignatureOrSighash);
+      logger10.throwArgumentError("no matching error", "signature", nameOrSignatureOrSighash);
     }
     return result;
   }
@@ -6352,7 +6342,7 @@ var Interface = class {
     }
     const bytes = arrayify(data);
     if (hexlify(bytes.slice(0, 4)) !== this.getSighash(fragment)) {
-      logger11.throwArgumentError(`data signature does not match error ${fragment.name}.`, "data", hexlify(bytes));
+      logger10.throwArgumentError(`data signature does not match error ${fragment.name}.`, "data", hexlify(bytes));
     }
     return this._decodeParams(fragment.inputs, bytes.slice(4));
   }
@@ -6372,7 +6362,7 @@ var Interface = class {
     }
     const bytes = arrayify(data);
     if (hexlify(bytes.slice(0, 4)) !== this.getSighash(functionFragment)) {
-      logger11.throwArgumentError(`data signature does not match function ${functionFragment.name}.`, "data", hexlify(bytes));
+      logger10.throwArgumentError(`data signature does not match function ${functionFragment.name}.`, "data", hexlify(bytes));
     }
     return this._decodeParams(functionFragment.inputs, bytes.slice(4));
   }
@@ -6431,7 +6421,7 @@ var Interface = class {
         break;
       }
     }
-    return logger11.throwError("call revert exception" + message, Logger.errors.CALL_EXCEPTION, {
+    return logger10.throwError("call revert exception" + message, Logger.errors.CALL_EXCEPTION, {
       method: functionFragment.format(),
       data: hexlify(data),
       errorArgs,
@@ -6453,7 +6443,7 @@ var Interface = class {
       eventFragment = this.getEvent(eventFragment);
     }
     if (values.length > eventFragment.inputs.length) {
-      logger11.throwError("too many arguments for " + eventFragment.format(), Logger.errors.UNEXPECTED_ARGUMENT, {
+      logger10.throwError("too many arguments for " + eventFragment.format(), Logger.errors.UNEXPECTED_ARGUMENT, {
         argument: "values",
         value: values
       });
@@ -6483,14 +6473,14 @@ var Interface = class {
       let param = eventFragment.inputs[index];
       if (!param.indexed) {
         if (value != null) {
-          logger11.throwArgumentError("cannot filter non-indexed parameters; must be null", "contract." + param.name, value);
+          logger10.throwArgumentError("cannot filter non-indexed parameters; must be null", "contract." + param.name, value);
         }
         return;
       }
       if (value == null) {
         topics.push(null);
       } else if (param.baseType === "array" || param.baseType === "tuple") {
-        logger11.throwArgumentError("filtering with tuples or arrays not supported", "contract." + param.name, value);
+        logger10.throwArgumentError("filtering with tuples or arrays not supported", "contract." + param.name, value);
       } else if (Array.isArray(value)) {
         topics.push(value.map((value2) => encodeTopic(param, value2)));
       } else {
@@ -6513,7 +6503,7 @@ var Interface = class {
       topics.push(this.getEventTopic(eventFragment));
     }
     if (values.length !== eventFragment.inputs.length) {
-      logger11.throwArgumentError("event arguments/values mismatch", "values", values);
+      logger10.throwArgumentError("event arguments/values mismatch", "values", values);
     }
     eventFragment.inputs.forEach((param, index) => {
       const value = values[index];
@@ -6545,7 +6535,7 @@ var Interface = class {
     if (topics != null && !eventFragment.anonymous) {
       let topicHash = this.getEventTopic(eventFragment);
       if (!isHexString(topics[0], 32) || topics[0].toLowerCase() !== topicHash) {
-        logger11.throwError("fragment/topic mismatch", Logger.errors.INVALID_ARGUMENT, { argument: "topics[0]", expected: topicHash, value: topics[0] });
+        logger10.throwError("fragment/topic mismatch", Logger.errors.INVALID_ARGUMENT, { argument: "topics[0]", expected: topicHash, value: topics[0] });
       }
       topics = topics.slice(1);
     }

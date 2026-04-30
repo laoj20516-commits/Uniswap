@@ -1,4 +1,4 @@
-import { connectRpcLongTimeout, connectRpcShortTimeout } from './connect-rpc-timeout-constants.js'
+import { connectRpcLongTimeout, connectRpcShortTimeout } from 'utilities/src/time/connect-rpc-timeout-constants.js'
 import {
   CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
   CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS,

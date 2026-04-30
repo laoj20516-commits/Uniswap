@@ -56,6 +56,8 @@ yarn workspace backend test --testPathPattern=connectrpc.integration
 yarn workspace backend verify:connectrpc-frontend-parity
 # 不启 web、只打后端：
 # CONNECT_RPC_BASE=http://127.0.0.1:4000 yarn workspace backend verify:connectrpc-frontend-parity
+# 仅 ConnectRPC stub（先 `yarn workspace backend dev:connectrpc-stub`，默认 4002）：
+# CONNECT_RPC_BASE=http://127.0.0.1:4002 yarn workspace backend verify:connectrpc-frontend-parity
 # 或 VERIFY_CONNECT_RPC_USE_FRONTEND_ORIGIN=0 yarn workspace backend verify:connectrpc-frontend-parity
 ```
 

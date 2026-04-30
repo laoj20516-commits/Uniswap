@@ -63,6 +63,7 @@ declare global {
    * Jest-only: phased mocks in SendReviewModal.test read/write this on globalThis.
    * Declared here so tests avoid unsafe casts on globalThis.
    */
+  // eslint-disable-next-line no-var -- global mutable binding for Jest tests
   var __sendReviewModalTestState__:
     | {
         unitagLoading: boolean

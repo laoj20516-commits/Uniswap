@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useState,
 } from 'react'
@@ -36,7 +37,9 @@ export function createAdaptiveRefetchContext<T>() {
 
     // Tracks whether or not the current query data is undefined or out of date to avoid unnecessary re-fetches.
     const [isStale, setIsStale] = useState(true)
-    useEffect(() => {
+    // Apply `stale` before paint so the follow-up fetch effect (useEffect) sees `isStale === true` in the same
+    // commit after wallet/account-driven staleness flips (avoids one-frame miss when two useEffects ran in order).
+    useLayoutEffect(() => {
       if (stale) {
         setIsStale(true)
       }

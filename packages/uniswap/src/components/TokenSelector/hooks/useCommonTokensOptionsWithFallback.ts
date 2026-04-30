@@ -21,9 +21,9 @@ export function useCommonTokensOptionsWithFallback(
   const excludedTokens = useQuickSelectExcludedTokens()
 
   const commonBases = useMemo(() => {
-    if (!chainFilter || !commonBaseCurrencies?.length) return undefined
+    if (!chainFilter || !commonBaseCurrencies?.length) {return undefined}
     const filtered = commonBaseCurrencies.filter((currency) => {
-      if (currency.currency.isNative) return true
+      if (currency.currency.isNative) {return true}
       return !isTokenExcludedFromQuickSelect(
         currency.currency.chainId,
         currency.currency.address,

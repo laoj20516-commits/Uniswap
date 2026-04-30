@@ -255,6 +255,7 @@ export async function queryTokens(
                   chain: cleanedToken.chain || chain,
                   address: isNative ? TokenStandard.Native : (cleanedToken.address || undefined),
                   decimals: cleanedToken.decimals ?? undefined,
+                  _localData: localToken,
                 } as ResolversParentTypes['Token'])
               } else {
                 contractToTokenMap.set(contractKey, null)

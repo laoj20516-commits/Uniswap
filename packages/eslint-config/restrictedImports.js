@@ -1,10 +1,20 @@
+/** Enforced in shared + native + web presets; re-use in apps/web (its override replaces interface paths). */
+const tamaguiWebStyledPathRule = {
+  name: '@tamagui/web',
+  importNames: ['styled'],
+  message:
+    'Import `styled` from `ui/src/tamagui/styled` (not directly from `@tamagui/web` or the `tamagui` barrel). That module re-exports `@tamagui/web` so bundlers get a real `styled` function. See `packages/ui/src/tamagui/styled.ts`.',
+}
+
 // Rules that should apply to all cases
 const sharedRules = {
   paths: [
     {
       name: '@tamagui/core',
       message: "Please import from 'tamagui' directly to prevent mismatches.",
+      allowTypeImports: true,
     },
+    tamaguiWebStyledPathRule,
     {
       name: '@uniswap/sdk-core',
       importNames: ['ChainId'],
@@ -281,6 +291,7 @@ const interfaceRules = {
 
 // Universal
 exports.shared = sharedRules
+exports.tamaguiWebStyledPathRule = tamaguiWebStyledPathRule
 
 // Platform
 exports.native = nativeRules

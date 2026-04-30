@@ -2,13 +2,14 @@ import { defineConfig, devices, type PlaywrightTestConfig, type ReporterDescript
 import dotenv from 'dotenv'
 import os from 'node:os'
 import path from 'path'
+import { readReactAppEnvVar } from '../../packages/utilities/src/environment/reactAppRuntimeEnv'
 
 // 与全仓一致：仅从 monorepo 根 .env.defaults 加载（apps/web -> ../../）
 if (process.env.CI !== 'true') {
   dotenv.config({ path: path.resolve(__dirname, '../../.env.defaults'), override: false })
 }
 
-const envBaseURL = (process.env.REACT_APP_DOMAIN || process.env.DOMAIN || 'http://localhost:3000').replace(
+const envBaseURL = (readReactAppEnvVar('REACT_APP_DOMAIN') || process.env.DOMAIN || 'http://localhost:3000').replace(
   /\/$/,
   '',
 )
@@ -39,7 +40,8 @@ const backendRoot = path.resolve(__dirname, '../../backend')
 const reuseServers = process.env.CI !== 'true'
 
 /**
- * 与 setupProxy / .env.defaults 一致：前端默认 PORT=3000，后端 :4000（BACKEND_PORT）。
+ * 与 setupProxy / .env.defaults 一致：前端默认 PORT=3000；完整后端 :4000（BACKEND_PORT）。
+ * 链上 `/api/rpc` 默认经 setupProxy 指向同一完整后端；仅当显式设置 REACT_APP_DEV_RPC_STUB_URL 时才拆到 rpc-stub。
  * 仅当本机 :3000 已被占用时再设 `PLAYWRIGHT_WEB_PORT=3099`（或任意空闲端口）。
  */
 function resolvePlaywrightFrontendPort(): number {

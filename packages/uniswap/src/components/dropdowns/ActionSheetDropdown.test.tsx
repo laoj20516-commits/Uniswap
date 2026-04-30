@@ -2,6 +2,7 @@ import '@testing-library/jest-native'
 
 import { ReactElement, ReactNode } from 'react'
 // Avoid `ui/src` barrel: it pulls Unicon → react-native-skia (ESM), which Jest does not transform.
+// eslint-disable-next-line @typescript-eslint/no-restricted-imports -- RN test primitives for option rows
 import { Text } from 'react-native'
 import { ActionSheetDropdown } from 'uniswap/src/components/dropdowns/ActionSheetDropdown'
 import { MenuItemProp } from 'uniswap/src/components/modals/ActionSheetModal'
@@ -28,17 +29,16 @@ jest.mock('react-native', () => {
   return actualReactNative
 })
 
-jest.mock('tamagui', () => {
-  const actualTamagui = jest.requireActual('tamagui')
-
-  return {
-    ...actualTamagui,
-    Portal: ({ children }: { children: ReactNode }): ReactNode => children,
-    // Real AnimatePresence keeps nodes mounted through exit animations; Reanimated/Moti stubs never
-    // finish, so `waitForElementToBeRemoved` times out. Sync passthrough matches closed/open props only.
-    AnimatePresence: ({ children }: { children: ReactNode }): ReactNode => children,
-  }
-})
+// `ActionSheetDropdown` imports Portal / AnimatePresence from `ui/src/tamagui/*` (webpack-safe).
+// Mock those modules here — mocking `tamagui` no longer affects them.
+jest.mock('ui/src/tamagui/portal', () => ({
+  Portal: ({ children }: { children: ReactNode }): ReactNode => children,
+}))
+jest.mock('ui/src/tamagui/animatePresence', () => ({
+  // Real AnimatePresence keeps nodes mounted through exit animations; Reanimated/Moti stubs never
+  // finish, so `waitFor` on removal times out. Sync passthrough matches closed/open props only.
+  AnimatePresence: ({ children }: { children: ReactNode }): ReactNode => children,
+}))
 
 const createOption = (key: string, label: string): MenuItemProp => ({
   key,

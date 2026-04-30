@@ -2,7 +2,8 @@ import { SendRecipientForm } from 'pages/Swap/Send/SendRecipientForm'
 import { MultichainContext } from 'state/multichain/types'
 import { SendContext, SendContextType } from 'state/send/SendContext'
 import { SwapAndLimitContext } from 'state/swap/types'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { DAI } from 'uniswap/src/constants/tokens'
 import { SwapTab } from 'uniswap/src/types/screens/interface'
 import { shortenAddress } from 'utilities/src/addresses'
@@ -115,8 +116,8 @@ const mockedSendContextWithUnitag: SendContextType = {
 }
 
 describe('SendCurrencyInputform', () => {
-  it('should render placeholder values', () => {
-    const { container } = render(
+  it('should render placeholder values', async () => {
+    const { container } = await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <SendContext.Provider value={mockedSendContextDefault}>
@@ -129,8 +130,8 @@ describe('SendCurrencyInputform', () => {
     expect(container.firstChild).toMatchSnapshot()
   })
 
-  it('should render correctly with no verified recipient', () => {
-    const { container } = render(
+  it('should render correctly with no verified recipient', async () => {
+    const { container } = await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <SendContext.Provider value={mockedSendContextRecipientInput}>
@@ -143,8 +144,8 @@ describe('SendCurrencyInputform', () => {
     expect(container.firstChild).toMatchSnapshot()
   })
 
-  it('should render correctly with verified recipient', () => {
-    const { container } = render(
+  it('should render correctly with verified recipient', async () => {
+    const { container } = await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <SendContext.Provider value={mockedSendContextWithVerifiedRecipientInput}>
@@ -160,8 +161,8 @@ describe('SendCurrencyInputform', () => {
     expect(container.firstChild).toMatchSnapshot()
   })
 
-  it('should render correctly with unitag', () => {
-    const { container } = render(
+  it('should render correctly with unitag', async () => {
+    const { container } = await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <SendContext.Provider value={mockedSendContextWithUnitag}>

@@ -46,6 +46,9 @@ export function isRemoteReportingEnabled() {
  * Babel `transform-inline-environment-variables` (static `process.env.REACT_APP_FOO` is frozen at compile time in some bundles).
  */
 export function readReactAppEnvVar(key) {
+    if (typeof process === 'undefined' || !process.env) {
+        return undefined;
+    }
     return process.env[key];
 }
 //# sourceMappingURL=env.native.js.map

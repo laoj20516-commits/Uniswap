@@ -1,0 +1,129 @@
+{
+  "generatedAt": "2026-04-27T13:28:36.437Z",
+  "config": {
+    "officialBase": "http://127.0.0.1:4000",
+    "officialBaseMode": "local-mirror",
+    "officialBaseMirror": "http://127.0.0.1:4000",
+    "localBase": "http://127.0.0.1:4000",
+    "includePools": true,
+    "includeAll": true,
+    "gateMode": "strict",
+    "forceStrictLocal": true,
+    "officialAuthBearerSet": false,
+    "endpointAllowlistIds": [],
+    "endpointDenylistIds": [],
+    "gateAllowlistIds": [],
+    "gateDenylistIds": []
+  },
+  "totals": {
+    "compared": 13,
+    "failures": 0,
+    "gateFailures": 0
+  },
+  "results": [
+    {
+      "id": "exploreStats.chain1",
+      "endpointPath": "/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "protocolStats.chain1",
+      "endpointPath": "/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "tokenRankings.chain1",
+      "endpointPath": "/v2/uniswap.explore.v1.ExploreStatsService/TokenRankings",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "exploreStats.ALL_NETWORKS",
+      "endpointPath": "/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "protocolStats.ALL_NETWORKS",
+      "endpointPath": "/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "tokenRankings.ALL_NETWORKS",
+      "endpointPath": "/v2/uniswap.explore.v1.ExploreStatsService/TokenRankings",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "getPair.chain1.usdcWeth",
+      "endpointPath": "/v2/pools.v1.PoolsService/GetPair",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "listPools.chain1.usdcWeth.v2v3",
+      "endpointPath": "/v2/pools.v1.PoolsService/ListPools",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "getPool.chain1.usdcWeth.v3_03pct",
+      "endpointPath": "/v2/pools.v1.PoolsService/GetPool",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "getRewards.zeroWallet.chain1",
+      "endpointPath": "/v2/pools.v1.PoolsService/GetRewards",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "getPosition.chain1.usdcWeth.vitalik",
+      "endpointPath": "/v2/pools.v1.PoolsService/GetPosition",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "listPositions.vitalik.chain1.p20",
+      "endpointPath": "/v2/pools.v1.PoolsService/ListPositions",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    },
+    {
+      "id": "listPositions.vitalik.chain1.p20.page2",
+      "endpointPath": "/v2/pools.v1.PoolsService/ListPositions",
+      "officialStatus": 200,
+      "localStatus": 200,
+      "missingInLocal": [],
+      "extraInLocal": []
+    }
+  ]
+}

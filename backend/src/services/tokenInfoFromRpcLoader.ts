@@ -31,7 +31,7 @@ function getTokenInfoFromRpcFilePath(): string | null {
 }
 
 function loadMap(): Record<string, TokenInfoFromRpc> {
-  if (cachedMap) return cachedMap
+  if (cachedMap) {return cachedMap}
   const filePath = getTokenInfoFromRpcFilePath()
   if (!filePath) {
     cachedMap = {}
@@ -62,7 +62,7 @@ export function getTokenInfoFromRpcFile(
   chainId: number,
   address: string
 ): TokenInfoFromRpc | null {
-  if (!address || !/^0x[a-f0-9]{40}$/i.test(address)) return null
+  if (!address || !/^0x[a-f0-9]{40}$/i.test(address)) {return null}
   const map = loadMap()
   const key = toKey(chainId, address)
   const entry = map[key]

@@ -50,7 +50,7 @@ const DEFAULT_SLIPPAGE_BPS = 50
 
 /** Resolve pool token address: native (0x0000/DEFAULT_NATIVE_ADDRESS/NATIVE) → WETH for V4 pools. 先解析为 Currency，再按 isNativeCurrency 精准分支。 */
 function resolvePoolTokenAddress(chainId: number, address: string): string {
-  if (!address) return getWrappedNativeAddressByChainIdSync(chainId)
+  if (!address) {return getWrappedNativeAddressByChainIdSync(chainId)}
   const currency = currencyFromChainIdAndAddress(chainId, address)
   if (currency !== null && isNativeCurrency(currency)) {
     return getWrappedNativeAddressByChainIdSync(chainId)
@@ -59,35 +59,35 @@ function resolvePoolTokenAddress(chainId: number, address: string): string {
 }
 
 function parseAmount(v: string | { amount?: string } | undefined): string {
-  if (v == null) return '0'
+  if (v == null) {return '0'}
   const s = typeof v === 'string' ? v : (v as { amount?: string })?.amount
   return s && s !== '0' ? String(BigInt(s)) : '0'
 }
 
 function mapFeeToV4(fee?: number): number {
-  if (fee == null) return 3000
-  if (fee <= 100) return 100
-  if (fee <= 500) return 500
-  if (fee <= 3000) return 3000
+  if (fee == null) {return 3000}
+  if (fee <= 100) {return 100}
+  if (fee <= 500) {return 500}
+  if (fee <= 3000) {return 3000}
   return 10000
 }
 
 function getTickSpacing(fee: number): number {
-  if (fee <= 100) return 1
-  if (fee <= 500) return 10
-  if (fee <= 3000) return 60
+  if (fee <= 100) {return 1}
+  if (fee <= 500) {return 10}
+  if (fee <= 3000) {return 60}
   return 200
 }
 
 function getPoolFromPosition(position: unknown): { token0: string; token1: string; fee?: number } | null {
-  if (!position || typeof position !== 'object') return null
+  if (!position || typeof position !== 'object') {return null}
   const p = position as Record<string, unknown>
   const pool = p.pool ?? p
-  if (!pool || typeof pool !== 'object') return null
+  if (!pool || typeof pool !== 'object') {return null}
   const po = pool as Record<string, unknown>
   const t0 = po.token0 ?? po.tokenA
   const t1 = po.token1 ?? po.tokenB
-  if (typeof t0 !== 'string' || typeof t1 !== 'string') return null
+  if (typeof t0 !== 'string' || typeof t1 !== 'string') {return null}
   return { token0: t0, token1: t1, fee: typeof po.fee === 'number' ? po.fee : undefined }
 }
 
@@ -174,7 +174,7 @@ export async function createLPPositionV4(
   let tickL = tickLower
   let tickU = tickUpper
   if (swapped) {
-    ;[amt0, amt1] = [amt1, amt0]
+    [amt0, amt1] = [amt1, amt0]
     const inv = invertTicks(tickLower, tickUpper)
     tickL = inv.tickLower
     tickU = inv.tickUpper
@@ -282,7 +282,7 @@ export async function increaseLPPositionV4(
   const { currency0, currency1, swapped } = sortPoolCurrencies(addr0, addr1, weth, chainId)
   let amt0 = amount0Raw
   let amt1 = amount1Raw
-  if (swapped) [amt0, amt1] = [amt1, amt0]
+  if (swapped) {[amt0, amt1] = [amt1, amt0]}
 
   const nativeAddr = chain ? getNativeAddress(chain) : NATIVE_ADDRESS_FOR_TRADING_API
   let actions = '0x'

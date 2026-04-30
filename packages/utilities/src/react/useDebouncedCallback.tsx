@@ -20,7 +20,7 @@ export function useDebouncedCallback<T extends (...args: unknown[]) => unknown>(
   const timeoutRef = useRef<NodeJS.Timeout>()
 
   useEffect(() => {
-    return () => {
+    return (): void => {
       if (timeoutRef.current) {
         clearTimeout(timeoutRef.current)
       }

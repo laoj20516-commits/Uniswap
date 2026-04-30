@@ -24,6 +24,11 @@ export declare const isMobileWebSafari: boolean;
 export declare const isMobileWebAndroid: boolean;
 export declare const isExtension: boolean;
 export declare const isMobileApp: boolean;
+/**
+ * Web builds default to interface runtime unless explicitly disabled.
+ * This keeps environment classification stable when a dev toolchain forgets
+ * to inject REACT_APP_IS_UNISWAP_INTERFACE.
+ */
 export declare const isInterface: boolean;
 export declare const isInterfaceDesktop: boolean;
 //# sourceMappingURL=index.web.d.ts.map

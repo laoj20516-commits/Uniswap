@@ -7,17 +7,14 @@ import { PipelineNotificationEvents } from 'aws-cdk-lib/aws-codepipeline'
 import * as sm from 'aws-cdk-lib/aws-secretsmanager'
 import { CodeBuildStep, CodePipeline, CodePipelineSource } from 'aws-cdk-lib/pipelines'
 import { Construct } from 'constructs'
-import dotenv from 'dotenv'
 import 'source-map-support/register'
 import { SUPPORTED_CHAINS } from '../lib/handlers/injector-sor'
 import { STAGE } from '../lib/util/stage'
 import { RoutingAPIStack } from './stacks/routing-api-stack'
 
+// monorepo .env.defaults + packages/routing-api/.env
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { envDefaultsPathFrom } = require('../scripts/resolve-repo-env-defaults.cjs') as {
-  envDefaultsPathFrom: (startDir: string) => string
-}
-dotenv.config({ path: envDefaultsPathFrom(__dirname) })
+require('../scripts/loadRoutingApiEnv.cjs')
 
 export class RoutingAPIStage extends Stage {
   public readonly url: CfnOutput

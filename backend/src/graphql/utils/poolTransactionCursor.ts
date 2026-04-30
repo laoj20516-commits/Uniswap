@@ -87,16 +87,16 @@ export function filterSortAndTake<T extends { usdValue?: { value?: unknown }; to
       const t = Number(tx.timestamp ?? 0)
       const id = getTxId(tx)
       if (asc) {
-        if (sv > payload.sv) return true
-        if (sv < payload.sv) return false
-        if (t > payload.t) return true
-        if (t < payload.t) return false
+        if (sv > payload.sv) {return true}
+        if (sv < payload.sv) {return false}
+        if (t > payload.t) {return true}
+        if (t < payload.t) {return false}
         return id > payload.i
       } else {
-        if (sv < payload.sv) return true
-        if (sv > payload.sv) return false
-        if (t < payload.t) return true
-        if (t > payload.t) return false
+        if (sv < payload.sv) {return true}
+        if (sv > payload.sv) {return false}
+        if (t < payload.t) {return true}
+        if (t > payload.t) {return false}
         return id < payload.i
       }
     })
@@ -107,11 +107,11 @@ export function filterSortAndTake<T extends { usdValue?: { value?: unknown }; to
     const svA = getSortValue(a, orderBy)
     const svB = getSortValue(b, orderBy)
     const diff = svA - svB
-    if (diff !== 0) return mult * (diff > 0 ? 1 : -1)
+    if (diff !== 0) {return mult * (diff > 0 ? 1 : -1)}
     const tA = Number(a.timestamp ?? 0)
     const tB = Number(b.timestamp ?? 0)
     const tDiff = tA - tB
-    if (tDiff !== 0) return mult * (tDiff > 0 ? 1 : -1)
+    if (tDiff !== 0) {return mult * (tDiff > 0 ? 1 : -1)}
     const idA = getTxId(a)
     const idB = getTxId(b)
     return idA.localeCompare(idB)

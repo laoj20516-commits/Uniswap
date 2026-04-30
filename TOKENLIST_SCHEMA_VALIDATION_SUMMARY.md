@@ -5,6 +5,7 @@
 ### ✅ 核心验证通过
 
 `tokenlist.json` 文件的核心结构符合 Token List Schema 规范：
+
 - ✅ 必需字段完整（name, timestamp, version, tokens）
 - ✅ 代币基本字段完整（chainId, address, name, symbol, decimals）
 - ✅ 数据结构正确
@@ -26,15 +27,18 @@
 
 **问题**: 164 个代币的地址不符合 Ethereum 地址模式 `^0x[a-fA-F0-9]{40}$`
 
-**原因**: 
+**原因**:
+
 - 这些可能是 **Solana 地址**（Base58 编码，32-44 字符）
 - 或其他非 Ethereum 链的地址格式
 
 **示例**:
+
 - Solana 地址: `So11111111111111111111111111111111111111112`
 - Ethereum 地址: `0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48`
 
 **Schema 定义**:
+
 ```json
 "address": {
   "pattern": "^0x[a-fA-F0-9]{40}$",  // 只匹配 Ethereum 地址
@@ -52,6 +56,7 @@
 **问题**: 91 个 logoURI 不符合标准 URI 格式
 
 **原因**:
+
 - 相对路径（如 `/web/token-logos/1_native.png`）
 - IPFS URI（如 `ipfs://QmXfzKRvjZz3u5JRgC4v5mGVbm9ahrUiB4DgzHBsnWbTMM`）
 - 其他非标准格式
@@ -65,6 +70,7 @@
 ### 方案 1: 使用灵活验证（推荐）
 
 使用 `validate-tokenlist-schema-flexible.mjs`，它：
+
 - ✅ 允许扩展字段（market, price 等）
 - ✅ 对地址格式更宽松
 - ✅ 对 URI 格式更宽松
@@ -77,6 +83,7 @@ node scripts/validate-tokenlist-schema-flexible.mjs
 ### 方案 2: 修改 Schema 以支持扩展
 
 可以创建一个扩展的 Schema，明确支持：
+
 - 多链地址格式（Ethereum, Solana 等）
 - 扩展字段（market, price, project 等）
 - 多种 URI 格式（相对路径、IPFS 等）
@@ -135,4 +142,3 @@ node scripts/validate-tokenlist-schema.mjs
 `server/src/web/tokenlist-validation-errors.json`
 
 可以查看该文件了解所有验证错误的详细信息。
-

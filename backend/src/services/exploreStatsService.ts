@@ -140,6 +140,32 @@ const EXPLORE_STATS_REWARDS_BATCH_SIZE = parseExploreStatsPositiveIntEnv(
 )
 
 /**
+ * Lightweight ranking key for `LocalPoolData` (no GraphQL cache / `getLocalTokenForLookup`).
+ * For `ALL_NETWORKS`, `getLocalPoolsByChainId` returns the full universe; ranking first and
+ * only then running `transformPoolToPoolStats` avoids O(N) heavy transforms (previously felt
+ * like a hang in Jest / dev).
+ */
+function extractExploreLocalPoolRankScore(localPool: LocalPoolData, sortPoolsByTvl: boolean): number {
+  if (sortPoolsByTvl) {
+    const totalLiquidityStr =
+      extractNumericValue(localPool.totalLiquidity) ||
+      extractNumericValue(localPool.totalValueLockedUSD) ||
+      ''
+    const totalLiquidity = totalLiquidityStr ? parseFloat(totalLiquidityStr) : 0
+    return isNaN(totalLiquidity) || !isFinite(totalLiquidity) ? 0 : totalLiquidity
+  }
+  const volume24hStr =
+    extractNumericValue(localPool.volumeUSD) ||
+    extractNumericValue(localPool.volume24h) ||
+    ''
+  const volume24h = volume24hStr ? parseFloat(volume24hStr) : NaN
+  if (isNaN(volume24h) || !isFinite(volume24h) || volume24h === 0) {
+    return 0
+  }
+  return volume24h
+}
+
+/**
  * Fetch price history for a token and convert to PriceHistory format
  *
  * @param chain Chain enum
@@ -343,7 +369,7 @@ function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chai
 
   // Extract and sanitize addresses
   const extractAddress = (addr: string | undefined | null, protocolVersion?: 'V2' | 'V3' | 'V4'): string | null => {
-    if (!addr) return null
+    if (!addr) {return null}
     const cleanAddr = addr.includes(':') ? addr.split(':').pop() || addr : addr
     const sanitized = AddressValidator.sanitizePool(cleanAddr, protocolVersion) || AddressValidator.sanitize(cleanAddr)
     return sanitized
@@ -355,10 +381,10 @@ function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chai
 
   // Extract token data from LocalPoolData structure
   const extractTokenDataFromLocal = (token: LocalPoolData['token0'], chain: Chain): BasePoolStats['token0'] => {
-    if (!token) return null
+    if (!token) {return null}
     const tokenId = extractAddress(token.id || token.address)
     const tokenAddress = extractAddress(token.address || token.id)
-    if (!tokenId || !tokenAddress) return null
+    if (!tokenId || !tokenAddress) {return null}
 
     // Try to get logoUrl from multiple sources with priority:
     // 1. token.project?.logoUrl (from localPool data)
@@ -567,11 +593,11 @@ function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chai
     const v4PoolId = localPool.poolId ? extractAddress(localPool.poolId, 'V4') : poolId
 
     const extractHookData = (hook: LocalPoolData['hook']): PoolStatsV4['hook'] => {
-      if (!hook) return null
+      if (!hook) {return null}
       // Hook addresses are standard Ethereum addresses (42 chars), not V4 pool hashes (64 chars)
       const hookId = extractAddress(hook.id || hook.address, 'V3') // Use V3 for standard address format
       const hookAddress = extractAddress(hook.address || hook.id, 'V3') // Use V3 for standard address format
-      if (!hookId || !hookAddress) return null
+      if (!hookId || !hookAddress) {return null}
       return { id: hookId, address: hookAddress }
     }
 
@@ -655,7 +681,7 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
 
   // Extract and sanitize addresses - support both standard addresses (42 chars) and V4 hashes (64 chars)
   const extractAddress = (addr: string | undefined | null, protocolVersion?: 'V2' | 'V3' | 'V4'): string | null => {
-    if (!addr) return null
+    if (!addr) {return null}
     // Remove chainId prefix if present (e.g., "1:0x..." -> "0x...")
     const cleanAddr = addr.includes(':') ? addr.split(':').pop() || addr : addr
     // Sanitize and validate address format (supports both V2/V3 42-char and V4 64-char addresses)
@@ -673,7 +699,7 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
 
   // Helper function to extract token data
   const extractTokenData = (token: PoolTokenData | undefined): BasePoolStats['token0'] => {
-    if (!token) return null
+    if (!token) {return null}
     const tokenId = extractAddress(token.id || token.address)
     const tokenAddress = extractAddress(token.address || token.id)
     if (!tokenId || !tokenAddress) {
@@ -706,7 +732,7 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
 
   // Helper function to extract hook data (V4 only)
   const extractHookData = (hook: V4Pool['hook']): PoolStatsV4['hook'] => {
-    if (!hook) return null
+    if (!hook) {return null}
     // Hook addresses are standard Ethereum addresses (42 chars), not V4 pool hashes (64 chars)
     const hookId = extractAddress(hook.id || hook.address, 'V3') // Use V3 for standard address format
     const hookAddress = extractAddress(hook.address || hook.id, 'V3') // Use V3 for standard address format
@@ -726,7 +752,7 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
   // Base pool stats (common fields)
   const baseStats: Omit<BasePoolStats, 'protocolVersion' | 'poolId' | 'feeTier' | 'hook' | 'token0' | 'token1' | 'boostedApr' | 'volume30Day' | 'volume1Day'> & { volume1Day?: { value: string } | undefined; volume30Day?: { value: string } | undefined } = {
     id: poolId || AddressValidator.normalize(chain, NATIVE_ADDRESS_FOR_TRADING_API) || '',
-    chain: chain,
+    chain,
     address: poolAddress || AddressValidator.normalize(chain, NATIVE_ADDRESS_FOR_TRADING_API) || '',
     totalLiquidity: {
       value: totalLiquidity.toString(),
@@ -837,7 +863,7 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
         id: poolData.id,
         address: poolData.address,
         poolId: poolData.poolId,
-        protocolVersion: protocolVersion,
+        protocolVersion,
       },
       chain,
       extractedPoolId: poolId,
@@ -958,87 +984,147 @@ export async function getExploreStats(
       })
     }
 
-    const allPools: PoolStats[] = []
-    const poolsV2: PoolStatsV2[] = []
-    const poolsV3: PoolStatsV3[] = []
-    const poolsV4: PoolStatsV4[] = []
+    const poolLimit = Math.min(config.defaultPoolLimit, config.maxPoolLimit)
 
-    for (const localPool of localPools) {
-      if (!localPool.protocolVersion || !['V2', 'V3', 'V4'].includes(localPool.protocolVersion as string)) {
-        continue
+    let poolsV2: PoolStatsV2[]
+    let poolsV3: PoolStatsV3[]
+    let poolsV4: PoolStatsV4[]
+
+    if (isAllNetworks) {
+      type RankedLocal = { localPool: LocalPoolData; chain: Chain; score: number }
+      const rankedV2: RankedLocal[] = []
+      const rankedV3: RankedLocal[] = []
+      const rankedV4: RankedLocal[] = []
+      for (const localPool of localPools) {
+        if (!localPool.protocolVersion || !['V2', 'V3', 'V4'].includes(localPool.protocolVersion as string)) {
+          continue
+        }
+        const chain: Chain | null =
+          (localPool.chain as Chain) ??
+          (localPool.chainId != null ? getChainFromChainId(Number(localPool.chainId)) : null)
+        if (!chain) {
+          continue
+        }
+        const lp = localPool as LocalPoolData
+        const score = extractExploreLocalPoolRankScore(lp, config.sortPoolsByTvl)
+        const pv = localPool.protocolVersion as string
+        const row: RankedLocal = { localPool: lp, chain, score }
+        if (pv === 'V2') {
+          rankedV2.push(row)
+        } else if (pv === 'V3') {
+          rankedV3.push(row)
+        } else if (pv === 'V4') {
+          rankedV4.push(row)
+        }
       }
-      const chain: Chain | null =
-        (localPool.chain as Chain) ??
-        (localPool.chainId != null ? getChainFromChainId(Number(localPool.chainId)) : null)
-      if (!chain) {
-        continue
-      }
-      const poolStat = transformPoolToPoolStats(localPool, chain)
-      if (!poolStat) {
-        continue
-      }
-      if ('protocolVersion' in poolStat) {
-        const pv = poolStat.protocolVersion
-        const pvStr = pv === 'V2' ? 'V2' : pv === 'V3' ? 'V3' : pv === 'V4' ? 'V4' : String(pv)
-        if (pvStr === 'V2') {
+      const byScore = (a: RankedLocal, b: RankedLocal) => b.score - a.score
+      rankedV2.sort(byScore)
+      rankedV3.sort(byScore)
+      rankedV4.sort(byScore)
+
+      poolsV2 = []
+      poolsV3 = []
+      poolsV4 = []
+      for (const { localPool, chain } of rankedV2.slice(0, poolLimit)) {
+        const poolStat = transformPoolToPoolStats(localPool, chain)
+        if (poolStat && 'protocolVersion' in poolStat && poolStat.protocolVersion === 'V2') {
           poolsV2.push(poolStat as PoolStatsV2)
-          allPools.push(poolStat as PoolStats)
-        } else if (pvStr === 'V3') {
+        }
+      }
+      for (const { localPool, chain } of rankedV3.slice(0, poolLimit)) {
+        const poolStat = transformPoolToPoolStats(localPool, chain)
+        if (poolStat && 'protocolVersion' in poolStat && poolStat.protocolVersion === 'V3') {
           poolsV3.push(poolStat as PoolStatsV3)
-          allPools.push(poolStat as PoolStats)
-        } else if (pvStr === 'V4') {
+        }
+      }
+      for (const { localPool, chain } of rankedV4.slice(0, poolLimit)) {
+        const poolStat = transformPoolToPoolStats(localPool, chain)
+        if (poolStat && 'protocolVersion' in poolStat && poolStat.protocolVersion === 'V4') {
           poolsV4.push(poolStat as PoolStatsV4)
-          allPools.push(poolStat as PoolStats)
+        }
+      }
+    } else {
+      const allPools: PoolStats[] = []
+      poolsV2 = []
+      poolsV3 = []
+      poolsV4 = []
+
+      for (const localPool of localPools) {
+        if (!localPool.protocolVersion || !['V2', 'V3', 'V4'].includes(localPool.protocolVersion as string)) {
+          continue
+        }
+        const chain: Chain | null =
+          (localPool.chain as Chain) ??
+          (localPool.chainId != null ? getChainFromChainId(Number(localPool.chainId)) : null)
+        if (!chain) {
+          continue
+        }
+        const poolStat = transformPoolToPoolStats(localPool, chain)
+        if (!poolStat) {
+          continue
+        }
+        if ('protocolVersion' in poolStat) {
+          const pv = poolStat.protocolVersion
+          const pvStr = pv === 'V2' ? 'V2' : pv === 'V3' ? 'V3' : pv === 'V4' ? 'V4' : String(pv)
+          if (pvStr === 'V2') {
+            poolsV2.push(poolStat as PoolStatsV2)
+            allPools.push(poolStat as PoolStats)
+          } else if (pvStr === 'V3') {
+            poolsV3.push(poolStat as PoolStatsV3)
+            allPools.push(poolStat as PoolStats)
+          } else if (pvStr === 'V4') {
+            poolsV4.push(poolStat as PoolStatsV4)
+            allPools.push(poolStat as PoolStats)
+          } else {
+            allPools.push(poolStat as PoolStats)
+          }
         } else {
           allPools.push(poolStat as PoolStats)
         }
-      } else {
-        allPools.push(poolStat as PoolStats)
       }
+
+      if (config.sortPoolsByTvl) {
+        poolsV2.sort((a: PoolStatsV2, b: PoolStatsV2) => {
+          const tvlA = parseFloat(a.totalLiquidity?.value || '0')
+          const tvlB = parseFloat(b.totalLiquidity?.value || '0')
+          return tvlB - tvlA
+        })
+        poolsV3.sort((a: PoolStatsV3, b: PoolStatsV3) => {
+          const tvlA = parseFloat(a.totalLiquidity?.value || '0')
+          const tvlB = parseFloat(b.totalLiquidity?.value || '0')
+          return tvlB - tvlA
+        })
+        poolsV4.sort((a: PoolStatsV4, b: PoolStatsV4) => {
+          const tvlA = parseFloat(a.totalLiquidity?.value || '0')
+          const tvlB = parseFloat(b.totalLiquidity?.value || '0')
+          return tvlB - tvlA
+        })
+      } else {
+        poolsV2.sort((a: PoolStatsV2, b: PoolStatsV2) => {
+          const volumeA = parseFloat(a.volume1Day?.value || '0')
+          const volumeB = parseFloat(b.volume1Day?.value || '0')
+          return volumeB - volumeA
+        })
+        poolsV3.sort((a: PoolStatsV3, b: PoolStatsV3) => {
+          const volumeA = parseFloat(a.volume1Day?.value || '0')
+          const volumeB = parseFloat(b.volume1Day?.value || '0')
+          return volumeB - volumeA
+        })
+        poolsV4.sort((a: PoolStatsV4, b: PoolStatsV4) => {
+          const volumeA = parseFloat(a.volume1Day?.value || '0')
+          const volumeB = parseFloat(b.volume1Day?.value || '0')
+          return volumeB - volumeA
+        })
+      }
+
+      poolsV2 = poolsV2.slice(0, poolLimit)
+      poolsV3 = poolsV3.slice(0, poolLimit)
+      poolsV4 = poolsV4.slice(0, poolLimit)
     }
 
-    // Sort all pools by TVL or volume (based on config) and limit to configured limit per version
-    const poolLimit = Math.min(config.defaultPoolLimit, config.maxPoolLimit)
-
-    if (config.sortPoolsByTvl) {
-      // Sort by TVL (descending)
-      poolsV2.sort((a: PoolStatsV2, b: PoolStatsV2) => {
-        const tvlA = parseFloat(a.totalLiquidity?.value || '0')
-        const tvlB = parseFloat(b.totalLiquidity?.value || '0')
-        return tvlB - tvlA
-      })
-      poolsV3.sort((a: PoolStatsV3, b: PoolStatsV3) => {
-        const tvlA = parseFloat(a.totalLiquidity?.value || '0')
-        const tvlB = parseFloat(b.totalLiquidity?.value || '0')
-        return tvlB - tvlA
-      })
-      poolsV4.sort((a: PoolStatsV4, b: PoolStatsV4) => {
-        const tvlA = parseFloat(a.totalLiquidity?.value || '0')
-        const tvlB = parseFloat(b.totalLiquidity?.value || '0')
-        return tvlB - tvlA
-      })
-    } else {
-      // Sort by volume (descending)
-      poolsV2.sort((a: PoolStatsV2, b: PoolStatsV2) => {
-        const volumeA = parseFloat(a.volume1Day?.value || '0')
-        const volumeB = parseFloat(b.volume1Day?.value || '0')
-        return volumeB - volumeA
-      })
-      poolsV3.sort((a: PoolStatsV3, b: PoolStatsV3) => {
-        const volumeA = parseFloat(a.volume1Day?.value || '0')
-        const volumeB = parseFloat(b.volume1Day?.value || '0')
-        return volumeB - volumeA
-      })
-      poolsV4.sort((a: PoolStatsV4, b: PoolStatsV4) => {
-        const volumeA = parseFloat(a.volume1Day?.value || '0')
-        const volumeB = parseFloat(b.volume1Day?.value || '0')
-        return volumeB - volumeA
-      })
-    }
-
-    const topV2Pools = poolsV2.slice(0, poolLimit)
-    const topV3Pools = poolsV3.slice(0, poolLimit)
-    const topV4Pools = poolsV4.slice(0, poolLimit)
+    const topV2Pools = poolsV2
+    const topV3Pools = poolsV3
+    const topV4Pools = poolsV4
 
     // Rebuild allPools with top pools only, then sort
     const topAllPools = [...topV2Pools, ...topV3Pools, ...topV4Pools] as PoolStats[]
@@ -1426,7 +1512,7 @@ export async function getExploreStats(
 
         return {
           chain: tokenChain,
-          address: address,
+          address,
           symbol: token.symbol || '',
           name: token.name || '',
           decimals, // 现在保证是有效的整数，不会是 NaN
@@ -1559,14 +1645,14 @@ export async function getExploreStats(
 
     getLogger().info('getExploreStats: Stats fetched successfully', {
       chainId: chainIdNorm,
-      totalPools: allPools.length,
+      totalPools: topAllPools.length,
       v2Pools: poolsV2.length,
       v3Pools: poolsV3.length,
       v4Pools: poolsV4.length,
       totalTokens: tokenStats.length,
       samplePool: (() => {
-        const firstPool = allPools[0]
-        if (!firstPool) return null
+        const firstPool = topAllPools[0]
+        if (!firstPool) {return null}
 
         // Extract actual pool data from wrapper objects
         let actualPool: PoolStatsV2 | PoolStatsV3 | PoolStatsV4 | null = null
@@ -1580,7 +1666,7 @@ export async function getExploreStats(
           actualPool = firstPool as PoolStatsV2 | PoolStatsV3 | PoolStatsV4
         }
 
-        if (!actualPool) return null
+        if (!actualPool) {return null}
 
         return {
           id: actualPool.id,
@@ -1627,7 +1713,7 @@ export async function getExploreStats(
         const fetchRewardsForPool = async (pool: PoolStats) => {
           const poolChain = pool.chain
           const chainId = getChainId(poolChain)
-          if (!chainId) return { pool, boostedApr: null }
+          if (!chainId) {return { pool, boostedApr: null }}
 
           const poolId = 'poolId' in pool && pool.poolId ? pool.poolId : pool.address
 
@@ -1912,8 +1998,15 @@ export async function initializeExploreStatsCleanup(): Promise<void> {
   }
 }
 
-// 延迟初始化（在模块加载后初始化）；Jest 下跳过，避免 open handles / 非确定性定时器
-if (typeof setInterval !== 'undefined' && process.env.JEST_WORKER_ID === undefined) {
+// 延迟初始化（在模块加载后初始化）；Jest / 关缓存 / 显式禁止 GraphQL 清理调度时跳过（与 graphQLcache 的 skipGraphqlCacheCleanupScheduler 语义对齐）
+const skipExploreStatsPeriodicCleanup =
+  process.env.NODE_ENV === 'test' ||
+  process.env.JEST_WORKER_ID !== undefined ||
+  process.env.DISABLE_CACHE === 'true' ||
+  process.env.DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD === '1' ||
+  process.env.DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD === 'true'
+
+if (typeof setInterval !== 'undefined' && !skipExploreStatsPeriodicCleanup) {
   setTimeout(async () => {
     await initializeExploreStatsCleanup()
   }, 1000) // 延迟1秒初始化，确保 CacheCleanupManager 已加载

@@ -80,7 +80,7 @@ export function TokenSelectorPanel({
                 <Text color="$neutral2" variant="body3">
                   {t('send.input.token.balance.title', {
                     balance: formattedCurrencyBalance,
-                    symbol: currencyInfo.currency.symbol,
+                    symbol: currencyInfo.currency.symbol ?? '',
                   })}
                 </Text>
               )}

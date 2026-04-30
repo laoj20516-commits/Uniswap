@@ -32,7 +32,9 @@ export function SpinningLoader({ size = 20, disabled, color }: SpinningLoaderPro
       }),
       -1,
     )
-    return () => cancelAnimation(rotation)
+    return (): void => {
+      cancelAnimation(rotation)
+    }
   }, [rotation])
 
   if (disabled) {

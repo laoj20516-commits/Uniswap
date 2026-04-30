@@ -47,10 +47,10 @@ Functions will be deployed to Cloudflare where they will be ran automatically wh
   - `NODE_OPTIONS=--dns-result-order=ipv4first`: wrangler still serves to IPv4 which isn't compatible with Node 18 which default resolves to IPv6 so we need to specify to serve to IPv4
   - `PORT-3001 --yarn start`: runs default yarn start on port 3001
     - when exiting Miniflare, may need to clean up process on port 3001 separately: `kill $(lsof -t -i:3001)`
-- `yarn test:cloud` (NODE_OPTIONS=--experimental-vm-modules yarn jest functions --watch --config=functions/jest.config.json), script to test cloud functions with jest
+- `yarn test:cloud` (NODE_OPTIONS=--experimental-vm-modules yarn jest functions --watch --config=functions/jest.config.cjs), script to test cloud functions with jest
 
   - `NODE_OPTIONS=--experimental-vm-modules`: support for ES Modules and Web Assembly
-  - `--config=functions/jest.config.json`: specifying which config file to use
+  - `--config=functions/jest.config.cjs`: Jest config (merges monorepo `config/jest-presets/jest/globals.js` via `with-jest-globals.cjs`)
 
   ## Additional Documents
 

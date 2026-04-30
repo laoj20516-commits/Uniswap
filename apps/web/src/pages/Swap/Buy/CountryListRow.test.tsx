@@ -1,11 +1,12 @@
 import { CountryListRow } from 'pages/Swap/Buy/CountryListRow'
 import { US } from 'test-utils/constants'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 describe('CountryListRow', () => {
-  it('should render', () => {
+  it('should render', async () => {
     const clickHandler = jest.fn()
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <CountryListRow country={US} selectedCountry={undefined} onClick={clickHandler} style={{}} />,
     )
     screen.getByText('United States').click()
@@ -14,9 +15,9 @@ describe('CountryListRow', () => {
     expect(container.firstChild).toMatchSnapshot()
   })
 
-  it('should render selected country', () => {
+  it('should render selected country', async () => {
     const clickHandler = jest.fn()
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <CountryListRow country={US} selectedCountry={US} onClick={clickHandler} style={{}} />,
     )
     screen.getByText('United States').click()

@@ -1,4 +1,4 @@
-import { MetaTagInjectorInput } from 'shared-cloud/metatags'
+import { MetaTagInjectorInput } from '../../src/shared-cloud/metatags'
 
 /**
  * Listener class for Cloudflare's HTMLRewriter {@link https://developers.cloudflare.com/workers/runtime-apis/html-rewriter}

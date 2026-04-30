@@ -1,0 +1,277 @@
+{
+  "title": "Interface Web - Global UnhandledRejection Triage",
+  "description": "Triage dashboard for global unhandled promise rejections. Primary split by extra.error_kind, secondary split by extra.error_subkind.",
+  "layout_type": "ordered",
+  "is_read_only": false,
+  "widgets": [
+    {
+      "definition": {
+        "type": "note",
+        "content": "## Global UnhandledRejection Triage\\nUse `@extra.error_kind` for L1 split (noise vs candidate), and `@extra.error_subkind` for L2 drilldown.",
+        "background_color": "gray",
+        "font_size": "14",
+        "text_align": "left",
+        "show_tick": false
+      }
+    },
+    {
+      "definition": {
+        "type": "query_table",
+        "title": "L1 Split - By error_kind",
+        "title_size": "16",
+        "title_align": "left",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "logs",
+                "name": "q1",
+                "search": {
+                  "query": "service:interface-web @extra.surface:global_unhandledrejection"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "group_by": [
+                  {
+                    "facet": "@extra.error_kind",
+                    "limit": 10,
+                    "sort": {
+                      "aggregation": "count",
+                      "order": "desc",
+                      "metric": "count"
+                    }
+                  }
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "storage": "hot"
+              }
+            ],
+            "response_format": "scalar",
+            "sort": {
+              "count": "desc"
+            }
+          }
+        ],
+        "has_search_bar": "auto"
+      }
+    },
+    {
+      "definition": {
+        "type": "query_table",
+        "title": "L2 Split - By error_kind / error_subkind",
+        "title_size": "16",
+        "title_align": "left",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "logs",
+                "name": "q1",
+                "search": {
+                  "query": "service:interface-web @extra.surface:global_unhandledrejection"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "group_by": [
+                  {
+                    "facet": "@extra.error_kind",
+                    "limit": 10,
+                    "sort": {
+                      "aggregation": "count",
+                      "order": "desc",
+                      "metric": "count"
+                    }
+                  },
+                  {
+                    "facet": "@extra.error_subkind",
+                    "limit": 25,
+                    "sort": {
+                      "aggregation": "count",
+                      "order": "desc",
+                      "metric": "count"
+                    }
+                  }
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "storage": "hot"
+              }
+            ],
+            "response_format": "scalar",
+            "sort": {
+              "count": "desc"
+            }
+          }
+        ],
+        "has_search_bar": "auto"
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "Application Fault Candidate Trend",
+        "title_size": "16",
+        "title_align": "left",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "logs",
+                "name": "q1",
+                "search": {
+                  "query": "service:interface-web @extra.surface:global_unhandledrejection @extra.error_kind:application_fault_candidate"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "storage": "hot"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1"
+              }
+            ],
+            "response_format": "timeseries",
+            "style": {
+              "palette": "dog_classic",
+              "line_type": "solid",
+              "line_width": "normal"
+            },
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "timeseries",
+        "title": "External Wallet Noise Trend",
+        "title_size": "16",
+        "title_align": "left",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "logs",
+                "name": "q1",
+                "search": {
+                  "query": "service:interface-web @extra.surface:global_unhandledrejection @extra.error_kind:external_wallet_noise"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "storage": "hot"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "q1"
+              }
+            ],
+            "response_format": "timeseries",
+            "style": {
+              "palette": "warm",
+              "line_type": "solid",
+              "line_width": "normal"
+            },
+            "display_type": "line"
+          }
+        ]
+      }
+    },
+    {
+      "definition": {
+        "type": "query_value",
+        "title": "External Wallet Noise Ratio (%)",
+        "title_size": "16",
+        "title_align": "left",
+        "requests": [
+          {
+            "queries": [
+              {
+                "data_source": "logs",
+                "name": "noise",
+                "search": {
+                  "query": "service:interface-web @extra.surface:global_unhandledrejection @extra.error_kind:external_wallet_noise"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "storage": "hot"
+              },
+              {
+                "data_source": "logs",
+                "name": "all",
+                "search": {
+                  "query": "service:interface-web @extra.surface:global_unhandledrejection"
+                },
+                "indexes": [
+                  "*"
+                ],
+                "compute": {
+                  "aggregation": "count"
+                },
+                "storage": "hot"
+              }
+            ],
+            "formulas": [
+              {
+                "formula": "(noise / all) * 100"
+              }
+            ],
+            "response_format": "scalar"
+          }
+        ],
+        "autoscale": true,
+        "precision": 2
+      }
+    },
+    {
+      "definition": {
+        "type": "list_stream",
+        "title": "Recent Candidate Events",
+        "title_size": "16",
+        "title_align": "left",
+        "requests": [
+          {
+            "query": {
+              "data_source": "logs_stream",
+              "query_string": "service:interface-web @extra.surface:global_unhandledrejection @extra.error_kind:application_fault_candidate"
+            },
+            "columns": [
+              "timestamp",
+              "host",
+              "service",
+              "message",
+              "@extra.error_subkind",
+              "@extra.fingerprint"
+            ],
+            "response_format": "event_list"
+          }
+        ]
+      }
+    }
+  ],
+  "template_variables": [
+    {
+      "name": "service",
+      "prefix": "service",
+      "default": "interface-web"
+    }
+  ]
+}

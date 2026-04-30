@@ -14,38 +14,51 @@ export type TestRenderOptions = Omit<RenderOptions, 'wrapper'> & {
    * Default: omitted → off under `isTestEnv()`, on otherwise (e.g. if this util were used outside Jest).
    */
   web3Updater?: boolean
+  /** Passed to {@link AppTestProviders} → `StatsigTestProvider` bootstrap (real gates, no hook mocks). */
+  statsigGateValues?: Record<string, boolean>
 }
 
 /**
- * Default `render` is synchronous. Apollo `MockLink` macrotask flushing runs in `setupTests.core` `afterEach`
- * via {@link flushMockedApolloMacrotasks} from `test-utils/apolloMockFlush`.
+ * 同步 `render`：首次 `act` 不包含 `ConnectionProvider` 子树里 **`useCsrfToken` → `getCsrfToken`**
+ * 完成后的 `setState`，`jest-fail-on-console` 会把 React「not wrapped in act」记成失败。
  *
- * For heavier wagmi / `useAsyncMemo` settling, still use `renderAndFlush` / `renderHookAndFlush`.
+ * 推荐：对挂载完整 `AppTestProviders` 的用例使用 `test-utils/renderAndFlush` 的 `renderAndFlush` /
+ * `renderHookAndFlush`（内部会 `await flushProviderAsyncState()`），走 **真实** axios + nock + `useCsrfToken`，勿全局 mock 该 hook。
  *
- * Provider tree is {@link AppTestProviders} from `test-utils/appTestProviders` (re-exported from
- * `test-utils/renderInterfaceUI` together with `renderWithAppProviders` for one import surface).
+ * Apollo：`MockLink` 宏任务由 `setupTests.core` 的 `afterEach` 经 {@link flushMockedApolloMacrotasks} 冲刷。
+ *
+ * Provider 树见 {@link AppTestProviders}（`test-utils/renderInterfaceUI` 等同名导出可一并使用）。
  */
 export function renderWithAppProviders(ui: ReactElement, options?: TestRenderOptions) {
-  const { web3Updater: web3UpdaterOpt, ...renderOptions } = options ?? {}
+  const { web3Updater: web3UpdaterOpt, statsigGateValues, ...renderOptions } = options ?? {}
   const mountUpdater = shouldMountWeb3Updater(web3UpdaterOpt)
   function Wrapper({ children }: { children?: ReactNode }) {
-    return <AppTestProviders web3Updater={mountUpdater}>{children}</AppTestProviders>
+    return (
+      <AppTestProviders web3Updater={mountUpdater} statsigGateValues={statsigGateValues}>
+        {children}
+      </AppTestProviders>
+    )
   }
   return render<typeof queries>(ui, { ...renderOptions, wrapper: Wrapper })
 }
 
 export type TestRenderHookOptions<Props> = Omit<RenderHookOptions<Props>, 'wrapper'> & {
   web3Updater?: boolean
+  statsigGateValues?: Record<string, boolean>
 }
 
 function customRenderHook<Result, Props>(
   hook: (initialProps: Props) => Result,
   options?: TestRenderHookOptions<Props>,
 ) {
-  const { web3Updater: web3UpdaterOpt, ...hookOptions } = options ?? {}
+  const { web3Updater: web3UpdaterOpt, statsigGateValues, ...hookOptions } = options ?? {}
   const mountUpdater = shouldMountWeb3Updater(web3UpdaterOpt)
   function Wrapper({ children }: { children?: ReactNode }) {
-    return <AppTestProviders web3Updater={mountUpdater}>{children}</AppTestProviders>
+    return (
+      <AppTestProviders web3Updater={mountUpdater} statsigGateValues={statsigGateValues}>
+        {children}
+      </AppTestProviders>
+    )
   }
   return renderHook(hook, { ...hookOptions, wrapper: Wrapper as WrapperComponent<Props> })
 }

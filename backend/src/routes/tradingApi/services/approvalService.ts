@@ -105,7 +105,7 @@ export async function checkTokenAllowance(
     return allowance
   } catch (error) {
     // Cleanup timeout
-    if (timeoutCleanup) timeoutCleanup()
+    if (timeoutCleanup) {timeoutCleanup()}
 
     if (error instanceof Error && error.message.includes('timeout')) {
       getLogger().warn(`Allowance check timeout for ${tokenAddress} on chain ${chainId}`)

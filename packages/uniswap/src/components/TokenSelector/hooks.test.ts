@@ -49,7 +49,10 @@ import { buildCurrencyId } from 'uniswap/src/utils/currencyId'
 
 expect.extend({ toIncludeSameMembers })
 
-jest.mock('uniswap/src/features/telemetry/send')
+jest.mock('uniswap/src/features/telemetry/send', () => ({
+  sendAnalyticsEvent: jest.fn(),
+  sendAppsFlyerEvent: jest.fn(),
+}))
 
 jest.mock('uniswap/src/data/rest/tokenRankings', () => ({
   useTokenRankingsQuery: jest.fn(),
@@ -94,6 +97,13 @@ const queryResolver =
 const errorResolver = (error: Error) => (): never => {
   throw error
 }
+
+// Same Jest worker may run suites that call `jest.useFakeTimers()` without restoring. This file
+// relies on `waitFor` + Apollo updates; fake timers can stall RTL polling and look like a stuck
+// `loading: true` / `error: undefined` (e.g. useTrendingTokensOptions + portfolios error).
+beforeEach(() => {
+  jest.useRealTimers()
+})
 
 describe(useAllCommonBaseCurrencies, () => {
   const projects = createArray(3, tokenProject)
@@ -143,13 +153,24 @@ describe(useAllCommonBaseCurrencies, () => {
 
     expect(result.current.loading).toEqual(true)
 
-    await waitFor(async () => {
-      expect(result.current).toEqual({
-        loading: false,
-        refetch: expect.any(Function),
-        ...output,
-      })
-    })
+    await waitFor(
+      () => {
+        expect(result.current.loading).toBe(false)
+        expect(result.current.refetch).toEqual(expect.any(Function))
+        if (output && 'data' in output && output.data !== undefined) {
+          expect(result.current.data).toEqual(output.data)
+        }
+        if (output && 'error' in output && output.error) {
+          expect(result.current.error).toBeInstanceOf(ApolloError)
+          expect(result.current.error?.message).toBe(output.error.message)
+        }
+        if (output && Object.keys(output).length === 0) {
+          expect(result.current.data).toBeUndefined()
+          expect(result.current.error).toBeUndefined()
+        }
+      },
+      { timeout: 10_000 },
+    )
   })
 })
 
@@ -197,13 +218,24 @@ describe(useFavoriteCurrencies, () => {
 
     expect(result.current.loading).toEqual(true)
 
-    await waitFor(async () => {
-      expect(result.current).toEqual({
-        loading: false,
-        refetch: expect.any(Function),
-        ...output,
-      })
-    })
+    await waitFor(
+      () => {
+        expect(result.current.loading).toBe(false)
+        expect(result.current.refetch).toEqual(expect.any(Function))
+        if (output && 'data' in output && output.data !== undefined) {
+          expect(result.current.data).toEqual(output.data)
+        }
+        if (output && 'error' in output && output.error) {
+          expect(result.current.error).toBeInstanceOf(ApolloError)
+          expect(result.current.error?.message).toBe(output.error.message)
+        }
+        if (output && Object.keys(output).length === 0) {
+          expect(result.current.data).toBeUndefined()
+          expect(result.current.error).toBeUndefined()
+        }
+      },
+      { timeout: 10_000 },
+    )
   })
 })
 

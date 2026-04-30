@@ -22,7 +22,7 @@ const CANDLESTICK_FALLBACK_THRESHOLD = 0.1
 type RawPoint = { timestamp: number; price: number }
 
 function toPointsFromOhlc(ohlc: unknown): RawPoint[] {
-  if (!Array.isArray(ohlc)) return []
+  if (!Array.isArray(ohlc)) {return []}
   return ohlc
     .filter(Boolean)
     .map((c: { timestamp?: number; close?: { value?: number } }) => ({
@@ -33,7 +33,7 @@ function toPointsFromOhlc(ohlc: unknown): RawPoint[] {
 }
 
 function toPointsFromPriceHistory(ph: unknown): RawPoint[] {
-  if (!Array.isArray(ph)) return []
+  if (!Array.isArray(ph)) {return []}
   return ph
     .filter(Boolean)
     .map((p: { timestamp?: number; value?: number }) => ({
@@ -58,14 +58,14 @@ function upstreamDuration(duration: HistoryDuration): HistoryDuration {
  */
 export function officialInterfaceTokenPriceAddress(chain: Chain, tokenAddress: string): string | null {
   const t = typeof tokenAddress === 'string' ? tokenAddress.trim() : ''
-  if (!t) return null
-  if (isNativeTokenAddress(t, chain)) return null
+  if (!t) {return null}
+  if (isNativeTokenAddress(t, chain)) {return null}
   const wrapped = getWrappedNativeAddressByChain(chain)
   if (chain === ChainEnum.Solana) {
-    if (wrapped && (t === wrapped || t.toLowerCase() === wrapped.toLowerCase())) return null
+    if (wrapped && (t === wrapped || t.toLowerCase() === wrapped.toLowerCase())) {return null}
     return t
   }
-  if (wrapped && t.toLowerCase() === wrapped.toLowerCase()) return null
+  if (wrapped && t.toLowerCase() === wrapped.toLowerCase()) {return null}
   return t.toLowerCase()
 }
 

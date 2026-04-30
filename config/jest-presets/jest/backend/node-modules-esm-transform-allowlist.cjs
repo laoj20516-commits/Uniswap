@@ -11,6 +11,8 @@
  * “Must use import to load ES Module”。
  *
  * `transformIgnorePatterns` 默认忽略整个 node_modules；此处用负向前瞻放行白名单。
+ * 放行 `@uniswap/v4-sdk` 时配合 `backend/jest.config.js` 中对 `v4-sdk` 的 `.js` 使用
+ * `babel-protobuf-cjs-transform.cjs`（与 Buf 生成码同策略：Babel preset-env → loose CJS）。
  * Windows 下路径为 `\node_modules\@scope\pkg\`：scoped 包在 `node_modules` 之后直接是
  * `@uniswap`，不能写成 `[/\\]@uniswap`（会永远放不进白名单 → 不转译 → import 报错）。
  */
@@ -23,7 +25,9 @@ const protobufNodeModulesTransform = require.resolve('./babel-protobuf-cjs-trans
  * @type {string[]}
  */
 const transformIgnorePatterns = [
-  '[/\\\\]node_modules[/\\\\](?!(@uniswap[/\\\\](?:client-pools|client-explore|client-search)|lodash-es)([/\\\\]|$))',
+  // @apollo/client 为 ESM；graphql/client.ts 在 Jest 中需 Babel 转 CJS
+  // @uniswap/v4-sdk：部分入口为 ESM `.js`；backend 单测 `jest.requireActual('@uniswap/smart-order-router')` 时需与 babel-protobuf-cjs-transform 一致转 CJS
+  '[/\\\\]node_modules[/\\\\](?!(@apollo[/\\\\]client|@uniswap[/\\\\](?:client-pools|client-explore|client-search|v4-sdk)|lodash-es)([/\\\\]|$))',
 ]
 
 module.exports = {

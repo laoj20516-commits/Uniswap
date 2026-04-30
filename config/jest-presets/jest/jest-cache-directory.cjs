@@ -10,7 +10,7 @@
  * App- or package-specific presets should wrap this with a fixed `windowsTempSubdir`
  * (see `web-jest-cache-directory.cjs`, `uniswap-jest-cache-directory.cjs`, `ui-jest-cache-directory.cjs`,
  * `wallet-jest-cache-directory.cjs`, `utilities-jest-cache-directory.cjs`, `extension-jest-cache-directory.cjs`,
- * `mobile-jest-cache-directory.cjs`).
+ * `mobile-jest-cache-directory.cjs`, `backend-jest-cache-directory.cjs`).
  *
  * **Testing on Windows:** `process.platform` is non-configurable in many Node builds, so
  * `jest.replaceProperty(process, 'platform', …)` can throw on restore. The optional `runtime`

@@ -23,6 +23,11 @@
  */
 
 import nock from 'nock'
+import {
+  buildLocalStatsigInitializeResponse,
+  type InitializeRequest,
+} from 'test-utils/statsigLocalInitializeResponse'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 
 /** Default Statsig JS client hosts (see `@statsig/client-core` NetworkDefault). */
 const STATSIG_SDK_URL_MARKERS = [
@@ -50,19 +55,28 @@ function registerStatsigNockCorsPreflightForOrigin(origin: string): void {
   nock(origin).persist().options(/.*/).reply(204, '', STATSIG_MOCK_PREFLIGHT_HEADERS)
 }
 
-/** Minimal `initialize` body aligned with `InitializeResponse` in `backend/src/routes/statsig.ts`. */
-function statsigProxyInitializeBody(): Record<string, unknown> {
+/** 与真实客户端 `POST …/initialize` 同形请求体；响应由 `buildLocalStatsigInitializeResponse` 生成（与 backend 路由唯一真源一致）。 */
+function defaultStatsigInitializeRequestForTests(): InitializeRequest {
   return {
-    has_updates: false,
-    feature_gates: {},
-    dynamic_configs: {},
-    layer_configs: {},
-    time: Date.now(),
+    user: {
+      userID: 'jest-statsig-bootstrap',
+      customIDs: { address: '' },
+      statsigEnvironment: { tier: 'development' },
+    },
+    hash: 'djb2',
+    deltasResponseRequested: false,
   }
+}
+
+function statsigProxyInitializePayload() {
+  return buildLocalStatsigInitializeResponse(defaultStatsigInitializeRequestForTests())
 }
 
 const DEFAULT_STATSIG_PROXY_ORIGINS = [
   'https://app.uniswap.org',
+  /** Jest/jsdom 常见 `location` 无显式端口，请求落在 `http://localhost/v1/...` */
+  'http://localhost',
+  'http://127.0.0.1',
   'http://localhost:3000',
   'http://127.0.0.1:3000',
   'http://localhost:4000',
@@ -84,7 +98,7 @@ function collectProxyOrigins(extraOrigins: readonly string[] = []): string[] {
       set.add(normalizeOrigin(t))
     }
   }
-  const fromEnv = process.env.REACT_APP_DOMAIN?.trim()
+  const fromEnv = readReactAppEnvVar('REACT_APP_DOMAIN')?.trim()
   if (fromEnv && /^https?:\/\//i.test(fromEnv)) {
     set.add(normalizeOrigin(fromEnv))
   }
@@ -98,7 +112,7 @@ function collectProxyOrigins(extraOrigins: readonly string[] = []): string[] {
 function registerStatsigProxyInterceptors(extraOrigins: readonly string[] = []): void {
   for (const origin of collectProxyOrigins(extraOrigins)) {
     registerStatsigNockCorsPreflightForOrigin(origin)
-    const initBody = statsigProxyInitializeBody()
+    const initBody = statsigProxyInitializePayload()
 
     nock(origin).persist().post('/v1/statsig-proxy/initialize').reply(200, initBody, STATSIG_MOCK_JSON_HEADERS)
 
@@ -106,9 +120,10 @@ function registerStatsigProxyInterceptors(extraOrigins: readonly string[] = []):
 
     nock(origin).persist().post('/v1/statsig-proxy/reload').reply(200, { success: true }, STATSIG_MOCK_JSON_HEADERS)
 
+    // 勿匹配 `initialize` / `rgstr` / `reload`，避免与上文专用桩重复或覆盖错误顺序。
     nock(origin)
       .persist()
-      .post(/\/v1\/statsig-proxy\//)
+      .post(/\/v1\/statsig-proxy\/(?!initialize|rgstr|reload)(?:[^?#]*)/)
       .reply(200, { success: true }, STATSIG_MOCK_JSON_HEADERS)
 
     nock(origin)
@@ -142,7 +157,7 @@ export type InstallStatsigNockOptions = {
   localProxy?: boolean
   /** Default `true`. Intercept Statsig cloud hosts (when SDK is not using the proxy). */
   statsigCloud?: boolean
-  /** Extra full origins for proxy mocking, e.g. `process.env.REACT_APP_BACKEND_BASE_URL`. */
+  /** Extra full origins for proxy mocking, e.g. `readReactAppEnvVar('REACT_APP_BACKEND_BASE_URL')`. */
   extraProxyOrigins?: string[]
 }
 
@@ -151,7 +166,7 @@ export type InstallStatsigNockOptions = {
  * `REACT_APP_BACKEND_BASE_URL` (absolute `http(s)://…`); returns `[]` if unset or invalid.
  */
 export function statsigNockExtraProxyOriginsFromEnv(): string[] {
-  const raw = process.env.REACT_APP_BACKEND_BASE_URL?.trim()
+  const raw = readReactAppEnvVar('REACT_APP_BACKEND_BASE_URL')?.trim()
   if (!raw || !/^https?:\/\//i.test(raw)) {
     return []
   }
@@ -215,7 +230,7 @@ export function installStatsigFetchStub(): () => void {
   const stub: typeof fetch = async (input, init) => {
     const url = resolveRequestUrl(input)
     if (url.includes('/v1/statsig-proxy')) {
-      const initPayload = statsigProxyInitializeBody()
+      const initPayload = statsigProxyInitializePayload()
       if (/\/v1\/statsig-proxy\/initialize\b/.test(url.split('?')[0])) {
         return new Response(JSON.stringify(initPayload), {
           status: 200,

@@ -60,7 +60,7 @@ const RETRY_DELAYS_MS = [1000, 2000, 4000]
 const WSRV_PROXY = 'https://wsrv.nl/'
 
 function is403Error(error: unknown): boolean {
-  if (axios.isAxiosError(error)) return (error as AxiosError).response?.status === 403
+  if (axios.isAxiosError(error)) {return (error as AxiosError).response?.status === 403}
   return String(error).includes('403') || String(error).includes('Forbidden')
 }
 
@@ -68,8 +68,8 @@ function isRetryableError(error: unknown): boolean {
   if (axios.isAxiosError(error)) {
     const code = (error as AxiosError).code
     const status = (error as AxiosError).response?.status
-    if (code === 'ECONNRESET' || code === 'ETIMEDOUT' || code === 'ECONNREFUSED') return true
-    if (status === 403 || status === 429 || (status && status >= 500)) return true
+    if (code === 'ECONNRESET' || code === 'ETIMEDOUT' || code === 'ECONNREFUSED') {return true}
+    if (status === 403 || status === 429 || (status && status >= 500)) {return true}
   }
   const msg = String(error instanceof Error ? error.message : error)
   return msg.includes('ECONNRESET') || msg.includes('ETIMEDOUT') || msg.includes('403')
@@ -157,12 +157,12 @@ export async function downloadTokenLogosMain(
         lastError = undefined
         const contentType = (response.headers['content-type'] as string) || ''
         let extension = 'png'
-        if (contentType.includes('svg')) extension = 'svg'
-        else if (contentType.includes('webp')) extension = 'webp'
-        else if (contentType.includes('jpeg') || contentType.includes('jpg')) extension = 'jpg'
+        if (contentType.includes('svg')) {extension = 'svg'}
+        else if (contentType.includes('webp')) {extension = 'webp'}
+        else if (contentType.includes('jpeg') || contentType.includes('jpg')) {extension = 'jpg'}
         const finalPath = savePath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, `.${extension}`)
         const dir = path.dirname(finalPath)
-        if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
+        if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true })}
         fs.writeFileSync(finalPath, Buffer.from(response.data as unknown as Uint8Array))
         getLogger().info('downloadTokenLogos: Image downloaded successfully', {
           logoUrl,
@@ -196,12 +196,12 @@ export async function downloadTokenLogosMain(
         if (proxyRes.data && (proxyRes.data as Buffer).length > 0) {
           const ct = (proxyRes.headers['content-type'] as string) || ''
           let ext = 'png'
-          if (ct.includes('svg')) ext = 'svg'
-          else if (ct.includes('webp')) ext = 'webp'
-          else if (ct.includes('jpeg') || ct.includes('jpg')) ext = 'jpg'
+          if (ct.includes('svg')) {ext = 'svg'}
+          else if (ct.includes('webp')) {ext = 'webp'}
+          else if (ct.includes('jpeg') || ct.includes('jpg')) {ext = 'jpg'}
           const finalPath = savePath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, `.${ext}`)
           const dir = path.dirname(finalPath)
-          if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
+          if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true })}
           fs.writeFileSync(finalPath, Buffer.from(proxyRes.data as unknown as Uint8Array))
           getLogger().info('downloadTokenLogos: Image downloaded via wsrv.nl proxy (403 fallback)', {
             chainId, address, savePath: finalPath,
@@ -220,8 +220,8 @@ export async function downloadTokenLogosMain(
       statusCode = (error as AxiosError).response?.status
       errorCode = (error as AxiosError).code
       errorMessage = (error as AxiosError).response?.statusText || (error as AxiosError).message || 'Axios error'
-      if (statusCode) errorMessage = `HTTP ${statusCode}: ${errorMessage}`
-      else if (errorCode) errorMessage = `${errorCode}: ${errorMessage}`
+      if (statusCode) {errorMessage = `HTTP ${statusCode}: ${errorMessage}`}
+      else if (errorCode) {errorMessage = `${errorCode}: ${errorMessage}`}
     } else if (error instanceof Error) {
       errorMessage = error.message
     } else {
@@ -283,7 +283,7 @@ export async function getAlternativeLogoUrl(
     }
     const addr = address.toLowerCase()
     const manual = MANUAL_COINGECKO_OVERRIDES[addr]
-    if (manual) return manual
+    if (manual) {return manual}
 
     // CoinGecko 平台映射
     const platformMap: Record<number, string> = {
@@ -321,7 +321,7 @@ export async function getAlternativeLogoUrl(
     })
 
     const data = response.data
-    if (!data) return null
+    if (!data) {return null}
 
     // 获取图片 URL（优先使用 large，然后是 small 或 thumb）
     const alternativeLogoUrl = data.image?.large || data.image?.small || data.image?.thumb
@@ -406,7 +406,7 @@ function getTokensToDownload(options: {
       const logoUrl = (t.project?.logoURI ?? t.logoURI) as string | undefined
       if (logoUrl && (logoUrl.startsWith('http://') || logoUrl.startsWith('https://') || logoUrl.startsWith('ipfs://'))) {
         const p = urlToLocalPath(logoUrl, WEB_DATA_DIR)
-        if (p) return p
+        if (p) {return p}
       }
       return path.join(TOKEN_LOGOS_DIR, `${t.chainId}_${t.address?.toLowerCase()}.png`)
     }

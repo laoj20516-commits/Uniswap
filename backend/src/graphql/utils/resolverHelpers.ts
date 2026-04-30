@@ -43,6 +43,7 @@ export function handleSolanaChain<T extends unknown[] | null>(
     getLogger().debug(`${operation}: Solana chain has no Uniswap pools`, { chain, operation })
 
     if (cacheKey && cacheTTL) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports -- 避免 graphQLcache ↔ resolver 图环依赖
       const { setCached } = require('./graphQLcache.js')
       setCached(cacheKey, returnType === 'array' ? [] : null, cacheTTL)
     }
@@ -72,7 +73,7 @@ export function extractV3PoolsFromArray(
         if ('protocolVersion' in pool && 'chainId' in pool) {
           const localPool = pool as LocalPoolDataSource
           const cleaned = cleanPoolData(localPool, chain)
-          if (!cleaned) return null
+          if (!cleaned) {return null}
           return {
             ...cleaned,
             volume24h: localPool.volume24h,

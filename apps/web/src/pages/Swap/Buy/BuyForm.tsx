@@ -57,6 +57,16 @@ const HeaderRow = styled(Flex, {
 
 const PREDEFINED_AMOUNTS = [100, 300, 1000]
 
+function blurActiveElement(): void {
+  if (typeof document === 'undefined') {
+    return
+  }
+  const el = document.activeElement
+  if (el instanceof HTMLElement) {
+    el.blur()
+  }
+}
+
 type BuyFormProps = {
   disabled?: boolean
   initialCurrency?: TradeableAsset | null
@@ -78,8 +88,14 @@ function BuyFormInner({ disabled, initialCurrency }: BuyFormProps) {
     countryModalOpen,
     providerModalOpen,
   } = buyFormState
-  const { amountOut, amountOutLoading, supportedTokens, countryOptionsResult, error } =
-    derivedBuyFormInfo
+  const {
+    amountOut,
+    amountOutLoading,
+    supportedTokens,
+    supportedTokensLoading,
+    countryOptionsResult,
+    error,
+  } = derivedBuyFormInfo
 
   const postWidthAdjustedDisplayValue = useWidthAdjustedDisplayValue(inputAmount)
   const hiddenObserver = useResizeObserver<HTMLElement>()
@@ -188,6 +204,7 @@ function BuyFormInner({ disabled, initialCurrency }: BuyFormProps) {
             </NumericalInputWrapper>
             <SelectTokenButton
               onPress={() => {
+                blurActiveElement()
                 setBuyFormState((state) => ({ ...state, currencyModalOpen: true }))
               }}
               selectedCurrencyInfo={quoteCurrency?.currencyInfo}
@@ -221,25 +238,24 @@ function BuyFormInner({ disabled, initialCurrency }: BuyFormProps) {
           <BuyFormButton />
         </Flex>
       </Flex>
-      {supportedTokens && Boolean(supportedTokens?.length) && (
-        <FiatOnRampCurrencyModal
-          isOpen={currencyModalOpen}
-          onDismiss={() => {
-            setBuyFormState((state) => ({ ...state, currencyModalOpen: false }))
-          }}
-          onSelectCurrency={(currency) => {
-            setBuyFormState((state) => ({ ...state, quoteCurrency: currency }))
-            sendAnalyticsEvent(FiatOnRampEventName.FiatOnRampTokenSelected, {
-              token:
-                currency.meldCurrencyCode ??
-                currency.moonpayCurrencyCode ??
-                currency.currencyInfo?.currency.symbol ??
-                '',
-            })
-          }}
-          currencies={supportedTokens}
-        />
-      )}
+      <FiatOnRampCurrencyModal
+        isOpen={currencyModalOpen}
+        listLoading={supportedTokensLoading}
+        onDismiss={() => {
+          setBuyFormState((state) => ({ ...state, currencyModalOpen: false }))
+        }}
+        onSelectCurrency={(currency) => {
+          setBuyFormState((state) => ({ ...state, quoteCurrency: currency }))
+          sendAnalyticsEvent(FiatOnRampEventName.FiatOnRampTokenSelected, {
+            token:
+              currency.meldCurrencyCode ??
+              currency.moonpayCurrencyCode ??
+              currency.currencyInfo?.currency.symbol ??
+              '',
+          })
+        }}
+        currencies={supportedTokens ?? []}
+      />
       {countryOptionsResult?.supportedCountries && (
         <CountryListModal
           onSelectCountry={(selectedCountry) =>

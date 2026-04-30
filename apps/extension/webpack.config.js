@@ -7,15 +7,28 @@ const ReactRefreshWebpackPlugin = require('@pmmmwh/react-refresh-webpack-plugin'
 const fs = require('fs')
 const DotenvPlugin = require('dotenv-webpack')
 const NodePolyfillPlugin = require('node-polyfill-webpack-plugin')
+const {
+  REPO_PACKAGES_DIR,
+  getMonorepoSdkWebpackAliases,
+  isNonTamaguiMonorepoSdkSource,
+} = require('../../config/monorepo-webpack-sdk-aliases.cjs')
 
 const NODE_ENV = process.env.NODE_ENV || 'development'
 const POLL_ENV = process.env.WEBPACK_POLLING_INTERVAL
+/** Override with `EXTENSION_WEBPACK_DEV_SERVER_PORT` (e.g. if 9997 is taken). Default matches historical extension dev setup. */
+const extensionDevServerPort = (() => {
+  const n = Number.parseInt(String(process.env.EXTENSION_WEBPACK_DEV_SERVER_PORT || '9997'), 10)
+  return Number.isFinite(n) && n > 0 ? n : 9997
+})()
 
 // if not set tamagui wont add nice data-at, data-in etc debug attributes
 process.env.NODE_ENV = NODE_ENV
 
 const isDevelopment = NODE_ENV === 'development'
 const appDirectory = path.resolve(__dirname)
+const packagesDir = REPO_PACKAGES_DIR
+const monorepoSdkWebpackAliases = getMonorepoSdkWebpackAliases(packagesDir)
+
 const manifest = require('./src/manifest.json')
 
 // Add all node modules that have to be compiled
@@ -100,7 +113,7 @@ const {
       devServer: {
         // watchFiles: ['src/**/*', 'webpack.config.js'],
         host: '127.0.0.1',
-        port: 9997,
+        port: extensionDevServerPort,
         server: fs.existsSync('localhost.pem')
           ? {
               type: 'https',
@@ -242,6 +255,24 @@ module.exports = (env) => {
               type: 'asset/resource',
             },
 
+            // Same as apps/web craco: forked workspace SDKs must not use tamagui-loader (breaks class extends / re-exports).
+            // Must precede the general `.tsx?` rule below (oneOf first match wins).
+            {
+              test: /\.tsx?$/,
+              include: isNonTamaguiMonorepoSdkSource,
+              use: [
+                swcLoader,
+                {
+                  loader: 'esbuild-loader',
+                  options: {
+                    target: 'es2022',
+                    jsx: 'preserve',
+                    minify: false,
+                  },
+                },
+              ],
+            },
+
             {
               test: /.tsx?$/,
               exclude: (file) => file.includes('node_modules'),
@@ -294,10 +325,17 @@ module.exports = (env) => {
         'react-native-vector-icons$': 'react-native-vector-icons/dist',
         src: path.resolve(__dirname, 'src'), // absolute imports in apps/web
         'react-native-gesture-handler$': require.resolve('react-native-gesture-handler'),
-        'expo-blur': require.resolve('./__mocks__/expo-blur.js'),
-        // Map @uniswap/sdk-core to local workspace package
-        '@uniswap/sdk-core': path.resolve(__dirname, '../../packages/sdk-core'),
-        '@uniswap/permit2-sdk': path.resolve(__dirname, '../../packages/permit2-sdk/src/index.ts'),
+        'expo-blur': path.join(__dirname, '../../config/build-mocks/expo-blur.web.cjs'),
+        ...monorepoSdkWebpackAliases,
+        // Match apps/web craco: ESM-only Tamagui package roots (see `@tamagui/core$` comment in craco).
+        '@tamagui/core$': path.join(
+          path.dirname(require.resolve('@tamagui/core/package.json')),
+          'dist/esm/index.mjs',
+        ),
+        '@tamagui/web$': path.join(
+          path.dirname(require.resolve('@tamagui/web/package.json')),
+          'dist/esm/index.mjs',
+        ),
       },
       // Add support for web-based extensions so we can share code between mobile/extension
       extensions: [

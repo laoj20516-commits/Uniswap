@@ -84,7 +84,7 @@ async function getFallbackPopularTokenProjects(
     })
   )
   const result: TokenProjectList = projects.map((projectData) => {
-    if (projectData == null) return null
+    if (projectData == null) {return null}
     try {
       return normalizeTokenProjectDataForGraphQL(
         projectData as Parameters<typeof normalizeTokenProjectDataForGraphQL>[0]
@@ -230,7 +230,7 @@ export async function queryTokenProjects(
     // 现在需要为每个 contract 获取 project 数据
     const projectPromises = allBatchResults.flatMap(({ chain, contracts }) =>
       contracts.map(async (contract) => {
-        if (!contract.address) return null
+        if (!contract.address) {return null}
 
         try {
           const address = contract.address
@@ -292,13 +292,13 @@ export async function queryTokenProjects(
     // 按 (chain, address) 去重 tokens，避免前端 TokenOptions 重复 key
     const seenTokenKey = new Set<string>()
     const dedupedProjects: TokenProjectList = normalizedProjects.map((project) => {
-      if (!project) return null
-      if (!project.tokens?.length) return project
+      if (!project) {return null}
+      if (!project.tokens?.length) {return project}
       const tokens = project.tokens as Array<{ chain: string; address?: string | null }>
       const dedupedTokens = tokens.filter((t) => {
         const addr = (t?.address ?? '').toString().toLowerCase()
         const key = `${t?.chain ?? ''}:${addr}`
-        if (seenTokenKey.has(key)) return false
+        if (seenTokenKey.has(key)) {return false}
         seenTokenKey.add(key)
         return true
       })

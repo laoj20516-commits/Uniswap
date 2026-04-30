@@ -2,7 +2,6 @@
 import { PropsWithChildren, SyntheticEvent, useEffect, useRef, useState } from 'react'
 import { Popover, PopperProps, Portal } from 'ui/src'
 import { Flex, FlexProps } from 'ui/src/components/layout'
-import { useSporeColors } from 'ui/src/hooks/useSporeColors'
 import { zIndexes } from 'ui/src/theme'
 import { usePrevious } from 'utilities/src/react/hooks'
 import { MenuContent } from 'wallet/src/components/menu/MenuContent'
@@ -35,7 +34,6 @@ export function ContextMenu({
   ...rest
 }: PropsWithChildren<ContextMenuProps>): JSX.Element {
   const lastItemId = usePrevious(itemId)
-  const colors = useSporeColors()
   const [showMenu, setShowMenu] = useState(false)
 
   // Close the menu if this component was recycled to show a different item

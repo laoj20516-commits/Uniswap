@@ -6,6 +6,7 @@ import {
   getPermit2FlowErrorMessageOnly,
   getPermit2FlowUserFacingMessage,
   isExpectedPermit2FlowBusinessError,
+  isWalletRequestPendingError,
   isUserRejectedWalletError,
 } from 'utils/permit2FlowErrors'
 
@@ -54,6 +55,17 @@ describe('permit2FlowErrors', () => {
     })
   })
 
+  describe('isWalletRequestPendingError', () => {
+    it('should return true for MetaMask pending request code -32002', () => {
+      expect(isWalletRequestPendingError({ code: -32002, message: 'already pending' })).toBe(true)
+    })
+
+    it('should return false for unrelated errors', () => {
+      expect(isWalletRequestPendingError({ code: 4001 })).toBe(false)
+      expect(isWalletRequestPendingError(new Error('network error'))).toBe(false)
+    })
+  })
+
   describe('getPermit2FlowErrorMessageOnly', () => {
     it('should return Error.message when present', () => {
       expect(getPermit2FlowErrorMessageOnly(new Error('x'))).toBe('x')
@@ -77,6 +89,12 @@ describe('permit2FlowErrors', () => {
           new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.CONNECT_WALLET_CN),
         ),
       ).toBe(PERMIT2_FLOW_PRECONDITION_MESSAGES.CONNECT_WALLET_CN)
+    })
+
+    it('should return pending-request copy for -32002', () => {
+      expect(getPermit2FlowUserFacingMessage({ code: -32002, message: 'already pending' })).toBe(
+        PERMIT2_FLOW_PRECONDITION_MESSAGES.WALLET_REQUEST_PENDING,
+      )
     })
 
     it('should return generic fallback for non-Error', () => {

@@ -87,13 +87,13 @@ async function fetchBundlePriceForChain(chain: Chain): Promise<number | null> {
       : GET_V2_UNISWAP_FACTORIES_AND_BUNDLES_ETH_QUERY
 
   const extractPrice = (bundles: any[]): number | null => {
-    if (!bundles?.length) return null
+    if (!bundles?.length) {return null}
     const b = bundles[0]
     const price =
       chain === 'POLYGON'
         ? b.maticPriceUSD
         : (b.ethPriceUSD ?? b.nativePriceUSD)
-    if (price == null) return null
+    if (price == null) {return null}
     const num = typeof price === 'string' ? parseFloat(price) : price
     return Number.isFinite(num) ? num : null
   }
@@ -107,7 +107,7 @@ async function fetchBundlePriceForChain(chain: Chain): Promise<number | null> {
         fetchPolicy: 'network-only',
       })
       const price = extractPrice((result.data as any)?.bundles)
-      if (price != null) return price
+      if (price != null) {return price}
     } catch {
       // continue to next query
     }
@@ -120,9 +120,9 @@ async function fetchBundlePriceForChain(chain: Chain): Promise<number | null> {
       fetchPolicy: 'network-only',
     })
     const bundles = (result.data as any)?.bundles
-    if (!bundles?.length) return null
+    if (!bundles?.length) {return null}
     const price = bundles[0].nativePriceUSD
-    if (price == null) return null
+    if (price == null) {return null}
     const num = typeof price === 'string' ? parseFloat(price) : price
     return Number.isFinite(num) ? num : null
   } catch {
@@ -133,9 +133,9 @@ async function fetchBundlePriceForChain(chain: Chain): Promise<number | null> {
         fetchPolicy: 'network-only',
       })
       const bundles = (result.data as any)?.bundles
-      if (!bundles?.length) return null
+      if (!bundles?.length) {return null}
       const price = bundles[0].nativePriceUSD
-      if (price == null) return null
+      if (price == null) {return null}
       const num = typeof price === 'string' ? parseFloat(price) : price
       return Number.isFinite(num) ? num : null
     } catch {
@@ -255,7 +255,7 @@ async function fetchTVLUsingBundlePrice(
         fetchPolicy: 'network-only',
       })
       const token = result.data?.token
-      if (!token) return null
+      if (!token) {return null}
       const tvlUSD = token.totalValueLockedUSD
       if (tvlUSD != null && Number(tvlUSD) > 0) {
         const v = typeof tvlUSD === 'string' ? parseFloat(tvlUSD) : tvlUSD
@@ -269,10 +269,10 @@ async function fetchTVLUsingBundlePrice(
         !Number.isFinite(bundlePrice) ||
         bundlePrice <= 0
       )
-        return null
+        {return null}
       const locked = typeof totalLocked === 'string' ? parseFloat(totalLocked) : totalLocked
       const derived = typeof derivedETH === 'string' ? parseFloat(derivedETH) : derivedETH
-      if (!Number.isFinite(locked) || !Number.isFinite(derived)) return null
+      if (!Number.isFinite(locked) || !Number.isFinite(derived)) {return null}
       const tvlUSDComputed = locked * derived * bundlePrice
       return tvlUSDComputed > 0 ? tvlUSDComputed : null
     } catch {
@@ -280,9 +280,9 @@ async function fetchTVLUsingBundlePrice(
     }
   }
   const fromTokenId = await tryWithId(tokenId)
-  if (fromTokenId != null) return fromTokenId
+  if (fromTokenId != null) {return fromTokenId}
   const fromAddress = await tryWithId(lowerAddress)
-  if (fromAddress != null) return fromAddress
+  if (fromAddress != null) {return fromAddress}
   return tryWithId(`${chainId}:${lowerAddress}`)
 }
 
@@ -357,7 +357,7 @@ async function fetchVolumeFromSubgraph(
   try {
     const result = await chainClient.query<GetTokenDayDataQuery>({
       query: GET_LATEST_TOKEN_DAY_DATA_QUERY,
-      variables: { tokenId: tokenId },
+      variables: { tokenId },
       fetchPolicy: 'network-only',
     })
 
@@ -384,7 +384,7 @@ async function fetchVolumeFromSubgraph(
     try {
       const result = await chainClient.query<GetTokenDayDataQuery>({
         query: GET_TOKEN_DAY_DATA_SIMPLE_QUERY,
-        variables: { tokenId: tokenId, days: 1 },
+        variables: { tokenId, days: 1 },
         fetchPolicy: 'network-only',
       })
 

@@ -33,8 +33,8 @@ export function PlainImage({
 
   return (
     <Image
-      height={size.height}
       key={`${currentSrc}-${srcIndex}`}
+      height={size.height}
       resizeMode={resizeMode}
       source={{ uri: currentSrc }}
       style={{ aspectRatio: size.aspectRatio, flex: size.aspectRatio ? 1 : undefined, ...style }}

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * 一键：执行 waffle compile（含 precompile clean）→ 生成 build/*.json，
- * 校验关键产物，并将 build/IUniswapV2Pair.json 的 abi 同步到 abis/IUniswapV2Pair.json（供未提交 build/ 时的解析与前端 import）。
+ * 一键：Hardhat compile → sync-artifacts-to-build → 校验 build/*.json，
+ * 并将 build/IUniswapV2Pair.json 的 abi 同步到 abis/IUniswapV2Pair.json（供未提交 build/ 时的解析与前端 import）。
  *
  * Usage（在 packages/v2-core 目录）:
  *   yarn full-compile
@@ -82,7 +82,7 @@ function syncIUniswapV2PairAbi() {
   console.log('[v2-core] 已同步 abis/IUniswapV2Pair.json（abi 条目数:', abi.length, '）')
 }
 
-console.log('[v2-core] full-compile-build: yarn compile（waffle，含 precompile clean）…')
+console.log('[v2-core] full-compile-build: yarn compile（Hardhat + sync-artifacts，含 precompile clean）…')
 runYarnCompile()
 
 const jsonFiles = listBuildJson()

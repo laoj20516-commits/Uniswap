@@ -26,7 +26,7 @@ import { AddressValidator, UNKNOWN_TOKEN_SYMBOL } from '../utils/validation.js'
 import { CACHE_TTL } from '../utils/CacheTTL.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../utils/graphQLcache.js'
-import { safeParseFloat, safeParseFloatWithDefault } from '../utils/cleanup.js'
+import { safeParseFloat } from '../utils/cleanup.js'
 import { resolvePoolHourDayHumanPricesFromSubgraphRow, v4TickEntityPricesFromTickIdx } from '@laotl5342/subgraph-math'
 import { BACKEND_MIN_USABLE_SUBGRAPH_POOL_PRICE } from '../constants/minUsableSubgraphPoolPrice.js'
 import {
@@ -172,7 +172,7 @@ export interface V4PoolParent {
  * @returns Pool ID string or undefined
  */
 export function getPoolIdFromParent(parent: V4PoolParent | undefined | null): string | undefined {
-  if (!parent) return undefined
+  if (!parent) {return undefined}
 
   // Priority 1: Check pool.poolId (V4 specific field)
   if (parent.pool && typeof parent.pool === 'object' && 'poolId' in parent.pool && parent.pool.poolId) {
@@ -203,7 +203,7 @@ export function getPoolIdFromParent(parent: V4PoolParent | undefined | null): st
  * @returns Pool object or parent itself
  */
 export function getPoolFromParent(parent: V4PoolParent | undefined | null): V4PoolParent | null {
-  if (!parent) return null
+  if (!parent) {return null}
   return parent.pool || parent
 }
 
@@ -215,10 +215,10 @@ export function getPoolFromParent(parent: V4PoolParent | undefined | null): V4Po
  * @returns TVL value as number, or null if not found
  */
 export function getTvlFromParent(parent: V4PoolParent | undefined | null): number | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pool = getPoolFromParent(parent)
-  if (!pool || typeof pool !== 'object') return null
+  if (!pool || typeof pool !== 'object') {return null}
 
   // Check direct totalValueLockedUSD field
   if ('totalValueLockedUSD' in pool && pool.totalValueLockedUSD !== undefined && pool.totalValueLockedUSD !== null) {
@@ -255,10 +255,10 @@ export function getTvlFromParent(parent: V4PoolParent | undefined | null): numbe
  * @returns Percentage change as Amount object, or null if not found
  */
 export function getLiquidityPercentChange24hFromParent(parent: V4PoolParent | undefined | null): { value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount } | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pool = getPoolFromParent(parent)
-  if (!pool || typeof pool !== 'object') return null
+  if (!pool || typeof pool !== 'object') {return null}
 
   // Check direct totalLiquidityPercentChange24h field
   if ('totalLiquidityPercentChange24h' in pool && pool.totalLiquidityPercentChange24h !== undefined && pool.totalLiquidityPercentChange24h !== null) {
@@ -310,10 +310,10 @@ export function getCumulativeVolumeFromParent(
   parent: V4PoolParent | undefined | null,
   duration: HistoryDuration
 ): { value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount } | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pool = getPoolFromParent(parent)
-  if (!pool || typeof pool !== 'object') return null
+  if (!pool || typeof pool !== 'object') {return null}
 
   // ✅ 优先级1: For Day duration, check volume24h field (from LocalPoolDataSource)
   if (duration === HistoryDurationEnum.Day) {

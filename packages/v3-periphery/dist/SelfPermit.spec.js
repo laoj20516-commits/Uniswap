@@ -3,6 +3,7 @@
 // test/SelfPermit.spec.ts
 var import_ethers2 = require("ethers");
 var import_hardhat = require("hardhat");
+var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
 var import_chai = require("chai");
 
 // test/shared/permit.ts
@@ -62,7 +63,7 @@ async function getPermitSignature(wallet, token, spender, value = import_ethers.
 describe("SelfPermit", () => {
   let wallet;
   let other;
-  const fixture = async (wallets, provider) => {
+  const fixture = async () => {
     const tokenFactory = await import_hardhat.ethers.getContractFactory("TestERC20PermitAllowed");
     const token2 = await tokenFactory.deploy(0);
     const selfPermitTestFactory = await import_hardhat.ethers.getContractFactory("SelfPermitTest");
@@ -74,15 +75,13 @@ describe("SelfPermit", () => {
   };
   let token;
   let selfPermitTest;
-  let loadFixture;
-  before("create fixture loader", async () => {
+  before("get signers", async () => {
     const wallets = await import_hardhat.ethers.getSigners();
     [wallet, other] = wallets;
-    loadFixture = import_hardhat.waffle.createFixtureLoader(wallets);
   });
   beforeEach("load fixture", async () => {
     ;
-    ({ token, selfPermitTest } = await loadFixture(fixture));
+    ({ token, selfPermitTest } = await (0, import_hardhat_network_helpers.loadFixture)(fixture));
   });
   it("#permit", async () => {
     const value = 123;

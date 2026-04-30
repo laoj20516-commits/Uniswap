@@ -44,7 +44,7 @@ function getFromLocalData(
   duration: HistoryDuration
 ): number | null {
   const fppc = localCollection.floorPricePercentChange
-  if (!fppc) return null
+  if (!fppc) {return null}
 
   let value: number | undefined
   switch (duration) {

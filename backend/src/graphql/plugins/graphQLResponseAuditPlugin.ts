@@ -10,20 +10,20 @@ import { getLogger } from '../../utils/logger.js'
 
 function parseSampleRate(): number {
   const raw = process.env.GRAPHQL_RESPONSE_AUDIT_SAMPLE_RATE
-  if (raw == null || raw.trim() === '') return 0
+  if (raw == null || raw.trim() === '') {return 0}
   const n = Number.parseFloat(raw)
-  if (!Number.isFinite(n) || n <= 0) return 0
-  if (n >= 1) return 1
+  if (!Number.isFinite(n) || n <= 0) {return 0}
+  if (n >= 1) {return 1}
   return n
 }
 
 const LARGE_RESPONSE_BYTES = 2_000_000
 
 function auditSingleResultBody(body: { kind: string; singleResult?: { data?: unknown; errors?: readonly unknown[] } }): void {
-  if (body.kind !== 'single' || !body.singleResult) return
+  if (body.kind !== 'single' || !body.singleResult) {return}
 
   const { data, errors } = body.singleResult
-  if (errors?.length) return
+  if (errors?.length) {return}
 
   if (data !== null && data !== undefined && typeof data !== 'object') {
     getLogger().error('GraphQL response audit: data is not object/null despite no errors', {
@@ -55,10 +55,10 @@ export function createGraphQLResponseAuditPlugin<TContext extends BaseContext>()
 
       return {
         async willSendResponse(ctx) {
-          if (!sampled) return
+          if (!sampled) {return}
 
           const { response } = ctx
-          if (!response.body) return
+          if (!response.body) {return}
 
           if (response.body.kind === 'single') {
             auditSingleResultBody(response.body)

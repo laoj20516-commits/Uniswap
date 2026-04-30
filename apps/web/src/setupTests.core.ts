@@ -2,36 +2,53 @@
 /* eslint-disable no-console */
 // Load .env.defaults first so tests use same config as local dev (see setupEnv.ts)
 import 'setupEnv'
+import 'jestTextEncoderPolyfill'
 
 // 注意：无法在 setupTests 里修复「子路径模块解析」——本文件在测试包加载之后才跑。
-// permit2-sdk 里 `export * from './signatureTransfer.js'` 在 Jest 里 request 仅为 `./signatureTransfer.js`，
-// moduleNameMapper 匹配不到（没有包路径），需用自定义 resolver（见 apps/web/jest-permit2-resolver.cjs + craco jest.resolver）。
+// `packages/utilities` 等仍可能有 `./foo.js` → 物理无 `.js` 的解析问题；Jest 用自定义 resolver（见 apps/web/jest-permit2-resolver.cjs + craco jest.resolver）。
 import '@testing-library/jest-dom' // jest custom assertions
 import 'jest-styled-components' // adds style diffs to snapshot tests
 import 'polyfills' // add polyfills
 import { setupi18n } from 'uniswap/src/i18n/i18n-setup-interface'
+import { installJestNockCompatibleFetch } from 'test-utils/jestNockCompatibleFetch'
+
+// Apollo `HttpLink` 使用 `globalThis.fetch`；见 `jestNockCompatibleFetch` 说明。
+if (process.env.RUN_ROUTING_INTEGRATION !== '1') {
+  installJestNockCompatibleFetch()
+}
 
 /** 与 `useRoutingAPITrade.integration.test` 一致：仅显式跑集成时才用真实 slice + 外网。 */
 function routingIntegrationLive(): boolean {
   return process.env.RUN_ROUTING_INTEGRATION === '1'
 }
+
+// `.env.defaults` 常设 `REACT_APP_LOCAL_ANVIL_FORK=true` 把主网指到 `127.0.0.1:8545`；Jest 默认无 Anvil，
+// wagmi eth_call 会 ECONNREFUSED。非路由集成单测显式关闭，走 `jestLocalhostApiNocks` 已拦截的 RPC。
+if (!routingIntegrationLive()) {
+  const envWritable = process.env as Record<string, string | undefined>
+  // 与 `REACT_APP_LOCAL_ANVIL_FORK=false` 配套：优先同源 `/api/rpc`（见 `jestLocalhostApiNocks`），避免链上读落到未 nock 的公共 RPC。
+  envWritable.REACT_APP_LOCAL_ANVIL_FORK = 'false'
+  envWritable.REACT_APP_RPC_USE_BACKEND_PROXY = 'true'
+}
+
 import 'utilities/src/logger/mocks'
 
 import type { createPopper } from '@popperjs/core'
 import { act, cleanup } from '@testing-library/react'
 import { useWeb3React } from '@web3-react/core'
 import failOnConsole from 'jest-fail-on-console'
-import { disableNetConnect, restore as restoreNetConnect } from 'nock'
+import { activate, disableNetConnect, isActive, restore as restoreNetConnect } from 'nock'
 import { installPersistentLocalhostApiNocks } from 'test-utils/jestLocalhostApiNocks'
 import React from 'react'
-import { Readable } from 'stream'
 import { flushMockedApolloMacrotasks } from 'test-utils/apolloMockFlush'
 import { toBeVisible } from 'test-utils/matchers'
 import { mocked } from 'test-utils/mocked'
+import { clearJestErc20SymbolReadFixtures } from 'test-utils/jestErc20RpcReadFixtures'
+import { clearJestTokenGraphqlFixtures } from 'test-utils/jestTokenGraphqlFixtures'
 import { resetWebTestQueryClient } from 'test-utils/webTestQueryClient'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { mockLocalizationContext } from 'uniswap/src/test/mocks/locale'
-import { TextDecoder, TextEncoder } from 'util'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 
 // Mock EXPO_OS environment variable
 process.env.EXPO_OS = 'web'
@@ -49,32 +66,146 @@ setupi18n()
 
 // Sets origin to the production origin, because some tests depend on this.
 Object.defineProperty(globalThis, 'origin', {
-  value: process.env.REACT_APP_DOMAIN || 'https://app.uniswap.org',
+  value: readReactAppEnvVar('REACT_APP_DOMAIN') || 'https://app.uniswap.org',
   configurable: true,
 })
 
-// Polyfill browser APIs (jest is a node.js environment)
+if (typeof window === 'undefined') {
+  throw new Error(
+    '[setupTests] `window` is missing. Use Jest `testEnvironment: "jsdom"` (apps/web default). For Node-only suites, use a config with empty `setupFilesAfterEnv` (see `jest.craco-webpack.config.cjs`).',
+  )
+}
+
+// Polyfill browser APIs (Jest worker runs on Node; jsdom provides `window`.)
 window.open = jest.fn()
 window.getComputedStyle = jest.fn()
+if (typeof HTMLElement !== 'undefined' && typeof HTMLElement.prototype.scrollTo !== 'function') {
+  HTMLElement.prototype.scrollTo = jest.fn()
+}
 
-// jsdom 无 BroadcastChannel；`broadcastChannel.ts` 在 import 时会 `new SafeBroadcastChannel` 并否则打 logger.warn。
-if (typeof window !== 'undefined' && !('BroadcastChannel' in window)) {
+// jsdom 无 IntersectionObserver；Landing 等组件在完整树单测中会抛错。
+if (typeof globalThis.IntersectionObserver === 'undefined') {
+  globalThis.IntersectionObserver = class IntersectionObserverPolyfill {
+    readonly root: Element | Document | null = null
+    readonly rootMargin = ''
+    readonly thresholds: readonly number[] = []
+    observe(): void {}
+    unobserve(): void {}
+    disconnect(): void {}
+    takeRecords(): IntersectionObserverEntry[] {
+      return []
+    }
+  } as unknown as typeof IntersectionObserver
+}
+
+// jsdom 可能无 BroadcastChannel，或自带实现与 `addEventListener('message')` / `postMessage` 行为不一致。
+// Jest 下强制使用同频道内存广播，保证 `hooks/connectionProvider` 与 `postWalletDisconnectedToPermitChannel` 可测、可投递。
+const shouldInstallJestBroadcastChannelPolyfill =
+  typeof window !== 'undefined' &&
+  (typeof process !== 'undefined' && process.env.JEST_WORKER_ID !== undefined
+    ? true
+    : !('BroadcastChannel' in window))
+
+if (shouldInstallJestBroadcastChannelPolyfill) {
+  const registry = new Map<string, Set<BroadcastChannelPolyfill>>()
+
   class BroadcastChannelPolyfill {
     readonly name: string
     onmessage: ((this: BroadcastChannel, ev: MessageEvent) => unknown) | null = null
     onmessageerror: ((this: BroadcastChannel, ev: MessageEvent) => unknown) | null = null
+    private readonly messageListeners = new Set<(ev: MessageEvent) => void>()
+    private closed = false
+
     constructor(name: string) {
       this.name = name
+      if (!registry.has(name)) {
+        registry.set(name, new Set())
+      }
+      registry.get(name)!.add(this)
     }
-    postMessage(_message: unknown): void {}
-    close(): void {}
-    addEventListener(): void {}
-    removeEventListener(): void {}
-    dispatchEvent(): boolean {
+
+    postMessage(message: unknown): void {
+      if (this.closed) {
+        return
+      }
+      const event = new MessageEvent('message', { data: message })
+      const peers = registry.get(this.name)
+      if (!peers) {
+        return
+      }
+      for (const peer of peers) {
+        if (peer.closed) {
+          continue
+        }
+        if (peer.onmessage) {
+          peer.onmessage.call(peer as unknown as BroadcastChannel, event)
+        }
+        peer.messageListeners.forEach((fn) => {
+          fn.call(peer as unknown as BroadcastChannel, event)
+        })
+      }
+    }
+
+    addEventListener(
+      type: string,
+      listener: EventListenerOrEventListenerObject | null,
+      _options?: boolean | AddEventListenerOptions,
+    ): void {
+      if (type !== 'message' || !listener) {
+        return
+      }
+      const fn =
+        typeof listener === 'function'
+          ? (listener as EventListener)
+          : (listener as EventListenerObject).handleEvent?.bind(listener)
+      if (fn) {
+        this.messageListeners.add(fn as (ev: MessageEvent) => void)
+      }
+    }
+
+    removeEventListener(
+      type: string,
+      listener: EventListenerOrEventListenerObject | null,
+      _options?: boolean | EventListenerOptions,
+    ): void {
+      if (type !== 'message' || !listener) {
+        return
+      }
+      const fn =
+        typeof listener === 'function'
+          ? (listener as EventListener)
+          : (listener as EventListenerObject).handleEvent?.bind(listener)
+      if (fn) {
+        this.messageListeners.delete(fn as (ev: MessageEvent) => void)
+      }
+    }
+
+    dispatchEvent(event: Event): boolean {
+      if (event.type === 'message') {
+        const me = event as MessageEvent
+        if (this.onmessage) {
+          this.onmessage.call(this as unknown as BroadcastChannel, me)
+        }
+        this.messageListeners.forEach((l) => {
+          l(me)
+        })
+      }
       return true
     }
+
+    close(): void {
+      if (this.closed) {
+        return
+      }
+      this.closed = true
+      registry.get(this.name)?.delete(this)
+      if (registry.get(this.name)?.size === 0) {
+        registry.delete(this.name)
+      }
+      this.messageListeners.clear()
+    }
   }
-  /** DOM `BroadcastChannel` constructor shape; polyfill instance is structurally compatible for tests. */
+
   const BC = BroadcastChannelPolyfill as {
     new (name: string): BroadcastChannel
     prototype: BroadcastChannel
@@ -98,12 +229,6 @@ if (typeof globalThis.requestIdleCallback === 'undefined') {
   }
 }
 
-if (typeof globalThis.TextEncoder === 'undefined') {
-  globalThis.ReadableStream = Readable as unknown as typeof globalThis.ReadableStream
-  globalThis.TextEncoder = TextEncoder as any
-  globalThis.TextDecoder = TextDecoder as any
-}
-
 globalThis.matchMedia =
   globalThis.matchMedia ||
   ((query) => {
@@ -120,7 +245,7 @@ globalThis.performance.measure = jest.fn()
 globalThis.performance.mark = jest.fn()
 globalThis.React = React
 
-jest.mock('react-native-svg', () => require('@tamagui/react-native-svg'))
+jest.mock('react-native-svg', () => jest.requireActual('@tamagui/react-native-svg'))
 
 jest.mock('@popperjs/core', () => {
   const core = jest.requireActual('@popperjs/core')
@@ -205,25 +330,8 @@ jest.mock('state/routing/quickRouteSlice', () => {
   }
 })
 
-// Avoid loading WalletConnect/node-fetch/whatwg-url chain in Node (getPrototypeOf fails); keep store/sagas real.
-// Stubs mirror @wagmi/core `injected` `getProvider` / `isAuthorized` (window.ethereum + eth_accounts), not opaque jest.fn().
-jest.mock('wagmi/connectors', () => {
-  const {
-    jestInjectedConnector,
-    jestWalletConnectConnector,
-    jestCoinbaseWalletConnector,
-    jestSafeConnector,
-    jestMockConnector,
-    // eslint-disable-next-line @typescript-eslint/no-require-imports -- jest.mock factory; path resolved like other test-utils requires
-  } = require('./test-utils/jestWagmiConnectorStub')
-  return {
-    injected: jestInjectedConnector,
-    walletConnect: jestWalletConnectConnector,
-    coinbaseWallet: jestCoinbaseWalletConnector,
-    safe: jestSafeConnector,
-    mock: jestMockConnector,
-  }
-})
+// `wagmi/connectors`：默认由 `setupTests.wagmiConnectorsStub`（在 `setupTests.ts` / `setupTests.permit2-integration.ts` 中先于本文件加载）提供轻量替身；
+// 真实连接器套件见 `jest.config.wagmi-connectors-real.cjs` + `setupTests.wagmi-real.ts`（不加载 stub）。
 
 jest.mock('@reown/appkit-controllers', () => ({
   ThemeController: {
@@ -240,7 +348,7 @@ jest.mock('@reown/appkit-controllers', () => ({
 }))
 
 /**
- * Web3 / wagmi in Jest (same spirit as `wagmi/connectors` stub above):
+ * Web3 / wagmi in Jest:
  * - Do not `jest.mock('wagmi', () => ({ ...requireActual('wagmi'), useConnectorClient: ... }))`: lazy factory hits
  *   wagmi ↔ `hooks/useConnect` circular init (`_useConnect` TDZ).
  * - Do not top-level `import 'wagmi'` here: pulls viem early and can break mock order.
@@ -286,6 +394,16 @@ failOnConsole({
   // `jest-fail-on-console` reassigns `console.warn` in its own `beforeEach`, so a module-level `spyOn(console.warn)`
   // is overwritten every test. Silence here so Statsig SDK multi-instance warnings do not fail the suite.
   silenceMessage: (message, methodName) => {
+    const msg = typeof message === 'string' ? message : String(message)
+    // Provider 外 `useConnect`：jsdom 常以 `Error` 对象调用 `console.error`（非 format 字符串），`silenceMessage`
+    // 在 `allowMessage` 之前执行；与下面 `allowMessage` 分支同语义，避免未命中时仍记入 unexpected。
+    if (
+      methodName === 'error' &&
+      (/useConnect must be used within a ConnectionProvider/.test(msg) ||
+        (/Uncaught/.test(msg) && msg.includes('useConnect') && msg.includes('ConnectionProvider')))
+    ) {
+      return true
+    }
     if (methodName === 'warn' && typeof message === 'string' && message.includes('[Statsig]')) {
       return true
     }
@@ -295,20 +413,27 @@ failOnConsole({
     }
     return false
   },
-  allowMessage: (message, type) => {
-    if (type === 'log' && message.includes('[initOpenAPI]')) {
+  // Align with `jest-fail-on-console`: `allowMessage(message, methodName, context)` — second arg is the
+  // patched `console` method name (`'error'` for `console.error`, `'log'` for `console.log`, …).
+  allowMessage: (message, methodName) => {
+    const msg = typeof message === 'string' ? message : String(message)
+
+    if (methodName === 'log' && msg.includes('[initOpenAPI]')) {
       return true
     }
-    if (type === 'error') {
+
+    if (methodName === 'error') {
       // TODO(TAM-47): remove this allowed warning once Tamagui is upgraded >= 1.100
-      if (message.startsWith('[moti]: Invalid transform value.')) {
+      if (msg.startsWith('[moti]: Invalid transform value.')) {
         return true
       }
       // Moti/reanimated injects `jestAnimatedProps` in tests; React 17 logs unknown DOM props as errors.
-      if (typeof message === 'string' && message.includes('jestAnimatedProps')) {
+      if (msg.includes('jestAnimatedProps')) {
         return true
       }
+      // 故意在 Provider 外使用 `useConnect` 的 jsdom 报错见 `silenceMessage`（先于本回调执行）。
     }
+
     return false
   },
 })
@@ -355,10 +480,22 @@ jest.mock('uniswap/src/features/ens/createEnsPublicClient', () => {
   }
 })
 
-// 全局本地 API 桩：与 `disableNetConnect()` 配套；单 suite 专用 URL 见 `test-utils/jestLocalhostApiNocks.ts` 文档。
-if (!routingIntegrationLive()) {
-  installPersistentLocalhostApiNocks()
-}
+// `useContract` / `useSwapTaxes` / FOT detector 等走 `useEthersProvider` → wagmi `useClient` + `Web3Provider(viem transport)`。
+// 与上面 `createEthersProvider` 互补：后者挡住非 wagmi 路径；此处挡住默认 Jest 里 viem http 在 jsdom 中对公链 RPC 发 XHR（否则 VirtualConsole → `jest-fail-on-console`）。
+// 真实链：`RUN_ROUTING_INTEGRATION=1`（见 `jest.config.routing-integration.cjs`）+ 可选本机 `yarn anvil:mainnet` / `anvil:base` 分叉；说明见 `test-utils/jestChainEnvironment.ts`。
+jest.mock('hooks/useEthersProvider', () => {
+  const actual = jest.requireActual('hooks/useEthersProvider') as typeof import('hooks/useEthersProvider')
+  if (process.env.RUN_ROUTING_INTEGRATION === '1') {
+    return actual
+  }
+  return {
+    ...actual,
+    useEthersProvider: () => undefined,
+    useEthersWeb3Provider: () => undefined,
+  }
+})
+
+// 持久 nock 在 `afterEach` → `restoreNetConnect()`（`nock.restore()`）后会被卸掉，须在每例 `beforeEach` 里重装，见下方 `installPersistentLocalhostApiNocks()`。
 
 const originalConsoleDebug = console.debug
 
@@ -388,7 +525,16 @@ beforeEach(() => {
     provider: {} as any,
   } as any)
 
-  if (!routingIntegrationLive()) {disableNetConnect()}
+  // `afterEach` 里 `nock.restore()` 会卸掉对 http/https 的拦截；下一用例须在禁网前重新 `activate()`，否则
+  // 持久 nock（`jestLocalhostApiNocks`）不生效，外链与 `/api/rpc` 会走真实 TCP → jsdom `AggregateError`。
+  if (!routingIntegrationLive()) {
+    if (!isActive()) {
+      activate()
+    }
+    disableNetConnect()
+    // `afterEach` 的 `restoreNetConnect()` 会 `nock.restore()` 卸掉全部拦截器；每例禁网后重装持久桩。
+    installPersistentLocalhostApiNocks()
+  }
 
   console.debug = jest.fn((...args) => {
     if (typeof args[0] === 'string' && args[0].includes('[amplitude(Identify)')) {
@@ -400,6 +546,8 @@ beforeEach(() => {
 
 afterEach(async () => {
   cleanup()
+  clearJestTokenGraphqlFixtures()
+  clearJestErc20SymbolReadFixtures()
   await resetWebTestQueryClient()
   if (!routingIntegrationLive()) {
     restoreNetConnect()

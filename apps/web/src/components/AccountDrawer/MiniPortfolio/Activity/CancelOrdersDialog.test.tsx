@@ -5,7 +5,8 @@ import {
 } from 'components/AccountDrawer/MiniPortfolio/Activity/CancelOrdersDialog'
 import { useTransactionGasFee } from 'hooks/useTransactionGasFee'
 import { SignatureType, UniswapXOrderDetails } from 'state/signatures/types'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import { DAI } from 'uniswap/src/constants/tokens'
 import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
@@ -71,7 +72,7 @@ describe('CancelOrdersDialog', () => {
   it('should render order cancel correctly', async () => {
     const mockOnCancel = jest.fn()
     const mockOnConfirm = jest.fn()
-    render(
+    await renderAndFlush(
       <CancelOrdersDialog
         onCancel={mockOnCancel}
         onConfirm={mockOnConfirm}
@@ -91,7 +92,7 @@ describe('CancelOrdersDialog', () => {
   it('should render limit order text', async () => {
     const mockOnCancel = jest.fn()
     const mockOnConfirm = jest.fn()
-    render(
+    await renderAndFlush(
       <CancelOrdersDialog
         onCancel={mockOnCancel}
         onConfirm={mockOnConfirm}

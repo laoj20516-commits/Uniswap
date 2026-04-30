@@ -697,8 +697,8 @@ async function generateHistoricalProtocolStats(): Promise<void> {
               }) || getCurrentUnixTimestamp() // Fallback if normalization fails
               const dateKey = getDateKey(now)
 
-              let estimatedTVL = { v2: 0, v3: 0, v4: 0 }
-              let estimatedVolume = { v2: 0, v3: 0, v4: 0 }
+              const estimatedTVL = { v2: 0, v3: 0, v4: 0 }
+              const estimatedVolume = { v2: 0, v3: 0, v4: 0 }
 
               // Aggregate token market data
               // Note: This is an approximation - token TVL includes all protocols, not separated by version
@@ -778,13 +778,13 @@ async function generateHistoricalProtocolStats(): Promise<void> {
               const exceededTVL: string[] = []
               const exceededVolume: string[] = []
 
-              if (stats.tvl.v2 > maxTVL) exceededTVL.push(`V2: ${stats.tvl.v2.toExponential(2)}`)
-              if (stats.tvl.v3 > maxTVL) exceededTVL.push(`V3: ${stats.tvl.v3.toExponential(2)}`)
-              if (stats.tvl.v4 > maxTVL) exceededTVL.push(`V4: ${stats.tvl.v4.toExponential(2)}`)
+              if (stats.tvl.v2 > maxTVL) {exceededTVL.push(`V2: ${stats.tvl.v2.toExponential(2)}`)}
+              if (stats.tvl.v3 > maxTVL) {exceededTVL.push(`V3: ${stats.tvl.v3.toExponential(2)}`)}
+              if (stats.tvl.v4 > maxTVL) {exceededTVL.push(`V4: ${stats.tvl.v4.toExponential(2)}`)}
 
-              if (stats.volume.v2 > maxVolume) exceededVolume.push(`V2: ${stats.volume.v2.toExponential(2)}`)
-              if (stats.volume.v3 > maxVolume) exceededVolume.push(`V3: ${stats.volume.v3.toExponential(2)}`)
-              if (stats.volume.v4 > maxVolume) exceededVolume.push(`V4: ${stats.volume.v4.toExponential(2)}`)
+              if (stats.volume.v2 > maxVolume) {exceededVolume.push(`V2: ${stats.volume.v2.toExponential(2)}`)}
+              if (stats.volume.v3 > maxVolume) {exceededVolume.push(`V3: ${stats.volume.v3.toExponential(2)}`)}
+              if (stats.volume.v4 > maxVolume) {exceededVolume.push(`V4: ${stats.volume.v4.toExponential(2)}`)}
 
               if (exceededTVL.length > 0) {
                 getLogger().warn(`Chain ${chainId} timestamp ${timestamp}: Aggregated TVL exceeds threshold (will be clamped to 0)`, {

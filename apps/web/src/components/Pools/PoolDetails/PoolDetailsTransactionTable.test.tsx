@@ -8,11 +8,19 @@ import {
 import Router from 'react-router-dom'
 import { mocked } from 'test-utils/mocked'
 import { usdcWethPoolAddress, validParams } from 'test-utils/pools/fixtures'
-import { flushProviderAsyncState } from 'test-utils/flushProviderAsyncState'
-import { render, screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
+import { screen } from 'test-utils/render'
 
-jest.mock('graphql/data/pools/usePoolTransactions')
-jest.mock('components/Table/utils')
+jest.mock('graphql/data/pools/usePoolTransactions', () => ({
+  ...jest.requireActual<typeof import('graphql/data/pools/usePoolTransactions')>(
+    'graphql/data/pools/usePoolTransactions',
+  ),
+  usePoolTransactions: jest.fn(),
+}))
+jest.mock('components/Table/utils', () => ({
+  useAbbreviatedTimeString: jest.fn(),
+  getCommonPinningStyles: jest.fn(),
+}))
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useParams: jest.fn(),
@@ -31,10 +39,9 @@ describe('PoolDetailsTransactionsTable', () => {
       loadMore: jest.fn(),
     })
 
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
     )
-    await flushProviderAsyncState()
     expect(screen.getAllByTestId('cell-loading-bubble')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
@@ -47,10 +54,9 @@ describe('PoolDetailsTransactionsTable', () => {
       loadMore: jest.fn(),
     })
 
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
     )
-    await flushProviderAsyncState()
     expect(screen.getByTestId('table-error-modal')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
@@ -85,10 +91,9 @@ describe('PoolDetailsTransactionsTable', () => {
     })
     mocked(useAbbreviatedTimeString).mockReturnValue('1mo ago')
 
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <PoolDetailsTransactionsTable poolAddress={usdcWethPoolAddress} />,
     )
-    await flushProviderAsyncState()
     expect(screen.getByTestId('pool-details-transactions-table')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })

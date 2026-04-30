@@ -1,7 +1,7 @@
 import type { GetProps } from 'tamagui'
 import type { AnimateProps } from 'react-native-reanimated'
 import { withAnimated } from 'ui/src/components/factories/animated'
-import { TextFrame } from './Text'
+import { TextFrame } from 'ui/src/components/text/Text'
 
 export type AnimatedTextProps = AnimateProps<GetProps<typeof TextFrame>>
 

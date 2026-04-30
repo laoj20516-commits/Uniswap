@@ -157,7 +157,7 @@ export async function getRewards(
     }
 
     // Proto response only has totalUnclaimedAmountUni. Aggregate per wallet+chains when needed.
-    let totalUnclaimedAmountUni = '0'
+    const totalUnclaimedAmountUni = '0'
     // TODO: aggregate rewards across positions for walletAddress on chainIds when backend supports it
     const response = buildGetRewardsResponse(totalUnclaimedAmountUni)
 
@@ -253,7 +253,7 @@ if (typeof setTimeout !== 'undefined' && !isDeferredCleanupDisabledForTestRuntim
   }, 2000)
   const handle = scheduledGetRewardsCleanupTimeout
   if (handle !== null && typeof handle === 'object' && 'unref' in handle && typeof (handle as NodeJS.Timeout).unref === 'function') {
-    ;(handle as NodeJS.Timeout).unref()
+    (handle as NodeJS.Timeout).unref()
   }
 }
 

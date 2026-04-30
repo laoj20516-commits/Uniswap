@@ -615,6 +615,15 @@ export function* handleSendCalls(
     const batchId = request.id || generateBatchId()
 
     if (hasSequential && sequential && encodedRequestId) {
+      if (sequential.length === 0) {
+        const errorResponse: ErrorResponse = {
+          type: DappResponseType.ErrorResponse,
+          error: serializeError(rpcErrors.invalidParams('No valid calls to execute for this batch')),
+          requestId: request.requestId,
+        }
+        yield* call(dappResponseMessageChannel.sendMessageToTab, id, errorResponse)
+        return
+      }
       const perTxGasFees = sendCallsInfo.sequentialGasFees
       const txHashes: string[] = []
       for (let i = 0; i < sequential.length; i++) {

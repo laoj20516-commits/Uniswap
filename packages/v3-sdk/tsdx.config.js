@@ -1,14 +1,14 @@
-const terser = require('@rollup/plugin-terser');
+import terser from '@rollup/plugin-terser'
 
-module.exports = {
-  rollup(config, options) {
+export default {
+  rollup(config) {
     config.plugins.push(
       terser({
         ecma: 2017,
         compress: true,
         output: { comments: false },
       })
-    );
-    return config;
-  }
-};
+    )
+    return config
+  },
+}

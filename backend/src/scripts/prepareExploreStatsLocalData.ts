@@ -53,7 +53,7 @@ function parseArgs(argv: string[]): {
 function countHistoricalEntries(raw: string): { chains: number; tokenSeries: number } {
   try {
     const data = JSON.parse(raw) as Record<string, Record<string, unknown>>
-    if (!data || typeof data !== 'object') return { chains: 0, tokenSeries: 0 }
+    if (!data || typeof data !== 'object') {return { chains: 0, tokenSeries: 0 }}
     let tokenSeries = 0
     const chains = Object.keys(data).length
     for (const byAddr of Object.values(data)) {

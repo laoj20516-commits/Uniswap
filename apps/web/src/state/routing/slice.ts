@@ -242,7 +242,9 @@ export const routingApi = createApi({
                   if (
                     errorData &&
                     typeof errorData === 'object' &&
-                    (errorData.errorCode === 'NO_ROUTE' || errorData.detail === 'No quotes available')
+                    (errorData.errorCode === 'NO_ROUTE' ||
+                      errorData.errorCode === 'BridgeQuoteUnavailable' ||
+                      errorData.detail === 'No quotes available')
                   ) {
                     sendAnalyticsEvent(InterfaceEventNameLocal.NoQuoteReceivedFromRoutingAPI, {
                       requestBody,
@@ -250,7 +252,11 @@ export const routingApi = createApi({
                       routerPreference: args.routerPreference,
                     })
                     return {
-                      data: { state: QuoteState.NOT_FOUND, latencyMs: trace.now() },
+                      data: {
+                        state: QuoteState.NOT_FOUND,
+                        latencyMs: trace.now(),
+                        ...(errorData.errorCode ? { errorCode: errorData.errorCode } : {}),
+                      },
                     }
                   }
 

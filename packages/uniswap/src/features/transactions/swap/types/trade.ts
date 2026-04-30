@@ -2,7 +2,7 @@
 import { MixedRouteSDK, Trade as RouterSDKTrade, ZERO_PERCENT } from '@uniswap/router-sdk'
 import { Currency, CurrencyAmount, Percent, Price, TradeType } from '@uniswap/sdk-core'
 import { UnsignedV2DutchOrderInfo, V2DutchOrderTrade, PriorityOrderTrade as IPriorityOrderTrade, UnsignedPriorityOrderInfo, V3DutchOrderTrade, UnsignedV3DutchOrderInfo } from '@uniswap/uniswapx-sdk'
-import { Route as V2RouteSDK } from '@uniswap/v2-sdk'
+import { Route as V2RouteSDK } from '@laotl5342/v2-sdk'
 import { Route as V3RouteSDK } from '@uniswap/v3-sdk'
 import { Route as V4RouteSDK } from '@uniswap/v4-sdk'
 import { BridgeQuoteResponse, ClassicQuoteResponse, DutchQuoteResponse, DutchV3QuoteResponse, PriorityQuoteResponse } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
@@ -325,6 +325,7 @@ export interface UseTradeArgs {
   tradeType: TradeType
   pollInterval?: PollingInterval
   customSlippageTolerance?: number
+  /** When true, USD-reference routing/slippage and `useTrade` side effects; included on POST `/quote` per extended OpenAPI `QuoteRequest.isUSDQuote`. */
   isUSDQuote?: boolean
   sendPortionEnabled?: boolean
   skip?: boolean

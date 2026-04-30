@@ -64,5 +64,9 @@ export function toMinimalStoredSearchResult(result: SearchResult): SearchResult 
         type: SearchResultType.WalletByAddress,
         address: result.address,
       }
+    default: {
+      const exhaustive: never = result
+      return exhaustive
+    }
   }
 }

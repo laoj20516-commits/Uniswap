@@ -1,9 +1,11 @@
-import { ethers, waffle } from 'hardhat'
-import { BigNumber, BigNumberish, constants, Wallet } from 'ethers'
-import { TestERC20 } from '../typechain/TestERC20'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { BigNumber, BigNumberish, constants } from 'ethers'
+import { TestERC20 } from '../typechain/test/TestERC20'
 import { UniswapV3Factory } from '../typechain/UniswapV3Factory'
-import { MockTimeUniswapV3Pool } from '../typechain/MockTimeUniswapV3Pool'
-import { TestUniswapV3SwapPay } from '../typechain/TestUniswapV3SwapPay'
+import { MockTimeUniswapV3Pool } from '../typechain/test/MockTimeUniswapV3Pool'
+import { TestUniswapV3SwapPay } from '../typechain/test/TestUniswapV3SwapPay'
 import checkObservationEquals from './shared/checkObservationEquals'
 import { expect } from './shared/expect'
 
@@ -27,17 +29,15 @@ import {
   MIN_SQRT_RATIO,
   SwapToPriceFunction,
 } from './shared/utilities'
-import { TestUniswapV3Callee } from '../typechain/TestUniswapV3Callee'
-import { TestUniswapV3ReentrantCallee } from '../typechain/TestUniswapV3ReentrantCallee'
-import { TickMathTest } from '../typechain/TickMathTest'
-import { SwapMathTest } from '../typechain/SwapMathTest'
-
-const createFixtureLoader = waffle.createFixtureLoader
+import { TestUniswapV3Callee } from '../typechain/test/TestUniswapV3Callee'
+import { TestUniswapV3ReentrantCallee } from '../typechain/test/TestUniswapV3ReentrantCallee'
+import { TickMathTest } from '../typechain/test/TickMathTest'
+import { SwapMathTest } from '../typechain/test/SwapMathTest'
 
 type ThenArg<T> = T extends PromiseLike<infer U> ? U : T
 
 describe('UniswapV3Pool', () => {
-  let wallet: Wallet, other: Wallet
+  let wallet: SignerWithAddress, other: SignerWithAddress
 
   let token0: TestERC20
   let token1: TestERC20
@@ -64,12 +64,10 @@ describe('UniswapV3Pool', () => {
   let mint: MintFunction
   let flash: FlashFunction
 
-  let loadFixture: ReturnType<typeof createFixtureLoader>
   let createPool: ThenArg<ReturnType<typeof poolFixture>>['createPool']
 
-  before('create fixture loader', async () => {
-    ;[wallet, other] = await (ethers as any).getSigners()
-    loadFixture = createFixtureLoader([wallet, other])
+  before('get signers', async () => {
+    ;[wallet, other] = await ethers.getSigners()
   })
 
   beforeEach('deploy fixture', async () => {

@@ -6,7 +6,7 @@
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import express from 'express'
 import request from 'supertest'
@@ -15,46 +15,42 @@ import type { Express } from 'express'
 import type { ClassicQuoteData, LimitOrderQuoteData } from '../../services/quoteService.types.js'
 import type { LimitOrderQuoteResponse } from '../../types/tradingApi.js'
 
-let tradingApiRouter: typeof import('./index.js').default
-let mockGenerateQuote: jest.Mock
-let mockGetTokenInfo: jest.Mock
-let mockGenerateLimitOrderQuote: jest.Mock
-let mockGetChainAddresses: jest.Mock
+jest.mock('../../services/quoteService.js', () => ({
+  generateQuote: jest.fn(),
+}))
 
-beforeAll(async () => {
-  mockGenerateQuote = jest.fn()
-  mockGetTokenInfo = jest.fn()
-  mockGenerateLimitOrderQuote = jest.fn()
-  mockGetChainAddresses = jest.fn()
+jest.mock('../../services/quoteService.blockchain.js', () => ({
+  __esModule: true,
+  ...jest.requireActual('../../services/quoteService.blockchain.js'),
+  getTokenInfo: jest.fn(),
+}))
 
-  const blockchainActual = await import('../../services/quoteService.blockchain.js')
-  const orderUtilsActual = await import('../../services/quoteService.orderUtils.js')
-  const addressesActual = await import('../../services/quoteService.addresses.js')
+jest.mock('../../services/quoteService.orderUtils.js', () => ({
+  __esModule: true,
+  ...jest.requireActual('../../services/quoteService.orderUtils.js'),
+  generateLimitOrderQuote: jest.fn(),
+}))
 
-  await jest.unstable_mockModule('../../services/quoteService.js', () => ({
-    generateQuote: mockGenerateQuote,
-  }))
+jest.mock('../../services/quoteService.addresses.js', () => ({
+  __esModule: true,
+  ...jest.requireActual('../../services/quoteService.addresses.js'),
+  getChainAddresses: jest.fn(),
+}))
 
-  await jest.unstable_mockModule('../../services/quoteService.blockchain.js', () => ({
-    __esModule: true,
-    ...blockchainActual,
-    getTokenInfo: mockGetTokenInfo,
-  }))
+import * as quoteService from '../../services/quoteService.js'
+import * as quoteBlockchain from '../../services/quoteService.blockchain.js'
+import * as orderUtils from '../../services/quoteService.orderUtils.js'
+import * as quoteAddresses from '../../services/quoteService.addresses.js'
+import tradingApiRouter from './index.js'
 
-  await jest.unstable_mockModule('../../services/quoteService.orderUtils.js', () => ({
-    __esModule: true,
-    ...orderUtilsActual,
-    generateLimitOrderQuote: mockGenerateLimitOrderQuote,
-  }))
-
-  await jest.unstable_mockModule('../../services/quoteService.addresses.js', () => ({
-    __esModule: true,
-    ...addressesActual,
-    getChainAddresses: mockGetChainAddresses,
-  }))
-
-  ;({ default: tradingApiRouter } = await import('./index.js'))
-})
+const mockGenerateQuote = quoteService.generateQuote as jest.MockedFunction<typeof quoteService.generateQuote>
+const mockGetTokenInfo = quoteBlockchain.getTokenInfo as jest.MockedFunction<typeof quoteBlockchain.getTokenInfo>
+const mockGenerateLimitOrderQuote = orderUtils.generateLimitOrderQuote as jest.MockedFunction<
+  typeof orderUtils.generateLimitOrderQuote
+>
+const mockGetChainAddresses = quoteAddresses.getChainAddresses as jest.MockedFunction<
+  typeof quoteAddresses.getChainAddresses
+>
 
 const MOCK_REACTOR = '0x6000da47483062A0D734Ba3dc7576Ce6A0B645C4'
 const MOCK_PERMIT2 = '0x000000000022D473030F116dDEE9F6B43aC78BA3'

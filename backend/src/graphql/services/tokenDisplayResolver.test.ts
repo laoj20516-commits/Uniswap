@@ -1,68 +1,72 @@
+// @ts-nocheck — jest.requireActual spread + partial mocks; align with previous integration-style test typing
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
-let resolveTokenDisplayInfo: typeof import('./tokenDisplayResolver.js').resolveTokenDisplayInfo
-let mockGetChainFromChainId: jest.Mock
-let mockCurrencyFromChainAndAddress: jest.Mock
-let mockIsNativeCurrency: jest.Mock
-let mockCacheToken: jest.Mock
-let mockHasCached: jest.Mock
-let mockGetCached: jest.Mock
-let mockGetLocalTokenForLookup: jest.Mock
-let mockAddressValidator: {
+jest.mock('../../constants/chainAddresses.js', () => ({
+  __esModule: true,
+  ...(jest.requireActual('../../constants/chainAddresses.js') as object),
+  getChainFromChainId: jest.fn(),
+}))
+
+jest.mock('../utils/currencyResolver.js', () => ({
+  currencyFromChainAndAddress: jest.fn(),
+  isNativeCurrency: jest.fn(),
+}))
+
+jest.mock('../utils/validation.js', () => ({
+  AddressValidator: {
+    normalizeToken: jest.fn(),
+    normalizeNative: jest.fn(),
+    isChainOnlyForLookup: jest.fn(),
+  },
+}))
+
+jest.mock('../utils/CacheKeyBuilder.js', () => ({
+  CacheKeys: {
+    token: jest.fn(),
+  },
+}))
+
+jest.mock('../utils/graphQLcache.js', () => ({
+  getCached: jest.fn(),
+  hasCached: jest.fn(),
+}))
+
+jest.mock('./localDataService.js', () => ({
+  getLocalTokenForLookup: jest.fn(),
+}))
+
+import * as chainAddresses from '../../constants/chainAddresses.js'
+import * as currencyResolver from '../utils/currencyResolver.js'
+import { AddressValidator } from '../utils/validation.js'
+import * as cacheKeyBuilder from '../utils/CacheKeyBuilder.js'
+import * as graphQLcache from '../utils/graphQLcache.js'
+import * as localData from './localDataService.js'
+import { resolveTokenDisplayInfo } from './tokenDisplayResolver.js'
+
+const mockGetChainFromChainId = chainAddresses.getChainFromChainId as jest.MockedFunction<
+  typeof chainAddresses.getChainFromChainId
+>
+const mockCurrencyFromChainAndAddress = currencyResolver.currencyFromChainAndAddress as jest.MockedFunction<
+  typeof currencyResolver.currencyFromChainAndAddress
+>
+const mockIsNativeCurrency = currencyResolver.isNativeCurrency as jest.MockedFunction<
+  typeof currencyResolver.isNativeCurrency
+>
+const mockCacheToken = cacheKeyBuilder.CacheKeys.token as jest.MockedFunction<
+  typeof cacheKeyBuilder.CacheKeys.token
+>
+const mockHasCached = graphQLcache.hasCached as jest.MockedFunction<typeof graphQLcache.hasCached>
+const mockGetCached = graphQLcache.getCached as jest.MockedFunction<typeof graphQLcache.getCached>
+const mockGetLocalTokenForLookup = localData.getLocalTokenForLookup as jest.MockedFunction<
+  typeof localData.getLocalTokenForLookup
+>
+const mockAddressValidator = AddressValidator as {
   normalizeToken: jest.Mock
   normalizeNative: jest.Mock
   isChainOnlyForLookup: jest.Mock
 }
-
-beforeAll(async () => {
-  mockGetChainFromChainId = jest.fn()
-  mockCurrencyFromChainAndAddress = jest.fn()
-  mockIsNativeCurrency = jest.fn()
-  mockCacheToken = jest.fn()
-  mockHasCached = jest.fn()
-  mockGetCached = jest.fn()
-  mockGetLocalTokenForLookup = jest.fn()
-  mockAddressValidator = {
-    normalizeToken: jest.fn(),
-    normalizeNative: jest.fn(),
-    isChainOnlyForLookup: jest.fn(),
-  }
-
-  const chainActual = await import('../../constants/chainAddresses.js')
-  await jest.unstable_mockModule('../../constants/chainAddresses.js', () => ({
-    __esModule: true,
-    ...chainActual,
-    getChainFromChainId: mockGetChainFromChainId,
-  }))
-
-  await jest.unstable_mockModule('../utils/currencyResolver.js', () => ({
-    currencyFromChainAndAddress: mockCurrencyFromChainAndAddress,
-    isNativeCurrency: mockIsNativeCurrency,
-  }))
-
-  await jest.unstable_mockModule('../utils/validation.js', () => ({
-    AddressValidator: mockAddressValidator,
-  }))
-
-  await jest.unstable_mockModule('../utils/CacheKeyBuilder.js', () => ({
-    CacheKeys: {
-      token: mockCacheToken,
-    },
-  }))
-
-  await jest.unstable_mockModule('../utils/graphQLcache.js', () => ({
-    getCached: mockGetCached,
-    hasCached: mockHasCached,
-  }))
-
-  await jest.unstable_mockModule('./localDataService.js', () => ({
-    getLocalTokenForLookup: mockGetLocalTokenForLookup,
-  }))
-
-  ;({ resolveTokenDisplayInfo } = await import('./tokenDisplayResolver.js'))
-})
 
 describe('tokenDisplayResolver', () => {
   beforeEach(() => {

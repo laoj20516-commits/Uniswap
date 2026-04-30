@@ -33,7 +33,7 @@ export function convertScientificNotationToNumber(value) {
             try {
                 convertedValue = JSBI.multiply(JSBI.BigInt(x), JSBI.exponentiate(JSBI.BigInt(10), JSBI.BigInt(e))).toString();
             }
-            catch (error) {
+            catch {
                 getLogger().debug('convertScientificNotation', 'convertScientificNotationToNumber', 'BigInt arithmetic unsuccessful', e);
                 convertedValue = (x * Math.pow(10, e)).toString();
             }

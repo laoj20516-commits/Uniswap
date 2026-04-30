@@ -1,5 +1,4 @@
-import { MockProvider } from 'ethereum-waffle'
-import { Wallet } from 'ethers'
+import { Wallet, providers } from 'ethers'
 
 export const WALLET_USER_INDEXES = {
   WETH_OWNER: 0,
@@ -17,7 +16,7 @@ export const WALLET_USER_INDEXES = {
 
 export class ActorFixture {
   wallets: Array<Wallet>
-  provider: MockProvider
+  provider: providers.JsonRpcProvider
 
   constructor(wallets, provider) {
     this.wallets = wallets

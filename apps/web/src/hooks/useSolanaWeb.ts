@@ -1,12 +1,13 @@
 import { Connection, PublicKey } from '@solana/web3.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { getLogger } from 'utilities/src/logger/logger'
 import type { SolanaProvider } from 'types/global'
 
 // Solana RPC endpoints with fallback support
 // Priority: environment variable > official Solana RPC (most reliable)
 // Note: https://tyo73.nodes.rpcpool.com returns 403 Forbidden, using official RPC as default
-const DEFAULT_RPC = process.env.REACT_APP_SOLANA_RPC_URL || 'https://api.mainnet-beta.solana.com'
+const DEFAULT_RPC = readReactAppEnvVar('REACT_APP_SOLANA_RPC_URL') || 'https://api.mainnet-beta.solana.com'
 
 // SolanaProvider and Window.solana types are now defined in types/global.d.ts
 

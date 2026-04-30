@@ -118,7 +118,7 @@ export function clampTimestampToUnix(
   bounds: { min?: number; max?: number } = {}
 ): number | null {
   const num = typeof timestampUnix === 'number' && isFinite(timestampUnix) ? Math.floor(timestampUnix) : NaN
-  if (isNaN(num)) return null
+  if (isNaN(num)) {return null}
   const min = bounds.min ?? REASONABLE_UNIX_TIMESTAMP_BOUNDS.MIN
   const max = bounds.max ?? REASONABLE_UNIX_TIMESTAMP_BOUNDS.MAX
   return Math.max(min, Math.min(max, num))
@@ -131,16 +131,16 @@ export function clampTimestampToUnix(
  * @returns 毫秒时间戳，解析失败返回 null
  */
 export function parseToTimestampMs(value: string | number | null | undefined): number | null {
-  if (value === null || value === undefined) return null
+  if (value === null || value === undefined) {return null}
   if (typeof value === 'number' && isFinite(value)) {
-    if (value >= 1e12) return value // 已是毫秒
-    if (value >= 1e9) return value * 1000 // 秒
+    if (value >= 1e12) {return value} // 已是毫秒
+    if (value >= 1e9) {return value * 1000} // 秒
     const unix = normalizeTimestampToUnix(value)
     return unix !== null ? unixToMs(unix) : null
   }
   if (typeof value === 'string') {
     const parsed = parseInt(value, 10)
-    if (!isNaN(parsed)) return parseToTimestampMs(parsed)
+    if (!isNaN(parsed)) {return parseToTimestampMs(parsed)}
     const date = new Date(value)
     return Number.isNaN(date.getTime()) ? null : date.getTime()
   }
@@ -965,10 +965,10 @@ export function formatDuration(
 
   if (shouldShowHours) {
     const parts: string[] = []
-    if (days > 0) parts.push(formatUnit(days, 'd', '天'))
-    if (hours > 0) parts.push(formatUnit(hours, 'h', '小时'))
-    if (minutes > 0 && days === 0) parts.push(formatUnit(minutes, 'm', '分钟'))
-    if (seconds > 0 && hours === 0 && days === 0) parts.push(formatUnit(seconds, 's', '秒'))
+    if (days > 0) {parts.push(formatUnit(days, 'd', '天'))}
+    if (hours > 0) {parts.push(formatUnit(hours, 'h', '小时'))}
+    if (minutes > 0 && days === 0) {parts.push(formatUnit(minutes, 'm', '分钟'))}
+    if (seconds > 0 && hours === 0 && days === 0) {parts.push(formatUnit(seconds, 's', '秒'))}
     const result = parts.filter(Boolean).join('')
     return result || (compact ? '0s' : '0秒')
   } else if (shouldShowMinutes) {

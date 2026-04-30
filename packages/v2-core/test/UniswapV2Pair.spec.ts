@@ -1,39 +1,31 @@
-import chai, { expect } from 'chai'
-import { Contract } from 'ethers'
-import { solidity, MockProvider, createFixtureLoader } from 'ethereum-waffle'
-import { BigNumber, bigNumberify } from 'ethers/utils'
+import { expect } from 'chai'
+import { BigNumber, Contract, constants } from 'ethers'
+import hre from 'hardhat'
 
-import { expandTo18Decimals, mineBlock, encodePrice } from './shared/utilities'
+const ethers = hre.ethers
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+
+import { expandTo18Decimals, mineBlock, encodePrice, setNextBlockTimestamp } from './shared/utilities'
 import { pairFixture } from './shared/fixtures'
-import { AddressZero } from 'ethers/constants'
 
-const MINIMUM_LIQUIDITY = bigNumberify(10).pow(3)
-
-chai.use(solidity)
-
-const overrides = {
-  gasLimit: 9999999
-}
+const MINIMUM_LIQUIDITY = BigNumber.from(10).pow(3)
+const overrides = { gasLimit: 9999999 }
 
 describe('UniswapV2Pair', () => {
-  const provider = new MockProvider({
-    hardfork: 'istanbul',
-    mnemonic: 'horn horn horn horn horn horn horn horn horn horn horn horn',
-    gasLimit: 9999999
-  })
-  const [wallet, other] = provider.getWallets()
-  const loadFixture = createFixtureLoader(provider, [wallet])
-
+  let wallet: any
+  let other: any
   let factory: Contract
   let token0: Contract
   let token1: Contract
   let pair: Contract
+
   beforeEach(async () => {
-    const fixture = await loadFixture(pairFixture)
-    factory = fixture.factory
-    token0 = fixture.token0
-    token1 = fixture.token1
-    pair = fixture.pair
+    ;[wallet, other] = await ethers.getSigners()
+    const f = await loadFixture(pairFixture)
+    factory = f.factory
+    token0 = f.token0
+    token1 = f.token1
+    pair = f.pair
   })
 
   it('mint', async () => {
@@ -45,12 +37,12 @@ describe('UniswapV2Pair', () => {
     const expectedLiquidity = expandTo18Decimals(2)
     await expect(pair.mint(wallet.address, overrides))
       .to.emit(pair, 'Transfer')
-      .withArgs(AddressZero, AddressZero, MINIMUM_LIQUIDITY)
-      .to.emit(pair, 'Transfer')
-      .withArgs(AddressZero, wallet.address, expectedLiquidity.sub(MINIMUM_LIQUIDITY))
-      .to.emit(pair, 'Sync')
+      .withArgs(constants.AddressZero, constants.AddressZero, MINIMUM_LIQUIDITY)
+      .and.to.emit(pair, 'Transfer')
+      .withArgs(constants.AddressZero, wallet.address, expectedLiquidity.sub(MINIMUM_LIQUIDITY))
+      .and.to.emit(pair, 'Sync')
       .withArgs(token0Amount, token1Amount)
-      .to.emit(pair, 'Mint')
+      .and.to.emit(pair, 'Mint')
       .withArgs(wallet.address, token0Amount, token1Amount)
 
     expect(await pair.totalSupply()).to.eq(expectedLiquidity)
@@ -67,6 +59,7 @@ describe('UniswapV2Pair', () => {
     await token1.transfer(pair.address, token1Amount)
     await pair.mint(wallet.address, overrides)
   }
+
   const swapTestCases: BigNumber[][] = [
     [1, 5, 10, '1662497915624478906'],
     [1, 10, 5, '453305446940074565'],
@@ -76,33 +69,33 @@ describe('UniswapV2Pair', () => {
 
     [1, 10, 10, '906610893880149131'],
     [1, 100, 100, '987158034397061298'],
-    [1, 1000, 1000, '996006981039903216']
-  ].map(a => a.map(n => (typeof n === 'string' ? bigNumberify(n) : expandTo18Decimals(n))))
+    [1, 1000, 1000, '996006981039903216'],
+  ].map((a) => a.map((n) => (typeof n === 'string' ? BigNumber.from(n) : expandTo18Decimals(n as number))))
   swapTestCases.forEach((swapTestCase, i) => {
     it(`getInputPrice:${i}`, async () => {
       const [swapAmount, token0Amount, token1Amount, expectedOutputAmount] = swapTestCase
       await addLiquidity(token0Amount, token1Amount)
       await token0.transfer(pair.address, swapAmount)
       await expect(pair.swap(0, expectedOutputAmount.add(1), wallet.address, '0x', overrides)).to.be.revertedWith(
-        'UniswapV2: K'
+        'UniswapV2: K',
       )
       await pair.swap(0, expectedOutputAmount, wallet.address, '0x', overrides)
     })
   })
 
   const optimisticTestCases: BigNumber[][] = [
-    ['997000000000000000', 5, 10, 1], // given amountIn, amountOut = floor(amountIn * .997)
+    ['997000000000000000', 5, 10, 1],
     ['997000000000000000', 10, 5, 1],
     ['997000000000000000', 5, 5, 1],
-    [1, 5, 5, '1003009027081243732'] // given amountOut, amountIn = ceiling(amountOut / .997)
-  ].map(a => a.map(n => (typeof n === 'string' ? bigNumberify(n) : expandTo18Decimals(n))))
+    [1, 5, 5, '1003009027081243732'],
+  ].map((a) => a.map((n) => (typeof n === 'string' ? BigNumber.from(n) : expandTo18Decimals(n as number))))
   optimisticTestCases.forEach((optimisticTestCase, i) => {
     it(`optimistic:${i}`, async () => {
       const [outputAmount, token0Amount, token1Amount, inputAmount] = optimisticTestCase
       await addLiquidity(token0Amount, token1Amount)
       await token0.transfer(pair.address, inputAmount)
       await expect(pair.swap(outputAmount.add(1), 0, wallet.address, '0x', overrides)).to.be.revertedWith(
-        'UniswapV2: K'
+        'UniswapV2: K',
       )
       await pair.swap(outputAmount, 0, wallet.address, '0x', overrides)
     })
@@ -114,14 +107,14 @@ describe('UniswapV2Pair', () => {
     await addLiquidity(token0Amount, token1Amount)
 
     const swapAmount = expandTo18Decimals(1)
-    const expectedOutputAmount = bigNumberify('1662497915624478906')
+    const expectedOutputAmount = BigNumber.from('1662497915624478906')
     await token0.transfer(pair.address, swapAmount)
     await expect(pair.swap(0, expectedOutputAmount, wallet.address, '0x', overrides))
       .to.emit(token1, 'Transfer')
       .withArgs(pair.address, wallet.address, expectedOutputAmount)
-      .to.emit(pair, 'Sync')
+      .and.to.emit(pair, 'Sync')
       .withArgs(token0Amount.add(swapAmount), token1Amount.sub(expectedOutputAmount))
-      .to.emit(pair, 'Swap')
+      .and.to.emit(pair, 'Swap')
       .withArgs(wallet.address, swapAmount, 0, 0, expectedOutputAmount, wallet.address)
 
     const reserves = await pair.getReserves()
@@ -141,14 +134,14 @@ describe('UniswapV2Pair', () => {
     await addLiquidity(token0Amount, token1Amount)
 
     const swapAmount = expandTo18Decimals(1)
-    const expectedOutputAmount = bigNumberify('453305446940074565')
+    const expectedOutputAmount = BigNumber.from('453305446940074565')
     await token1.transfer(pair.address, swapAmount)
     await expect(pair.swap(expectedOutputAmount, 0, wallet.address, '0x', overrides))
       .to.emit(token0, 'Transfer')
       .withArgs(pair.address, wallet.address, expectedOutputAmount)
-      .to.emit(pair, 'Sync')
+      .and.to.emit(pair, 'Sync')
       .withArgs(token0Amount.sub(expectedOutputAmount), token1Amount.add(swapAmount))
-      .to.emit(pair, 'Swap')
+      .and.to.emit(pair, 'Swap')
       .withArgs(wallet.address, 0, swapAmount, expectedOutputAmount, 0, wallet.address)
 
     const reserves = await pair.getReserves()
@@ -167,14 +160,15 @@ describe('UniswapV2Pair', () => {
     const token1Amount = expandTo18Decimals(10)
     await addLiquidity(token0Amount, token1Amount)
 
-    // ensure that setting price{0,1}CumulativeLast for the first time doesn't affect our gas math
-    await mineBlock(provider, (await provider.getBlock('latest')).timestamp + 1)
+    const block = await ethers.provider.getBlock('latest')
+    await mineBlock(block!.timestamp + 1)
     await pair.sync(overrides)
 
     const swapAmount = expandTo18Decimals(1)
-    const expectedOutputAmount = bigNumberify('453305446940074565')
+    const expectedOutputAmount = BigNumber.from('453305446940074565')
     await token1.transfer(pair.address, swapAmount)
-    await mineBlock(provider, (await provider.getBlock('latest')).timestamp + 1)
+    const b2 = await ethers.provider.getBlock('latest')
+    await mineBlock(b2!.timestamp + 1)
     const tx = await pair.swap(expectedOutputAmount, 0, wallet.address, '0x', overrides)
     const receipt = await tx.wait()
     expect(receipt.gasUsed).to.eq(73462)
@@ -189,14 +183,14 @@ describe('UniswapV2Pair', () => {
     await pair.transfer(pair.address, expectedLiquidity.sub(MINIMUM_LIQUIDITY))
     await expect(pair.burn(wallet.address, overrides))
       .to.emit(pair, 'Transfer')
-      .withArgs(pair.address, AddressZero, expectedLiquidity.sub(MINIMUM_LIQUIDITY))
-      .to.emit(token0, 'Transfer')
+      .withArgs(pair.address, constants.AddressZero, expectedLiquidity.sub(MINIMUM_LIQUIDITY))
+      .and.to.emit(token0, 'Transfer')
       .withArgs(pair.address, wallet.address, token0Amount.sub(1000))
-      .to.emit(token1, 'Transfer')
+      .and.to.emit(token1, 'Transfer')
       .withArgs(pair.address, wallet.address, token1Amount.sub(1000))
-      .to.emit(pair, 'Sync')
+      .and.to.emit(pair, 'Sync')
       .withArgs(1000, 1000)
-      .to.emit(pair, 'Burn')
+      .and.to.emit(pair, 'Burn')
       .withArgs(wallet.address, token0Amount.sub(1000), token1Amount.sub(1000), wallet.address)
 
     expect(await pair.balanceOf(wallet.address)).to.eq(0)
@@ -214,32 +208,32 @@ describe('UniswapV2Pair', () => {
     const token1Amount = expandTo18Decimals(3)
     await addLiquidity(token0Amount, token1Amount)
 
-    const blockTimestamp = (await pair.getReserves())[2]
-    await mineBlock(provider, blockTimestamp + 1)
+    const blockTimestamp = BigNumber.from((await pair.getReserves())[2])
+    // 只设置下一块时间再 sync：若先 mine 空块再 sync，sync 会再挖一块，Hardhat 默认时间 +1，导致 timeElapsed=2、累计价为 2 倍。
+    await setNextBlockTimestamp(blockTimestamp.add(1).toNumber())
     await pair.sync(overrides)
 
     const initialPrice = encodePrice(token0Amount, token1Amount)
     expect(await pair.price0CumulativeLast()).to.eq(initialPrice[0])
     expect(await pair.price1CumulativeLast()).to.eq(initialPrice[1])
-    expect((await pair.getReserves())[2]).to.eq(blockTimestamp + 1)
+    expect((await pair.getReserves())[2]).to.eq(blockTimestamp.add(1))
 
     const swapAmount = expandTo18Decimals(3)
     await token0.transfer(pair.address, swapAmount)
-    await mineBlock(provider, blockTimestamp + 10)
-    // swap to a new price eagerly instead of syncing
-    await pair.swap(0, expandTo18Decimals(1), wallet.address, '0x', overrides) // make the price nice
+    await setNextBlockTimestamp(blockTimestamp.add(10).toNumber())
+    await pair.swap(0, expandTo18Decimals(1), wallet.address, '0x', overrides)
 
     expect(await pair.price0CumulativeLast()).to.eq(initialPrice[0].mul(10))
     expect(await pair.price1CumulativeLast()).to.eq(initialPrice[1].mul(10))
-    expect((await pair.getReserves())[2]).to.eq(blockTimestamp + 10)
+    expect((await pair.getReserves())[2]).to.eq(blockTimestamp.add(10))
 
-    await mineBlock(provider, blockTimestamp + 20)
+    await setNextBlockTimestamp(blockTimestamp.add(20).toNumber())
     await pair.sync(overrides)
 
     const newPrice = encodePrice(expandTo18Decimals(6), expandTo18Decimals(2))
     expect(await pair.price0CumulativeLast()).to.eq(initialPrice[0].mul(10).add(newPrice[0].mul(10)))
     expect(await pair.price1CumulativeLast()).to.eq(initialPrice[1].mul(10).add(newPrice[1].mul(10)))
-    expect((await pair.getReserves())[2]).to.eq(blockTimestamp + 20)
+    expect((await pair.getReserves())[2]).to.eq(blockTimestamp.add(20))
   })
 
   it('feeTo:off', async () => {
@@ -248,7 +242,7 @@ describe('UniswapV2Pair', () => {
     await addLiquidity(token0Amount, token1Amount)
 
     const swapAmount = expandTo18Decimals(1)
-    const expectedOutputAmount = bigNumberify('996006981039903216')
+    const expectedOutputAmount = BigNumber.from('996006981039903216')
     await token1.transfer(pair.address, swapAmount)
     await pair.swap(expectedOutputAmount, 0, wallet.address, '0x', overrides)
 
@@ -266,7 +260,7 @@ describe('UniswapV2Pair', () => {
     await addLiquidity(token0Amount, token1Amount)
 
     const swapAmount = expandTo18Decimals(1)
-    const expectedOutputAmount = bigNumberify('996006981039903216')
+    const expectedOutputAmount = BigNumber.from('996006981039903216')
     await token1.transfer(pair.address, swapAmount)
     await pair.swap(expectedOutputAmount, 0, wallet.address, '0x', overrides)
 
@@ -276,9 +270,7 @@ describe('UniswapV2Pair', () => {
     expect(await pair.totalSupply()).to.eq(MINIMUM_LIQUIDITY.add('249750499251388'))
     expect(await pair.balanceOf(other.address)).to.eq('249750499251388')
 
-    // using 1000 here instead of the symbolic MINIMUM_LIQUIDITY because the amounts only happen to be equal...
-    // ...because the initial liquidity amounts were equal
-    expect(await token0.balanceOf(pair.address)).to.eq(bigNumberify(1000).add('249501683697445'))
-    expect(await token1.balanceOf(pair.address)).to.eq(bigNumberify(1000).add('250000187312969'))
+    expect(await token0.balanceOf(pair.address)).to.eq(BigNumber.from(1000).add('249501683697445'))
+    expect(await token1.balanceOf(pair.address)).to.eq(BigNumber.from(1000).add('250000187312969'))
   })
 })

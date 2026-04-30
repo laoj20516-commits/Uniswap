@@ -61,12 +61,12 @@ function getCanonicalChainId(chain: Chain): number {
 }
 
 function warnChainIdMismatchOnce(chain: Chain, rawChainId: number | string | undefined, tokenAddress: string): void {
-  if (rawChainId == null) return
+  if (rawChainId == null) {return}
   const canonicalChainId = getCanonicalChainId(chain)
   const rawChainIdNumber = Number(rawChainId)
   if (!Number.isFinite(rawChainIdNumber) || rawChainIdNumber !== canonicalChainId) {
     const key = `${chain}:${tokenAddress.toLowerCase()}:${String(rawChainId)}->${canonicalChainId}`
-    if (chainIdMismatchWarned.has(key)) return
+    if (chainIdMismatchWarned.has(key)) {return}
     chainIdMismatchWarned.add(key)
     getLogger().warn(
       `Token chainId mismatch detected for ${chain}:${tokenAddress.substring(0, 8)}... (raw=${String(
@@ -283,7 +283,7 @@ async function findTokenId(
   // First try with GET_TOKEN_TVL_QUERY (includes priceUSD) to cache schema capabilities,
   // fallback to GET_TOKEN_EXISTS_QUERY if priceUSD is not supported
   // Note: We don't actually need priceUSD here, but checking helps cache schema info
-  let queryToUse = useSimplifiedQuery ? GET_TOKEN_EXISTS_QUERY_V2 : GET_TOKEN_TVL_QUERY_V2
+  const queryToUse = useSimplifiedQuery ? GET_TOKEN_EXISTS_QUERY_V2 : GET_TOKEN_TVL_QUERY_V2
   let retryWithSimplifiedQuery = false
 
   try {
@@ -334,7 +334,7 @@ async function findTokenId(
       return {
         found: false,
         errorType: 'NETWORK_ERROR',
-        errorMessage: errorMessage,
+        errorMessage,
       }
     }
   }
@@ -470,7 +470,7 @@ async function fetchTokenHistoricalPrice(
       result = await chainClient.query<any>({
         query: useSimpleQuery ? GET_TOKEN_DAY_DATA_SIMPLE_QUERY_V2 : GET_TOKEN_DAY_DATA_QUERY_V2,
         variables: {
-          tokenId: tokenId,
+          tokenId,
           days: Math.min(days, MAX_DAYS_TO_FETCH),
         },
         fetchPolicy: 'network-only',
@@ -499,7 +499,7 @@ async function fetchTokenHistoricalPrice(
         result = await chainClient.query<any>({
           query: GET_TOKEN_DAY_DATA_SIMPLE_QUERY_V2,
           variables: {
-            tokenId: tokenId,
+            tokenId,
             days: Math.min(days, MAX_DAYS_TO_FETCH),
           },
           fetchPolicy: 'network-only',
@@ -864,7 +864,7 @@ async function generateHistoricalPriceData(): Promise<void> {
   let skippedCount = 0
   let errorCount = 0
   let notFoundCount = 0
-  let subgraphErrorCount = 0
+  const subgraphErrorCount = 0
   let firstErrorSample: { chain: string; address: string; error: any; errorType: string } | null = null
 
   // Process tokens in batches

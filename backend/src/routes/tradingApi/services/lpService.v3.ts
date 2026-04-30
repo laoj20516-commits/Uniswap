@@ -6,6 +6,7 @@
  * Native tokens: 0x0000/DEFAULT_NATIVE_ADDRESS are resolved to WETH (V3 pools use wrapped native on-chain).
  */
 
+import { createHash } from 'node:crypto'
 import { Token, Percent } from '@laotl5342/sdk-core'
 import { FeeAmount } from '@laotl5342/v3-sdk'
 import { Pool, Position, NonfungiblePositionManager } from '@laotl5342/v3-sdk'
@@ -50,7 +51,7 @@ function requireTickCurrentFromSqrtRatioX96(sqrtRatioX96: string): number {
 
 /** Resolve pool token address: native → WETH for V3 pools. 先解析为 Currency，再按 isNativeCurrency 精准分支。 */
 function resolvePoolTokenAddress(chainId: number, address: string): string {
-  if (!address) return getWrappedNativeAddressByChainIdSync(chainId)
+  if (!address) {return getWrappedNativeAddressByChainIdSync(chainId)}
   const currency = currencyFromChainIdAndAddress(chainId, address)
   if (currency !== null && isNativeCurrency(currency)) {
     return getWrappedNativeAddressByChainIdSync(chainId)
@@ -79,8 +80,8 @@ const DEFAULT_SLIPPAGE_BPS = 50 // 0.5%
 
 function toChecksumAddress(addr: string): string {
   const a = addr.replace(/^0x/i, '').toLowerCase()
-  if (a.length !== 40) return addr
-  const hash = require('crypto').createHash('sha256').update(a).digest('hex')
+  if (a.length !== 40) {return addr}
+  const hash = createHash('sha256').update(a).digest('hex')
   let result = '0x'
   for (let i = 0; i < 40; i++) {
     result += parseInt(hash[i], 16) >= 8 ? a[i].toUpperCase() : a[i]
@@ -89,17 +90,17 @@ function toChecksumAddress(addr: string): string {
 }
 
 function mapFeeToFeeAmount(fee?: number): FeeAmount {
-  if (fee == null) return FeeAmount.MEDIUM
-  if (fee <= 100) return FeeAmount.LOWEST
-  if (fee <= 500) return FeeAmount.LOW
-  if (fee <= 3000) return FeeAmount.MEDIUM
+  if (fee == null) {return FeeAmount.MEDIUM}
+  if (fee <= 100) {return FeeAmount.LOWEST}
+  if (fee <= 500) {return FeeAmount.LOW}
+  if (fee <= 3000) {return FeeAmount.MEDIUM}
   return FeeAmount.HIGH
 }
 
 function parseAmount(amount: string | { amount?: string } | undefined): string {
-  if (amount == null) return '0'
+  if (amount == null) {return '0'}
   const s = typeof amount === 'string' ? amount : amount?.amount
-  if (!s || s === '0') return '0'
+  if (!s || s === '0') {return '0'}
   try {
     return String(BigInt(s))
   } catch {

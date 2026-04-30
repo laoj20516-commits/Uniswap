@@ -81,6 +81,9 @@ jobs:
       - name: Yarn install
         run: yarn install --immutable
 
+      - name: Check delegation naming whitelist
+        run: yarn g:check:naming-whitelist
+
       - name: Start backend (background)
         working-directory: backend
         run: |

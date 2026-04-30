@@ -1,4 +1,4 @@
-import { useMedia } from 'ui/src'
+import { useMedia } from 'ui/src/tamagui/useMedia'
 
 export function useIsMobile(): boolean {
   const media = useMedia()

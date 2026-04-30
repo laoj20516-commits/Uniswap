@@ -4,7 +4,7 @@ import { setPermit2Status } from 'hooks/permitFlowSingleton'
 import { useCsrfToken } from 'hooks/useCsrfToken'
 import { usePermit2Sign } from 'hooks/usePermit2Sign'
 import { useCallback, useState } from 'react'
-import type { Address } from 'types/permit2'
+import type { Address, SerializablePermitSingle } from 'types/permit2'
 import { PERMIT2_TYPE_CONSTANTS } from 'types/permit2'
 import { getLogger } from 'utilities/src/logger/logger'
 import { checkPermitStatusAPI } from 'utils/permit2Api'
@@ -14,10 +14,11 @@ import {
   getPermit2FlowUserFacingMessage,
   isExpectedPermit2FlowBusinessError,
   isUserRejectedWalletError,
+  isWalletRequestPendingError,
 } from 'utils/permit2FlowErrors'
 import { submitPermit2 } from 'utils/permit2Service'
 import { Hash } from 'viem'
-import { useAccount, useChainId, usePublicClient } from 'wagmi'
+import { useWagmiAccount, useWagmiChainId, useWagmiPublicClient } from 'hooks/wagmiHooks'
 
 export interface WalletFlowResult {
   start: () => Promise<void>
@@ -31,7 +32,11 @@ interface WalletFlowOptions {
   tokenAddress: Address
   amount?: bigint
   deadlineSeconds?: number
-  onSuccess?: (sig: Hash, nonce: bigint) => Promise<void> | void
+  onSuccess?: (
+    sig: Hash,
+    nonce: bigint,
+    serializedPermit: SerializablePermitSingle,
+  ) => Promise<void> | void
 }
 
 /**
@@ -43,9 +48,9 @@ export function useWalletFlow({
   deadlineSeconds = PERMIT2_TYPE_CONSTANTS.MIN_DEADLINE_SECONDS,
   onSuccess,
 }: WalletFlowOptions): WalletFlowResult {
-  const account = useAccount()
-  const chainId = useChainId()
-  const publicClient = usePublicClient()
+  const account = useWagmiAccount()
+  const chainId = useWagmiChainId()
+  const publicClient = useWagmiPublicClient()
   const { token: csrfToken, refreshToken } = useCsrfToken()
   const { sign, isLoading: signLoading, error: signError } = usePermit2Sign()
 
@@ -125,6 +130,15 @@ export function useWalletFlow({
   }, [publicClient, chainId, account.address, tokenAddress])
 
   const start = useCallback(async () => {
+    const flowStartedAt = Date.now()
+    let stage:
+      | 'precheck'
+      | 'csrf'
+      | 'backend_status'
+      | 'allowance'
+      | 'sign'
+      | 'submit'
+      | 'done' = 'precheck'
     setError(null)
     setSuccess(false)
     setLoading(true)
@@ -134,6 +148,7 @@ export function useWalletFlow({
         throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.CONNECT_WALLET_CN)
       }
 
+      stage = 'csrf'
       let csrfForSubmit = csrfToken
       if (!csrfForSubmit) {
         csrfForSubmit = await refreshToken()
@@ -144,11 +159,13 @@ export function useWalletFlow({
 
       // ====== 调试短路点 START ======
       // ❶ 检查后端 permit2 状态
+      stage = 'backend_status'
       if (await checkBackendPermitStatus()) {
         return
       }
 
       // ❷ 检查链上 allowance
+      stage = 'allowance'
       const amountBn = await checkOnChainAllowance()
       if (amountBn > 0n) {
         getLogger().debug(
@@ -171,8 +188,9 @@ export function useWalletFlow({
 
       const absoluteDeadline = BigInt(Math.floor(Date.now() / 1000) + deadlineSeconds)
 
+      stage = 'sign'
       getLogger().debug('useWalletFlow', 'start', '[Permit2] 调用 sign 方法，准备弹出签名弹窗')
-      const { signature, nonce } = await sign(
+      const { signature, nonce, serializedPermit } = await sign(
         tokenAddress,
         getPermit2Address(chainId),
         amount,
@@ -183,8 +201,10 @@ export function useWalletFlow({
       setData({ signature, nonce })
 
       if (onSuccess) {
-        await onSuccess(signature, nonce)
+        stage = 'submit'
+        await onSuccess(signature, nonce, serializedPermit)
       } else {
+        stage = 'submit'
         await submitPermit2({
           signature,
           nonce,
@@ -192,14 +212,28 @@ export function useWalletFlow({
           chainId,
           from: account.address,
           csrfToken: csrfForSubmit,
+          serializedPermit,
         })
       }
 
+      stage = 'done'
       setSuccess(true)
       setPermit2Status('done', account.address, chainId)
+      getLogger().info('useWalletFlow', 'start', '[Permit2][TRACE] flow completed', {
+        stage,
+        elapsedMs: Date.now() - flowStartedAt,
+        address: account.address,
+        chainId,
+        tokenAddress,
+      })
     } catch (err: unknown) {
       if (isUserRejectedWalletError(err)) {
         getLogger().info('useWalletFlow', 'start', '[Permit2] 用户取消了 Permit2 签名（钱包拒签或关闭弹窗）')
+      } else if (isWalletRequestPendingError(err)) {
+        getLogger().info('useWalletFlow', 'start', '[Permit2] 钱包已有挂起请求（-32002）', {
+          stage,
+          elapsedMs: Date.now() - flowStartedAt,
+        })
       } else if (isExpectedPermit2FlowBusinessError(err)) {
         getLogger().info(
           'useWalletFlow',
@@ -207,10 +241,28 @@ export function useWalletFlow({
           `[Permit2] 预期内中断：${getPermit2FlowErrorMessageOnly(err)}`,
         )
       } else {
-        getLogger().debug('useWalletFlow', 'start', '[Permit2][ERROR]', err)
+        getLogger().debug('useWalletFlow', 'start', '[Permit2][ERROR]', {
+          stage,
+          elapsedMs: Date.now() - flowStartedAt,
+          error: getPermit2FlowErrorMessageOnly(err),
+        })
       }
+      getLogger().warn('useWalletFlow', 'start', '[Permit2][TRACE] flow failed', {
+        stage,
+        elapsedMs: Date.now() - flowStartedAt,
+        error: getPermit2FlowErrorMessageOnly(err),
+      })
       setError(getPermit2FlowUserFacingMessage(err))
       setPermit2Status('error', account.address, chainId)
+      // 关键：必须 re-throw，不然 `flow.start()` 会以 resolved Promise 返回，
+      // `usePermitAfterConnect` 的 `.then()` 分支会把失败当成功：
+      //   1) writeStatus('done') 反向覆盖刚刚设的 'error'；
+      //   2) hasRunRef.current = true 永久锁死本次连接，用户无法重试；
+      //   3) 打印 `[Permit2][DONE] 签名流程已完成`，实际是用户拒签（code 4100）。
+      // 消费者对 `start()` 使用 `.then/.catch` 与 `await` + 自行 try/catch 两种方式，
+      // 二者都依赖"失败 → reject"这个标准 Promise 契约。React state (`error`/`success`/
+      // `permit2Status`) 已经由上方 setter 写入，consumer 的两种 API 依然并存可用。
+      throw err
     } finally {
       setLoading(false)
     }

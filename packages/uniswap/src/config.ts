@@ -63,9 +63,11 @@ const dotenvWalletconnectProjectIdBeta = WALLETCONNECT_PROJECT_ID_BETA
 const dotenvWalletconnectProjectIdDev = WALLETCONNECT_PROJECT_ID_DEV
 import { resolveStatsigApiKeyFromInputs } from 'uniswap/src/features/gating/statsigLocalResolution'
 import {
+  coerceLoopbackBackendUrlToSameOriginPath,
   getDocumentHostname,
   resolveBackendAffixedPath as resolveBackendAffixedPathFromEnv,
 } from 'uniswap/src/utils/backendAffixedPath'
+import { getGraphqlHttpMountPath } from 'uniswap/src/utils/graphqlHttpPath'
 
 /** 见 {@link resolveBackendAffixedPathFromEnv}；绑定 env + document hostname。 */
 function resolveBackendAffixedPath(path: string): string {
@@ -136,19 +138,21 @@ export interface Config {
 
 const _config: Config = {
   alchemyApiKey: process.env.REACT_APP_ALCHEMY_KEY || '',
-  amplitudeProxyUrlOverride: (() => {
+  amplitudeProxyUrlOverride: ((): string => {
     const explicit = process.env.AMPLITUDE_PROXY_URL_OVERRIDE || dotenvAmplitudeProxyUrlOverride
-    if (explicit) return explicit
+    if (explicit) {
+      return coerceLoopbackBackendUrlToSameOriginPath(explicit)
+    }
     return resolveBackendAffixedPath('/v1/amplitude-proxy')
   })(),
-  apiBaseUrlOverride: (() => {
+  apiBaseUrlOverride: ((): string => {
     const explicit = process.env.API_BASE_URL_OVERRIDE || dotenvApiBaseUrlOverride
-    if (explicit) return explicit
+    if (explicit) {return explicit}
     return resolveBackendAffixedPath('/api')
   })(),
-  apiBaseUrlV2Override: (() => {
+  apiBaseUrlV2Override: ((): string => {
     const explicit = process.env.API_BASE_URL_V2_OVERRIDE || dotenvApiBaseUrlV2Override
-    if (explicit) return explicit
+    if (explicit) {return explicit}
     return resolveBackendAffixedPath('/api/v2')
   })(),
   appsflyerApiKey: process.env.APPSFLYER_API_KEY || dotenvAppsflyerApiKey,
@@ -156,27 +160,27 @@ const _config: Config = {
   datadogClientToken:
     process.env.REACT_APP_DATADOG_CLIENT_TOKEN || process.env.DATADOG_CLIENT_TOKEN || dotenvDatadogClientToken,
   datadogProjectId: process.env.REACT_APP_DATADOG_PROJECT_ID || process.env.DATADOG_PROJECT_ID || dotenvDatadogProjectId,
-  dataApiServiceUrlOverride: (() => {
+  dataApiServiceUrlOverride: ((): string => {
     const explicit =
       process.env.REACT_APP_DATA_API_URL_OVERRIDE ||
       process.env.DATA_API_URL_OVERRIDE ||
       dotenvDataApiUrlOverride
-    if (explicit) return explicit
+    if (explicit) {return explicit}
     return resolveBackendAffixedPath('/v2/data.v1.DataApiService')
   })(),
   isE2ETest: process.env.IS_E2E_TEST?.toLowerCase() === 'true' || dotenvIsE2eTest?.toLowerCase() === 'true',
-  forApiUrlOverride: (() => {
+  forApiUrlOverride: ((): string => {
     const explicit = process.env.FOR_API_URL_OVERRIDE || dotenvForApiUrlOverride
-    if (explicit) return explicit
+    if (explicit) {return explicit}
     return resolveBackendAffixedPath('/api/for')
   })(),
-  graphqlUrlOverride: (() => {
+  graphqlUrlOverride: ((): string => {
     const explicit =
       process.env.REACT_APP_GRAPHQL_URL_OVERRIDE ||
       process.env.GRAPHQL_URL_OVERRIDE ||
       dotenvGraphqlUrlOverride
-    if (explicit) return explicit
-    return resolveBackendAffixedPath('/v1/graphql')
+    if (explicit) {return explicit}
+    return resolveBackendAffixedPath(getGraphqlHttpMountPath())
   })(),
   requestOriginOverride:
     process.env.REACT_APP_APP_ORIGIN_OVERRIDE ||
@@ -185,31 +189,31 @@ const _config: Config = {
   infuraKey: process.env.REACT_APP_INFURA_KEY || dotenvInfuraKey,
   includePrototypeFeatures: process.env.INCLUDE_PROTOTYPE_FEATURES || dotenvIncludePrototypeFeatures,
   onesignalAppId: process.env.ONESIGNAL_APP_ID || dotenvOnesignalAppId,
-  quicknodeEndpointName: (() => {
+  quicknodeEndpointName: ((): string => {
     const explicit =
       process.env.REACT_APP_QUICKNODE_ENDPOINT_NAME ||
       process.env.QUICKNODE_ENDPOINT_NAME ||
       dotenvQuicknodeEndpointName
-    if (explicit) return explicit
+    if (explicit) {return explicit}
     const base = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
     return base ? '' : dotenvQuicknodeEndpointName
   })(),
-  quicknodeEndpointToken: (() => {
+  quicknodeEndpointToken: ((): string => {
     const explicit =
       process.env.REACT_APP_QUICKNODE_ENDPOINT_TOKEN ||
       process.env.QUICKNODE_ENDPOINT_TOKEN ||
       dotenvQuicknodeEndpointToken
-    if (explicit) return explicit
+    if (explicit) {return explicit}
     const base = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
     return base ? '' : dotenvQuicknodeEndpointToken
   })(),
-  scantasticApiUrlOverride: (() => {
+  scantasticApiUrlOverride: ((): string => {
     const explicit = process.env.SCANTASTIC_API_URL_OVERRIDE || dotenvScantasticApiUrlOverride
-    if (explicit) return explicit
+    if (explicit) {return explicit}
     return resolveBackendAffixedPath('/v2/scantastic')
   })(),
   statsigDisabled: statsigExplicitlyDisabled,
-  statsigApiKey: (() => {
+  statsigApiKey: ((): string => {
     if (statsigExplicitlyDisabled) {
       return ''
     }
@@ -221,21 +225,21 @@ const _config: Config = {
       backendBase: process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || '',
     })
   })(),
-  statsigProxyUrlOverride: (() => {
+  statsigProxyUrlOverride: ((): string => {
     if (statsigExplicitlyDisabled) {
       return ''
     }
     const explicit = process.env.STATSIG_PROXY_URL_OVERRIDE || dotenvStatsigProxyUrlOverride
-    if (explicit) return explicit
+    if (explicit) {return explicit}
     return resolveBackendAffixedPath('/v1/statsig-proxy')
   })(),
   tradingApiKey: process.env.REACT_APP_TRADING_API_KEY || process.env.TRADING_API_KEY || dotenvTradingApiKey,
-  tradingApiUrlOverride: (() => {
+  tradingApiUrlOverride: ((): string => {
     const explicit =
       process.env.REACT_APP_TRADING_API_URL_OVERRIDE ||
       process.env.TRADING_API_URL_OVERRIDE ||
       dotenvTradingApiUrlOverride
-    if (explicit) return explicit
+    if (explicit) {return explicit}
     return resolveBackendAffixedPath('/api/trading')
   })(),
   tradingApiWebTestEnv: process.env.REACT_APP_TRADING_API_TEST_ENV || '',
@@ -245,18 +249,18 @@ const _config: Config = {
     process.env.REACT_APP_UNISWAP_DELEGATION_ADDRESS ||
     process.env.UNISWAP_DELEGATION_ADDRESS ||
     '0x227380efd3392EC33cf148Ade5e0a89D33121814',
-  unitagsApiUrlOverride: (() => {
+  unitagsApiUrlOverride: ((): string => {
     const explicit = process.env.UNITAGS_API_URL_OVERRIDE || dotenvUnitagsApiUrlOverride
-    if (explicit) return explicit
+    if (explicit) {return explicit}
     return resolveBackendAffixedPath('/api/unitags')
   })(),
-  walletConnectProjectId: (() => {
+  walletConnectProjectId: ((): string => {
     const explicit =
       process.env.REACT_APP_WALLET_CONNECT_PROJECT_ID || process.env.WALLETCONNECT_PROJECT_ID
-    if (explicit) return explicit
+    if (explicit) {return explicit}
     const base =
       process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
-    if (base) return process.env.WALLETCONNECT_PROJECT_ID_DEV || dotenvWalletconnectProjectIdDev
+    if (base) {return process.env.WALLETCONNECT_PROJECT_ID_DEV || dotenvWalletconnectProjectIdDev}
     return dotenvWalletconnectProjectId
   })(),
   walletConnectProjectIdBeta:

@@ -48,6 +48,20 @@
       "note": "Large payload; enable with --all or CONNECT_REST_FIXTURE_INCLUDE_ALL_NETWORKS=1"
     },
     {
+      "id": "searchTokens.chain1.eth.p1.s20",
+      "path": "/v2/search.v1.SearchService/SearchTokens",
+      "message": {
+        "searchQuery": "eth",
+        "chainIds": [1],
+        "searchType": "TOKEN",
+        "page": 1,
+        "size": 20
+      },
+      "outFile": "SearchTokens.3034dc3ce91d1810.json",
+      "enabled": true,
+      "note": "Hashed basename must match searchFixtureBasenameSearchTokens(input) for the same request shape."
+    },
+    {
       "id": "getPair.chain1.usdcWeth",
       "group": "pools",
       "path": "/v2/pools.v1.PoolsService/GetPair",

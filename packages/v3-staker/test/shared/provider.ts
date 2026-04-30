@@ -1,4 +1,1 @@
-import { waffle } from 'hardhat'
-
-export const provider = waffle.provider
-export const createFixtureLoader = waffle.createFixtureLoader
+export { loadFixture } from '@nomicfoundation/hardhat-network-helpers'

@@ -7,7 +7,8 @@ import {
   validBEPoolToken0,
   validBEPoolToken1,
 } from 'test-utils/pools/fixtures'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { dismissTokenWarning } from 'uniswap/src/features/tokens/slice/slice'
@@ -39,7 +40,7 @@ describe('PoolDetailsHeader', () => {
   })
 
   it('renders link for pool address', async () => {
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <PoolDetailsLink
         address={usdcWethPoolAddress}
         chainId={UniverseChainId.Mainnet}
@@ -57,7 +58,7 @@ describe('PoolDetailsHeader', () => {
   })
 
   it('renders link for token address', async () => {
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <PoolDetailsLink
         address={USDC_MAINNET.address}
         chainId={UniverseChainId.Mainnet}

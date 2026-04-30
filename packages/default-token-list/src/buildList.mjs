@@ -14,6 +14,24 @@ const { version } = JSON.parse(
 /** Solana chainId in this list; tokens with this are kept from tokens/solana.json only. */
 const SOLANA_CHAIN_ID = 501000101;
 
+/** Drop duplicate rows that share the same chain + address (e.g. merged from multiple JSON sources). */
+function dedupeTokensByChainAndAddress(tokens) {
+  const seen = new Set();
+  const out = [];
+  for (const t of tokens) {
+    if (!t || typeof t.chainId !== "number" || t.address == null) {
+      continue;
+    }
+    const key = `${t.chainId}-${String(t.address).toLowerCase()}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    out.push(t);
+  }
+  return out;
+}
+
 // 与 Uniswap 官方 default-token-list 一致：EVM 先 chainify，再追加 solana
 const mainnet = JSON.parse(readFileSync(join(__dirname, "tokens", "mainnet.json"), "utf8"));
 const ropsten = JSON.parse(readFileSync(join(__dirname, "tokens", "ropsten.json"), "utf8"));
@@ -83,6 +101,7 @@ export default async function buildList() {
         }
         return t1.chainId < t2.chainId ? -1 : 1;
       });
+      listWithBridgeInfo.tokens = dedupeTokensByChainAndAddress(listWithBridgeInfo.tokens);
       return listWithBridgeInfo;
     }
     console.error("INPUT_PATH: file not found, building from tokens/*.json:", resolvedPath);
@@ -143,6 +162,8 @@ export default async function buildList() {
     }
     return t1.chainId < t2.chainId ? -1 : 1;
   });
+
+  listWithBridgeInfo.tokens = dedupeTokensByChainAndAddress(listWithBridgeInfo.tokens);
 
   return listWithBridgeInfo;
 }

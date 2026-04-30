@@ -139,8 +139,8 @@ export default function PoolDetailsPage() {
   const poolNotFound = (!loading && !poolData) || isInvalidPool
 
   const metatagProperties = useMemo(() => {
-    const token0Symbol = poolData?.token0.symbol
-    const token1Symbol = poolData?.token1.symbol
+    const token0Symbol = poolData?.token0?.symbol
+    const token1Symbol = poolData?.token1?.symbol
     const poolName = `${token0Symbol}/${token1Symbol}`
     const chainName = chainInfo?.label ?? 'Ethereum'
     return {
@@ -148,7 +148,7 @@ export default function PoolDetailsPage() {
       url: window.location.href,
       description: `Swap ${poolName} on ${chainName}. Trade tokens and provide liquidity. Real-time prices, charts, transaction data, and more.`,
     }
-  }, [chainInfo?.label, poolData?.token0.symbol, poolData?.token1.symbol])
+  }, [chainInfo?.label, poolData?.token0?.symbol, poolData?.token1?.symbol])
   const metatags = useDynamicMetatags(metatagProperties)
 
   const showRewardsDistribution = useMemo(() => {
@@ -188,12 +188,12 @@ export default function PoolDetailsPage() {
           poolAddress,
           chainId: chainInfo?.id,
           feeTier: poolData?.feeTier,
-          token0Address: poolData?.token0.address,
-          token1Address: poolData?.token1.address,
-          token0Symbol: poolData?.token0.symbol,
-          token1Symbol: poolData?.token1.symbol,
-          token0Name: poolData?.token0.name,
-          token1Name: poolData?.token1.name,
+          token0Address: poolData?.token0?.address,
+          token1Address: poolData?.token1?.address,
+          token0Symbol: poolData?.token0?.symbol,
+          token1Symbol: poolData?.token1?.symbol,
+          token0Name: poolData?.token0?.name,
+          token1Name: poolData?.token1?.name,
         }}
       >
         <PageWrapper>

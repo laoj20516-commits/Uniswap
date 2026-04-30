@@ -90,7 +90,7 @@ interface LocalPool {
  */
 function normalizeLocalPool(pool: LocalPoolDataSource, context?: Record<string, unknown>): LocalPool {
   const normalizeAmount = (amount: string | number | { value: string | number; currency?: string } | undefined): string | number | undefined => {
-    if (!amount) return undefined
+    if (!amount) {return undefined}
     if (typeof amount === 'object' && 'value' in amount) {
       return typeof amount.value === 'number' ? amount.value : String(amount.value)
     }
@@ -159,8 +159,8 @@ function poolMatchesRequest(
     poolToken0 === lowerTokenOut || (isNativeOut && poolToken0 === wrapped) || (lowerTokenOut === wrapped && isNativePool0)
   const tokenOutMatches1 =
     poolToken1 === lowerTokenOut || (isNativeOut && poolToken1 === wrapped) || (lowerTokenOut === wrapped && isNativePool1)
-  if (tokenInMatches0 && tokenOutMatches1) return { match: true, isToken0First: true, token0Id: tokenIn, token1Id: tokenOut }
-  if (tokenInMatches1 && tokenOutMatches0) return { match: true, isToken0First: false, token0Id: tokenOut, token1Id: tokenIn }
+  if (tokenInMatches0 && tokenOutMatches1) {return { match: true, isToken0First: true, token0Id: tokenIn, token1Id: tokenOut }}
+  if (tokenInMatches1 && tokenOutMatches0) {return { match: true, isToken0First: false, token0Id: tokenOut, token1Id: tokenIn }}
   quoteDebugLog('poolMatchesRequest: no match', {
     tokenIn: lowerTokenIn,
     tokenOut: lowerTokenOut,
@@ -180,9 +180,9 @@ function poolMatchesRequest(
 
 /** 从 unifiedDataSource 的 number / { value } 中取出数值字符串，与 quoteService.multihop 一致 */
 function extractNumericValue(value: string | number | { value: string | number } | undefined): string {
-  if (value === null || value === undefined || value === '') return '0'
-  if (typeof value === 'number') return value.toString()
-  if (typeof value === 'string') return value
+  if (value === null || value === undefined || value === '') {return '0'}
+  if (typeof value === 'number') {return value.toString()}
+  if (typeof value === 'string') {return value}
   if (typeof value === 'object' && value !== null && 'value' in value) {
     return extractNumericValue((value as { value: string | number }).value)
   }
@@ -191,15 +191,15 @@ function extractNumericValue(value: string | number | { value: string | number }
 
 /** 从池子 token 取地址（与 localDataService.getPoolTokenAddress 一致：优先 address，否则从 id "CHAIN:addr" 解析） */
 function getPoolTokenAddressFromToken(token: LocalPoolToken | undefined): string | null {
-  if (!token) return null
+  if (!token) {return null}
   const addr = token.address?.trim()
-  if (addr) return addr.toLowerCase()
+  if (addr) {return addr.toLowerCase()}
   const id = token.id?.trim()
   if (id && id.includes(':')) {
     const part = id.split(':')[1]?.trim()
-    if (part) return part.toLowerCase()
+    if (part) {return part.toLowerCase()}
   }
-  if (id && /^0x[a-fA-F0-9]{40}$/.test(id)) return id.toLowerCase()
+  if (id && /^0x[a-fA-F0-9]{40}$/.test(id)) {return id.toLowerCase()}
   return null
 }
 
@@ -276,9 +276,9 @@ function transformLocalPoolToPoolInfo(
     const resolvedSqrtPrice = ((): string => {
       try {
         const fromPool = extractNumericValue(localPool.sqrtPrice as string | number | undefined)
-        if (isValidSqrtPriceX96(fromPool)) return fromPool
+        if (isValidSqrtPriceX96(fromPool)) {return fromPool}
         const fromToken0 = deriveSqrtPriceX96FromToken0Price(rawP0)
-        if (isValidSqrtPriceX96(fromToken0)) return fromToken0
+        if (isValidSqrtPriceX96(fromToken0)) {return fromToken0}
         return deriveSqrtPriceX96FromToken1Price(rawP1)
       } catch (sqrtError) {
         getLogger().debug('poolService', 'transformLocalPoolToPoolInfo', 'sqrtPrice derivation failed', {
@@ -303,7 +303,7 @@ function transformLocalPoolToPoolInfo(
     if (!isValidSqrtPriceX96(finalSqrtPrice) && outToken0Price && parseFloat(outToken0Price) > 0) {
       try {
         const fromDerived = deriveSqrtPriceX96FromToken0Price(outToken0Price)
-        if (isValidSqrtPriceX96(fromDerived)) finalSqrtPrice = fromDerived
+        if (isValidSqrtPriceX96(fromDerived)) {finalSqrtPrice = fromDerived}
       } catch {
         // keep finalSqrtPrice as resolvedSqrtPrice
       }
@@ -372,7 +372,7 @@ function transformLocalPoolToPoolInfo(
  */
 function reserveToWeiString(value: string, decimals: number): string {
   const s = value.trim()
-  if (!s || s === '0') return '0'
+  if (!s || s === '0') {return '0'}
   try {
     if (s.includes('.')) {
       return parseUnits(s, decimals).toString()
@@ -395,16 +395,16 @@ function transformLocalPoolToV2Pair(localPool: LocalPool, tokenIn: string, token
   try {
     const poolToken0 = localPool.token0?.address?.toLowerCase()
     const poolToken1 = localPool.token1?.address?.toLowerCase()
-    if (!poolToken0 || !poolToken1) return null
+    if (!poolToken0 || !poolToken1) {return null}
 
     const { match, isToken0First, token0Id, token1Id } = poolMatchesRequest(chain, tokenIn, tokenOut, poolToken0, poolToken1)
-    if (!match) return null
+    if (!match) {return null}
 
     const protocolVersion = localPool.protocolVersion || localPool.version || localPool.protocol
     if (protocolVersion && protocolVersion.toUpperCase() !== 'V2') {
       return null
     }
-    if (!localPool.token0 || !localPool.token1) return null
+    if (!localPool.token0 || !localPool.token1) {return null}
 
     const token0 = isToken0First ? localPool.token0 : localPool.token1
     const token1 = isToken0First ? localPool.token1 : localPool.token0

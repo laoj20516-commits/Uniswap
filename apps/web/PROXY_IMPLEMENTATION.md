@@ -212,9 +212,42 @@ function getAssetMediaUrl(asset: GenieAsset | WalletAsset) {
 
 ---
 
+## 本地开发：`/__dev/web-vitals`（仅 webpack-dev-server / `setupProxy.js`）
+
+### 端点
+
+- **`POST /__dev/web-vitals`**：接收 JSON 样本（开发里一般由 `UserPropertyUpdater` 经 `sendBeacon` / `fetch` 上报），追加到进程内环形缓冲。
+- **`GET /__dev/web-vitals`**：返回 `count`、`limit`、`samples`，以及聚合字段 **`summary.byMetric`**。
+
+### 环境变量
+
+- **`SETUP_PROXY_WEB_VITALS_HISTORY_LIMIT`**：环形缓冲最大条数（默认 `100`）。
+
+### `summary.byMetric` 中 `p50` / `p75` 的定义（严格 nearest-rank）
+
+对每个 `metric`，先把该指标下所有可用数值（优先 `delta`，否则 `value`，可解析的数字字符串也算）**升序排序**得到长度为 \(n\) 的数组 `sorted`，再对分位参数 \(p \in [0,1]\)（`p50` 即 \(p=0.5\)，`p75` 即 \(p=0.75\)）计算：
+
+1. \(p' = \min(1,\max(0,p))\)
+2. \(\text{rank} = \lceil p' \cdot n \rceil\)，再限制到 \([1,n]\)
+3. 分位值 \(= \texttt{sorted[rank - 1]}\)（**不做线性插值**）
+
+因此与 Excel `PERCENTILE.INC`、SciPy 默认分位等**可能不一致**；小样本下这是刻意的「读数友好」定义。
+
+**示例**（与实现一致）：
+
+- \(n=5\)，`sorted = [100,200,300,400,500]\)：\(\lceil 0.75 \times 5 \rceil = 4\) → **p75 = 400**。
+- \(n=4\)，`sorted = [100,200,300,400]\)：\(\lceil 0.75 \times 4 \rceil = 3\) → **p75 = 300**（若为插值会得到 325，这里不会）。
+
+**`max`**：即该指标排序后的最后一个元素。无有效数值的 `metric` 不会出现在 `byMetric` 中。
+
+实现位置：`apps/web/src/setupProxy.js` 内 `percentileNearestRank` / `buildWebVitalsSummary`。
+
+---
+
 ## 相关文件
 
-- `apps/web/src/setupProxy.js` - 前端代理配置
+- `apps/web/src/setupProxy.js` - 前端代理配置（含 `/__dev/web-vitals` 与分位聚合）
+- `apps/web/src/pages/App/utils/UserPropertyUpdater.tsx` - 开发环境向 `/__dev/web-vitals` 上报 web-vitals
 - `server/src/routes/imageProxy.ts` - 图片代理后端实现
 - `server/src/index.ts` - 后端路由注册
 - `packages/uniswap/src/utils/getProxiedImageUrl.ts` - 图片代理工具函数

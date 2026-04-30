@@ -1,9 +1,9 @@
 import { BigNumber, constants } from "ethers";
 
-import { CosignedV2DutchOrder } from "../order/index.js";
-import { encodeExclusiveFillerData, ValidationType } from "../order/validation.js";
+import { CosignedV2DutchOrder } from "../order";
+import { encodeExclusiveFillerData, ValidationType } from "../order/validation";
 
-import { V2DutchOrderBuilder } from "./V2DutchOrderBuilder.js";
+import { V2DutchOrderBuilder } from "./V2DutchOrderBuilder";
 
 const INPUT_TOKEN = "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48";
 const OUTPUT_TOKEN = "0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2";
@@ -349,7 +349,7 @@ describe("V2DutchOrderBuilder", () => {
         .outputOverrides([OUTPUT_START_AMOUNT.mul(102).div(100)])
         .build()
     ).toThrow(
-      "Invariant failed: inputOverride not set or larger than original input"
+      "Invariant failed: inputOverride larger than original input"
     );
   });
 
@@ -574,7 +574,7 @@ describe("V2DutchOrderBuilder", () => {
   });
 
   describe("partial order tests", () => {
-    it("builds an unsigned partial order with default cosignerData values", () => {
+    it("builds an unsigned partial order with default cosignerData values", () => { //TODO: partial orders don't have cosignerData...
       const deadline = Math.floor(Date.now() / 1000) + 1000;
       const order = builder
         .cosigner(constants.AddressZero)

@@ -25,6 +25,16 @@ describe('parseChainIdInput', () => {
     expect(parseChainIdInput(Number.POSITIVE_INFINITY)).toBeNull()
   })
 
+  it('should return null for non-integer or negative numbers', () => {
+    expect(parseChainIdInput(1.5)).toBeNull()
+    expect(parseChainIdInput(-1)).toBeNull()
+  })
+
+  it('should return null when bigint is out of safe integer range', () => {
+    expect(parseChainIdInput(BigInt(Number.MAX_SAFE_INTEGER) + 1n)).toBeNull()
+    expect(parseChainIdInput(-1n)).toBeNull()
+  })
+
   it('should parse hex and decimal strings', () => {
     expect(parseChainIdInput('0x1')).toBe(1)
     expect(parseChainIdInput('0x89')).toBe(137)
@@ -35,6 +45,9 @@ describe('parseChainIdInput', () => {
 
   it('should reject invalid decimal strings', () => {
     expect(parseChainIdInput('not-a-number')).toBeNull()
+    expect(parseChainIdInput('42161foo')).toBeNull()
+    expect(parseChainIdInput('1e2')).toBeNull()
+    expect(parseChainIdInput('-5')).toBeNull()
   })
 })
 

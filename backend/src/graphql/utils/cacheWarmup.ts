@@ -9,6 +9,8 @@
  * - **minimal**：只预热首屏 / Swap / 法币换算路径（`topV3Pools`、`tokens` 从池推导、`swappable_tokens`、bundle/exchange/convert、Query stub）。ExploreStats **`ALL_NETWORKS` 默认仍会预热**（与 `standard` 一致），除非 `WARMUP_EXPLORE_STATS_ON_START=false`；不跑全量 ERC20 `tokens`/`tokenProjects` 等其余重任务；本地开发可设 `WARMUP_PROFILE=minimal` 加快启动。
  *
  * 另：`SKIP_CACHE_WARMUP=true` 仍跳过整段启动预热（见 index.ts）。
+ * 程序级：`warmupOnStartup({ skipDns, skipExploreStats, skipSwappableTokens, skipPeriodicBundleWarmup })`；
+ * 定时器：`stopPeriodicBundleWarmup()`、`stopExploreStatsWarmupCron()`（优雅退出须调用）。
  *
  * ✅ 仅实现根 Query 级别预热（与 CacheKeyBuilder.ts 的 Query 类型一致）：
  * - Pools: localPools.json
@@ -114,14 +116,14 @@ import { NATIVE_ADDRESS_FOR_TRADING_API, ERC20_ADDRESSES } from '../../constants
 // ✅ 环境变量辅助函数（从 unified-cache-config.ts 复制，避免循环依赖）
 function getEnvNumber(envKey: string, defaultValue: number): number {
   const value = process.env[envKey]
-  if (value === undefined || value === '') return defaultValue
+  if (value === undefined || value === '') {return defaultValue}
   const parsed = Number(value)
   return isNaN(parsed) ? defaultValue : parsed
 }
 
 function getEnvBoolean(envKey: string, defaultValue: boolean): boolean {
   const value = process.env[envKey]
-  if (value === undefined || value === '') return defaultValue
+  if (value === undefined || value === '') {return defaultValue}
   return value.toLowerCase() === 'true' || value === '1'
 }
 
@@ -148,6 +150,18 @@ interface WarmupConfig {
   commonTokens?: CommonTokensWarmupConfig
 }
 
+/** 单测 / 无外网 / 显式关闭 DNS 解析预热 */
+export type WarmupDnsCacheOptions = { skip?: boolean }
+
+/** 启动预热 `warmupOnStartup` 的程序级开关（与 WARMUP_* env 并存；任一为 true 则跳过对应项） */
+export type WarmupOnStartupOptions = {
+  skipDns?: boolean
+  skipExploreStats?: boolean
+  skipSwappableTokens?: boolean
+  /** 完成后不启动 currency:ETH 周期刷新（单测、短生命周期进程） */
+  skipPeriodicBundleWarmup?: boolean
+}
+
 /**
  * 从 chainAddresses.ERC20_ADDRESSES 构建预热代币列表，覆盖所有链及所有已配置的 ERC20 代币。
  * 与 ERC20_ADDRESSES 保持单一数据源，避免重复维护。
@@ -156,7 +170,7 @@ interface WarmupConfig {
 function buildCommonTokensFromErc20Addresses(): Record<string, { address: string; symbol: string }[]> {
   const result: Record<string, { address: string; symbol: string }[]> = {}
   for (const [chain, map] of Object.entries(ERC20_ADDRESSES)) {
-    if (!map || typeof map !== 'object') continue
+    if (!map || typeof map !== 'object') {continue}
     const isSolana = chain === Chain.Solana
     result[chain] = Object.entries(map).map(([symbol, address]) => ({
       address: isSolana ? address : address.toLowerCase(),
@@ -749,7 +763,7 @@ export async function warmupV4PoolCache(chain: Chain, limit = 10): Promise<void>
         const completeV4Pool: ResolversParentTypes['V4Pool'] = {
           ...v4Pool,
           chain,
-          poolId: poolId,
+          poolId,
           id: poolId,
           protocolVersion: ProtocolVersion.V4,
           // ✅ 包含 LocalPoolDataSource 中的字段，供 resolver 从父对象中获取
@@ -763,7 +777,7 @@ export async function warmupV4PoolCache(chain: Chain, limit = 10): Promise<void>
         } as ResolversParentTypes['V4Pool']
 
         // ✅ QueryV4PoolArgs：使用 CacheKeys.query 统一入口
-        const poolArgs: QueryV4PoolArgs = { chain, poolId: poolId }
+        const poolArgs: QueryV4PoolArgs = { chain, poolId }
         const cacheKey = CacheKeys.query({ field: 'v4Pool', ...poolArgs })
         setCached(cacheKey, completeV4Pool, CACHE_TTL.V4_POOL_DATA)
         cachedCount++
@@ -857,7 +871,7 @@ export async function warmupConnectRpcGetPoolCache(chain: Chain, limit = 10): Pr
     const v3Pools = getTopLocalPoolsForConnectWarmup(chain, 'V3', limit)
     for (const pool of v3Pools) {
       const poolId = (pool.address || pool.id)?.trim()
-      if (!poolId) continue
+      if (!poolId) {continue}
       try {
         await getPool(
           { chainId: chainIdNum, poolId, protocolVersion: PoolsPv.V3 },
@@ -876,7 +890,7 @@ export async function warmupConnectRpcGetPoolCache(chain: Chain, limit = 10): Pr
     const v4Pools = getTopLocalPoolsForConnectWarmup(chain, 'V4', limit)
     for (const pool of v4Pools) {
       const poolId = (pool.poolId || pool.id || pool.address)?.trim()
-      if (!poolId) continue
+      if (!poolId) {continue}
       try {
         await getPool(
           { chainId: chainIdNum, poolId, protocolVersion: PoolsPv.V4 },
@@ -945,7 +959,7 @@ export async function warmupTopV4PoolsCache(chain: Chain, limit = 10): Promise<v
         pools = sortedPools.slice(0, limit)
         getLogger().debug(`CacheWarmup: Found ${pools.length} V4 pools from local data for ${chain}`)
       }
-    } catch (localError) {
+    } catch {
       getLogger().debug(`CacheWarmup: Failed to get V4 pools from local data for ${chain}`)
     }
 
@@ -1055,7 +1069,7 @@ export async function warmupTransactionsCache(
         transactions = sorted.slice(0, limit)
         getLogger().debug(`CacheWarmup: Found ${transactions.length} ${version} transactions from local data for ${chain}`)
       }
-    } catch (localError) {
+    } catch {
       getLogger().debug(`CacheWarmup: Failed to get ${version} transactions from local data for ${chain}`)
     }
 
@@ -1227,7 +1241,7 @@ export async function warmupTokenFeeDataCache(chain: Chain): Promise<void> {
         })
         allPools.push(...sortedPools.slice(0, 20))
       }
-    } catch (localError) {
+    } catch {
       getLogger().debug(`CacheWarmup: Failed to get pools for fee data warmup for ${chain}`)
     }
 
@@ -1307,31 +1321,31 @@ function getTokensForTokenFieldWarmup(chain: Chain, limit: number): Array<{ chai
 
   // 1. Prefer local tokens with market data (best for Token.market warmup)
   for (const t of localTokens) {
-    if (result.length >= limit) break
+    if (result.length >= limit) {break}
     const addr = t.address ?? t.id?.split(':')[1]
-    if (!addr || !hasMarketData(t)) continue
+    if (!addr || !hasMarketData(t)) {continue}
     const key = `${chain}:${addr.toLowerCase()}`
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     result.push({ chain, address: addr })
   }
 
   // 2. Add pool tokens not yet included
   for (const { chain: c, address } of poolTokens) {
-    if (result.length >= limit) break
+    if (result.length >= limit) {break}
     const key = `${c}:${address.toLowerCase()}`
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     result.push({ chain: c, address })
   }
 
   // 3. Fill with remaining local tokens (no market data) if under limit
   for (const t of localTokens) {
-    if (result.length >= limit) break
+    if (result.length >= limit) {break}
     const addr = t.address ?? t.id?.split(':')[1]
-    if (!addr) continue
+    if (!addr) {continue}
     const key = `${chain}:${addr.toLowerCase()}`
-    if (seen.has(key)) continue
+    if (seen.has(key)) {continue}
     seen.add(key)
     result.push({ chain, address: addr })
   }
@@ -1350,7 +1364,7 @@ function getTokensForTokenFieldWarmup(chain: Chain, limit: number): Array<{ chai
 export async function warmupTokenMarketCache(chain: Chain, limit = 100): Promise<void> {
   try {
     const tokens = getTokensForTokenFieldWarmup(chain, limit)
-    if (tokens.length === 0) return
+    if (tokens.length === 0) {return}
     let cachedUsd = 0
     let cachedEth = 0
     const { getTokenMarketData } = await import('../services/tokenMarketService.js')
@@ -1360,9 +1374,9 @@ export async function warmupTokenMarketCache(chain: Chain, limit = 100): Promise
       const results = await Promise.allSettled(
         tokens.map(async ({ address }) => {
           const cacheKey = CacheKeys.tokenMarket({ chain, address, currency })
-          if (getCached<unknown>(cacheKey) != null) return { cached: false }
+          if (getCached<unknown>(cacheKey) != null) {return { cached: false }}
           const marketData = await getTokenMarketData(chain, address, currency)
-          if (!(marketData?.price ?? marketData?.totalValueLocked)) return { cached: false }
+          if (!(marketData?.price ?? marketData?.totalValueLocked)) {return { cached: false }}
           const ttl = getTTLByKeySync(cacheKey)
           setCached(cacheKey, marketData, ttl)
           return { cached: true }
@@ -1370,8 +1384,8 @@ export async function warmupTokenMarketCache(chain: Chain, limit = 100): Promise
       )
       for (const r of results) {
         if (r.status === 'fulfilled' && r.value.cached) {
-          if (currency === CurrencyEnum.Usd) cachedUsd++
-          else cachedEth++
+          if (currency === CurrencyEnum.Usd) {cachedUsd++}
+          else {cachedEth++}
         }
       }
     }
@@ -1406,7 +1420,7 @@ const CHART_WARMUP_DURATIONS: HistoryDuration[] = [
 export async function warmupTokenChartCache(chain: Chain, limit = 20): Promise<void> {
   try {
     const tokens = getTokensForTokenFieldWarmup(chain, limit)
-    if (tokens.length === 0) return
+    if (tokens.length === 0) {return}
     const { getTokenOHLC, getTokenPriceHistory, getTokenHistoricalVolume, getTokenHistoricalTVL } = await import('../services/tokenMarketService.js')
     const { getTTLByKeySync } = await import('./CacheTTL.js')
     const currency = CurrencyEnum.Usd
@@ -1497,23 +1511,23 @@ export async function warmupTokenChartCache(chain: Chain, limit = 20): Promise<v
 export async function warmupTokenProtectionInfoCache(chain: Chain, limit = 30): Promise<void> {
   try {
     const tokens = getTokensForTokenFieldWarmup(chain, limit)
-    if (tokens.length === 0) return
+    if (tokens.length === 0) {return}
     let cached = 0
     const { getTokenProtectionInfo } = await import('../services/protectionInfoService.js')
     const { getTTLByKeySync } = await import('./CacheTTL.js')
     const results = await Promise.allSettled(
       tokens.map(async ({ address }) => {
         const cacheKey = CacheKeys.tokenProtectionInfo({ chain, address })
-        if (getCached<unknown>(cacheKey) != null) return { cached: false }
+        if (getCached<unknown>(cacheKey) != null) {return { cached: false }}
         const info = await getTokenProtectionInfo(chain, address)
-        if (!info) return { cached: false }
+        if (!info) {return { cached: false }}
         const ttl = getTTLByKeySync(cacheKey)
         setCached(cacheKey, info, ttl)
         return { cached: true }
       })
     )
     for (const r of results) {
-      if (r.status === 'fulfilled' && r.value.cached) cached++
+      if (r.status === 'fulfilled' && r.value.cached) {cached++}
     }
     if (cached > 0) {
       getLogger().debug(`CacheWarmup: Token.protectionInfo warmed for ${cached} tokens on ${chain} (Redis mirror when enabled)`)
@@ -1535,7 +1549,7 @@ export async function warmupMetaCache(chain: Chain, tokenLimit = 50, poolLimit =
     const network = String(chain).toUpperCase()
 
     const pools = getLocalPoolsByChainId(chainId)
-    if (!pools?.length) return
+    if (!pools?.length) {return}
 
     const sortedPools = [...pools].sort((a: LocalPoolDataSource, b: LocalPoolDataSource) => {
       const tvlA = a.totalValueLockedUSD?.value ? parseFloat(String(a.totalValueLockedUSD.value)) : 0
@@ -1551,15 +1565,15 @@ export async function warmupMetaCache(chain: Chain, tokenLimit = 50, poolLimit =
     const tokenByAddr = new Map<string, LocalTokenDataSource>()
     for (const t of localTokens) {
       const addr = t.address ?? t.id?.split(':')[1]
-      if (addr) tokenByAddr.set(addr.toLowerCase(), t)
+      if (addr) {tokenByAddr.set(addr.toLowerCase(), t)}
     }
 
     const seenTokens = new Set<string>()
     let tokenCount = 0
     for (const { address } of poolTokens) {
-      if (tokenCount >= tokenLimit) break
+      if (tokenCount >= tokenLimit) {break}
       const key = address.toLowerCase()
-      if (seenTokens.has(key)) continue
+      if (seenTokens.has(key)) {continue}
       seenTokens.add(key)
       const localToken = tokenByAddr.get(key)
       const symbol = localToken?.symbol ?? 'UNK'
@@ -1580,7 +1594,7 @@ export async function warmupMetaCache(chain: Chain, tokenLimit = 50, poolLimit =
     let poolCount = 0
     for (const pool of topPools) {
       const poolId = (pool.address ?? pool.poolId ?? pool.id) ?? ''
-      if (!poolId) continue
+      if (!poolId) {continue}
       const token0 = pool.token0
       const token1 = pool.token1
       const feeTierNum = pool.feeTier != null ? Number(pool.feeTier) : 3000
@@ -1624,9 +1638,9 @@ const TOKEN_TRANSACTIONS_WARMUP_FIRST = 25
  */
 export async function warmupTokenTransactionsCache(chain: Chain, limit = 20): Promise<void> {
   try {
-    if (AddressValidator.isSolana(chain)) return
+    if (AddressValidator.isSolana(chain)) {return}
     const tokens = getTokensForTokenFieldWarmup(chain, limit)
-    if (tokens.length === 0) return
+    if (tokens.length === 0) {return}
 
     const { getTokenTransactions } = await import('../services/transactionsService.js')
     const { getTTLByKeySync } = await import('./CacheTTL.js')
@@ -1648,7 +1662,7 @@ export async function warmupTokenTransactionsCache(chain: Chain, limit = 20): Pr
                 : version === ProtocolVersion.V3
                   ? CacheKeys.tokenV3Transactions({ chain, address, first, timestampCursor })
                   : CacheKeys.tokenV4Transactions({ chain, address, first, timestampCursor })
-            if (getCached<unknown>(cacheKey) != null) return { version, wrote: false } as const
+            if (getCached<unknown>(cacheKey) != null) {return { version, wrote: false } as const}
             const transactions = await getTokenTransactions(chain, address, version, { first, timestampCursor })
             const result = transactions.map(
               (tx: {
@@ -1668,12 +1682,12 @@ export async function warmupTokenTransactionsCache(chain: Chain, limit = 20): Pr
       })
     )
     for (const tokenRes of tokenResults) {
-      if (tokenRes.status !== 'fulfilled') continue
+      if (tokenRes.status !== 'fulfilled') {continue}
       for (const r of tokenRes.value) {
         if (r.wrote) {
-          if (r.version === ProtocolVersion.V2) cachedV2++
-          else if (r.version === ProtocolVersion.V3) cachedV3++
-          else cachedV4++
+          if (r.version === ProtocolVersion.V2) {cachedV2++}
+          else if (r.version === ProtocolVersion.V3) {cachedV3++}
+          else {cachedV4++}
         }
       }
     }
@@ -1775,8 +1789,12 @@ export async function warmupPopularTokensCache(): Promise<void> {
  * System prioritizes local files (backend/src/web/token-logos/{chainId}_{address}.png),
  * and only uses external CDNs when local files don't exist.
  */
-export async function warmupDnsCache(): Promise<void> {
+export async function warmupDnsCache(options?: WarmupDnsCacheOptions): Promise<void> {
   try {
+    if (options?.skip) {
+      getLogger().debug('CacheWarmup: warmupDnsCache skipped (options.skip=true)')
+      return
+    }
     let dnsUtils: ReturnType<typeof createDnsUtils> | undefined
     try {
       dnsUtils = createDnsUtils()
@@ -1841,7 +1859,7 @@ export async function warmupDnsCache(): Promise<void> {
     const fallbackDnsServers = ['8.8.8.8', '1.1.1.1'] // Google DNS 和 Cloudflare DNS
     const dnsHealthPromises = fallbackDnsServers.map(async (server) => {
       try {
-        if (!dnsUtils) throw new Error('DNS utils not initialized')
+        if (!dnsUtils) {throw new Error('DNS utils not initialized')}
         await dnsUtils.checkDnsServerHealth(server, 2000) // 2秒超时
         return { server, healthy: true }
       } catch (error) {
@@ -1863,7 +1881,7 @@ export async function warmupDnsCache(): Promise<void> {
     // 并行预热所有常见域名的 DNS 解析
     const dnsResolvePromises = commonHostnames.map(async (hostname) => {
       try {
-        if (!dnsUtils) throw new Error('DNS utils not initialized')
+        if (!dnsUtils) {throw new Error('DNS utils not initialized')}
         const ip = await dnsUtils.resolveHostname(hostname, 3) // 最多重试3次
         return { hostname, ip, success: true }
       } catch (error) {
@@ -1946,9 +1964,17 @@ const DEFAULT_EXPLORE_STATS_WARMUP_INTERVAL_MS = 15 * 60 * 1000
  * Uses default config; result is written to memory + Redis mirror (when enabled) by getExploreStats → setCached.
  * Can also be called from a scheduled task for periodic refresh across instances.
  * @param forceRefresh - If true, always fetch and overwrite cache (for cron). If false, skip when a **fresh** memory entry exists (stale-while-revalidate entries do not skip).
+ * @param options.skip - If true, no-op（单测 / 与 warmupOnStartup 组合跳过重任务）
  */
-export async function warmupExploreStatsCache(forceRefresh = false): Promise<void> {
+export async function warmupExploreStatsCache(
+  forceRefresh = false,
+  options?: { skip?: boolean },
+): Promise<void> {
   try {
+    if (options?.skip) {
+      getLogger().debug('CacheWarmup: warmupExploreStatsCache skipped (options.skip=true)')
+      return
+    }
     const { getExploreStats } = await import('../../services/exploreStatsService.js')
     const { loadExploreStatsConfig } = await import('../../services/config/exploreStatsConfig.js')
     const config = loadExploreStatsConfig()
@@ -2000,10 +2026,19 @@ export async function warmupExploreStatsCache(forceRefresh = false): Promise<voi
  * Cache key 与 CacheKeys.swappableTokensByRequest、routeCacheTTL.getSwappableTokensTTLMs、CacheTTL.SWAPPABLE_TOKENS 一致。
  * @param options.forceRefresh - If true, always fetch and overwrite cache. If false, skip when already cached.
  * @param options.chains - Chains to warm (default: SUPPORTED_CHAINS_FOR_LOCAL_DATA).
+ * @param options.skip - If true, no-op（单测 / 无外网 Trading API）
  */
-export async function warmupSwappableTokensCache(options: { forceRefresh?: boolean; chains?: Chain[] } = {}): Promise<void> {
-  const { forceRefresh = false, chains = [...Array.from(SUPPORTED_CHAINS_FOR_LOCAL_DATA)] } = options
+export async function warmupSwappableTokensCache(options: {
+  forceRefresh?: boolean
+  chains?: Chain[]
+  skip?: boolean
+} = {}): Promise<void> {
+  const { forceRefresh = false, chains = [...Array.from(SUPPORTED_CHAINS_FOR_LOCAL_DATA)], skip } = options
   try {
+    if (skip) {
+      getLogger().debug('CacheWarmup: warmupSwappableTokensCache skipped (options.skip=true)')
+      return
+    }
     const { getSwappableTokensService } = await import('../../routes/tradingApi/services/swappableTokensService.js')
     const nativeTokenIn = NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()
     const startMs = getCurrentTimestamp()
@@ -2050,12 +2085,29 @@ export async function warmupSwappableTokensCache(options: { forceRefresh?: boole
 }
 
 function isExploreStatsRedisMirrorLikelyEnabled(): boolean {
-  if (process.env.DISABLE_CACHE === 'true') return false
+  if (process.env.DISABLE_CACHE === 'true') {return false}
   const redis = (process.env.REDIS_CACHE_ENABLED || '').toLowerCase()
-  if (redis !== 'true' && redis !== '1') return false
+  if (redis !== 'true' && redis !== '1') {return false}
   const mirrorOff = (process.env.GRAPHQL_REDIS_MIRROR_ENABLED || '').toLowerCase()
-  if (mirrorOff === 'false' || mirrorOff === '0') return false
+  if (mirrorOff === 'false' || mirrorOff === '0') {return false}
   return true
+}
+
+let exploreStatsCronFirstTimeout: ReturnType<typeof setTimeout> | null = null
+let exploreStatsCronInterval: ReturnType<typeof setInterval> | null = null
+
+/**
+ * 停止 ExploreStats 周期刷新（与 `startExploreStatsWarmupCron` 成对；进程退出 / 单测 teardown 应调用）。
+ */
+export function stopExploreStatsWarmupCron(): void {
+  if (exploreStatsCronFirstTimeout != null) {
+    clearTimeout(exploreStatsCronFirstTimeout)
+    exploreStatsCronFirstTimeout = null
+  }
+  if (exploreStatsCronInterval != null) {
+    clearInterval(exploreStatsCronInterval)
+    exploreStatsCronInterval = null
+  }
 }
 
 /**
@@ -2063,9 +2115,14 @@ function isExploreStatsRedisMirrorLikelyEnabled(): boolean {
  * Uses setInterval; interval from env EXPLORE_STATS_WARMUP_INTERVAL_MS (default 15 min).
  * Disable with EXPLORE_STATS_WARMUP_CRON_ENABLED=false.
  * Each run calls warmupExploreStatsCache(true) to force refresh and re-mirror to Redis (exploreStats:*).
+ * 幂等：已存在待触发 timeout 或 interval 时再次调用会直接返回；需重启时先 `stopExploreStatsWarmupCron()`。
  */
 export function startExploreStatsWarmupCron(): void {
   if (typeof setInterval === 'undefined') {
+    return
+  }
+  if (exploreStatsCronFirstTimeout != null || exploreStatsCronInterval != null) {
+    getLogger().debug('CacheWarmup: ExploreStats warmup cron already active, start skipped')
     return
   }
   const enabled = getEnvBoolean('EXPLORE_STATS_WARMUP_CRON_ENABLED', true)
@@ -2080,9 +2137,10 @@ export function startExploreStatsWarmupCron(): void {
   const tick = (): void => {
     void warmupExploreStatsCache(true)
   }
-  setTimeout(() => {
+  exploreStatsCronFirstTimeout = setTimeout(() => {
+    exploreStatsCronFirstTimeout = null
     tick()
-    setInterval(tick, intervalMs)
+    exploreStatsCronInterval = setInterval(tick, intervalMs)
   }, firstDelayMs)
   getLogger().info('CacheWarmup: ExploreStats warmup cron started', {
     intervalMs,
@@ -2105,7 +2163,7 @@ export async function warmupTokenProjectCache(chain: Chain, limit = 50): Promise
     getLogger().debug(`CacheWarmup: Warming up TokenProject cache for ${chain}`, { limit, source: 'local' })
 
     // ✅ 从本地数据源获取 tokens
-    let tokensToWarmup: Array<{ chain: Chain; address: string }> = []
+    const tokensToWarmup: Array<{ chain: Chain; address: string }> = []
 
     try {
       // 方式 1: 从 pools 中提取 tokens
@@ -2148,7 +2206,7 @@ export async function warmupTokenProjectCache(chain: Chain, limit = 50): Promise
         // 转换为预热格式
         const tokensFromLocal = chainTokens
           .map((token: LocalTokenDataSource) => ({
-            chain: chain,
+            chain,
             address: token.address || token.id?.split(':')[1] || '',
           }))
           .filter((t) => t.address && t.chain)
@@ -2281,12 +2339,12 @@ export async function warmupTokenProjectTokensCache(): Promise<void> {
         continue
       }
       const tokenProjectTokens = getTokensByProjectId(projectId)
-      if (tokenProjectTokens.length === 0) continue
+      if (tokenProjectTokens.length === 0) {continue}
 
       const chains = Array.from(new Set(tokenProjectTokens.map((r) => r.chain)))
       const tokenAddresses = tokenProjectTokens.reduce<Record<number, Array<{ chain: Chain; address: string }>>>((acc, req) => {
         const cid = getChainId(req.chain)
-        if (!acc[cid]) acc[cid] = []
+        if (!acc[cid]) {acc[cid] = []}
         acc[cid]!.push({ chain: req.chain, address: req.address })
         return acc
       }, {})
@@ -2298,21 +2356,21 @@ export async function warmupTokenProjectTokensCache(): Promise<void> {
         cacheTTL: getTTLByKeySync(cacheKey),
         useFullQuery: true,
       })
-      if (!batchOutcome.success || batchOutcome.data.length === 0) continue
+      if (!batchOutcome.success || batchOutcome.data.length === 0) {continue}
 
       const results = batchOutcome.data
       const tokensArray = results.flatMap(({ chain, contracts }) =>
         contracts.map((contract) => {
           // ✅ 支持原生 token：address 可为 ''
-          if (!chain) return null
+          if (!chain) {return null}
           const addressForCache = contract.address ?? ''
           const cachedToken = getTypedCacheFromMemory('Token', CacheKeys.token({ chain, address: addressForCache })) as { id?: string; chain?: Chain; address?: string; symbol?: string; name?: string; decimals?: number } | undefined
-          if (!cachedToken) return null
+          if (!cachedToken) {return null}
           const isNative = AddressValidator.isChainOnlyForLookup(addressForCache)
           const address = isNative ? (TokenStandard.Native as string) : (cachedToken.address || contract.address)
           let decimals = cachedToken.decimals
-          if (decimals == null || (typeof decimals === 'number' && (isNaN(decimals) || decimals < 0 || decimals > 255))) decimals = 18
-          if (typeof decimals !== 'number') decimals = 18
+          if (decimals == null || (typeof decimals === 'number' && (isNaN(decimals) || decimals < 0 || decimals > 255))) {decimals = 18}
+          if (typeof decimals !== 'number') {decimals = 18}
           return {
             id: cachedToken.id || `${chain}:${address}`,
             chain,
@@ -2395,12 +2453,12 @@ export async function warmupTokenQueryCache(chain: Chain, address: string): Prom
   try {
     const args: QueryTokenArgs = { chain, address }
     const cacheKey = CacheKeys.query({ field: 'token', ...args })
-    if (getCached<unknown>(cacheKey) != null) return
+    if (getCached<unknown>(cacheKey) != null) {return}
     const { queryTokens } = await import('../services/tokensService.js')
     const contracts: ContractInput[] = [{ chain, address } as ContractInput]
     const result = await queryTokens(contracts, { batchSize: 1, concurrency: 1, enableCache: true, cacheTTL: CACHE_TTL.TOKEN, useFullQuery: true, context: {} })
     const tokenData = result?.[0]
-    if (tokenData) setCached(cacheKey, tokenData, CACHE_TTL.TOKEN)
+    if (tokenData) {setCached(cacheKey, tokenData, CACHE_TTL.TOKEN)}
   } catch (error) {
     getLogger().debug(`CacheWarmup: warmupTokenQueryCache failed for ${chain}:${address}`, { error: error instanceof Error ? error.message : String(error) })
   }
@@ -2411,15 +2469,15 @@ export async function warmupTokenQueryCache(chain: Chain, address: string): Prom
  * ✅ 参数与 CacheKeyBuilder.tokens / QueryTokensArgs 一致
  */
 export async function warmupTokensQueryCache(contracts: ContractInput[]): Promise<void> {
-  if (!contracts?.length) return
+  if (!contracts?.length) {return}
   try {
     const args: QueryTokensArgs = { contracts }
     const cacheKey = CacheKeys.query({ field: 'tokens', ...args })
     const cached = getCached<unknown[]>(cacheKey)
-    if (cached && cached.length > 0) return
+    if (cached && cached.length > 0) {return}
     const { queryTokens } = await import('../services/tokensService.js')
     const result = await queryTokens(contracts, { batchSize: 50, concurrency: 5, enableCache: true, cacheTTL: CACHE_TTL.TOKEN, useFullQuery: true, context: {} })
-    if (result?.length) setCached(cacheKey, result, CACHE_TTL.TOKEN)
+    if (result?.length) {setCached(cacheKey, result, CACHE_TTL.TOKEN)}
   } catch (error) {
     getLogger().debug('CacheWarmup: warmupTokensQueryCache failed', { error: error instanceof Error ? error.message : String(error) })
   }
@@ -2430,16 +2488,16 @@ export async function warmupTokensQueryCache(contracts: ContractInput[]): Promis
  * ✅ 参数与 CacheKeyBuilder.tokenProjects / QueryTokenProjectsArgs 一致
  */
 export async function warmupTokenProjectsQueryCache(contracts: ContractInput[]): Promise<void> {
-  if (!contracts?.length) return
+  if (!contracts?.length) {return}
   try {
     const args: QueryTokenProjectsArgs = { contracts }
     const cacheKey = CacheKeys.query({ field: 'tokenProjects', ...args })
     const cached = getCached<unknown[]>(cacheKey)
-    if (cached && cached.length > 0) return
+    if (cached && cached.length > 0) {return}
     const { getTokenProjectData } = await import('../services/tokenProjectService.js')
     const projects = await Promise.all(contracts.map((c) => getTokenProjectData(c.chain, c.address ?? '')))
     const list = projects.filter(Boolean)
-    if (list.length) setCached(cacheKey, list, CACHE_TTL.TOKEN)
+    if (list.length) {setCached(cacheKey, list, CACHE_TTL.TOKEN)}
   } catch (error) {
     getLogger().debug('CacheWarmup: warmupTokenProjectsQueryCache failed', { error: error instanceof Error ? error.message : String(error) })
   }
@@ -2457,7 +2515,7 @@ export async function warmupIsV3SubgraphStaleCache(chain: Chain): Promise<void> 
     const args: QueryIsV3SubgraphStaleArgs = { chain }
     const cacheKey = CacheKeys.query({ field: 'isV3SubgraphStale', ...args })
     const existing = getCached<boolean>(cacheKey)
-    if (existing !== null && existing !== undefined) return
+    if (existing !== null && existing !== undefined) {return}
     setCached(cacheKey, false, CACHE_TTL.TOKEN)
   } catch (error) {
     getLogger().debug(`CacheWarmup: warmupIsV3SubgraphStaleCache failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
@@ -2486,7 +2544,7 @@ export async function warmupHistoricalProtocolVolumeCache(
   try {
     const args: QueryHistoricalProtocolVolumeArgs = { chain, version, duration }
     const cacheKey = CacheKeys.query({ field: 'historicalProtocolVolume', ...args })
-    if (getCached<unknown>(cacheKey) != null) return
+    if (getCached<unknown>(cacheKey) != null) {return}
 
     const protocolStats = getHistoricalProtocolStatsByChain(chain)
     if (!protocolStats || !Array.isArray(protocolStats) || protocolStats.length === 0) {
@@ -2499,15 +2557,15 @@ export async function warmupHistoricalProtocolVolumeCache(
     const now = getCurrentUnixTimestamp()
     const volumeDataPoints = protocolStats
       .map((point) => {
-        if (!point || typeof point !== 'object' || !('volume' in point) || !('timestamp' in point)) return null
+        if (!point || typeof point !== 'object' || !('volume' in point) || !('timestamp' in point)) {return null}
         const volumeObj = (point as { volume?: { v2?: number; v3?: number; v4?: number } }).volume
         const volumeValue = volumeObj?.[versionKey]
-        if (volumeValue === undefined || volumeValue === null || isNaN(volumeValue) || !isFinite(volumeValue) || volumeValue < 0) return null
+        if (volumeValue === undefined || volumeValue === null || isNaN(volumeValue) || !isFinite(volumeValue) || volumeValue < 0) {return null}
         let timestamp = typeof (point as { timestamp?: number }).timestamp === 'number'
           ? (point as { timestamp: number }).timestamp
           : parseInt(String((point as { timestamp?: unknown }).timestamp || 0), 10)
-        if (timestamp > 1e12) timestamp = Math.floor(timestamp / 1000)
-        if (isNaN(timestamp) || !isFinite(timestamp) || timestamp <= 0) return null
+        if (timestamp > 1e12) {timestamp = Math.floor(timestamp / 1000)}
+        if (isNaN(timestamp) || !isFinite(timestamp) || timestamp <= 0) {return null}
         return {
           timestamp,
           value: volumeValue,
@@ -2547,7 +2605,7 @@ export async function warmupDailyProtocolTvlCache(chain: Chain, version: Protoco
   try {
     const args: QueryDailyProtocolTvlArgs = { chain, version }
     const cacheKey = CacheKeys.query({ field: 'dailyProtocolTvl', ...args })
-    if (getCached<unknown>(cacheKey) != null) return
+    if (getCached<unknown>(cacheKey) != null) {return}
     setCached(cacheKey, [], CACHE_TTL.TOKEN)
   } catch (error) {
     getLogger().debug(`CacheWarmup: warmupDailyProtocolTvlCache failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
@@ -2561,20 +2619,20 @@ export async function warmupDailyProtocolTvlCache(chain: Chain, version: Protoco
 export async function warmupV3PoolsForTokenPairCache(chain: Chain, maxPairs = 5): Promise<void> {
   try {
     const localPools = getLocalPoolsByChainId(getChainId(chain))
-    if (!localPools?.length) return
+    if (!localPools?.length) {return}
     const v3Pools = localPools.filter((p: LocalPoolDataSource) => p.protocolVersion === ProtocolVersion.V3).slice(0, maxPairs * 2)
     const seen = new Set<string>()
     for (const pool of v3Pools) {
       const t0 = pool.token0?.id?.split(':')[1] || pool.token0?.address
       const t1 = pool.token1?.id?.split(':')[1] || pool.token1?.address
-      if (!t0 || !t1) continue
+      if (!t0 || !t1) {continue}
       const key = [t0, t1].sort().join(':')
-      if (seen.has(key)) continue
+      if (seen.has(key)) {continue}
       seen.add(key)
-      if (seen.size > maxPairs) break
+      if (seen.size > maxPairs) {break}
       const args: QueryV3PoolsForTokenPairArgs = { chain, token0: t0, token1: t1 }
       const cacheKey = CacheKeys.query({ field: 'v3PoolsForTokenPair', ...args })
-      if (getCached<unknown[]>(cacheKey) != null) continue
+      if (getCached<unknown[]>(cacheKey) != null) {continue}
       setCached(cacheKey, [], CACHE_TTL.POOL_LIST)
     }
   } catch (error) {
@@ -2589,20 +2647,20 @@ export async function warmupV3PoolsForTokenPairCache(chain: Chain, maxPairs = 5)
 export async function warmupV4PoolsForTokenPairCache(chain: Chain, maxPairs = 5): Promise<void> {
   try {
     const localPools = getLocalPoolsByChainId(getChainId(chain))
-    if (!localPools?.length) return
+    if (!localPools?.length) {return}
     const v4Pools = localPools.filter((p: LocalPoolDataSource) => p.protocolVersion === ProtocolVersion.V4).slice(0, maxPairs * 2)
     const seen = new Set<string>()
     for (const pool of v4Pools) {
       const t0 = pool.token0?.id?.split(':')[1] || pool.token0?.address
       const t1 = pool.token1?.id?.split(':')[1] || pool.token1?.address
-      if (!t0 || !t1) continue
+      if (!t0 || !t1) {continue}
       const key = [t0, t1].sort().join(':')
-      if (seen.has(key)) continue
+      if (seen.has(key)) {continue}
       seen.add(key)
-      if (seen.size > maxPairs) break
+      if (seen.size > maxPairs) {break}
       const args: QueryV4PoolsForTokenPairArgs = { chain, token0: t0, token1: t1 }
       const cacheKey = CacheKeys.query({ field: 'v4PoolsForTokenPair', ...args })
-      if (getCached<unknown[]>(cacheKey) != null) continue
+      if (getCached<unknown[]>(cacheKey) != null) {continue}
       setCached(cacheKey, [], CACHE_TTL.POOL_LIST)
     }
   } catch (error) {
@@ -2637,7 +2695,7 @@ const CONVERT_WARMUP_ENTRIES: QueryConvertArgs[] = (() => {
 const EXCHANGE_RATE_WARMUP_PAIRS: Array<{ from: Currency; to: Currency }> = (() => {
   const pairs: Array<{ from: Currency; to: Currency }> = []
   for (const c of ALL_CURRENCIES) {
-    if (c === Currency.Usd) continue
+    if (c === Currency.Usd) {continue}
     pairs.push({ from: Currency.Usd, to: c })
     pairs.push({ from: c, to: Currency.Usd })
   }
@@ -2673,11 +2731,23 @@ const PERIODIC_BUNDLE_WARMUP_INTERVAL_MS = Math.floor(BUNDLE_TTL_MS * 0.8)
 let periodicBundleWarmupTimer: ReturnType<typeof setInterval> | null = null
 
 /**
+ * 停止 currency:ETH 周期刷新（与 `startPeriodicBundleWarmup` 成对；优雅退出 / 单测应调用）。
+ */
+export function stopPeriodicBundleWarmup(): void {
+  if (periodicBundleWarmupTimer != null) {
+    clearInterval(periodicBundleWarmupTimer)
+    periodicBundleWarmupTimer = null
+    getLogger().debug('CacheWarmup: stopped periodic currency:ETH warmup')
+  }
+}
+
+/**
  * 启动 currency:ETH 定时刷新：在 TTL 过期前定期重新预热，避免“预热只在启动一次、5 分钟后过期”导致的 Cache MISS (expired)。
  * 应在 warmupOnStartup 完成后调用（启动时已预热一次，此后每 ~4 分钟刷新一次）。
+ * 幂等：已启动时再次调用直接返回；需重启时先 `stopPeriodicBundleWarmup()`。
  */
 export function startPeriodicBundleWarmup(): void {
-  if (periodicBundleWarmupTimer != null) return
+  if (periodicBundleWarmupTimer != null) {return}
   periodicBundleWarmupTimer = setInterval(() => {
     void warmupBundleCache()
   }, PERIODIC_BUNDLE_WARMUP_INTERVAL_MS)
@@ -2723,7 +2793,7 @@ export async function warmupConvertCache(): Promise<void> {
   for (const args of CONVERT_WARMUP_ENTRIES) {
     try {
       const cacheKey = CacheKeys.query({ field: 'convert', ...args })
-      if (getCached<unknown>(cacheKey) != null) continue
+      if (getCached<unknown>(cacheKey) != null) {continue}
       const { fromAmount, toCurrency } = args
       const result = await convertUsingDerivedETHAndBundle({
         fromAmount: {
@@ -2734,7 +2804,7 @@ export async function warmupConvertCache(): Promise<void> {
         },
         toCurrency,
       })
-      if (result == null || !Number.isFinite(result.value)) continue
+      if (result == null || !Number.isFinite(result.value)) {continue}
       const amount = {
         id: `convert_${fromAmount.currency}_${result.currency}_${fromAmount.value}`,
         value: result.value,
@@ -2769,31 +2839,31 @@ export async function warmupQueryFieldStubCaches(chain: Chain): Promise<void> {
 
     const searchArgs: QuerySearchTokensArgs = { searchQuery: ' ', chains: [chain] }
     const searchKey = CacheKeys.query({ field: 'searchTokens', ...searchArgs })
-    if (getCached<unknown>(searchKey) === null) setCached(searchKey, [], stubTtl)
+    if (getCached<unknown>(searchKey) === null) {setCached(searchKey, [], stubTtl)}
 
     const portfoliosArgs: QueryPortfoliosArgs = { ownerAddresses: [placeholderAddress] }
     const portfoliosKey = CacheKeys.query({ field: 'portfolios', ...portfoliosArgs })
-    if (getCached<unknown>(portfoliosKey) === null) setCached(portfoliosKey, [], stubTtl)
+    if (getCached<unknown>(portfoliosKey) === null) {setCached(portfoliosKey, [], stubTtl)}
 
     const topCollArgs: QueryTopCollectionsArgs = { first: 20 }
     const topCollKey = CacheKeys.query({ field: 'topCollections', ...topCollArgs })
-    if (getCached<unknown>(topCollKey) === null) setCached(topCollKey, { edges: [], pageInfo: {} }, stubTtl)
+    if (getCached<unknown>(topCollKey) === null) {setCached(topCollKey, { edges: [], pageInfo: {} }, stubTtl)}
 
     const nftAssetsArgs: QueryNftAssetsArgs = { chain, address: placeholderAddress }
     const nftAssetsKey = CacheKeys.query({ field: 'nftAssets', ...nftAssetsArgs })
-    if (getCached<unknown>(nftAssetsKey) === null) setCached(nftAssetsKey, { edges: [], pageInfo: {} }, stubTtl)
+    if (getCached<unknown>(nftAssetsKey) === null) {setCached(nftAssetsKey, { edges: [], pageInfo: {} }, stubTtl)}
 
     const nftBalancesArgs: QueryNftBalancesArgs = { ownerAddress: placeholderAddress }
     const nftBalancesKey = CacheKeys.query({ field: 'nftBalances', ...nftBalancesArgs })
-    if (getCached<unknown>(nftBalancesKey) === null) setCached(nftBalancesKey, { edges: [], pageInfo: {} }, stubTtl)
+    if (getCached<unknown>(nftBalancesKey) === null) {setCached(nftBalancesKey, { edges: [], pageInfo: {} }, stubTtl)}
 
     const nftRouteArgs: QueryNftRouteArgs = { chain, senderAddress: placeholderAddress, nftTrades: [], tokenTrades: [] }
     const nftRouteKey = CacheKeys.query({ field: 'nftRoute', ...nftRouteArgs })
-    if (getCached<unknown>(nftRouteKey) === null) setCached(nftRouteKey, null, stubTtl)
+    if (getCached<unknown>(nftRouteKey) === null) {setCached(nftRouteKey, null, stubTtl)}
 
     const nftCollBalArgs: QueryNftCollectionBalancesArgs = { chain, ownerAddress: placeholderAddress }
     const nftCollBalKey = CacheKeys.query({ field: 'nftCollectionBalances', ...nftCollBalArgs })
-    if (getCached<unknown>(nftCollBalKey) === null) setCached(nftCollBalKey, { edges: [], pageInfo: {} }, stubTtl)
+    if (getCached<unknown>(nftCollBalKey) === null) {setCached(nftCollBalKey, { edges: [], pageInfo: {} }, stubTtl)}
 
     const txNotifArgs: QueryTransactionNotificationArgs = {
       chain,
@@ -2802,15 +2872,15 @@ export async function warmupQueryFieldStubCaches(chain: Chain): Promise<void> {
       isBridging: false,
     }
     const txNotifKey = CacheKeys.query({ field: 'transactionNotification', ...txNotifArgs })
-    if (getCached<unknown>(txNotifKey) === null) setCached(txNotifKey, null, stubTtl)
+    if (getCached<unknown>(txNotifKey) === null) {setCached(txNotifKey, null, stubTtl)}
 
     const nftCollArgs: QueryNftCollectionsArgs = { chain }
     const nftCollKey = CacheKeys.query({ field: 'nftCollections', ...nftCollArgs })
-    if (getCached<unknown>(nftCollKey) === null) setCached(nftCollKey, { edges: [], pageInfo: {} }, stubTtl)
+    if (getCached<unknown>(nftCollKey) === null) {setCached(nftCollKey, { edges: [], pageInfo: {} }, stubTtl)}
 
     const nftActArgs: QueryNftActivityArgs = { chain }
     const nftActKey = CacheKeys.query({ field: 'nftActivity', ...nftActArgs })
-    if (getCached<unknown>(nftActKey) === null) setCached(nftActKey, { edges: [], pageInfo: {} }, stubTtl)
+    if (getCached<unknown>(nftActKey) === null) {setCached(nftActKey, { edges: [], pageInfo: {} }, stubTtl)}
   } catch (error) {
     getLogger().debug(`CacheWarmup: warmupQueryFieldStubCaches failed for ${chain}`, { error: error instanceof Error ? error.message : String(error) })
   }
@@ -2826,8 +2896,10 @@ export async function warmupQueryFieldStubCaches(chain: Chain): Promise<void> {
  * 2. TopV3Pools, TopV4Pools, TopV2Pairs (高优先级)
  * 3. Transactions (中优先级，可配置)
  * 4. Token FeeData (中优先级，可配置)
+ *
+ * @param startupOptions - 程序级跳过 DNS / ExploreStats / Swappable / 周期 bundle（与 `WARMUP_*` env 叠加；适合单测与受控环境）
  */
-export async function warmupOnStartup(): Promise<void> {
+export async function warmupOnStartup(startupOptions?: WarmupOnStartupOptions): Promise<void> {
   try {
     // ✅ 等待 Redis 就绪，使 Layer3 预热数据尽量写入 Redis（最多等 15 秒，超时则继续用内存）
     const warmupRedisTimeout = getEnvNumber('WARMUP_REDIS_WAIT_TIMEOUT_MS', 15000)
@@ -2876,8 +2948,8 @@ export async function warmupOnStartup(): Promise<void> {
     const warmupPromises: Array<Promise<void> & { taskName?: string; priority?: number }> = []
     const taskResults: Array<{ task: string; status: 'fulfilled' | 'rejected'; error?: string }> = []
 
-    // ✅ 优先级0: DNS 缓存预热（图片/CDN；minimal 默认跳过，设 WARMUP_DNS_ENABLED=true 可开启）
-    if (!isMinimalWarmup || getEnvBoolean('WARMUP_DNS_ENABLED', false)) {
+    // ✅ 优先级0: DNS 缓存预热（图片/CDN；minimal 默认跳过，设 WARMUP_DNS_ENABLED=true 可开启；startupOptions.skipDns 强制跳过）
+    if (!startupOptions?.skipDns && (!isMinimalWarmup || getEnvBoolean('WARMUP_DNS_ENABLED', false))) {
       try {
         const dnsWarmupTask = warmupDnsCache()
         ;(dnsWarmupTask as Promise<void> & { taskName?: string; priority?: number }).taskName = 'DNS'
@@ -2891,8 +2963,11 @@ export async function warmupOnStartup(): Promise<void> {
       }
     }
 
-    // ✅ 优先级1: ExploreStats ALL_NETWORKS（重；minimal 下默认仍跑，可用 WARMUP_EXPLORE_STATS_ON_START=false 跳过；非 minimal 始终跑）
-    if (!isMinimalWarmup || getEnvBoolean('WARMUP_EXPLORE_STATS_ON_START', true)) {
+    // ✅ 优先级1: ExploreStats ALL_NETWORKS（重；minimal 下默认仍跑，可用 WARMUP_EXPLORE_STATS_ON_START=false 跳过；startupOptions.skipExploreStats 强制跳过）
+    if (
+      !startupOptions?.skipExploreStats &&
+      (!isMinimalWarmup || getEnvBoolean('WARMUP_EXPLORE_STATS_ON_START', true))
+    ) {
       try {
         const exploreStatsTask = warmupExploreStatsCache()
         ;(exploreStatsTask as Promise<void> & { taskName?: string; priority?: number }).taskName = 'ExploreStats'
@@ -2905,16 +2980,18 @@ export async function warmupOnStartup(): Promise<void> {
       }
     }
 
-    // ✅ 优先级1: Swappable Tokens（Trading API 每链原生 tokenIn 列表，与 routeCacheTTL/CacheTTL 一致）
-    try {
-      const swappableTokensTask = warmupSwappableTokensCache({ chains: [...Array.from(mainnetChains)] })
-      ;(swappableTokensTask as Promise<void> & { taskName?: string; priority?: number }).taskName = 'SwappableTokens'
-      ;(swappableTokensTask as Promise<void> & { taskName?: string; priority?: number }).priority = 1
-      warmupPromises.push(swappableTokensTask)
-    } catch (error) {
-      getLogger().warn('CacheWarmup: Failed to initialize SwappableTokens warmup task (non-critical)', {
-        error: error instanceof Error ? error.message : String(error),
-      })
+    // ✅ 优先级1: Swappable Tokens（Trading API 每链原生 tokenIn 列表；startupOptions.skipSwappableTokens 强制跳过）
+    if (!startupOptions?.skipSwappableTokens) {
+      try {
+        const swappableTokensTask = warmupSwappableTokensCache({ chains: [...Array.from(mainnetChains)] })
+        ;(swappableTokensTask as Promise<void> & { taskName?: string; priority?: number }).taskName = 'SwappableTokens'
+        ;(swappableTokensTask as Promise<void> & { taskName?: string; priority?: number }).priority = 1
+        warmupPromises.push(swappableTokensTask)
+      } catch (error) {
+        getLogger().warn('CacheWarmup: Failed to initialize SwappableTokens warmup task (non-critical)', {
+          error: error instanceof Error ? error.message : String(error),
+        })
+      }
     }
 
   // ✅ 优先级1: 热门代币 + 全量 ERC20 tokens/tokenProjects（重；minimal 跳过）
@@ -2979,7 +3056,7 @@ export async function warmupOnStartup(): Promise<void> {
     const TOKEN_PROJECT_CHAIN_DELAY_MS = 300 // 链与链之间短延迟，减轻 Redis 写入突发
     const tokenProjectSequentialTask = (async (): Promise<void> => {
       for (let i = 0; i < mainnetChains.length; i++) {
-        if (i > 0) await new Promise((r) => setTimeout(r, TOKEN_PROJECT_CHAIN_DELAY_MS))
+        if (i > 0) {await new Promise((r) => setTimeout(r, TOKEN_PROJECT_CHAIN_DELAY_MS))}
         await warmupTokenProjectCache(mainnetChains[i], tokenLimit)
       }
     })()
@@ -3195,7 +3272,7 @@ export async function warmupOnStartup(): Promise<void> {
     const failedTasks = taskResults.filter((r) => r.status === 'rejected')
     const failedByPriority = failedTasks.reduce((acc, task) => {
       const priority = task.task.match(/P(\d+)/)?.[1] || 'unknown'
-      if (!acc[priority]) acc[priority] = []
+      if (!acc[priority]) {acc[priority] = []}
       acc[priority].push({ task: task.task.replace(/\s*\(P\d+\)/, ''), error: task.error })
       return acc
     }, {} as Record<string, Array<{ task: string; error?: string }>>)
@@ -3207,8 +3284,10 @@ export async function warmupOnStartup(): Promise<void> {
     })
   }
 
-  // ✅ 启动 currency:ETH 定时刷新，避免 TTL 5 分钟后过期导致 Cache MISS (expired)
-  startPeriodicBundleWarmup()
+  // ✅ 启动 currency:ETH 定时刷新，避免 TTL 5 分钟后过期导致 Cache MISS (expired)（可由 startupOptions.skipPeriodicBundleWarmup 关闭）
+  if (!startupOptions?.skipPeriodicBundleWarmup) {
+    startPeriodicBundleWarmup()
+  }
 
   // ✅ 性能优化说明
   // Note: Redis cache verification removed to prevent potential stack overflow

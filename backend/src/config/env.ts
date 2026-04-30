@@ -1,9 +1,10 @@
 import Joi from 'joi';
+import { getBootstrapLogger } from '../utils/bootstrapLogger.js';
 import { getRepoRootDir } from '../utils/runtimePaths.js';
 import { loadRepoEnvDefaultsOnce } from './loadRepoEnvDefaults.js';
 import { validateIntegratorPortionEnvForStartup } from '../services/quoteService.portion.js';
 
-const repoRootDir = getRepoRootDir();
+void getRepoRootDir()
 
 // 统一只从 repo 根目录 .env.defaults 加载（与 loadRepoEnvDefaultsOnce / index loadEnvWithTier 同路径）
 // 各服务 *Config 的布尔 env：parseServiceEnvBool（backend/src/services/config/parseServiceEnvBool.ts），不在此 Joi 枚举。
@@ -62,6 +63,8 @@ const envSchema = Joi.object({
   LOG_FILE: Joi.string().optional(),
   // 详细日志模式（用于调试和诊断）
   VERBOSE_LOGS: Joi.boolean().default(false),
+  /** 超过该耗时的 HTTP 请求在 access 日志里额外打 Slow Request Detected（GraphQL/RPC 常 >1s） */
+  SLOW_HTTP_WARNING_THRESHOLD_MS: Joi.number().min(200).max(120000).default(5000),
 
   // Feature flags
   // 自动添加缺失的 token 到 localTokens.json（后台异步队列处理）
@@ -198,6 +201,21 @@ const envSchema = Joi.object({
   /** 覆盖 `REACT_APP_REOWN_CLIENT_ID` 写入上游 `X-Reown-Client-Id`（仅后端转发用） */
   EMBEDDED_WALLET_UPSTREAM_REOWN_CLIENT_ID: Joi.string().allow('').optional(),
 
+  /** true/1/yes：EmbeddedWallet Unary 由本地桩处理，不请求 `EMBEDDED_WALLET_CONNECT_UPSTREAM_BASE` */
+  EMBEDDED_WALLET_LOCAL_STUB: Joi.string().valid('true', 'false', '1', '0', 'yes', '').optional(),
+  /** 覆盖 WebAuthn rpId（不设则从请求 Origin 解析 hostname） */
+  EMBEDDED_WALLET_LOCAL_RP_ID: Joi.string().allow('').optional(),
+  /** CreateWallet 返回的固定地址（不设则从 credential id 派生确定性地址） */
+  EMBEDDED_WALLET_LOCAL_STUB_WALLET_ADDRESS: Joi.string().allow('').optional(),
+  /** 本地桩链上签名用私钥（hex）；不设则使用 Anvil 默认账户 #0 私钥 */
+  EMBEDDED_WALLET_LOCAL_ANVIL_PRIVATE_KEY: Joi.string().allow('').optional(),
+  /** Unitags 本地实现（/api/unitags）；启用后不转发 Cloudflare Gateway */
+  UNITAGS_USE_LOCAL: Joi.string().valid('true', 'false', '1', '0', 'yes', '').optional(),
+  /** 可选初始映射：JSON object，key=address, value=username */
+  UNITAGS_LOCAL_SEED_JSON: Joi.string().allow('').optional(),
+  /** Unitags 本地持久化文件（绝对路径或相对 backend 根）；不设则 `backend/data/unitags-local.json` */
+  UNITAGS_LOCAL_PERSIST_FILE: Joi.string().allow('').optional(),
+
   /**
    * Token 价史 / OHLC：本地 historicalPrice 点数不足时回退 Uniswap interface GraphQL（与 app 同源）。
    * 设 TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED=true 且未配 URL 时，默认 https://graphql.interface.gateway.uniswap.org/v1/graphql
@@ -223,19 +241,22 @@ const envSchema = Joi.object({
 const { error, value: envVars } = envSchema.validate(process.env);
 
 if (error) {
-  console.error('❌ 环境配置验证失败:', error.message);
-  console.error('💡 请检查 .env.defaults 文件配置');
+  const bootLog = getBootstrapLogger();
+  bootLog.error(`❌ 环境配置验证失败: ${error.message}`);
+  bootLog.error('💡 请检查 .env.defaults 文件配置');
   process.exit(1);
 }
 
 // CLASSIC 报价 integrator portion（QUOTE_SERVICE_*）；STRICT 模式下配置非法则拒绝启动
 const integratorPortionValidation = validateIntegratorPortionEnvForStartup();
 if (!integratorPortionValidation.ok) {
-  console.error('❌ QUOTE_SERVICE integrator portion 配置无效:', integratorPortionValidation.errors.join('\n'));
+  getBootstrapLogger().error(
+    `❌ QUOTE_SERVICE integrator portion 配置无效:\n${integratorPortionValidation.errors.join('\n')}`,
+  );
   process.exit(1);
 }
 for (const w of integratorPortionValidation.warnings) {
-  console.warn('⚠️ quoteService integrator portion:', w);
+  getBootstrapLogger().warn(`⚠️ quoteService integrator portion: ${w}`);
 }
 
 // 导出验证后的环境变量
@@ -293,6 +314,7 @@ export const config = {
     level: envVars.LOG_LEVEL,
     file: envVars.LOG_FILE,
     verbose: envVars.VERBOSE_LOGS,
+    slowHttpWarningThresholdMs: envVars.SLOW_HTTP_WARNING_THRESHOLD_MS,
   },
 
   // 功能开关
@@ -452,7 +474,7 @@ export type Config = typeof config;
 const backendCliQuietStartup =
   process.env.BACKEND_CLI_QUIET_STARTUP === '1' || process.env.BACKEND_CLI_QUIET_STARTUP === 'true';
 if (config.IS_DEVELOPMENT && !backendCliQuietStartup) {
-  console.log('🔧 开发环境配置:', {
+  getBootstrapLogger().info('🔧 开发环境配置', {
     NODE_ENV: config.NODE_ENV,
     PORT: config.PORT,
     BACKEND_PORT: config.BACKEND_PORT,
@@ -464,7 +486,7 @@ if (config.IS_DEVELOPMENT && !backendCliQuietStartup) {
 
 // 生产环境配置检查
 if (config.IS_PRODUCTION) {
-  console.log('🚀 生产环境配置:', {
+  getBootstrapLogger().info('🚀 生产环境配置', {
     NODE_ENV: config.NODE_ENV,
     BACKEND_PORT: config.BACKEND_PORT,
     ENABLE_METRICS: config.metrics.enabled,
@@ -473,7 +495,7 @@ if (config.IS_PRODUCTION) {
 
   // 生产环境必须配置项检查
   if (!config.security.sessionSecret || config.security.sessionSecret === 'dev-secret') {
-    console.error('❌ 生产环境必须配置安全的 SESSION_SECRET');
+    getBootstrapLogger().error('❌ 生产环境必须配置安全的 SESSION_SECRET');
     process.exit(1);
   }
 }

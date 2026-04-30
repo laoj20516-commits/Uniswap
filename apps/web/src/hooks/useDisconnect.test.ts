@@ -1,19 +1,17 @@
-import { renderHook, act } from '@testing-library/react'
+import { act } from '@testing-library/react'
 import { useDisconnect } from 'hooks/useDisconnect'
 import { mocked } from 'test-utils/mocked'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import {
   createMockUseDisconnectIdle,
   createTestConnector,
 } from 'test-utils/wagmiHookTestDoubles'
-import { useDisconnect as useDisconnectWagmi } from 'wagmi'
+import { useWagmiDisconnect } from 'hooks/wagmiHooks'
 
-jest.mock('wagmi', () => {
-  const actual = jest.requireActual<typeof import('wagmi')>('wagmi')
-  return {
-    ...actual,
-    useDisconnect: jest.fn(),
-  }
-})
+jest.mock('hooks/wagmiHooks', () => ({
+  ...jest.requireActual('hooks/wagmiHooks'),
+  useWagmiDisconnect: jest.fn(),
+}))
 
 describe('useDisconnect', () => {
   const disconnect = jest.fn()
@@ -22,7 +20,7 @@ describe('useDisconnect', () => {
 
   beforeEach(() => {
     jest.clearAllMocks()
-    mocked(useDisconnectWagmi).mockReturnValue(
+    mocked(useWagmiDisconnect).mockReturnValue(
       createMockUseDisconnectIdle({
         connectors: [connectorA, connectorB],
         disconnect,
@@ -30,8 +28,8 @@ describe('useDisconnect', () => {
     )
   })
 
-  it('should call wagmi disconnect once per connector when using hook disconnect', () => {
-    const { result } = renderHook(() => useDisconnect())
+  it('should call wagmi disconnect once per connector when using hook disconnect', async () => {
+    const { result } = await renderHookAndFlush(() => useDisconnect())
 
     act(() => {
       result.current.disconnect()
@@ -42,8 +40,8 @@ describe('useDisconnect', () => {
     expect(disconnect).toHaveBeenCalledWith({ connector: connectorB })
   })
 
-  it('should still expose connectors from wagmi', () => {
-    const { result } = renderHook(() => useDisconnect())
+  it('should still expose connectors from wagmi', async () => {
+    const { result } = await renderHookAndFlush(() => useDisconnect())
 
     expect(result.current.connectors).toEqual([connectorA, connectorB])
   })

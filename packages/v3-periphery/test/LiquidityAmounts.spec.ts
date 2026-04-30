@@ -1,9 +1,9 @@
 import { ethers } from 'hardhat'
-import { LiquidityAmountsTest } from '../typechain/LiquidityAmountsTest'
+import type { LiquidityAmountsTest } from '../typechain'
 import { encodePriceSqrt } from './shared/encodePriceSqrt'
 import { expect } from './shared/expect'
 
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 
 describe('LiquidityAmounts', async () => {
   let liquidityFromAmounts: LiquidityAmountsTest

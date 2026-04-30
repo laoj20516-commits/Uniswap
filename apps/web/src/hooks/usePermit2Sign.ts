@@ -4,7 +4,7 @@ import { PERMIT2_TYPE, getPermit2Address } from 'constants/permit2'
 import { usePermit2Builder } from 'hooks/usePermit2Builder'
 import { usePermit2Context } from 'hooks/usePermit2Context'
 import { useCallback, useState } from 'react'
-import type { Address } from 'types/permit2'
+import type { Address, EnhancedPermitSingle, SerializablePermitSingle } from 'types/permit2'
 import { getLogger } from 'utilities/src/logger/logger'
 import {
   PERMIT2_FLOW_PRECONDITION_MESSAGES,
@@ -21,6 +21,20 @@ import { Hash, WalletClient, getAddress, isAddress } from 'viem'
  * - 4 参数版本：sign(token, spender, amount, deadline)
  * - 使用本地常量文件，避免与 uniswap 包冲突
  */
+function toSerializablePermit(message: EnhancedPermitSingle): SerializablePermitSingle {
+  return {
+    details: {
+      token: message.details.token,
+      amount: message.details.amount.toString(),
+      expiration: message.details.expiration.toString(),
+      nonce: message.details.nonce.toString(),
+    },
+    spender: message.spender,
+    sigDeadline: message.sigDeadline.toString(),
+    chainId: message.chainId,
+  }
+}
+
 export function usePermit2Sign() {
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
@@ -33,7 +47,7 @@ export function usePermit2Sign() {
       spender: Address,
       amount: bigint,
       deadline?: bigint,
-    ): Promise<{ signature: Hash; nonce: bigint }> => {
+    ): Promise<{ signature: Hash; nonce: bigint; serializedPermit: SerializablePermitSingle }> => {
       getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] <sign> called', {
         token,
         spender,
@@ -73,15 +87,15 @@ export function usePermit2Sign() {
           args: [walletAddress, getAddress(token), getAddress(spender)],
         })
         let nonce: bigint | null = null
-        if (typeof result === 'object' && result !== null) {
-          const resultObj = result as unknown as { nonce?: number }
-          nonce = resultObj.nonce
-            ? BigInt(resultObj.nonce)
-            : Array.isArray(result)
-            ? result[2]
-            : null
-        } else if (Array.isArray(result)) {
-          nonce = result[2]
+        if (Array.isArray(result)) {
+          nonce = typeof result[2] === 'bigint' ? result[2] : null
+        } else if (typeof result === 'object' && result !== null) {
+          const maybeNonce = (result as { nonce?: unknown }).nonce
+          if (typeof maybeNonce === 'bigint') {
+            nonce = maybeNonce
+          } else if (typeof maybeNonce === 'number') {
+            nonce = BigInt(maybeNonce)
+          }
         }
         if (nonce === null) {
           throw new Error(PERMIT2_FLOW_PRECONDITION_MESSAGES.FAILED_TO_FETCH_NONCE)
@@ -121,7 +135,11 @@ export function usePermit2Sign() {
         })
         getLogger().debug('usePermit2Sign', 'sign', '[DEBUG] got signature', signature)
 
-        return { signature, nonce }
+        return {
+          signature,
+          nonce,
+          serializedPermit: toSerializablePermit(permit.message),
+        }
       } catch (err: unknown) {
         if (isUserRejectedWalletError(err)) {
           getLogger().info('usePermit2Sign', 'sign', '[Permit2] 用户在钱包内取消了 EIP-712 签名请求')

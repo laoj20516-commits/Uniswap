@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 集成测试：对本地后端发起真实 quote 请求，验证返回数据完整正确。
  * 数据流：useRoutingAPITrade -> slice getQuote -> POST ${REACT_APP_UNISWAP_GATEWAY_DNS}/quote -> backend POST /api/quote -> generateQuote -> URAQuoteResponse。
  *
@@ -9,7 +9,7 @@
  * 若仍报 state=INVALID，可用 curl 探活：curl -X POST http://localhost:4000/api/quote -H "Content-Type: application/json" -d "{\"tokenInChainId\":1,\"tokenIn\":\"0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48\",\"tokenOutChainId\":1,\"tokenOut\":\"0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2\",\"amount\":\"10000\",\"type\":\"EXACT_INPUT\",\"intent\":\"quote\",\"configs\":[{\"routingType\":\"CLASSIC\"}]}"
  */
 import { configureStore } from '@reduxjs/toolkit'
-import { renderHook, waitFor } from '@testing-library/react'
+import { renderHook as renderHookBase, waitFor } from '@testing-library/react'
 import { CurrencyAmount, TradeType } from '@uniswap/sdk-core'
 import useIsWindowVisible from 'hooks/useIsWindowVisible'
 import React, { PropsWithChildren } from 'react'
@@ -19,6 +19,7 @@ import { RouterPreference, TradeState } from 'state/routing/types'
 import { useRoutingAPITrade } from 'state/routing/useRoutingAPITrade'
 import { useRouterPreference } from 'state/user/hooks'
 import { ETH_MAINNET } from 'test-utils/constants'
+import { flushProviderAsyncState } from 'test-utils/flushProviderAsyncState'
 import { mocked } from 'test-utils/mocked'
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { getUniswapGatewayDnsUrl } from 'utilities/src/environment/gateway'
@@ -37,8 +38,23 @@ function createRoutingStore() {
   })
 }
 
-jest.mock('hooks/useIsWindowVisible')
-jest.mock('state/user/hooks')
+async function renderHookWithFlush<Result, Props>(
+  hook: (initialProps: Props) => Result,
+  options?: Parameters<typeof renderHookBase<Result, Props>>[1],
+) {
+  const result = renderHookBase(hook, options)
+  await flushProviderAsyncState()
+  return result
+}
+
+jest.mock('hooks/useIsWindowVisible', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}))
+jest.mock('state/user/hooks', () => ({
+  ...jest.requireActual<typeof import('state/user/hooks')>('state/user/hooks'),
+  useRouterPreference: jest.fn(),
+}))
 jest.mock('uniswap/src/features/gating/hooks', () => ({
   useFeatureFlag: () => false,
   useExperimentValue: () => undefined,
@@ -103,7 +119,7 @@ describe('useRoutingAPITrade (integration)', () => {
       const wrapper = ({ children }: PropsWithChildren) =>
         React.createElement(Provider, { store, children })
 
-      const { result } = renderHook(
+      const { result } = await renderHookWithFlush(
         () =>
           useRoutingAPITrade(
             false,
@@ -138,15 +154,18 @@ describe('useRoutingAPITrade (integration)', () => {
         )
       }
 
-      if (state === TradeState.VALID) {
-        expect(trade).toBeDefined()
-        expect(trade).toHaveProperty('inputAmount')
-        expect(trade).toHaveProperty('outputAmount')
-        expect(trade?.inputAmount.currency.symbol).toBe('USDC')
-        expect(trade?.outputAmount.currency.symbol).toBe('ETH')
+      if (state === TradeState.NO_ROUTE_FOUND) {
+        return
       }
-      // state === NO_ROUTE_FOUND 时表示后端正常返回但无可用路由，也视为通过
+
+      expect(state).toBe(TradeState.VALID)
+      expect(trade).toBeDefined()
+      expect(trade).toHaveProperty('inputAmount')
+      expect(trade).toHaveProperty('outputAmount')
+      expect(trade?.inputAmount.currency.symbol).toBe('USDC')
+      expect(trade?.outputAmount.currency.symbol).toBe('ETH')
     },
     30000,
   )
 })
+

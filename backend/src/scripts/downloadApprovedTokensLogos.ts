@@ -23,7 +23,7 @@ import { APPROVED_ERC20_LOGO_URLS } from './approvedTokensLogoUrls.js'
 
 function parseChainIdAndAddress(url: string): { chainId: number; address: string } | null {
   const m = url.match(/blockchains\/([^/]+)\/assets\/(0x[a-fA-F0-9]+)/i)
-  if (!m) return null
+  if (!m) {return null}
   const chainName = m[1].toLowerCase()
   const chainMap: Record<string, number> = {
     ethereum: 1,
@@ -31,7 +31,7 @@ function parseChainIdAndAddress(url: string): { chainId: number; address: string
     optimism: 10,
   }
   const chainId = chainMap[chainName]
-  if (!chainId) return null
+  if (!chainId) {return null}
   return { chainId, address: m[2].toLowerCase() }
 }
 
@@ -116,8 +116,8 @@ async function main() {
     )
 
     if (result.success) {
-      if (result.skipped) skipped++
-      else success++
+      if (result.skipped) {skipped++}
+      else {success++}
     } else {
       failed++
       getLogger().warn('downloadApprovedTokensLogos: Failed', {

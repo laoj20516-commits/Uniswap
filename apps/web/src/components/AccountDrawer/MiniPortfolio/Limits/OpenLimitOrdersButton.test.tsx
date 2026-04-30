@@ -1,7 +1,8 @@
 import { useOpenLimitOrders } from 'components/AccountDrawer/MiniPortfolio/Activity/hooks'
 import { OpenLimitOrdersButton } from 'components/AccountDrawer/MiniPortfolio/Limits/OpenLimitOrdersButton'
 import { mocked } from 'test-utils/mocked'
-import { act, fireEvent, render, screen } from 'test-utils/render'
+import { act, fireEvent, screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
@@ -20,31 +21,31 @@ const mockLimitActivity = {
 }
 
 describe('OpenLimitOrdersButton', () => {
-  it('should not render if there are no open limit orders', () => {
+  it('should not render if there are no open limit orders', async () => {
     mocked(useOpenLimitOrders).mockReturnValue({ openLimitOrders: [], loading: false })
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <OpenLimitOrdersButton account="0x123" openLimitsMenu={jest.fn()} />,
     )
     expect(container.firstChild?.firstChild?.firstChild).toBeNull()
   })
-  it('should render if there are open limit orders', () => {
+  it('should render if there are open limit orders', async () => {
     mocked(useOpenLimitOrders).mockReturnValue({
       openLimitOrders: [mockLimitActivity],
       loading: false,
     })
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <OpenLimitOrdersButton account="0x123" openLimitsMenu={jest.fn()} />,
     )
     expect(container).toMatchSnapshot()
     expect(screen.getByText('1 open limit')).toBeInTheDocument()
   })
-  it('should call the callback when clicked', () => {
+  it('should call the callback when clicked', async () => {
     mocked(useOpenLimitOrders).mockReturnValue({
       openLimitOrders: [mockLimitActivity],
       loading: false,
     })
     const clickCallback = jest.fn()
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <OpenLimitOrdersButton account="0x123" openLimitsMenu={clickCallback} />,
     )
     act(() => {
@@ -52,21 +53,21 @@ describe('OpenLimitOrdersButton', () => {
     })
     expect(clickCallback).toHaveBeenCalled()
   })
-  it('should have a warning when the limit is reached', () => {
+  it('should have a warning when the limit is reached', async () => {
     mocked(useOpenLimitOrders).mockReturnValue({
       openLimitOrders: Array(100).fill(mockLimitActivity),
       loading: false,
     })
-    render(<OpenLimitOrdersButton account="0x123" openLimitsMenu={jest.fn()} />)
+    await renderAndFlush(<OpenLimitOrdersButton account="0x123" openLimitsMenu={jest.fn()} />)
     expect(screen.getByText('Cancel limits to proceed')).toBeInTheDocument()
   })
 
-  it('should have a warning when the limit is almost reached', () => {
+  it('should have a warning when the limit is almost reached', async () => {
     mocked(useOpenLimitOrders).mockReturnValue({
       openLimitOrders: Array(90).fill(mockLimitActivity),
       loading: false,
     })
-    render(<OpenLimitOrdersButton account="0x123" openLimitsMenu={jest.fn()} />)
+    await renderAndFlush(<OpenLimitOrdersButton account="0x123" openLimitsMenu={jest.fn()} />)
     expect(screen.getByText('Approaching 100 limit maximum')).toBeInTheDocument()
   })
 })

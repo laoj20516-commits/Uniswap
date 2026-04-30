@@ -24,18 +24,14 @@ import {
 import { AWSMetricsLogger } from '../handlers/router-entities/aws-metrics-logger'
 import { metricScope } from 'aws-embedded-metrics'
 import * as zlib from 'zlib'
-import dotenv from 'dotenv'
 import { v4HooksPoolsFiltering } from '../util/v4HooksPoolsFiltering'
 
-// Local dev: load monorepo root `.env.defaults` only. Lambda uses env from the function config — no file.
+// Local dev: monorepo `.env.defaults` + `packages/routing-api/.env`. Lambda uses function config — no file.
 function loadLocalEnvDefaults(): void {
   if (process.env.AWS_LAMBDA_FUNCTION_NAME) return
   try {
     // eslint-disable-next-line @typescript-eslint/no-var-requires
-    const { envDefaultsPathFrom } = require('../../scripts/resolve-repo-env-defaults.cjs') as {
-      envDefaultsPathFrom: (startDir: string) => string
-    }
-    dotenv.config({ path: envDefaultsPathFrom(__dirname) })
+    require('../../scripts/loadRoutingApiEnv.cjs')
   } catch {
     /* no checkout / path outside repo */
   }

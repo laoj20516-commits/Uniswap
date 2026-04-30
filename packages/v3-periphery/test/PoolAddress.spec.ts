@@ -1,10 +1,11 @@
 import { constants } from 'ethers'
-import { waffle, ethers } from 'hardhat'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 
 import { PoolAddressTest } from '../typechain'
 import { POOL_BYTECODE_HASH } from './shared/computePoolAddress'
 import { expect } from './shared/expect'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 
 describe('PoolAddress', () => {
   let poolAddress: PoolAddressTest
@@ -13,12 +14,6 @@ describe('PoolAddress', () => {
     const poolAddressTestFactory = await ethers.getContractFactory('PoolAddressTest')
     return (await poolAddressTestFactory.deploy()) as PoolAddressTest
   }
-
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
-
-  before('create fixture loader', async () => {
-    loadFixture = waffle.createFixtureLoader(await (ethers as any).getSigners())
-  })
 
   beforeEach('deploy PoolAddressTest', async () => {
     poolAddress = await loadFixture(poolAddressTestFixture)

@@ -19,7 +19,7 @@ import {
   ListPositionsResponse,
 } from '@uniswap/client-pools/dist/pools/v1/api_pb'
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 import { useMemo } from 'react'
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
 import { poolsFixtureBasenameGetPosition, poolsFixtureBasenameListPositions } from 'uniswap/src/data/rest/fixtures/connectRestPoolsFixtureWire'
@@ -28,7 +28,10 @@ import {
   fetchListPositionsFixtureByBasename,
 } from 'uniswap/src/data/rest/fixtures/fetchConnectRestPoolsFixture'
 import { isConnectRestExploreFixtureActive } from 'uniswap/src/data/rest/fixtures/connectRestFixtureEnv'
-import { useConnectRestFixtureFileIndex } from 'uniswap/src/data/rest/fixtures/useConnectRestFixtureFileIndex'
+import {
+  coerceConnectRestFixtureFileList,
+  useConnectRestFixtureFileIndex,
+} from 'uniswap/src/data/rest/fixtures/useConnectRestFixtureFileIndex'
 import { usePoolsFixtureQueryBranch } from 'uniswap/src/data/rest/fixtures/usePoolsFixtureQueryBranch'
 import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 import { SerializedToken } from 'uniswap/src/features/tokens/slice/types'
@@ -56,6 +59,7 @@ export function useGetPositionsQuery(
     enabled: useFixtureBranch,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
+    retry: false,
     placeholderData: keepPreviousData,
   })
 
@@ -63,6 +67,7 @@ export function useGetPositionsQuery(
     transport: uniswapGetTransport,
     enabled: useLiveBranch,
     placeholderData: keepPreviousData,
+    callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
   })
 
   return (useFixtureBranch ? fixtureQuery : liveQuery) as UseQueryResult<ListPositionsResponse, ConnectError>
@@ -103,7 +108,7 @@ export function useGetPositionsInfiniteQuery(
         pageToken: ctx.pageParam as string,
       }
       const bn = poolsFixtureBasenameListPositions(combined)
-      if (fixtureActive && isReady && bn && files?.has(bn)) {
+      if (fixtureActive && isReady && bn && coerceConnectRestFixtureFileList(files).includes(bn)) {
         return fetchListPositionsFixtureByBasename(bn)
       }
       return baseOpts.queryFn!(ctx)
@@ -169,7 +174,7 @@ export function useGetPositionsForPairs(
           }
 
           const basename = poolsFixtureBasenameGetPosition(input)
-          const inIndex = !!(basename && files?.has(basename))
+          const inIndex = !!(basename && coerceConnectRestFixtureFileList(files).includes(basename))
           const useFixture =
             !!account && fixtureActive && isReady && inIndex && liveOpts.enabled !== false
 
@@ -179,6 +184,7 @@ export function useGetPositionsForPairs(
               queryFn: () => fetchGetPositionFixtureByBasename(basename),
               staleTime: Number.POSITIVE_INFINITY,
               gcTime: Number.POSITIVE_INFINITY,
+              retry: false,
               enabled: true,
             }
           }

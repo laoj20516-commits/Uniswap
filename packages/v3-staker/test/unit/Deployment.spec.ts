@@ -1,18 +1,11 @@
-import { LoadFixtureFunction } from '../types'
 import { ethers } from 'hardhat'
 import { UniswapV3Staker } from '../../typechain'
 import { uniswapFixture, UniswapFixtureType } from '../shared/fixtures'
 import { expect } from '../shared'
-import { createFixtureLoader, provider } from '../shared/provider'
-
-let loadFixture: LoadFixtureFunction
+import { loadFixture } from '../shared/provider'
 
 describe('unit/Deployment', () => {
   let context: UniswapFixtureType
-
-  before('loader', async () => {
-    loadFixture = createFixtureLoader(provider.getWallets(), provider)
-  })
 
   beforeEach('create fixture loader', async () => {
     context = await loadFixture(uniswapFixture)

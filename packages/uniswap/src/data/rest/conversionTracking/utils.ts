@@ -12,6 +12,7 @@ import { PlatformIdType } from 'uniswap/src/data/rest/conversionTracking/types'
 import { config } from 'uniswap/src/config'
 import { getConnectRpcBaseUrl } from 'uniswap/src/data/rest/base'
 import { isBetaEnv, isDevEnv } from 'utilities/src/environment/env'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 
 const JITTER_MIN_MS = ms('10d')
 const JITTER_MAX_MS = ms('14d')
@@ -60,9 +61,8 @@ export const getExternalConversionLeadsCookie = (): { key: PlatformIdType; value
 
 /** ConversionProxy ConnectRPC base: explicit env, else same /v2 as Connect on localhost or apiBaseUrlV2Override, else Lambda hosts. */
 export const getConversionProxyApiBaseUrl = (): string => {
-  // Bracket key on fresh `process.env` each call (see connectRestFixtureEnv) — avoids Babel inlining REACT_APP_*.
-  const pe = process.env as Record<string, string | undefined>
-  const explicit = (pe['REACT_APP_CONVERSION_PROXY_URL'] ?? '').trim()
+  // Use readReactAppEnvVar: Storybook `__RUNTIME_REACT_APP_ENV__` + safe when global `process` is absent.
+  const explicit = (readReactAppEnvVar('REACT_APP_CONVERSION_PROXY_URL') ?? '').trim()
   if (explicit) {
     return explicit.replace(/\/$/, '')
   }

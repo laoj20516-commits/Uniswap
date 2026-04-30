@@ -111,7 +111,7 @@ export function unwrapRequestBody(body: unknown): unknown {
     const bodyValue = (body as { body: string | object }).body
     if (typeof bodyValue === 'string') {
       const parsed = parseSafe(bodyValue)
-      if (parsed === null) return null
+      if (parsed === null) {return null}
       return parsed
     }
     return bodyValue
@@ -151,7 +151,7 @@ function mergeRequestSources(
   const merged: Record<string, unknown> = {}
   for (const key of order) {
     const src = sources[key]
-    if (src) Object.assign(merged, src)
+    if (src) {Object.assign(merged, src)}
   }
   return merged
 }
@@ -166,16 +166,44 @@ const TRMScreenRequestSchema = z.object({
   chain: z.string().optional(),
 })
 
-/** Permit2 Submit: signature, permitData, from, chainId 必填 */
-const Permit2SubmitRequestSchema = z.object({
-  signature: z.string().min(1),
-  permitData: z.object({
-    token: z.string(),
+/** 完整 PermitSingle（与前端 SerializablePermitSingle 一致，供后端 EIP-712 验签） */
+const Permit2SerializedPermitSchema = z.object({
+  details: z.object({
+    token: z.string().min(1),
+    amount: z.union([z.string(), z.number()]),
+    expiration: z.union([z.string(), z.number()]),
     nonce: z.union([z.string(), z.number()]),
   }),
-  from: z.string().min(1),
-  chainId: z.union([z.string(), z.number()]),
+  spender: z.string().min(1),
+  sigDeadline: z.union([z.string(), z.number()]),
+  chainId: z.union([z.string(), z.number()]).optional(),
 })
+
+/** 旧版仅 token+nonce（仅当 PERMIT2_SKIP_SIGNATURE_VERIFICATION 时由路由接受） */
+const Permit2LegacyPermitSchema = z.object({
+  token: z.string().min(1),
+  nonce: z.union([z.string(), z.number()]),
+})
+
+/** Permit2 Submit: 优先完整 permitData；legacy 为兼容旧客户端 */
+const Permit2SubmitRequestSchema = z
+  .object({
+    signature: z.string().min(1),
+    permitData: z.union([Permit2SerializedPermitSchema, Permit2LegacyPermitSchema]),
+    from: z.string().min(1),
+    chainId: z.union([z.string(), z.number()]),
+  })
+  .superRefine((data, ctx) => {
+    if ('details' in data.permitData && data.permitData.chainId !== undefined) {
+      if (String(data.permitData.chainId) !== String(data.chainId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'permitData.chainId must match top-level chainId',
+          path: ['permitData', 'chainId'],
+        })
+      }
+    }
+  })
 
 /** Solana Approve: address, txHash, spender, token 必填 */
 const SolanaApproveRequestSchema = z.object({
@@ -204,7 +232,7 @@ const ListsBuildRequestSchema = z
   })
   .refine(
     (d) => {
-      if (d.tokenList) return true
+      if (d.tokenList) {return true}
       if (d.url) {
         try {
           const u = new URL(d.url)
@@ -387,6 +415,6 @@ export function parseConnectRpcRequest<T = Record<string, unknown>>(
  * 便捷方法：校验失败时返回 Express 400 响应的 JSON 体
  */
 export function toValidationErrorResponse(result: ParseRequestResult): { errorCode: string; detail: string } | null {
-  if (result.success) return null
+  if (result.success) {return null}
   return REQUEST_VALIDATION_ERROR.formatDetail(result.error)
 }

@@ -419,13 +419,17 @@ export function backfillBatchedTransactionAtomic(state: any): any {
 export function mergeOneClickSwapTransactionSettingsDefaults(state: any): any {
   const newState = { ...state }
   const ts = newState.transactionSettings
-  if (!ts || typeof ts !== 'object') return newState
+  if (!ts || typeof ts !== 'object') {
+    return newState
+  }
 
   const keys: TransactionSettingKey[] = [TransactionSettingKey.Swap, TransactionSettingKey.LP]
   newState.transactionSettings = { ...ts }
   for (const key of keys) {
     const current = ts[key]
-    if (!current || typeof current !== 'object') continue
+    if (!current || typeof current !== 'object') {
+      continue
+    }
     newState.transactionSettings[key] = {
       ...current,
       oneClickSwapEnabled:

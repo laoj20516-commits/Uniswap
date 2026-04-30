@@ -1,9 +1,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
-let proxyOfficialUnifiedRoutingQuote: typeof import('./quoteOfficialProxy.js').proxyOfficialUnifiedRoutingQuote
-
-beforeAll(async () => {
+jest.mock('../utils/logger.js', () => {
   const logStub = {
     info: jest.fn(),
     error: jest.fn(),
@@ -13,7 +11,7 @@ beforeAll(async () => {
     verbose: jest.fn(),
     silly: jest.fn(),
   }
-  await jest.unstable_mockModule('../utils/logger.js', () => ({
+  return {
     __esModule: true,
     default: logStub,
     logger: logStub,
@@ -25,23 +23,23 @@ beforeAll(async () => {
     logDebug: jest.fn(),
     logHttp: jest.fn(),
     logVerbose: jest.fn(),
-  }))
-
-  await jest.unstable_mockModule('./unifiedRoutingQuoteMode.js', () => ({
-    getOfficialUnifiedRoutingQuoteUrl: () => 'https://official.example/quote',
-    getUnifiedRoutingQuoteProxyTimeoutMs: () => 1000,
-  }))
-
-  ;({ proxyOfficialUnifiedRoutingQuote } = await import('./quoteOfficialProxy.js'))
+  }
 })
+
+jest.mock('./unifiedRoutingQuoteMode.js', () => ({
+  getOfficialUnifiedRoutingQuoteUrl: () => 'https://official.example/quote',
+  getUnifiedRoutingQuoteProxyTimeoutMs: () => 1000,
+}))
+
+import { proxyOfficialUnifiedRoutingQuote } from './quoteOfficialProxy.js'
 
 describe('quoteOfficialProxy', () => {
   beforeEach(() => {
-    ;(globalThis as any).fetch = undefined
+    (globalThis as any).fetch = undefined
   })
 
   it('forwards request and parses upstream json', async () => {
-    ;(globalThis as any).fetch = jest.fn(async () => ({
+    (globalThis as any).fetch = jest.fn(async () => ({
       status: 200,
       text: async () => JSON.stringify({ ok: true }),
     }))
@@ -61,7 +59,7 @@ describe('quoteOfficialProxy', () => {
   })
 
   it('returns invalid-json error payload when upstream body is not json', async () => {
-    ;(globalThis as any).fetch = jest.fn(async () => ({
+    (globalThis as any).fetch = jest.fn(async () => ({
       status: 502,
       text: async () => '<html>bad gateway</html>',
     }))
@@ -74,7 +72,7 @@ describe('quoteOfficialProxy', () => {
   })
 
   it('returns 502 UpstreamProxyError when fetch throws', async () => {
-    ;(globalThis as any).fetch = jest.fn(async () => {
+    (globalThis as any).fetch = jest.fn(async () => {
       throw new Error('network down')
     })
 

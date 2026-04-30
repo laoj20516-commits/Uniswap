@@ -16,7 +16,7 @@ export function getEventHandlers(child, consumedProps, triggers, eventName, elem
             // Web Trace uses onClick; Tamagui / RN-web typically expose onPress only.
             const originalHandler = domHandler ?? (isWeb && event === 'onClick' ? pressHandler : undefined);
             if (!originalHandler) {
-                getLogger().info('trace/utils.ts', 'getEventHandlers', 'Found a null handler while logging an event', {
+                getLogger().debug('trace/utils.ts', 'getEventHandlers', 'Found a null handler while logging an event', {
                     eventName,
                     ...consumedProps,
                     ...properties,

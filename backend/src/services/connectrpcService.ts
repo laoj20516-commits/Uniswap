@@ -15,9 +15,27 @@ import { getLogger } from '../utils/logger.js'
 
 /** 从请求中取 chainId，兼容 camelCase (chainId) 与 snake_case (chain_id)，供 normalizeChainIdForRest 使用 */
 function getChainIdFromRequest(request: Record<string, unknown> | undefined): string | number | null | undefined {
-  if (!request) return undefined
+  if (!request) {return undefined}
   const v = request.chainId ?? request.chain_id
   return v as string | number | null | undefined
+}
+
+/**
+ * Generated fixture files are wrapped as `{ _meta, data }`.
+ * ConnectRPC handlers should return the real protobuf JSON payload (`data`) when present.
+ */
+function unwrapGeneratedFixtureData<T>(fixture: unknown): T {
+  if (
+    fixture &&
+    typeof fixture === 'object' &&
+    'data' in (fixture as Record<string, unknown>)
+  ) {
+    const data = (fixture as Record<string, unknown>).data
+    if (data !== undefined) {
+      return data as T
+    }
+  }
+  return fixture as T
 }
 import { getExploreStats } from './exploreStatsService.js'
 import { getTokenRankings } from './tokenRankingsService.js'
@@ -26,8 +44,12 @@ import { getSearchTokens } from './searchTokensService.js'
 import { getPair } from './getPairService.js'
 import { getPool } from './getPoolService.js'
 import { validateExploreStatsResponseLightweight } from './exploreStatsValidation.js'
-import { loadExploreStatsConfig, type ExploreStatsConfig } from './config/exploreStatsConfig.js'
-import { normalizeChainIdForRest } from '../constants/enabledChains.js'
+import {
+  loadExploreStatsConfig,
+  mergeExploreStatsConfigForChainId,
+  type ExploreStatsConfig,
+} from './config/exploreStatsConfig.js'
+import { ALL_NETWORKS_ARG, normalizeChainIdForRest } from '../constants/enabledChains.js'
 import { getChainFromChainId, validateChain } from '../graphql/services/chainService.js'
 import { Chain } from '../types/chain.js'
 import type { AmountValue, LocalTokenData } from './exploreStatsService.types.js'
@@ -42,6 +64,16 @@ import {
   loadTokenRankingsConfig,
   type TokenRankingsConfig,
 } from './config/tokenRankingsConfig.js'
+import {
+  canUseGeneratedConnectRpcFixtures,
+  readChainScopedFixture,
+  readPoolsUnaryFixture,
+} from './connectrpcFixtureDataSource.js'
+import {
+  GetPairRequest as GetPairRequestPb,
+  GetPoolRequest as GetPoolRequestPb,
+  ListPoolsRequest as ListPoolsRequestPb,
+} from '@uniswap/client-pools/dist/pools/v1/api_pb.js'
 // Import ConnectRPC request types from centralized type definitions (for type annotations)
 // Response types are imported below with Type suffix for consistency
 import type {
@@ -89,6 +121,7 @@ import type {
   SearchTokensResponse as SearchTokensResponseType,
   ProxyResponse as ProxyResponseType,
 } from '../types/connectrpc.js'
+import type { JsonObject } from '@bufbuild/protobuf'
 import type { PartialMessageCompat } from '../utils/protobufTypes.js'
 import type { ExploreStatsResponse as ExploreStatsResponseForValidation } from './exploreStatsService.types.js'
 
@@ -517,11 +550,37 @@ export async function getExploreStatsService(
   configOverride?: Partial<ExploreStatsConfig>
 ): Promise<ExploreStatsResponseType> {
   try {
-    // Load configuration (can be overridden by env and by request via configOverride from route)
-    const config: ExploreStatsConfig = { ...loadExploreStatsConfig(), ...configOverride }
-
+    if (canUseGeneratedConnectRpcFixtures()) {
+      const fixture = readChainScopedFixture<ExploreStatsResponseType>(
+        'ExploreStats',
+        getChainIdFromRequest(request as Record<string, unknown> | undefined)
+      )
+      if (fixture) {
+        getLogger().info('getExploreStatsService: served from generated fixture')
+        return unwrapGeneratedFixtureData<ExploreStatsResponseType>(fixture)
+      }
+    }
     // 与前端约定一致：chainId 为 string（数字链 ID 或 'ALL_NETWORKS'）；未传/空 → 全部网络聚合
     const chainId = normalizeChainIdForRest(getChainIdFromRequest(request as Record<string, unknown>))
+
+    const config: ExploreStatsConfig = mergeExploreStatsConfigForChainId(
+      chainId,
+      loadExploreStatsConfig(),
+      configOverride,
+    )
+
+    if (chainId === ALL_NETWORKS_ARG) {
+      const flags = {
+        includePriceHistory: config.includePriceHistory,
+        fetchPriceHistoryFromGraphQL: config.fetchPriceHistoryFromGraphQL,
+        includeBoostedApr: config.includeBoostedApr,
+        defaultPoolLimit: config.defaultPoolLimit,
+        defaultTokenLimit: config.defaultTokenLimit,
+      }
+      getLogger().info(
+        `getExploreStatsService: ALL_NETWORKS effective flags ${JSON.stringify(flags)} (tier may set base env; mergeExploreStatsConfigForChainId still forces heavy fields off when EXPLORE_STATS_ALL_NETWORKS_SKIP_HEAVY is true)`,
+      )
+    }
 
     if (config.enableDetailedLogging) {
       getLogger().debug('getExploreStatsService: Request received', {
@@ -631,6 +690,16 @@ export async function getProtocolStatsService(
   configOverride?: Partial<import('./config/protocolStatsConfig.js').ProtocolStatsConfig>
 ): Promise<ProtocolStatsResponseType> {
   try {
+    if (canUseGeneratedConnectRpcFixtures()) {
+      const fixture = readChainScopedFixture<ProtocolStatsResponseType>(
+        'ProtocolStats',
+        getChainIdFromRequest(request as Record<string, unknown>)
+      )
+      if (fixture) {
+        getLogger().info('getProtocolStatsService: served from generated fixture')
+        return unwrapGeneratedFixtureData<ProtocolStatsResponseType>(fixture)
+      }
+    }
     const chainId = normalizeChainIdForRest(getChainIdFromRequest(request as Record<string, unknown>))
 
     // Load configuration (can be overridden by request via configOverride from route)
@@ -885,6 +954,16 @@ export async function getTokenRankingsService(
   configOverride?: Partial<TokenRankingsConfig>
 ): Promise<TokenRankingsResponseType> {
   try {
+    if (canUseGeneratedConnectRpcFixtures()) {
+      const fixture = readChainScopedFixture<TokenRankingsResponseType>(
+        'TokenRankings',
+        getChainIdFromRequest(request as Record<string, unknown>)
+      )
+      if (fixture) {
+        getLogger().info('getTokenRankingsService: served from generated fixture')
+        return unwrapGeneratedFixtureData<TokenRankingsResponseType>(fixture)
+      }
+    }
     // Config can be overridden by request (route builds configOverride from request body)
     const config: TokenRankingsConfig = { ...loadTokenRankingsConfig(), ...configOverride }
     const chainId = normalizeChainIdForRest(getChainIdFromRequest(request as Record<string, unknown>))
@@ -1189,6 +1268,14 @@ export async function getTokenRankingsService(
  */
 export async function getPairService(request: Partial<GetPairRequest>): Promise<GetPairResponseType> {
   try {
+    if (canUseGeneratedConnectRpcFixtures()) {
+      const wire = GetPairRequestPb.fromJson(request as unknown as JsonObject).toJson() as Record<string, unknown>
+      const fixture = readPoolsUnaryFixture<GetPairResponseType>('GetPair', wire)
+      if (fixture) {
+        getLogger().info('getPairService: served from generated fixture')
+        return unwrapGeneratedFixtureData<GetPairResponseType>(fixture)
+      }
+    }
     const { loadGetPairConfig } = await import('./config/getPairConfig.js')
     const config = loadGetPairConfig()
     const response = await getPair(request, config)
@@ -1217,6 +1304,14 @@ export async function getPairService(request: Partial<GetPairRequest>): Promise<
  */
 export async function getPoolService(request: Partial<GetPoolRequest>): Promise<GetPoolResponseType> {
   try {
+    if (canUseGeneratedConnectRpcFixtures()) {
+      const wire = GetPoolRequestPb.fromJson(request as unknown as JsonObject).toJson() as Record<string, unknown>
+      const fixture = readPoolsUnaryFixture<GetPoolResponseType>('GetPool', wire)
+      if (fixture) {
+        getLogger().info('getPoolService: served from generated fixture')
+        return unwrapGeneratedFixtureData<GetPoolResponseType>(fixture)
+      }
+    }
     const { loadGetPoolConfig } = await import('./config/getPoolConfig.js')
     const config = loadGetPoolConfig()
     const response = await getPool(request, config)
@@ -1301,6 +1396,16 @@ export async function listPoolsService(
   request: Partial<ListPoolsRequest>
 ): Promise<ListPoolsResponseType> {
   try {
+    if (canUseGeneratedConnectRpcFixtures()) {
+      // Wire JSON must match fixture generator: `ListPoolsRequest.fromJson(manifestMessage).toJson()`
+      // (GET `message` may carry string enum names like PROTOCOL_VERSION_V2; `new ListPoolsRequest(...).toJson()` can throw.)
+      const wire = ListPoolsRequestPb.fromJson(request as unknown as JsonObject).toJson() as Record<string, unknown>
+      const fixture = readPoolsUnaryFixture<ListPoolsResponseType>('ListPools', wire)
+      if (fixture) {
+        getLogger().info('listPoolsService: served from generated fixture')
+        return unwrapGeneratedFixtureData<ListPoolsResponseType>(fixture)
+      }
+    }
     // Load configuration
     const { loadListPoolsConfig } = await import('./config/listPoolsConfig.js')
     const config = loadListPoolsConfig()

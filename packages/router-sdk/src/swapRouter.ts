@@ -1,7 +1,7 @@
 import { Interface } from '@ethersproject/abi'
 import { Currency, CurrencyAmount, Percent, TradeType, validateAndParseAddress, WETH9, Token, isNativeCurrency } from '@laotl5342/sdk-core'
-import { abi } from '@laotl5342/swap-router-contracts/artifacts/contracts/interfaces/ISwapRouter02.sol/ISwapRouter02.json'
 import { Trade as V2Trade } from '@laotl5342/v2-sdk'
+import ISwapRouter02Artifact from '@laotl5342/swap-router-contracts/artifacts/contracts/interfaces/ISwapRouter02.sol/ISwapRouter02.json'
 import {
   encodeRouteToPath,
   FeeOptions,
@@ -27,6 +27,8 @@ import { MixedRouteTrade } from './entities/mixedRoute/trade.js'
 import { encodeMixedRouteToPath } from './utils/encodeMixedRouteToPath.js'
 import { MixedRouteSDK } from './entities/mixedRoute/route.js'
 import { partitionMixedRouteByProtocol, getOutputOfPools } from './utils/index.js'
+
+const { abi } = ISwapRouter02Artifact as { abi: ConstructorParameters<typeof Interface>[0] }
 
 const ZERO = JSBI.BigInt(0)
 const REFUND_ETH_PRICE_IMPACT_THRESHOLD = new Percent(JSBI.BigInt(50), JSBI.BigInt(100))

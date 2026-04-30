@@ -480,7 +480,7 @@ export const CHAIN_META_BY_CHAIN: Partial<Record<ChainEnum, ChainMetaInfo>> = {
     supportsGasEstimates: false,
     supportsV4: true,
     urlParam: 'worldchain',
-    blockPerMainnetEpochForChainId: 1,
+    blockPerMainnetEpochForChainId: 6,
     blockWaitMsBeforeWarning: undefined,
   },
   [ChainEnum.Zksync]: {
@@ -510,7 +510,7 @@ export const CHAIN_META_BY_CHAIN: Partial<Record<ChainEnum, ChainMetaInfo>> = {
     supportsGasEstimates: true,
     supportsV4: true,
     urlParam: 'zora',
-    blockPerMainnetEpochForChainId: 1,
+    blockPerMainnetEpochForChainId: 6,
     blockWaitMsBeforeWarning: 600_000,
   },
   [ChainEnum.Solana]: {
@@ -565,10 +565,10 @@ export const CHAIN_RPC_URLS_BY_CHAIN: Partial<Record<ChainEnum, ChainRpcConfig>>
     [RPCType.Interface]: { http: ['https://api.avax.network/ext/bc/C/rpc'] },
   },
   [ChainEnum.Base]: {
-    [RPCType.Public]: { http: ['https://mainnet.base.org/'] },
-    [RPCType.Default]: { http: ['https://mainnet.base.org/'] },
-    [RPCType.Fallback]: { http: ['https://1rpc.io/base', 'https://base.meowrpc.com'] },
-    [RPCType.Interface]: { http: ['https://mainnet.base.org/'] },
+    [RPCType.Public]: { http: ['https://base-rpc.publicnode.com/'] },
+    [RPCType.Default]: { http: ['https://base-rpc.publicnode.com/'] },
+    [RPCType.Fallback]: { http: ['https://mainnet.base.org/', 'https://1rpc.io/base', 'https://base.meowrpc.com'] },
+    [RPCType.Interface]: { http: ['https://base-rpc.publicnode.com/'] },
   },
   [ChainEnum.Blast]: {
     [RPCType.Public]: { http: ['https://rpc.blast.io/'] },

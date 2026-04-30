@@ -48,8 +48,9 @@ export const DNS_RESULT_CACHE_TTL_SECONDS = 600
 /** graphQLcache.setCached 要求 TTL 为毫秒 */
 const DNS_RESULT_CACHE_TTL_MS = DNS_RESULT_CACHE_TTL_SECONDS * 1000
 
-/** 简单 IPv4 正则（用于短路：已是 IP 则直接返回，避免 DNS 请求） */
-const IPv4_REGEX = /^(?:[0-9]{1,3}\.){3}[0-9]{1,3}$/
+/** 简单 IPv4 正则（用于短路：已是 IP 则直接返回，避免 DNS 请求）；锚定且长度有限，非 ReDoS 模式 */
+// eslint-disable-next-line security/detect-unsafe-regex -- fixed pattern, bounded octets
+const IPv4_REGEX = /^(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(?:\.(?:25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/
 
 /**
  * 检查 DNS 服务器是否可用
@@ -176,7 +177,7 @@ async function resolveHostname(hostname: string, retries = 5): Promise<string> {
 
       if (systemDnsHealthy) {
         const result = await lookup(trimmed, { family: 4 })
-        if (!result?.address?.trim()) throw new Error('lookup returned no address')
+        if (!result?.address?.trim()) {throw new Error('lookup returned no address')}
         return result.address
       } else {
         throw new Error('System DNS not available')
@@ -191,7 +192,7 @@ async function resolveHostname(hostname: string, retries = 5): Promise<string> {
       if (systemDnsHealthy) {
         const addresses = await resolve4(trimmed)
         const ip = addresses?.[0]?.trim()
-        if (!ip) throw new Error('resolve4 returned no address')
+        if (!ip) {throw new Error('resolve4 returned no address')}
         return ip
       } else {
         throw new Error('System DNS not available')
@@ -211,7 +212,7 @@ async function resolveHostname(hostname: string, retries = 5): Promise<string> {
           dns.setServers([dnsServer])
           const addresses = await resolve4(trimmed)
           const ip = addresses?.[0]?.trim()
-          if (!ip) throw new Error('resolve4 returned no address')
+          if (!ip) {throw new Error('resolve4 returned no address')}
           return ip
         } finally {
           dns.setServers(originalServers)
@@ -277,7 +278,7 @@ export function isDnsResolutionError(error: unknown): boolean {
   }
   if (error && typeof error === 'object' && 'code' in error) {
     const code = (error as { code?: string }).code
-    if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') return true
+    if (code === 'ENOTFOUND' || code === 'EAI_AGAIN') {return true}
   }
   return false
 }

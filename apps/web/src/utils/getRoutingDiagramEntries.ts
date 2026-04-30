@@ -1,6 +1,6 @@
 import { Protocol } from '@uniswap/router-sdk'
 import { Percent } from '@uniswap/sdk-core'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V3Pool } from '@uniswap/v3-sdk'
 import { ClassicTrade } from 'state/routing/types'
 import { isExactInput } from 'state/routing/utils'

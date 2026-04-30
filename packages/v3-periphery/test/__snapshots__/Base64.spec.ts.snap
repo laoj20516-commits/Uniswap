@@ -29,4 +29,4 @@ exports[`Base64 #encode gas cost of encode(this is a very long string that shoul
 
 exports[`Base64 #encode gas cost of encode(😀) 1`] = `1004`;
 
-exports[`Base64 #encode max size string (24kB) gas cost 1`] = `3731900`;
+exports[`Base64 #encode max size string (24kB) gas cost 1`] = `1986110`;

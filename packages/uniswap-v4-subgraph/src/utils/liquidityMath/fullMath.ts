@@ -6,7 +6,7 @@ export abstract class FullMath {
   public static mulDivRoundingUp(a: BigInt, b: BigInt, denominator: BigInt): BigInt {
     const product = a.times(b)
     let result = product.div(denominator)
-    if (!product.mod(denominator).isZero()) result = result.plus(ONE_BI)
+    if (!product.mod(denominator).isZero()) {result = result.plus(ONE_BI)}
     return result
   }
 }

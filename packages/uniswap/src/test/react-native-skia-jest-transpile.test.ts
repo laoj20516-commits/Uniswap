@@ -12,7 +12,7 @@
  * `yarn test:jest-esm` in `packages/uniswap`.
  */
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
+ 
 const {
   assertSkiaManualMockContract,
 } = require('ui/skia-jest-manual-mock.cjs') as {
@@ -34,7 +34,7 @@ function isUntransformedEsmFailure(message: string): boolean {
 
 function requireSkiaModule(): { ok: true; mod: SkiaModule } | { ok: false; message: string } {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-require-imports, @typescript-eslint/no-var-requires
+     
     const mod = require('@shopify/react-native-skia') as SkiaModule
     return { ok: true, mod }
   } catch (e) {

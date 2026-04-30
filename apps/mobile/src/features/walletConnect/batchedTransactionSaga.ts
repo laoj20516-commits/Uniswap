@@ -1,5 +1,5 @@
 import { getInternalError, getSdkError } from '@walletconnect/utils'
-import { wcWeb3Wallet } from 'src/features/walletConnect/walletConnectClient'
+import * as walletConnectClient from 'src/features/walletConnect/walletConnectClient'
 import { WalletSendCallsRequest, addRequest } from 'src/features/walletConnect/walletConnectSlice'
 import { call, put } from 'typed-redux-saga'
 import type { Address } from 'viem'
@@ -33,7 +33,7 @@ function isEip5792MethodsEnabled(): boolean {
  * @param error Error object containing message and code
  */
 function* respondWithError(topic: string, requestId: number, error: { message: string; code: number }) {
-  yield* call([wcWeb3Wallet, wcWeb3Wallet.respondSessionRequest], {
+  yield* call([walletConnectClient.wcWeb3Wallet, walletConnectClient.wcWeb3Wallet.respondSessionRequest], {
     topic,
     response: {
       id: requestId,
@@ -65,7 +65,7 @@ export function* handleGetCallsStatus(topic: string, requestId: number, batchId:
     return
   }
 
-  yield* call([wcWeb3Wallet, wcWeb3Wallet.respondSessionRequest], {
+  yield* call([walletConnectClient.wcWeb3Wallet, walletConnectClient.wcWeb3Wallet.respondSessionRequest], {
     topic,
     response: {
       id: requestId,
@@ -99,6 +99,15 @@ export function* handleSendCalls(topic: string, requestId: number, request: Wall
       request.chainId,
       request.account as Address,
     )
+
+    if (request.calls.length > 0 && transformedCalls.length === 0) {
+      yield* respondWithError(
+        topic,
+        requestId,
+        getInternalError('MISSING_OR_INVALID', 'No valid calls after EIP-5792 validation (invalid chain, to, or hex).'),
+      )
+      return
+    }
 
     if (shouldSendWalletCallsSequentially(request.atomicRequired, transformedCalls.length)) {
       const encodedRequestId = `seq:${request.id}`
@@ -163,7 +172,7 @@ export function* handleGetCapabilities(
   }
 
   // Mirror extension behavior: report atomic support as a capability on all chains in the session.
-  const session = wcWeb3Wallet.getActiveSessions()[topic]
+  const session = walletConnectClient.wcWeb3Wallet.getActiveSessions()[topic]
   const allChains: string[] = Object.values(session?.namespaces ?? {})
     .flatMap((ns) => ns.chains ?? [])
     .map((id) => id && id.split(':')[1])
@@ -176,7 +185,7 @@ export function* handleGetCapabilities(
     capabilities[chainId] = CapabilitySchema.parse({ status: 'supported', optional: false })
   }
 
-  yield* call([wcWeb3Wallet, wcWeb3Wallet.respondSessionRequest], {
+  yield* call([walletConnectClient.wcWeb3Wallet, walletConnectClient.wcWeb3Wallet.respondSessionRequest], {
     topic,
     response: {
       id: requestId,

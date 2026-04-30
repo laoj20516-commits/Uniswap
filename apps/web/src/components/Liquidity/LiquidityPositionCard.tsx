@@ -352,6 +352,7 @@ export function LiquidityPositionCard({
           tickSpacing={liquidityPosition.tickSpacing}
           tickLower={liquidityPosition.tickLower}
           tickUpper={liquidityPosition.tickUpper}
+          chainId={liquidityPosition.chainId}
         />
       ) : (
         <Flex
@@ -398,6 +399,7 @@ export function LiquidityPositionCard({
                 tickLower={liquidityPosition.tickLower}
                 tickUpper={liquidityPosition.tickUpper}
                 tickSpacing={liquidityPosition.tickSpacing}
+                chainId={liquidityPosition.chainId}
                 pricesInverted={pricesInverted}
                 setPricesInverted={setPricesInverted}
               />
@@ -412,6 +414,7 @@ export function LiquidityPositionCard({
             tickSpacing={liquidityPosition.tickSpacing}
             tickLower={liquidityPosition.tickLower}
             tickUpper={liquidityPosition.tickUpper}
+            chainId={liquidityPosition.chainId}
             version={liquidityPosition.version}
             currency0Info={currency0Info}
             currency1Info={currency1Info}
@@ -448,6 +451,7 @@ function MiniPositionCard({
   tickSpacing,
   tickLower,
   tickUpper,
+  chainId,
   disabled,
 }: {
   positionInfo: PositionInfo
@@ -458,6 +462,7 @@ function MiniPositionCard({
   tickSpacing?: number
   tickLower?: string
   tickUpper?: string
+  chainId?: number
   disabled?: boolean
 }) {
   const { t } = useTranslation()
@@ -468,6 +473,7 @@ function MiniPositionCard({
     tickSpacing,
     tickLower,
     tickUpper,
+    chainId,
     pricesInverted,
   })
 

@@ -58,6 +58,7 @@ export function useLastBalancesReporter(): void {
   const portfolioBalancesQuery = usePortfolioBalancesQuery({
     fetchPolicy: 'cache-only',
     variables: account?.address ? { ownerAddress: account.address, chains: gqlChains, valueModifiers } : undefined,
+    skip: !account?.address,
   })
   const totalBalancesUsdPerChain = useTotalBalancesUsdPerChain(portfolioBalancesQuery)
 

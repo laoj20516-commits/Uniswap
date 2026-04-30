@@ -1,5 +1,11 @@
 import { afterEach, describe, expect, it } from '@jest/globals'
-import { loadExploreStatsConfig, parseExploreStatsEnvBool } from './exploreStatsConfig.js'
+import { ALL_NETWORKS_ARG } from '../../constants/enabledChains.js'
+import {
+  DEFAULT_EXPLORE_STATS_CONFIG,
+  loadExploreStatsConfig,
+  mergeExploreStatsConfigForChainId,
+  parseExploreStatsEnvBool,
+} from './exploreStatsConfig.js'
 
 describe('exploreStatsConfig', () => {
   const keys = [
@@ -63,5 +69,50 @@ describe('exploreStatsConfig', () => {
     stashEnv()
     process.env.EXPLORE_STATS_INCLUDE_PRICE_HISTORY = 'true'
     expect(loadExploreStatsConfig().includePriceHistory).toBe(true)
+  })
+})
+
+describe('mergeExploreStatsConfigForChainId', () => {
+  const skipKey = 'EXPLORE_STATS_ALL_NETWORKS_SKIP_HEAVY' as const
+  let prevSkip: string | undefined
+
+  afterEach(() => {
+    if (prevSkip === undefined) {
+      delete process.env[skipKey]
+    } else {
+      process.env[skipKey] = prevSkip
+    }
+  })
+
+  it('should not strip heavy options for a numeric chain id', () => {
+    prevSkip = process.env[skipKey]
+    delete process.env[skipKey]
+    const c = mergeExploreStatsConfigForChainId('1', DEFAULT_EXPLORE_STATS_CONFIG, {
+      includePriceHistory: true,
+      includeBoostedApr: true,
+    })
+    expect(c.includePriceHistory).toBe(true)
+    expect(c.includeBoostedApr).toBe(true)
+  })
+
+  it('should strip price history and boosted APR for ALL_NETWORKS when skip-heavy defaults on', () => {
+    prevSkip = process.env[skipKey]
+    delete process.env[skipKey]
+    const c = mergeExploreStatsConfigForChainId(ALL_NETWORKS_ARG, DEFAULT_EXPLORE_STATS_CONFIG, {
+      includePriceHistory: true,
+      fetchPriceHistoryFromGraphQL: true,
+      includeBoostedApr: true,
+    })
+    expect(c.includePriceHistory).toBe(false)
+    expect(c.fetchPriceHistoryFromGraphQL).toBe(false)
+    expect(c.includeBoostedApr).toBe(false)
+  })
+
+  it('should keep heavy options for ALL_NETWORKS when EXPLORE_STATS_ALL_NETWORKS_SKIP_HEAVY=false', () => {
+    prevSkip = process.env[skipKey]
+    process.env[skipKey] = 'false'
+    const c = mergeExploreStatsConfigForChainId(ALL_NETWORKS_ARG, DEFAULT_EXPLORE_STATS_CONFIG, {})
+    expect(c.includePriceHistory).toBe(DEFAULT_EXPLORE_STATS_CONFIG.includePriceHistory)
+    expect(c.includeBoostedApr).toBe(DEFAULT_EXPLORE_STATS_CONFIG.includeBoostedApr)
   })
 })

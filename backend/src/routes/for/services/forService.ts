@@ -106,6 +106,66 @@ export function getSupportedTokens(_req: Request): FORSupportedTokensResponse {
 }
 
 /**
+ * 本地桩：网关不可达时仍返回通过校验的 `TransferServiceProviders`，避免 Buy 页 RTK Query 500。
+ * 生产勿依赖；仅开发/离线联调（由 FOR_TRANSFER_SERVICE_PROVIDERS_LOCAL_STUB 控制）。
+ */
+export function getTransferServiceProvidersLocalStub(): { serviceProviders: Array<{
+  serviceProvider: string
+  name: string
+  url: string
+  logos: { darkLogo: string; lightLogo: string }
+  paymentMethods: string[]
+}> } {
+  return {
+    serviceProviders: [
+      {
+        serviceProvider: 'meld',
+        name: 'Meld (local stub)',
+        url: 'https://meldcrypto.com',
+        logos: {
+          darkLogo: 'https://app.uniswap.org/favicon.png',
+          lightLogo: 'https://app.uniswap.org/favicon.png',
+        },
+        paymentMethods: ['card'],
+      },
+    ],
+  }
+}
+
+/** 本地桩：返回最小合法 Quote 响应，避免网关不可达时报 500。 */
+export function getQuoteLocalStub(): { quotes: []; message: null; error: null } {
+  return {
+    quotes: [],
+    message: null,
+    error: null,
+  }
+}
+
+/** 本地桩：返回最小合法 WidgetUrl 响应。 */
+export function getWidgetUrlLocalStub(): { id: string; widgetUrl: string } {
+  return {
+    id: 'local-widget-stub',
+    widgetUrl: 'http://127.0.0.1:3000/buy',
+  }
+}
+
+/** 本地桩：TransferWidgetUrl 响应（结构与 WidgetUrl 一致）。 */
+export function getTransferWidgetUrlLocalStub(): { id: string; widgetUrl: string } {
+  return {
+    id: 'local-transfer-widget-stub',
+    widgetUrl: 'http://127.0.0.1:3000/buy',
+  }
+}
+
+/** 本地桩：OffRampWidgetUrl 响应（结构与 WidgetUrl 一致）。 */
+export function getOffRampWidgetUrlLocalStub(): { id: string; widgetUrl: string } {
+  return {
+    id: 'local-offramp-widget-stub',
+    widgetUrl: 'http://127.0.0.1:3000/sell',
+  }
+}
+
+/**
  * 以下端点不实现本地服务，始终代理到 Cloudflare Gateway（MoonPay/Meld 等）：
  * Quote, TransferServiceProviders, WidgetUrl, TransferWidgetUrl,
  * Transaction, OffRampWidgetUrl, OffRampTransferDetails

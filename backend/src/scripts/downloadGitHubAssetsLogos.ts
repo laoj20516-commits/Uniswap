@@ -101,10 +101,10 @@ const COMMON_BASES_EXTRA: Array<{ chainId: number; address: string }> = [
 
 function parseUrl(url: string): { chainId: number; address: string } | null {
   const m = url.match(/blockchains\/([^/]+)\/assets\/(0x[a-fA-F0-9]+)/i)
-  if (!m) return null
+  if (!m) {return null}
   const network = m[1].toLowerCase()
   const chainEntry = Object.entries(CHAIN_TO_NETWORK).find(([, n]) => n === network)
-  if (!chainEntry) return null
+  if (!chainEntry) {return null}
   return { chainId: parseInt(chainEntry[0], 10), address: m[2].toLowerCase() }
 }
 
@@ -170,8 +170,8 @@ async function main() {
         const result = await downloadTokenLogosMain(chainId, address, logoUrl, savePath)
 
         if (result.success) {
-          if (result.skipped) skipped++
-          else success++
+          if (result.skipped) {skipped++}
+          else {success++}
         } else {
           failed++
           getLogger().warn('downloadGitHubAssetsLogos: Failed', { url: logoUrl, error: result.error })

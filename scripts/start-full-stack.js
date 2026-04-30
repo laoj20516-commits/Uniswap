@@ -8,10 +8,56 @@
  *
  * Statsig：REACT_APP_STATSIG_DISABLED=false 时，后端暴露 GET /v1/statsig-proxy/health；
  * 前端 dev server 将 http://localhost:3000/v1/statsig-proxy 代理到 4000（apps/web/src/setupProxy.js）。
+ *
+ * 后端子进程的 AUTO_START_LOCAL_RPC_CHAIN：优先当前 shell 已 export 的值，否则与仓库根 `.env.defaults` 一致，若文件中亦无则默认为 true。
  */
 
 const { spawn } = require('child_process');
+const fs = require('fs');
 const path = require('path');
+
+const REPO_ROOT = path.resolve(__dirname, '..');
+
+/** 子进程默认 `NODE_ENV=development`（根 `.env.defaults` 不再写入 NODE_ENV，见该文件顶部说明）。 */
+function withDefaultDevNodeEnv(env) {
+  const e = { ...env }
+  if (e.NODE_ENV === undefined || e.NODE_ENV === '') {
+    e.NODE_ENV = 'development'
+  }
+  return e
+}
+
+/**
+ * 从仓库根 `.env.defaults` 读取单行 KEY=value（忽略 # 注释行），与后端 dotenv 语义对齐。
+ * @param {string} key
+ * @returns {string | undefined}
+ */
+function readEnvDefaultsValue(key) {
+  try {
+    const filePath = path.join(REPO_ROOT, '.env.defaults');
+    if (!fs.existsSync(filePath)) return undefined;
+    const raw = fs.readFileSync(filePath, 'utf8');
+    for (const line of raw.split(/\r?\n/)) {
+      const trimmed = line.trim();
+      if (!trimmed || trimmed.startsWith('#')) continue;
+      const eq = trimmed.indexOf('=');
+      if (eq <= 0) continue;
+      const k = trimmed.slice(0, eq).trim();
+      if (k !== key) continue;
+      let val = trimmed.slice(eq + 1).trim();
+      if (
+        (val.startsWith('"') && val.endsWith('"')) ||
+        (val.startsWith("'") && val.endsWith("'"))
+      ) {
+        val = val.slice(1, -1);
+      }
+      return val;
+    }
+  } catch {
+    return undefined;
+  }
+  return undefined;
+}
 
 // 配置选项
 const CONFIG = {
@@ -91,6 +137,52 @@ function waitForService(url, serviceName, timeout = 30000) {
 }
 
 /**
+ * 前端代理链路 smoke：`/v1/statsig-proxy/health` 需经 3000 转发到 backend。
+ */
+async function checkFrontendStatsigProxySmoke() {
+  const frontendProxyHealth = `http://localhost:${CONFIG.PORTS.FRONTEND}/v1/statsig-proxy/health`
+  try {
+    await waitForService(frontendProxyHealth, 'Statsig 前端代理 smoke', 15000)
+    console.log('✅ Statsig proxy OK')
+  } catch (error) {
+    console.error('❌ Statsig proxy FAIL')
+    throw new Error(
+      `Statsig 前端代理链路异常: ${error instanceof Error ? error.message : String(error)}`,
+    )
+  }
+}
+
+/**
+ * GraphQL：POST 经 3000（setupProxy）→ 4000，与浏览器 Apollo HttpLink 一致；避免首屏在代理未就绪时刷红。
+ */
+async function waitForGraphqlProxyPost(timeoutMs = 120000) {
+  const url = `http://127.0.0.1:${CONFIG.PORTS.FRONTEND}/v1/graphql`
+  const body = JSON.stringify({ query: '{ __typename }' })
+  const start = Date.now()
+  while (Date.now() - start < timeoutMs) {
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body,
+        signal: AbortSignal.timeout(8000),
+      })
+      if (res.ok) {
+        console.log('✅ GraphQL 前端代理 POST smoke 通过')
+        return
+      }
+    } catch {
+      // 编译中或代理未挂好：继续轮询
+    }
+    console.log('⏳ 等待 GraphQL 经 3000 代理（POST /v1/graphql）就绪…')
+    await new Promise((r) => setTimeout(r, 1500))
+  }
+  throw new Error(
+    `GraphQL 前端代理 POST 超时（${timeoutMs}ms）。请确认 apps/web 已编译完成且 backend:${CONFIG.PORTS.BACKEND} 正常；可单独运行 yarn graphql:dev-smoke`,
+  )
+}
+
+/**
  * 执行 docker compose pull（拉取镜像），失败时重试一次
  */
 function runDockerComposePull() {
@@ -154,15 +246,30 @@ async function startGraphNode() {
 
 /**
  * 启动后端服务（yarn dev = nodemon 监听 src 变更自动重启，热更新）
+ * AUTO_START_LOCAL_RPC_CHAIN：shell 已设置则沿用；否则读 `.env.defaults`；再否则默认为 true（见 bootstrapLocalRpcChain.ts）。
  */
 async function startBackend() {
   console.log('🚀 启动后端服务（dev 模式，文件变更自动重启）...');
-  
+
+  const backendEnv = { ...process.env };
+  const cur = backendEnv.AUTO_START_LOCAL_RPC_CHAIN;
+  const shellExplicit =
+    cur === 'false' || cur === '0' || cur === 'true' || cur === '1';
+  if (!shellExplicit) {
+    const fromDefaults = readEnvDefaultsValue('AUTO_START_LOCAL_RPC_CHAIN');
+    if (fromDefaults !== undefined) {
+      backendEnv.AUTO_START_LOCAL_RPC_CHAIN = fromDefaults;
+    } else {
+      backendEnv.AUTO_START_LOCAL_RPC_CHAIN = 'true';
+    }
+  }
+
   return new Promise((resolve, reject) => {
     const child = spawn('yarn', ['dev'], {
       cwd: path.resolve('backend'),
       stdio: 'inherit',
-      shell: true
+      shell: true,
+      env: backendEnv,
     });
     
     child.on('error', (err) => {
@@ -187,7 +294,8 @@ async function startFrontend() {
     const child = spawn('yarn', ['start'], {
       cwd: path.resolve('apps/web'),
       stdio: 'inherit',
-      shell: true
+      shell: true,
+      env: withDefaultDevNodeEnv({ ...process.env }),
     });
     
     child.on('error', (err) => {
@@ -251,6 +359,14 @@ async function main() {
     // 7. 等待前端服务启动
     console.log('⏳ 等待前端服务启动...');
     await waitForService(CONFIG.HEALTH_CHECKS.FRONTEND, '前端服务');
+
+    // 7b. 前端代理链路自检：localhost:3000 -> /v1/statsig-proxy -> backend:4000
+    console.log('⏳ 运行 Statsig 前端代理 smoke check ...');
+    await checkFrontendStatsigProxySmoke();
+
+    // 7c. GraphQL POST 经 dev server（与浏览器 Apollo 一致），避免仅首页可开但 /v1/graphql 仍失败
+    console.log('⏳ 等待 GraphQL POST 经前端代理 ...');
+    await waitForGraphqlProxyPost();
     
     console.log('\n🎉 全栈系统启动完成！');
     console.log('\n📋 服务状态:');
@@ -283,5 +399,7 @@ module.exports = {
   startBackend,
   startFrontend,
   waitForService,
+  checkFrontendStatsigProxySmoke,
+  waitForGraphqlProxyPost,
   checkPort,
 }; 

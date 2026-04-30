@@ -4,22 +4,15 @@
  * Run: yarn workspace backend test --testPathPattern="priceHistoryLocalFallback"
  */
 
-import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import {
   Chain,
   Currency as CurrencyEnum,
   HistoryDuration as HistoryDurationEnum,
 } from '../../types/graphql.js'
 
-let getLocalHistoricalPrice: jest.Mock
-let getLocalTokenForLookup: jest.Mock
-let getTokenPriceHistory: (typeof import('./tokenMarketService.js'))['getTokenPriceHistory']
-
-beforeAll(async () => {
-  getLocalHistoricalPrice = jest.fn(() => [])
-  getLocalTokenForLookup = jest.fn()
-
-  const loggerStub = {
+jest.mock('../../utils/logger.js', () => {
+  const logStub = {
     debug: jest.fn(),
     info: jest.fn(),
     warn: jest.fn(),
@@ -28,33 +21,37 @@ beforeAll(async () => {
     verbose: jest.fn(),
     silly: jest.fn(),
   }
-  await jest.unstable_mockModule('../../utils/logger.js', () => ({
-    __esModule: true,
-    default: loggerStub,
-    logger: loggerStub,
-    getLogger: () => loggerStub,
-    rawLogger: loggerStub,
-    logInfo: jest.fn(),
-    logWarn: jest.fn(),
-    logError: jest.fn(),
-    logDebug: jest.fn(),
-    logHttp: jest.fn(),
-    logVerbose: jest.fn(),
-  }))
-
-  const localDataServiceFactory = () => ({
-    __esModule: true,
-    getLocalHistoricalPrice,
-    getLocalTokenForLookup,
-    // cleanup.ts 静态导入 getPoolIdToAddressMap；精简 mock 须保留该导出否则 link 失败
-    getPoolIdToAddressMap: jest.fn(() => ({} as Record<string, string>)),
-  })
-  // tokenMarketService / cleanup 等通过 ./ 或 ../services/ 两种 specifier 引用同一模块，Jest 需分别注册 mock
-  await jest.unstable_mockModule('./localDataService.js', localDataServiceFactory)
-  await jest.unstable_mockModule('../services/localDataService.js', localDataServiceFactory)
-
-  ;({ getTokenPriceHistory } = await import('./tokenMarketService.js'))
+  return {
+  __esModule: true,
+  default: logStub,
+  logger: logStub,
+  getLogger: () => logStub,
+  rawLogger: logStub,
+  logInfo: jest.fn(),
+  logWarn: jest.fn(),
+  logError: jest.fn(),
+  logDebug: jest.fn(),
+  logHttp: jest.fn(),
+  logVerbose: jest.fn(),
+  }
 })
+
+jest.mock('./localDataService.js', () => ({
+  __esModule: true,
+  getLocalHistoricalPrice: jest.fn(() => []),
+  getLocalTokenForLookup: jest.fn(),
+  getPoolIdToAddressMap: jest.fn(() => ({} as Record<string, string>)),
+}))
+
+import * as localData from './localDataService.js'
+import { getTokenPriceHistory } from './tokenMarketService.js'
+
+const getLocalHistoricalPrice = localData.getLocalHistoricalPrice as jest.MockedFunction<
+  typeof localData.getLocalHistoricalPrice
+>
+const getLocalTokenForLookup = localData.getLocalTokenForLookup as jest.MockedFunction<
+  typeof localData.getLocalTokenForLookup
+>
 
 beforeEach(() => {
   getLocalHistoricalPrice.mockImplementation(() => [])
@@ -65,7 +62,7 @@ describe('getTokenPriceHistory local synthetic fallback', () => {
   it('should return empty when local market.price.value is 0', async () => {
     getLocalTokenForLookup.mockReturnValue({
       market: { price: { value: 0 } },
-    })
+    } as any)
     const out = await getTokenPriceHistory(
       Chain.Ethereum,
       '0x8b1484d57abbe239bb280661377363b03c89caea',
@@ -78,7 +75,7 @@ describe('getTokenPriceHistory local synthetic fallback', () => {
   it('should return empty when local market.price.value is negative', async () => {
     getLocalTokenForLookup.mockReturnValue({
       market: { price: { value: -1 } },
-    })
+    } as any)
     const out = await getTokenPriceHistory(
       Chain.Ethereum,
       '0x0000000000000000000000000000000000000001',
@@ -91,7 +88,7 @@ describe('getTokenPriceHistory local synthetic fallback', () => {
   it('should synthesize points when local price is positive and historicalPrice.json has no rows', async () => {
     getLocalTokenForLookup.mockReturnValue({
       market: { price: { value: 1.23 } },
-    })
+    } as any)
     const out = await getTokenPriceHistory(
       Chain.Ethereum,
       '0x0000000000000000000000000000000000000002',

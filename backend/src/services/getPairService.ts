@@ -110,20 +110,20 @@ function validateRequest(
  */
 function setPairProperties(pair: Pair, properties: PairAccessibleProperties): void {
   const pairAny = pair as unknown as PairAccessibleProperties
-  if (properties.address !== undefined) pairAny.address = properties.address
-  if (properties.token0 !== undefined) pairAny.token0 = properties.token0
-  if (properties.token1 !== undefined) pairAny.token1 = properties.token1
-  if (properties.reserve0 !== undefined) pairAny.reserve0 = properties.reserve0
-  if (properties.reserve1 !== undefined) pairAny.reserve1 = properties.reserve1
-  if (properties.reserveUSD !== undefined) pairAny.reserveUSD = properties.reserveUSD
-  if (properties.reserveETH !== undefined) pairAny.reserveETH = properties.reserveETH
-  if (properties.volumeUSD !== undefined) pairAny.volumeUSD = properties.volumeUSD
-  if (properties.txCount !== undefined) pairAny.txCount = properties.txCount
-  if (properties.token0Price !== undefined) pairAny.token0Price = properties.token0Price
-  if (properties.token1Price !== undefined) pairAny.token1Price = properties.token1Price
-  if (properties.createdAtTimestamp !== undefined) pairAny.createdAtTimestamp = properties.createdAtTimestamp
-  if (properties.createdAtBlockNumber !== undefined) pairAny.createdAtBlockNumber = properties.createdAtBlockNumber
-  if (properties.totalSupply !== undefined) pairAny.totalSupply = properties.totalSupply
+  if (properties.address !== undefined) {pairAny.address = properties.address}
+  if (properties.token0 !== undefined) {pairAny.token0 = properties.token0}
+  if (properties.token1 !== undefined) {pairAny.token1 = properties.token1}
+  if (properties.reserve0 !== undefined) {pairAny.reserve0 = properties.reserve0}
+  if (properties.reserve1 !== undefined) {pairAny.reserve1 = properties.reserve1}
+  if (properties.reserveUSD !== undefined) {pairAny.reserveUSD = properties.reserveUSD}
+  if (properties.reserveETH !== undefined) {pairAny.reserveETH = properties.reserveETH}
+  if (properties.volumeUSD !== undefined) {pairAny.volumeUSD = properties.volumeUSD}
+  if (properties.txCount !== undefined) {pairAny.txCount = properties.txCount}
+  if (properties.token0Price !== undefined) {pairAny.token0Price = properties.token0Price}
+  if (properties.token1Price !== undefined) {pairAny.token1Price = properties.token1Price}
+  if (properties.createdAtTimestamp !== undefined) {pairAny.createdAtTimestamp = properties.createdAtTimestamp}
+  if (properties.createdAtBlockNumber !== undefined) {pairAny.createdAtBlockNumber = properties.createdAtBlockNumber}
+  if (properties.totalSupply !== undefined) {pairAny.totalSupply = properties.totalSupply}
 }
 
 /**

@@ -6,9 +6,7 @@ var import_hardhat = require("hardhat");
 
 // test/shared/expect.ts
 var import_chai = require("chai");
-var import_chai2 = require("@ethereum-waffle/chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)(import_chai2.waffleChai);
 (0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
 
 // test/shared/snapshotGasCost.ts

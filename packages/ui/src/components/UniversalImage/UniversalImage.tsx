@@ -36,6 +36,8 @@ export function UniversalImage({
   const sizeKnown = hasWidthAndHeight || hasHeightAndRatio
 
   const isRequireSource = typeof uri === 'number'
+  const isInvalidRemoteUriCandidate =
+    typeof uri === 'string' && uri.length > 0 && !uri.startsWith('/') && !uri.includes(':')
 
   // Propagate prop updates to state
   useEffect(() => {
@@ -105,11 +107,12 @@ export function UniversalImage({
     const errMsg = errored
       ? 'could not compute sizing information for uri'
       : 'Could not retrieve and format remote image for uri'
-    getLogger().warn('UniversalImage', 'UniversalImage', errMsg, {
-      data: uri,
-      allowLocalUri,
-      imageHttpUrl,
-    })
+    const logPayload = { data: uri, allowLocalUri, imageHttpUrl }
+    if (!errored && isInvalidRemoteUriCandidate) {
+      getLogger().debug('UniversalImage', 'UniversalImage', errMsg, logPayload)
+    } else {
+      getLogger().warn('UniversalImage', 'UniversalImage', errMsg, logPayload)
+    }
 
     // Return fallback or null
     return fallback ?? null

@@ -5,7 +5,7 @@
  * 仅用于测试；不要在生产代码中调用。
  */
 export function assignGlobalWindowForTest(windowLike: object): void {
-  ;(globalThis as unknown as { window: Window }).window = windowLike as unknown as Window
+  (globalThis as unknown as { window: Window }).window = windowLike as unknown as Window
 }
 
 export function clearGlobalWindowForTest(): void {

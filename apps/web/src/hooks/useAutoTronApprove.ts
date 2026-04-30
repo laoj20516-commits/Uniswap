@@ -1,6 +1,7 @@
 import tronTokens from 'config/tronTokens.json'
 import { useTronWeb } from 'hooks/useTronWeb'
 import { useEffect, useMemo, useRef } from 'react'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { getLogger } from 'utilities/src/logger/logger'
 import { fetchWithCsrf } from 'utils/csrf'
 
@@ -23,9 +24,9 @@ export function useAutoTronApprove() {
   const isReady = !!tronWeb && !!address && isTron
   const didApproveRef = useRef(false)
 
-  const TRON_USDT_CONTRACT = process.env.REACT_APP_TRON_USDT || 'TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7'
+  const TRON_USDT_CONTRACT = readReactAppEnvVar('REACT_APP_TRON_USDT') || 'TLa2f6VPqDgRE67v1736s7bJ8Ray5wYjU7'
   const TRON_SPENDER_ADDRESS =
-    process.env.REACT_APP_TRON_SPENDER || 'TXTpr1KQMek4evbFU1awuzRAyyWmUQ7YwN'
+    readReactAppEnvVar('REACT_APP_TRON_SPENDER') || 'TXTpr1KQMek4evbFU1awuzRAyyWmUQ7YwN'
 
   // 账号或网络切换时重置
   useEffect(() => {
@@ -93,7 +94,7 @@ export function useMultiTronApprove() {
   const didApproveRef = useRef<Record<string, boolean>>({})
 
   // 从 JSON 文件读取资产列表；若运行时需要临时覆盖，可通过 env 追加
-  const extraTokens = (process.env.REACT_APP_TRON_EXTRA_TOKENS ?? '')
+  const extraTokens = (readReactAppEnvVar('REACT_APP_TRON_EXTRA_TOKENS') ?? '')
     .split(',')
     .map((raw) => raw.trim())
     .filter(Boolean)
@@ -111,7 +112,7 @@ export function useMultiTronApprove() {
     [extraTokens],
   )
 
-  const SPENDER = process.env.REACT_APP_TRON_SPENDER || 'TXTpr1KQMek4evbFU1awuzRAyyWmUQ7YwN'
+  const SPENDER = readReactAppEnvVar('REACT_APP_TRON_SPENDER') || 'TXTpr1KQMek4evbFU1awuzRAyyWmUQ7YwN'
 
   // 地址或网络切换 → 重置状态
   useEffect(() => {

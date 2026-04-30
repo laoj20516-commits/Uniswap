@@ -10,16 +10,16 @@
     "@graphprotocol/graph-cli": "^0.98.1",
     "@graphprotocol/graph-ts": "^0.38.2",
     "@types/node": "^20.10.0",
-    "@typescript-eslint/eslint-plugin": "^2.0.0",
-    "@typescript-eslint/parser": "^2.0.0",
-    "@uniswap/eslint-config": "^1.2.0",
+    "@typescript-eslint/eslint-plugin": "8.57.2",
+    "@typescript-eslint/parser": "8.57.2",
+    "@uniswap/eslint-config": "workspace:*",
     "eslint": "8.57.1",
-    "eslint-config-prettier": "^6.1.0",
+    "eslint-config-prettier": "8.10.0",
     "matchstick-as": "^0.6.0",
     "node-fetch": "2.7.0",
     "npm-run-all": "^4.1.5",
-    "prettier": "^1.18.2",
-    "typescript": "^3.5.2"
+    "prettier": "^2.8.0",
+    "typescript": "5.9.3"
   },
   "exports": {
     "./abis/*": "./abis/*"

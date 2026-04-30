@@ -178,13 +178,13 @@ export const MutationResolvers = {
         // TransactionDetails: has 'from' and 'to'
         if ('from' in details && 'to' in details) {
           const txDetails = details as ResolversParentTypes['TransactionDetails']
-          if (txDetails.from) addresses.push(txDetails.from)
-          if (txDetails.to) addresses.push(txDetails.to)
+          if (txDetails.from) {addresses.push(txDetails.from)}
+          if (txDetails.to) {addresses.push(txDetails.to)}
           if (txDetails.assetChanges && Array.isArray(txDetails.assetChanges)) {
             for (const change of txDetails.assetChanges) {
               if (change && typeof change === 'object') {
-                if ('sender' in change && change.sender) addresses.push(change.sender as string)
-                if ('recipient' in change && change.recipient) addresses.push(change.recipient as string)
+                if ('sender' in change && change.sender) {addresses.push(change.sender as string)}
+                if ('recipient' in change && change.recipient) {addresses.push(change.recipient as string)}
               }
             }
           }
@@ -192,17 +192,17 @@ export const MutationResolvers = {
         // SwapOrderDetails: has 'offerer' (and typically 'swapOrderStatus' / 'encodedOrder')
         else if ('offerer' in details && typeof (details as ResolversParentTypes['SwapOrderDetails']).offerer === 'string') {
           const swapDetails = details as ResolversParentTypes['SwapOrderDetails']
-          if (swapDetails.offerer) addresses.push(swapDetails.offerer)
+          if (swapDetails.offerer) {addresses.push(swapDetails.offerer)}
         }
         // OnRampTransactionDetails: has 'receiverAddress'
         else if ('receiverAddress' in details && typeof (details as ResolversParentTypes['OnRampTransactionDetails']).receiverAddress === 'string') {
           const rampDetails = details as ResolversParentTypes['OnRampTransactionDetails']
-          if (rampDetails.receiverAddress) addresses.push(rampDetails.receiverAddress)
+          if (rampDetails.receiverAddress) {addresses.push(rampDetails.receiverAddress)}
         }
         // OffRampTransactionDetails: has 'senderAddress'
         else if ('senderAddress' in details && typeof (details as ResolversParentTypes['OffRampTransactionDetails']).senderAddress === 'string') {
           const rampDetails = details as ResolversParentTypes['OffRampTransactionDetails']
-          if (rampDetails.senderAddress) addresses.push(rampDetails.senderAddress)
+          if (rampDetails.senderAddress) {addresses.push(rampDetails.senderAddress)}
         }
 
         // Remove duplicates
@@ -244,9 +244,9 @@ export const MutationResolvers = {
           timestamp: input.timestamp,
           type: activityType,
           chain,
-          details: details,
+          details,
           addresses: uniqueAddresses,
-          assetChanges: assetChanges, // Deprecated but required
+          assetChanges, // Deprecated but required
           transaction: transaction || {
             hash: 'hash' in details && details.hash ? (details.hash as string) : '',
             __typename: GraphQLTypename.Transaction,

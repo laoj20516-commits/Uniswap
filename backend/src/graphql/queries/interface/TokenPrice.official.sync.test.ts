@@ -2,12 +2,12 @@
  * Locks generated `tokenPriceQuery.official.ts` to mirrored `web/tokenCharts.graphql` (full document).
  */
 import { readFileSync } from 'node:fs'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { describe, expect, it } from '@jest/globals'
 import { OFFICIAL_TOKEN_CHARTS_GRAPHQL } from '../../services/tokenPriceQuery.official.js'
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
+/** Jest cwd 为 backend/ */
+const testFileDir = join(process.cwd(), 'src/graphql/queries/interface')
 
 function norm(s: string) {
   return s.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
@@ -15,7 +15,7 @@ function norm(s: string) {
 
 describe('TokenPrice / tokenCharts official module', () => {
   it('OFFICIAL_TOKEN_CHARTS_GRAPHQL matches mirrored tokenCharts.graphql (trimEnd, newlines normalized)', () => {
-    const path = join(__dirname, 'uniswap-data-api-mirror/web/tokenCharts.graphql')
+    const path = join(testFileDir, 'uniswap-data-api-mirror/web/tokenCharts.graphql')
     expect(norm(OFFICIAL_TOKEN_CHARTS_GRAPHQL)).toBe(norm(readFileSync(path, 'utf8').trimEnd()))
   })
 })

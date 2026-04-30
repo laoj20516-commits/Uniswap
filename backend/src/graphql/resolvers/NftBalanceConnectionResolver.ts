@@ -11,8 +11,6 @@
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
 import { GraphQLTypename } from '../../types/graphql.js'
 import type { PageInfo, ConnectionEdge } from '../utils/pagination.js'
-import { generateTimestamp } from '../../services/time-helpers/index.js'
-import { generateNftBalanceId } from './NftBalanceResolver.js'
 
 export const NftBalanceConnectionResolvers = {
   NftBalanceConnection: {

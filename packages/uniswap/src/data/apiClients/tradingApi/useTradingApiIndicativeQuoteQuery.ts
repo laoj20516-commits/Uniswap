@@ -5,11 +5,16 @@ import { SharedQueryClient } from 'uniswap/src/data/apiClients/SharedQueryClient
 import { fetchIndicativeQuote } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
 import { UseQueryApiHelperHookArgs } from 'uniswap/src/data/apiClients/types'
 import { IndicativeQuoteRequest, IndicativeQuoteResponse } from 'uniswap/src/data/tradingApi/__generated__'
+import { tradingApiParamsKeyOrSkip } from 'uniswap/src/data/apiClients/tradingApi/quoteRequestStableKey'
 import { logSwapQuoteFetch } from 'uniswap/src/features/transactions/swap/analytics'
 import { ReactQueryCacheKey } from 'utilities/src/reactQuery/cache'
 
 function getTradingApiIndicativeQuoteQueryKey(params: IndicativeQuoteRequest | undefined): QueryKey {
-  return [ReactQueryCacheKey.TradingApi, uniswapUrls.tradingApiPaths.indicativeQuote, params]
+  return [
+    ReactQueryCacheKey.TradingApi,
+    uniswapUrls.tradingApiPaths.indicativeQuote,
+    tradingApiParamsKeyOrSkip(params as Record<string, unknown> | undefined),
+  ]
 }
 
 export function useTradingApiIndicativeQuoteQuery({

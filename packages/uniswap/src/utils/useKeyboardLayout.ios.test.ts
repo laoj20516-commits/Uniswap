@@ -77,7 +77,7 @@ const hideKeyboard = async (): Promise<void> => {
 
 describe(useKeyboardLayout, () => {
   beforeEach(() => {
-    ;(globalThis as Record<string, unknown>)[KEYBOARD_HANDLERS_KEY] = []
+    (globalThis as Record<string, unknown>)[KEYBOARD_HANDLERS_KEY] = []
   })
 
   it('returns isVisible as false if keyboard is not visible', () => {

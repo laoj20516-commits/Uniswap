@@ -32,7 +32,7 @@ export function FiatOnRampConnectingView({
       source={isDarkMode ? FOR_CONNECTING_BACKGROUND_DARK : FOR_CONNECTING_BACKGROUND_LIGHT}
       style={styles.background}
     >
-      <Flex animation="fast" animateEnterExit="fadeInOut" centered grow mb={insets.bottom}>
+      <Flex centered grow animation="fast" animateEnterExit="fadeInOut" mb={insets.bottom}>
         <Flex row gap="$spacing16" pb="$spacing16">
           <Flex alignItems="center" justifyContent="center" style={styles.uniswapLogoWrapper}>
             <Image source={UNISWAP_LOGO_LARGE} style={styles.uniswapLogo} />

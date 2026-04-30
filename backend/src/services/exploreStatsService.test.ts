@@ -1,9 +1,88 @@
-// @ts-nocheck — ESM jest.Mock + unstable_mockModule factory typing is loose; mirrors other backend service tests.
+// @ts-nocheck — ESM jest.Mock + partial module mocks; mirrors other backend service tests.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { DEFAULT_EXPLORE_STATS_CONFIG, type ExploreStatsConfig } from './config/exploreStatsConfig.js'
 import type { LocalPoolData, LocalTokenData } from './exploreStatsService.types.js'
 import { Chain, ProtocolVersion } from '../types/graphql.js'
+
+jest.mock('../graphql/services/localDataService.js', () => ({
+  __esModule: true,
+  getLocalPoolsByChainId: jest.fn(),
+  getLocalTokensByChainId: jest.fn(),
+  getLocalTokenForLookup: jest.fn(),
+  getPoolIdToAddressMap: jest.fn(() => ({})),
+  getLocalTransactionsByChain: jest.fn(() => []),
+}))
+
+jest.mock('../graphql/services/tokenProjectService.js', () => ({
+  getMultipleTokenProjectData: jest.fn(),
+}))
+
+jest.mock('../graphql/utils/graphQLcache.js', () => ({
+  getCached: jest.fn(),
+  hasCached: jest.fn(),
+  setCached: jest.fn(),
+  getCachedStaleAware: jest.fn(),
+  getCachedPreferRedis: jest.fn(),
+  isRedisCachePrimaryEnabled: jest.fn(),
+  getAllCacheKeys: jest.fn(),
+  clearCacheKey: jest.fn(),
+}))
+
+jest.mock('../graphql/services/tokenMarketService.js', () => ({
+  getTokenPriceHistory: jest.fn(),
+}))
+
+jest.mock('../graphql/utils/CacheCleanupManager.js', () => ({
+  cleanupByCacheType: jest.fn(),
+}))
+
+jest.mock('./exploreStatsEmbeddedProtoFields.js', () => ({
+  __esModule: true,
+  DEFAULT_TOP_BUCKET_LIMIT: 20,
+  buildTopTokensEmbedded: () => ({
+    hourly: [],
+    daily: [],
+    weekly: [],
+    monthly: [],
+    yearly: [],
+  }),
+  buildEmbeddedTransactionStats: () => [],
+  loadExplorerEmbeddedProtocolCharts: jest.fn(),
+  collectTransactionsForExploreSnapshot: jest.fn(),
+}))
+
+import * as localDataService from '../graphql/services/localDataService.js'
+import { loadLocalPoolsFixture } from '../graphql/services/localPoolsFixture.js'
+import * as tokenProjectService from '../graphql/services/tokenProjectService.js'
+import * as graphQLcache from '../graphql/utils/graphQLcache.js'
+import * as tokenMarketService from '../graphql/services/tokenMarketService.js'
+import * as cacheCleanupManager from '../graphql/utils/CacheCleanupManager.js'
+import * as exploreStatsEmbedded from './exploreStatsEmbeddedProtoFields.js'
+import {
+  getExploreStats,
+  clearExploreStatsCache,
+  cleanupExploreStatsCache,
+} from './exploreStatsService.js'
+
+const mockGetLocalPoolsByChainId = jest.mocked(localDataService.getLocalPoolsByChainId)
+const mockGetLocalTokensByChainId = jest.mocked(localDataService.getLocalTokensByChainId)
+const mockGetLocalTokenForLookup = jest.mocked(localDataService.getLocalTokenForLookup)
+const mockGetMultipleTokenProjectData = jest.mocked(tokenProjectService.getMultipleTokenProjectData)
+const mockGetCachedStaleAware = jest.mocked(graphQLcache.getCachedStaleAware)
+const mockIsRedisCachePrimaryEnabled = jest.mocked(graphQLcache.isRedisCachePrimaryEnabled)
+const mockGetCachedPreferRedis = jest.mocked(graphQLcache.getCachedPreferRedis)
+const mockSetCached = jest.mocked(graphQLcache.setCached)
+const mockHasCached = jest.mocked(graphQLcache.hasCached)
+const mockGetCached = jest.mocked(graphQLcache.getCached)
+const mockGetAllCacheKeys = jest.mocked(graphQLcache.getAllCacheKeys)
+const mockClearCacheKey = jest.mocked(graphQLcache.clearCacheKey)
+const mockLoadExplorerEmbeddedProtocolCharts = jest.mocked(exploreStatsEmbedded.loadExplorerEmbeddedProtocolCharts)
+const mockCollectTransactionsForExploreSnapshot = jest.mocked(
+  exploreStatsEmbedded.collectTransactionsForExploreSnapshot
+)
+const mockGetTokenPriceHistory = jest.mocked(tokenMarketService.getTokenPriceHistory)
+const mockCleanupByCacheType = jest.mocked(cacheCleanupManager.cleanupByCacheType)
 
 const emptyEmbeddedProtocol = {
   dailyProtocolTvl: { v2: [] as { timestamp: number; value: number }[], v3: [], v4: [] },
@@ -57,27 +136,6 @@ function minimalToken(): LocalTokenData {
   }
 }
 
-let getExploreStats: typeof import('./exploreStatsService.js').getExploreStats
-let clearExploreStatsCache: typeof import('./exploreStatsService.js').clearExploreStatsCache
-let cleanupExploreStatsCache: typeof import('./exploreStatsService.js').cleanupExploreStatsCache
-
-const mockGetLocalPoolsByChainId = jest.fn()
-const mockGetLocalTokensByChainId = jest.fn()
-const mockGetLocalTokenForLookup = jest.fn()
-const mockGetMultipleTokenProjectData = jest.fn()
-const mockGetCachedStaleAware = jest.fn()
-const mockIsRedisCachePrimaryEnabled = jest.fn()
-const mockGetCachedPreferRedis = jest.fn()
-const mockSetCached = jest.fn()
-const mockHasCached = jest.fn()
-const mockGetCached = jest.fn()
-const mockGetAllCacheKeys = jest.fn()
-const mockClearCacheKey = jest.fn()
-const mockLoadExplorerEmbeddedProtocolCharts = jest.fn()
-const mockCollectTransactionsForExploreSnapshot = jest.fn()
-const mockGetTokenPriceHistory = jest.fn()
-const mockCleanupByCacheType = jest.fn()
-
 const testConfig: ExploreStatsConfig = {
   ...DEFAULT_EXPLORE_STATS_CONFIG,
   enableCache: false,
@@ -93,66 +151,10 @@ const testConfig: ExploreStatsConfig = {
   defaultTokenLimit: 10,
 }
 
-beforeAll(async () => {
-  // Minimal localDataService stub: avoid importing the real module (large graph + I/O) while satisfying
-  // exploreStats + embedded (getLocalTransactionsByChain) and any transitive cleanup helpers (getPoolIdToAddressMap).
-  await jest.unstable_mockModule('../graphql/services/localDataService.js', () => ({
-    __esModule: true,
-    getLocalPoolsByChainId: mockGetLocalPoolsByChainId,
-    getLocalTokensByChainId: mockGetLocalTokensByChainId,
-    getLocalTokenForLookup: mockGetLocalTokenForLookup,
-    getPoolIdToAddressMap: jest.fn(() => ({})),
-    getLocalTransactionsByChain: jest.fn(() => []),
-  }))
-
-  await jest.unstable_mockModule('../graphql/services/tokenProjectService.js', () => ({
-    getMultipleTokenProjectData: mockGetMultipleTokenProjectData,
-  }))
-
-  await jest.unstable_mockModule('../graphql/utils/graphQLcache.js', () => ({
-    getCached: mockGetCached,
-    hasCached: mockHasCached,
-    setCached: mockSetCached,
-    getCachedStaleAware: mockGetCachedStaleAware,
-    getCachedPreferRedis: mockGetCachedPreferRedis,
-    isRedisCachePrimaryEnabled: mockIsRedisCachePrimaryEnabled,
-    getAllCacheKeys: mockGetAllCacheKeys,
-    clearCacheKey: mockClearCacheKey,
-  }))
-
-  await jest.unstable_mockModule('../graphql/services/tokenMarketService.js', () => ({
-    getTokenPriceHistory: mockGetTokenPriceHistory,
-  }))
-
-  await jest.unstable_mockModule('../graphql/utils/CacheCleanupManager.js', () => ({
-    cleanupByCacheType: mockCleanupByCacheType,
-  }))
-
-  // Full stub: avoid loading the real embedded module (pulls chain helpers + local tx snapshot path).
-  // These tests assert pool/token stats, cache, and mocked protocol/tx calls — not bucket/tx shaping.
-  await jest.unstable_mockModule('./exploreStatsEmbeddedProtoFields.js', () => ({
-    __esModule: true,
-    DEFAULT_TOP_BUCKET_LIMIT: 20,
-    buildTopTokensEmbedded: () => ({
-      hourly: [],
-      daily: [],
-      weekly: [],
-      monthly: [],
-      yearly: [],
-    }),
-    buildEmbeddedTransactionStats: () => [],
-    loadExplorerEmbeddedProtocolCharts: (...args: unknown[]) =>
-      mockLoadExplorerEmbeddedProtocolCharts(...args),
-    collectTransactionsForExploreSnapshot: (...args: unknown[]) =>
-      mockCollectTransactionsForExploreSnapshot(...args),
-  }))
-
-  ;({ getExploreStats, clearExploreStatsCache, cleanupExploreStatsCache } = await import('./exploreStatsService.js'))
-})
-
 describe('exploreStatsService', () => {
   beforeEach(() => {
-    mockGetLocalPoolsByChainId.mockReturnValue([minimalV3Pool()])
+    mockGetLocalPoolsByChainId.mockReset()
+    mockGetLocalPoolsByChainId.mockImplementation((id: string | number) => loadLocalPoolsFixture(id))
     mockGetLocalTokensByChainId.mockReturnValue([minimalToken()])
     mockGetLocalTokenForLookup.mockReturnValue(null)
     mockGetMultipleTokenProjectData.mockResolvedValue(new Map())

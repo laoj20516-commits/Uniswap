@@ -9,7 +9,7 @@ import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { BigNumber, constants } from 'ethers'
 import hre from 'hardhat'
 import { MethodParameters } from '@uniswap/v3-sdk'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 const { ethers } = hre
 
 export const WETH = WETH9[1]

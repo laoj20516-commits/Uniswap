@@ -129,11 +129,11 @@ function getUniswapAssetsLogoUrl(chainId: number, address: string): string | nul
     1301: 'monad-testnet',
   }
   const slug = chainSlug[chainId]
-  if (!slug) return null
+  if (!slug) {return null}
   if (chainId === 101) {
     return `https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/solana/assets/${address}/logo.png`
   }
-  if (!address.startsWith('0x')) return null
+  if (!address.startsWith('0x')) {return null}
   return `https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/${slug}/assets/${address.toLowerCase()}/logo.png`
 }
 
@@ -146,7 +146,7 @@ function getSavePathForUrl(logoUrl: string): string {
 /** 检查 URL 对应的本地文件是否存在（支持多种扩展名） */
 function hasLocalFileForUrl(logoUrl: string): boolean {
   const basePath = urlToLocalPath(logoUrl, WEB_DATA_DIR)
-  if (!basePath) return false
+  if (!basePath) {return false}
   const baseWithoutExt = basePath.replace(/\.(png|jpg|jpeg|svg|webp)$/i, '')
   const exts = ['png', 'jpg', 'jpeg', 'svg', 'webp']
   return exts.some((ext) => {
@@ -205,7 +205,7 @@ async function main() {
       batch.map(async (t) => {
         const uniswapUrl = getUniswapAssetsLogoUrl(t.chainId, t.address)
         const primaryUrl = uniswapUrl ?? t.logoUrl
-        let savePath = getSavePathForUrl(primaryUrl)
+        const savePath = getSavePathForUrl(primaryUrl)
 
         if (force && primaryUrl) {
           const basePath = urlToLocalPath(primaryUrl, WEB_DATA_DIR)
@@ -213,13 +213,13 @@ async function main() {
             const base = basePath.replace(/\.(png|jpg|jpeg|svg|webp)$/i, '')
             for (const ext of exts) {
               const p = `${base}.${ext}`
-              if (fs.existsSync(p)) fs.unlinkSync(p)
+              if (fs.existsSync(p)) {fs.unlinkSync(p)}
             }
           }
           const legacyBase = path.join(TOKEN_LOGOS_DIR, `${t.chainId}_${t.address}`)
           for (const ext of exts) {
             const p = `${legacyBase}.${ext}`
-            if (fs.existsSync(p)) fs.unlinkSync(p)
+            if (fs.existsSync(p)) {fs.unlinkSync(p)}
           }
         }
 
@@ -231,11 +231,11 @@ async function main() {
         }
         if (!result.success) {
           const alt = await downloadFromAlternativeSource(t.chainId, t.address, t.logoUrl, savePath, WEB_DATA_DIR)
-          if (alt.success) result = alt
+          if (alt.success) {result = alt}
         }
         if (result.success) {
-          if (result.skipped) skipped++
-          else success++
+          if (result.skipped) {skipped++}
+          else {success++}
         } else {
           failed++
           failures.push({ chainId: t.chainId, address: t.address, error: result.error || 'Unknown', url: t.logoUrl })

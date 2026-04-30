@@ -23,10 +23,9 @@ __export(expect_exports, {
   expect: () => import_chai.expect
 });
 module.exports = __toCommonJS(expect_exports);
+var import_smock = require("@defi-wonderland/smock");
 var import_chai = require("chai");
-var import_ethereum_waffle = require("ethereum-waffle");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)(import_ethereum_waffle.solidity);
 (0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
 // Annotate the CommonJS export names for ESM import in node:
 0 && (module.exports = {

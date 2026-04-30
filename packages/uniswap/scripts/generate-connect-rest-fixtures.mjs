@@ -18,6 +18,12 @@
  *   CONNECT_REST_FIXTURE_POOLS_BASE_URL  optional override for manifest `group: "pools"` only
  *     — 未设且 BASE_URL 仍为默认官方网关时，pools 自动使用 http://localhost:4000（官方对 PoolsService 常 HTTP 403 Missing Authentication Token）
  *   CONNECT_REST_FIXTURE_ORIGIN     default https://app.uniswap.org
+ *   CONNECT_REST_FIXTURE_AUTH_BEARER            optional bearer for all official requests
+ *   CONNECT_REST_FIXTURE_AUTH_HEADER_NAME       optional custom header name for all requests
+ *   CONNECT_REST_FIXTURE_AUTH_HEADER_VALUE      optional custom header value for all requests
+ *   CONNECT_REST_FIXTURE_POOLS_AUTH_BEARER      optional bearer override for pools requests
+ *   CONNECT_REST_FIXTURE_POOLS_AUTH_HEADER_NAME optional custom header name override for pools
+ *   CONNECT_REST_FIXTURE_POOLS_AUTH_HEADER_VALUE optional custom header value override for pools
  *   CONNECT_REST_FIXTURE_INCLUDE_ALL_NETWORKS=1  same as --all
  *   CONNECT_REST_FIXTURE_INCLUDE_POOLS=1           same as --pools (pools.v1 manifest `group: "pools"`)
  *
@@ -91,6 +97,20 @@ function resolveOrigin() {
   return (process.env.CONNECT_REST_FIXTURE_ORIGIN || '').trim() || 'https://app.uniswap.org'
 }
 
+function resolveAuthConfig() {
+  const common = {
+    bearer: (process.env.CONNECT_REST_FIXTURE_AUTH_BEARER || '').trim(),
+    headerName: (process.env.CONNECT_REST_FIXTURE_AUTH_HEADER_NAME || '').trim(),
+    headerValue: (process.env.CONNECT_REST_FIXTURE_AUTH_HEADER_VALUE || '').trim(),
+  }
+  const pools = {
+    bearer: (process.env.CONNECT_REST_FIXTURE_POOLS_AUTH_BEARER || '').trim() || common.bearer,
+    headerName: (process.env.CONNECT_REST_FIXTURE_POOLS_AUTH_HEADER_NAME || '').trim() || common.headerName,
+    headerValue: (process.env.CONNECT_REST_FIXTURE_POOLS_AUTH_HEADER_VALUE || '').trim() || common.headerValue,
+  }
+  return { common, pools }
+}
+
 function buildUrl(baseUrl, path, message) {
   const q = new URLSearchParams({
     connect: 'v1',
@@ -101,14 +121,21 @@ function buildUrl(baseUrl, path, message) {
   return `${baseUrl}${pathClean}?${q.toString()}`
 }
 
-async function fetchConnectJson(url, origin) {
+async function fetchConnectJson(url, origin, auth = {}) {
+  const headers = {
+    accept: '*/*',
+    origin,
+    'content-type': 'application/json',
+  }
+  if (auth.bearer) {
+    headers.Authorization = `Bearer ${auth.bearer}`
+  }
+  if (auth.headerName && auth.headerValue) {
+    headers[auth.headerName] = auth.headerValue
+  }
   const res = await fetch(url, {
     method: 'GET',
-    headers: {
-      accept: '*/*',
-      origin,
-      'content-type': 'application/json',
-    },
+    headers,
   })
   const text = await res.text()
   if (!res.ok) {
@@ -172,6 +199,7 @@ async function main() {
   const exploreBaseUrl = resolveExploreBaseUrl()
   const poolsBaseUrl = resolvePoolsBaseUrl(exploreBaseUrl)
   const origin = resolveOrigin()
+  const auth = resolveAuthConfig()
 
   mkdirSync(OUT_DIR, { recursive: true })
 
@@ -187,6 +215,11 @@ async function main() {
   console.log('[generate-connect-rest-fixtures] includePools:', includePools)
   console.log('[generate-connect-rest-fixtures] exploreOnly:', exploreOnly)
   console.log('[generate-connect-rest-fixtures] poolsOnly:', poolsOnly)
+  console.log(
+    '[generate-connect-rest-fixtures] auth:',
+    `common=${auth.common.bearer || (auth.common.headerName && auth.common.headerValue) ? 'on' : 'off'},`,
+    `pools=${auth.pools.bearer || (auth.pools.headerName && auth.pools.headerValue) ? 'on' : 'off'}`,
+  )
 
   const generatedAt = new Date().toISOString()
   let ok = 0
@@ -206,7 +239,8 @@ async function main() {
     console.log(`[generate-connect-rest-fixtures] fetch ${entry.id} … (${entryBase})`)
     let body
     try {
-      body = await fetchConnectJson(url, origin)
+      const authForEntry = entry.group === 'pools' ? auth.pools : auth.common
+      body = await fetchConnectJson(url, origin, authForEntry)
     } catch (e) {
       const msg = e instanceof Error ? e.message : String(e)
       if (

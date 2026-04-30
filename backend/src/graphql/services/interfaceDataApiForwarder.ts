@@ -6,6 +6,7 @@ import axios from 'axios'
 import type { AxiosError } from 'axios'
 import { getLogger } from '../../utils/logger.js'
 import { readUniswapDataApiMirrorGraphql } from '../queries/interface/readUniswapDataApiMirrorGraphql.js'
+import { normalizeSwapOrderQuantitiesInInterfaceResponse } from './swapOrderQuantityPrecision.js'
 
 const OFFICIAL_DEFAULT = 'https://graphql.interface.gateway.uniswap.org/v1/graphql'
 
@@ -125,7 +126,11 @@ export async function forwardMirroredInterfaceOperation(
         validateStatus: () => true,
       },
     )
-    return { ok: true, status: res.status, body: res.data }
+    return {
+      ok: true,
+      status: res.status,
+      body: normalizeSwapOrderQuantitiesInInterfaceResponse(res.data),
+    }
   } catch (e) {
     const msg = axios.isAxiosError(e)
       ? `${(e as AxiosError).message} status=${(e as AxiosError).response?.status ?? ''}`

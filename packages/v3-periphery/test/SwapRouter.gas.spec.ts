@@ -1,29 +1,32 @@
-import { abi as IUniswapV3PoolABI } from '@uniswap/v3-core/artifacts/contracts/interfaces/IUniswapV3Pool.sol/IUniswapV3Pool.json'
-import { Fixture } from 'ethereum-waffle'
-import { BigNumber, constants, ContractTransaction, Wallet } from 'ethers'
-import { ethers, waffle } from 'hardhat'
-import { IUniswapV3Pool, IWETH9, MockTimeSwapRouter, TestERC20 } from '../typechain'
+import { abi as IUniswapV3PoolABI } from '@laotl5342/v3-core/artifacts/contracts/interfaces/IUniswapV3Pool.sol/IUniswapV3Pool.json'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { BigNumber, constants, ContractTransaction } from 'ethers'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import type { Fixture } from './shared/fixtureTypes'
+import type { IUniswapV3Pool } from '@laotl5342/v3-core/typechain'
+import type { IWETH9, MockTimeSwapRouter, TestERC20 } from '../typechain'
 import completeFixture from './shared/completeFixture'
 import { FeeAmount, TICK_SPACINGS } from './shared/constants'
 import { encodePriceSqrt } from './shared/encodePriceSqrt'
 import { expandTo18Decimals } from './shared/expandTo18Decimals'
 import { expect } from './shared/expect'
 import { encodePath } from './shared/path'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 import { getMaxTick, getMinTick } from './shared/ticks'
 
 describe('SwapRouter gas tests', function () {
   this.timeout(40000)
-  let wallet: Wallet
-  let trader: Wallet
+  let wallet: SignerWithAddress
+  let trader: SignerWithAddress
 
   const swapRouterFixture: Fixture<{
     weth9: IWETH9
     router: MockTimeSwapRouter
     tokens: [TestERC20, TestERC20, TestERC20]
     pools: [IUniswapV3Pool, IUniswapV3Pool, IUniswapV3Pool]
-  }> = async (wallets, provider) => {
-    const { weth9, factory, router, tokens, nft } = await completeFixture(wallets, provider)
+  }> = async () => {
+    const { weth9, factory, router, tokens, nft } = await completeFixture()
 
     // approve & fund wallets
     for (const token of tokens) {
@@ -79,7 +82,7 @@ describe('SwapRouter gas tests', function () {
       factory.getPool(weth9.address, tokens[0].address, FeeAmount.MEDIUM),
     ])
 
-    const pools = poolAddresses.map((poolAddress) => new ethers.Contract(poolAddress, IUniswapV3PoolABI, wallet)) as [
+    const pools = poolAddresses.map((poolAddress: string) => new ethers.Contract(poolAddress, IUniswapV3PoolABI, wallet)) as [
       IUniswapV3Pool,
       IUniswapV3Pool,
       IUniswapV3Pool
@@ -98,13 +101,9 @@ describe('SwapRouter gas tests', function () {
   let tokens: [TestERC20, TestERC20, TestERC20]
   let pools: [IUniswapV3Pool, IUniswapV3Pool, IUniswapV3Pool]
 
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
-
-  before('create fixture loader', async () => {
-    const wallets = await (ethers as any).getSigners()
+  before('get signers', async () => {
+    const wallets = await ethers.getSigners()
     ;[wallet, trader] = wallets
-
-    loadFixture = waffle.createFixtureLoader(wallets)
   })
 
   beforeEach('load fixture', async () => {
@@ -238,8 +237,8 @@ describe('SwapRouter gas tests', function () {
     const slots = await Promise.all(
       pools.map((pool) =>
         Promise.all([
-          pool.feeGrowthGlobal0X128().then((f) => f.toString()),
-          pool.feeGrowthGlobal1X128().then((f) => f.toString()),
+          pool.feeGrowthGlobal0X128().then((f: BigNumber) => f.toString()),
+          pool.feeGrowthGlobal1X128().then((f: BigNumber) => f.toString()),
         ])
       )
     )
@@ -252,12 +251,12 @@ describe('SwapRouter gas tests', function () {
   })
 
   beforeEach('ensure ticks are 0 before', async () => {
-    const slots = await Promise.all(pools.map((pool) => pool.slot0().then(({ tick }) => tick)))
+    const slots = await Promise.all(pools.map((pool) => pool.slot0().then((s) => s.tick)))
     expect(slots).to.deep.eq([0, 0, 0])
   })
 
   afterEach('ensure ticks are 0 after', async () => {
-    const slots = await Promise.all(pools.map((pool) => pool.slot0().then(({ tick }) => tick)))
+    const slots = await Promise.all(pools.map((pool) => pool.slot0().then((s) => s.tick)))
     expect(slots).to.deep.eq([0, 0, 0])
   })
 

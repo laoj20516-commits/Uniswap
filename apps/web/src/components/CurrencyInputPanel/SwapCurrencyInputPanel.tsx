@@ -1,6 +1,6 @@
 import { InterfaceElementName } from 'uniswap/src/features/telemetry/events'
 import { Currency, CurrencyAmount, Percent } from '@uniswap/sdk-core'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 import { ReactComponent as DropDown } from 'assets/images/dropdown.svg'
 import { FiatValue } from 'components/CurrencyInputPanel/FiatValue'
 import { formatCurrencySymbol } from 'components/CurrencyInputPanel/utils'

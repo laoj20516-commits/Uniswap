@@ -1,15 +1,15 @@
-import { Fixture } from 'ethereum-waffle'
 import { ethers } from 'hardhat'
 import { v3RouterFixture } from './externalFixtures'
 import { constants } from 'ethers'
+import type { IUniswapV3Factory } from '@laotl5342/v3-core/typechain'
 import {
   IWETH9,
   MockTimeNonfungiblePositionManager,
   MockTimeSwapRouter,
   NonfungibleTokenPositionDescriptor,
   TestERC20,
-  IUniswapV3Factory,
 } from '../../typechain'
+import type { Fixture } from './fixtureTypes'
 
 const completeFixture: Fixture<{
   weth9: IWETH9
@@ -18,8 +18,8 @@ const completeFixture: Fixture<{
   nft: MockTimeNonfungiblePositionManager
   nftDescriptor: NonfungibleTokenPositionDescriptor
   tokens: [TestERC20, TestERC20, TestERC20]
-}> = async ([wallet], provider) => {
-  const { weth9, factory, router } = await v3RouterFixture([wallet], provider)
+}> = async () => {
+  const { weth9, factory, router } = await v3RouterFixture()
 
   const tokenFactory = await ethers.getContractFactory('TestERC20')
   const tokens: [TestERC20, TestERC20, TestERC20] = [

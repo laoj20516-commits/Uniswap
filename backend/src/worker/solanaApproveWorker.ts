@@ -9,7 +9,7 @@ async function checkPendingSolanaApproves() {
   // 只查 status=pending 的记录
   const pendings = await repo.find({ where: { network: 'solana', status: 'pending' }, order: { id: 'DESC' } });
   for (const item of pendings) {
-    if (!item.txHash) continue;
+    if (!item.txHash) {continue;}
     try {
       const txInfo = await solanaConnection.getTransaction(item.txHash, { commitment: 'confirmed' });
       if (txInfo && txInfo.meta && !txInfo.meta.err) {

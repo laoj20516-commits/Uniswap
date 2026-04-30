@@ -40,6 +40,12 @@ export interface ListPoolsConfig {
   retryDelay: number
   /** Maximum number of pools to fetch per chain */
   maxPoolsPerChain: number
+  /** Exclude pools whose token symbol/name is placeholder unknown text */
+  excludeUnknownTokenPools: boolean
+  /** Minimum TVL (USD) required for a pool to be returned (0 disables) */
+  minTvlUsd: number
+  /** Maximum TVL (USD) allowed for a pool to be returned (0 disables) */
+  maxTvlUsd: number
 }
 
 /**
@@ -59,6 +65,9 @@ export const DEFAULT_LIST_POOLS_CONFIG: ListPoolsConfig = {
   maxRetries: 3,
   retryDelay: 1000, // 1 second
   maxPoolsPerChain: 1000,
+  excludeUnknownTokenPools: true,
+  minTvlUsd: 1,
+  maxTvlUsd: 10_000_000_000_000,
 }
 
 /**
@@ -90,7 +99,7 @@ export function loadListPoolsConfig(): ListPoolsConfig {
       if (raw !== undefined && raw !== '') {
         return parseServiceEnvBool('LIST_POOLS_USE_SUBGRAPH', DEFAULT_LIST_POOLS_CONFIG.useSubgraph)
       }
-      if (isLocalDataOnlyMode()) return false
+      if (isLocalDataOnlyMode()) {return false}
       return DEFAULT_LIST_POOLS_CONFIG.useSubgraph
     })(),
     fallbackToLocalData: parseServiceEnvBool(
@@ -109,6 +118,16 @@ export function loadListPoolsConfig(): ListPoolsConfig {
     maxPoolsPerChain: process.env.LIST_POOLS_MAX_POOLS_PER_CHAIN
       ? parseInt(process.env.LIST_POOLS_MAX_POOLS_PER_CHAIN, 10)
       : DEFAULT_LIST_POOLS_CONFIG.maxPoolsPerChain,
+    excludeUnknownTokenPools: parseServiceEnvBool(
+      'LIST_POOLS_EXCLUDE_UNKNOWN_TOKEN_POOLS',
+      DEFAULT_LIST_POOLS_CONFIG.excludeUnknownTokenPools
+    ),
+    minTvlUsd: process.env.LIST_POOLS_MIN_TVL_USD
+      ? parseFloat(process.env.LIST_POOLS_MIN_TVL_USD)
+      : DEFAULT_LIST_POOLS_CONFIG.minTvlUsd,
+    maxTvlUsd: process.env.LIST_POOLS_MAX_TVL_USD
+      ? parseFloat(process.env.LIST_POOLS_MAX_TVL_USD)
+      : DEFAULT_LIST_POOLS_CONFIG.maxTvlUsd,
   }
 }
 

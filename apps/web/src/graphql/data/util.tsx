@@ -13,7 +13,7 @@ import ms from 'ms'
 import { ExploreTab } from 'pages/Explore/constants'
 import { TokenStat } from 'state/explore/types'
 import { ColorTokens } from 'ui/src'
-import { WRAPPED_NATIVE_CURRENCY, nativeOnChain } from 'uniswap/src/constants/tokens'
+import { USDC, WRAPPED_NATIVE_CURRENCY, nativeOnChain } from 'uniswap/src/constants/tokens'
 import {
   Chain,
   ContractInput,
@@ -33,6 +33,8 @@ import { FORSupportedToken } from 'uniswap/src/features/fiatOnRamp/types'
 import { AVERAGE_L1_BLOCK_TIME_MS } from 'uniswap/src/features/transactions/hooks/usePollingIntervalByChain'
 import { getChainIdFromBackendChain, getChainIdFromChainUrlParam } from 'utils/chainParams'
 import { getNativeTokenDBAddress } from 'utils/nativeTokens'
+import { isSameAddress } from 'utilities/src/addresses'
+import { isNativeCurrencyAddress } from 'uniswap/src/utils/currencyId'
 
 export enum PollingInterval {
   Slow = ms(`5m`),
@@ -110,18 +112,26 @@ export function fiatOnRampToCurrency(forCurrency: FORSupportedToken): Currency |
   }
   const supportedChainId = Number(forCurrency.chainId) as UniverseChainId
 
-  if (!forCurrency.address) {
+  // FOR contract: native may be sent as empty `address` or chain-native placeholder (see FOR_API_CONTRACT.md §3).
+  if (!forCurrency.address || isNativeCurrencyAddress(supportedChainId, forCurrency.address)) {
     return nativeOnChain(supportedChainId)
-  } else {
-    // The Meld code may not match the currency's symbol (e.g. codes like USDC_BASE), so these should not be used for display.
-    return new Token(
-      supportedChainId,
-      forCurrency.address,
-      18,
-      forCurrency.cryptoCurrencyCode,
-      forCurrency.displayName,
-    )
   }
+
+  // Aggregator payloads sometimes pair the canonical **Ethereum** USDC bytecode (0xA0b8…) with the wrong `chainId`
+  // (e.g. Avalanche). Building `new Token(wrongChainId, mainnetUsdcAddress)` poisons Buy → `useUSDTokenUpdater`
+  // → `useUSDCPrice` → `useTrade` / `validateTrade`. Canonical USDC is always mainnet for this address.
+  if (isSameAddress(forCurrency.address, USDC.address)) {
+    return USDC
+  }
+
+  // The Meld code may not match the currency's symbol (e.g. codes like USDC_BASE), so these should not be used for display.
+  return new Token(
+    supportedChainId,
+    forCurrency.address,
+    18,
+    forCurrency.cryptoCurrencyCode,
+    forCurrency.displayName,
+  )
 }
 
 export function supportedChainIdFromGQLChain(chain: GqlChainId): UniverseChainId

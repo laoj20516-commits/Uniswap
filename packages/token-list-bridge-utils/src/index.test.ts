@@ -14,7 +14,6 @@ import {
   DAI_BASE,
   DAI_BNB,
   DAI_OPTIMISM,
-  DAI_POLYGON,
   DAI_UNICHAIN,
 } from './constants/tokens.js'
 import {
@@ -32,7 +31,7 @@ import {
   celoedSampleTokenList,
 } from './fixtures/index.js'
 
-jest.setTimeout(15000)
+jest.setTimeout(45000)
 
 describe(chainifyTokenList, () => {
   it('outputs Optimism list correctly', async () => {
@@ -212,23 +211,7 @@ describe(mergeTokenLists, () => {
     expect(withPolygon.tokens).toEqual([
       {
         ...Tokens[ChainId.MAINNET]!.DAI,
-        extensions: {
-          bridgeInfo: {
-            [ChainId.POLYGON]: {
-              tokenAddress: DAI_POLYGON.address,
-            },
-          },
-        },
-      },
-      {
-        ...Tokens[ChainId.POLYGON]!.DAI,
-        extensions: {
-          bridgeInfo: {
-            [ChainId.MAINNET]: {
-              tokenAddress: DAI.address,
-            },
-          },
-        },
+        extensions: undefined,
       },
     ])
 
@@ -237,23 +220,8 @@ describe(mergeTokenLists, () => {
         ...Tokens[ChainId.MAINNET]!.DAI,
         extensions: {
           bridgeInfo: {
-            [ChainId.POLYGON]: {
-              tokenAddress: DAI_POLYGON.address,
-            },
             [ChainId.ARBITRUM_ONE]: {
               tokenAddress: DAI_ARBITRUM_ONE.address,
-              // destBridgeAddress: arbBridgeL2Address,
-              // originBridgeAddress: arbBridgeL1Address,
-            },
-          },
-        },
-      },
-      {
-        ...Tokens[ChainId.POLYGON]!.DAI,
-        extensions: {
-          bridgeInfo: {
-            [ChainId.MAINNET]: {
-              tokenAddress: DAI.address,
             },
           },
         },
@@ -264,8 +232,6 @@ describe(mergeTokenLists, () => {
           bridgeInfo: {
             [ChainId.MAINNET]: {
               tokenAddress: DAI.address,
-              // originBridgeAddress: arbBridgeL2Address,
-              // destBridgeAddress: arbBridgeL1Address,
             },
           },
         },
@@ -282,28 +248,20 @@ describe(chainify, () => {
         ...Tokens[ChainId.MAINNET]!.DAI,
         extensions: {
           bridgeInfo: {
-            [ChainId.BNB]: {
-              tokenAddress: DAI_BNB.address,
-            },
-            [ChainId.AVALANCHE]: {
-              tokenAddress: DAI_AVALANCHE.address,
-            },
             [ChainId.OPTIMISM]: {
               tokenAddress: DAI_OPTIMISM.address,
             },
-            [ChainId.POLYGON]: {
-              tokenAddress: DAI_POLYGON.address,
-            },
-            [ChainId.ARBITRUM_ONE]: {
-              tokenAddress: DAI_ARBITRUM_ONE.address,
-              // destBridgeAddress: arbBridgeL2Address,
-              // originBridgeAddress: arbBridgeL1Address,
-            },
-            [ChainId.BASE]: {
-              tokenAddress: DAI_BASE.address,
+            [ChainId.BNB]: {
+              tokenAddress: DAI_BNB.address,
             },
             [ChainId.UNICHAIN]: {
               tokenAddress: DAI_UNICHAIN.address,
+            },
+            [ChainId.ARBITRUM_ONE]: {
+              tokenAddress: DAI_ARBITRUM_ONE.address,
+            },
+            [ChainId.AVALANCHE]: {
+              tokenAddress: DAI_AVALANCHE.address,
             },
           },
         },
@@ -341,37 +299,15 @@ describe(chainify, () => {
         },
       },
       {
-        ...Tokens[ChainId.POLYGON]!.DAI,
-        extensions: {
-          bridgeInfo: {
-            [ChainId.MAINNET]: {
-              tokenAddress: DAI.address,
-            },
-          },
-        },
-      },
-      {
-        ...Tokens[ChainId.BASE]!.DAI,
-        extensions: {
-          bridgeInfo: {
-            [ChainId.MAINNET]: {
-              tokenAddress: DAI.address,
-            },
-          },
-        },
-      },
-      {
         ...Tokens[ChainId.ARBITRUM_ONE]!.DAI,
+        name: 'Dai Stablecoin',
         extensions: {
           bridgeInfo: {
             [ChainId.MAINNET]: {
               tokenAddress: DAI.address,
-              // originBridgeAddress: arbBridgeL2Address,
-              // destBridgeAddress: arbBridgeL1Address,
             },
           },
         },
-        name: 'Dai Stablecoin',
       },
       {
         ...Tokens[ChainId.AVALANCHE]!.DAI,

@@ -18,7 +18,6 @@
  */
 
 import { spawnSync } from 'child_process'
-import path from 'path'
 import { consolidateDataSource } from './consolidateDataSource.js'
 import { getBackendRootDir } from '../utils/runtimePaths.js'
 

@@ -16,14 +16,14 @@ export function buildTokenRankingsConfigOverride(
   const maxLimitParam = parseIntPositive(requestData.maxLimit)
   const effectiveMax = maxLimitParam != null ? Math.min(maxLimitParam, base.maxLimit) : base.maxLimit
   const limit = parseIntPositive(requestData.limit)
-  if (limit != null) override.defaultLimit = Math.min(limit, effectiveMax)
-  if (maxLimitParam != null) override.maxLimit = Math.min(maxLimitParam, base.maxLimit)
+  if (limit != null) {override.defaultLimit = Math.min(limit, effectiveMax)}
+  if (maxLimitParam != null) {override.maxLimit = Math.min(maxLimitParam, base.maxLimit)}
   const cache = parseBool(requestData.enableCache ?? requestData.cache)
-  if (cache !== undefined) override.enableCache = cache
+  if (cache !== undefined) {override.enableCache = cache}
   const cacheTTL = parseIntNonNegative(requestData.cacheTTL)
-  if (cacheTTL != null) override.cacheTTL = cacheTTL
+  if (cacheTTL != null) {override.cacheTTL = cacheTTL}
   const enableDetailedLogging = parseBool(requestData.enableDetailedLogging)
-  if (enableDetailedLogging !== undefined) override.enableDetailedLogging = enableDetailedLogging
+  if (enableDetailedLogging !== undefined) {override.enableDetailedLogging = enableDetailedLogging}
   // supportedRankingTypes: 接受 RankingType 与 CustomRankingType 字符串，后者经 CUSTOM_RANKING_TO_RANKING 归为 RankingType（TRENDING → VOLUME）
   const validRankingTypes = new Set<string>(Object.values(RankingType))
   const validCustomTypes = new Set<string>(Object.values(CustomRankingType))
@@ -32,17 +32,17 @@ export function buildTokenRankingsConfigOverride(
     const seen = new Set<RankingType>()
     const normalized: RankingType[] = []
     for (const r of reqTypes) {
-      if (typeof r !== 'string') continue
+      if (typeof r !== 'string') {continue}
       const s = String(r).trim().toUpperCase()
       let ranking: RankingType | undefined
-      if (validRankingTypes.has(s)) ranking = s as RankingType
-      else if (validCustomTypes.has(s)) ranking = CUSTOM_RANKING_TO_RANKING[s]
+      if (validRankingTypes.has(s)) {ranking = s as RankingType}
+      else if (validCustomTypes.has(s)) {ranking = CUSTOM_RANKING_TO_RANKING[s]}
       if (ranking && !seen.has(ranking)) {
         seen.add(ranking)
         normalized.push(ranking)
       }
     }
-    if (normalized.length > 0) override.supportedRankingTypes = normalized
+    if (normalized.length > 0) {override.supportedRankingTypes = normalized}
   }
   // popularityWeights: 仅当请求体提供合法对象时覆盖
   const pw = requestData.popularityWeights

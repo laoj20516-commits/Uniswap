@@ -1,15 +1,15 @@
 import { SearchBar } from 'components/NavBar/SearchBar'
-import { flushProviderAsyncState } from 'test-utils/flushProviderAsyncState'
 import mockMediaSize from 'test-utils/mockMediaSize'
 import {
   installStatsigNock,
   statsigNockExtraProxyOriginsFromEnv,
 } from 'test-utils/statsigTestNetwork'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { StatsigTestProvider } from 'uniswap/src/features/gating/StatsigTestProvider'
 
-jest.mock('tamagui', () => ({
-  ...jest.requireActual('tamagui'),
+// Align with production: `useMedia` comes from `ui/src` → `./tamagui/useMedia`, not a direct `tamagui` import.
+jest.mock('ui/src/tamagui/useMedia', () => ({
   useMedia: jest.fn(),
 }))
 
@@ -19,8 +19,7 @@ describe('disable nft on searchbar', () => {
   })
 
   it('should render searchbar on larger screen', async () => {
-    render(<SearchBar />)
-    await flushProviderAsyncState()
+    await renderAndFlush(<SearchBar />)
     expect(screen.getByTestId('nav-search-input')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('Search tokens')).toBeInTheDocument()
   })
@@ -40,12 +39,11 @@ describe('disable nft on searchbar', () => {
 
     it('mounts SearchBar with enableStatsigEventLogging and survives unmount', async () => {
       mockMediaSize('xxl')
-      const { unmount } = render(
+      const { unmount } = await renderAndFlush(
         <StatsigTestProvider enableStatsigEventLogging>
           <SearchBar />
         </StatsigTestProvider>,
       )
-      await flushProviderAsyncState()
       expect(screen.getByTestId('nav-search-input')).toBeInTheDocument()
       unmount()
     })

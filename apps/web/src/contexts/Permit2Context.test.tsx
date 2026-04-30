@@ -1,13 +1,23 @@
-import { renderHook } from '@testing-library/react'
+﻿import { renderHook as renderHookBase } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import {
   isPermit2MissingProviderError,
   Permit2MissingProviderError,
   usePermit2Context,
-} from './Permit2Context'
+} from 'contexts/Permit2Context'
+import { flushProviderAsyncState } from 'test-utils/flushProviderAsyncState'
 
 function FragmentWrapper({ children }: { children: ReactNode }) {
   return <>{children}</>
+}
+
+async function renderHookWithFlush<Result, Props>(
+  hook: (initialProps: Props) => Result,
+  options?: Parameters<typeof renderHookBase<Result, Props>>[1],
+) {
+  const result = renderHookBase(hook, options)
+  await flushProviderAsyncState()
+  return result
 }
 
 describe('usePermit2Context', () => {
@@ -22,10 +32,10 @@ describe('usePermit2Context', () => {
     consoleErrorSpy.mockRestore()
   })
 
-  it('should throw Permit2MissingProviderError when used outside Permit2Provider', () => {
-    expect(() => {
-      renderHook(() => usePermit2Context(), { wrapper: FragmentWrapper })
-    }).toThrow(Permit2MissingProviderError)
+  it('should throw Permit2MissingProviderError when used outside Permit2Provider', async () => {
+    await expect(
+      renderHookWithFlush(() => usePermit2Context(), { wrapper: FragmentWrapper }),
+    ).rejects.toThrow(Permit2MissingProviderError)
   })
 })
 
@@ -38,3 +48,4 @@ describe('isPermit2MissingProviderError', () => {
     expect(isPermit2MissingProviderError(new Error('x'))).toBe(false)
   })
 })
+

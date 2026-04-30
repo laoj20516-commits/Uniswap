@@ -80,7 +80,7 @@ const TOKENLIST_PATH = path.join(WEB_DATA_DIR, 'tokenlist.json')
 /** Landing 页 i.seadn.io URL -> 本地文件名（由 download:landing-seadn 生成），懒加载 */
 let landingSeadnUrlToFile: Record<string, string> | null = null
 function getLandingSeadnUrlMap(): Record<string, string> {
-  if (landingSeadnUrlToFile !== null) return landingSeadnUrlToFile
+  if (landingSeadnUrlToFile !== null) {return landingSeadnUrlToFile}
   try {
     if (fs.existsSync(LANDING_SEADN_URL_TO_FILE_JSON)) {
       const raw = fs.readFileSync(LANDING_SEADN_URL_TO_FILE_JSON, 'utf-8')
@@ -313,9 +313,9 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
       res.setHeader('Cache-Control', 'public, max-age=300')
       res.setHeader('Access-Control-Allow-Origin', '*')
       res.setHeader('X-Placeholder', 'true')
-      if (placeholderChainId) res.setHeader('X-Placeholder-ChainId', placeholderChainId)
-      if (placeholderChain) res.setHeader('X-Placeholder-Chain', placeholderChain)
-      if (placeholderAddress) res.setHeader('X-Placeholder-Address', placeholderAddress)
+      if (placeholderChainId) {res.setHeader('X-Placeholder-ChainId', placeholderChainId)}
+      if (placeholderChain) {res.setHeader('X-Placeholder-Chain', placeholderChain)}
+      if (placeholderAddress) {res.setHeader('X-Placeholder-Address', placeholderAddress)}
       res.setHeader('Content-Length', placeholderImage.length.toString())
       return res.status(200).end(placeholderImage)
     }
@@ -721,7 +721,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
               const localToken = getLocalTokenForLookup(chainFromId, addressToTry)
               if (localToken) {
                 // 优先使用 project.logoURI，然后是 token.logoURI
-                let logoUri = localToken.project?.logoURI || localToken.logoURI
+                const logoUri = localToken.project?.logoURI || localToken.logoURI
 
                 if (logoUri) {
                   // 如果是本地路径，直接返回
@@ -1133,7 +1133,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
     res.setHeader('Content-Length', imageBuffer.length.toString())
     res.setHeader('X-Cache', 'MISS')
     res.end(imageBuffer)
-    return
+    return undefined
   } catch (error: any) {
     // 处理 304 Not Modified 或 403 Forbidden 响应
     // 如果源服务器返回 304，axios 会抛出错误（因为 validateStatus 不接受 304）
@@ -1191,7 +1191,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
         res.setHeader('X-Content-Type-Options', 'nosniff')
         res.setHeader('Content-Length', imageBuffer.length.toString())
         res.end(imageBuffer)
-        return
+        return undefined
       } catch (retryError: any) {
         // 重试也失败了，继续到下面的错误处理
         getLogger().warn('imageProxy', 'imageProxy', `Retry after ${error.response?.status} also failed`, {
@@ -1326,7 +1326,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
         res.setHeader('Cache-Control', 'public, max-age=300')
         res.setHeader('Access-Control-Allow-Origin', '*')
         res.setHeader('X-Image-Proxy-Error', '403-Forbidden')
-        if (decodedUrl) res.setHeader('X-Original-URL', decodedUrl)
+        if (decodedUrl) {res.setHeader('X-Original-URL', decodedUrl)}
         res.setHeader('Content-Length', fallbackPng.length.toString())
         return res.status(200).end(fallbackPng)
       }
@@ -1340,7 +1340,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
       res.setHeader('Cache-Control', 'public, max-age=300')
       res.setHeader('Access-Control-Allow-Origin', '*')
       res.setHeader('X-Image-Proxy-Error', `HTTP-${error.response.status}`)
-      if (decodedUrl) res.setHeader('X-Original-URL', decodedUrl)
+      if (decodedUrl) {res.setHeader('X-Original-URL', decodedUrl)}
       res.setHeader('Content-Length', fallbackPng.length.toString())
       return res.status(200).end(fallbackPng)
     }
@@ -1459,7 +1459,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
       res.setHeader('Access-Control-Allow-Origin', '*')
       res.setHeader('X-Cache', 'DEFAULT-LOGO-NETWORK-ERROR')
       res.setHeader('X-Image-Proxy-Error', errorType)
-      if (decodedUrl) res.setHeader('X-Original-URL', decodedUrl)
+      if (decodedUrl) {res.setHeader('X-Original-URL', decodedUrl)}
       res.setHeader('Content-Length', defaultLogoBuffer.length.toString())
       return res.status(200).end(defaultLogoBuffer)
     }
@@ -1470,7 +1470,7 @@ router.get('/image-proxy', async (req: Request, res: Response) => {
     res.setHeader('Cache-Control', 'public, max-age=300')
     res.setHeader('Access-Control-Allow-Origin', '*')
     res.setHeader('X-Image-Proxy-Error', errorType)
-    if (decodedUrl) res.setHeader('X-Original-URL', decodedUrl)
+    if (decodedUrl) {res.setHeader('X-Original-URL', decodedUrl)}
     res.setHeader('Content-Length', fallbackPng.length.toString())
     return res.status(200).end(fallbackPng)
   }

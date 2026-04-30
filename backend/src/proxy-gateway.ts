@@ -279,12 +279,12 @@ export async function createGatewayProxy(): Promise<Router> {
     };
 
     res.end = wrappedEnd as unknown as typeof res.end;
-    next();
+    return next();
   });
 
   // 添加前置中间件，排除 Trading API 路由和 /coingecko-tokenlist 路径
   // 注意：只排除 Trading API 的特定路由，不排除其他 /v1/* 路径（如 /v1/statsig-proxy）
-  router.use((req: Request, res: Response, next: NextFunction) => {
+  router.use((req: Request, _res: Response, next: NextFunction) => {
     // Trading API 路由列表（由 tradingApiRouter 处理）
     const tradingApiRoutes = [
       '/v1/quote',
@@ -313,7 +313,7 @@ export async function createGatewayProxy(): Promise<Router> {
     if (tradingApiRoutes.some(route => req.path.startsWith(route)) || req.path === '/coingecko-tokenlist') {
       return next('route') // 跳过当前路由组，继续匹配下一个
     }
-    next() // 继续到代理中间件
+    return next() // 继续到代理中间件
   })
 
   // 添加代理中间件
@@ -327,7 +327,7 @@ export async function createGatewayProxy(): Promise<Router> {
       // Note: 'onProxyReq' is not a valid property for the type expected by http-proxy-middleware v3+ with Express.
       // Instead, use 'on' to hook into proxyReq event (per https://github.com/chimurai/http-proxy-middleware#options).
       on: {
-        proxyReq: (proxyReq: http.ClientRequest, req: Request, res: Response) => {
+        proxyReq: (proxyReq: http.ClientRequest, _req: Request, _res: Response) => {
           if (UNISWAP_API_KEY) {
             proxyReq.setHeader('Authorization', `Bearer ${UNISWAP_API_KEY}`);
           }
@@ -344,12 +344,14 @@ export async function createGatewayProxy(): Promise<Router> {
             // 重新路由到本地实现
             return tradingApiRouter(req, res, () => {});
           }
+          return undefined;
         },
         error: (err: Error, req: Request, res: Response) => {
           if (!res.headersSent) {
             console.warn(`[proxy-gateway] Proxy error for ${req.path}, falling back to local implementation:`, err.message);
             return tradingApiRouter(req, res, () => {});
           }
+          return undefined;
         }
       }
     } as any)

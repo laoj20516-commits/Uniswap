@@ -11,24 +11,24 @@ export function enrichTokenMarketFromHistoricalPrice(
   tokens: LocalTokenDataSource[],
   historicalPrice: Record<string, Record<string, Array<HistoricalPriceDataPointStructure>>> | null | undefined
 ): number {
-  if (!historicalPrice || typeof historicalPrice !== 'object' || Array.isArray(historicalPrice)) return 0
+  if (!historicalPrice || typeof historicalPrice !== 'object' || Array.isArray(historicalPrice)) {return 0}
   const tokenByKey = new Map<string, LocalTokenDataSource>()
   for (const t of tokens) {
     const cid = t.chainId ?? (t.chain != null ? getChainId(t.chain as Chain) : null)
     const addr = t.address?.toLowerCase() ?? ''
-    if (cid != null && addr) tokenByKey.set(`${cid}:${addr}`, t)
+    if (cid != null && addr) {tokenByKey.set(`${cid}:${addr}`, t)}
   }
   let enriched = 0
 
   for (const [chainIdStr, byAddress] of Object.entries(historicalPrice)) {
-    if (!byAddress || typeof byAddress !== 'object' || Array.isArray(byAddress)) continue
+    if (!byAddress || typeof byAddress !== 'object' || Array.isArray(byAddress)) {continue}
     for (const [addr, points] of Object.entries(byAddress)) {
-      if (!Array.isArray(points) || points.length === 0) continue
+      if (!Array.isArray(points) || points.length === 0) {continue}
       const key = `${chainIdStr}:${addr.toLowerCase()}`
       const token = tokenByKey.get(key)
-      if (!token) continue
+      if (!token) {continue}
       const withPrice = points.filter((p) => p != null && typeof (p as { price?: unknown }).price === 'number')
-      if (withPrice.length === 0) continue
+      if (withPrice.length === 0) {continue}
       const sorted = [...withPrice].sort(
         (a, b) => (a as HistoricalPriceDataPointStructure).timestamp - (b as HistoricalPriceDataPointStructure).timestamp
       ) as HistoricalPriceDataPointStructure[]
@@ -38,7 +38,7 @@ export function enrichTokenMarketFromHistoricalPrice(
       const lastP = sorted[sorted.length - 1]
       const latest = lastP.price
       const tokenId = token.id ?? `${token.chainId}:${token.address?.toLowerCase() ?? ''}`
-      if (!token.market) token.market = { __typename: GraphQLTypename.TokenMarket }
+      if (!token.market) {token.market = { __typename: GraphQLTypename.TokenMarket }}
       const m = token.market as Record<string, unknown>
       m.price = {
         id: `${tokenId}:price`,

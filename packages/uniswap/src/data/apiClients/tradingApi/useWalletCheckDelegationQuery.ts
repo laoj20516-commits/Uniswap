@@ -1,6 +1,7 @@
 import { QueryFunction, QueryKey, UseQueryResult, skipToken, useQuery } from '@tanstack/react-query'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { checkWalletDelegation } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
+import { tradingApiParamsKeyOrSkip } from 'uniswap/src/data/apiClients/tradingApi/quoteRequestStableKey'
 import { UseQueryApiHelperHookArgs } from 'uniswap/src/data/apiClients/types'
 import {
   WalletCheckDelegationRequestBody,
@@ -30,7 +31,11 @@ export function useWalletCheckDelegationQuery({
 }
 
 const walletCheckDelegationQueryKey = (params?: WalletCheckDelegationParams): QueryKey => {
-  return [ReactQueryCacheKey.TradingApi, uniswapUrls.tradingApiPaths.wallet.checkDelegation, params]
+  return [
+    ReactQueryCacheKey.TradingApi,
+    uniswapUrls.tradingApiPaths.wallet.checkDelegation,
+    tradingApiParamsKeyOrSkip(params as Record<string, unknown> | undefined),
+  ]
 }
 
 const walletCheckDelegationQueryFn = (

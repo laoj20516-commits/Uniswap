@@ -5,22 +5,20 @@ import {
   useBestTronToken,
 } from 'hooks/useBestToken'
 import { mocked } from 'test-utils/mocked'
-import { renderHook, waitFor } from 'test-utils/render'
+import { waitFor } from 'test-utils/render'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import {
   createMockViemPublicClientStub,
   createMockWagmiAccountDisconnected,
 } from 'test-utils/wagmiHookTestDoubles'
-import { useAccount, useChainId, usePublicClient } from 'wagmi'
+import { useWagmiAccount, useWagmiChainId, useWagmiPublicClient } from 'hooks/wagmiHooks'
 
-jest.mock('wagmi', () => {
-  const actual = jest.requireActual<typeof import('wagmi')>('wagmi')
-  return {
-    ...actual,
-    useAccount: jest.fn(),
-    useChainId: jest.fn(),
-    usePublicClient: jest.fn(),
-  }
-})
+jest.mock('hooks/wagmiHooks', () => ({
+  ...jest.requireActual('hooks/wagmiHooks'),
+  useWagmiAccount: jest.fn(),
+  useWagmiChainId: jest.fn(),
+  useWagmiPublicClient: jest.fn(),
+}))
 
 describe('useBestTronToken', () => {
   it('should prefer USDT over USDC when both have balance', () => {
@@ -54,9 +52,11 @@ describe('useBestAptosToken', () => {
 
 describe('useBestToken', () => {
   beforeEach(() => {
-    mocked(useAccount).mockReturnValue(createMockWagmiAccountDisconnected() as ReturnType<typeof useAccount>)
-    mocked(useChainId).mockReturnValue(1)
-    mocked(usePublicClient).mockReturnValue(
+    mocked(useWagmiAccount).mockReturnValue(
+      createMockWagmiAccountDisconnected() as ReturnType<typeof useWagmiAccount>,
+    )
+    mocked(useWagmiChainId).mockReturnValue(1)
+    mocked(useWagmiPublicClient).mockReturnValue(
       createMockViemPublicClientStub({
         multicall: jest.fn().mockResolvedValue([]),
       }),
@@ -64,7 +64,7 @@ describe('useBestToken', () => {
   })
 
   it('should clear best token and balances when wallet is not connected', async () => {
-    const { result } = renderHook(() => useBestToken())
+    const { result } = await renderHookAndFlush(() => useBestToken())
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false)

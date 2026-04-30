@@ -15,8 +15,9 @@ import {
   UnsignedV3DutchOrderInfoJSON,
   V3DutchOutputJSON,
 } from '@uniswap/uniswapx-sdk'
-import { Pair, Route as V2Route } from '@uniswap/v2-sdk'
+import { Pair, Route as V2Route } from '@laotl5342/v2-sdk'
 import { FeeAmount, Pool, Route as V3Route } from '@uniswap/v3-sdk'
+import { Pool as V4Pool, Route as V4Route } from '@uniswap/v4-sdk'
 import { getApproveInfo, getWrapInfo } from 'state/routing/gas'
 import {
   ClassicQuoteData,
@@ -52,6 +53,7 @@ import {
   V2PoolInRoute,
   V3DutchOrderTrade,
   V3PoolInRoute,
+  V4PoolInRoute,
   isClassicQuoteResponse,
   isLimitOrderQuoteResponse,
 } from 'state/routing/types'
@@ -63,6 +65,7 @@ import { getLogger } from 'utilities/src/logger/logger'
 import { toSlippagePercent } from 'utils/slippage'
 
 interface RouteResult {
+  routev4: V4Route<Currency, Currency> | null
   routev3: V3Route<Currency, Currency> | null
   routev2: V2Route<Currency, Currency> | null
   mixedRoute: MixedRouteSDK<Currency, Currency> | null
@@ -97,13 +100,15 @@ export function computeRoutes(
 
       const isOnlyV2 = isVersionedRoute<V2PoolInRoute>(PoolType.V2Pool, route)
       const isOnlyV3 = isVersionedRoute<V3PoolInRoute>(PoolType.V3Pool, route)
+      const isOnlyV4 = isVersionedRoute<V4PoolInRoute>(PoolType.V4Pool, route)
 
       return {
+        routev4: isOnlyV4 ? new V4Route(route.map(parseV4Pool), currencyIn, currencyOut) : null,
         routev3: isOnlyV3 ? new V3Route(route.map(parsePool), currencyIn, currencyOut) : null,
         routev2: isOnlyV2 ? new V2Route(route.map(parsePair), currencyIn, currencyOut) : null,
         mixedRoute:
-          !isOnlyV3 && !isOnlyV2
-            ? new MixedRouteSDK(route.map(parsePoolOrPair), currencyIn, currencyOut)
+          !isOnlyV3 && !isOnlyV2 && !isOnlyV4
+            ? new MixedRouteSDK(route.map(parseMixedRoutePool), currencyIn, currencyOut)
             : null,
         inputAmount: CurrencyAmount.fromRawAmount(currencyIn, rawAmountIn),
         outputAmount: CurrencyAmount.fromRawAmount(currencyOut, rawAmountOut),
@@ -115,13 +120,23 @@ export function computeRoutes(
   }
 }
 
-const parsePoolOrPair = (pool: V3PoolInRoute | V2PoolInRoute): Pool | Pair => {
-  return pool.type === PoolType.V3Pool ? parsePool(pool) : parsePair(pool)
+function parseMixedRoutePool(pool: V4PoolInRoute | V3PoolInRoute | V2PoolInRoute): Pool | Pair | V4Pool {
+  if (pool.type === PoolType.V2Pool) {
+    return parsePair(pool)
+  }
+  if (pool.type === PoolType.V3Pool) {
+    return parsePool(pool)
+  }
+  if (pool.type === PoolType.V4Pool) {
+    return parseV4Pool(pool)
+  }
+  const _exhaustive: never = pool
+  throw new Error(`Unsupported pool type: ${String((_exhaustive as { type?: string }).type)}`)
 }
 
-function isVersionedRoute<T extends V2PoolInRoute | V3PoolInRoute>(
+function isVersionedRoute<T extends V2PoolInRoute | V3PoolInRoute | V4PoolInRoute>(
   type: T['type'],
-  route: (V3PoolInRoute | V2PoolInRoute)[],
+  route: (V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[],
 ): route is T[] {
   return route.every((pool) => pool.type === type)
 }
@@ -326,7 +341,7 @@ function getTradeCurrencies(
         address: tokenInAddress,
         chainId: tokenInChainId,
         decimals: tokenInDecimals,
-        symbol: tokenInSymbol,
+        symbol: tokenInSymbol ?? serializedTokenIn?.symbol ?? '',
         buyFeeBps: serializedTokenIn?.buyFeeBps,
         sellFeeBps: serializedTokenIn?.sellFeeBps,
       })
@@ -336,7 +351,7 @@ function getTradeCurrencies(
         address: tokenOutAddress,
         chainId: tokenOutChainId,
         decimals: tokenOutDecimals,
-        symbol: tokenOutSymbol,
+        symbol: tokenOutSymbol ?? serializedTokenOut?.symbol ?? '',
         buyFeeBps: serializedTokenOut?.buyFeeBps,
         sellFeeBps: serializedTokenOut?.sellFeeBps,
       })
@@ -682,6 +697,7 @@ export async function transformQuoteToTrade(
   const hasValidRoutes =
     routes.some((r) => r.routev2 !== null) ||
     routes.some((r) => r.routev3 !== null) ||
+    routes.some((r) => r.routev4 !== null) ||
     routes.some((r) => r.mixedRoute !== null)
 
   if (!hasValidRoutes) {
@@ -710,6 +726,17 @@ export async function transformQuoteToTrade(
         )
         .map(({ routev3, inputAmount, outputAmount }) => ({
           routev3,
+          inputAmount,
+          outputAmount,
+        })) ?? [],
+    v4Routes:
+      routes
+        ?.filter(
+          (r): r is RouteResult & { routev4: NonNullable<RouteResult['routev4']> } =>
+            r.routev4 !== null,
+        )
+        .map(({ routev4, inputAmount, outputAmount }) => ({
+          routev4,
           inputAmount,
           outputAmount,
         })) ?? [],
@@ -898,6 +925,24 @@ const parsePair = ({ reserve0, reserve1 }: V2PoolInRoute): Pair =>
     CurrencyAmount.fromRawAmount(parseToken(reserve0.token), reserve0.quotient),
     CurrencyAmount.fromRawAmount(parseToken(reserve1.token), reserve1.quotient),
   )
+
+function parseV4Pool(hop: V4PoolInRoute): V4Pool {
+  const { fee, sqrtRatioX96, liquidity, tickCurrent, tickSpacing, hooks, tokenIn, tokenOut } = hop
+  const inputIsNative = tokenIn.address === NATIVE_ADDRESS_FOR_TRADING_API
+  const outputIsNative = tokenOut.address === NATIVE_ADDRESS_FOR_TRADING_API
+  const currencyIn = inputIsNative ? nativeOnChain(tokenIn.chainId) : parseToken(tokenIn)
+  const currencyOut = outputIsNative ? nativeOnChain(tokenOut.chainId) : parseToken(tokenOut)
+  return new V4Pool(
+    currencyIn,
+    currencyOut,
+    Number(fee),
+    Number(tickSpacing),
+    hooks,
+    sqrtRatioX96,
+    liquidity,
+    Number(tickCurrent),
+  )
+}
 
 export { isExactInput } from './tradeTypeUtils'
 

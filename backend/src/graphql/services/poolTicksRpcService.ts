@@ -118,7 +118,7 @@ export async function fetchV3PoolTicksFromRpc(
     const sliced = allTicks.slice(skip, skip + first)
     const poolIdLower = poolAddress.toLowerCase()
 
-    return sliced.map((t, i) => ({
+    return sliced.map((t, _i) => ({
       id: `v3Tick:${poolIdLower}:${t.tick}`,
       tickIdx: t.tick,
       liquidityGross: t.liquidityGross,

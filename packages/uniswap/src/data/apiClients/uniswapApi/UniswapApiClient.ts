@@ -76,7 +76,7 @@ export function createFetchGasFee({
         value: gasUseEstimate.toString(),
         displayValue: gasUseEstimate.toString(),
       }
-    } catch (e) {
+    } catch {
       // provider.estimateGas will error if the account doesn't have sufficient ETH balance, but we should show an estimated cost anyway
       return {
         value: fallbackGasLimit?.toString(),

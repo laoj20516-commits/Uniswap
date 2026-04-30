@@ -1,7 +1,8 @@
 /** @type {import('@ts-jest/dist/types').InitialOptionsTsJest} */
 const path = require('path')
+const { withJestGlobals } = require('../../config/jest-presets/jest/with-jest-globals.cjs')
 
-module.exports = {
+module.exports = withJestGlobals({
   preset: 'ts-jest',
   testEnvironment: 'node',
   setupFiles: ['<rootDir>/scripts/load-package-env-jest.cjs'],
@@ -13,4 +14,4 @@ module.exports = {
    * @dev use this if we have multiple integration test files
    */
   // testEnvironment: "jest-environment-hardhat"
-};
+})

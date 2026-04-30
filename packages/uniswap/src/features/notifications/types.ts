@@ -5,7 +5,7 @@ import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { FinalizedTransactionStatus, TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
 import { WalletConnectEvent } from 'uniswap/src/types/walletConnect'
-import { Address } from 'viem'
+import type { Address as ViemAddress } from 'viem'
 
 type Maybe<T> = T | null | undefined
 
@@ -34,7 +34,7 @@ export enum AppNotificationType {
 
 export interface AppNotificationBase {
   type: AppNotificationType
-  address?: Address
+  address?: ViemAddress
   hideDelay?: number
   shown?: boolean
 }
@@ -103,7 +103,7 @@ export interface TransferCurrencyTxNotificationBase extends TransactionNotificat
 
 export interface SendCurrencyTxNotification extends TransferCurrencyTxNotificationBase {
   txType: TransactionType.Send
-  recipient: Address
+  recipient: ViemAddress
 }
 
 export interface ReceiveCurrencyTxNotification extends TransferCurrencyTxNotificationBase {
@@ -120,12 +120,12 @@ export interface TransferNFTNotificationBase extends TransactionNotificationBase
 
 export interface SendNFTNotification extends TransferNFTNotificationBase {
   txType: TransactionType.Send
-  recipient: Address
+  recipient: ViemAddress
 }
 
 export interface ReceiveNFTNotification extends TransferNFTNotificationBase {
   txType: TransactionType.Receive
-  sender: Address
+  sender: ViemAddress
 }
 
 export interface UnknownTxNotification extends TransactionNotificationBase {

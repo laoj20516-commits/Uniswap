@@ -1,4 +1,5 @@
-import { LoadFixtureFunction } from '../types'
+import { Wallet } from 'ethers'
+import { ethers } from 'hardhat'
 import { uniswapFixture, UniswapFixtureType } from '../shared/fixtures'
 import {
   expect,
@@ -14,32 +15,33 @@ import {
   erc20Wrap,
   makeTimestamps,
 } from '../shared'
-import { createFixtureLoader, provider } from '../shared/provider'
+import { loadFixture } from '../shared/provider'
 import { HelperCommands, ERC20Helper } from '../helpers'
 import { ContractParams } from '../../types/contractParams'
 import { createTimeMachine } from '../shared/time'
 import { HelperTypes } from '../helpers/types'
 
-let loadFixture: LoadFixtureFunction
-
-describe('unit/Incentives', async () => {
-  const actors = new ActorFixture(provider.getWallets(), provider)
-  const incentiveCreator = actors.incentiveCreator()
+describe('unit/Incentives', () => {
+  let actors: ActorFixture
+  let incentiveCreator: Wallet
   const totalReward = BNe18(100)
   const erc20Helper = new ERC20Helper()
-  const Time = createTimeMachine(provider)
+  let Time: ReturnType<typeof createTimeMachine>
 
   let helpers: HelperCommands
   let context: UniswapFixtureType
   let timestamps: ContractParams.Timestamps
 
-  before('loader', async () => {
-    loadFixture = createFixtureLoader(provider.getWallets(), provider)
+  before(async () => {
+    const wallets = await ethers.getSigners()
+    actors = new ActorFixture(wallets, ethers.provider)
+    incentiveCreator = actors.incentiveCreator()
+    Time = createTimeMachine(ethers.provider)
   })
 
   beforeEach('create fixture loader', async () => {
     context = await loadFixture(uniswapFixture)
-    helpers = HelperCommands.fromTestContext(context, actors, provider)
+    helpers = HelperCommands.fromTestContext(context, actors, ethers.provider)
   })
 
   describe('#createIncentive', () => {

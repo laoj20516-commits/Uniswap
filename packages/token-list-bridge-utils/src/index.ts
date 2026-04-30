@@ -1,5 +1,7 @@
 import { BridgeInfoExtension, TokenInfo, TokenList } from '@laotl5342/token-lists'
-import { cloneDeep, groupBy, merge } from 'lodash-es'
+import cloneDeep from 'lodash-es/cloneDeep.js'
+import groupBy from 'lodash-es/groupBy.js'
+import merge from 'lodash-es/merge.js'
 import { ChainId } from './constants/chainId.js'
 import { buildList } from './providers/index.js'
 import {

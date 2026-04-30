@@ -5,7 +5,7 @@ import {
 } from "@ethersproject/providers";
 import { BaseContract, BigNumber, Event, utils } from "ethers";
 
-import MockERC20Abi from "../../abis/MockERC20.json";
+import MockERC20Abi from "../../abis/MockERC20.json" with { type: "json" };
 import {
   DutchOrderReactor,
   DutchOrderReactor__factory,
@@ -13,8 +13,8 @@ import {
   ExclusiveDutchOrderReactor__factory,
   RelayOrderReactor,
   RelayOrderReactor__factory,
-} from "../contracts";
-import type { FillEvent } from "../contracts/DutchOrderReactor";
+} from "../contracts/index.js";
+import type { FillEvent } from "../contracts/DutchOrderReactor.js";
 
 const TRANSFER = "Transfer";
 

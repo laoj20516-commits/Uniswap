@@ -1,6 +1,9 @@
 import { TransactionResponse } from '@ethersproject/providers'
 import { WebTransactionType } from 'state/transactions/types'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { getLogger } from 'utilities/src/logger/logger'
+
+const TX_API_KEY_HEADER = readReactAppEnvVar('REACT_APP_API_KEY') || ''
 
 export interface TransactionSubmissionRequest {
   hash: string
@@ -90,7 +93,7 @@ export async function submitTransaction(
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'X-API-Key': process.env.REACT_APP_API_KEY || '',
+      'X-API-Key': TX_API_KEY_HEADER,
     },
     body: JSON.stringify(request),
   })
@@ -159,7 +162,7 @@ export async function getTransactionList(params: {
     method: 'GET',
     headers: {
       'Content-Type': 'application/json',
-      'X-API-Key': process.env.REACT_APP_API_KEY || '',
+      'X-API-Key': TX_API_KEY_HEADER,
     },
   })
 
@@ -183,7 +186,7 @@ export async function getTransactionStats(chainId?: number): Promise<Transaction
     method: 'GET',
     headers: {
       'Content-Type': 'application/json',
-      'X-API-Key': process.env.REACT_APP_API_KEY || '',
+      'X-API-Key': TX_API_KEY_HEADER,
     },
   })
 
@@ -214,7 +217,7 @@ export async function updateTransaction(
     method: 'PUT',
     headers: {
       'Content-Type': 'application/json',
-      'X-API-Key': process.env.REACT_APP_API_KEY || '',
+      'X-API-Key': TX_API_KEY_HEADER,
     },
     body: JSON.stringify({
       chainId,

@@ -1,5 +1,9 @@
 {
   "connectSrc": [
+    "https://api.web3modal.org",
+    "wss://api.web3modal.org",
+    "ws:",
+    "wss:",
     "http://127.0.0.1:9997",
     "http://localhost:9997",
     "https://127.0.0.1:9997",
@@ -25,6 +29,10 @@
     "http://localhost:8000",
     "http://127.0.0.1:4000",
     "http://127.0.0.1:8000",
+    "ws://127.0.0.1:4000",
+    "ws://localhost:4000",
+    "wss://127.0.0.1:4000",
+    "wss://localhost:4000",
     "http://localhost/subgraphs/",
     "http://localhost/graphql"
   ]

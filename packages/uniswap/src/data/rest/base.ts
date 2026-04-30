@@ -3,6 +3,7 @@ import { ConnectTransportOptions, createConnectTransport } from '@connectrpc/con
 import { config } from 'uniswap/src/config'
 import { BASE_UNISWAP_HEADERS } from 'uniswap/src/data/apiClients/createApiClient'
 import { isTestEnv } from 'utilities/src/environment/env'
+import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileApp } from 'utilities/src/platform'
 
 /** Connect protocol timeout (ms), digits only — set by @connectrpc when callOptions.timeoutMs is used. */
@@ -53,22 +54,14 @@ export function createConnectTransportWithDefaults(
   const { interceptors: optionInterceptors = [], ...restOptions } = options
   const baseUrl = getConnectRpcBaseUrl()
 
-  // 开发环境调试：输出 baseUrl 配置（Jest 使用 localhost URL，勿打 console 以免 jest-fail-on-console）
+  // 开发环境调试：输出 baseUrl / transport（Jest 中 isTestEnv() 为 true，不会输出）
   if (
     !isTestEnv() &&
     typeof window !== 'undefined' &&
     (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
   ) {
-    console.log('[ConnectRPC] baseUrl configured:', baseUrl)
-  }
-
-  // 开发环境调试：输出完整的 transport 配置
-  if (
-    !isTestEnv() &&
-    typeof window !== 'undefined' &&
-    (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ) {
-    console.log('[ConnectRPC] createConnectTransport config:', {
+    getLogger().info('base', 'createConnectTransportWithDefaults', '[ConnectRPC] baseUrl configured', { baseUrl })
+    getLogger().info('base', 'createConnectTransportWithDefaults', '[ConnectRPC] createConnectTransport config', {
       baseUrl,
       useHttpGet: restOptions.useHttpGet,
       fullConfig: { baseUrl, ...restOptions },
@@ -154,11 +147,13 @@ export function restQueryEnabled(input: unknown, enabled: boolean): boolean {
  *
  * 3. For requests that accept an optional chainId (e.g. ExploreStats, ProtocolStats),
  *    pass ALL_NETWORKS_ARG as chainId to request aggregated data for all networks.
+ *    With `REACT_APP_CONNECT_REST_EXPLORE_FIXTURE` on, aggregated `ALL_NETWORKS` still uses **live /v2**
+ *    (`shouldServeExploreConnectRestFixtureForChainId`); per-chain fixtures use static JSON only.
  *
  * 4. Add JSDoc: Backend service/path, @param input, @param enabled, and when the query runs.
  *
- * Existing hooks (reference): exploreStats, protocolStats, searchTokens, getPosition, getPositions,
- * getPair, getPool, getPools, getPoolsRewards. Exception: tokenRankings uses only `enabled` (no input check).
+ * Existing hooks (reference): exploreStats, protocolStats, tokenRankings, searchTokens, getPosition, getPositions,
+ * getPair, getPool, getPools, getPoolsRewards.
  * EmbeddedWallet Unary：`data/rest/embeddedWallet/requests.ts` 默认共用本 transport（`credentials: 'include'` + 请求头拦截器）；可选 env 直连 Evervault。
  *
  * Template (GET):

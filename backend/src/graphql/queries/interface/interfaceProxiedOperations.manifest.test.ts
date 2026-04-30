@@ -2,12 +2,11 @@
  * Ensures the manifest-driven interface proxy validator exits 0 (locks backend ↔ uniswap GraphQL alignment).
  */
 import { spawnSync } from 'node:child_process'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 import { describe, expect, it } from '@jest/globals'
 
-const __dirname = dirname(fileURLToPath(import.meta.url))
-const backendRoot = join(__dirname, '..', '..', '..', '..')
+/** Jest cwd 为 backend/（见 jest roots） */
+const backendRoot = process.cwd()
 const script = join(backendRoot, 'scripts', 'validate-interface-proxied-operations.mjs')
 
 describe('interface proxied operations manifest', () => {

@@ -1,11 +1,12 @@
 import { SettingsToggle } from 'components/AccountDrawer/SettingsToggle'
-import { act, render } from 'test-utils/render'
+import { act } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 describe('SettingsToggle', () => {
-  it('Updates value on click', () => {
+  it('Updates value on click', async () => {
     let mockActive = false
     const mockToggle = jest.fn().mockImplementation(() => (mockActive = !mockActive))
-    const component = render(
+    const component = await renderAndFlush(
       <SettingsToggle
         dataid="testId"
         title="Test toggle"

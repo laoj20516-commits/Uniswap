@@ -145,7 +145,7 @@ function createTokenTransfer(
     asset: tokenObj,
     sender,
     recipient,
-    quantity: quantity, // TokenTransfer.quantity is String! in GraphQL schema
+    quantity, // TokenTransfer.quantity is String! in GraphQL schema
     direction: validatedDirection, // Use validated direction
     transactedValue: usdValueObj,
     __typename: GraphQLTypename.TokenTransfer,
@@ -176,7 +176,7 @@ function createApplicationContract(
   // Create ApplicationContract with required fields
   return {
     id: `application:${chain}:${poolAddress}:${protocolVersion}`,
-    chain: chain,
+    chain,
     address: poolAddress,
     name: contractName,
     // icon is optional, we don't have icon data available

@@ -2,7 +2,7 @@ module.exports = {
   extends: [require.resolve('./native.js')],
   overrides: [
     {
-      files: ['*.ts', '*.tsx'],
+      files: ['**/*.ts', '**/*.tsx'],
       excludedFiles: [
         '*.android.*',
         '*.ios.*',

@@ -5,7 +5,7 @@ import {
 
 const VALID_ADDRESS = '0x1234567890123456789012345678901234567890'
 
-function baseWire(overrides: Record<string, unknown> = {}) {
+function baseWire(overrides: Record<string, unknown> = {}): Record<string, unknown> {
   return {
     version: '2.0.0',
     chainId: '0x1',

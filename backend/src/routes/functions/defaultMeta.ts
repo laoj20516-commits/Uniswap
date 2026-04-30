@@ -80,7 +80,7 @@ router.get('*', async (req, res, next) => {
   if (pathname.startsWith('/api') || pathname.startsWith('/v1') || pathname.startsWith('/v2') || pathname.startsWith('/web')) {
     return next()
   }
-  if (!doesMatchPath(pathname)) return next()
+  if (!doesMatchPath(pathname)) {return next()}
   const requestUrl = buildRequestUrl(req)
   const imageUri = buildDefaultMetaImageUrl(new URL(requestUrl).origin)
   const data: DefaultMetaPayload = {

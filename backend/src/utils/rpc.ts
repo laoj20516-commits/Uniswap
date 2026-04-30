@@ -15,7 +15,7 @@ export function setRpcProviderOverride(
   chainId: number,
   provider: JsonRpcProvider | object | null
 ): void {
-  if (!providerOverride) providerOverride = new Map();
+  if (!providerOverride) {providerOverride = new Map();}
   providerOverride.set(chainId, provider);
 }
 

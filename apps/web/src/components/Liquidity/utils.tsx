@@ -9,7 +9,7 @@ import {
   Token as RestToken,
 } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { Currency, CurrencyAmount, Percent, Price, Token } from '@uniswap/sdk-core'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 import { FeeAmount, Pool as V3Pool, Position as V3Position } from '@uniswap/v3-sdk'
 import { Pool as V4Pool, Position as V4Position } from '@uniswap/v4-sdk'
 import { defaultFeeTiers } from 'components/Liquidity/constants'
@@ -261,7 +261,11 @@ function getPairFromRest({
  * @returns PositionInfo with the available fields parsed.
  */
 export function parseRestPosition(position?: RestPosition): PositionInfo | undefined {
-  if (position?.position.case === 'v2Pair') {
+  // REST may return a shell row without `position` (e.g. partial/error); avoid reading `.case` on undefined.
+  if (!position?.position) {
+    return undefined
+  }
+  if (position.position.case === 'v2Pair') {
     const v2PairPosition = position.position.value
     const token0 = parseRestToken<Token>(v2PairPosition.token0)
     const token1 = parseRestToken<Token>(v2PairPosition.token1)
@@ -289,7 +293,7 @@ export function parseRestPosition(position?: RestPosition): PositionInfo | undef
       owner: undefined,
       isHidden: position.isHidden,
     }
-  } else if (position?.position.case === 'v3Position') {
+  } else if (position.position.case === 'v3Position') {
     const v3Position = position.position.value
 
     const token0 = parseRestToken<Token>(v3Position.token0)
@@ -335,7 +339,7 @@ export function parseRestPosition(position?: RestPosition): PositionInfo | undef
       owner: v3Position.owner,
       isHidden: position.isHidden,
     }
-  } else if (position?.position.case === 'v4Position') {
+  } else if (position.position.case === 'v4Position') {
     const v4Position = position.position.value.poolPosition
     const token0 = parseRestToken<Currency>(v4Position?.token0)
     const token1 = parseRestToken<Currency>(v4Position?.token1)

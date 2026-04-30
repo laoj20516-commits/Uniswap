@@ -4,15 +4,16 @@ import {
   OffchainOrderLineItemType,
 } from 'components/AccountDrawer/MiniPortfolio/Activity/OffchainOrderLineItem'
 import { SignatureType } from 'state/signatures/types'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import { DAI, USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 
 describe('OffchainOrderLineItem', () => {
-  it('should render type EXCHANGE_RATE', () => {
-    const { asFragment } = render(
+  it('should render type EXCHANGE_RATE', async () => {
+    const { asFragment } = await renderAndFlush(
       <OffchainOrderLineItem
         type={OffchainOrderLineItemType.EXCHANGE_RATE}
         amounts={{
@@ -25,8 +26,8 @@ describe('OffchainOrderLineItem', () => {
     expect(screen.getByText('Rate')).toBeInTheDocument()
   })
 
-  it('should render type EXPIRY', () => {
-    render(
+  it('should render type EXPIRY', async () => {
+    await renderAndFlush(
       <OffchainOrderLineItem
         type={OffchainOrderLineItemType.EXPIRY}
         order={{
@@ -56,16 +57,16 @@ describe('OffchainOrderLineItem', () => {
     expect(screen.getByText('Expiry')).toBeInTheDocument()
   })
 
-  it('should render type NETWORK_COST', () => {
-    const { asFragment } = render(
+  it('should render type NETWORK_COST', async () => {
+    const { asFragment } = await renderAndFlush(
       <OffchainOrderLineItem type={OffchainOrderLineItemType.NETWORK_COST} />,
     )
     expect(asFragment()).toMatchSnapshot()
     expect(screen.getByText('Network cost')).toBeInTheDocument()
   })
 
-  it('should render type TRANSACTION_ID', () => {
-    const { asFragment } = render(
+  it('should render type TRANSACTION_ID', async () => {
+    const { asFragment } = await renderAndFlush(
       <OffchainOrderLineItem
         type={OffchainOrderLineItemType.TRANSACTION_ID}
         explorerLink="https://etherscan.io/tx/0x123"

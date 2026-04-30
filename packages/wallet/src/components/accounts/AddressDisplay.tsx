@@ -156,7 +156,9 @@ export function AddressDisplay({
       gap={horizontalGap}
       onLayout={
         trackLayoutForForcedWidth
-          ? (e: LayoutChangeEvent) => setWrapperWidth(e.nativeEvent.layout.width)
+          ? (e: LayoutChangeEvent): void => {
+              setWrapperWidth(e.nativeEvent.layout.width)
+            }
           : undefined
       }
     >

@@ -69,7 +69,7 @@ export async function screenAddressWithExternalApi(
       let requestBody: Record<string, unknown> = {}
       let requestUrl = config.url
       let requestMethod = 'POST'
-      let requestHeaders: Record<string, string> = {
+      const requestHeaders: Record<string, string> = {
         'Content-Type': 'application/json',
       }
 

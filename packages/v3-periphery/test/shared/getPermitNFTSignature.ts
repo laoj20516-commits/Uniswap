@@ -1,9 +1,10 @@
-import { BigNumber, BigNumberish, constants, Signature, Wallet } from 'ethers'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { BigNumber, BigNumberish, constants, Signature } from 'ethers'
 import { splitSignature } from 'ethers/lib/utils'
 import { NonfungiblePositionManager } from '../../typechain'
 
 export default async function getPermitNFTSignature(
-  wallet: Wallet,
+  wallet: SignerWithAddress,
   positionManager: NonfungiblePositionManager,
   spender: string,
   tokenId: BigNumberish,
@@ -11,7 +12,7 @@ export default async function getPermitNFTSignature(
   permitConfig?: { nonce?: BigNumberish; name?: string; chainId?: number; version?: string }
 ): Promise<Signature> {
   const [nonce, name, version, chainId] = await Promise.all([
-    permitConfig?.nonce ?? positionManager.positions(tokenId).then((p) => p.nonce),
+    permitConfig?.nonce ?? positionManager.positions(tokenId).then((p: Awaited<ReturnType<NonfungiblePositionManager['positions']>>) => p.nonce),
     permitConfig?.name ?? positionManager.name(),
     permitConfig?.version ?? '1',
     permitConfig?.chainId ?? wallet.getChainId(),

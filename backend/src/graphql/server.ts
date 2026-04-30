@@ -16,6 +16,7 @@
 import { ApolloServer, HeaderMap, BaseContext } from '@apollo/server'
 import type { GraphQLRequestContext, GraphQLRequestContextDidEncounterErrors } from '@apollo/server'
 import type { Request, Response, NextFunction } from 'express'
+import { getBackendGraphQLHttpPath } from './graphqlHttpPath.js'
 import { makeExecutableSchema } from '@graphql-tools/schema'
 import type { GraphQLSchema } from 'graphql'
 import { typeDefs } from './schema.js'
@@ -23,6 +24,7 @@ import { resolvers } from './resolvers/index.js'
 
 import { graphQLConfig } from '../config/graphql.js'
 import { getLogger } from '../utils/logger.js'
+import { redactSubgraphUrlForLog } from '../utils/redactSubgraphUrlForLog.js'
 import type { Chain } from '../types/chain.js'
 import { Chain as ChainEnum } from '../types/chain.js'
 import type { UnifiedDataSourceStructure, LocalTokenDataSource } from '../types/dataSource.types.js'
@@ -38,6 +40,7 @@ import { createDnsUtils } from '../utils/dnsUtils.js'
 import { getCurrentTimestamp, formatTimestamp, formatInterval } from '../services/time-helpers/index.js'
 import { validateAndNormalizeGraphQLHttpBody } from './graphQLHttpRequestGuards.js'
 import { createGraphQLResponseAuditPlugin } from './plugins/graphQLResponseAuditPlugin.js'
+import { createGraphQLFieldPerformancePlugin } from './plugins/graphQLFieldPerformancePlugin.js'
 import {
   stripUniswapGraphqlTransportVariables,
 } from './transportVariables.js'
@@ -58,8 +61,8 @@ export function getGraphQLSchema(): GraphQLSchema {
   return makeExecutableSchema({ typeDefs, resolvers })
 }
 
-/** 统一数据源为空时的默认结构（多处 fallback 复用） */
-const DEFAULT_EMPTY_UNIFIED_DATA_SOURCE: UnifiedDataSourceStructure = {
+/** 统一数据源为空时的默认结构（HTTP context、GraphQL WS、internal-meta 等复用；勿在业务处再复制一份） */
+export const DEFAULT_EMPTY_UNIFIED_DATA_SOURCE: UnifiedDataSourceStructure = {
   metadata: {
     version: { major: 1, minor: 0, patch: 0 },
     generatedAt: formatTimestamp(getCurrentTimestamp()),
@@ -117,7 +120,7 @@ async function getUnifiedDataSourceForRequest(): Promise<UnifiedDataSourceStruct
     const manager = getUnifiedDataSourceManager()
     if (manager.isInitialized()) {
       const dataSource = manager.getDataSource()
-      if (dataSource) return dataSource
+      if (dataSource) {return dataSource}
       getLogger().debug('UnifiedDataSourceManager data is null, using fallback')
     } else {
       getLogger().debug('UnifiedDataSourceManager not initialized, using direct service call')
@@ -135,14 +138,14 @@ async function getUnifiedDataSourceForRequest(): Promise<UnifiedDataSourceStruct
 /** 从统一数据源构建 token 索引 Map<"chain:address", LocalTokenDataSource> */
 export function buildTokenIndex(unifiedDataSourceStructure: UnifiedDataSourceStructure): Map<string, LocalTokenDataSource> {
   const tokenIndex = new Map<string, LocalTokenDataSource>()
-  if (!unifiedDataSourceStructure?.tokens) return tokenIndex
+  if (!unifiedDataSourceStructure?.tokens) {return tokenIndex}
   for (const token of unifiedDataSourceStructure.tokens) {
-    if (!token.chain || !token.address) continue
+    if (!token.chain || !token.address) {continue}
     try {
       const address = AddressValidator.isSolana(token.chain) ? token.address : token.address.toLowerCase()
       const key = `${token.chain}:${address}`
       tokenIndex.set(key, token)
-      if (token.id && token.id !== key) tokenIndex.set(token.id.toLowerCase(), token)
+      if (token.id && token.id !== key) {tokenIndex.set(token.id.toLowerCase(), token)}
     } catch (tokenError) {
       getLogger().debug('Skipping invalid token in index build', {
         error: tokenError instanceof Error ? tokenError.message : String(tokenError),
@@ -161,9 +164,9 @@ export type GraphQLLogLevel = (typeof VALID_LOG_LEVELS)[number]
 /** 从 process.env 读取 GraphQL 日志级别，便于测试和复用 */
 export function getGraphQLLogLevel(): GraphQLLogLevel {
   const envLevel = process.env.GRAPHQL_LOG_LEVEL as GraphQLLogLevel | undefined
-  if (envLevel && VALID_LOG_LEVELS.includes(envLevel)) return envLevel
-  if (process.env.VERBOSE_LOGS === 'true') return 'debug'
-  if (process.env.NODE_ENV === 'development') return 'concise'
+  if (envLevel && VALID_LOG_LEVELS.includes(envLevel)) {return envLevel}
+  if (process.env.VERBOSE_LOGS === 'true') {return 'debug'}
+  if (process.env.NODE_ENV === 'development') {return 'concise'}
   return 'off'
 }
 
@@ -173,29 +176,29 @@ export function getGraphQLLogLevelFromRequest(
   headerValue: string | string[] | undefined
 ): GraphQLLogLevel {
   const fromVar = variables?.logLevel
-  if (typeof fromVar === 'string' && VALID_LOG_LEVELS.includes(fromVar as GraphQLLogLevel)) return fromVar as GraphQLLogLevel
+  if (typeof fromVar === 'string' && VALID_LOG_LEVELS.includes(fromVar as GraphQLLogLevel)) {return fromVar as GraphQLLogLevel}
   const raw = Array.isArray(headerValue) ? headerValue[0] : headerValue
-  if (typeof raw === 'string' && VALID_LOG_LEVELS.includes(raw.trim().toLowerCase() as GraphQLLogLevel)) return raw.trim().toLowerCase() as GraphQLLogLevel
+  if (typeof raw === 'string' && VALID_LOG_LEVELS.includes(raw.trim().toLowerCase() as GraphQLLogLevel)) {return raw.trim().toLowerCase() as GraphQLLogLevel}
   return getGraphQLLogLevel()
 }
 
 /** 从请求 variables 解析子图查询超时（毫秒），合法正整数才覆盖；未传或非法则返回 undefined（调用方用 config 默认值） */
 export function getSubgraphQueryTimeoutFromRequest(variables: Record<string, unknown> | undefined): number | undefined {
   const v = variables?.subgraphQueryTimeout
-  if (v == null) return undefined
+  if (v == null) {return undefined}
   const n = typeof v === 'number' ? v : parseInt(String(v), 10)
   return Number.isInteger(n) && n > 0 ? n : undefined
 }
 
 /** 从 x-feature-flags header 解析：支持 "a,b,c" => string[] 或 "a=true,b=false" => Record<string, boolean> */
 export function parseFeatureFlags(headerValue: string | string[] | undefined): Record<string, boolean> | string[] | undefined {
-  if (headerValue == null || headerValue === '') return undefined
+  if (headerValue == null || headerValue === '') {return undefined}
   const raw = Array.isArray(headerValue) ? headerValue.join(',') : String(headerValue)
-  if (!raw.trim()) return undefined
+  if (!raw.trim()) {return undefined}
   if (raw.includes('=')) {
     return raw.split(',').reduce<Record<string, boolean>>((acc, pair) => {
       const [key, value] = pair.split('=').map((s) => s.trim())
-      if (!key) return acc
+      if (!key) {return acc}
       acc[key] = value === 'true' || value === '1'
       return acc
     }, {})
@@ -361,6 +364,7 @@ export async function createApolloServer(): Promise<ApolloServer<GraphQLContext>
       return error
     },
     plugins: [
+      createGraphQLFieldPerformancePlugin<GraphQLContext>(),
       createGraphQLResponseAuditPlugin<GraphQLContext>(),
       {
         async requestDidStart(initialRequestContext: GraphQLRequestContext<GraphQLContext>) {
@@ -397,7 +401,7 @@ export async function createApolloServer(): Promise<ApolloServer<GraphQLContext>
   apolloServer = server
   await server.start()
   getLogger().info('Apollo Server started successfully')
-  getLogger().info(`Subgraph URL: ${graphQLConfig.UNISWAP_V3_SUBGRAPH_URL}`)
+  getLogger().info(`Subgraph URL: ${redactSubgraphUrlForLog(graphQLConfig.UNISWAP_V3_SUBGRAPH_URL)}`)
 
   // Initialize UnifiedDataSourceManager（成功/失败/回退日志在 manager.initialize() 内已打一条，此处不再重复）
   await getUnifiedDataSourceManager().initialize()
@@ -424,12 +428,11 @@ export async function createApolloServer(): Promise<ApolloServer<GraphQLContext>
 export async function getApolloMiddleware() {
   const server = await createApolloServer()
 
-  // GraphQL 路径（与前端配置保持一致）
-  const GRAPHQL_PATH = '/v1/graphql'
+  const GRAPHQL_PATH = getBackendGraphQLHttpPath()
 
   /**
    * 检查请求路径是否匹配 GraphQL 路径
-   * 前端使用 /v1/graphql（见 apps/web/src/graphql/data/apollo/client.ts）
+   * 默认 /v1/graphql；与 `BACKEND_GRAPHQL_PATH`、前端 Apollo 一致（见 apps/web/src/graphql/data/apollo/client.ts）
    */
   const isGraphQLPath = (path: string, originalUrl: string): boolean => {
     return path.startsWith(GRAPHQL_PATH) || originalUrl.startsWith(GRAPHQL_PATH)
@@ -734,6 +737,7 @@ export async function getApolloMiddleware() {
           }
         }
       }
+      return undefined
     } catch (error) {
       // 记录详细的错误信息以便诊断
       const errorDetails = {
@@ -785,7 +789,7 @@ export async function getApolloMiddleware() {
           ? 'Internal server error'
           : (error instanceof Error ? error.message : 'Internal server error')
 
-        res.status(statusCode).json({
+        return res.status(statusCode).json({
           errors: [{
             message: errorMessage,
             extensions: {
@@ -797,9 +801,8 @@ export async function getApolloMiddleware() {
             }
           }]
         })
-      } else {
-        next(error)
       }
+      return next(error)
     }
   }
 }

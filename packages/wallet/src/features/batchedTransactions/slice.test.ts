@@ -7,7 +7,11 @@ import {
   removeBatchedTransaction,
   resolveBatchedTransactionAtomic,
 } from 'wallet/src/features/batchedTransactions/slice'
-import { selectBatchedTransactionById, selectBatchedTransactionIds } from 'wallet/src/features/batchedTransactions/selectors'
+import {
+  type BatchedTransactionsSelectorState,
+  selectBatchedTransactionById,
+  selectBatchedTransactionIds,
+} from 'wallet/src/features/batchedTransactions/selectors'
 
 describe(resolveBatchedTransactionAtomic.name, () => {
   it('uses stored atomic when set', () => {
@@ -128,12 +132,12 @@ describe('batchedTransactions reducer', () => {
 })
 
 describe('batchedTransactions selectors', () => {
-  const stateWithBatches = {
+  const stateWithBatches: BatchedTransactionsSelectorState = {
     batchedTransactions: {
       '0xid1': { txHashes: ['0xh1'], requestId: 'r1', chainId: UniverseChainId.Mainnet, atomic: true },
       '0xid2': { txHashes: ['0xh2', '0xh3'], requestId: 'r2', chainId: UniverseChainId.Sepolia, atomic: false },
     },
-  } as any
+  }
 
   it('selectBatchedTransactionById returns batch when present', () => {
     expect(selectBatchedTransactionById(stateWithBatches, '0xid1')).toEqual({
@@ -162,6 +166,7 @@ describe('batchedTransactions selectors', () => {
   })
 
   it('selectBatchedTransactionIds returns empty array when no batches', () => {
-    expect(selectBatchedTransactionIds({ batchedTransactions: {} } as any)).toEqual([])
+    const emptyBatchedState: BatchedTransactionsSelectorState = { batchedTransactions: {} }
+    expect(selectBatchedTransactionIds(emptyBatchedState)).toEqual([])
   })
 })

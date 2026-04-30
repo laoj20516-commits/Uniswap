@@ -1,7 +1,8 @@
 import { UniswapWalletOptions } from 'components/WalletModal/UniswapWalletOptions'
 import { useConnectorWithId } from 'components/WalletModal/useOrderedConnections'
 import { mocked } from 'test-utils/mocked'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { UNISWAP_EXTENSION_CONNECTOR, WALLET_CONNECT_CONNECTOR } from 'test-utils/wagmi/fixtures'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
@@ -22,24 +23,24 @@ describe('UniswapWalletOptions Test', () => {
         : undefined,
     )
   })
-  it('Download wallet option should be visible if extension is not detected', () => {
+  it('Download wallet option should be visible if extension is not detected', async () => {
     mocked(useConnectorWithId).mockImplementation((id) =>
       id === CONNECTION_PROVIDER_IDS.UNISWAP_EXTENSION_RDNS ? undefined : WALLET_CONNECT_CONNECTOR,
     )
     mocked(useFeatureFlag).mockReturnValue(true)
-    const { asFragment } = render(<UniswapWalletOptions />)
+    const { asFragment } = await renderAndFlush(<UniswapWalletOptions />)
     expect(asFragment()).toMatchSnapshot()
     const downloadOption = screen.getByTestId('download-uniswap-wallet')
     expect(downloadOption).toBeInTheDocument()
   })
-  it('Extension connecter should be shown if detected', () => {
+  it('Extension connecter should be shown if detected', async () => {
     mocked(useConnectorWithId).mockImplementation((id) =>
       id === CONNECTION_PROVIDER_IDS.UNISWAP_EXTENSION_RDNS
         ? UNISWAP_EXTENSION_CONNECTOR
         : WALLET_CONNECT_CONNECTOR,
     )
     mocked(useFeatureFlag).mockReturnValue(false)
-    const { asFragment } = render(<UniswapWalletOptions />)
+    const { asFragment } = await renderAndFlush(<UniswapWalletOptions />)
     expect(asFragment()).toMatchSnapshot()
     const connectWallet = screen.getByTestId('connect-uniswap-extension')
     expect(connectWallet).toBeInTheDocument()

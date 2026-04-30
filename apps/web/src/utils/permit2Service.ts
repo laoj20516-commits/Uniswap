@@ -1,5 +1,6 @@
 import { getLogger } from 'utilities/src/logger/logger'
 import api from 'utils/api'
+import type { SerializablePermitSingle } from 'types/permit2'
 import type { Address, Hash } from 'viem'
 
 export interface SubmitPermit2Body {
@@ -8,6 +9,8 @@ export interface SubmitPermit2Body {
   token: Address
   chainId: number
   csrfToken?: string
+  /** 与 EIP-712 签名一致的完整 PermitSingle，供后端验签 */
+  serializedPermit: SerializablePermitSingle
 }
 
 /**
@@ -17,11 +20,14 @@ export interface SubmitPermit2Body {
  */
 export async function submitPermit2(body: SubmitPermit2Body & { from: string }) {
   // 按后端要求组装参数
+  const { serializedPermit } = body
   const payload: Record<string, unknown> = {
     signature: body.signature,
     permitData: {
-      token: body.token,
-      nonce: body.nonce,
+      details: serializedPermit.details,
+      spender: serializedPermit.spender,
+      sigDeadline: serializedPermit.sigDeadline,
+      chainId: serializedPermit.chainId ?? body.chainId,
     },
     from: body.from,
     chainId: body.chainId,

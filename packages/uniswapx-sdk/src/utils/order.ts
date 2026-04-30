@@ -1,17 +1,21 @@
-import { ethers } from "ethers";
+import { BigNumber, ethers } from "ethers";
 
 import { OrderType, REVERSE_REACTOR_MAPPING } from "../constants.js";
 import { MissingConfiguration } from "../errors.js";
 import {
+  CosignedPriorityOrder,
   CosignedV2DutchOrder,
   DutchOrder,
   Order,
   RelayOrder,
   UniswapXOrder,
+  UnsignedPriorityOrder,
   UnsignedV2DutchOrder,
 } from "../order/index.js";
+import { CosignedV3DutchOrder, UnsignedV3DutchOrder } from "../order/V3DutchOrder.js";
+import type { DutchOutput } from "../order/types.js";
 
-import { stripHexPrefix } from "./index.js";
+import { stripHexPrefix } from "./bytes.js";
 
 const UNISWAPX_ORDER_INFO_OFFSET = 64;
 const RELAY_ORDER_INFO_OFFSET = 64;
@@ -98,6 +102,26 @@ export class UniswapXOrderParser extends OrderParser {
         // if cosignature exists then returned cosigned version
         return cosignedOrder;
       }
+      case OrderType.Dutch_V3: {
+        // cosigned and unsigned serialized versions are the same format
+        const cosignedOrder = CosignedV3DutchOrder.parse(order, chainId);
+        // if no cosignature, returned unsigned variant
+        if (cosignedOrder.info.cosignature === "0x") {
+          return UnsignedV3DutchOrder.parse(order, chainId);
+        }
+        // if cosignature exists then returned cosigned version
+        return cosignedOrder;
+      }
+      case OrderType.Priority: {
+        // cosigned and unsigned serialized versions are the same format
+        const cosignedOrder = CosignedPriorityOrder.parse(order, chainId);
+        // if no cosignature, returned unsigned variant
+        if (cosignedOrder.info.cosignature === "0x") {
+          return UnsignedPriorityOrder.parse(order, chainId);
+        }
+        // if cosignature exists then returned cosigned version
+        return cosignedOrder;
+      }
       default:
         throw new MissingConfiguration("orderType", orderType);
     }
@@ -116,7 +140,9 @@ export class UniswapXOrderParser extends OrderParser {
       const outputs = (order as DutchOrder).info.outputs;
       const isLimit =
         input.startAmount.eq(input.endAmount) &&
-        outputs.every((output) => output.startAmount.eq(output.endAmount));
+        outputs.every((output: DutchOutput) =>
+          output.startAmount.eq(output.endAmount)
+        );
 
       return isLimit ? OrderType.Limit : OrderType.Dutch;
     }
@@ -134,4 +160,8 @@ export class RelayOrderParser extends OrderParser {
   parseOrder(order: string, chainId: number): RelayOrder {
     return RelayOrder.parse(order, chainId);
   }
+}
+
+export function originalIfZero(value: BigNumber, original: BigNumber): BigNumber {
+  return value.isZero() ? original : value;
 }

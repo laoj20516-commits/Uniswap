@@ -133,10 +133,10 @@ router.get('/tokens', async (req: any, res) => {
       feesUSD: null,
     }));
 
-    res.json({ success: true, data: tokens });
+    return res.json({ success: true, data: tokens });
   } catch (error) {
     req.logger?.error('Error fetching tokens via GraphQL', error);
-    res.status(500).json({ success: false, error: 'Failed to fetch tokens' });
+    return res.status(500).json({ success: false, error: 'Failed to fetch tokens' });
   }
 });
 
@@ -180,10 +180,10 @@ router.get('/tokens/search', async (req: any, res) => {
       volumeUSD: token.market?.volume?.value ?? null,
     }));
 
-    res.json({ success: true, data: tokens });
+    return res.json({ success: true, data: tokens });
   } catch (error) {
     req.logger?.error('Error searching tokens via GraphQL', error);
-    res.status(500).json({ success: false, error: 'Failed to search tokens' });
+    return res.status(500).json({ success: false, error: 'Failed to search tokens' });
   }
 });
 
@@ -216,22 +216,21 @@ router.post('/quote', async (req: any, res) => {
     // 返回符合 URAQuoteResponse 格式的响应
     // 如果 quote 已经是正确格式，直接返回；否则包装成正确格式
     if (quote.routing && quote.quote) {
-      res.json({
+      return res.json({
         routing: quote.routing,
         quote: quote.quote,
         allQuotes: []
       });
-    } else {
-      // 兼容旧格式，转换为新格式
-      res.json({
-        routing: 'CLASSIC',
-        quote: quote,
-        allQuotes: []
-      });
     }
+    // 兼容旧格式，转换为新格式
+    return res.json({
+      routing: 'CLASSIC',
+      quote,
+      allQuotes: []
+    });
   } catch (error) {
     req.logger?.error('Error fetching quote', error);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: 'Failed to fetch quote',
       message: error instanceof Error ? error.message : 'Unknown error'
@@ -258,10 +257,10 @@ router.get('/chart/:tokenAddress', async (req: any, res) => {
       }
     );
 
-    res.json({ success: true, data: chartData });
+    return res.json({ success: true, data: chartData });
   } catch (error) {
     req.logger?.error('Error fetching chart data', error);
-    res.status(500).json({ success: false, error: 'Failed to fetch chart data' });
+    return res.status(500).json({ success: false, error: 'Failed to fetch chart data' });
   }
 });
 
@@ -284,10 +283,10 @@ router.post('/slippage/calculate', async (req: any, res) => {
       userSlippageTolerance: userSlippageTolerance ? Number(userSlippageTolerance) : undefined
     });
 
-    res.json({ success: true, data: slippage });
+    return res.json({ success: true, data: slippage });
   } catch (error) {
     req.logger?.error('Error calculating slippage', error);
-    res.status(500).json({ success: false, error: 'Failed to calculate slippage' });
+    return res.status(500).json({ success: false, error: 'Failed to calculate slippage' });
   }
 });
 
@@ -298,10 +297,10 @@ router.post('/slippage/warning', async (req: any, res) => {
 
     const warning = req.uniswapServices.slippage.getSlippageWarning(Number(slippageTolerance));
 
-    res.json({ success: true, data: warning });
+    return res.json({ success: true, data: warning });
   } catch (error) {
     req.logger?.error('Error getting slippage warning', error);
-    res.status(500).json({ success: false, error: 'Failed to get slippage warning' });
+    return res.status(500).json({ success: false, error: 'Failed to get slippage warning' });
   }
 });
 
@@ -335,10 +334,10 @@ router.post('/swap', async (req: any, res) => {
       deadline: deadline ? Number(deadline) : undefined
     });
 
-    res.json({ success: true, data: swapResult });
+    return res.json({ success: true, data: swapResult });
   } catch (error) {
     req.logger?.error('Error executing swap', error);
-    res.status(500).json({ success: false, error: 'Failed to execute swap' });
+    return res.status(500).json({ success: false, error: 'Failed to execute swap' });
   }
 });
 
@@ -368,10 +367,10 @@ router.post('/swap/quote', async (req: any, res) => {
       slippageTolerance: Number(slippageTolerance)
     });
 
-    res.json({ success: true, data: swapQuote });
+    return res.json({ success: true, data: swapQuote });
   } catch (error) {
     req.logger?.error('Error getting swap quote', error);
-    res.status(500).json({ success: false, error: 'Failed to get swap quote' });
+    return res.status(500).json({ success: false, error: 'Failed to get swap quote' });
   }
 });
 
@@ -405,7 +404,7 @@ router.get('/tokens/:address/price', async (req: any, res) => {
       return res.status(404).json({ success: false, error: 'Token not found' });
     }
 
-    res.json({
+    return res.json({
       success: true,
       data: {
         address: token.id,
@@ -421,7 +420,7 @@ router.get('/tokens/:address/price', async (req: any, res) => {
     });
   } catch (error) {
     req.logger?.error('Error fetching token price via GraphQL', error);
-    res.status(500).json({ success: false, error: 'Failed to fetch token price' });
+    return res.status(500).json({ success: false, error: 'Failed to fetch token price' });
   }
 });
 
@@ -457,7 +456,7 @@ router.get('/pools/:poolId', async (req: any, res) => {
     const vol = pool.cumulativeVolume;
     const volumeUSD = typeof vol === 'object' && vol !== null && 'value' in vol ? (vol as { value?: number }).value : null;
 
-    res.json({
+    return res.json({
       success: true,
       data: {
         id: pool.id,
@@ -487,7 +486,7 @@ router.get('/pools/:poolId', async (req: any, res) => {
     });
   } catch (error) {
     req.logger?.error('Error fetching pool data via GraphQL', error);
-    res.status(500).json({ success: false, error: 'Failed to fetch pool data' });
+    return res.status(500).json({ success: false, error: 'Failed to fetch pool data' });
   }
 });
 

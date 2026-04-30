@@ -1,23 +1,28 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import {
+  useWagmiAccount,
+  useWagmiChainId,
+  useWagmiPublicClient,
+  useWagmiWalletClient,
+} from 'hooks/wagmiHooks'
 import { Address } from 'types/permit2'
 import { PERMIT2_FLOW_PRECONDITION_MESSAGES } from 'utils/permit2FlowErrors'
 import { bigintReplacer, bigintReviver } from 'utils/serialization'
 import { Hash, getAddress } from 'viem'
-import { useAccount, useChainId, usePublicClient, useWalletClient } from 'wagmi'
 
 export interface Permit2ContextShape {
   address: Address | null
   chainId: number
   isConnected: boolean
-  walletClient: NonNullable<ReturnType<typeof useWalletClient>['data']> | null
-  publicClient: ReturnType<typeof usePublicClient>
+  walletClient: NonNullable<ReturnType<typeof useWagmiWalletClient>['data']> | null
+  publicClient: ReturnType<typeof useWagmiPublicClient>
   nonces: Map<Hash, bigint>
   updateNonce: (token: Address, spender: Address, nonce: bigint) => void
   getCachedNonce: (token: Address, spender: Address) => bigint | null
   assertReady: () => {
     address: Address
-    walletClient: NonNullable<ReturnType<typeof useWalletClient>['data']>
-    publicClient: ReturnType<typeof usePublicClient>
+    walletClient: NonNullable<ReturnType<typeof useWagmiWalletClient>['data']>
+    publicClient: ReturnType<typeof useWagmiPublicClient>
   }
 }
 
@@ -44,10 +49,14 @@ export function isPermit2MissingProviderError(err: unknown): err is Permit2Missi
 }
 
 export function Permit2Provider({ children }: { readonly children: React.ReactNode }) {
-  const account = useAccount()
-  const chainId = useChainId()
-  const { data: walletClient } = useWalletClient({ account: account.address, chainId })
-  const publicClient = usePublicClient()
+  const account = useWagmiAccount()
+  const chainId = useWagmiChainId()
+  // 不传 { account, chainId }：wagmi 默认按当前连接器解析，显式传参会在同页多个
+  // useWalletClient 调用点间产生不同 query key，导致 hydration 时序分叉，出现
+  // `usePermitAfterConnect` 已就绪而 `Permit2Provider` 仍未就绪的竞态
+  // （表现为 `[Permit2] 预期内中断：WALLET_NOT_READY`）
+  const { data: walletClient } = useWagmiWalletClient()
+  const publicClient = useWagmiPublicClient()
   const [nonces, setNonces] = useState<Map<Hash, bigint>>(new Map())
 
   const makeKey = useCallback(

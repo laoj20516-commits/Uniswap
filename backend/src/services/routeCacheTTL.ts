@@ -33,7 +33,7 @@ import { CACHE_TTL, getTTLByKeySync } from '../graphql/utils/CacheTTL.js'
 
 function parseEnvTTLMs(envKey: string, fallbackMs: number): number {
   const v = process.env[envKey]
-  if (v === undefined || v === '') return fallbackMs
+  if (v === undefined || v === '') {return fallbackMs}
   const n = parseInt(v, 10)
   return Number.isNaN(n) || n < 0 ? fallbackMs : n
 }

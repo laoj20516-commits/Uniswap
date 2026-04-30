@@ -15,7 +15,6 @@ import {
   ClaimLPFeesResponse,
   ClaimLPRewardsRequest,
   ClaimLPRewardsResponse,
-  ClassicQuote,
   CreateLPPositionRequest,
   CreateLPPositionResponse,
   CreateSwap5792Request,
@@ -50,6 +49,7 @@ import {
   WalletCheckDelegationResponseBody,
   WalletEncode7702RequestBody,
 } from 'uniswap/src/data/tradingApi/__generated__'
+import type { TradingApiClassicQuote } from 'uniswap/src/data/tradingApi/types/tradingApiClassicQuote'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { getFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { getLogger } from 'utilities/src/logger/logger'
@@ -80,7 +80,7 @@ export type PriorityQuoteResponse = QuoteResponse & {
 }
 
 export type ClassicQuoteResponse = QuoteResponse & {
-  quote: ClassicQuote
+  quote: TradingApiClassicQuote
   routing: Routing.CLASSIC
 }
 
@@ -105,6 +105,11 @@ export const getFeatureFlaggedHeaders = (): Record<string, string> => {
   }
 }
 
+/**
+ * POST `/quote`. `params` is the JSON body (everything except `v4Enabled`, which is sent only as `x-universal-router-version`).
+ * Extended fork fields such as {@link QuoteRequest.isUSDQuote} are included when the client sets them; official Uniswap
+ * gateways that validate strictly may reject unknown properties — use a fork-aware proxy or strip extensions upstream.
+ */
 export async function fetchQuote({
   v4Enabled,
   ...params

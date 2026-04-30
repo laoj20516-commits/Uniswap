@@ -10,9 +10,9 @@ function findResolveRepoEnvDefaultsPath(): string | null {
   let dir = process.cwd()
   for (let i = 0; i < 14; i++) {
     const p = path.join(dir, 'scripts', 'resolve-repo-env-defaults.cjs')
-    if (existsSync(p)) return p
+    if (existsSync(p)) {return p}
     const parent = path.dirname(dir)
-    if (parent === dir) break
+    if (parent === dir) {break}
     dir = parent
   }
   return null

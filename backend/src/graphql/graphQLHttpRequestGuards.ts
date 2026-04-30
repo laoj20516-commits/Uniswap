@@ -12,7 +12,7 @@
  */
 
 function parsePositiveInt(raw: string | undefined, fallback: number): number {
-  if (raw == null || raw.trim() === '') return fallback
+  if (raw == null || raw.trim() === '') {return fallback}
   const n = Number.parseInt(raw, 10)
   return Number.isFinite(n) && n > 0 ? n : fallback
 }
@@ -53,7 +53,7 @@ function countDepthAndKeys(value: unknown, depth: number, maxDepth: number): { m
       const r = countDepthAndKeys(item, depth + 1, maxDepth)
       maxD = Math.max(maxD, r.maxDepthSeen)
       keys += r.keyCount
-      if (r.tooDeep) tooDeep = true
+      if (r.tooDeep) {tooDeep = true}
     }
     return { maxDepthSeen: maxD, keyCount: keys, tooDeep }
   }
@@ -66,7 +66,7 @@ function countDepthAndKeys(value: unknown, depth: number, maxDepth: number): { m
     const r = countDepthAndKeys(obj[k], depth + 1, maxDepth)
     maxD = Math.max(maxD, r.maxDepthSeen)
     keys += r.keyCount
-    if (r.tooDeep) tooDeep = true
+    if (r.tooDeep) {tooDeep = true}
   }
   return { maxDepthSeen: maxD, keyCount: keys, tooDeep }
 }

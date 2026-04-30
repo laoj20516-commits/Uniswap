@@ -1,6 +1,6 @@
 import { Hook } from '@uniswap/v4-sdk'
 import { isAddress } from '@ethersproject/address'
-import { HOOKS_ADDRESSES_ALLOWLIST } from '../../../../packages/routing-api/lib/util/hooksAddressesAllowlist'
+import { HOOKS_ADDRESSES_ALLOWLIST } from 'routing-api-hooks-allowlist'
 import { ZERO_ADDRESS } from 'constants/misc'
 import { isSameAddress } from 'utilities/src/addresses'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'

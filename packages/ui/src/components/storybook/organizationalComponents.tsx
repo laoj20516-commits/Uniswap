@@ -46,12 +46,12 @@ const PageTitle = ({
     <SectionHeader title="Overview" />
     <Text variant="body1">
       <TouchableTextLink
-        color={storyMutedLinkColor}
         onlyUseText
+        color={storyMutedLinkColor}
+        disabled={false}
         link={componentUrl}
         target="_blank"
         onPress={() => undefined}
-        disabled={false}
       >
         {componentName}
       </TouchableTextLink>
@@ -61,10 +61,10 @@ const PageTitle = ({
     <Flex row>
       <TouchableTextLink
         color={storyMutedLinkColor}
+        disabled={false}
         link={figmaUrl}
         target="_blank"
         onPress={() => undefined}
-        disabled={false}
       >
         Go to Figma
       </TouchableTextLink>

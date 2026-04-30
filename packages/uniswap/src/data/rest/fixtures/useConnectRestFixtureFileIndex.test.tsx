@@ -14,7 +14,10 @@ import {
   getConnectRestFixtureBaseUrl,
   isConnectRestExploreFixtureActive,
 } from 'uniswap/src/data/rest/fixtures/connectRestFixtureEnv'
-import { useConnectRestFixtureFileIndex } from 'uniswap/src/data/rest/fixtures/useConnectRestFixtureFileIndex'
+import {
+  coerceConnectRestFixtureFileList,
+  useConnectRestFixtureFileIndex,
+} from 'uniswap/src/data/rest/fixtures/useConnectRestFixtureFileIndex'
 import { renderHook } from 'uniswap/src/test/test-utils'
 
 const envMocks = {
@@ -25,6 +28,20 @@ const envMocks = {
     typeof getConnectRestFixtureBaseUrl
   >,
 }
+
+describe('coerceConnectRestFixtureFileList', () => {
+  it('treats legacy persisted Set JSON ({}) as empty list', () => {
+    expect(coerceConnectRestFixtureFileList({})).toEqual([])
+  })
+
+  it('keeps string arrays and drops non-strings', () => {
+    expect(coerceConnectRestFixtureFileList(['a.json', 1, 'b.json'])).toEqual(['a.json', 'b.json'])
+  })
+
+  it('reads string values from plain objects', () => {
+    expect(coerceConnectRestFixtureFileList({ '0': 'x.json', x: 1 })).toEqual(['x.json'])
+  })
+})
 
 describe('useConnectRestFixtureFileIndex', () => {
   const originalFetch = global.fetch
@@ -48,7 +65,7 @@ describe('useConnectRestFixtureFileIndex', () => {
     expect(global.fetch).not.toHaveBeenCalled()
   })
 
-  it('should load index into a Set when fixture mode is on', async () => {
+  it('should load index into a string list when fixture mode is on', async () => {
     envMocks.isConnectRestExploreFixtureActive.mockReturnValue(true)
     jest.mocked(global.fetch).mockResolvedValue({
       ok: true,
@@ -64,10 +81,10 @@ describe('useConnectRestFixtureFileIndex', () => {
     expect(global.fetch).toHaveBeenCalledWith(
       `http://localhost/connect-rest-fixtures-${baseSeq}/_fixture-index.json`,
     )
-    expect(result.current.files).toEqual(new Set(['a.json', 'b.json', 'c.json']))
+    expect(result.current.files).toEqual(['a.json', 'b.json', 'c.json'])
   })
 
-  it('should yield empty Set when index fetch is not ok', async () => {
+  it('should yield empty list when index fetch is not ok', async () => {
     envMocks.isConnectRestExploreFixtureActive.mockReturnValue(true)
     jest.mocked(global.fetch).mockResolvedValue({
       ok: false,
@@ -81,6 +98,6 @@ describe('useConnectRestFixtureFileIndex', () => {
       expect(result.current.isReady).toBe(true)
     })
 
-    expect(result.current.files).toEqual(new Set())
+    expect(result.current.files).toEqual([])
   })
 })

@@ -1,55 +1,44 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * ESM + --experimental-vm-modules：`jest.mock` 不会在静态 `import` 之前生效。
- * 使用 `jest.unstable_mockModule` + 动态 `import`，与 connectrpc / getPoolService 测试一致。
+ * CommonJS Jest：顶层 `jest.mock` + 静态 import localDataService。
  */
-import { afterAll, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import fs from 'fs'
 import path from 'path'
 
 /** Jest cwd is backend/; avoid import.meta so ts-jest need not target ESM-only module modes. */
 const fixtureDir = path.join(process.cwd(), 'src/graphql/services/__fixtures__/localDataService-runtime')
 
-let clearCaches: () => void
-let getLocalTokens: () => any[]
-let getLocalToken: (chain: any, address: string) => any
-let getLocalLogoPath: (chain: any, address: string) => string | null
-let getLocalPoolsByChainId: (chainId: number) => any[]
-let getLocalPool: (chainId: number, address: string) => any
-let getLocalPoolTicks: (chainId: number, address: string) => any
-let getLocalHistoricalPrice: (chain: any, address: string) => any
-let getLocalHistoricalTVL: (chain: any, address: string) => any
-let createLocalDataSourceApi: (opts?: { preload?: boolean }) => any
-let getPoolIdToAddressMap: (chainId: number) => Record<string, string>
-let getLocalTransactionsByChainAndVersion: (...args: any[]) => any[]
-
-beforeAll(async () => {
-  await jest.unstable_mockModule('../../utils/runtimePaths.js', () => ({
+jest.mock('../../utils/runtimePaths.js', () => {
+  const pathMod = require('path') as typeof import('path')
+  const dir = pathMod.join(process.cwd(), 'src/graphql/services/__fixtures__/localDataService-runtime')
+  return {
     __esModule: true,
-    getBackendWebDir: () => fixtureDir,
-    getAppsWebPublicDir: () => fixtureDir,
-  }))
-
-  await jest.unstable_mockModule('../../services/listsStore.js', () => ({
-    __esModule: true,
-    getDefaultListTokensAsLocal: () => [],
-    clearListCache: () => undefined,
-  }))
-
-  const mod = await import('./localDataService.js')
-  clearCaches = mod.clearCaches
-  getLocalTokens = mod.getLocalTokens
-  getLocalToken = mod.getLocalToken
-  getLocalLogoPath = mod.getLocalLogoPath
-  getLocalPoolsByChainId = mod.getLocalPoolsByChainId
-  getLocalPool = mod.getLocalPool
-  getLocalPoolTicks = mod.getLocalPoolTicks
-  getLocalHistoricalPrice = mod.getLocalHistoricalPrice
-  getLocalHistoricalTVL = mod.getLocalHistoricalTVL
-  createLocalDataSourceApi = mod.createLocalDataSourceApi
-  getPoolIdToAddressMap = mod.getPoolIdToAddressMap
-  getLocalTransactionsByChainAndVersion = mod.getLocalTransactionsByChainAndVersion
+    getBackendWebDir: () => dir,
+    getAppsWebPublicDir: () => dir,
+  }
 })
+
+jest.mock('../../services/listsStore.js', () => ({
+  __esModule: true,
+  getDefaultListTokensAsLocal: () => [],
+  clearListCache: () => undefined,
+}))
+
+import {
+  clearCaches,
+  getLocalTokens,
+  getLocalToken,
+  getLocalLogoPath,
+  getLocalPoolsByChainId,
+  getLocalPool,
+  getLocalPoolTicks,
+  getLocalHistoricalPrice,
+  getLocalHistoricalTVL,
+  createLocalDataSourceApi,
+  getPoolIdToAddressMap,
+  getLocalTransactionsByChainAndVersion,
+} from './localDataService.js'
 
 function writeJson(fileName: string, data: unknown): void {
   fs.mkdirSync(fixtureDir, { recursive: true })

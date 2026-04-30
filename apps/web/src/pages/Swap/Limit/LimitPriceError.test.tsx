@@ -1,6 +1,6 @@
 import { LimitPriceErrorType } from 'components/CurrencyInputPanel/LimitPriceInputPanel/useCurrentPriceAdjustment'
 import { LimitPriceError } from 'pages/Swap/Limit/LimitPriceError'
-import { render } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { DAI, USDC_MAINNET } from 'uniswap/src/constants/tokens'
 
 describe('LimitPriceError', () => {
@@ -10,7 +10,7 @@ describe('LimitPriceError', () => {
     [true, -10],
     [false, -10],
   ])('renders the limit price error correctly, inverted %p change %p', async (inverted, change) => {
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <LimitPriceError
         inputCurrency={DAI}
         outputCurrency={USDC_MAINNET}
@@ -23,7 +23,7 @@ describe('LimitPriceError', () => {
   })
 
   it('renders the limit price error correctly when there is a calculation error', async () => {
-    const { container } = render(
+    const { container } = await renderAndFlush(
       <LimitPriceError
         inputCurrency={DAI}
         outputCurrency={USDC_MAINNET}

@@ -56,7 +56,7 @@ function isNetworkError(error: unknown): boolean {
  * Timeout errors should not be retried as they indicate the subgraph is too slow or unavailable
  */
 function isTimeoutError(error: unknown): boolean {
-  if (!error) return false
+  if (!error) {return false}
   const errorMessage = error instanceof Error ? error.message : String(error)
   return (
     errorMessage.includes('timeout') ||

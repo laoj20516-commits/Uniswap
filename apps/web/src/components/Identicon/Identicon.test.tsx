@@ -1,5 +1,6 @@
 import Identicon, { IdenticonType, useIdenticonType } from 'components/Identicon'
-import { render, renderHook, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush, renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { useENSAvatar } from 'uniswap/src/features/ens/api'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 
@@ -38,12 +39,12 @@ describe('useIdenticonType', () => {
     jest.mocked(useENSAvatar).mockReset().mockReturnValue(stubEnsIdle() as ReturnType<typeof useENSAvatar>)
   })
 
-  it('should return undefined when account is missing', () => {
-    const { result } = renderHook(() => useIdenticonType(undefined))
+  it('should return undefined when account is missing', async () => {
+    const { result } = await renderHookAndFlush(() => useIdenticonType(undefined))
     expect(result.current).toBeUndefined()
   })
 
-  it('should return LOADING while unitag query is loading', () => {
+  it('should return LOADING while unitag query is loading', async () => {
     jest.mocked(useUnitagByAddress).mockReturnValue({
       unitag: undefined,
       loading: true,
@@ -57,11 +58,11 @@ describe('useIdenticonType', () => {
       isFetching: false,
     } as ReturnType<typeof useENSAvatar>)
 
-    const { result } = renderHook(() => useIdenticonType(ADDRESS))
+    const { result } = await renderHookAndFlush(() => useIdenticonType(ADDRESS))
     expect(result.current).toBe(IdenticonType.LOADING)
   })
 
-  it('should return LOADING when unitag resolved but ENS avatar is still loading', () => {
+  it('should return LOADING when unitag resolved but ENS avatar is still loading', async () => {
     jest.mocked(useUnitagByAddress).mockReturnValue({
       unitag: undefined,
       loading: false,
@@ -75,11 +76,11 @@ describe('useIdenticonType', () => {
       isFetching: false,
     } as ReturnType<typeof useENSAvatar>)
 
-    const { result } = renderHook(() => useIdenticonType(ADDRESS))
+    const { result } = await renderHookAndFlush(() => useIdenticonType(ADDRESS))
     expect(result.current).toBe(IdenticonType.LOADING)
   })
 
-  it('should return UNICON when neither unitag avatar nor ENS avatar applies', () => {
+  it('should return UNICON when neither unitag avatar nor ENS avatar applies', async () => {
     jest.mocked(useUnitagByAddress).mockReturnValue({
       unitag: undefined,
       loading: false,
@@ -93,11 +94,11 @@ describe('useIdenticonType', () => {
       isFetching: false,
     } as ReturnType<typeof useENSAvatar>)
 
-    const { result } = renderHook(() => useIdenticonType(ADDRESS))
+    const { result } = await renderHookAndFlush(() => useIdenticonType(ADDRESS))
     expect(result.current).toBe(IdenticonType.UNICON)
   })
 
-  it('should return ENS_AVATAR when ENS avatar URL is available and unitag has no profile image', () => {
+  it('should return ENS_AVATAR when ENS avatar URL is available and unitag has no profile image', async () => {
     jest.mocked(useUnitagByAddress).mockReturnValue({
       unitag: { username: 'x', metadata: {} } as NonNullable<
         ReturnType<typeof useUnitagByAddress>['unitag']
@@ -113,11 +114,11 @@ describe('useIdenticonType', () => {
       isFetching: false,
     } as ReturnType<typeof useENSAvatar>)
 
-    const { result } = renderHook(() => useIdenticonType(ADDRESS))
+    const { result } = await renderHookAndFlush(() => useIdenticonType(ADDRESS))
     expect(result.current).toBe(IdenticonType.ENS_AVATAR)
   })
 
-  it('should return UNITAG_PROFILE_PICTURE when unitag metadata includes avatar', () => {
+  it('should return UNITAG_PROFILE_PICTURE when unitag metadata includes avatar', async () => {
     jest.mocked(useUnitagByAddress).mockReturnValue({
       unitag: {
         username: 'hayden',
@@ -134,7 +135,7 @@ describe('useIdenticonType', () => {
       isFetching: false,
     } as ReturnType<typeof useENSAvatar>)
 
-    const { result } = renderHook(() => useIdenticonType(ADDRESS))
+    const { result } = await renderHookAndFlush(() => useIdenticonType(ADDRESS))
     expect(result.current).toBe(IdenticonType.UNITAG_PROFILE_PICTURE)
   })
 })
@@ -145,14 +146,14 @@ describe('Identicon', () => {
     jest.mocked(useENSAvatar).mockReset().mockReturnValue(stubEnsIdle() as ReturnType<typeof useENSAvatar>)
   })
 
-  it('should not render identicon markup when account is missing', () => {
-    const { container } = render(<Identicon account={undefined} size={36} />)
+  it('should not render identicon markup when account is missing', async () => {
+    const { container } = await renderAndFlush(<Identicon account={undefined} size={36} />)
     expect(screen.queryByTestId('IdenticonLoader')).not.toBeInTheDocument()
     // Provider tree may still mount wrapper nodes; Identicon itself returns null (no SVG from Unicon)
     expect(container.querySelector('svg')).toBeNull()
   })
 
-  it('should show loader while dependencies are loading then Unicon when idle', () => {
+  it('should show loader while dependencies are loading then Unicon when idle', async () => {
     jest.mocked(useUnitagByAddress).mockReturnValue({
       unitag: undefined,
       loading: true,
@@ -166,7 +167,7 @@ describe('Identicon', () => {
       isFetching: false,
     } as ReturnType<typeof useENSAvatar>)
 
-    const { rerender } = render(<Identicon account={ADDRESS} size={36} />)
+    const { rerender } = await renderAndFlush(<Identicon account={ADDRESS} size={36} />)
     expect(screen.getByTestId('IdenticonLoader')).toBeInTheDocument()
 
     jest.mocked(useUnitagByAddress).mockReturnValue({

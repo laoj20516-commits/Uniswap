@@ -9,6 +9,7 @@ import { TickDataProvider } from '../entities/tickDataProvider.js'
 import { LiquidityMath } from './liquidityMath.js'
 import { SwapMath } from './swapMath.js'
 import { TickMath } from './tickMath.js'
+import { InsufficientReservesError } from '../errors.js'
 import { invariant } from './invariant.js'
 
 interface StepComputations {
@@ -108,6 +109,11 @@ export async function v3Swap(
     } else if (JSBI.notEqual(state.sqrtPriceX96, step.sqrtPriceStartX96!)) {
       state.tick = TickMath.getTickAtSqrtRatio(state.sqrtPriceX96)
     }
+  }
+
+  // Exact-output swaps must fully satisfy `amountSpecified` (negative of desired out) or the pool cannot quote it.
+  if (!exactInput && JSBI.notEqual(state.amountSpecifiedRemaining, ZERO)) {
+    throw new InsufficientReservesError()
   }
 
   return {

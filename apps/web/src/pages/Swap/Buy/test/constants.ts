@@ -37,6 +37,7 @@ export const mockBuyFormContext = {
       code: 'USD',
     },
     notAvailableInThisRegion: false,
+    supportedTokensLoading: false,
     fetchingQuotes: false,
   },
   setBuyFormState: jest.fn(),

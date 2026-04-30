@@ -109,9 +109,9 @@ function networkNameToChain(networkName: string): string {
     sepolia: 11155111,
     ethereum_sepolia: 11155111,
   };
-  if (byName[raw] !== undefined) return getChainFromChainId(byName[raw]) ?? 'ETHEREUM';
+  if (byName[raw] !== undefined) {return getChainFromChainId(byName[raw]) ?? 'ETHEREUM';}
   const n = parseInt(raw, 10);
-  if (!Number.isNaN(n)) return getChainFromChainId(n) ?? 'ETHEREUM';
+  if (!Number.isNaN(n)) {return getChainFromChainId(n) ?? 'ETHEREUM';}
   return 'ETHEREUM';
 }
 
@@ -180,13 +180,13 @@ router.get('/:networkName/:tokenAddress', async (req, res) => {
       pools: [],
     };
 
-    res.json({
+    return res.json({
       success: true,
       data: tokenData,
     });
   } catch (error: unknown) {
     console.error('Error getting token info via GraphQL:', error);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: 'Internal server error',
     });
@@ -250,13 +250,13 @@ router.get('/:networkName/:tokenAddress/pools', async (req, res) => {
       txCount: pool.txCount ?? null,
     }));
 
-    res.json({
+    return res.json({
       success: true,
       data: list,
     });
   } catch (error: unknown) {
     console.error('Error getting token pools via GraphQL:', error);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: 'Internal server error',
     });
@@ -302,13 +302,13 @@ router.get('/:networkName/:tokenAddress/price-history', async (req, res) => {
       close: p.value,
     }));
 
-    res.json({
+    return res.json({
       success: true,
       data: priceHistory,
     });
   } catch (error: unknown) {
     console.error('Error getting token price history via GraphQL:', error);
-    res.status(500).json({
+    return res.status(500).json({
       success: false,
       error: 'Internal server error',
     });

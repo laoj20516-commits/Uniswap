@@ -78,12 +78,12 @@ export interface NativeCurrencyDescriptor {
  */
 export function getNativeCurrencyDescriptor(chainId: number): NativeCurrencyDescriptor | null {
   const chain = getChainFromChainId(chainId)
-  if (!chain) return null
+  if (!chain) {return null}
   const info = getNativeCurrencyByChain(chain)
   const byId = NATIVE_CURRENCY_BY_CHAIN_ID[chainId]
   const decimals = byId?.decimals ?? 18
   if (!info) {
-    if (!byId) return null
+    if (!byId) {return null}
     return {
       chainId,
       symbol: byId.symbol,
@@ -109,9 +109,9 @@ export function isNativeByChainAndAddress(
   address: string | null | undefined
 ): boolean {
   // ✅ 原生约定：address 为 null/undefined/'' 时视为原生
-  if (address == null || (typeof address === 'string' && address.trim() === '')) return true
+  if (address == null || (typeof address === 'string' && address.trim() === '')) {return true}
   const chain = getChainFromChainId(chainId)
-  if (!chain) return false
+  if (!chain) {return false}
   return isNativeTokenAddress(address, chain)
 }
 
@@ -134,7 +134,7 @@ export function currencyFromChainIdAndAddress(
   address?: string | null
 ): Currency | null {
   const chain = getChainFromChainId(chainId)
-  if (!chain) return null
+  if (!chain) {return null}
 
   const emptyOrNative =
     address == null ||
@@ -143,7 +143,7 @@ export function currencyFromChainIdAndAddress(
 
   if (emptyOrNative) {
     const weth9 = WETH9[chainId as keyof typeof WETH9]
-    if (weth9) return Ether.onChain(chainId)
+    if (weth9) {return Ether.onChain(chainId)}
     return null
   }
 
@@ -152,7 +152,7 @@ export function currencyFromChainIdAndAddress(
   const weth9 = WETH9[chainId as keyof typeof WETH9]
   const isWrapped = (weth9 && lower === weth9.address.toLowerCase()) || (wrappedAddr && lower === wrappedAddr)
 
-  if (isWrapped && weth9) return weth9
+  if (isWrapped && weth9) {return weth9}
   if (isWrapped && wrappedAddr) {
     return new Token(chainId, wrappedAddr, 18, 'WETH', 'Wrapped Ether', true)
   }

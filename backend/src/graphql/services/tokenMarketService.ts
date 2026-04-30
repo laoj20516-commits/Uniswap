@@ -112,11 +112,11 @@ function logHistoricalFallbackAggregated(chain: Chain, chainId: number, tokenAdd
  * GraphQL Float OHLC：禁止滥用 toFixed(2)，否则低价资产会落成 0，前端 TDP 将判定「蜡烛无效」并强制走 priceHistory fallback。
  */
 export function roundPriceForOhlcField(price: number): number {
-  if (!Number.isFinite(price)) return 0
-  if (price === 0) return 0
+  if (!Number.isFinite(price)) {return 0}
+  if (price === 0) {return 0}
   const abs = Math.abs(price)
-  if (abs >= 1) return Number(price.toFixed(4))
-  if (abs >= 0.01) return Number(price.toFixed(6))
+  if (abs >= 1) {return Number(price.toFixed(4))}
+  if (abs >= 0.01) {return Number(price.toFixed(6))}
   return Number(price.toPrecision(8))
 }
 
@@ -134,10 +134,10 @@ function forwardFillZeroOhlcCandles(
       c.low = c.low || prevClose
       c.close = prevClose
     }
-    if (c.open === 0 && c.close > 0) c.open = c.close
-    if (c.high === 0 && c.close > 0) c.high = c.close
-    if (c.low === 0 && c.close > 0) c.low = c.close
-    if (c.close > 0) prevClose = c.close
+    if (c.open === 0 && c.close > 0) {c.open = c.close}
+    if (c.high === 0 && c.close > 0) {c.high = c.close}
+    if (c.low === 0 && c.close > 0) {c.low = c.close}
+    if (c.close > 0) {prevClose = c.close}
   }
 }
 
@@ -209,7 +209,7 @@ function normalizeCurrency(currency: Currency | string | undefined, defaultCurre
  * and should not be retried as they won't resolve with retries
  */
 function isSSLError(error: unknown): boolean {
-  if (!error) return false
+  if (!error) {return false}
   const errorMessage = error instanceof Error ? error.message : String(error)
   const lowerMessage = errorMessage.toLowerCase()
   return (
@@ -769,7 +769,7 @@ async function fetchPriceFromLocalData(
         const chainId = getChainId(chain)
         getLogger().debug(`TokenMarket: Fetched price ${price} (${currency}) from local data source for ${chain} (chainId: ${chainId}):${tokenAddress}`)
         const amount = createAmountSafe(price, currency, `${chain}:${tokenAddress}:price:${currency}`)
-        if (amount) return amount
+        if (amount) {return amount}
       }
     }
 
@@ -978,7 +978,7 @@ async function fetchVolumeFromLocalData(
 
       if (volumeValue !== null && volumeValue !== undefined && typeof volumeValue === 'number') {
         const volumeStr = volumeValue.toString().trim()
-        if (volumeStr === '') return null
+        if (volumeStr === '') {return null}
         const volume = parseFloat(volumeStr)
         if (isNaN(volume) || !isFinite(volume) || volume < 0) {
           getLogger().debug(`TokenMarket: Invalid volume value in local data source for ${chain} (chainId: ${getChainId(chain)}):${tokenAddress}: ${volumeValue}`)
@@ -988,7 +988,7 @@ async function fetchVolumeFromLocalData(
           getLogger().debug(`TokenMarket: Fetched volume ${volume} from local data source for ${chain}:${tokenAddress} over ${duration}`)
         }
         const amount = createAmountSafe(volume, currency, `${chain}:${tokenAddress}:volume:${duration}`)
-        if (!amount) return null
+        if (!amount) {return null}
         return amount
       }
       return null
@@ -1003,7 +1003,7 @@ async function fetchVolumeFromLocalData(
     ) {
       const { getLocalHistoricalVolume } = await import('./localDataService.js')
       const historicalVolumeData = getLocalHistoricalVolume(chain, tokenAddress)
-      if (!historicalVolumeData || historicalVolumeData.length === 0) return null
+      if (!historicalVolumeData || historicalVolumeData.length === 0) {return null}
 
       const days = durationToDays(duration)
       const now = Math.floor(getCurrentTimestamp() / 1000)
@@ -1015,12 +1015,12 @@ async function fetchVolumeFromLocalData(
         const ts = normalizeTs(item.timestamp)
         if (ts >= cutoffTimestamp) {
           const v = typeof item.value === 'number' ? item.value : parseFloat(String(item.value ?? 0))
-          if (!isNaN(v) && isFinite(v) && v >= 0) sum += v
+          if (!isNaN(v) && isFinite(v) && v >= 0) {sum += v}
         }
       }
-      if (sum <= 0) return null
+      if (sum <= 0) {return null}
       const amount = createAmountSafe(sum, currency, `${chain}:${tokenAddress}:volume:${duration}`)
-      if (!amount) return null
+      if (!amount) {return null}
       if (process.env.VERBOSE_LOGS === 'true') {
         getLogger().debug(`TokenMarket: Aggregated volume ${sum} from historicalVolume.json for ${chain}:${tokenAddress} over ${duration}`)
       }
@@ -1245,7 +1245,7 @@ export async function getTokenMarketData(
       const bundle = await getBundle()
       if (bundle?.ethPriceUSD != null) {
         const parsed = parseFloat(String(bundle.ethPriceUSD))
-        if (parsed > 0 && isFinite(parsed)) ethPriceUSD = parsed
+        if (parsed > 0 && isFinite(parsed)) {ethPriceUSD = parsed}
       }
     }
 
@@ -1400,7 +1400,7 @@ export async function getTokenPricePercentChange(
         }
         if (priceChange != null && !isNaN(priceChange) && isFinite(priceChange)) {
           const amount = createAmountSafe(priceChange, currency, `${chain}:${tokenAddress}:percentChange`)
-          if (amount) return amount
+          if (amount) {return amount}
         }
       }
 
@@ -1627,7 +1627,7 @@ async function fetchHistoricalVolumeFromLocalData(
       }
 
       const normalizeCurrency = (curr: Currency | string | undefined, defaultCurrency: Currency): Currency => {
-        if (!curr) return defaultCurrency
+        if (!curr) {return defaultCurrency}
         if (typeof curr === 'string') {
           // Try to match string to Currency enum
           const upperCurr = curr.toUpperCase()
@@ -2325,7 +2325,7 @@ export async function getTokenPriceHighLow(
     }
 
     // 仅从本地数据源获取价格历史
-    let priceHistory = await fetchPriceHistoryFromLocalData(chain, tokenAddress, duration)
+    const priceHistory = await fetchPriceHistoryFromLocalData(chain, tokenAddress, duration)
 
     if (!priceHistory || priceHistory.length === 0) {
       getLogger().debug(`TokenMarket: No price history data for high/low calculation for ${chain} (chainId: ${chainId}):${lowerAddress}`)
@@ -2385,7 +2385,7 @@ export async function getTokenMarketCap(
     // ✅ Priority 1: Check local data source first (from localTokens.json)
     // This avoids hitting CoinGecko API rate limits and improves performance
     try {
-      const { getLocalTokenForLookup } = await import('../services/localDataService.js')
+      const { getLocalTokenForLookup } = await import('./localDataService.js')
       const localToken = getLocalTokenForLookup(chain, tokenAddress)
       if (localToken?.market?.marketCap) {
         const marketCap = localToken.market.marketCap
@@ -2409,7 +2409,7 @@ export async function getTokenMarketCap(
           }
         }
       }
-    } catch (localError) {
+    } catch {
       // If local data fetch fails, continue to cache/API fallback
       getLogger().debug(`TokenMarket: Failed to fetch market cap from local data for ${chain} (chainId: ${chainId}):${lowerAddress}, continuing to cache/API`)
     }
@@ -2476,7 +2476,7 @@ export async function getTokenFullyDilutedValuation(
     // Priority 1: Check local data source first (from localTokens.json)
     // This avoids hitting CoinGecko API rate limits
     try {
-      const { getLocalTokenForLookup } = await import('../services/localDataService.js')
+      const { getLocalTokenForLookup } = await import('./localDataService.js')
       const localToken = getLocalTokenForLookup(chain, tokenAddress)
       if (localToken?.market?.fullyDilutedValuation) {
         const fdv = localToken.market.fullyDilutedValuation
@@ -2500,7 +2500,7 @@ export async function getTokenFullyDilutedValuation(
           }
         }
       }
-    } catch (localError) {
+    } catch {
       // If local data fetch fails, continue to cache/API fallback
       getLogger().debug(`TokenMarket: Failed to fetch FDV from local data for ${chain} (chainId: ${chainId}):${lowerAddress}, continuing to cache/API`)
     }
@@ -2596,6 +2596,6 @@ export function cleanupPriceCache(): void {
 
 /**
  * Token Market 清理策略已统一注册到 CacheCleanupManager。
- * 在 initializeDefaultCleanupStrategies() 中通过 registerTokenMarketStrategies() 注册并启动。
+ * 在 initializeDefaultCleanupStrategies() 中通过 tokenServiceInternalCaches 合并策略注册并启动。
  * 本模块仅导出清理函数供 CacheCleanupManager 调用。
  */

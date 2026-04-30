@@ -1,6 +1,7 @@
 /**
  * EmbeddedWallet ConnectRPC：本地显式 handler，Unary 透明转发到上游（默认与 Connect /v2 网关同源：
  * `config.connectRpcProxy.productionGatewayUrl` + `/v2`）。不解析 proto，与 Evervault/网关 JSON 契约一致。
+ * 设 `EMBEDDED_WALLET_LOCAL_STUB=true` 时由 `embeddedWalletLocalStub` 处理 Unary，不发起上游 fetch。
  *
  * 环境变量来源与全仓一致：根目录 `.env.defaults` 由入口 `loadEnvWithTier` → `loadRepoEnvDefaultsOnce` 注入；
  * `localDataPreference` / `USE_LOCAL_ONLY` 仅影响本地数据源策略，与网关 URL 无关。
@@ -14,6 +15,7 @@ import type { Request, Response } from 'express'
 import { config } from '../config/env.js'
 import { loadRepoEnvDefaultsOnce } from '../config/loadRepoEnvDefaults.js'
 import { getLogger } from '../utils/logger.js'
+import { tryEmbeddedWalletLocalStub } from './embeddedWalletLocalStub.js'
 
 function setEmbeddedWalletNoCacheHeaders(res: Response): void {
   res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate')
@@ -68,9 +70,9 @@ export function getEmbeddedWalletConnectUpstreamBase(): string {
 function pickForwardHeaders(req: Request): Record<string, string> {
   const headers: Record<string, string> = {}
   for (const [k, v] of Object.entries(req.headers)) {
-    if (v === undefined) continue
+    if (v === undefined) {continue}
     const lower = k.toLowerCase()
-    if (lower === 'host' || lower === 'connection' || lower === 'content-length') continue
+    if (lower === 'host' || lower === 'connection' || lower === 'content-length') {continue}
     const allow =
       lower.startsWith('connect-') ||
       lower === 'content-type' ||
@@ -121,10 +123,10 @@ export function buildEmbeddedWalletUpstreamForwardHeaders(req: Request): Record<
 
 function serializePostBody(req: Request): string | undefined {
   const method = req.method.toUpperCase()
-  if (method !== 'POST') return undefined
-  if (req.body == null) return undefined
-  if (typeof req.body === 'string') return req.body
-  if (Buffer.isBuffer(req.body)) return req.body.toString('utf8')
+  if (method !== 'POST') {return undefined}
+  if (req.body == null) {return undefined}
+  if (typeof req.body === 'string') {return req.body}
+  if (Buffer.isBuffer(req.body)) {return req.body.toString('utf8')}
   return JSON.stringify(req.body)
 }
 
@@ -134,7 +136,12 @@ function serializePostBody(req: Request): string | undefined {
 export async function forwardEmbeddedWalletUnary(
   req: Request,
   methodName: string,
-): Promise<{ status: number; headers: Record<string, string>; body: string }> {
+): Promise<{ status: number; headers: Record<string, string>; body: string; setCookie?: string[] }> {
+  const stubbed = await tryEmbeddedWalletLocalStub(req, methodName)
+  if (stubbed) {
+    return stubbed
+  }
+
   const base = getEmbeddedWalletConnectUpstreamBase()
   const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : ''
   const target = new URL(
@@ -178,7 +185,8 @@ export async function forwardEmbeddedWalletUnary(
   res.headers.forEach((value, key) => {
     outHeaders[key] = value
   })
-  return { status: res.status, headers: outHeaders, body: text }
+  const setCookie = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : undefined
+  return { status: res.status, headers: outHeaders, body: text, setCookie }
 }
 
 /**
@@ -186,11 +194,15 @@ export async function forwardEmbeddedWalletUnary(
  */
 export function applyEmbeddedWalletForwardResponse(
   res: Response,
-  forward: { status: number; headers: Record<string, string>; body: string },
+  forward: { status: number; headers: Record<string, string>; body: string; setCookie?: string[] },
 ): void {
   for (const [k, v] of Object.entries(forward.headers)) {
-    if (HOP_BY_HOP_HEADERS.has(k.toLowerCase())) continue
+    if (k.toLowerCase() === 'set-cookie') {continue}
+    if (HOP_BY_HOP_HEADERS.has(k.toLowerCase())) {continue}
     res.setHeader(k, v)
+  }
+  if (forward.setCookie && forward.setCookie.length > 0) {
+    res.setHeader('set-cookie', forward.setCookie)
   }
   setEmbeddedWalletNoCacheHeaders(res)
   res.status(forward.status).send(forward.body)

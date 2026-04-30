@@ -1,5 +1,5 @@
-import AppDataSource from '../src/ormconfig';
-import { PermitSigEntity } from '../src/entities/PermitSig';
+import AppDataSource from '../src/ormconfig.js'
+import { PermitSigEntity } from '../src/entities/PermitSig.js'
 
 async function cleanup() {
   await AppDataSource.initialize();

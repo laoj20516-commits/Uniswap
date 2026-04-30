@@ -7,8 +7,10 @@
  * 与 graphQLcache.ts 约定：getCacheInfo(key) 返回的 age、ttl、remaining 均为秒（与 cache 内部存储一致）。
  * TTL 单位：getTTLByKeySync(key)、CACHE_TTL[cacheType] 均为毫秒；与 getCacheInfo 比较时需 /1000 转为秒。
  *
- * ✅ 统一清理策略：使用 DEFAULT_CLEANUP_STRATEGIES.unified + runUnifiedCleanup() 单入口，
- * 与 CacheKeyBuilder.SUPPORTED_QUERY_FIELD_KEYS 对齐。
+ * ✅ 生产默认定时：仅在全局单例上注册少量策略（redisRecoveryFlush + unified +
+ * tokenServiceInternalCaches），避免 initializeDefaultCleanupStrategies() 为每层/每类各挂一个 setInterval。
+ * 统一 GraphQL/Redis 入口：DEFAULT_CLEANUP_STRATEGIES.unified + runUnifiedCleanup()，
+ * 与 CacheKeyBuilder.SUPPORTED_QUERY_FIELD_KEYS 对齐。layer1/layer2/… 等条目保留为策略目录，供按需或 unified 分项对照。
  *
  * ⚠️ 重要说明：此文件中的缓存层级（CacheLayer）与区块链网络层级（NetworkLayer）是不同的概念：
  *
@@ -222,6 +224,16 @@ export const UNIFIED_CLEANUP_STRATEGY_CONFIG = {
 } as const
 
 /**
+ * 生产环境 `initializeDefaultCleanupStrategies()` 实际注册并 `startAll` 的策略名。
+ * 刻意保持少量 `setInterval`，避免在 `cacheCleanupManager` 单例上挂 layer1/layer2/… 各一套定时器。
+ */
+export const DEFAULT_SCHEDULED_CLEANUP_STRATEGY_NAMES = [
+  'redisRecoveryFlush',
+  'unified',
+  'tokenServiceInternalCaches',
+] as const
+
+/**
  * 与 CacheKeyBuilder.SUPPORTED_QUERY_FIELD_KEYS 对齐的缓存键前缀列表
  * 用于按类型清理时保证与 Query 字段一致（键格式为 "fieldName:" 或 "fieldName:..."）
  */
@@ -237,7 +249,6 @@ export const UNIFIED_CLEANUP_KEY_PREFIXES: readonly string[] = [
   'pools',
   'poolData',
   'transactions',
-  'exploreStats',
   'protocolStats',
   'tokenRankings',
   'listPositions',
@@ -410,6 +421,9 @@ export const FRONTEND_POLLING_INTERVALS = {
  * 2. 清理间隔应该小于前端轮询间隔，避免清理后立即被前端请求
  * 3. 短期缓存（价格、市场数据）需要更频繁的清理
  * 4. 长期缓存（Token基础信息、Project）可以较长时间清理
+ *
+ * 注意：除 `redisRecoveryFlush` 与 `unified` 外，其余键为策略目录/按需清理参考，
+ * `initializeDefaultCleanupStrategies()` 不会把它们全部注册为定时任务（见 DEFAULT_SCHEDULED_CLEANUP_STRATEGY_NAMES）。
  */
 export const DEFAULT_CLEANUP_STRATEGIES: Record<string, CleanupStrategy> = {
   /**
@@ -490,8 +504,14 @@ export const DEFAULT_CLEANUP_STRATEGIES: Record<string, CleanupStrategy> = {
       } catch {
         // 非关键路径：忽略单次失败
       }
+      // 原独立 blockInfo 策略（10s）已合并到此轻量 tick，避免再多挂一个 setInterval
+      try {
+        cleanupBlockInfoCaches()
+      } catch {
+        // 非关键路径
+      }
     },
-    description: 'Redis 恢复后写队列补刷（15秒间隔）',
+    description: 'Redis 恢复写队列补刷 + blockInfo 过期扫描（15秒间隔）',
   },
 
   /**
@@ -798,7 +818,7 @@ export function getRecommendedCleanupIntervalByLayer(
   const { frontendPollingInterval } = options || {}
 
   switch (layer) {
-    case CacheLayer.LAYER1:
+    case CacheLayer.LAYER1: {
       // Layer1: 基础数据缓存
       // TTL: 1小时（TOKEN, TOKEN_PROJECT）
       // 前端轮询: 很少直接轮询
@@ -808,8 +828,9 @@ export function getRecommendedCleanupIntervalByLayer(
         layer1Interval = Math.min(layer1Interval, frontendPollingInterval * 0.8)
       }
       return layer1Interval
+    }
 
-    case CacheLayer.LAYER2:
+    case CacheLayer.LAYER2: {
       // Layer2: 查询结果缓存
       // TTL: 15-30分钟（POOL_LIST, TOP_TOKENS, SWAPPABLE_TOKENS, TOKEN_PROJECTS, EXPLORE_STATS, TRANSACTIONS）
       // 前端轮询: 30秒（isV3SubgraphStale），1分钟（Normal）
@@ -820,8 +841,9 @@ export function getRecommendedCleanupIntervalByLayer(
         layer2Interval = Math.min(layer2Interval, frontendPollingInterval * 0.8)
       }
       return layer2Interval
+    }
 
-    case CacheLayer.LAYER3:
+    case CacheLayer.LAYER3: {
       // Layer3: 市场数据缓存
       // TTL: 5-15分钟（TOKEN_PRICE, TOKEN_MARKET）
       // 前端轮询: 30秒-1分钟
@@ -831,6 +853,7 @@ export function getRecommendedCleanupIntervalByLayer(
         layer3Interval = Math.min(layer3Interval, frontendPollingInterval * 0.8)
       }
       return layer3Interval
+    }
 
     default:
       return 10 * 60 * 1000 // 默认 10 分钟
@@ -843,44 +866,26 @@ export function getRecommendedCleanupIntervalByLayer(
 export const cacheCleanupManager = new CacheCleanupManager()
 
 /**
- * 注册 Token Market 相关清理策略（来自 tokenMarketService 的私有 Map 缓存）
- * 与 cleanupMarketDataCaches() 互补：后者清理 graphQLcache 中的 tokenMarket/tokenPrice 等键，
- * 本函数清理 tokenMarketService 内部的 marketCache、priceHistoryCache、priceCache 等。
+ * 合并 Token Market / TokenProject 各 service 内部 Map 的过期清理为**单一**定时策略，
+ * 避免 tokenMarket、tokenPriceHistory、tokenPrice、tokenProject 各占一个 setInterval。
+ * 间隔取各推荐值中的较小者（由市场类 TTL 主导）；各 cleanupFn 仅删过期项，提高调用频率无害。
  */
-function registerTokenMarketStrategies(): void {
-  cacheCleanupManager.registerStrategy('tokenMarket', {
-    interval: getRecommendedCleanupInterval('TOKEN_MARKET', {
-      frontendPollingInterval: 30 * 1000,
-    }),
-    cleanupFn: cleanupMarketCache,
-    description: 'Token Market 缓存清理（tokenMarketService 内部 marketCache/marketCapCache/fdvCache）',
-  })
-  cacheCleanupManager.registerStrategy('tokenPriceHistory', {
-    interval: getRecommendedCleanupInterval('TOKEN_PRICE_HISTORY', {
-      frontendPollingInterval: 60 * 1000,
-    }),
-    cleanupFn: cleanupPriceHistoryCache,
-    description: 'Token Price History 缓存清理（tokenMarketService 内部 priceHistoryCache）',
-  })
-  cacheCleanupManager.registerStrategy('tokenPrice', {
-    interval: getRecommendedCleanupInterval('TOKEN_PRICE', {
-      frontendPollingInterval: 30 * 1000,
-    }),
-    cleanupFn: cleanupPriceCache,
-    description: 'Token Price 缓存清理（tokenMarketService 内部 priceCache）',
-  })
-}
-
-/**
- * 注册 TokenProject 清理策略（来自 tokenProjectService 的 projectCache Map）
- * 与 cleanupTokenCaches() 互补：后者清理 graphQLcache 中 tokenProject 前缀的键，
- * 本函数清理 tokenProjectService 内部的 projectCache（按 getTTLByKeySync 过期）。
- */
-function registerTokenProjectStrategy(): void {
-  cacheCleanupManager.registerStrategy('tokenProject', {
-    interval: getRecommendedCleanupInterval('TOKEN_PROJECT'),
-    cleanupFn: cleanupProjectCache,
-    description: 'TokenProject 缓存清理（30分钟间隔，TTL=1小时，数据变化频率低）',
+function registerTokenServiceInternalCleanupStrategy(): void {
+  const intervalMs = Math.min(
+    getRecommendedCleanupInterval('TOKEN_MARKET', { frontendPollingInterval: 30 * 1000 }),
+    getRecommendedCleanupInterval('TOKEN_PRICE', { frontendPollingInterval: 30 * 1000 }),
+    getRecommendedCleanupInterval('TOKEN_PRICE_HISTORY', { frontendPollingInterval: 60 * 1000 }),
+  )
+  cacheCleanupManager.registerStrategy('tokenServiceInternalCaches', {
+    interval: intervalMs,
+    cleanupFn: () => {
+      cleanupMarketCache()
+      cleanupPriceHistoryCache()
+      cleanupPriceCache()
+      cleanupProjectCache()
+    },
+    description:
+      'Token 服务内部 Map 合并清理（market/priceHistory/price + tokenProject projectCache，按 TTL 过期项）',
   })
 }
 
@@ -889,40 +894,48 @@ function registerTokenProjectStrategy(): void {
  *
  * 仅注册「清理过期条目」的定时策略。clearLocalDataCaches / clearAllCaches 为按需全量清理，
  * 不在此注册（见 CACHE_CLEANUP_GUIDE.md「定时清理 vs 按需清理」）。
+ *
+ * 生产路径只在单例上挂 **3** 个 interval：Redis 恢复补刷（含 blockInfo 轻量扫描）、统一 GraphQL/Redis 清理、
+ * token 相关 service 内部 Map 合并清理。`DEFAULT_CLEANUP_STRATEGIES` 中其余条目为目录参考，不自动注册。
  */
 export function initializeDefaultCleanupStrategies(): void {
-  // 注册所有默认清理策略（均为清理过期条目，非全量清空）
-  for (const [name, strategy] of Object.entries(DEFAULT_CLEANUP_STRATEGIES)) {
-    cacheCleanupManager.registerStrategy(name, strategy)
+  const redis = DEFAULT_CLEANUP_STRATEGIES.redisRecoveryFlush
+  const unified = DEFAULT_CLEANUP_STRATEGIES.unified
+  if (redis) {
+    cacheCleanupManager.registerStrategy('redisRecoveryFlush', redis)
   }
+  if (unified) {
+    cacheCleanupManager.registerStrategy('unified', unified)
+  }
+  registerTokenServiceInternalCleanupStrategy()
 
-  // 注册 Token Market 专用清理策略（tokenMarketService 内部 Map 缓存，按 TTL 清除过期条目）
-  registerTokenMarketStrategies()
-
-  // 注册 TokenProject 专用清理策略（tokenProjectService 内部 projectCache，按 TTL 清除过期条目）
-  registerTokenProjectStrategy()
-
-  // 启动所有清理策略
   cacheCleanupManager.startAll()
 
-  getLogger().info('CacheCleanupManager: Initialized default cleanup strategies', {
-    strategyCount: Object.keys(DEFAULT_CLEANUP_STRATEGIES).length,
+  getLogger().info('CacheCleanupManager: Initialized default cleanup strategies (consolidated schedulers)', {
+    strategyNames: [...DEFAULT_SCHEDULED_CLEANUP_STRATEGY_NAMES],
+    catalogStrategyCount: Object.keys(DEFAULT_CLEANUP_STRATEGIES).length,
   })
 }
 
 /**
- * 仅初始化并启动统一清理策略（不注册 layer1/layer2/layer3 等独立策略）
- * 适用于希望单一入口、与 SUPPORTED_QUERY_FIELD_KEYS 对齐的清理场景
+ * 与生产默认相同的「精简定时」组合：Redis 恢复 tick、统一清理、token 服务内部 Map 合并清理。
+ * 不再注册 layer1/layer2/layer3、shortLived、mediumLived 等独立 interval（与 initializeDefaultCleanupStrategies 对齐）。
  */
 export function initializeUnifiedCleanupStrategyOnly(): void {
-  const strategy = DEFAULT_CLEANUP_STRATEGIES.unified
-  if (!strategy) {
+  const redis = DEFAULT_CLEANUP_STRATEGIES.redisRecoveryFlush
+  const unified = DEFAULT_CLEANUP_STRATEGIES.unified
+  if (!unified) {
     getLogger().warn('CacheCleanupManager: unified strategy not found in DEFAULT_CLEANUP_STRATEGIES')
     return
   }
-  cacheCleanupManager.registerStrategy('unified', strategy)
+  if (redis) {
+    cacheCleanupManager.registerStrategy('redisRecoveryFlush', redis)
+  }
+  cacheCleanupManager.registerStrategy('unified', unified)
+  registerTokenServiceInternalCleanupStrategy()
   cacheCleanupManager.startAll()
-  getLogger().info('CacheCleanupManager: Initialized unified cleanup strategy only', {
+  getLogger().info('CacheCleanupManager: Initialized consolidated cleanup strategies (unified entry alias)', {
+    strategyNames: [...DEFAULT_SCHEDULED_CLEANUP_STRATEGY_NAMES],
     intervalMs: UNIFIED_CLEANUP_STRATEGY_CONFIG.intervalMs,
     expiredOnly: UNIFIED_CLEANUP_STRATEGY_CONFIG.expiredOnly,
     includeRedis: UNIFIED_CLEANUP_STRATEGY_CONFIG.includeRedis,
@@ -1023,7 +1036,7 @@ export function smartCleanup(options?: {
 
   for (const key of keys) {
     const info = getCacheInfo(key)
-    if (!info) continue
+    if (!info) {continue}
 
     const layer = getCacheLayerFromKey(key)
     // info.age and info.ttl are both in seconds
@@ -1808,7 +1821,7 @@ function invalidateCacheKey(cacheKey: string): void {
  */
 export function invalidateQueryCacheByField(params: QueryCacheKeyParamsUnion): number {
   const cacheKey = CacheKeys.query(params)
-  if (!cacheKey) return 0
+  if (!cacheKey) {return 0}
   invalidateCacheKey(cacheKey)
   getLogger().debug(`CacheCleanupManager: Invalidated Query cache`, { field: params.field, cacheKey })
   return 1
@@ -2566,6 +2579,7 @@ export default {
   invalidateTransactionNotificationCache,
   // 统一清理策略（与 CacheKeyBuilder / SUPPORTED_QUERY_FIELD_KEYS 对齐）
   UNIFIED_CLEANUP_STRATEGY_CONFIG,
+  DEFAULT_SCHEDULED_CLEANUP_STRATEGY_NAMES,
   UNIFIED_CLEANUP_KEY_PREFIXES,
   runUnifiedCleanup,
   cleanupByUnifiedKeyPrefixes,

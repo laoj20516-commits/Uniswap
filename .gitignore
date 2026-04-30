@@ -30,6 +30,9 @@ build
 apps/web/public/web/
 backend/src/web/
 
+# Local unitags JSON store (dev persistence)
+backend/data/unitags-local.json
+
 # misc
 .DS_Store
 *.pem
@@ -47,6 +50,8 @@ yarn-error.log*
 .env.production
 .env.local
 .env.defaults
+# 本地 Anvil 充值地址列表（run-anvil-local-mainnet.mjs 可选读取）
+.anvil-extra-funded-addresses
 # turbo
 .turbo
 

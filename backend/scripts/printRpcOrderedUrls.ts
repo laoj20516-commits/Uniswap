@@ -20,6 +20,11 @@
  * cd backend && npx tsx scripts/printRpcOrderedUrls.ts
  * ```
  *
+ * ### 可选参数
+ *
+ * - **`--ref`**：每条链额外打印与 **`chainInfo`「QuickNode + 公共 Default」** 对齐的参考列表（`getResolvedRpcUrlList`，见 `rpcConfig.ts`），用于对照顺序；与含 `RPC_URL_*`/Anvil 的完整列表不同属正常。
+ * - **`--compact`**：每链一行摘要（含 `--ref` 时附加 ref 首条）。
+ *
  * ## 环境变量从哪读
  *
  * 1. 仓库根目录 `.env.defaults`（override: false，与 `src/config/env.ts` 一致）
@@ -41,7 +46,11 @@ import { resolve } from 'path'
 import dotenv from 'dotenv'
 import { getRepoRootDir } from '../src/utils/runtimePaths.js'
 import { ALL_CHAIN_IDS } from '../src/constants/chainAddresses.js'
-import { getOrderedRpcUrls } from '../src/utils/rpcConfig.js'
+import { getOrderedRpcUrls, getResolvedRpcUrlList } from '../src/utils/rpcConfig.js'
+
+const args = process.argv.slice(2)
+const showRef = args.includes('--ref')
+const compact = args.includes('--compact')
 
 const repoRoot = getRepoRootDir()
 const defaultsPath = resolve(repoRoot, '.env.defaults')
@@ -66,6 +75,11 @@ console.log('env hints:', {
   RPC_URL_1: process.env.RPC_URL_1 ? '(set)' : '(empty)',
   QUICKNODE_ENDPOINT_NAME: process.env.QUICKNODE_ENDPOINT_NAME ? '(set)' : '(empty)',
   QUICKNODE_ENDPOINT_TOKEN: process.env.QUICKNODE_ENDPOINT_TOKEN ? '(set)' : '(empty)',
+  RPC_ALLOW_LEGACY_CRA_SOR_FALLBACK: process.env.RPC_ALLOW_LEGACY_CRA_SOR_FALLBACK
+    ? `(set=${process.env.RPC_ALLOW_LEGACY_CRA_SOR_FALLBACK})`
+    : process.env.RPC_ALLOW_REACT_APP_FALLBACK
+      ? `(deprecated alias=${process.env.RPC_ALLOW_REACT_APP_FALLBACK})`
+      : '(empty)',
 })
 console.log('')
 
@@ -75,7 +89,9 @@ const rows: { chainId: number; count: number; first: string | null }[] = []
 const uniqueChainIds: number[] = []
 const seen = new Set<number>()
 for (const id of ALL_CHAIN_IDS) {
-  if (seen.has(id)) continue
+  if (seen.has(id)) {
+    continue
+  }
   seen.add(id)
   uniqueChainIds.push(id)
 }
@@ -84,6 +100,16 @@ for (const chainId of uniqueChainIds) {
   const urls = getOrderedRpcUrls(chainId)
   const first = urls[0] ?? null
   rows.push({ chainId, count: urls.length, first })
+  const refList = showRef || compact ? getResolvedRpcUrlList(chainId) : []
+  const refFirst = refList[0] ? maskUrl(refList[0]) : '(none)'
+
+  if (compact) {
+    console.log(
+      `chainId=${chainId} count=${urls.length} first=${first ? maskUrl(first) : '(null)'} | refQnFb[0]=${refFirst} (n=${refList.length})`,
+    )
+    continue
+  }
+
   console.log(`--- chainId ${chainId} (${urls.length} URL(s)) ---`)
   if (urls.length === 0) {
     console.log('  (empty → AlphaRouter / getRpcProviderByChainId 会失败)')
@@ -91,6 +117,16 @@ for (const chainId of uniqueChainIds) {
     urls.forEach((u, i) => {
       console.log(`  [${i + 1}] ${maskUrl(u)}`)
     })
+  }
+  if (showRef) {
+    console.log(`  [chainInfo ref: QuickNode + FALLBACK only, ${refList.length} url(s)]`)
+    if (refList.length === 0) {
+      console.log('  (no QuickNode mapping / no FALLBACK row — 见 rpcConfig)')
+    } else {
+      refList.forEach((u, i) => {
+        console.log(`  ref[${i + 1}] ${maskUrl(u)}`)
+      })
+    }
   }
   console.log('')
 }

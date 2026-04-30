@@ -114,7 +114,7 @@ let resolvedUnifiedDataSourcePath: string | null = null
  * so that local data is found whether the backend runs from backend/ or monorepo root.
  */
 function getResolvedUnifiedDataSourcePath(): string {
-  if (resolvedUnifiedDataSourcePath !== null) return resolvedUnifiedDataSourcePath
+  if (resolvedUnifiedDataSourcePath !== null) {return resolvedUnifiedDataSourcePath}
   if (fs.existsSync(UNIFIED_DATA_SOURCE_PATH)) {
     resolvedUnifiedDataSourcePath = UNIFIED_DATA_SOURCE_PATH
     return resolvedUnifiedDataSourcePath
@@ -329,7 +329,7 @@ function buildTokenPairKey(a: string, b: string): string {
 
 function getPoolProtocolBucket(pool: LocalPoolDataSource): PoolProtocolBucket {
   const pv = (pool.protocolVersion ?? '').toUpperCase()
-  if (pv === 'V2' || pv === 'V3' || pv === 'V4') return pv
+  if (pv === 'V2' || pv === 'V3' || pv === 'V4') {return pv}
   return 'UNKNOWN'
 }
 
@@ -339,12 +339,12 @@ function addPoolLookupKey(
   key: string | null | undefined,
   pool: LocalPoolDataSource
 ): void {
-  if (!key || typeof key !== 'string') return
+  if (!key || typeof key !== 'string') {return}
   const k = key.trim().toLowerCase()
-  if (!k) return
-  if (!map.has(chainId)) map.set(chainId, new Map<string, LocalPoolDataSource>())
+  if (!k) {return}
+  if (!map.has(chainId)) {map.set(chainId, new Map<string, LocalPoolDataSource>())}
   const byChain = map.get(chainId)!
-  if (!byChain.has(k)) byChain.set(k, pool)
+  if (!byChain.has(k)) {byChain.set(k, pool)}
 }
 
 function addPoolLookupKeyByVersion(
@@ -354,14 +354,14 @@ function addPoolLookupKeyByVersion(
   key: string | null | undefined,
   pool: LocalPoolDataSource
 ): void {
-  if (!key || typeof key !== 'string') return
+  if (!key || typeof key !== 'string') {return}
   const k = key.trim().toLowerCase()
-  if (!k) return
-  if (!map.has(chainId)) map.set(chainId, new Map<PoolProtocolBucket, Map<string, LocalPoolDataSource>>())
+  if (!k) {return}
+  if (!map.has(chainId)) {map.set(chainId, new Map<PoolProtocolBucket, Map<string, LocalPoolDataSource>>())}
   const byChain = map.get(chainId)!
-  if (!byChain.has(version)) byChain.set(version, new Map<string, LocalPoolDataSource>())
+  if (!byChain.has(version)) {byChain.set(version, new Map<string, LocalPoolDataSource>())}
   const byVersion = byChain.get(version)!
-  if (!byVersion.has(k)) byVersion.set(k, pool)
+  if (!byVersion.has(k)) {byVersion.set(k, pool)}
 }
 
 function rebuildPoolsByChainIdIndex(pools: LocalPoolDataSource[]): void {
@@ -378,8 +378,8 @@ function rebuildPoolsByChainIdIndex(pools: LocalPoolDataSource[]): void {
     } else if (pool.chain != null) {
       cid = getChainIdNumber(pool.chain as Chain)
     }
-    if (cid == null) continue
-    if (!index.has(cid)) index.set(cid, [])
+    if (cid == null) {continue}
+    if (!index.has(cid)) {index.set(cid, [])}
     index.get(cid)!.push(pool)
 
     // Pool lookup keys (fast path for getLocalPool / getPoolByVersion).
@@ -391,26 +391,26 @@ function rebuildPoolsByChainIdIndex(pools: LocalPoolDataSource[]): void {
     addPoolLookupKey(cid, lookupIndex, address, pool)
     addPoolLookupKey(cid, lookupIndex, poolId, pool)
     // Also accept "chainId:address" lookup shape used by callers.
-    if (address) addPoolLookupKey(cid, lookupIndex, `${cid}:${address}`, pool)
+    if (address) {addPoolLookupKey(cid, lookupIndex, `${cid}:${address}`, pool)}
     addPoolLookupKeyByVersion(cid, bucket, lookupVersionIndex, id, pool)
     addPoolLookupKeyByVersion(cid, bucket, lookupVersionIndex, address, pool)
     addPoolLookupKeyByVersion(cid, bucket, lookupVersionIndex, poolId, pool)
-    if (address) addPoolLookupKeyByVersion(cid, bucket, lookupVersionIndex, `${cid}:${address}`, pool)
+    if (address) {addPoolLookupKeyByVersion(cid, bucket, lookupVersionIndex, `${cid}:${address}`, pool)}
 
     const token0 = getPoolTokenAddress(pool.token0)
     const token1 = getPoolTokenAddress(pool.token1)
-    if (!token0 || !token1) continue
-    if (!pairIndex.has(cid)) pairIndex.set(cid, new Map<string, LocalPoolDataSource[]>())
+    if (!token0 || !token1) {continue}
+    if (!pairIndex.has(cid)) {pairIndex.set(cid, new Map<string, LocalPoolDataSource[]>())}
     const chainPairIndex = pairIndex.get(cid)!
     const key = buildTokenPairKey(token0, token1)
-    if (!chainPairIndex.has(key)) chainPairIndex.set(key, [])
+    if (!chainPairIndex.has(key)) {chainPairIndex.set(key, [])}
     chainPairIndex.get(key)!.push(pool)
 
-    if (!pairVersionIndex.has(cid)) pairVersionIndex.set(cid, new Map<string, Map<PoolProtocolBucket, LocalPoolDataSource[]>>())
+    if (!pairVersionIndex.has(cid)) {pairVersionIndex.set(cid, new Map<string, Map<PoolProtocolBucket, LocalPoolDataSource[]>>())}
     const chainPairVersionIndex = pairVersionIndex.get(cid)!
-    if (!chainPairVersionIndex.has(key)) chainPairVersionIndex.set(key, new Map<PoolProtocolBucket, LocalPoolDataSource[]>())
+    if (!chainPairVersionIndex.has(key)) {chainPairVersionIndex.set(key, new Map<PoolProtocolBucket, LocalPoolDataSource[]>())}
     const byVersion = chainPairVersionIndex.get(key)!
-    if (!byVersion.has(bucket)) byVersion.set(bucket, [])
+    if (!byVersion.has(bucket)) {byVersion.set(bucket, [])}
     byVersion.get(bucket)!.push(pool)
   }
   poolsByChainIdIndex = index
@@ -537,7 +537,7 @@ export function getTokensFromTokenList(context?: Record<string, unknown>): Local
     if (tokenListData.tokens && isLocalTokenDataSourceArray(tokenListData.tokens)) {
       return tokenListData.tokens.map((token) => ({
         ...token,
-        context: context,
+        context,
       }))
     }
   }
@@ -629,16 +629,16 @@ function buildProjectIdToTokensIndex(tokens: LocalTokenDataSource[]): Map<string
   const index = new Map<string, Array<{ chain: Chain; address: string }>>()
   for (const token of tokens) {
     const projectId = (token.project as { id?: string } | undefined)?.id ?? token.id
-    if (!projectId || typeof projectId !== 'string') continue
+    if (!projectId || typeof projectId !== 'string') {continue}
     let chain: Chain | undefined = token.chain as Chain | undefined
     if (!chain && token.chainId != null) {
       chain = getChainFromChainId(Number(token.chainId)) ?? undefined
     }
-    if (!chain) continue
+    if (!chain) {continue}
     const address = token.address ?? (typeof token.id === 'string' ? token.id.split(':')[1] : '') ?? ''
-    if (!address) continue
+    if (!address) {continue}
     const key = projectId.toLowerCase().trim()
-    if (!index.has(key)) index.set(key, [])
+    if (!index.has(key)) {index.set(key, [])}
     index.get(key)!.push({ chain, address: address.toLowerCase() })
   }
   return index
@@ -649,9 +649,9 @@ function buildProjectIdToTokensIndex(tokens: LocalTokenDataSource[]): Map<string
  * 与 TokenProject.tokens 的 simple project ID 路径一致。
  */
 export function getTokensByProjectId(projectId: string): Array<{ chain: Chain; address: string }> {
-  if (!projectId || typeof projectId !== 'string' || projectId.trim() === '') return []
+  if (!projectId || typeof projectId !== 'string' || projectId.trim() === '') {return []}
   getLocalTokens()
-  if (!projectIdToTokensIndex) return []
+  if (!projectIdToTokensIndex) {return []}
   const key = projectId.toLowerCase().trim()
   return projectIdToTokensIndex.get(key) ?? []
 }
@@ -676,7 +676,7 @@ function getTokensFromStablecoins(): LocalTokenDataSource[] {
     ChainEnum.Ethereum,
     NATIVE_ADDRESS_FOR_TRADING_API
   )
-  if (!entry?.data) return []
+  if (!entry?.data) {return []}
   stablecoinsCache = entry
   return Array.isArray(entry.data) ? entry.data : []
 }
@@ -712,7 +712,7 @@ export function getLocalTokens(context?: Record<string, unknown>): LocalTokenDat
     sourceName: string,
     stats: LocalTokenChainMergeStats,
   ): LocalTokenDataSource => {
-    if (!token || typeof token !== 'object') return token
+    if (!token || typeof token !== 'object') {return token}
 
     // ① 与 unifiedDataSourceChainAlignment、前端 chainInfo 一致：只要 JSON 里存在**有效正整数 chainId**，就以它为真源，绝不用 `chain` 去覆盖该 chainId。
     //    - 可映射（CHAIN_ID_TO_CHAIN）：对齐 `chain` 为 GraphQL 枚举。
@@ -745,7 +745,7 @@ export function getLocalTokens(context?: Record<string, unknown>): LocalTokenDat
     }
 
     // ② 无有效数字 chainId（缺失/非整数/≤0）：才用 `chain` → canonical chainId（兼容仅写 chain 的 tokenlist）
-    if (!token.chain) return token
+    if (!token.chain) {return token}
     try {
       const canonicalChainId = getChainId(token.chain as Chain)
       const parsedChainId = Number(token.chainId)
@@ -824,7 +824,7 @@ export function getLocalTokens(context?: Record<string, unknown>): LocalTokenDat
 
       const stableAddr = String(token.address ?? '').toLowerCase()
       const syncFields = (target?: LocalTokenDataSource): void => {
-        if (!target) return
+        if (!target) {return}
         if (token.symbol && target.symbol !== token.symbol) {
           target.symbol = token.symbol
           changed = true
@@ -1019,7 +1019,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
         : requestAddress
   // ✅ 「仅 chain」时按 sdk-core Currency 类型精准判断：解析为 Ether/Token 后取 wrapped.address + 原生地址变体
   const addressesToTry: (string | null | undefined)[] = (() => {
-    if (!isChainOnly) return [lowerAddress]
+    if (!isChainOnly) {return [lowerAddress]}
     const currency = currencyFromChainAndAddress(effectiveChain, undefined)
     const fromCurrency =
       currency && isNativeCurrency(currency)
@@ -1070,23 +1070,23 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
       // ✅ 请求为 null/undefined 时：只按 chain 匹配「无 address」的 token
       if (addrToTryLower == null) {
         const tokenAddrEmpty = tokenAddress == null || tokenAddress === '' || (typeof tokenAddress === 'string' && tokenAddress.trim() === '')
-        if (!tokenAddrEmpty) continue
-        if (tokenChainId !== null && tokenChainId === chainId) return true
+        if (!tokenAddrEmpty) {continue}
+        if (tokenChainId !== null && tokenChainId === chainId) {return true}
         if (tokenChain) {
           const tokenChainStr = String(tokenChain as unknown as string)
           const chainStr = typeof effectiveChain === 'string' ? effectiveChain : String(effectiveChain)
-          if (tokenChainStr.toUpperCase() === chainStr.toUpperCase()) return true
+          if (tokenChainStr.toUpperCase() === chainStr.toUpperCase()) {return true}
         }
         continue
       }
 
       // ✅ 优先级 0: 请求参数为完整 tokenId（如 "196:native"）时，按 token.id 匹配
       if (addrToTryLower && typeof tokenId === 'string' && tokenId.toLowerCase() === (typeof addrToTryLower === 'string' ? addrToTryLower : '')) {
-        if (tokenChainId !== null && tokenChainId === chainId) return true
+        if (tokenChainId !== null && tokenChainId === chainId) {return true}
         if (tokenChain) {
           const tokenChainStr = String(tokenChain as unknown as string)
           const chainStr = typeof effectiveChain === 'string' ? effectiveChain : String(effectiveChain)
-          if (tokenChainStr.toUpperCase() === chainStr.toUpperCase()) return true
+          if (tokenChainStr.toUpperCase() === chainStr.toUpperCase()) {return true}
         }
       }
 
@@ -1193,7 +1193,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
             const tokenFromPool: LocalTokenDataSource = {
               id: token0Id || `${chainId}:${extractedToken0Address}`,
               chain: pool.token0.chain || effectiveChain,
-              chainId: chainId,
+              chainId,
               address: extractedToken0Address,
               decimals: pool.token0.decimals,
               name: pool.token0.name,
@@ -1245,7 +1245,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
             const tokenFromPool: LocalTokenDataSource = {
               id: token1Id || `${chainId}:${extractedToken1Address}`,
               chain: pool.token1.chain || effectiveChain,
-              chainId: chainId,
+              chainId,
               address: extractedToken1Address,
               decimals: pool.token1.decimals,
               name: pool.token1.name,
@@ -1298,7 +1298,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
     const minimalToken: LocalTokenDataSource = {
       id: `${chainId}:${addrForErc20}`,
       chain: effectiveChain,
-      chainId: chainId,
+      chainId,
       address: addrForErc20,
       symbol: erc20Symbol,
       name: erc20Symbol,
@@ -1350,7 +1350,7 @@ export function getLocalToken(chain: Chain, address?: Maybe<string>, context?: R
     ? tokensForChain
         .filter((t) => {
           const tokenAddress = t.address?.toLowerCase()
-          if (!tokenAddress) return false
+          if (!tokenAddress) {return false}
           return tokenAddress.slice(-8) === lowerAddrStr.slice(-8) || lowerAddrStr.slice(-8) === tokenAddress.slice(-8)
         })
         .slice(0, 3)
@@ -1477,14 +1477,14 @@ function escapeRegex(text: string): string {
 function tryLogoByBasePath(basePath: string): string | null {
   const dir = path.dirname(basePath)
   const baseName = path.basename(basePath)
-  if (!fs.existsSync(dir)) return null
+  if (!fs.existsSync(dir)) {return null}
 
   const matcher = new RegExp(`^${escapeRegex(baseName)}\\.[a-z0-9]+$`, 'i')
   const entries = fs.readdirSync(dir, { withFileTypes: true })
   for (const entry of entries) {
-    if (!entry.isFile() || !matcher.test(entry.name)) continue
+    if (!entry.isFile() || !matcher.test(entry.name)) {continue}
     const candidate = path.join(dir, entry.name)
-    if (fs.statSync(candidate).size > 0) return candidate
+    if (fs.statSync(candidate).size > 0) {return candidate}
   }
   return null
 }
@@ -1496,7 +1496,7 @@ function tryLogoByBase(base: string): string | null {
 /** 检查 URL 对应的本地文件是否存在（URL 结构目录） */
 function tryLogoByUrl(logoUrl: string): string | null {
   const basePath = urlToLocalPath(logoUrl, WEB_DATA_DIR)
-  if (!basePath) return null
+  if (!basePath) {return null}
   const baseWithoutExt = basePath.replace(/\.(png|jpg|jpeg|svg|webp)$/i, '')
   return tryLogoByBasePath(baseWithoutExt)
 }
@@ -1516,13 +1516,13 @@ export function getLocalLogoPath(chain: Chain, address: string): string | null {
     const logoUrl = resolveLogoUrlFromJson(chainIdNumber, address)
     if (logoUrl) {
       const urlPath = tryLogoByUrl(logoUrl)
-      if (urlPath) return urlPath
+      if (urlPath) {return urlPath}
     }
 
     // 2) 回退：chainId_address 格式（token-logos/ 子目录，向后兼容）
     const chainAddrBase = `${chainIdNumber}_${localAddress}`
     const chainAddrPath = tryLogoByBase(chainAddrBase)
-    if (chainAddrPath) return chainAddrPath
+    if (chainAddrPath) {return chainAddrPath}
 
     // 3) 回退：按 symbol 查找（usdt.png、eth.png 等）
     const symbol =
@@ -1531,7 +1531,7 @@ export function getLocalLogoPath(chain: Chain, address: string): string | null {
     if (symbol) {
       const symbolBase = symbol.toLowerCase().trim()
       const symbolPath = tryLogoByBase(symbolBase)
-      if (symbolPath) return symbolPath
+      if (symbolPath) {return symbolPath}
     }
 
     return null
@@ -1589,26 +1589,26 @@ export function batchGetLocalLogoPaths(
 /** 将 64/66 字符 poolId 规范为 66 字符 (0x + 64 hex)，用于映射键 */
 function normalizePoolId64ForMap(poolId: string): string | null {
   const t = poolId.trim().toLowerCase()
-  if (/^0x[a-f0-9]{64}$/.test(t)) return t
-  if (/^0x[a-f0-9]{62}$/.test(t)) return '0x00' + t.slice(2)
+  if (/^0x[a-f0-9]{64}$/.test(t)) {return t}
+  if (/^0x[a-f0-9]{62}$/.test(t)) {return '0x00' + t.slice(2)}
   return null
 }
 
 function protocolForPoolSanitize(pool: LocalPoolDataSource): 'V2' | 'V3' | 'V4' {
   const pv = String(pool.protocolVersion ?? 'V3').toUpperCase()
-  if (pv === 'V2' || pv === 'V3' || pv === 'V4') return pv
+  if (pv === 'V2' || pv === 'V3' || pv === 'V4') {return pv}
   return 'V3'
 }
 
 function resolvePoolChainIdForDedupe(pool: LocalPoolDataSource): number | null {
   if (pool.chainId != null) {
     const parsed = typeof pool.chainId === 'number' ? pool.chainId : Number.parseInt(String(pool.chainId), 10)
-    if (Number.isFinite(parsed) && parsed >= 0) return parsed
+    if (Number.isFinite(parsed) && parsed >= 0) {return parsed}
   }
   if (pool.chain != null) {
     try {
       const n = getChainIdNumber(pool.chain as Chain)
-      if (n !== null && n >= 0) return n
+      if (n !== null && n >= 0) {return n}
     } catch {
       // ignore
     }
@@ -1617,7 +1617,7 @@ function resolvePoolChainIdForDedupe(pool: LocalPoolDataSource): number | null {
     const [idChainId] = pool.id.split(':')
     if (idChainId) {
       const parsedChainId = Number.parseInt(String(idChainId), 10)
-      if (!Number.isNaN(parsedChainId) && parsedChainId >= 0) return parsedChainId
+      if (!Number.isNaN(parsedChainId) && parsedChainId >= 0) {return parsedChainId}
     }
   }
   return null
@@ -1629,12 +1629,12 @@ function resolvePoolChainIdForDedupe(pool: LocalPoolDataSource): number | null {
  */
 function getLocalPoolDedupeKey(pool: LocalPoolDataSource): string | null {
   const cid = resolvePoolChainIdForDedupe(pool)
-  if (cid == null) return null
+  if (cid == null) {return null}
 
   const pv = protocolForPoolSanitize(pool)
   if (pool.address && typeof pool.address === 'string') {
     const sanitized = AddressValidator.sanitizePool(pool.address, pv) || AddressValidator.sanitize(pool.address)
-    if (sanitized) return `${cid}:${sanitized.toLowerCase()}`
+    if (sanitized) {return `${cid}:${sanitized.toLowerCase()}`}
   }
 
   if (pool.id && typeof pool.id === 'string') {
@@ -1643,12 +1643,12 @@ function getLocalPoolDedupeKey(pool: LocalPoolDataSource): string | null {
       return `${cid}:${idTrim.toLowerCase()}`
     }
     const id64 = normalizePoolId64ForMap(idTrim)
-    if (id64) return `${cid}:${id64}`
+    if (id64) {return `${cid}:${id64}`}
   }
 
   if ('poolId' in pool && pool.poolId && typeof pool.poolId === 'string') {
     const id64 = normalizePoolId64ForMap(pool.poolId)
-    if (id64) return `${cid}:${id64}`
+    if (id64) {return `${cid}:${id64}`}
   }
 
   if (pool.id && typeof pool.id === 'string' && pool.id.trim()) {
@@ -1666,13 +1666,13 @@ function mergePoolArraysPreferFirst(
   const out: LocalPoolDataSource[] = []
   for (const p of primary) {
     const k = getLocalPoolDedupeKey(p)
-    if (k) seen.add(k)
+    if (k) {seen.add(k)}
     out.push(p)
   }
   for (const p of secondary) {
     const k = getLocalPoolDedupeKey(p)
-    if (k != null && seen.has(k)) continue
-    if (k != null) seen.add(k)
+    if (k != null && seen.has(k)) {continue}
+    if (k != null) {seen.add(k)}
     out.push(p)
   }
   return out
@@ -1746,7 +1746,7 @@ export function getPoolIdToAddressMap(chainId: number): Record<string, string> {
   const pools = unifiedData?.pools ?? []
   for (const pool of pools) {
     const pv = pool.protocolVersion
-    if (pv !== 'V2' && pv !== 'V3') continue
+    if (pv !== 'V2' && pv !== 'V3') {continue}
 
     let poolChainId: number | null = null
     if (pool.chain) {
@@ -1763,18 +1763,18 @@ export function getPoolIdToAddressMap(chainId: number): Record<string, string> {
       const [idPart] = pool.id.split(':')
       if (idPart) {
         const parsed = Number.parseInt(idPart, 10)
-        if (!Number.isNaN(parsed) && parsed >= 0) poolChainId = parsed
+        if (!Number.isNaN(parsed) && parsed >= 0) {poolChainId = parsed}
       }
     }
-    if (poolChainId !== chainId) continue
+    if (poolChainId !== chainId) {continue}
 
     const addr42 =
       (pool.address && (AddressValidator.sanitizePool(pool.address, pv) || AddressValidator.sanitize(pool.address))) ||
       (pool.id && /^0x[a-f0-9]{40}$/i.test(pool.id.trim()) ? pool.id.trim().toLowerCase() : null)
-    if (!addr42) continue
+    if (!addr42) {continue}
 
     const id64 = (pool.id && normalizePoolId64ForMap(pool.id)) || ('poolId' in pool && pool.poolId && normalizePoolId64ForMap(pool.poolId))
-    if (id64) result[id64] = addr42
+    if (id64) {result[id64] = addr42}
   }
 
   if (LOCAL_DATA_MEMORY_CACHE_ENABLED && unifiedMtimeMs != null) {
@@ -2091,15 +2091,15 @@ export function getLocalPoolTicks(chainId: number, poolAddress: string): LocalV3
  */
 /** Extract token address from pool token (address or "CHAIN:address" id). */
 function getPoolTokenAddress(token: LocalPoolDataSource['token0'] | undefined): string | null {
-  if (!token) return null
+  if (!token) {return null}
   const addr = token.address?.trim()
-  if (addr) return addr.toLowerCase()
+  if (addr) {return addr.toLowerCase()}
   const id = token.id?.trim()
   if (id && id.includes(':')) {
     const part = id.split(':')[1]?.trim()
-    if (part) return part.toLowerCase()
+    if (part) {return part.toLowerCase()}
   }
-  if (id && /^0x[a-fA-F0-9]{40}$/.test(id)) return id.toLowerCase()
+  if (id && /^0x[a-fA-F0-9]{40}$/.test(id)) {return id.toLowerCase()}
   return null
 }
 
@@ -2131,7 +2131,7 @@ export function getLocalPoolsForTokenPair(
       const byChain = poolsByTokenPairIndex.get(normalizedChainId)
       if (byChain) {
         const indexed = byChain.get(buildTokenPairKey(lowerToken0, lowerToken1))
-        if (indexed) return indexed
+        if (indexed) {return indexed}
       }
     }
     // 如果无法获取链枚举值，使用地址匹配（池子 token 从 address 或 id 解析）
@@ -2139,7 +2139,7 @@ export function getLocalPoolsForTokenPair(
     return pools.filter((pool: LocalPoolDataSource) => {
       const poolToken0 = getPoolTokenAddress(pool.token0)
       const poolToken1 = getPoolTokenAddress(pool.token1)
-      if (!poolToken0 || !poolToken1) return false
+      if (!poolToken0 || !poolToken1) {return false}
       return (
         (poolToken0 === lowerToken0 && poolToken1 === lowerToken1) ||
         (poolToken0 === lowerToken1 && poolToken1 === lowerToken0)
@@ -2170,8 +2170,8 @@ export function getLocalPoolsForTokenPair(
       for (const a of token0AddressesToTry) {
         for (const b of token1AddressesToTry) {
           const hit = byChain.get(buildTokenPairKey(a, b))
-          if (!hit) continue
-          for (const p of hit) merged.add(p)
+          if (!hit) {continue}
+          for (const p of hit) {merged.add(p)}
         }
       }
       if (merged.size > 0) {
@@ -2217,10 +2217,10 @@ export function getLocalPoolsForTokenPairByVersion(
   version: 'V2' | 'V3' | 'V4'
 ): LocalPoolDataSource[] {
   const normalizedChainId = typeof chainId === 'number' ? chainId : Number.parseInt(String(chainId), 10)
-  if (!Number.isFinite(normalizedChainId)) return []
+  if (!Number.isFinite(normalizedChainId)) {return []}
 
   const chainPools = getLocalPoolsByChainId(normalizedChainId)
-  if (chainPools.length === 0) return []
+  if (chainPools.length === 0) {return []}
 
   const { nativeAddress: nativeAddr, wrappedAddress: wrappedAddr } = getNativeAndWrappedAddressesForPoolMatching(normalizedChainId)
   const addNativeWrappedVariants = (addr: string): string[] => {
@@ -2243,11 +2243,11 @@ export function getLocalPoolsForTokenPairByVersion(
         for (const b of token1AddressesToTry) {
           const byVersion = byChain.get(buildTokenPairKey(a, b))
           const hit = byVersion?.get(version)
-          if (!hit) continue
-          for (const p of hit) merged.add(p)
+          if (!hit) {continue}
+          for (const p of hit) {merged.add(p)}
         }
       }
-      if (merged.size > 0) return Array.from(merged)
+      if (merged.size > 0) {return Array.from(merged)}
     }
   }
 
@@ -2404,7 +2404,7 @@ export function getLocalTransactionsByChainAndVersion(chain: Chain, version: 'V2
 /** 从 token 对象提取 feeData（支持 token.feeData 与 token.project.tokens[0].feeData） */
 function extractFeeDataFromToken(token: LocalTokenDataSource): FeeData | null {
   const fd = token.feeData ?? (token.project?.tokens?.[0] as { feeData?: FeeData } | undefined)?.feeData
-  if (!fd) return null
+  if (!fd) {return null}
   const feeData: FeeData = {
     sellFeeBps: fd.sellFeeBps ?? null,
     buyFeeBps: fd.buyFeeBps ?? null,
@@ -2604,7 +2604,7 @@ function findFeeDataInListWithVariants(
 ): LocalFeeDataSource | null {
   for (const lowerAddress of addressesToTry) {
     const found = findFeeDataInList(feeDataList, chain, chainId, lowerAddress)
-    if (found) return found
+    if (found) {return found}
   }
   return null
 }
@@ -2616,12 +2616,12 @@ function findFeeDataInListByAddressVariants(
   type LocalFeeDataEntry = LocalFeeDataSource & { address?: string; tokenAddress?: string; id?: string }
   const fd = feeDataList.find((f: LocalFeeDataEntry) => {
     const addr = f.address?.toLowerCase() || f.tokenAddress?.toLowerCase()
-    if (addr && addressesToTry.includes(addr)) return true
+    if (addr && addressesToTry.includes(addr)) {return true}
     const id = f.id
     if (id && typeof id === 'string') {
       const parts = id.split(':')
       const idAddr = parts.length >= 2 ? parts[1]?.toLowerCase() : undefined
-      if (idAddr && addressesToTry.includes(idAddr)) return true
+      if (idAddr && addressesToTry.includes(idAddr)) {return true}
     }
     return false
   })
@@ -2924,7 +2924,7 @@ export function getLocalHistoricalPrice(chain: Chain, tokenAddress?: Maybe<strin
   }
 
   function findInChainData(chainData: Record<string, unknown> | null | undefined): Array<HistoricalPriceDataPointStructure> | null {
-    if (!chainData || typeof chainData !== 'object' || Array.isArray(chainData)) return null
+    if (!chainData || typeof chainData !== 'object' || Array.isArray(chainData)) {return null}
     const historicalData = (chainData as Record<string, unknown>)[keyForLookup as string]
     if (historicalData && isHistoricalPriceDataPointArray(historicalData)) {
       return [...historicalData].sort((a, b) => (a.timestamp ?? 0) - (b.timestamp ?? 0))
@@ -3215,7 +3215,7 @@ export function getLocalPortfoliosByOwnerAddresses(ownerAddresses: string[], cha
  */
 export function getLocalTokenDataForMeta(chain: Chain, address?: Maybe<string>): TokenData | null {
   const token = getLocalTokenForLookup(chain, address)
-  if (!token) return null
+  if (!token) {return null}
   const symbol = token.symbol ?? 'UNK'
   return { symbol }
 }
@@ -3229,10 +3229,10 @@ export function getLocalTokenDataForMeta(chain: Chain, address?: Maybe<string>):
  */
 export function getLocalPoolDataForMeta(chain: Chain, poolAddress: string): PoolData | null {
   const chainId = getChainId(chain)
-  if (chainId == null) return null
+  if (chainId == null) {return null}
   const addr = (typeof poolAddress === 'string' ? poolAddress : String(poolAddress ?? '')).toLowerCase()
   const pool = getLocalPool(chainId, addr)
-  if (!pool || !pool.token0 || !pool.token1) return null
+  if (!pool || !pool.token0 || !pool.token1) {return null}
 
   const token0Symbol = pool.token0.symbol ?? (pool.token0 as { symbol?: string }).symbol
   const token1Symbol = pool.token1.symbol ?? (pool.token1 as { symbol?: string }).symbol
@@ -3352,7 +3352,7 @@ export interface LocalDataSourceApi {
  * LocalTokenDataSource 为超集，结构兼容，可直接断言。
  */
 function asTokenDataSourceGenerated(t: LocalTokenDataSource | null): TokenDataSourceGenerated | null {
-  if (!t || typeof t !== 'object') return null
+  if (!t || typeof t !== 'object') {return null}
   return t as unknown as TokenDataSourceGenerated
 }
 
@@ -3360,7 +3360,7 @@ function asTokenDataSourceGenerated(t: LocalTokenDataSource | null): TokenDataSo
  * 将 LocalPoolDataSource 转为 PoolDataSourceGenerated 兼容形状。
  */
 function asPoolDataSourceGenerated(p: LocalPoolDataSource | null): PoolDataSourceGenerated | null {
-  if (!p || typeof p !== 'object') return null
+  if (!p || typeof p !== 'object') {return null}
   return p as unknown as PoolDataSourceGenerated
 }
 
@@ -3368,7 +3368,7 @@ function asPoolDataSourceGenerated(p: LocalPoolDataSource | null): PoolDataSourc
  * 将 LocalPortfolioDataSource 转为 PortfolioDataSourceGenerated 兼容形状。
  */
 function asPortfolioDataSourceGenerated(p: LocalPortfolioDataSource | null): PortfolioDataSourceGenerated | null {
-  if (!p || typeof p !== 'object') return null
+  if (!p || typeof p !== 'object') {return null}
   return p as unknown as PortfolioDataSourceGenerated
 }
 
@@ -3406,14 +3406,14 @@ function getPoolByVersion(
     if (byVersion) {
       const lower = poolAddress.toLowerCase()
       const hit = byVersion.get(lower) || byVersion.get(`${chainId.toString()}:${lower}`)
-      if (hit) return hit
+      if (hit) {return hit}
     }
   }
   const pool = getLocalPool(chainId, poolAddress)
-  if (!pool) return null
+  if (!pool) {return null}
   const pv = (pool.protocolVersion ?? '').toUpperCase()
   const match = (pv === 'V2' && version === 'V2') || (pv === 'V3' && version === 'V3') || (pv === 'V4' && version === 'V4')
-  if (!match) return null
+  if (!match) {return null}
   return pool
 }
 
@@ -3451,7 +3451,7 @@ export function createLocalDataSourceApi(options?: { preload?: boolean }): Local
       }
       case 'pool': {
         const chainId = normalizeChainIdArg(args[0])
-        if (chainId === null) return null
+        if (chainId === null) {return null}
         const addr = normalizeLowerStringArg(args[1])
         return asPoolDataSourceGenerated(getLocalPool(chainId, addr))
       }
@@ -3477,25 +3477,25 @@ export function createLocalDataSourceApi(options?: { preload?: boolean }): Local
       }
       case 'v2Pair': {
         const chainId = normalizeChainIdArg(args[0])
-        if (chainId === null) return null
+        if (chainId === null) {return null}
         const pa2 = normalizeLowerStringArg(args[1])
         return getPoolByVersion(chainId, pa2, 'V2')
       }
       case 'v3Pool': {
         const chainId = normalizeChainIdArg(args[0])
-        if (chainId === null) return null
+        if (chainId === null) {return null}
         const pa3 = normalizeLowerStringArg(args[1])
         return getPoolByVersion(chainId, pa3, 'V3')
       }
       case 'v4Pool': {
         const chainId = normalizeChainIdArg(args[0])
-        if (chainId === null) return null
+        if (chainId === null) {return null}
         const pa4 = normalizeLowerStringArg(args[1])
         return getPoolByVersion(chainId, pa4, 'V4')
       }
       case 'v3PoolsForTokenPair': {
         const chainId = normalizeChainIdArg(args[0])
-        if (chainId === null) return []
+        if (chainId === null) {return []}
         const t0 = normalizeLowerStringArg(args[1])
         const t1 = normalizeLowerStringArg(args[2])
         const pools = getLocalPoolsForTokenPairByVersion(chainId, t0, t1, 'V3')

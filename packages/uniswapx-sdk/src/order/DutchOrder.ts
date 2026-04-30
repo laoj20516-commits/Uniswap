@@ -15,6 +15,7 @@ import { ResolvedUniswapXOrder } from "../utils/OrderQuoter.js";
 import { getDecayedAmount } from "../utils/dutchDecay.js";
 
 import {
+  BlockOverrides,
   DutchInput,
   DutchInputJSON,
   DutchOutput,
@@ -61,12 +62,6 @@ type WitnessInfo = {
   inputEndAmount: BigNumber;
   outputs: DutchOutput[];
 };
-
-/**
- * EIP-712 `witnessTypeName` for Permit2 `permitWitnessTransferFrom`.
- * Must match the primary struct name used on-chain (e.g. reactor `PERMIT2_ORDER_TYPE` / Solidity).
- */
-export const EXCLUSIVE_DUTCH_ORDER_WITNESS_TYPE_NAME = "ExclusiveDutchOrder" as const;
 
 const DUTCH_ORDER_TYPES = {
   ExclusiveDutchOrder: [
@@ -236,13 +231,20 @@ export class DutchOrder implements OffChainOrder {
         startAmount: this.info.input.startAmount.toString(),
         endAmount: this.info.input.endAmount.toString(),
       },
-      outputs: this.info.outputs.map((output) => ({
+      outputs: this.info.outputs.map((output: DutchOutput) => ({
         token: output.token,
         startAmount: output.startAmount.toString(),
         endAmount: output.endAmount.toString(),
         recipient: output.recipient,
       })),
     };
+  }
+
+  /**
+   * @inheritdoc order
+   */
+  get blockOverrides(): BlockOverrides {
+    return undefined
   }
 
   /**
@@ -269,7 +271,7 @@ export class DutchOrder implements OffChainOrder {
           this.info.input.startAmount,
           this.info.input.endAmount,
         ],
-        this.info.outputs.map((output) => [
+        this.info.outputs.map((output: DutchOutput) => [
           output.token,
           output.startAmount,
           output.endAmount,
@@ -339,7 +341,7 @@ export class DutchOrder implements OffChainOrder {
           options.timestamp
         ),
       },
-      outputs: this.info.outputs.map((output) => {
+      outputs: this.info.outputs.map((output: DutchOutput) => {
         const baseAmount = getDecayedAmount(
           {
             decayStartTime: this.info.decayStartTime,
@@ -412,7 +414,8 @@ export class DutchOrder implements OffChainOrder {
   private witness(): Witness {
     return {
       witness: this.witnessInfo(),
-      witnessTypeName: EXCLUSIVE_DUTCH_ORDER_WITNESS_TYPE_NAME,
+      // TODO: remove "Limit"
+      witnessTypeName: "ExclusiveDutchOrder",
       witnessType: DUTCH_ORDER_TYPES,
     };
   }

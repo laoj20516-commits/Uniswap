@@ -5,7 +5,9 @@
     "moduleResolution": "node",
     "baseUrl": ".",
     "paths": {
-      "@uniswap/token-lists": ["../../node_modules/@uniswap/token-lists/src/index.ts"]
+      "@laotl5342/permit2-sdk": ["../permit2-sdk/dist/index.d.ts"],
+      "@uniswap/token-lists": ["../token-lists/dist/index.d.ts"],
+      "@uniswap/trading-api-route-types": ["../trading-api-route-types/dist/index.d.ts"]
     },
     "lib": ["ES2020"],
     "declaration": true,

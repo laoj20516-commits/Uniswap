@@ -32,13 +32,13 @@ export function mirrorNativeTokenTimeSeriesToWrappedInPlace(
 
   for (const chainIdStr of Object.keys(data)) {
     const chainId = Number(chainIdStr)
-    if (!Number.isFinite(chainId)) continue
+    if (!Number.isFinite(chainId)) {continue}
 
     const chain = getChainFromChainId(chainId)
-    if (!chain) continue
+    if (!chain) {continue}
 
     const chainData = data[chainIdStr]
-    if (!chainData || typeof chainData !== 'object') continue
+    if (!chainData || typeof chainData !== 'object') {continue}
 
     const nativeAddr = getNativeAddress(chain)
     const candidates = [
@@ -52,24 +52,24 @@ export function mirrorNativeTokenTimeSeriesToWrappedInPlace(
     let sourceKey: string | null = null
     for (const want of uniqueCandidates) {
       for (const key of keysOrdered) {
-        if (!isNonEmptySeries(chainData[key])) continue
+        if (!isNonEmptySeries(chainData[key])) {continue}
         if (normalizeEvmKey(key) === want) {
           sourceKey = key
           break
         }
       }
-      if (sourceKey) break
+      if (sourceKey) {break}
     }
-    if (!sourceKey) continue
+    if (!sourceKey) {continue}
 
     const wrappedRaw = getWrappedNativeTokenInfoForRoute(chainId).address
     const wrappedKey = normalizeEvmKey(wrappedRaw)
     const sourceNorm = normalizeEvmKey(sourceKey)
 
-    if (wrappedKey === sourceNorm) continue
+    if (wrappedKey === sourceNorm) {continue}
 
     const series = chainData[sourceKey]
-    if (!isNonEmptySeries(series)) continue
+    if (!isNonEmptySeries(series)) {continue}
 
     chainData[wrappedKey] = JSON.parse(JSON.stringify(series)) as unknown[]
     keysWritten++

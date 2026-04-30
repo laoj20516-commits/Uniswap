@@ -2,6 +2,7 @@
  * Single source of truth for `@shopify/react-native-skia` Jest manual mock (Node/CJS).
  *
  * - `createShopifyReactNativeSkiaManualMock` is used by `jest-package-mocks.cjs`.
+ * - `config/jest-presets/jest/mocks/@shopify/react-native-skia.cjs` re-exports the same factory for `moduleNameMapper`.
  * - `assertSkiaManualMockContract` is used by `packages/uniswap/src/test/react-native-skia-jest-transpile.test.ts`
  *   when `JEST_MOCK_REACT_NATIVE_SKIA` is not `false`.
  *

@@ -114,7 +114,7 @@ async function getTokenInfoFromChain(
     // ✅ 使用 ethers v6 的 JsonRpcProvider，并显式指定 network 以避免网络检测错误
     // Use ethers v6 JsonRpcProvider with explicit network to avoid network detection errors
     const network = {
-      chainId: chainId,
+      chainId,
       name: `chain-${chainId}`, // Use chainId as name to avoid network detection issues
     }
     const provider = new ethers.JsonRpcProvider(rpcUrl, network, { staticNetwork: true })
@@ -206,7 +206,7 @@ async function getTokenInfoFromChain(
     const info = await retryWithBackoff(
       async () => {
         const result = await getTokenInfoFromRpcUrl(rpcUrl, address, 5000)
-        if (!result) throw new Error('getTokenInfoFromRpcUrl returned null')
+        if (!result) {throw new Error('getTokenInfoFromRpcUrl returned null')}
         return result
       },
       3,
@@ -333,7 +333,7 @@ async function getTokenInfoFromCoinGecko(
     })
 
     const data = response.data
-    if (!data) return null
+    if (!data) {return null}
 
     return {
       name: data.name || '',
@@ -547,24 +547,24 @@ async function addTokenToLocalTokens() {
       console.log(`   Current: symbol="${existingToken.symbol}", name="${existingToken.name}", decimals=${existingToken.decimals}`)
 
       // Update existing token
-      if (symbolArg) existingToken.symbol = symbolArg
-      if (nameArg) existingToken.name = nameArg
-      if (decimalsArg) existingToken.decimals = parseInt(decimalsArg, 10)
+      if (symbolArg) {existingToken.symbol = symbolArg}
+      if (nameArg) {existingToken.name = nameArg}
+      if (decimalsArg) {existingToken.decimals = parseInt(decimalsArg, 10)}
 
       // Update nested fields
       if (existingToken.project) {
-        if (symbolArg) existingToken.project.id = symbolArg.toLowerCase().replace(/[^a-z0-9]/g, '')
-        if (nameArg) existingToken.project.name = nameArg
+        if (symbolArg) {existingToken.project.id = symbolArg.toLowerCase().replace(/[^a-z0-9]/g, '')}
+        if (nameArg) {existingToken.project.name = nameArg}
         if (existingToken.project.tokens && existingToken.project.tokens[0]) {
-          if (symbolArg) existingToken.project.tokens[0].symbol = symbolArg
-          if (nameArg) existingToken.project.tokens[0].name = nameArg
-          if (decimalsArg) existingToken.project.tokens[0].decimals = parseInt(decimalsArg, 10)
+          if (symbolArg) {existingToken.project.tokens[0].symbol = symbolArg}
+          if (nameArg) {existingToken.project.tokens[0].name = nameArg}
+          if (decimalsArg) {existingToken.project.tokens[0].decimals = parseInt(decimalsArg, 10)}
         }
       }
       if (existingToken.market && existingToken.market.token) {
-        if (symbolArg) existingToken.market.token.symbol = symbolArg
-        if (nameArg) existingToken.market.token.name = nameArg
-        if (decimalsArg) existingToken.market.token.decimals = parseInt(decimalsArg, 10)
+        if (symbolArg) {existingToken.market.token.symbol = symbolArg}
+        if (nameArg) {existingToken.market.token.name = nameArg}
+        if (decimalsArg) {existingToken.market.token.decimals = parseInt(decimalsArg, 10)}
       }
 
       console.log(`   Updated: symbol="${existingToken.symbol}", name="${existingToken.name}", decimals=${existingToken.decimals}`)

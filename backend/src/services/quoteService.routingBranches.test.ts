@@ -1,22 +1,17 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { afterEach, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
-const mockWarn = jest.fn()
-const mockInfo = jest.fn()
-
-let generateQuote: typeof import('./quoteService.js').generateQuote
-
-beforeAll(async () => {
+jest.mock('../utils/logger.js', () => {
   const loggerStub = {
-    warn: (...args: any[]) => mockWarn(...args),
-    info: (...args: any[]) => mockInfo(...args),
+    warn: jest.fn(),
+    info: jest.fn(),
     debug: jest.fn(),
     error: jest.fn(),
     http: jest.fn(),
     verbose: jest.fn(),
     silly: jest.fn(),
   }
-  await jest.unstable_mockModule('../utils/logger.js', () => ({
+  return {
     __esModule: true,
     default: loggerStub,
     logger: loggerStub,
@@ -37,10 +32,14 @@ beforeAll(async () => {
     auditLogger: jest.fn(),
     securityLogger: jest.fn(),
     businessLogger: jest.fn(),
-  }))
-
-  ;({ generateQuote } = await import('./quoteService.js'))
+  }
 })
+
+import { getLogger } from '../utils/logger.js'
+import { generateQuote } from './quoteService.js'
+
+const mockWarn = jest.mocked(getLogger().warn)
+const mockInfo = jest.mocked(getLogger().info)
 
 describe('quoteService routing branch behavior', () => {
   const oldForce = process.env.QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER
@@ -52,8 +51,8 @@ describe('quoteService routing branch behavior', () => {
   })
 
   afterEach(() => {
-    if (oldForce == null) delete process.env.QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER
-    else process.env.QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER = oldForce
+    if (oldForce == null) {delete process.env.QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER}
+    else {process.env.QUOTE_LIMIT_MARKET_PRICE_FORCE_LIMIT_ORDER = oldForce}
   })
 
   it('falls back unsupported routingType to CLASSIC path (warn log emitted)', async () => {

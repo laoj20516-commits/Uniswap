@@ -38,6 +38,7 @@ import { pathToFileURL } from 'url'
 import { isApolloError } from '@apollo/client/core/index.js'
 import type { ServerError } from '@apollo/client/core/index.js'
 import { createChainApolloClient, getChainId, getSubgraphUrlForProtocol } from '../graphql/client.js'
+import { redactSubgraphUrlForLog } from '../utils/redactSubgraphUrlForLog.js'
 import type { Maybe, Nullable } from '../constants/chainAddresses.js'
 import { VALID_CHAINS, getChainsForLocalPoolGeneration } from '../constants/chainAddresses.js'
 import {
@@ -956,11 +957,6 @@ function isLikelyPriceUsdOrMissingFieldGraphQLError(err: unknown): boolean {
   return /priceUSD|priceusd/i.test(m) || /no field|cannot query field|Field .* not found/i.test(m)
 }
 
-/** 日志用：隐藏 gateway URL 路径中的 API key 段（把 /api/ 与下一路径段之间的 token 打成 ***） */
-function redactSubgraphUrlForLog(url: string): string {
-  return url.replace(/(\/api\/)[^/]+(\/)/i, '$1***$2')
-}
-
 /**
  * 子图列表：至少一次 `query` 已成功 resolve，且 data 中列表字段为空、无 GraphQL errors。
  * 勿在「subgraph not found / 全链路失败后合成空 data」时调用——否则会误报「HTTP OK」。
@@ -1007,7 +1003,7 @@ function isLikelySubgraphTimeout(err: unknown): boolean {
 
 /** 子图 HTTP 层可重试错误（并行批次下易出现 fetch failed / 连接重置） */
 function isRetryableSubgraphFetchError(err: unknown): boolean {
-  if (isLikelySubgraphTimeout(err)) return true
+  if (isLikelySubgraphTimeout(err)) {return true}
   const m = err instanceof Error ? err.message : String(err)
   return /fetch failed|Failed to fetch|ECONNRESET|ECONNREFUSED|ENOTFOUND|ECONNABORTED|socket hang up|network|EAI_AGAIN/i.test(
     m,
@@ -1079,10 +1075,10 @@ async function fetchV3TicksPaginatedFromSubgraph(
       fetchPolicy: 'network-only',
     })
     const batch = (result.data?.ticks || []) as SubgraphV3TickRow[]
-    if (!batch.length) break
+    if (!batch.length) {break}
     acc.push(...batch)
     skip += batch.length
-    if (batch.length < first) break
+    if (batch.length < first) {break}
   }
   return acc
 }
@@ -1108,9 +1104,9 @@ async function enrichV3PoolsWithTicksFromSubgraph(
   let tickSkipCount = 0
   let tickSkipReasonSample = ''
   for (const pool of pools) {
-    if (pool.protocolVersion !== 'V3') continue
+    if (pool.protocolVersion !== 'V3') {continue}
     const addr = pool.address?.toLowerCase().trim()
-    if (!addr || !/^0x[a-f0-9]{40}$/.test(addr)) continue
+    if (!addr || !/^0x[a-f0-9]{40}$/.test(addr)) {continue}
     if (v3ticks.skipIfTicksPresent && Array.isArray(pool.ticks) && pool.ticks.length > 0) {
       continue
     }

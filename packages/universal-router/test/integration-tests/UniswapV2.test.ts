@@ -1,5 +1,5 @@
 import type { Contract } from '@ethersproject/contracts'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 import { expect } from './shared/expect'
 import { BigNumber } from 'ethers'
 import { IPermit2, UniversalRouter } from '../../typechain'

@@ -17,7 +17,7 @@ module.exports = {
   overrides: [
     { files: ['__test__/**/*.ts'], env: { jest: true }, extends: ['plugin:jest/recommended'] },
     {
-      files: ['*.ts', '*.tsx'],
+      files: ['**/*.ts', '**/*.tsx'],
       rules: {
         '@typescript-eslint/no-unused-vars': [
           'error',

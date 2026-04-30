@@ -1,6 +1,8 @@
 // Use local token list instead of external API
 // When BACKEND_BASE_URL is set, fetch list from backend (GET /api/lists/default); otherwise use /web/… mirrors.
 
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
+
 /**
  * 与 `packages/routing-api/lib/cron/cache-token-lists.ts` 中 `TOKEN_LISTS` 保持一致（单一事实来源在 routing-api；此处为前端镜像）。
  * 缓存目录布局见 `packages/routing-api/lib/cron/token-lists.ts/` 下各 host 路径。
@@ -24,21 +26,20 @@ export const LOCAL_WEB_TOKEN_LIST_PATHS: readonly string[] = [
 /** 与上述路径同源合并后 chainify 的产物：`backend` 下 `yarn build:tokenlist` → `src/web/tokenlist.json` → GET /api/lists/default */
 const LOCAL_TOKEN_LIST_LEGACY = '/web/tokenlist.json'
 
-/** 避免 babel 内联 `process.env.REACT_APP_*`，需用方括号读取以便测试覆盖 env */
-const env = process.env as Record<string, string | undefined>
-
 /**
  * 为 true/1 时：Token List 只读 `public/web` 下镜像（{@link LOCAL_WEB_TOKEN_LIST_PATHS}），**不**请求
  * `GET /api/lists/default`。`REACT_APP_BACKEND_BASE_URL` 仍可给报价、GraphQL 代理等其它接口用。
  */
 const useLocalTokenListsOnly =
-  env['REACT_APP_USE_LOCAL_TOKEN_LISTS'] === 'true' || env['REACT_APP_USE_LOCAL_TOKEN_LISTS'] === '1'
+  readReactAppEnvVar('REACT_APP_USE_LOCAL_TOKEN_LISTS') === 'true' ||
+  readReactAppEnvVar('REACT_APP_USE_LOCAL_TOKEN_LISTS') === '1'
 
+const reactBackendBase = readReactAppEnvVar('REACT_APP_BACKEND_BASE_URL')
 let backendBase =
-  typeof env['REACT_APP_BACKEND_BASE_URL'] !== 'undefined'
-    ? env['REACT_APP_BACKEND_BASE_URL']
-    : typeof env['BACKEND_BASE_URL'] !== 'undefined'
-      ? env['BACKEND_BASE_URL']
+  typeof reactBackendBase !== 'undefined'
+    ? reactBackendBase
+    : typeof process.env.BACKEND_BASE_URL !== 'undefined'
+      ? process.env.BACKEND_BASE_URL
       : ''
 
 // 开发环境：若 backend 是 localhost，用相对路径 /api/lists/default，走 setupProxy 代理，避免 https 或跨域

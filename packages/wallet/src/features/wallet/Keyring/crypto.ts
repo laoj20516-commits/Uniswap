@@ -122,7 +122,7 @@ export async function decrypt({
       ciphertext.buffer as ArrayBuffer,
     )
     return decoder.decode(result)
-  } catch (error) {
+  } catch {
     getLogger().debug('crypto', 'decryptPassword', 'incorrect password')
     return undefined
   }

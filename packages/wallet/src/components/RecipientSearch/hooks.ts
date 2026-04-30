@@ -126,7 +126,7 @@ function useValidatedSearchedAddress(
 export function useRecipients(
   pattern: string,
   debounceDelayMs?: number,
-  ensResolutionChainId?: UniverseChainId,
+  _ensResolutionChainId?: UniverseChainId,
 ): {
   sections: RecipientSection[]
   searchableRecipientOptions: {

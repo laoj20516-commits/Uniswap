@@ -11,15 +11,53 @@ jest.spyOn(Log, 'warn').mockImplementation(() => {})
 
 // For expected root saga failures, use finishExpectSagaWithExpectedRootFailure (wallet/src/test/expectSagaTest.ts).
 
-jest.mock('uniswap/src/features/gas/hooks', () => ({
-  useActiveGasStrategy: jest.fn().mockReturnValue({
+// Stub only strategy hooks; other exports (useTransactionGasFee, …) must stay available.
+// Eager `...requireActual` in the factory hits a circular init in Jest (gas/hooks ↔ API client graph).
+jest.mock('uniswap/src/features/gas/hooks', () => {
+  const useActiveGasStrategy = jest.fn().mockReturnValue({
     limitInflationFactor: 1.15,
     displayLimitInflationFactor: 1,
     priceInflationFactor: 1.5,
     percentileThresholdFor1559Fee: 75,
-  }),
-  useShadowGasStrategies: jest.fn().mockReturnValue([]),
-}))
+  })
+  const useShadowGasStrategies = jest.fn().mockReturnValue([])
+  let cachedActual
+  const getActual = () => {
+    if (!cachedActual) {
+      cachedActual = jest.requireActual('uniswap/src/features/gas/hooks')
+    }
+    return cachedActual
+  }
+  return new Proxy(
+    { useActiveGasStrategy, useShadowGasStrategies },
+    {
+      get(_target, prop) {
+        if (prop === 'useActiveGasStrategy') {
+          return useActiveGasStrategy
+        }
+        if (prop === 'useShadowGasStrategies') {
+          return useShadowGasStrategies
+        }
+        const value = getActual()[prop]
+        return typeof value === 'function' ? value.bind(getActual()) : value
+      },
+      ownKeys() {
+        return Reflect.ownKeys(getActual())
+      },
+      getOwnPropertyDescriptor(_target, prop) {
+        if (prop === 'useActiveGasStrategy' || prop === 'useShadowGasStrategies') {
+          return {
+            configurable: true,
+            enumerable: true,
+            value: prop === 'useActiveGasStrategy' ? useActiveGasStrategy : useShadowGasStrategies,
+            writable: true,
+          }
+        }
+        return Reflect.getOwnPropertyDescriptor(getActual(), prop)
+      },
+    },
+  )
+})
 
 // Use web unicon
 jest.mock('ui/src/components/Unicon', () => {

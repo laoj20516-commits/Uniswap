@@ -4,6 +4,28 @@ import { Flex } from 'ui/src/components/layout/Flex'
 import { isTestEnv } from 'utilities/src/environment/env'
 import { getLogger } from 'utilities/src/logger/logger'
 
+/**
+ * CRA dev 仅提供 HTTP；若上游把静态资源写成 `https://127.0.0.1:3000/web/...`，浏览器会按 HTTPS 连 dev server → ERR_SSL_PROTOCOL_ERROR。
+ * 改为同源相对路径，随当前页使用 http。
+ */
+function coerceDevLoopbackHttpsToPath(url: string): string {
+  if (process.env.NODE_ENV !== 'development' || !url.startsWith('https://')) {
+    return url
+  }
+  try {
+    const u = new URL(url)
+    if (u.hostname !== '127.0.0.1' && u.hostname !== 'localhost') {
+      return url
+    }
+    if (u.port !== '3000') {
+      return url
+    }
+    return `${u.pathname}${u.search}`
+  } catch {
+    return url
+  }
+}
+
 export function PlainImage({
   uri,
   fallbackSrcs = [],
@@ -15,7 +37,9 @@ export function PlainImage({
   onLoad,
 }: PlainImageProps): JSX.Element {
   const candidates = useMemo(() => {
-    const list = [uri, ...fallbackSrcs].filter(Boolean)
+    const list = [uri, ...fallbackSrcs]
+      .filter(Boolean)
+      .map((u) => coerceDevLoopbackHttpsToPath(u as string))
     return [...new Set(list)]
   }, [uri, fallbackSrcs])
 

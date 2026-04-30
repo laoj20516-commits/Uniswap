@@ -14,6 +14,11 @@
  *   `packages/uniswap/src/features/gating/constants.ts`; the app picks it automatically when the proxy/backend
  *   URL is local (see `resolveStatsigApiKeyFromInputs` in `statsigLocalResolution.ts`).
  * Gate/config payloads match `gatingFlags.ts` + `gatingConfigs.ts` so UI and API stay consistent.
+ *
+ * ## `statsigEnvironment.tier` (frontend `getStatsigEnvName`)
+ * The Statsig JS client sends `user.statsigEnvironment.tier` on initialize/evaluations. This router
+ * reads `statsigEnvironment.tier` for **tier-specific gate/config/experiment rules** (see
+ * `statsigLocalTierRules.ts`: staging vs production, etc.), in addition to logging / `sdk-config`.
  */
 
 import type { Request, Response } from 'express'
@@ -30,6 +35,17 @@ import {
 import { LOCAL_STATSIG_CLIENT_SDK_KEY } from '../constants.js'
 import { getCurrentTimestamp } from '../services/time-helpers/index.js'
 import { parseEnvJsonPayload } from '../utils/parseEnvJsonPayload.js'
+import {
+  STATSIG_ENVIRONMENT_TIER_VALUES,
+  extractStatsigEnvironmentTier,
+  isKnownStatsigEnvironmentTier,
+  resolveKnownStatsigTier,
+} from '../utils/statsigTier.js'
+import {
+  getTierGateOverride,
+  mergeDynamicConfigForTier,
+  mergePrivateRpcExperimentForTier,
+} from './statsigLocalTierRules.js'
 
 /**
  * Statsig experiment id for Flashbots / private RPC tuning (client: `Experiments.PrivateRpc` → `'private_rpc'`).
@@ -79,34 +95,32 @@ function loadFeatureFlagOverrides(): Record<string, boolean> {
 let featureFlagOverrides = loadFeatureFlagOverrides()
 
 /**
- * Get feature flag value with caching
- * Priority: Environment Variable Override > DEFAULT_FEATURE_FLAGS > true (default enabled)
- * @param gateName - Statsig gate name (e.g., 'uniswapx', 'embedded_wallet')
- * @returns boolean value for the gate (default: true - 全部默认启用)
+ * Get feature flag value with caching (tier-aware).
+ * Priority: `FEATURE_FLAG_*` env → tier rule (`statsigLocalTierRules`) → `DEFAULT_FEATURE_FLAGS` → true.
  */
-function getFeatureFlagValue(gateName: string): boolean {
-  // Check cache first
-  if (featureFlagCache.has(gateName)) {
-    return featureFlagCache.get(gateName)!
+function getFeatureFlagValue(gateName: string, rawTierFromRequest?: string): boolean {
+  const resolvedTier = resolveKnownStatsigTier(rawTierFromRequest)
+  const cacheKey = `${resolvedTier ?? '__none__'}:${gateName}`
+  if (featureFlagCache.has(cacheKey)) {
+    return featureFlagCache.get(cacheKey)!
   }
 
   let value: boolean
 
-  // Check environment variable override first (highest priority)
   if (gateName in featureFlagOverrides) {
     value = featureFlagOverrides[gateName]
-  }
-  // Check default values
-  else if (gateName in DEFAULT_FEATURE_FLAGS) {
-    value = DEFAULT_FEATURE_FLAGS[gateName]
-  }
-  // Default to true for all unknown flags (全部默认启用)
-  else {
-    value = true
+  } else {
+    const tierOverride = getTierGateOverride(gateName, resolvedTier)
+    if (tierOverride !== undefined) {
+      value = tierOverride
+    } else if (gateName in DEFAULT_FEATURE_FLAGS) {
+      value = DEFAULT_FEATURE_FLAGS[gateName]
+    } else {
+      value = true
+    }
   }
 
-  // Cache the result
-  featureFlagCache.set(gateName, value)
+  featureFlagCache.set(cacheKey, value)
   return value
 }
 
@@ -129,14 +143,17 @@ export function reloadFeatureFlagOverrides(): void {
 }
 
 /**
- * Get all feature flags for a client type
+ * Get all feature flags for a client type (optional Statsig `environment.tier` string from the request).
  */
-function getAllFlagsForClient(client: FeatureFlagClient = FeatureFlagClient.Web): Record<string, boolean> {
+function getAllFlagsForClient(
+  client: FeatureFlagClient = FeatureFlagClient.Web,
+  rawTierFromRequest?: string,
+): Record<string, boolean> {
   const flagNames = getAllFeatureFlagNames(client)
   const flags: Record<string, boolean> = {}
 
   for (const flagName of flagNames) {
-    flags[flagName] = getFeatureFlagValue(flagName)
+    flags[flagName] = getFeatureFlagValue(flagName, rawTierFromRequest)
   }
 
   return flags
@@ -150,18 +167,23 @@ const DEFAULT_PRIVATE_RPC_EXPERIMENT: Record<string, unknown> = {
   flashbots_mev_refunds_json: '',
 }
 
-function getLocalPrivateRpcExperimentValue(): Record<string, unknown> {
+function getLocalPrivateRpcExperimentValue(rawTierFromRequest?: string): Record<string, unknown> {
   const raw = process.env[STATSIG_EXPERIMENT_PRIVATE_RPC_ENV]
   const parsed = parseEnvJsonPayload(raw)
+  let base: Record<string, unknown>
   if (raw !== undefined && String(raw).trim() !== '') {
     if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return { ...DEFAULT_PRIVATE_RPC_EXPERIMENT, ...(parsed as Record<string, unknown>) }
+      base = { ...DEFAULT_PRIVATE_RPC_EXPERIMENT, ...(parsed as Record<string, unknown>) }
+    } else {
+      getLogger().warn('Invalid JSON for private_rpc experiment env', {
+        env: STATSIG_EXPERIMENT_PRIVATE_RPC_ENV,
+      })
+      base = { ...DEFAULT_PRIVATE_RPC_EXPERIMENT }
     }
-    getLogger().warn('Invalid JSON for private_rpc experiment env', {
-      env: STATSIG_EXPERIMENT_PRIVATE_RPC_ENV,
-    })
+  } else {
+    base = { ...DEFAULT_PRIVATE_RPC_EXPERIMENT }
   }
-  return { ...DEFAULT_PRIVATE_RPC_EXPERIMENT }
+  return mergePrivateRpcExperimentForTier(base, rawTierFromRequest)
 }
 
 /**
@@ -171,6 +193,8 @@ interface StatsigUser {
   userID?: string
   customIDs?: Record<string, string>
   email?: string
+  /** Set by Statsig JS SDK from `options.environment` (see interface `getStatsigEnvName`). */
+  statsigEnvironment?: { tier?: string }
   [key: string]: unknown
 }
 
@@ -238,12 +262,16 @@ interface LogEventRequest {
   }>
 }
 
-interface InitializeRequest {
+export interface InitializeRequest {
   user?: StatsigUser
   sinceTime?: number
+  /** Present on real Statsig initialize POST bodies from `@statsig/js-client`. */
+  hash?: string
+  deltasResponseRequested?: boolean
+  [key: string]: unknown
 }
 
-interface InitializeResponse {
+export interface InitializeResponse {
   feature_gates: Record<string, CheckGateResponse>
   dynamic_configs: Record<string, GetDynamicConfigResponse>
   layer_configs: Record<string, GetLayerResponse>
@@ -267,7 +295,7 @@ router.use((_req: Request, res: Response, next) => {
 
 // Handle OPTIONS requests
 router.options('*', (_req: Request, res: Response) => {
-  res.status(200).end()
+  return res.status(200).end()
 })
 
 /**
@@ -323,7 +351,8 @@ router.post('/check_gate', (req: Request, res: Response) => {
     }
 
     const { gateName, user } = validation.body!
-    const value = getFeatureFlagValue(gateName)
+    const statsigEnvironmentTier = extractStatsigEnvironmentTier(validation.body)
+    const value = getFeatureFlagValue(gateName, statsigEnvironmentTier)
     const response = createGateResponse(gateName, value, user)
 
     if (process.env.NODE_ENV === 'development') {
@@ -338,22 +367,24 @@ router.post('/check_gate', (req: Request, res: Response) => {
         gateName,
         value,
         userID: user?.userID,
+        statsigEnvironmentTier,
         source,
       })
     }
 
-    res.json(response)
+    return res.json(response)
   } catch (error) {
     getLogger().error('Error in check_gate', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
     if (!res.headersSent) {
-      res.status(500).json({
+      return res.status(500).json({
         error: 'Internal server error',
         message: error instanceof Error ? error.message : String(error),
       })
     }
+    return undefined
   }
 })
 
@@ -374,10 +405,11 @@ router.post('/get_experiment', (req: Request, res: Response) => {
     }
 
     const { experimentName, user } = validation.body!
+    const statsigEnvironmentTier = extractStatsigEnvironmentTier(validation.body)
 
     const value: Record<string, unknown> =
       experimentName === STATSIG_PRIVATE_RPC_EXPERIMENT_NAME
-        ? getLocalPrivateRpcExperimentValue()
+        ? getLocalPrivateRpcExperimentValue(statsigEnvironmentTier)
         : {}
 
     const response: GetExperimentResponse = {
@@ -393,22 +425,24 @@ router.post('/get_experiment', (req: Request, res: Response) => {
       getLogger().debug('Statsig get_experiment', {
         experimentName,
         userID: user?.userID,
+        statsigEnvironmentTier,
         valueKeys: Object.keys(value),
       })
     }
 
-    res.json(response)
+    return res.json(response)
   } catch (error) {
     getLogger().error('Error in get_experiment', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
     if (!res.headersSent) {
-      res.status(500).json({
+      return res.status(500).json({
         error: 'Internal server error',
         message: error instanceof Error ? error.message : String(error),
       })
     }
+    return undefined
   }
 })
 
@@ -426,9 +460,13 @@ router.post('/get_dynamic_config', (req: Request, res: Response) => {
     }
 
     const { configName, user } = validation.body!
+    const statsigEnvironmentTier = extractStatsigEnvironmentTier(validation.body)
 
-    // Get dynamic config value from gatingConfigs
-    const configValue = getDynamicConfigValue(configName)
+    const configValue = mergeDynamicConfigForTier(
+      getDynamicConfigValue(configName),
+      configName,
+      statsigEnvironmentTier,
+    )
 
     const response: GetDynamicConfigResponse = {
       value: configValue,
@@ -442,22 +480,24 @@ router.post('/get_dynamic_config', (req: Request, res: Response) => {
       getLogger().debug('Statsig get_dynamic_config', {
         configName,
         userID: user?.userID,
+        statsigEnvironmentTier,
         valueKeys: Object.keys(configValue),
       })
     }
 
-    res.json(response)
+    return res.json(response)
   } catch (error) {
     getLogger().error('Error in get_dynamic_config', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
     if (!res.headersSent) {
-      res.status(500).json({
+      return res.status(500).json({
         error: 'Internal server error',
         message: error instanceof Error ? error.message : String(error),
       })
     }
+    return undefined
   }
 })
 
@@ -475,6 +515,7 @@ router.post('/get_layer', (req: Request, res: Response) => {
     }
 
     const { layerName, user } = validation.body!
+    const statsigEnvironmentTier = extractStatsigEnvironmentTier(validation.body)
 
     // Default layer config (empty)
     const response: GetLayerResponse = {
@@ -489,21 +530,23 @@ router.post('/get_layer', (req: Request, res: Response) => {
       getLogger().debug('Statsig get_layer', {
         layerName,
         userID: user?.userID,
+        statsigEnvironmentTier,
       })
     }
 
-    res.json(response)
+    return res.json(response)
   } catch (error) {
     getLogger().error('Error in get_layer', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
     if (!res.headersSent) {
-      res.status(500).json({
+      return res.status(500).json({
         error: 'Internal server error',
         message: error instanceof Error ? error.message : String(error),
       })
     }
+    return undefined
   }
 })
 
@@ -528,7 +571,7 @@ router.post('/log_event', (req: Request, res: Response) => {
     }
 
     // Return success response (Statsig API format)
-    res.json({
+    return res.json({
       success: true,
     })
   } catch (error) {
@@ -537,13 +580,64 @@ router.post('/log_event', (req: Request, res: Response) => {
       stack: error instanceof Error ? error.stack : undefined,
     })
     if (!res.headersSent) {
-      res.status(500).json({
+      return res.status(500).json({
         error: 'Internal server error',
         message: error instanceof Error ? error.message : String(error),
       })
     }
+    return undefined
   }
 })
+
+/**
+ * 与 `POST /v1/statsig-proxy/initialize` 路由**同一份**实现：供 Jest / 工具从「唯一真源」取 JSON，
+ * 避免与 `apps/web` 内手写桩漂移。
+ */
+export function buildLocalStatsigInitializeResponse(body: InitializeRequest): InitializeResponse {
+  const { user } = body
+  const statsigEnvironmentTier = extractStatsigEnvironmentTier(body)
+
+  if (
+    process.env.NODE_ENV === 'development' &&
+    statsigEnvironmentTier &&
+    !isKnownStatsigEnvironmentTier(statsigEnvironmentTier)
+  ) {
+    getLogger().debug('Statsig initialize: unknown statsigEnvironment.tier (tier-specific rules skipped)', {
+      tier: statsigEnvironmentTier,
+    })
+  }
+
+  const client = FeatureFlagClient.Web
+  const allFlags = getAllFlagsForClient(client, statsigEnvironmentTier)
+
+  const feature_gates: Record<string, CheckGateResponse> = {}
+  for (const [gateName, value] of Object.entries(allFlags)) {
+    feature_gates[gateName] = createGateResponse(gateName, value, user)
+  }
+
+  const allDynamicConfigs = getAllDynamicConfigs()
+  const dynamic_configs: Record<string, GetDynamicConfigResponse> = {}
+  for (const [configName, baseConfigValue] of Object.entries(allDynamicConfigs)) {
+    const configValue = mergeDynamicConfigForTier(baseConfigValue, configName, statsigEnvironmentTier)
+    dynamic_configs[configName] = {
+      value: configValue,
+      name: configName,
+      ruleID: 'local-rule',
+      idType: user?.userID ? 'userID' : undefined,
+      secondaryExposures: [],
+    }
+  }
+
+  const layer_configs: Record<string, GetLayerResponse> = {}
+
+  return {
+    feature_gates,
+    dynamic_configs,
+    layer_configs,
+    has_updates: true,
+    time: getCurrentTimestamp(),
+  }
+}
 
 /**
  * POST /v1/statsig-proxy/initialize
@@ -552,64 +646,31 @@ router.post('/log_event', (req: Request, res: Response) => {
 router.post('/initialize', (req: Request, res: Response) => {
   try {
     const body = req.body as InitializeRequest
-    const { user } = body
-
-    // Determine client type (default to Web)
-    // In a real implementation, this could be determined from user agent or request headers
-    const client = FeatureFlagClient.Web
-    const allFlags = getAllFlagsForClient(client)
-
-    // Build feature gates response
-    const feature_gates: Record<string, CheckGateResponse> = {}
-    for (const [gateName, value] of Object.entries(allFlags)) {
-      feature_gates[gateName] = createGateResponse(gateName, value, user)
-    }
-
-    // Build dynamic configs response
-    const allDynamicConfigs = getAllDynamicConfigs()
-    const dynamic_configs: Record<string, GetDynamicConfigResponse> = {}
-    for (const [configName, configValue] of Object.entries(allDynamicConfigs)) {
-      dynamic_configs[configName] = {
-        value: configValue,
-        name: configName,
-        ruleID: 'local-rule',
-        idType: user?.userID ? 'userID' : undefined,
-        secondaryExposures: [],
-      }
-    }
-
-    // Build layer configs response (empty for now)
-    const layer_configs: Record<string, GetLayerResponse> = {}
-
-    const response: InitializeResponse = {
-      feature_gates,
-      dynamic_configs,
-      layer_configs,
-      has_updates: true,
-      time: getCurrentTimestamp(),
-    }
+    const response = buildLocalStatsigInitializeResponse(body)
 
     if (process.env.NODE_ENV === 'development') {
       getLogger().debug('Statsig initialize', {
-        userID: user?.userID,
-        gateCount: Object.keys(feature_gates).length,
-        enabledCount: Object.values(feature_gates).filter((g) => g.value).length,
-        configCount: Object.keys(dynamic_configs).length,
+        userID: body.user?.userID,
+        statsigEnvironmentTier: extractStatsigEnvironmentTier(body),
+        gateCount: Object.keys(response.feature_gates).length,
+        enabledCount: Object.values(response.feature_gates).filter((g) => g.value).length,
+        configCount: Object.keys(response.dynamic_configs).length,
       })
     }
 
-    res.json(response)
+    return res.json(response)
   } catch (error) {
     getLogger().error('Error in initialize', {
       error: error instanceof Error ? error.message : String(error),
       stack: error instanceof Error ? error.stack : undefined,
     })
     if (!res.headersSent) {
-      res.status(500).json({
+      return res.status(500).json({
         error: 'Internal server error',
         message: error instanceof Error ? error.message : String(error),
       })
     }
+    return undefined
   }
 })
 
@@ -618,7 +679,7 @@ router.post('/initialize', (req: Request, res: Response) => {
  * Statsig JS client session/analytics registration - noop for local implementation
  */
 router.post('/rgstr', (_req: Request, res: Response) => {
-  res.status(200).json({})
+  return res.status(200).json({})
 })
 
 /**
@@ -627,10 +688,11 @@ router.post('/rgstr', (_req: Request, res: Response) => {
  * 前端使用本地代理时可自动配置，无需手动设置
  */
 router.get('/sdk-config', (_req: Request, res: Response) => {
-  res.json({
+  return res.json({
     clientKey: LOCAL_STATSIG_CLIENT_SDK_KEY,
     proxyUrl: '/v1/statsig-proxy',
-    note: 'Local Statsig implementation - use this clientKey when STATSIG_PROXY_URL_OVERRIDE points to local backend',
+    statsigEnvironmentTiers: [...STATSIG_ENVIRONMENT_TIER_VALUES],
+    note: 'Local Statsig implementation - use this clientKey when STATSIG_PROXY_URL_OVERRIDE points to local backend. `user.statsigEnvironment.tier` should be one of statsigEnvironmentTiers (see interface getStatsigEnvName).',
   })
 })
 
@@ -639,7 +701,7 @@ router.get('/sdk-config', (_req: Request, res: Response) => {
  * Health check endpoint
  */
 router.get('/health', (_req: Request, res: Response) => {
-  res.json({
+  return res.json({
     status: 'ok',
     service: 'statsig-local',
     timestamp: getCurrentTimestamp(),
@@ -651,14 +713,16 @@ router.get('/health', (_req: Request, res: Response) => {
  * GET /v1/statsig-proxy/flags
  * Get all feature flags (for debugging)
  */
-router.get('/flags', (_req: Request, res: Response) => {
+router.get('/flags', (req: Request, res: Response) => {
   try {
-    const webFlags = getAllFlagsForClient(FeatureFlagClient.Web)
-    const walletFlags = getAllFlagsForClient(FeatureFlagClient.Wallet)
+    const tierQ = typeof req.query.tier === 'string' ? req.query.tier : undefined
+    const webFlags = getAllFlagsForClient(FeatureFlagClient.Web, tierQ)
+    const walletFlags = getAllFlagsForClient(FeatureFlagClient.Wallet, tierQ)
 
-    res.json({
+    return res.json({
       web: webFlags,
       wallet: walletFlags,
+      tier: tierQ ?? null,
       defaults: DEFAULT_FEATURE_FLAGS,
       overrides: featureFlagOverrides,
       cacheSize: featureFlagCache.size,
@@ -673,11 +737,12 @@ router.get('/flags', (_req: Request, res: Response) => {
       stack: error instanceof Error ? error.stack : undefined,
     })
     if (!res.headersSent) {
-      res.status(500).json({
+      return res.status(500).json({
         error: 'Internal server error',
         message: error instanceof Error ? error.message : String(error),
       })
     }
+    return undefined
   }
 })
 
@@ -689,7 +754,7 @@ router.post('/reload', (_req: Request, res: Response) => {
   try {
     reloadFeatureFlagOverrides()
     getLogger().info('Feature flag overrides reloaded')
-    res.json({
+    return res.json({
       success: true,
       message: 'Feature flag overrides reloaded',
       timestamp: getCurrentTimestamp(),
@@ -700,11 +765,12 @@ router.post('/reload', (_req: Request, res: Response) => {
       stack: error instanceof Error ? error.stack : undefined,
     })
     if (!res.headersSent) {
-      res.status(500).json({
+      return res.status(500).json({
         error: 'Internal server error',
         message: error instanceof Error ? error.message : String(error),
       })
     }
+    return undefined
   }
 })
 

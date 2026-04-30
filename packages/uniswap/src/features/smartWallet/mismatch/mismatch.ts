@@ -18,8 +18,9 @@ export function createHasMismatchUtil(ctx: MismatchCtx): HasMismatchUtil {
     filename: 'mismatch.ts',
   })
   /**
-   * Returns true if the connected wallet thinks the account is not a smart account (EIP-7702),
-   * but there is a deployed contract at the address.
+   * Returns true when the account has EIP-7702 delegation code (`0xef0100 || delegate`) on this chain
+   * (see `isDelegatedEOA`) but the wallet does not report EIP-5792 atomic batching as supported
+   * for this chainId — i.e. delegated smart-account code without the batching capability the product expects.
    */
   return withPerformanceLogger(async function hasMismatch(input: {
     address: Address

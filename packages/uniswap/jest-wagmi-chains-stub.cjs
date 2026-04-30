@@ -27,6 +27,6 @@ module.exports = {
   sepolia: stubChain(11155111),
   soneium: stubChain(1868),
   unichainSepolia: stubChain(1301),
-  zkSync: stubChain(324),
+  zksync: stubChain(324),
   zora: stubChain(7777777),
 }

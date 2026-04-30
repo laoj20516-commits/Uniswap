@@ -64,11 +64,11 @@ function loadDefaultListBaseMap(): Map<string, ListEntry> {
   const tokens = Array.isArray(raw.tokens) ? raw.tokens : []
   const map = new Map<string, ListEntry>()
   for (const t of tokens) {
-    if (!t || typeof t !== 'object') continue
+    if (!t || typeof t !== 'object') {continue}
     const row = t as Record<string, unknown>
-    if (row.chainId !== BASE_CHAIN_ID) continue
+    if (row.chainId !== BASE_CHAIN_ID) {continue}
     const addr = typeof row.address === 'string' ? row.address.trim().toLowerCase() : ''
-    if (!/^0x[a-f0-9]{40}$/.test(addr)) continue
+    if (!/^0x[a-f0-9]{40}$/.test(addr)) {continue}
     map.set(addr, {
       name: String(row.name ?? ''),
       symbol: String(row.symbol ?? ''),
@@ -84,9 +84,9 @@ function isEvmAddress(a: string | undefined): boolean {
 }
 
 function isBaseToken(token: Record<string, unknown>): boolean {
-  if (token.chainId === BASE_CHAIN_ID) return true
+  if (token.chainId === BASE_CHAIN_ID) {return true}
   const c = token.chain
-  if (typeof c === 'string' && c.trim().toUpperCase() === CHAIN_ENUM) return true
+  if (typeof c === 'string' && c.trim().toUpperCase() === CHAIN_ENUM) {return true}
   return false
 }
 
@@ -95,9 +95,9 @@ function hasSelfInProjectTokens(
   addressLower: string
 ): boolean {
   const arr = project.tokens
-  if (!Array.isArray(arr)) return false
+  if (!Array.isArray(arr)) {return false}
   return arr.some((row) => {
-    if (!row || typeof row !== 'object') return false
+    if (!row || typeof row !== 'object') {return false}
     const a = (row as Record<string, unknown>).address
     return typeof a === 'string' && a.trim().toLowerCase() === addressLower
   })
@@ -105,16 +105,16 @@ function hasSelfInProjectTokens(
 
 function needsProjectBackfill(token: Record<string, unknown>, addressLower: string): boolean {
   const proj = token.project
-  if (!proj || typeof proj !== 'object') return true
+  if (!proj || typeof proj !== 'object') {return true}
   const p = proj as Record<string, unknown>
   const id = String(p.id ?? '').trim()
-  if (!id || id === 'token') return true
-  if (isPlaceholderName(String(p.name ?? ''))) return true
-  if (!hasSelfInProjectTokens(p, addressLower)) return true
+  if (!id || id === 'token') {return true}
+  if (isPlaceholderName(String(p.name ?? ''))) {return true}
+  if (!hasSelfInProjectTokens(p, addressLower)) {return true}
   const logo =
     (typeof p.logoURI === 'string' && p.logoURI.trim() !== '') ||
     (token.logoURI && String(token.logoURI).trim() !== '')
-  if (!logo) return true
+  if (!logo) {return true}
   return false
 }
 
@@ -123,10 +123,10 @@ function pickName(
   rpc: { name: string } | undefined,
   token: Record<string, unknown>
 ): string | undefined {
-  if (list?.name && isTrustworthyRpcName(list.name)) return list.name
-  if (rpc && isTrustworthyRpcName(rpc.name)) return rpc.name
+  if (list?.name && isTrustworthyRpcName(list.name)) {return list.name}
+  if (rpc && isTrustworthyRpcName(rpc.name)) {return rpc.name}
   const n = token.name
-  if (typeof n === 'string' && isTrustworthyRpcName(n)) return n
+  if (typeof n === 'string' && isTrustworthyRpcName(n)) {return n}
   return undefined
 }
 
@@ -135,10 +135,10 @@ function pickSymbol(
   rpc: { symbol: string } | undefined,
   token: Record<string, unknown>
 ): string | undefined {
-  if (list?.symbol && isTrustworthyRpcSymbol(list.symbol)) return list.symbol
-  if (rpc && isTrustworthyRpcSymbol(rpc.symbol)) return rpc.symbol
+  if (list?.symbol && isTrustworthyRpcSymbol(list.symbol)) {return list.symbol}
+  if (rpc && isTrustworthyRpcSymbol(rpc.symbol)) {return rpc.symbol}
   const s = token.symbol
-  if (typeof s === 'string' && isTrustworthyRpcSymbol(s)) return s
+  if (typeof s === 'string' && isTrustworthyRpcSymbol(s)) {return s}
   return undefined
 }
 
@@ -147,10 +147,10 @@ function pickDecimals(
   rpc: { decimals: number } | undefined,
   token: Record<string, unknown>
 ): number | undefined {
-  if (list && Number.isFinite(list.decimals)) return list.decimals
-  if (rpc && typeof rpc.decimals === 'number' && Number.isFinite(rpc.decimals)) return rpc.decimals
+  if (list && Number.isFinite(list.decimals)) {return list.decimals}
+  if (rpc && typeof rpc.decimals === 'number' && Number.isFinite(rpc.decimals)) {return rpc.decimals}
   const d = token.decimals
-  if (typeof d === 'number' && Number.isFinite(d)) return d
+  if (typeof d === 'number' && Number.isFinite(d)) {return d}
   return undefined
 }
 
@@ -252,7 +252,7 @@ function backfillOne(
 
   const existing = Array.isArray(project.tokens) ? [...(project.tokens as unknown[])] : []
   const filtered = existing.filter((row) => {
-    if (!row || typeof row !== 'object') return true
+    if (!row || typeof row !== 'object') {return true}
     const a = (row as Record<string, unknown>).address
     return !(typeof a === 'string' && a.trim().toLowerCase() === addressLower)
   })
@@ -293,8 +293,8 @@ async function main(): Promise<void> {
   const stats = { updated: 0, skippedOk: 0, noSource: 0 }
   let baseSeen = 0
   for (const t of tokens) {
-    if (!t || typeof t !== 'object') continue
-    if (isBaseToken(t)) baseSeen += 1
+    if (!t || typeof t !== 'object') {continue}
+    if (isBaseToken(t)) {baseSeen += 1}
     backfillOne(t, listByAddr, stats)
   }
 

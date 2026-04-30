@@ -34,7 +34,7 @@ test.describe('Buy Crypto Form', () => {
     await page.goto(withEagerlyConnectDisabled('/buy'), { waitUntil: 'domcontentloaded' })
 
     await page.getByTestId(TestID.ChooseInputToken).click()
-    const list = page.getByTestId('for-currency-list-wrapper')
+    const list = page.getByTestId(TestID.ForCurrencyListWrapper)
     await list.getByText('Ethereum', { exact: true }).first().click({ timeout: BUY_UI_TIMEOUT_MS })
   })
 
@@ -54,7 +54,7 @@ test.describe('Buy Crypto Form', () => {
   test('change input token', async ({ page }) => {
     await page.getByTestId(TestID.ChooseInputToken).click()
     await page
-      .getByTestId('for-currency-list-wrapper')
+      .getByTestId(TestID.ForCurrencyListWrapper)
       .getByText('DAI', { exact: true })
       .first()
       .click({ timeout: BUY_UI_TIMEOUT_MS })

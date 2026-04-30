@@ -16,7 +16,7 @@ import { persistHideMobileAppPromoBannerAtom } from 'state/application/atoms'
 import { ThemedText } from 'theme/components'
 import { Flex, Image, Text } from 'ui/src'
 import { UNISWAP_LOGO } from 'ui/src/assets'
-import { Chevron } from 'ui/src/components/icons/Chevron'
+import { ChevronLeft } from 'ui/src/components/icons/ChevronLeft'
 import { Passkey } from 'ui/src/components/icons/Passkey'
 import { ScanQr } from 'ui/src/components/icons/ScanQr'
 import { WalletFilled } from 'ui/src/components/icons/WalletFilled'
@@ -137,7 +137,7 @@ function RightSideDetail({
     return <DetectedBadge />
   }
   if (isOtherWallets) {
-    return <Chevron rotate="180deg" size="$icon.24" color="$neutral3" />
+    return <ChevronLeft size="$icon.24" color="$neutral3" />
   }
   return null
 }

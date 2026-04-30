@@ -1,11 +1,12 @@
-import {
+﻿import {
   ExternalProvider,
   JsonRpcProvider,
   JsonRpcSigner,
   Web3Provider,
 } from '@ethersproject/providers'
 import { CurrencyAmount } from '@uniswap/sdk-core'
-import { act, renderHook } from 'test-utils/render'
+import { act } from 'test-utils/render'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { Mutable } from 'types/mutable'
 import { DAI, nativeOnChain } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -32,10 +33,10 @@ describe('useCreateTransfer', () => {
       toAddress: '0xaDd287e6d0213e662D400d815C481b4b2ddE5d65',
       currencyAmount: CurrencyAmount.fromRawAmount(nativeOnChain(UniverseChainId.Mainnet), 1e18),
     }
-    const transaction = renderHook(() => useCreateTransferTransaction(transferInfo)).result
+    const transaction = (await renderHookAndFlush(() => useCreateTransferTransaction(transferInfo))).result
 
     await act(async () => {
-      transaction.current
+      void transaction.current
     })
 
     expect(transaction.current).toStrictEqual({
@@ -54,10 +55,10 @@ describe('useCreateTransfer', () => {
       toAddress: '0xaDd287e6d0213e662D400d815C481b4b2ddE5d65',
       currencyAmount: CurrencyAmount.fromRawAmount(DAI, 1e18),
     }
-    const transaction = renderHook(() => useCreateTransferTransaction(transferInfo)).result
+    const transaction = (await renderHookAndFlush(() => useCreateTransferTransaction(transferInfo))).result
 
     await act(async () => {
-      transaction.current
+      void transaction.current
     })
 
     expect(transaction.current).toStrictEqual({
@@ -70,12 +71,13 @@ describe('useCreateTransfer', () => {
 
   it('fails when transfer info is not defined', async () => {
     const transferInfo = {}
-    const transaction = renderHook(() => useCreateTransferTransaction(transferInfo)).result
+    const transaction = (await renderHookAndFlush(() => useCreateTransferTransaction(transferInfo))).result
 
     await act(async () => {
-      transaction.current
+      void transaction.current
     })
 
     expect(transaction.current).toBeUndefined()
   })
 })
+

@@ -420,7 +420,7 @@ async function querySingleTokenProject(
       markets: undefined as ResolversParentTypes['TokenProject']['markets'],
       _localData: {
         id: normalizedProjectId,
-        address: address,
+        address,
         currency: validatedCurrency,
       } as { id: string; address: string; currency: Currency },
     } as ResolversParentTypes['TokenProject'] & { _localData: { id: string; address: string; currency: Currency } }
@@ -495,7 +495,7 @@ async function querySingleTokenProject(
       ...projectData,
       _localData: {
         id: baseProjectId,
-        address: address,
+        address,
         currency: validatedCurrency,
       } as { id: string; address: string; currency: Currency },
     } as ResolversParentTypes['TokenProject'] & { _localData: { id: string; address: string; currency: Currency } }

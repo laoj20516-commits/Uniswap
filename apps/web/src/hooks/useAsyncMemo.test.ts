@@ -1,11 +1,22 @@
-import { act, renderHook, waitFor } from '@testing-library/react'
+import { act, waitFor } from '@testing-library/react'
 import { useAsyncMemo } from 'hooks/useAsyncMemo'
+import { renderHook } from 'test-utils/render'
 
 describe('useAsyncMemo', () => {
-  it('should resolve to value and clear loading', async () => {
+  it('should not run factory when enabled is false', () => {
+    const factory = jest.fn(() => Promise.resolve(42))
     const { result } = renderHook(() =>
-      useAsyncMemo(async () => 7, [], null),
+      useAsyncMemo(factory, [], null, undefined, { enabled: false }),
     )
+
+    expect(factory).not.toHaveBeenCalled()
+    expect(result.current.loading).toBe(false)
+    expect(result.current.value).toBe(null)
+    expect(result.current.error).toBe(null)
+  })
+
+  it('should resolve to value and clear loading', async () => {
+    const { result } = renderHook(() => useAsyncMemo(async () => 7, [], null))
 
     expect(result.current.loading).toBe(true)
     expect(result.current.value).toBe(null)
@@ -19,9 +30,7 @@ describe('useAsyncMemo', () => {
   })
 
   it('should use initial value before the promise settles', async () => {
-    const { result } = renderHook(() =>
-      useAsyncMemo(async () => 'done', [], 'pending'),
-    )
+    const { result } = renderHook(() => useAsyncMemo(async () => 'done', [], 'pending'))
 
     expect(result.current.loading).toBe(true)
     expect(result.current.value).toBe('pending')
@@ -47,9 +56,7 @@ describe('useAsyncMemo', () => {
   })
 
   it('should wrap non-Error rejection as Error', async () => {
-    const { result } = renderHook(() =>
-      useAsyncMemo(() => Promise.reject('plain'), [], null),
-    )
+    const { result } = renderHook(() => useAsyncMemo(() => Promise.reject('plain'), [], null))
 
     await waitFor(() => {
       expect(result.current.loading).toBe(false)

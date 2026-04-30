@@ -73,7 +73,7 @@ export function loadGetPairConfig(): GetPairConfig {
       if (raw !== undefined && raw !== '') {
         return parseServiceEnvBool('GET_PAIR_USE_SUBGRAPH', DEFAULT_GET_PAIR_CONFIG.useSubgraph)
       }
-      if (isLocalDataOnlyMode()) return false
+      if (isLocalDataOnlyMode()) {return false}
       return DEFAULT_GET_PAIR_CONFIG.useSubgraph
     })(),
     fallbackToLocalData: parseServiceEnvBool(

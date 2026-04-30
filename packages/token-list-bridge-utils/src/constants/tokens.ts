@@ -120,7 +120,7 @@ export const USDT_BNB = new Token(
 
 export const USDT_CELO = new Token(
   ChainId.CELO,
-  '0x617f3112bf5397D0467D315cC709EF968D9ba546',
+  '0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e',
   6,
   'USDT',
   'Tether USD'

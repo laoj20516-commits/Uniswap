@@ -43,12 +43,12 @@ function extractCoinGeckoUrls(): string[] {
   const urls: string[] = []
   for (const token of parsed.tokens as Array<Record<string, unknown>>) {
     const candidates: string[] = []
-    if (typeof token.logoURI === 'string') candidates.push(token.logoURI)
+    if (typeof token.logoURI === 'string') {candidates.push(token.logoURI)}
     const project = token.project
     if (project && typeof project === 'object') {
       const p = project as Record<string, unknown>
-      if (typeof p.logoURI === 'string') candidates.push(p.logoURI)
-      if (typeof p.logoUrl === 'string') candidates.push(p.logoUrl)
+      if (typeof p.logoURI === 'string') {candidates.push(p.logoURI)}
+      if (typeof p.logoUrl === 'string') {candidates.push(p.logoUrl)}
       const logo = p.logo
       if (logo && typeof logo === 'object' && typeof (logo as Record<string, unknown>).url === 'string') {
         candidates.push((logo as Record<string, unknown>).url as string)
@@ -75,22 +75,22 @@ const IMAGE_EXTS = ['png', 'svg', 'webp', 'jpg', 'jpeg']
 
 function getSavePath(url: string, contentType: string, forPlaceholder = false): string {
   const basePath = urlToLocalPath(url, WEB_DIR)
-  if (!basePath) return ''
+  if (!basePath) {return ''}
   const baseWithoutExt = basePath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, '')
-  if (forPlaceholder) return `${baseWithoutExt}.webp`
+  if (forPlaceholder) {return `${baseWithoutExt}.webp`}
   const hasImageExt = IMAGE_EXTS.some((ext) => basePath.toLowerCase().endsWith(`.${ext}`))
-  if (hasImageExt) return basePath
+  if (hasImageExt) {return basePath}
   let ext = 'webp'
-  if (contentType.includes('webp')) ext = 'webp'
-  else if (contentType.includes('png')) ext = 'png'
-  else if (contentType.includes('jpeg') || contentType.includes('jpg')) ext = 'jpg'
-  else if (contentType.includes('gif')) ext = 'gif'
+  if (contentType.includes('webp')) {ext = 'webp'}
+  else if (contentType.includes('png')) {ext = 'png'}
+  else if (contentType.includes('jpeg') || contentType.includes('jpg')) {ext = 'jpg'}
+  else if (contentType.includes('gif')) {ext = 'gif'}
   return `${basePath}.${ext}`
 }
 
 function hasLocalFile(url: string): boolean {
   const basePath = urlToLocalPath(url, WEB_DIR)
-  if (!basePath) return false
+  if (!basePath) {return false}
   const baseWithoutExt = basePath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, '')
   return IMAGE_EXTS.some((ext) => {
     const p = `${baseWithoutExt}.${ext}`

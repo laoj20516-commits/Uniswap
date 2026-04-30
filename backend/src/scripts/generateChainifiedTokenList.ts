@@ -93,7 +93,7 @@ async function runLegacyCli(): Promise<void> {
 
 function isThisFileTheCliEntry(): boolean {
   const arg = process.argv[1]
-  if (!arg) return false
+  if (!arg) {return false}
   try {
     const self = path.resolve(fileURLToPath(import.meta.url))
     const run = path.resolve(arg)

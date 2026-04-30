@@ -234,7 +234,7 @@ export async function fetchPositionFromSubgraph(
 ): Promise<Position | null> {
   const chain = getChainFromChainId(chainId)
 
-  if (!config.useSubgraph) return null
+  if (!config.useSubgraph) {return null}
   if (!chain) {
     if (config.enableDetailedLogging) {
       getLogger().warn('GetPosition: Unsupported chainId for subgraph query', {
@@ -289,7 +289,7 @@ export async function fetchPositionFromSubgraph(
       ).catch(() => null)
 
       if (result?.data?.position) {
-        if (result.data.position.owner.toLowerCase() !== owner.toLowerCase()) return null
+        if (result.data.position.owner.toLowerCase() !== owner.toLowerCase()) {return null}
         position = convertV3SubgraphToPosition(result.data.position, chainId, owner, tokenId, config)
       }
     } else if (tokenId && (!protocolVersion || protocolVersion === ProtocolVersion.V4)) {
@@ -310,7 +310,7 @@ export async function fetchPositionFromSubgraph(
       ).catch(() => null)
 
       if (result?.data?.position) {
-        if (result.data.position.owner.toLowerCase() !== owner.toLowerCase()) return null
+        if (result.data.position.owner.toLowerCase() !== owner.toLowerCase()) {return null}
         position = convertV4SubgraphToPosition(result.data.position, chainId, owner, tokenId, config)
       }
     }

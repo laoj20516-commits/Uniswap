@@ -1,11 +1,27 @@
 import { isDelegatedEOA } from 'uniswap/src/features/smartWallet/delegation/isDelegatedEOA'
 import { ensure0xHex } from 'uniswap/src/utils/hex'
 import type { Logger } from 'utilities/src/logger/logger'
+import type { Address } from 'viem'
+
+/**
+ * Emitted when {@link DelegationService.getIsAddressDelegated} reads EIP-7702 delegation bytecode
+ * for the **EOA** passed to `getIsAddressDelegated` (via `eth_getCode` on that EOA).
+ */
+export type OnDelegationDetectedPayload = {
+  /** Chain where `getWalletBytecode` / `eth_getCode` was executed. */
+  chainId: number
+  /**
+   * EIP-7702 **delegate target**: the 20-byte implementation address in the delegation designator
+   * (`0xef0100 || delegateImplementationAddress`). This is **not** the user EOA address from the
+   * `getIsAddressDelegated` input.
+   */
+  delegateImplementationAddress: Address
+}
 
 export function createDelegationService(ctx: {
   logger?: Logger
   delegationRepository: DelegationRepository
-  onDelegationDetected?: (input: { address: Address; chainId: number }) => void
+  onDelegationDetected?: (input: OnDelegationDetectedPayload) => void
 }): DelegationService {
   return {
     getIsAddressDelegated: async (input: { address: Address; chainId: number }): Promise<DelegatedResult> => {
@@ -22,7 +38,10 @@ export function createDelegationService(ctx: {
         bytecode,
       })
       if (isDelegatedEOAOutput.isDelegated && isDelegatedEOAOutput.delegateTo) {
-        ctx.onDelegationDetected?.({ address: isDelegatedEOAOutput.delegateTo, chainId: input.chainId })
+        ctx.onDelegationDetected?.({
+          chainId: input.chainId,
+          delegateImplementationAddress: isDelegatedEOAOutput.delegateTo,
+        })
         ctx.logger?.info(
           'delegation.ts',
           'getIsAddressDelegated',

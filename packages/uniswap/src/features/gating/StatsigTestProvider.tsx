@@ -1,41 +1,10 @@
-import type { GateEvaluation } from '@statsig/client-core'
 import { type ReactNode, useEffect, useMemo } from 'react'
 import {
   StatsigClient,
   StatsigProvider,
   type StatsigUser,
 } from 'uniswap/src/features/gating/sdk/statsig'
-
-/** Stable SDK key for Jest / RTL; not a real Statsig project key. */
-const JEST_STATSIG_SDK_KEY = 'client-jest-bootstrap-only'
-
-function sortedGateEntries(gateValues: Record<string, boolean>): [string, boolean][] {
-  return Object.keys(gateValues)
-    .sort()
-    .map((name) => [name, gateValues[name] ?? false] as [string, boolean])
-}
-
-function buildBootstrapJson(user: StatsigUser, gateValues: Record<string, boolean>): string {
-  const feature_gates: Record<string, GateEvaluation> = {}
-  for (const [name, value] of sortedGateEntries(gateValues)) {
-    feature_gates[name] = {
-      name,
-      value,
-      rule_id: 'jest_bootstrap',
-      id_type: 'userID',
-      secondary_exposures: [],
-    }
-  }
-  return JSON.stringify({
-    has_updates: true,
-    feature_gates,
-    dynamic_configs: {},
-    layer_configs: {},
-    time: Date.now(),
-    hash_used: 'none' as const,
-    user,
-  })
-}
+import { buildStatsigBootstrapJson, JEST_STATSIG_SDK_KEY } from 'uniswap/src/features/gating/statsigBootstrapJson'
 
 export type StatsigTestProviderProps = {
   children: ReactNode
@@ -89,7 +58,11 @@ export function StatsigTestProvider({
   enableStatsigEventLogging = false,
 }: StatsigTestProviderProps): ReactNode {
   const user = userProp ?? { userID: 'jest-statsig-user' }
-  const gateKey = JSON.stringify(sortedGateEntries(gateValues))
+  const gateKey = JSON.stringify(
+    Object.keys(gateValues)
+      .sort()
+      .map((name) => [name, gateValues[name] ?? false]),
+  )
   const userKey = JSON.stringify(user)
   const loggingKey = enableStatsigEventLogging ? '1' : '0'
 
@@ -103,7 +76,7 @@ export function StatsigTestProvider({
           },
       environment: { tier: 'development' },
     })
-    c.dataAdapter.setData(buildBootstrapJson(user, gateValues))
+    c.dataAdapter.setData(buildStatsigBootstrapJson(user, gateValues))
     c.initializeSync()
     return c
     // eslint-disable-next-line react-hooks/exhaustive-deps -- gateKey/userKey/loggingKey serialize inputs

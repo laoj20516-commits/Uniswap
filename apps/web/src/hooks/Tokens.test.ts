@@ -2,7 +2,7 @@ import { Token } from '@uniswap/sdk-core'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { useCurrencyInfo } from 'hooks/Tokens'
 import { TEST_TOKEN_1 } from 'test-utils/constants'
-import { renderHook } from 'test-utils/render'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { DAI } from 'uniswap/src/constants/tokens'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -14,14 +14,14 @@ jest.mock('uniswap/src/features/tokens/useCurrencyInfo', () => ({
 }))
 
 describe('useCurrencyInfo', () => {
-  it('returns undefined if no address is provided', () => {
-    const { result } = renderHook(() => useCurrencyInfo(undefined, UniverseChainId.Mainnet))
+  it('returns undefined if no address is provided', async () => {
+    const { result } = await renderHookAndFlush(() => useCurrencyInfo(undefined, UniverseChainId.Mainnet))
 
     expect(result.current).toBeUndefined()
   })
 
-  it('returns undefined if skip is true and no common base is found', () => {
-    const { result } = renderHook(() =>
+  it('returns undefined if skip is true and no common base is found', async () => {
+    const { result } = await renderHookAndFlush(() =>
       useCurrencyInfo(TEST_TOKEN_1.address, UniverseChainId.Mainnet, true),
     )
 
@@ -29,8 +29,8 @@ describe('useCurrencyInfo', () => {
   })
 
   describe('ERC20', () => {
-    it('calls useUniswapCurrencyInfo with the correct arguments', () => {
-      renderHook(() => useCurrencyInfo(DAI.address, UniverseChainId.Mainnet))
+    it('calls useUniswapCurrencyInfo with the correct arguments', async () => {
+      await renderHookAndFlush(() => useCurrencyInfo(DAI.address, UniverseChainId.Mainnet))
 
       expect(useUniswapCurrencyInfo).toHaveBeenCalledWith(
         `${UniverseChainId.Mainnet}-${DAI.address}`,
@@ -40,9 +40,9 @@ describe('useCurrencyInfo', () => {
       )
     })
 
-    it('calls useUniswapCurrencyInfo with the correct arguments when Currency is provided', () => {
+    it('calls useUniswapCurrencyInfo with the correct arguments when Currency is provided', async () => {
       const currency = new Token(UniverseChainId.Mainnet, DAI.address, 18, DAI.symbol, DAI.name)
-      renderHook(() => useCurrencyInfo(currency))
+      await renderHookAndFlush(() => useCurrencyInfo(currency))
 
       expect(useUniswapCurrencyInfo).toHaveBeenCalledWith(
         `${UniverseChainId.Mainnet}-${DAI.address}`,
@@ -54,8 +54,8 @@ describe('useCurrencyInfo', () => {
   })
 
   describe(`${NATIVE_CHAIN_ID}`, () => {
-    it('calls useUniswapCurrencyInfo with the correct arguments', () => {
-      renderHook(() => useCurrencyInfo('ETH', UniverseChainId.Mainnet))
+    it('calls useUniswapCurrencyInfo with the correct arguments', async () => {
+      await renderHookAndFlush(() => useCurrencyInfo('ETH', UniverseChainId.Mainnet))
 
       expect(useUniswapCurrencyInfo).toHaveBeenCalledWith(
         `${UniverseChainId.Mainnet}-${
@@ -65,8 +65,8 @@ describe('useCurrencyInfo', () => {
       )
     })
 
-    it('calls useUniswapCurrencyInfo with the correct arguments when no address is provided', () => {
-      renderHook(() => useCurrencyInfo(undefined, UniverseChainId.Mainnet))
+    it('calls useUniswapCurrencyInfo with the correct arguments when no address is provided', async () => {
+      await renderHookAndFlush(() => useCurrencyInfo(undefined, UniverseChainId.Mainnet))
 
       expect(useUniswapCurrencyInfo).toHaveBeenCalledWith(
         `${UniverseChainId.Mainnet}-${
@@ -76,9 +76,9 @@ describe('useCurrencyInfo', () => {
       )
     })
 
-    it('calls useUniswapCurrencyInfo with the correct arguments when Currency is provided', () => {
+    it('calls useUniswapCurrencyInfo with the correct arguments when Currency is provided', async () => {
       const currency = NativeCurrency.onChain(UniverseChainId.Mainnet)
-      renderHook(() => useCurrencyInfo(currency))
+      await renderHookAndFlush(() => useCurrencyInfo(currency))
 
       expect(useUniswapCurrencyInfo).toHaveBeenCalledWith(
         `${UniverseChainId.Mainnet}-${

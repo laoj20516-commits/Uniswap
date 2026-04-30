@@ -7,7 +7,7 @@
 import { getLogger } from '../../utils/logger.js'
 
 function strictAssertsEnabled(): boolean {
-  if (process.env.NODE_ENV === 'production') return false
+  if (process.env.NODE_ENV === 'production') {return false}
   return process.env.GRAPHQL_STRICT_RESOLVER_ASSERTS === 'true'
 }
 
@@ -19,7 +19,7 @@ export function assertResolverField<T>(
   value: T | null | undefined,
   allowNull: boolean
 ): T | null | undefined {
-  if (!strictAssertsEnabled()) return value
+  if (!strictAssertsEnabled()) {return value}
   if (!allowNull && (value === undefined || value === null)) {
     getLogger().warn('GraphQL resolver: unexpected null/undefined for non-null field', { resolverPath })
   }

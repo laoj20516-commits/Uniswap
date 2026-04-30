@@ -12,6 +12,7 @@
 
 import { getLogger } from '../utils/logger.js'
 import { ListPoolsConfig, DEFAULT_LIST_POOLS_CONFIG, loadListPoolsConfig } from './config/listPoolsConfig.js'
+import { cleanupByCacheType } from '../graphql/utils/CacheCleanupManager.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached, hasCached } from '../graphql/utils/graphQLcache.js'
 import { getListPoolsTTLMs } from './routeCacheTTL.js'
@@ -23,6 +24,7 @@ import { getLocalPoolsByChainId, getLocalPoolsForTokenPair } from '../graphql/se
 import { fetchPoolsFromSubgraph } from '../graphql/services/listPoolsService.subgraph.js'
 import type { LocalPoolDataSource } from '../types/dataSource.types.js'
 import { generateTimestamp } from './time-helpers/index.js'
+import { shouldKeepLocalPoolByQualityGate } from './poolQualityGate.js'
 
 
 
@@ -261,6 +263,9 @@ async function fetchPoolsFromLocalData(
         // Filter by protocol version and convert to protobuf
         for (const pool of localPools) {
           if (!pool.id || !pool.token0 || !pool.token1) {
+            continue
+          }
+          if (!shouldKeepLocalPoolByQualityGate(pool, config)) {
             continue
           }
 
@@ -528,9 +533,6 @@ export async function getListPools(
  * Keys are cleared when age >= TTL (LIST_POOLS_CACHE_TTL, default 2min).
  */
 export function cleanupListPoolsCache(): void {
-  const { cleanupByCacheType } = require('../graphql/utils/CacheCleanupManager.js') as {
-    cleanupByCacheType: (cacheType: 'LIST_POOLS') => number
-  }
   const cleared = cleanupByCacheType('LIST_POOLS')
   const effectiveConfig = loadListPoolsConfig()
   if (effectiveConfig.enableDetailedLogging && cleared > 0) {

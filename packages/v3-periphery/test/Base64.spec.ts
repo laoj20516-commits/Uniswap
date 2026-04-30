@@ -3,7 +3,7 @@ import { base64Encode } from './shared/base64'
 import { expect } from './shared/expect'
 import { Base64Test } from '../typechain'
 import { randomBytes } from 'crypto'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 
 function stringToHex(str: string): string {
   return `0x${Buffer.from(str, 'utf8').toString('hex')}`
@@ -48,10 +48,8 @@ describe('Base64', () => {
     describe('max size string (24kB)', () => {
       let str: string
       before(() => {
-        str = Array<null>(24 * 1024)
-          .fill(null)
-          .map((_, i) => String.fromCharCode(i % 1024))
-          .join('')
+        // Exactly 24 KiB UTF-8 bytes (ASCII). Avoid charCode % 1024 which inflates UTF-8 length past 24kB.
+        str = 'a'.repeat(24 * 1024)
       })
       it('correctness', async () => {
         expect(await base64.encode(stringToHex(str))).to.eq(base64Encode(str))

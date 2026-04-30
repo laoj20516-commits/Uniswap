@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { validateFlashbotsMevRefunds, type FlashbotsMevRefundEntry } from './FlashbotsRpcProvider'
+import { validateFlashbotsMevRefunds, type FlashbotsMevRefundEntry } from 'uniswap/src/features/providers/FlashbotsRpcProvider'
 import { getLogger } from 'utilities/src/logger/logger'
 
 const RefundEntrySchema = z.object({

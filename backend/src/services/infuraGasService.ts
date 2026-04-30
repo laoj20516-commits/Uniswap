@@ -61,10 +61,10 @@ interface SuggestedGasFeesResponse {
  * @returns 建议的 gas 价格（wei），失败或未配置时返回 null
  */
 export async function getGasPriceFromInfuraGasApi(chainId: number): Promise<BigNumber | null> {
-  if (!INFURA_GAS_API_SUPPORTED_CHAIN_IDS.has(chainId)) return null
+  if (!INFURA_GAS_API_SUPPORTED_CHAIN_IDS.has(chainId)) {return null}
 
   const baseUrl = process.env.INFURA_GAS_API_URL?.trim()
-  if (!baseUrl) return null
+  if (!baseUrl) {return null}
 
   const now = Date.now()
   if (backoffUntil.has(chainId) && now < backoffUntil.get(chainId)!) {
@@ -154,23 +154,23 @@ export function clearInfuraGasCacheForTesting(): void {
  * 支持顶层 { low, medium, high } 或 { suggestedGasFees: { low, medium, high } }。
  */
 function parseSuggestedGasFeesToWei(data: unknown): BigNumber | null {
-  if (!data || typeof data !== 'object') return null
+  if (!data || typeof data !== 'object') {return null}
   const obj = data as Record<string, unknown>
   const fees = (obj.suggestedGasFees && typeof obj.suggestedGasFees === 'object'
     ? obj.suggestedGasFees
     : obj) as Record<string, unknown>
 
   const tier = (fees.medium ?? fees.standard ?? fees.high ?? fees.low) as SuggestedFeeTier | undefined
-  if (!tier || typeof tier !== 'object') return null
+  if (!tier || typeof tier !== 'object') {return null}
 
   const raw = tier.suggestedMaxFeePerGas ?? tier.suggestedMaxPriorityFeePerGas
-  if (raw === undefined || raw === null) return null
+  if (raw === undefined || raw === null) {return null}
 
   const str = String(raw).trim()
-  if (!str) return null
+  if (!str) {return null}
 
   const num = parseFloat(str)
-  if (!Number.isFinite(num) || num < 0) return null
+  if (!Number.isFinite(num) || num < 0) {return null}
   const wei = num >= 1e15 ? BigNumber.from(Math.round(num)) : BigNumber.from(Math.round(num * 1e9))
   return wei.gt(0) ? wei : null
 }

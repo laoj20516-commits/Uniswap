@@ -3,7 +3,7 @@
  * Values are fixed at build time and get inlined by bundlers.
  */
 import dayjs from 'dayjs';
-import { connectRpcLongTimeout, connectRpcShortTimeout } from './connect-rpc-timeout-constants.js';
+import { connectRpcLongTimeout, connectRpcShortTimeout } from 'utilities/src/time/connect-rpc-timeout-constants.js';
 // Base units (kept as literals for documentation)
 export const SECONDS_IN_MINUTE = 60;
 export const MINUTES_IN_HOUR = 60;

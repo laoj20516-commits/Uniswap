@@ -2,13 +2,12 @@
 
 // test/UniswapV3Pool.spec.ts
 var import_hardhat2 = require("hardhat");
+var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
 var import_ethers3 = require("ethers");
 
 // test/shared/expect.ts
 var import_chai = require("chai");
-var import_chai2 = require("@ethereum-waffle/chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)(import_chai2.waffleChai);
 (0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
 
 // test/shared/checkObservationEquals.ts
@@ -1525,7 +1524,6 @@ function createPoolFunctions({
 }
 
 // test/UniswapV3Pool.spec.ts
-var createFixtureLoader = import_hardhat2.waffle.createFixtureLoader;
 describe("UniswapV3Pool", () => {
   let wallet, other;
   let token0;
@@ -1546,16 +1544,14 @@ describe("UniswapV3Pool", () => {
   let maxTick;
   let mint;
   let flash;
-  let loadFixture;
   let createPool;
-  before("create fixture loader", async () => {
+  before("get signers", async () => {
     ;
     [wallet, other] = await import_hardhat2.ethers.getSigners();
-    loadFixture = createFixtureLoader([wallet, other]);
   });
   beforeEach("deploy fixture", async () => {
     ;
-    ({ token0, token1, token2, factory, createPool, swapTargetCallee: swapTarget } = await loadFixture(poolFixture));
+    ({ token0, token1, token2, factory, createPool, swapTargetCallee: swapTarget } = await (0, import_hardhat_network_helpers.loadFixture)(poolFixture));
     const oldCreatePool = createPool;
     createPool = async (_feeAmount, _tickSpacing) => {
       const pool2 = await oldCreatePool(_feeAmount, _tickSpacing);

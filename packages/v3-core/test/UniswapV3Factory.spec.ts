@@ -1,5 +1,6 @@
-import { Wallet } from 'ethers'
-import { ethers, waffle } from 'hardhat'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import { UniswapV3Factory } from '../typechain/UniswapV3Factory'
 import { expect } from './shared/expect'
 import snapshotGasCost from './shared/snapshotGasCost'
@@ -13,10 +14,8 @@ const TEST_ADDRESSES: [string, string] = [
   '0x2000000000000000000000000000000000000000',
 ]
 
-const createFixtureLoader = waffle.createFixtureLoader
-
 describe('UniswapV3Factory', () => {
-  let wallet: Wallet, other: Wallet
+  let wallet: SignerWithAddress, other: SignerWithAddress
 
   let factory: UniswapV3Factory
   let poolBytecode: string
@@ -25,11 +24,8 @@ describe('UniswapV3Factory', () => {
     return (await factoryFactory.deploy()) as UniswapV3Factory
   }
 
-  let loadFixture: ReturnType<typeof createFixtureLoader>
-  before('create fixture loader', async () => {
-    ;[wallet, other] = await (ethers as any).getSigners()
-
-    loadFixture = createFixtureLoader([wallet, other])
+  before('get signers', async () => {
+    ;[wallet, other] = await ethers.getSigners()
   })
 
   before('load pool bytecode', async () => {
@@ -45,13 +41,13 @@ describe('UniswapV3Factory', () => {
   })
 
   it('factory bytecode size', async () => {
-    expect(((await waffle.provider.getCode(factory.address)).length - 2) / 2).to.matchSnapshot()
+    expect(((await ethers.provider.getCode(factory.address)).length - 2) / 2).to.matchSnapshot()
   })
 
   it('pool bytecode size', async () => {
     await factory.createPool(TEST_ADDRESSES[0], TEST_ADDRESSES[1], FeeAmount.MEDIUM)
     const poolAddress = getCreate2Address(factory.address, TEST_ADDRESSES, FeeAmount.MEDIUM, poolBytecode)
-    expect(((await waffle.provider.getCode(poolAddress)).length - 2) / 2).to.matchSnapshot()
+    expect(((await ethers.provider.getCode(poolAddress)).length - 2) / 2).to.matchSnapshot()
   })
 
   it('initial enabled fee amounts', async () => {
@@ -62,9 +58,17 @@ describe('UniswapV3Factory', () => {
 
   async function createAndCheckPool(
     tokens: [string, string],
-    feeAmount: FeeAmount,
-    tickSpacing: number = TICK_SPACINGS[feeAmount]
+    feeAmount: number,
+    tickSpacingArg?: number
   ) {
+    const tickSpacing =
+      tickSpacingArg ??
+      (([FeeAmount.LOW, FeeAmount.MEDIUM, FeeAmount.HIGH] as const).includes(feeAmount as FeeAmount)
+        ? TICK_SPACINGS[feeAmount as FeeAmount]
+        : undefined)
+    if (tickSpacing === undefined) {
+      throw new Error('tickSpacing is required for non-standard fee amounts')
+    }
     const create2Address = getCreate2Address(factory.address, tokens, feeAmount, poolBytecode)
     const create = factory.createPool(tokens[0], tokens[1], feeAmount)
 
@@ -109,9 +113,7 @@ describe('UniswapV3Factory', () => {
     it('fails if token a is 0 or token b is 0', async () => {
       await expect(factory.createPool(TEST_ADDRESSES[0], constants.AddressZero, FeeAmount.LOW)).to.be.reverted
       await expect(factory.createPool(constants.AddressZero, TEST_ADDRESSES[0], FeeAmount.LOW)).to.be.reverted
-      await expect(factory.createPool(constants.AddressZero, constants.AddressZero, FeeAmount.LOW)).to.be.revertedWith(
-        ''
-      )
+      await expect(factory.createPool(constants.AddressZero, constants.AddressZero, FeeAmount.LOW)).to.be.reverted
     })
 
     it('fails if fee amount is not enabled', async () => {

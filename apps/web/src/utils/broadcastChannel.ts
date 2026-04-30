@@ -11,7 +11,7 @@ export interface Permit2Message {
   }
 }
 
-class SafeBroadcastChannel {
+export class SafeBroadcastChannel {
   private readonly channel: BroadcastChannel | null = null
   private readonly fallbackStorage: boolean = false
   private readonly tabId: string
@@ -83,24 +83,56 @@ class SafeBroadcastChannel {
   }
 
   subscribe(callback: (message: Permit2Message) => void): () => void {
+    const parseMessage = (event: MessageEvent<Permit2Message> | StorageEvent): Permit2Message | undefined => {
+      let rawMessage: unknown
+      if ('data' in event) {
+        rawMessage = event.data
+      } else {
+        if (!event.key?.startsWith(this.channelName)) {
+          return undefined
+        }
+        const value = event.newValue
+        if (!value) {
+          return undefined
+        }
+        rawMessage = JSON.parse(value)
+      }
+
+      if (!rawMessage || typeof rawMessage !== 'object') {
+        return undefined
+      }
+      const maybeMessage = rawMessage as Partial<Permit2Message>
+      if (maybeMessage.type !== 'permit2Status') {
+        return undefined
+      }
+      const payload = maybeMessage.payload
+      if (!payload || typeof payload !== 'object') {
+        return undefined
+      }
+      const status = (payload as Partial<Permit2Message['payload']>).status
+      if (status !== 'idle' && status !== 'running' && status !== 'done' && status !== 'error') {
+        return undefined
+      }
+      return {
+        type: 'permit2Status',
+        payload: {
+          status,
+          address: (payload as Partial<Permit2Message['payload']>).address,
+          chainId: (payload as Partial<Permit2Message['payload']>).chainId,
+          tabId: (payload as Partial<Permit2Message['payload']>).tabId,
+        },
+      }
+    }
+
     const handleMessage = (event: MessageEvent<Permit2Message> | StorageEvent) => {
       try {
-        let message: Permit2Message
-        if ('data' in event) {
-          message = event.data
-        } else {
-          if (!event.key?.startsWith(this.channelName)) {
-            return undefined
-          }
-          const value = event.newValue
-          if (!value) {
-            return undefined
-          }
-          message = JSON.parse(value)
+        const message = parseMessage(event)
+        if (!message) {
+          return undefined
         }
 
-        // 过滤掉自己发送的消息
-        if (message.payload.tabId === this.tabId) {
+        // 过滤掉自己发送的消息（旧消息可能没有 tabId，缺失时按跨标签消息处理）
+        if (message.payload.tabId && message.payload.tabId === this.tabId) {
           return undefined
         }
 

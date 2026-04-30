@@ -162,7 +162,10 @@ export function SendReviewDetails({
   }
 
   const [isErc20ContractAddressWarningChecked, setIsErc20ContractAddressWarningChecked] = useState(false)
-  const { isERC20ContractAddress, loading: erc20ContractLoading } = useIsErc20Contract(recipient, chainId)
+  const { isERC20ContractAddress, loading: erc20ContractLoading } = useIsErc20Contract(
+    recipient,
+    chainId as UniverseChainId,
+  )
   const shouldBlockERC20Send = !isErc20ContractAddressWarningChecked && isERC20ContractAddress && !erc20ContractLoading
 
   const actionButtonDisabled =

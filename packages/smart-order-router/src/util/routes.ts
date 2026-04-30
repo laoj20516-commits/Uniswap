@@ -1,7 +1,7 @@
-﻿import { Pool as V3Pool } from '@laotl5342/v3-sdk'
+import { Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { Protocol, TPool } from '@uniswap/router-sdk'
 import { ChainId, Currency, Percent } from '@uniswap/sdk-core'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import _ from 'lodash'
 

@@ -1,4 +1,5 @@
 /* eslint-env node */
+const { getMonorepoSdkJestModuleNameMapper } = require('../../monorepo-webpack-sdk-aliases.cjs')
 const {
   DEFAULT_JEST_CACHE_DIRECTORY_ENV_VAR,
   resolveJestCacheDirectory,
@@ -10,6 +11,9 @@ const {
 
 /**
  * Shared Jest defaults for `apps/web` (CRA + Craco).
+ *
+ * `getMonorepoSdkJestModuleNameMapper` 由 `config/monorepo-webpack-sdk-aliases.cjs` 提供并在此转发，
+ * 与 webpack alias、`config/tsconfig/workspace-packages.json` 中同名 path 一致。
  *
  * Jest 29 splits options into **globalConfig** vs **projectConfig** (`jest-config` `groupOptions`).
  * When the web app is loaded as a **project** (e.g. `web-root.config.cjs` → `projects`),
@@ -36,6 +40,7 @@ function stripGlobalOnlyJestKeys(config) {
 module.exports = {
   WEB_APP_JEST_TEST_TIMEOUT_MS,
   stripGlobalOnlyJestKeys,
+  getMonorepoSdkJestModuleNameMapper,
   DEFAULT_JEST_CACHE_DIRECTORY_ENV_VAR,
   resolveJestCacheDirectory,
   WEB_JEST_CACHE_SUBDIR,

@@ -1,36 +1,30 @@
 /**
  * rpc 单元测试（唯一数据源：rpcConfig.getOrderedRpcUrls）
  *
- * ESM + --experimental-vm-modules：顶层 jest.mock 不会在静态 import 之前生效，
- * 使用 jest.unstable_mockModule + 动态 import（与 getPoolService / localDataService.strong 测试一致）。
+ * Jest 以 CommonJS 执行：顶层 `jest.mock` 先于 `import './rpc.js'`，无需 unstable_mockModule / vm-modules。
  *
  * 运行：yarn test --testPathPattern="rpc.test"
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
-const mockGetOrderedRpcUrls = jest.fn() as any
+jest.mock('./rpcConfig.js', () => ({
+  checkQuickNodeConfig: () => ({ configured: false, message: 'QuickNode not configured' }),
+  getOrderedRpcUrls: jest.fn(),
+}))
 
-let getRpcUrl: typeof import('./rpc.js').getRpcUrl
-let hasRpcUrl: typeof import('./rpc.js').hasRpcUrl
-let getRpcProviderByChainId: typeof import('./rpc.js').getRpcProviderByChainId
-let setRpcProviderOverride: typeof import('./rpc.js').setRpcProviderOverride
-let clearRpcProviderOverride: typeof import('./rpc.js').clearRpcProviderOverride
+import { getOrderedRpcUrls } from './rpcConfig.js'
 
-beforeAll(async () => {
-  await jest.unstable_mockModule('./rpcConfig.js', () => ({
-    checkQuickNodeConfig: () => ({ configured: false, message: 'QuickNode not configured' }),
-    getOrderedRpcUrls: (chainId: number) => mockGetOrderedRpcUrls(chainId),
-  }))
-  const rpc = await import('./rpc.js')
-  getRpcUrl = rpc.getRpcUrl
-  hasRpcUrl = rpc.hasRpcUrl
-  getRpcProviderByChainId = rpc.getRpcProviderByChainId
-  setRpcProviderOverride = rpc.setRpcProviderOverride
-  clearRpcProviderOverride = rpc.clearRpcProviderOverride
-})
+const mockGetOrderedRpcUrls = getOrderedRpcUrls as jest.MockedFunction<typeof getOrderedRpcUrls>
+import {
+  clearRpcProviderOverride,
+  getRpcProviderByChainId,
+  getRpcUrl,
+  hasRpcUrl,
+  setRpcProviderOverride,
+} from './rpc.js'
 
 describe('rpc (single source: getOrderedRpcUrls)', () => {
   const CHAIN_1 = 1

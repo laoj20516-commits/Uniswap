@@ -24,7 +24,7 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { useSetActiveChainId } from 'uniswap/src/features/smartWallet/delegation/hooks/useSetActiveChainId'
-import { DelegatedState } from 'uniswap/src/features/smartWallet/delegation/types'
+import { DelegateImplementationState } from 'uniswap/src/features/smartWallet/delegation/types'
 import { MismatchContextProvider } from 'uniswap/src/features/smartWallet/mismatch/MismatchContext'
 import { useHasAccountMismatchCallback } from 'uniswap/src/features/smartWallet/mismatch/hooks'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
@@ -280,7 +280,7 @@ MismatchContextWrapper.displayName = 'MismatchContextWrapper'
  */
 function useAccountChainIdEffect() {
   const currentChainId = useSelector(
-    (state: { delegation: DelegatedState }) => state.delegation.activeChainId,
+    (state: { delegation: DelegateImplementationState }) => state.delegation.activeChainId,
   )
   const { chainId, connector } = useAccount()
   const { defaultChainId } = useEnabledChainsWithConnector(connector)

@@ -1,9 +1,10 @@
 import { EmptyWalletModule } from 'nft/components/profile/view/EmptyWalletContent'
-import { render, screen, waitFor } from 'test-utils/render'
+import { screen, waitFor } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 describe('EmptyWalletContent.tsx', () => {
   it('matches base snapshot', async () => {
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <>
         <EmptyWalletModule type="nft" />
         <EmptyWalletModule type="token" />

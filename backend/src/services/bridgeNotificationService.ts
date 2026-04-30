@@ -17,9 +17,9 @@ import type { LocalTransactionDataSource } from '../types/dataSource.types.js'
 const ETH_ADDRESS_REGEX = /^0x[a-f0-9]{40}$/i
 
 function normalizeAddress(addr: string | number | undefined): string | null {
-  if (addr == null) return null
+  if (addr == null) {return null}
   const s = String(addr).trim().toLowerCase()
-  if (!s || !ETH_ADDRESS_REGEX.test(s)) return null
+  if (!s || !ETH_ADDRESS_REGEX.test(s)) {return null}
   return s
 }
 
@@ -30,15 +30,15 @@ function normalizeAddress(addr: string | number | undefined): string | null {
 function collectTokenAddressesFromTransaction(tx: LocalTransactionDataSource): string[] {
   const set = new Set<string>()
   const add = (a: string | null) => {
-    if (a) set.add(a)
+    if (a) {set.add(a)}
   }
 
   add(normalizeAddress(tx.token0?.address))
   add(normalizeAddress(tx.token1?.address))
   add(normalizeAddress(tx.tokenIn?.address))
   add(normalizeAddress(tx.tokenOut?.address))
-  if (tx.pool?.token0?.address) add(normalizeAddress(tx.pool.token0.address))
-  if (tx.pool?.token1?.address) add(normalizeAddress(tx.pool.token1.address))
+  if (tx.pool?.token0?.address) {add(normalizeAddress(tx.pool.token0.address))}
+  if (tx.pool?.token1?.address) {add(normalizeAddress(tx.pool.token1.address))}
 
   return Array.from(set)
 }

@@ -4,12 +4,15 @@ import { useCurrency } from 'hooks/Tokens'
 import { useTDPContext } from 'pages/TokenDetails/TDPContext'
 import { mocked } from 'test-utils/mocked'
 import { validUSDCCurrency } from 'test-utils/pools/fixtures'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { validTokenProjectResponse } from 'test-utils/tokens/fixtures'
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { Chain } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 
-jest.mock('hooks/Tokens')
+jest.mock('hooks/Tokens', () => ({
+  useCurrency: jest.fn(),
+}))
 
 jest.mock('pages/TokenDetails/TDPContext', () => ({
   useTDPContext: jest.fn(),
@@ -20,14 +23,14 @@ describe('TokenDescription', () => {
     mocked(useCurrency).mockReturnValue(validUSDCCurrency)
   })
 
-  it('renders token information correctly with defaults', () => {
+  it('renders token information correctly with defaults', async () => {
     mocked(useTDPContext).mockReturnValue({
       address: USDC_MAINNET.address,
       currency: USDC_MAINNET,
       currencyChainName: Chain.Ethereum,
       tokenQuery: validTokenProjectResponse,
     } as any)
-    const { asFragment } = render(<TokenDescription />)
+    const { asFragment } = await renderAndFlush(<TokenDescription />)
     expect(asFragment()).toMatchSnapshot()
 
     expect(screen.getByText('Info')).toBeVisible()
@@ -44,7 +47,7 @@ describe('TokenDescription', () => {
       currencyChainName: Chain.Ethereum,
       tokenQuery: validTokenProjectResponse,
     } as any)
-    const { asFragment } = render(<TokenDescription />)
+    const { asFragment } = await renderAndFlush(<TokenDescription />)
 
     expect(asFragment()).toMatchSnapshot()
     const truncatedDescription = screen.getByTestId('token-description-truncated')
@@ -66,7 +69,7 @@ describe('TokenDescription', () => {
       currencyChainName: Chain.Ethereum,
       tokenQuery: { data: undefined, loading: false, error: undefined },
     } as any)
-    const { asFragment } = render(<TokenDescription />)
+    const { asFragment } = await renderAndFlush(<TokenDescription />)
     expect(asFragment()).toMatchSnapshot()
 
     expect(screen.getByText('No token information available')).toBeVisible()

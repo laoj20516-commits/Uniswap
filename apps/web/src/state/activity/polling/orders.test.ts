@@ -15,7 +15,7 @@ import { SignatureType, UniswapXOrderDetails } from 'state/signatures/types'
 import { TransactionType } from 'uniswap/src/features/transactions/types/transactionDetails'
 import { renderHook as renderHookMinimal } from '@testing-library/react-hooks'
 import React from 'react'
-import { act, renderHook } from 'test-utils/render'
+import { act } from 'test-utils/render'
 import { OffchainOrderType } from 'state/routing/types'
 import { UniswapXBackendOrder, UniswapXOrderStatus } from 'types/uniswapx'
 
@@ -179,7 +179,7 @@ describe('useStandardPolling', () => {
     const onActivityUpdate = jest.fn()
     jest.spyOn(hooks, 'usePendingOrders').mockReturnValue([])
 
-    renderHook(() => usePollPendingOrders(onActivityUpdate))
+    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
 
     act(() => {
       jest.advanceTimersByTime(5000)
@@ -198,7 +198,7 @@ describe('useStandardPolling', () => {
       }),
     )
 
-    renderHook(() => usePollPendingOrders(onActivityUpdate))
+    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
 
     // First poll at 2s
     await act(async () => {
@@ -249,7 +249,7 @@ describe('useStandardPolling', () => {
         }),
       )
 
-    renderHook(() => usePollPendingOrders(onActivityUpdate))
+    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
 
     // After the second poll returns FILLED, update the mock to return no pending orders
     setTimeout(() => {
@@ -386,7 +386,7 @@ describe('useQuickPolling', () => {
     const onActivityUpdate = jest.fn()
     jest.spyOn(hooks, 'usePendingOrders').mockReturnValue([])
 
-    renderHook(() => usePollPendingOrders(onActivityUpdate))
+    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
 
     act(() => {
       jest.advanceTimersByTime(5000)
@@ -412,7 +412,7 @@ describe('useQuickPolling', () => {
       }),
     )
 
-    renderHook(() => usePollPendingOrders(onActivityUpdate))
+    renderHookMinimal(() => usePollPendingOrders(onActivityUpdate))
 
     // Poll every 500ms for first 10 seconds
     for (let i = 0; i < 20; i++) {

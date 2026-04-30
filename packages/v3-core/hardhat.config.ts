@@ -1,6 +1,6 @@
 import '@typechain/hardhat'
 import '@nomiclabs/hardhat-ethers'
-import '@nomiclabs/hardhat-waffle'
+import '@nomicfoundation/hardhat-chai-matchers'
 import '@nomiclabs/hardhat-etherscan'
 
 export default {
@@ -66,6 +66,8 @@ export default {
         // and we want all generated code to be deterministic
         // https://docs.soliditylang.org/en/v0.7.6/metadata.html
         bytecodeHash: 'none',
+        // Improves Hardhat/EDR Solidity stack trace mapping for reverts (reduces "Failed to generate stack traces").
+        useLiteralContent: true,
       },
     },
   },

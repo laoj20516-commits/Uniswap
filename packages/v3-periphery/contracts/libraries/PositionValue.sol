@@ -2,9 +2,9 @@
 pragma solidity >=0.6.8 <0.8.0;
 
 import '@laotl5342/v3-core/contracts/interfaces/IUniswapV3Pool.sol';
-import '@uniswap/v3-core/contracts/libraries/FixedPoint128.sol';
-import '@uniswap/v3-core/contracts/libraries/TickMath.sol';
-import '@uniswap/v3-core/contracts/libraries/Tick.sol';
+import '@laotl5342/v3-core/contracts/libraries/FixedPoint128.sol';
+import '@laotl5342/v3-core/contracts/libraries/TickMath.sol';
+import '@laotl5342/v3-core/contracts/libraries/Tick.sol';
 import '../interfaces/INonfungiblePositionManager.sol';
 import './LiquidityAmounts.sol';
 import './PoolAddress.sol';

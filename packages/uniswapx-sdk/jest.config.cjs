@@ -1,5 +1,7 @@
+const { withJestGlobals } = require('../../config/jest-presets/jest/with-jest-globals.cjs')
+
 /** @type {import('jest').Config} */
-module.exports = {
+module.exports = withJestGlobals({
   testEnvironment: 'node',
   roots: ['<rootDir>/src'],
   testMatch: ['**/*.test.ts'],
@@ -19,4 +21,4 @@ module.exports = {
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   testPathIgnorePatterns: ['/node_modules/', '/dist/'],
-}
+})

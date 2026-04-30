@@ -1,4 +1,4 @@
-import { Address, BigInt, log } from '@graphprotocol/graph-ts'
+import { BigInt, log } from '@graphprotocol/graph-ts'
 
 import { PoolCreated } from '../../../generated/Factory/Factory'
 import { Bundle, Factory, Pool, Token } from '../../../generated/schema'

@@ -12,7 +12,7 @@ import { MissingConfiguration } from "../errors.js";
 import { ResolvedRelayOrder } from "../utils/OrderQuoter.js";
 import { getDecayedAmount } from "../utils/dutchDecay.js";
 
-import { OffChainOrder, OrderInfo, OrderResolutionOptions } from "./types.js";
+import { BlockOverrides, OffChainOrder, OrderInfo, OrderResolutionOptions } from "./types.js";
 
 export type RelayInput = {
   readonly token: string;
@@ -208,6 +208,13 @@ export class RelayOrder implements OffChainOrder {
         endTime: this.info.fee.endTime,
       },
     };
+  }
+
+  /**
+   * @inheritdoc order
+   */
+  get blockOverrides(): BlockOverrides {
+    return undefined
   }
 
   serialize(): string {

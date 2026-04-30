@@ -1,61 +1,20 @@
 import Joi from '@hapi/joi'
 import { MethodParameters } from '@uniswap/smart-order-router'
+import type {
+  FlatV4PoolInRoute,
+  TokenInRoute,
+  V2PoolInRoute,
+  V3PoolInRoute,
+  V2Reserve,
+} from '@uniswap/trading-api-route-types'
 import { RoutingApiSimulationStatus } from './quote/util/simulation'
 
-export type TokenInRoute = {
-  address: string
-  chainId: number
-  symbol: string
-  decimals: string
-  buyFeeBps?: string
-  sellFeeBps?: string
-}
+export type { TokenInRoute, V2Reserve, V2PoolInRoute, V3PoolInRoute, FlatV4PoolInRoute }
+
+/** Routing API / OpenAPI flat v4 hop (same as `FlatV4PoolInRoute`). */
+export type V4PoolInRoute = FlatV4PoolInRoute
 
 export type SupportedPoolInRoute = V2PoolInRoute | V3PoolInRoute | V4PoolInRoute
-
-export type V4PoolInRoute = {
-  type: 'v4-pool'
-  address: string
-  tokenIn: TokenInRoute
-  tokenOut: TokenInRoute
-  sqrtRatioX96: string
-  liquidity: string
-  tickCurrent: string
-  fee: string
-  tickSpacing: string
-  hooks: string
-  amountIn?: string
-  amountOut?: string
-}
-
-export type V3PoolInRoute = {
-  type: 'v3-pool'
-  address: string
-  tokenIn: TokenInRoute
-  tokenOut: TokenInRoute
-  sqrtRatioX96: string
-  liquidity: string
-  tickCurrent: string
-  fee: string
-  amountIn?: string
-  amountOut?: string
-}
-
-export type V2Reserve = {
-  token: TokenInRoute
-  quotient: string
-}
-
-export type V2PoolInRoute = {
-  type: 'v2-pool'
-  address: string
-  tokenIn: TokenInRoute
-  tokenOut: TokenInRoute
-  reserve0: V2Reserve
-  reserve1: V2Reserve
-  amountIn?: string
-  amountOut?: string
-}
 
 export const QuoteResponseSchemaJoi = Joi.object().keys({
   quoteId: Joi.string().required(),

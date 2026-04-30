@@ -1,6 +1,6 @@
 import { Currency, CurrencyAmount, Price, TradeType } from "@laotl5342/sdk-core";
 
-import { RelayOrder, RelayOrderInfo } from "../order/index.js";
+import { RelayOrder, RelayOrderInfo } from "../order/RelayOrder.js";
 
 import { areCurrenciesEqual } from "./utils.js";
 

@@ -17,6 +17,7 @@
     "@laotl5342/v3-core": "1.0.1",
     "@rollup/plugin-terser": "0.4.4",
     "@types/jest": "24.0.25",
+    "tsd": "0.31.2",
     "tsdx": "0.14.1",
     "tsup": "8.5.0"
   },
@@ -52,6 +53,15 @@
   },
   "private": true,
   "repository": "https://github.com/Uniswap/uniswap-v3-sdk.git",
+  "jest": {
+    "moduleNameMapper": {
+      "^(\\.{1,2}/.*)\\.js$": "$1"
+    },
+    "transform": {
+      ".(ts|tsx)$": "ts-jest",
+      ".(js|jsx)$": "babel-jest"
+    }
+  },
   "scripts": {
     "build": "tsup",
     "build:clean": "rm -rf dist && tsup",
@@ -61,8 +71,8 @@
     "prepublishOnly": "tsup",
     "prune": "ts-prune",
     "start": "tsup --watch",
-    "test": "tsdx test",
-    "test:types": "tsd",
+    "test": "tsdx test --config jest.config.cjs",
+    "test:types": "tsd && node -e \"console.log('✓ tsd: type definition tests passed')\"",
     "watch": "tsup --watch"
   },
   "type": "module",

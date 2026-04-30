@@ -1,0 +1,68 @@
+{
+  "$schema": "./pinned-blocks.schema.json",
+  "_comment": "仓库默认可提交的分叉高度；个人覆盖请用同目录 pinned-blocks.local.json（gitignore）。mainnet/base 与 scripts/subgraph-sync-blocks.json / SUBGRAPH_CHAINS_EXPLORERS.md 中生产快照对齐，供 Anvil --pinned 与子图参考；其它键见该文档「你查到的当前块高」。run-anvil-fork 仅读取 mainnet|base。",
+  "mainnet": {
+    "forkBlockNumber": "24661102",
+    "note": "生产快照块高（与 subgraph-sync-blocks.json / SUBGRAPH_CHAINS_EXPLORERS.md 一致）；CI/本地 anvil:mainnet --pinned；对应 ANVIL_FORK_BLOCK_NUMBER"
+  },
+  "base": {
+    "forkBlockNumber": "44900000",
+    "note": "与 subgraph-sync-blocks.json 对齐；定期上移以避免公共 RPC 裁剪历史状态导致 Anvil fork 失败；anvil:base --pinned 默认端口 8546"
+  },
+  "arbitrum-one": {
+    "forkBlockNumber": "442308851",
+    "note": "生产快照块高；浏览器 arbiscan.io；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  },
+  "optimism": {
+    "forkBlockNumber": "149022516",
+    "note": "生产快照块高；optimistic.etherscan.io；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  },
+  "matic": {
+    "forkBlockNumber": "84261889",
+    "note": "生产快照块高；polygonscan.com；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  },
+  "bsc": {
+    "forkBlockNumber": "86883238",
+    "note": "生产快照块高；bscscan.com；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  },
+  "avalanche": {
+    "forkBlockNumber": "60386426",
+    "note": "生产快照块高；Snowtrace C-Chain；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  },
+  "celo": {
+    "forkBlockNumber": "61743139",
+    "note": "生产快照块高；celoscan.io；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  },
+  "blast-mainnet": {
+    "forkBlockNumber": "32417050",
+    "note": "生产快照块高；blastscan.io；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  },
+  "zora-mainnet": {
+    "forkBlockNumber": "43474922",
+    "note": "生产快照块高；explorer.zora.energy；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  },
+  "zksync-era": {
+    "forkBlockNumber": "69091773",
+    "note": "生产快照（Verified batch 约 69,091,773；文档另有 Committed 69,095,139）；explorer.zksync.io；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  },
+  "worldchain-mainnet": {
+    "forkBlockNumber": "27154188",
+    "note": "生产快照块高；worldscan.org；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  },
+  "unichain": {
+    "forkBlockNumber": "42895700",
+    "note": "生产快照块高；unichain.blockscout.com；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  },
+  "soneium-mainnet": {
+    "forkBlockNumber": "20254666",
+    "note": "生产快照块高；soneium.blockscout.com；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  },
+  "monad": {
+    "forkBlockNumber": "61749700",
+    "note": "生产快照块高；monadscan.com；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  },
+  "xlayer-mainnet": {
+    "forkBlockNumber": "54875090",
+    "note": "生产快照块高；oklink.com/xlayer；见 SUBGRAPH_CHAINS_EXPLORERS.md"
+  }
+}

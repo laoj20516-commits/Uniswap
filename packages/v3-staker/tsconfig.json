@@ -11,10 +11,14 @@
     "moduleResolution": "node",
     "resolveJsonModule": true,
     "outDir": "dist",
-    "typeRoots": ["./typechain", "./node_modules/@types", "./types"],
-    "types": ["@nomiclabs/hardhat-ethers", "@nomiclabs/hardhat-waffle"],
+    "typeRoots": ["./node_modules/@types", "./types"],
     "noImplicitAny": false
   },
-  "include": ["./test"],
-  "files": ["./hardhat.config.ts"]
+  "include": [
+    "./test/**/*.ts",
+    "./test/**/*.json",
+    "./typechain/**/*.ts",
+    "./types/**/*.ts"
+  ],
+  "files": ["./hardhat.config.ts", "./hardhat-env.d.ts"]
 }

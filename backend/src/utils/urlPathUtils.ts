@@ -31,7 +31,7 @@ function sanitizePathSegment(segment: string): string {
  * @returns Full absolute path: baseDir/host/pathname (pathname without leading slash)
  */
 export function urlToLocalPath(url: string, baseDir: string): string {
-  if (!url || typeof url !== 'string') return ''
+  if (!url || typeof url !== 'string') {return ''}
 
   // IPFS: convert to gateway URL first for path derivation
   let normalized = url.trim()
@@ -60,7 +60,7 @@ export function urlToLocalPath(url: string, baseDir: string): string {
  * Convert ipfs:// URL to https gateway URL for fetching (axios does not support ipfs://)
  */
 export function ipfsToFetchUrl(ipfsUrl: string): string | null {
-  if (!ipfsUrl || !ipfsUrl.startsWith('ipfs://')) return null
+  if (!ipfsUrl || !ipfsUrl.startsWith('ipfs://')) {return null}
   try {
     const hash = ipfsUrl.replace(/^ipfs:\/\/?(?:ipfs\/)?/, '')
     const base = process.env.IPFS_GATEWAY_URL || 'https://ipfs.io'

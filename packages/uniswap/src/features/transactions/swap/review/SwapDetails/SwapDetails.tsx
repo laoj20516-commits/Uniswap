@@ -82,11 +82,11 @@ export function SwapDetails({
   }
 
   const estimatedBridgingTime = useMemo(() => {
-    const t = derivedSwapInfo.trade.trade
-    if (!t || !isBridge(t)) {
+    const bridgeTrade = derivedSwapInfo.trade.trade
+    if (!bridgeTrade || !isBridge(bridgeTrade)) {
       return undefined
     }
-    return t.quote.quote.estimatedFillTimeMs
+    return bridgeTrade.quote.quote.estimatedFillTimeMs
   }, [derivedSwapInfo.trade.trade])
 
   return (

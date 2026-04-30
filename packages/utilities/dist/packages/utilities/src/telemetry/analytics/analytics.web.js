@@ -43,7 +43,7 @@ try {
 catch {
     chrome.storage.onChanged.addListener((_changes, areaName) => {
         if (areaName === 'local') {
-            void updateLocalVar();
+            updateLocalVar().catch(() => undefined);
         }
     });
 }

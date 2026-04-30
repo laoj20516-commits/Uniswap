@@ -23,6 +23,23 @@ interface SignInWithPasskeyOptions {
   onError?: (error: Error) => void
 }
 
+function isExpectedPasskeyAbort(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false
+  }
+  return (
+    error.name === 'AbortError' ||
+    /abort signal|cancelling existing webauthn api call|ceremony was sent an abort signal/i.test(error.message)
+  )
+}
+
+function isExpectedPasskeyNotAllowed(error: unknown): boolean {
+  if (!(error instanceof Error)) {
+    return false
+  }
+  return error.name === 'NotAllowedError' || /timed out or was not allowed/i.test(error.message)
+}
+
 /**
  * Hook that provides functionality to sign in with a passkey or create a new embedded wallet.
  * Upon successful sign-in, updates the embedded wallet state by:
@@ -107,6 +124,27 @@ export function useSignInWithPasskey({
         onSuccess?.()
       },
       onError: (error: Error) => {
+        if (isExpectedPasskeyAbort(error)) {
+          getLogger().debug(
+            'useSignInWithPasskey.ts',
+            'onError',
+            'Passkey auth aborted by replacement request; treated as expected',
+            { createNewWallet, message: error.message },
+          )
+          onError?.(error)
+          return
+        }
+        if (isExpectedPasskeyNotAllowed(error)) {
+          getLogger().warn(
+            'useSignInWithPasskey.ts',
+            'onError',
+            'Passkey prompt canceled/timed out; treated as expected user action',
+            { createNewWallet, message: error.message },
+          )
+          onError?.(error)
+          return
+        }
+
         if (createNewWallet) {
           getLogger().error(error, { tags: { file: 'useSignInWithPasskey', function: 'onError' } })
         } else {

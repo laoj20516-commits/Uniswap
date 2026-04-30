@@ -10,6 +10,11 @@ import { EffectProviders, StaticProvider } from 'redux-saga-test-plan/providers'
 import { DAI, USDC } from 'uniswap/src/constants/tokens'
 import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { FeatureFlags, FeatureFlagClient, getFeatureFlagName } from 'uniswap/src/features/gating/flags'
+import {
+  primeStatsigGatesForUnitTest,
+  resetStatsigUnitTestClient,
+} from 'uniswap/src/features/gating/test/primeStatsigGatesForUnitTest'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
 import { SwapTradeBaseProperties } from 'uniswap/src/features/telemetry/types'
@@ -45,11 +50,15 @@ import { finishExpectSagaSilent } from 'wallet/src/test/expectSagaTest'
 import { signerMnemonicAccount } from 'wallet/src/test/fixtures'
 import { getTxProvidersMocks } from 'wallet/src/test/mocks'
 
-jest.mock('uniswap/src/features/gating/sdk/statsig', () => ({
-  getStatsigClient: jest.fn(() => ({
-    checkGate: jest.fn().mockReturnValue(true),
-  })),
-}))
+beforeAll(() => {
+  primeStatsigGatesForUnitTest({
+    [getFeatureFlagName(FeatureFlags.PrivateRpc, FeatureFlagClient.Wallet)]: true,
+  })
+})
+
+afterAll(() => {
+  resetStatsigUnitTestClient()
+})
 
 const account = signerMnemonicAccount()
 

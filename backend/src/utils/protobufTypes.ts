@@ -95,7 +95,7 @@ type PartialFieldCompat<F> = F extends (Date | Uint8Array | bigint | boolean | s
  *       at runtime in type guards and helper functions.
  */
 export type PartialMessageCompat<T> = {
-  [P in keyof T as T[P] extends Function ? never : P]?: PartialFieldCompat<T[P]>
+  [P in keyof T as T[P] extends (...args: never[]) => unknown ? never : P]?: PartialFieldCompat<T[P]>
 }
 
 /**

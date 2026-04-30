@@ -326,7 +326,7 @@ export function validateTokenStat(
   if (token.project?.tokens && Array.isArray(token.project.tokens)) {
     for (let i = 0; i < token.project.tokens.length; i++) {
       const projectToken = token.project.tokens[i]
-      if (!projectToken) continue
+      if (!projectToken) {continue}
 
       // Validate feeData structure if present
       if (projectToken.feeData) {
@@ -552,18 +552,18 @@ export function validateExploreStatsResponse(
     // Validate poolStats (union type) consistency
     if (stats.poolStats && stats.poolStats.length > 0) {
       const v2InUnion = stats.poolStats.filter((p) => {
-        if ('pair' in p && p.pair) return false
-        if ('pool' in p && p.pool) return false
+        if ('pair' in p && p.pair) {return false}
+        if ('pool' in p && p.pool) {return false}
         return 'protocolVersion' in p && p.protocolVersion === 'V2'
       }).length
       const v3InUnion = stats.poolStats.filter((p) => {
-        if ('pair' in p && p.pair) return false
-        if ('pool' in p && p.pool) return false
+        if ('pair' in p && p.pair) {return false}
+        if ('pool' in p && p.pool) {return false}
         return 'protocolVersion' in p && p.protocolVersion === 'V3'
       }).length
       const v4InUnion = stats.poolStats.filter((p) => {
-        if ('pair' in p && p.pair) return false
-        if ('pool' in p && p.pool) return false
+        if ('pair' in p && p.pair) {return false}
+        if ('pool' in p && p.pool) {return false}
         return 'protocolVersion' in p && p.protocolVersion === 'V4'
       }).length
 

@@ -5,7 +5,7 @@ import { UseQueryResult, useQuery } from '@tanstack/react-query'
 import { exploreStats } from '@uniswap/client-explore/dist/uniswap/explore/v1/service-ExploreStatsService_connectquery'
 import { ExploreStatsRequest, ExploreStatsResponse } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
-import { isConnectRestExploreFixtureActive } from 'uniswap/src/data/rest/fixtures/connectRestFixtureEnv'
+import { shouldServeExploreConnectRestFixtureForChainId } from 'uniswap/src/data/rest/fixtures/connectRestFixtureEnv'
 import { fetchExploreStatsFixture } from 'uniswap/src/data/rest/fixtures/fetchConnectRestExploreFixture'
 import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 
@@ -17,28 +17,32 @@ import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
  * @returns UseQueryResult<ExploreStatsResponse, ConnectError>
  *
  * **Fixture:** `REACT_APP_CONNECT_REST_EXPLORE_FIXTURE=true` + JSON under `/connect-rest-fixtures/` (see `fixtures/README-connect-rest-fixtures.md`).
+ * **`chainId === ALL_NETWORKS`:** 当 fixture 模式开启时仍可走磁盘（若存在 `ExploreStats.ALL_NETWORKS.json`）；体积大时可设 `REACT_APP_CONNECT_REST_FIXTURE_USE_CHAIN1_FOR_ALL_NETWORKS` 映射到 `*.chain1.json`（见 `connectRestFixtureEnv`）。
  */
 export function useExploreStatsQuery(
   input?: PartialMessage<ExploreStatsRequest>,
   enabled = true,
 ): UseQueryResult<ExploreStatsResponse, ConnectError> {
-  const fixtureActive = isConnectRestExploreFixtureActive()
   const chainKey = input?.chainId ?? ''
+  const chainIdForFixture =
+    input?.chainId !== undefined && input.chainId !== null ? String(input.chainId) : undefined
+  const useFixtureBranch = shouldServeExploreConnectRestFixtureForChainId(chainIdForFixture)
   const liveEnabled = restQueryEnabled(input, enabled)
 
   const fixtureQuery = useQuery({
     queryKey: ['connectRestFixture', 'ExploreStats', chainKey],
     queryFn: () => fetchExploreStatsFixture(input?.chainId),
-    enabled: fixtureActive && liveEnabled,
+    enabled: useFixtureBranch && liveEnabled,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
+    retry: false,
   })
 
   const liveQuery = useConnectQuery(exploreStats, input, {
     transport: uniswapGetTransport,
-    enabled: !fixtureActive && liveEnabled,
+    enabled: !useFixtureBranch && liveEnabled,
     callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
   })
 
-  return (fixtureActive ? fixtureQuery : liveQuery) as UseQueryResult<ExploreStatsResponse, ConnectError>
+  return (useFixtureBranch ? fixtureQuery : liveQuery) as UseQueryResult<ExploreStatsResponse, ConnectError>
 }

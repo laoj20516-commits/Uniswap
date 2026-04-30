@@ -1,5 +1,5 @@
 import { ApolloClient, HttpLink, InMemoryCache, type NormalizedCacheObject } from '@apollo/client'
-import { buildDefaultGraphqlHttpHeaders } from 'uniswap/src/data/graphqlHttpHeaders'
+import { buildDefaultGraphqlHttpHeaders, isLocalOrRelativeGraphqlHttpUrl } from 'uniswap/src/data/graphqlHttpHeaders'
 import { resolveGraphQLHttpUrl } from './utils/resolveGraphQLHttpUrl'
 
 const clientsByResolvedUri = new Map<string, ApolloClient<NormalizedCacheObject>>()
@@ -20,13 +20,14 @@ export function getFunctionsApolloClient(origin?: string): ApolloClient<Normaliz
 
   let client = clientsByResolvedUri.get(uri)
   if (!client) {
+    const addSsrOrigin = !isLocalOrRelativeGraphqlHttpUrl(uri)
     client = new ApolloClient<NormalizedCacheObject>({
       connectToDevTools: false,
       link: new HttpLink({
         uri,
         headers: buildDefaultGraphqlHttpHeaders({
           graphqlHttpUrl: uri,
-          addSsrOrigin: true,
+          addSsrOrigin,
         }),
       }),
       cache: new InMemoryCache(),

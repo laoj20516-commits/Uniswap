@@ -1,5 +1,4 @@
-import { BigNumber, Wallet } from 'ethers'
-import { MockProvider } from 'ethereum-waffle'
+import { BigNumber, Wallet, providers } from 'ethers'
 import {
   blockTimestamp,
   BNe18,
@@ -37,7 +36,7 @@ import { TestContext } from '../types'
  */
 export class HelperCommands {
   actors: ActorFixture
-  provider: MockProvider
+  provider: providers.Provider
   staker: UniswapV3Staker
   nft: INonfungiblePositionManager
   router: ISwapRouter
@@ -58,7 +57,7 @@ export class HelperCommands {
     actors,
     testIncentiveId,
   }: {
-    provider: MockProvider
+    provider: providers.Provider
     staker: UniswapV3Staker
     nft: INonfungiblePositionManager
     router: ISwapRouter
@@ -75,7 +74,7 @@ export class HelperCommands {
     this.testIncentiveId = testIncentiveId
   }
 
-  static fromTestContext = (context: TestContext, actors: ActorFixture, provider: MockProvider): HelperCommands => {
+  static fromTestContext = (context: TestContext, actors: ActorFixture, provider: providers.Provider): HelperCommands => {
     return new HelperCommands({
       actors,
       provider,

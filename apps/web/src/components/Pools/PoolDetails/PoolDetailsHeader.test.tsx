@@ -13,7 +13,8 @@ import {
   validBEPoolToken0,
   validBEPoolToken1,
 } from 'test-utils/pools/fixtures'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { dismissTokenWarning } from 'uniswap/src/features/tokens/slice/slice'
 
 jest.mock('nft/components/iconExports', () => ({
@@ -66,15 +67,15 @@ describe('PoolDetailsHeader', () => {
     toggleReversed: jest.fn(),
   }
 
-  it('loading skeleton is shown', () => {
-    const { asFragment } = render(<PoolDetailsHeader {...mockHeaderProps} loading={true} />)
+  it('loading skeleton is shown', async () => {
+    const { asFragment } = await renderAndFlush(<PoolDetailsHeader {...mockHeaderProps} loading={true} />)
     expect(asFragment()).toMatchSnapshot()
 
     expect(screen.getByTestId('pdp-header-loading-skeleton')).toBeInTheDocument()
   })
 
-  it('renders breadcrumb text correctly', () => {
-    const { asFragment } = render(<PoolDetailsBreadcrumb {...mockBreadcrumbProps} />)
+  it('renders breadcrumb text correctly', async () => {
+    const { asFragment } = await renderAndFlush(<PoolDetailsBreadcrumb {...mockBreadcrumbProps} />)
     expect(asFragment()).toMatchSnapshot()
 
     expect(screen.getByText(/Explore/i)).toBeInTheDocument()
@@ -83,8 +84,8 @@ describe('PoolDetailsHeader', () => {
     expect(screen.getByText(/0x88e6...5640/i)).toBeInTheDocument()
   })
 
-  it('renders header text correctly', () => {
-    const result = render(<PoolDetailsHeader {...mockHeaderProps} />)
+  it('renders header text correctly', async () => {
+    const result = await renderAndFlush(<PoolDetailsHeader {...mockHeaderProps} />)
 
     expect(result.asFragment()).toMatchSnapshot()
 
@@ -100,7 +101,7 @@ describe('PoolDetailsHeader', () => {
   })
 
   it('calls toggleReversed when arrows are clicked', async () => {
-    render(<PoolDetailsHeader {...mockHeaderProps} />)
+    await renderAndFlush(<PoolDetailsHeader {...mockHeaderProps} />)
 
     await userEvent.click(screen.getByTestId('toggle-tokens-reverse-arrows'))
 

@@ -13,6 +13,8 @@ yarn web start
 
 开发服务器为 **HTTP**。请在浏览器打开 **`http://localhost:3000`**（不要用 `https://`），否则会出现 `net::ERR_SSL_PROTOCOL_ERROR`、图片与 `/api/*` 代理异常。**不要混用** `http://127.0.0.1:3000` 与 `http://localhost:3000`（浏览器视为不同站点，易导致 Chunk 加载失败、缓存错乱、ConnectRPC/CORS 异常）。
 
+WalletConnect 本地默认 **直连** `wss://relay.walletconnect.org`（不传 `relayUrl`）。若把浏览器 relay 指到同源 `/wc-relay`，SDK 签发的 JWT `aud` 与官方 relay 校验不一致，会出现 **WebSocket 3000：JWT validation error: Invalid audience** 并重连失败。仅在明确需要实验时设置 `REACT_APP_WALLETCONNECT_RELAY_PROXY=1`（仍可能与当前 SDK 行为不兼容）。
+
 ## 环境变量配置
 
 本项目使用自动化环境变量管理系统：
@@ -106,6 +108,29 @@ yarn auto-fill-env-defaults
 # 检查环境变量状态
 yarn postinstall
 ```
+
+## Web 子工程 Typecheck 防回退规范
+
+为避免 `functions/cypress` 子工程再次回退到“宽 include + 混合类型图”导致误报，`apps/web` 统一遵循以下规则：
+
+1. **只跑子工程命令**
+   - `yarn workspace @uniswap/interface typecheck:cloud`
+   - `yarn workspace @uniswap/interface typecheck:cypress`
+2. **不要把 `functions/cypress` 的 `include` 扩成全量 `../src/**`**
+   - `apps/web/functions/tsconfig.json` 与 `apps/web/cypress/tsconfig.json` 仅保留“运行必需”的最小文件集合。
+   - 如需新增引用，按需把具体文件/目录加入 `include`，不要使用宽泛通配。
+3. **`cypress` 必须排除 Jest 测试文件**
+   - 保持 `exclude` 包含 `../src/**/*.test.ts` 与 `../src/**/*.integration.test.ts`，避免 Cypress(Chai) 与 Jest 断言类型冲突。
+4. **路径映射必须命中 `src/*` 导入**
+   - 保持 `uniswap/src/*`、`utilities/src/*` 显式映射到 `dist/out-tsc`，避免回退解析到包源码产生跨端类型污染。
+5. **资产声明**
+   - `apps/web/cypress/types/assets.d.ts` 提供 `*.svg` 声明，避免 E2E 类型检查出现模块缺失。
+
+对应 CI 防回退工作流：
+
+- `.github/workflows/web-subproject-typecheck.yml`
+
+该工作流固定执行上述两条子工程 typecheck。任何变更若导致规则退化，应以 CI 失败为准并修复配置，而不是放宽检查。
 
 ## Jest 与 `moduleNameMapper`（短路径必须锚定）
 

@@ -33,24 +33,24 @@ export interface FieldPath {
 }
 
 function isTypeRequired(typeNode: { kind: string; type?: unknown } | null | undefined): boolean {
-  if (!typeNode) return false
-  if (typeNode.kind === 'NamedType') return false
-  if (typeNode.kind === 'NonNullType') return true
-  if (typeNode.kind === 'ListType') return isTypeRequired((typeNode as { type: unknown }).type as { kind: string })
+  if (!typeNode) {return false}
+  if (typeNode.kind === 'NamedType') {return false}
+  if (typeNode.kind === 'NonNullType') {return true}
+  if (typeNode.kind === 'ListType') {return isTypeRequired((typeNode as { type: unknown }).type as { kind: string })}
   return false
 }
 
 function getTypeString(typeNode: { kind: string; name?: { value: string }; type?: unknown } | null | undefined): string {
-  if (!typeNode) return 'Unknown'
-  if (typeNode.kind === 'NamedType') return (typeNode as { name?: { value: string } }).name?.value ?? 'Unknown'
-  if (typeNode.kind === 'NonNullType') return getTypeString((typeNode as { type: unknown }).type as { kind: string })
-  if (typeNode.kind === 'ListType') return `[${getTypeString((typeNode as { type: unknown }).type as { kind: string })}]`
+  if (!typeNode) {return 'Unknown'}
+  if (typeNode.kind === 'NamedType') {return (typeNode as { name?: { value: string } }).name?.value ?? 'Unknown'}
+  if (typeNode.kind === 'NonNullType') {return getTypeString((typeNode as { type: unknown }).type as { kind: string })}
+  if (typeNode.kind === 'ListType') {return `[${getTypeString((typeNode as { type: unknown }).type as { kind: string })}]`}
   return 'Unknown'
 }
 
 export function parseSchemaFields(): SchemaFieldMap {
   const schemaMap: SchemaFieldMap = new Map()
-  if (!fs.existsSync(FRONTEND_SCHEMA_FILE)) return schemaMap
+  if (!fs.existsSync(FRONTEND_SCHEMA_FILE)) {return schemaMap}
   try {
     const content = fs.readFileSync(FRONTEND_SCHEMA_FILE, 'utf-8')
     const doc = parse(content)
@@ -83,7 +83,7 @@ export function parseSchemaFields(): SchemaFieldMap {
 export function loadFragments(): Map<string, FragmentDefinition> {
   const map = new Map<string, FragmentDefinition>()
   const file = path.join(FRONTEND_GRAPHQL_DIR, 'queries.graphql')
-  if (!fs.existsSync(file)) return map
+  if (!fs.existsSync(file)) {return map}
   try {
     const content = fs.readFileSync(file, 'utf-8')
     const doc = parse(content)
@@ -118,27 +118,27 @@ function inferTypeFromPath(
   fieldName: string
 ): string {
   const t = schemaMap.get(`${parentType}.${fieldName}`)?.type
-  if (t) return t
+  if (t) {return t}
   const last = path[path.length - 1]
-  if (last === 'id') return 'ID'
-  if (last === 'value') return 'Float'
-  if (last === 'currency') return 'Currency'
-  if (last === 'timestamp') return 'Int'
-  if (last === 'chain') return 'Chain'
-  if (last === 'address') return 'String'
-  if (last === 'symbol' || last === 'name') return 'String'
-  if (last === 'decimals') return 'Int'
-  if (last === 'hash' || last === 'account' || last === 'url' || last === 'ownerAddress') return 'String'
-  if (last === 'liquidityNet' || last === 'price0' || last === 'price1' || last === 'token0Quantity' || last === 'token1Quantity') return 'String'
-  if (last === 'token0Price' || last === 'token1Price' || last === 'feeTier' || last === 'token0Supply' || last === 'token1Supply') return 'Float'
-  if (last === 'tick' || last === 'txCount' || last === 'endTimestamp' || last === 'startTimestamp') return 'Int'
-  if (last === 'boostedApr' || last === 'distributedRewards' || last === 'totalRewardAllocation') return last === 'boostedApr' ? 'Float' : 'String'
-  if (last === 'poolId' || last === 'protocolVersion' || last === 'type' || last === 'marketplace') return 'String'
-  if (last === 'description') return 'String'
-  if (last !== 'descriptionTranslations' && /^description[A-Za-z0-9]+$/.test(last)) return 'String'
-  if (last === 'logoUrl' || last === 'safetyLevel') return last === 'safetyLevel' ? 'SafetyLevel' : 'String'
-  if (last === 'attackTypes') return '[ProtectionAttackType]'
-  if (last === 'result') return 'ProtectionResult'
+  if (last === 'id') {return 'ID'}
+  if (last === 'value') {return 'Float'}
+  if (last === 'currency') {return 'Currency'}
+  if (last === 'timestamp') {return 'Int'}
+  if (last === 'chain') {return 'Chain'}
+  if (last === 'address') {return 'String'}
+  if (last === 'symbol' || last === 'name') {return 'String'}
+  if (last === 'decimals') {return 'Int'}
+  if (last === 'hash' || last === 'account' || last === 'url' || last === 'ownerAddress') {return 'String'}
+  if (last === 'liquidityNet' || last === 'price0' || last === 'price1' || last === 'token0Quantity' || last === 'token1Quantity') {return 'String'}
+  if (last === 'token0Price' || last === 'token1Price' || last === 'feeTier' || last === 'token0Supply' || last === 'token1Supply') {return 'Float'}
+  if (last === 'tick' || last === 'txCount' || last === 'endTimestamp' || last === 'startTimestamp') {return 'Int'}
+  if (last === 'boostedApr' || last === 'distributedRewards' || last === 'totalRewardAllocation') {return last === 'boostedApr' ? 'Float' : 'String'}
+  if (last === 'poolId' || last === 'protocolVersion' || last === 'type' || last === 'marketplace') {return 'String'}
+  if (last === 'description') {return 'String'}
+  if (last !== 'descriptionTranslations' && /^description[A-Za-z0-9]+$/.test(last)) {return 'String'}
+  if (last === 'logoUrl' || last === 'safetyLevel') {return last === 'safetyLevel' ? 'SafetyLevel' : 'String'}
+  if (last === 'attackTypes') {return '[ProtectionAttackType]'}
+  if (last === 'result') {return 'ProtectionResult'}
   return 'Unknown'
 }
 
@@ -151,7 +151,7 @@ function extractFromSelectionSet(
   parentType: string
 ): FieldPath[] {
   const out: FieldPath[] = []
-  if (!selectionSet?.selections?.length) return out
+  if (!selectionSet?.selections?.length) {return out}
   for (const sel of selectionSet.selections as readonly SelectionNode[]) {
     if (sel.kind === 'Field') {
       const fieldName = (sel as { alias?: { value: string }; name?: { value: string } }).alias?.value ?? (sel as { name?: { value: string } }).name?.value ?? ''
@@ -166,7 +166,7 @@ function extractFromSelectionSet(
       }
     } else if (sel.kind === 'FragmentSpread') {
       const name = (sel as { name: { value: string } }).name?.value
-      if (!name || visited.has(name)) continue
+      if (!name || visited.has(name)) {continue}
       const frag = fragments.get(name)
       if (frag?.selectionSet) {
         visited.add(name)
@@ -176,29 +176,29 @@ function extractFromSelectionSet(
     } else if (sel.kind === 'InlineFragment') {
       const typeCond = (sel as { typeCondition?: { name: { value: string } } }).typeCondition?.name?.value ?? parentType
       const ss = (sel as { selectionSet?: SelectionSetNode }).selectionSet
-      if (ss) out.push(...extractFromSelectionSet(ss, parentPath, fragments, visited, schemaMap, typeCond))
+      if (ss) {out.push(...extractFromSelectionSet(ss, parentPath, fragments, visited, schemaMap, typeCond))}
     }
   }
   return out
 }
 
 function inferQueryReturnType(queryName: string, firstField?: string): string {
-  if (firstField === 'token' || firstField === 'tokens') return 'Token'
-  if (firstField === 'tokenProjects') return 'TokenProject'
-  if (firstField === 'portfolios') return 'Portfolio'
-  if (firstField === 'v2Pair') return 'V2Pair'
-  if (firstField === 'v3Pool' || firstField === 'v4Pool') return firstField === 'v3Pool' ? 'V3Pool' : 'V4Pool'
-  if (firstField === 'searchTokens' || firstField === 'topTokens') return 'Token'
-  if (queryName.toLowerCase().includes('token')) return 'Token'
-  if (queryName.toLowerCase().includes('pool') || queryName.toLowerCase().includes('pair')) return 'V3Pool'
-  if (queryName.toLowerCase().includes('portfolio')) return 'Portfolio'
+  if (firstField === 'token' || firstField === 'tokens') {return 'Token'}
+  if (firstField === 'tokenProjects') {return 'TokenProject'}
+  if (firstField === 'portfolios') {return 'Portfolio'}
+  if (firstField === 'v2Pair') {return 'V2Pair'}
+  if (firstField === 'v3Pool' || firstField === 'v4Pool') {return firstField === 'v3Pool' ? 'V3Pool' : 'V4Pool'}
+  if (firstField === 'searchTokens' || firstField === 'topTokens') {return 'Token'}
+  if (queryName.toLowerCase().includes('token')) {return 'Token'}
+  if (queryName.toLowerCase().includes('pool') || queryName.toLowerCase().includes('pair')) {return 'V3Pool'}
+  if (queryName.toLowerCase().includes('portfolio')) {return 'Portfolio'}
   return 'Query'
 }
 
 function getFirstQueryField(selectionSet: SelectionSetNode | undefined): string | undefined {
-  if (!selectionSet?.selections?.length) return undefined
+  if (!selectionSet?.selections?.length) {return undefined}
   const first = selectionSet.selections[0] as { kind: string; name?: { value: string } }
-  if (first?.kind === 'Field' && first.name) return first.name.value
+  if (first?.kind === 'Field' && first.name) {return first.name.value}
   return undefined
 }
 
@@ -301,7 +301,7 @@ export function parseGraphQLFile(
 ): { queries: Array<{ name: string; fields: FieldPath[] }>; fragments: Array<{ name: string; fields: FieldPath[] }> } {
   const queries: Array<{ name: string; fields: FieldPath[] }> = []
   const fragments: Array<{ name: string; fields: FieldPath[] }> = []
-  if (!fs.existsSync(filePath)) return { queries, fragments }
+  if (!fs.existsSync(filePath)) {return { queries, fragments }}
   try {
     const content = fs.readFileSync(filePath, 'utf-8')
     const doc = parse(content)
@@ -370,12 +370,12 @@ const REST_QUERY_ROOTS = [
 export const REST_ARRAY_ROOTS = new Set(['v2Transactions', 'v3Transactions', 'v4Transactions'])
 
 export function scanGraphQLFiles(dir: string, list: string[] = []): string[] {
-  if (!fs.existsSync(dir)) return list
+  if (!fs.existsSync(dir)) {return list}
   const entries = fs.readdirSync(dir, { withFileTypes: true })
   for (const e of entries) {
     const p = path.join(dir, e.name)
-    if (e.isDirectory()) scanGraphQLFiles(p, list)
-    else if (e.isFile() && e.name.endsWith('.graphql')) list.push(p)
+    if (e.isDirectory()) {scanGraphQLFiles(p, list)}
+    else if (e.isFile() && e.name.endsWith('.graphql')) {list.push(p)}
   }
   return list
 }
@@ -392,7 +392,7 @@ export function extractAllDataSourceFields(): ExtractedDataSourceFields {
   const files: string[] = []
   scanGraphQLFiles(path.join(FRONTEND_GRAPHQL_DIR, 'web'), files)
   const queriesFile = path.join(FRONTEND_GRAPHQL_DIR, 'queries.graphql')
-  if (fs.existsSync(queriesFile)) files.push(queriesFile)
+  if (fs.existsSync(queriesFile)) {files.push(queriesFile)}
   files.sort()
 
   const allQueries: Array<{ name: string; fields: FieldPath[] }> = []
@@ -411,40 +411,40 @@ export function extractAllDataSourceFields(): ExtractedDataSourceFields {
 
   function normalizeTokenPath(pathSegments: string[]): string[] | null {
     const first = pathSegments[0]
-    if (first === 'token' || first === 'tokens') return pathSegments.slice(1)
+    if (first === 'token' || first === 'tokens') {return pathSegments.slice(1)}
     if (first === 'searchTokens' || first === 'topTokens') {
-      if (pathSegments[1] === 'edges' && pathSegments[2] === 'node') return pathSegments.slice(3)
+      if (pathSegments[1] === 'edges' && pathSegments[2] === 'node') {return pathSegments.slice(3)}
       return pathSegments.slice(1)
     }
     return pathSegments
   }
 
   function addToken(f: FieldPath) {
-    if (isFieldForDifferentDataSource(f.path, 'token') || isResolverGeneratedField(f.path)) return
+    if (isFieldForDifferentDataSource(f.path, 'token') || isResolverGeneratedField(f.path)) {return}
     const p = normalizeTokenPath(f.path)
-    if (!p?.length) return
-    if (isFieldForDifferentDataSource(p, 'token')) return
+    if (!p?.length) {return}
+    if (isFieldForDifferentDataSource(p, 'token')) {return}
     const key = p.join('.')
-    if (!tokenMap.has(key) || f.isRequired) tokenMap.set(key, { path: p, type: f.type, isRequired: f.isRequired })
+    if (!tokenMap.has(key) || f.isRequired) {tokenMap.set(key, { path: p, type: f.type, isRequired: f.isRequired })}
   }
 
   function addPool(f: FieldPath) {
     const i = f.path.findIndex((x) => x === 'v2Pair' || x === 'v3Pool' || x === 'v4Pool')
-    if (i < 0) return
+    if (i < 0) {return}
     const p = f.path.slice(i + 1)
-    if (!p.length || isFieldForDifferentDataSource(p, 'pool') || isResolverGeneratedField(p)) return
+    if (!p.length || isFieldForDifferentDataSource(p, 'pool') || isResolverGeneratedField(p)) {return}
     const key = p.join('.')
-    if (!poolMap.has(key) || f.isRequired) poolMap.set(key, { path: p, type: f.type, isRequired: f.isRequired })
+    if (!poolMap.has(key) || f.isRequired) {poolMap.set(key, { path: p, type: f.type, isRequired: f.isRequired })}
   }
 
   function addPortfolio(f: FieldPath) {
     const i = f.path.findIndex((x) => x === 'portfolios')
-    if (i < 0) return
+    if (i < 0) {return}
     const p = f.path.slice(i + 1)
-    if (!p.length || isFieldForDifferentDataSource(p, 'portfolio') || isResolverGeneratedField(p)) return
-    if (p[0] === 'nftBalances' || p[0] === 'assetActivities') return
+    if (!p.length || isFieldForDifferentDataSource(p, 'portfolio') || isResolverGeneratedField(p)) {return}
+    if (p[0] === 'nftBalances' || p[0] === 'assetActivities') {return}
     const key = p.join('.')
-    if (!portfolioMap.has(key) || f.isRequired) portfolioMap.set(key, { path: p, type: f.type, isRequired: f.isRequired })
+    if (!portfolioMap.has(key) || f.isRequired) {portfolioMap.set(key, { path: p, type: f.type, isRequired: f.isRequired })}
   }
 
   /** 对称化 token0/token1：确保两者拥有相同路径集合，便于接口去重 */
@@ -456,31 +456,31 @@ export function extractAllDataSourceFields(): ExtractedDataSourceFields {
       if (i0 >= 0) {
         const symPath = fp.path.map((s) => (s === 'token0' ? 'token1' : s))
         const symKey = symPath.join('.')
-        if (!map.has(symKey) || fp.isRequired) toAdd.push({ key: symKey, fp: { path: symPath, type: fp.type, isRequired: fp.isRequired } })
+        if (!map.has(symKey) || fp.isRequired) {toAdd.push({ key: symKey, fp: { path: symPath, type: fp.type, isRequired: fp.isRequired } })}
       } else if (i1 >= 0) {
         const symPath = fp.path.map((s) => (s === 'token1' ? 'token0' : s))
         const symKey = symPath.join('.')
-        if (!map.has(symKey) || fp.isRequired) toAdd.push({ key: symKey, fp: { path: symPath, type: fp.type, isRequired: fp.isRequired } })
+        if (!map.has(symKey) || fp.isRequired) {toAdd.push({ key: symKey, fp: { path: symPath, type: fp.type, isRequired: fp.isRequired } })}
       }
     }
-    for (const { key, fp } of toAdd) map.set(key, fp)
+    for (const { key, fp } of toAdd) {map.set(key, fp)}
   }
 
   function addRest(f: FieldPath) {
     const first = f.path[0]
-    if (!REST_QUERY_ROOTS.includes(first as (typeof REST_QUERY_ROOTS)[number])) return
-    if (first === 'token' || first === 'tokens' || first === 'portfolios') return
+    if (!REST_QUERY_ROOTS.includes(first as (typeof REST_QUERY_ROOTS)[number])) {return}
+    if (first === 'token' || first === 'tokens' || first === 'portfolios') {return}
     if (first === 'v2Pair' || first === 'v3Pool' || first === 'v4Pool') {
       const idx = f.path.findIndex((x) => x === 'v2Pair' || x === 'v3Pool' || x === 'v4Pool')
-      if (idx < 0) return
+      if (idx < 0) {return}
       const p = f.path.slice(idx)
-      if (p.length <= 1) return
+      if (p.length <= 1) {return}
       const key = p.join('.')
-      if (!restMap.has(key)) restMap.set(key, { path: p, type: f.type, isRequired: f.isRequired })
+      if (!restMap.has(key)) {restMap.set(key, { path: p, type: f.type, isRequired: f.isRequired })}
       return
     }
     const key = f.path.join('.')
-    if (!restMap.has(key) || f.isRequired) restMap.set(key, { path: f.path, type: f.type, isRequired: f.isRequired })
+    if (!restMap.has(key) || f.isRequired) {restMap.set(key, { path: f.path, type: f.type, isRequired: f.isRequired })}
   }
 
   const TOKEN_QUERY_NAMES = ['Token', 'Search', 'TopTokens']
@@ -496,9 +496,9 @@ export function extractAllDataSourceFields(): ExtractedDataSourceFields {
     const isPortfolio = PORTFOLIO_QUERY_NAMES.some((n) => q.name.includes(n)) || q.fields.some((f) => f.path[0] === 'portfolios')
 
     for (const f of q.fields) {
-      if (isToken) addToken(f)
-      if (isPool) addPool(f)
-      if (isPortfolio) addPortfolio(f)
+      if (isToken) {addToken(f)}
+      if (isPool) {addPool(f)}
+      if (isPortfolio) {addPortfolio(f)}
       addRest(f)
     }
   }
@@ -506,7 +506,7 @@ export function extractAllDataSourceFields(): ExtractedDataSourceFields {
   for (const frag of allFragments) {
     if (frag.name.includes('Token') && !frag.name.includes('Nft') && !frag.name.includes('TokenBalance') && !frag.name.includes('TokenTransfer')) {
       for (const f of frag.fields) {
-        if (!isFieldForDifferentDataSource(f.path, 'token')) addToken({ ...f, path: f.path[0] === 'token' && f.path.length > 1 ? f.path.slice(1) : f.path })
+        if (!isFieldForDifferentDataSource(f.path, 'token')) {addToken({ ...f, path: f.path[0] === 'token' && f.path.length > 1 ? f.path.slice(1) : f.path })}
       }
     }
   }

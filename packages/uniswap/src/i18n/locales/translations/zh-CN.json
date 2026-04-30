@@ -1143,6 +1143,8 @@
   "notification.swap.pending.swap": "待交换",
   "notification.swap.pending.unwrap": "待拆封",
   "notification.swap.pending.wrap": "待封装",
+  "swap.bridgeQuoteUnavailable.title": "跨链报价暂不可用",
+  "swap.bridgeQuoteUnavailable.description": "跨链报价暂时不可用，请稍后重试。",
   "notification.transaction.approve.canceled": "已取消批准 {{currencySymbol}}。",
   "notification.transaction.approve.fail": "未能批准将 {{currencySymbol}} 用于 {{address}}。",
   "notification.transaction.approve.success": "已批准将 {{currencySymbol}} 用于 {{address}}。",

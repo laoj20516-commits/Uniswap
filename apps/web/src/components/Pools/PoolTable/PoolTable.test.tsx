@@ -6,10 +6,14 @@ import Router from 'react-router-dom'
 import { useExploreContextTopPools } from 'state/explore/topPools'
 import { mocked } from 'test-utils/mocked'
 import { validParams, validRestPoolToken0, validRestPoolToken1 } from 'test-utils/pools/fixtures'
-import { render, screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
+import { screen } from 'test-utils/render'
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 
-jest.mock('state/explore/topPools')
+jest.mock('state/explore/topPools', () => ({
+  ...jest.requireActual<typeof import('state/explore/topPools')>('state/explore/topPools'),
+  useExploreContextTopPools: jest.fn(),
+}))
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useParams: jest.fn(),
@@ -20,7 +24,7 @@ describe('PoolTable', () => {
     jest.spyOn(Router, 'useParams').mockReturnValue(validParams)
   })
 
-  it('renders loading state', () => {
+  it('renders loading state', async () => {
     mocked(useExploreContextTopPools).mockReturnValue({
       isLoading: true,
       isError: false,
@@ -28,12 +32,12 @@ describe('PoolTable', () => {
       topBoostedPools: [],
     })
 
-    const { asFragment } = render(<ExploreTopPoolTable />)
+    const { asFragment } = await renderAndFlush(<ExploreTopPoolTable />)
     expect(screen.getAllByTestId('cell-loading-bubble')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('renders error state', () => {
+  it('renders error state', async () => {
     mocked(useExploreContextTopPools).mockReturnValue({
       isLoading: false,
       isError: true,
@@ -41,12 +45,12 @@ describe('PoolTable', () => {
       topBoostedPools: [],
     })
 
-    const { asFragment } = render(<ExploreTopPoolTable />)
+    const { asFragment } = await renderAndFlush(<ExploreTopPoolTable />)
     expect(screen.getByTestId('table-error-modal')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('renders data filled state', () => {
+  it('renders data filled state', async () => {
     const mockData = [
       {
         id: '1',
@@ -71,7 +75,7 @@ describe('PoolTable', () => {
       isError: false,
     })
 
-    const { asFragment } = render(<ExploreTopPoolTable />)
+    const { asFragment } = await renderAndFlush(<ExploreTopPoolTable />)
     expect(screen.getByTestId('top-pools-explore-table')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })

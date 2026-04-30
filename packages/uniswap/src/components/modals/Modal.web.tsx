@@ -121,8 +121,8 @@ export function BottomSheetDetachedModal({
     <Trace logImpression={skipLogImpression ? false : isModalOpen} modal={name} properties={analyticsProperties}>
       {(isModalOpen || !fullyClosed) && (
         <WebBottomSheet
-          backgroundColor={backgroundColor}
           detachedHorizontalMargins
+          backgroundColor={backgroundColor}
           gap={gap ?? '$spacing12'}
           hideHandlebar={hideHandlebar}
           isDismissible={isDismissible}
@@ -130,8 +130,6 @@ export function BottomSheetDetachedModal({
           maxHeight={maxHeight}
           maxWidth={maxWidth}
           height={height ?? undefined}
-          onClose={isDismissible ? onClose : undefined}
-          onExitAnimationComplete={handleExitAnimationComplete}
           p={padding ?? '$spacing8'}
           px={paddingX}
           py={paddingY}
@@ -143,6 +141,8 @@ export function BottomSheetDetachedModal({
               },
             }),
           }}
+          onClose={isDismissible ? onClose : undefined}
+          onExitAnimationComplete={handleExitAnimationComplete}
         >
           {fullyClosed ? null : children}
         </WebBottomSheet>

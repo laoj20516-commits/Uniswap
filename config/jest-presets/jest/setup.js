@@ -20,25 +20,37 @@ if (!global.TextEncoder) {
 if (!global.TextDecoder) {
   global.TextDecoder = TextDecoder
 }
-global.setTimeout = timers.setTimeout
-global.clearTimeout = timers.clearTimeout
-global.setInterval = timers.setInterval
-global.clearInterval = timers.clearInterval
-globalThis.setTimeout = timers.setTimeout
-globalThis.clearTimeout = timers.clearTimeout
-globalThis.setInterval = timers.setInterval
-globalThis.clearInterval = timers.clearInterval
-if (typeof window !== 'undefined') {
-  window.setTimeout = timers.setTimeout
-  window.clearTimeout = timers.clearTimeout
-  window.setInterval = timers.setInterval
-  window.clearInterval = timers.clearInterval
-}
-if (typeof self !== 'undefined') {
-  self.setTimeout = timers.setTimeout
-  self.clearTimeout = timers.clearTimeout
-  self.setInterval = timers.setInterval
-  self.clearInterval = timers.clearInterval
+
+/**
+ * Force Node's `timers` onto global/window/self (legacy RN / jsdom quirk).
+ * That baseline fights `jest.useFakeTimers()` (Jest saves/restores whatever was here) and can make
+ * timer + `performance` behavior harder to reason about.
+ *
+ * Opt out per package: set `process.env.JEST_SKIP_PRESET_NODE_TIMERS_PATCH = '1'` in that package's
+ * `jest.config` **before** this file is first required (see `packages/uniswap/jest.config.js`).
+ */
+const skipPresetNodeTimersPatch = process.env.JEST_SKIP_PRESET_NODE_TIMERS_PATCH === '1'
+if (!skipPresetNodeTimersPatch) {
+  global.setTimeout = timers.setTimeout
+  global.clearTimeout = timers.clearTimeout
+  global.setInterval = timers.setInterval
+  global.clearInterval = timers.clearInterval
+  globalThis.setTimeout = timers.setTimeout
+  globalThis.clearTimeout = timers.clearTimeout
+  globalThis.setInterval = timers.setInterval
+  globalThis.clearInterval = timers.clearInterval
+  if (typeof window !== 'undefined') {
+    window.setTimeout = timers.setTimeout
+    window.clearTimeout = timers.clearTimeout
+    window.setInterval = timers.setInterval
+    window.clearInterval = timers.clearInterval
+  }
+  if (typeof self !== 'undefined') {
+    self.setTimeout = timers.setTimeout
+    self.clearTimeout = timers.clearTimeout
+    self.setInterval = timers.setInterval
+    self.clearInterval = timers.clearInterval
+  }
 }
 if (!global.__fbBatchedBridgeConfig) {
   global.__fbBatchedBridgeConfig = {
@@ -106,17 +118,104 @@ jest.mock('react-native/Libraries/Settings/NativeSettingsManager.js', () => ({
 // required polyfill for rtk-query baseQueryFn
 require('cross-fetch/polyfill')
 
-global.chrome = {
-  storage: {
-    ...storage, // mem-storage-area is a reimplementation of chrome.storage in memory
-    session: {
-      set: jest.fn(),
-      get: jest.fn(),
+// `setupFiles` (e.g. `apps/extension/jest-setup.js`) may assign `global.chrome` from `jest-chrome` first.
+// This file runs in `setupFilesAfterEnv` **after** `setupFiles`. Replacing `global.chrome` with a tiny
+// object breaks extension code that touches `chrome.runtime.*`, `chrome.tabs.*`, `chrome.windows.*`, etc.
+// at import time (see `messagePassing/platform.ts`, `background.ts`, `storeSynchronization.ts`, …).
+
+/** Minimal Chrome extension Event shape used across `jest-chrome` and plain stubs. */
+function createChromeEventStub() {
+  return {
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+    hasListener: jest.fn(),
+  }
+}
+
+const JEST_EXTENSION_ID = 'jest-extension-id'
+const mockTab = { id: 1, windowId: 1, active: true, url: 'about:blank' }
+const mockWindow = { id: 1, focused: true, tabs: [mockTab] }
+
+function createChromeExtensionStub() {
+  return {
+    storage: {
+      ...storage, // mem-storage-area: local/sync/managed + onChanged (Emitter with addListener)
+      session: {
+        set: jest.fn(),
+        get: jest.fn(),
+      },
     },
-  },
-  runtime: {
-    getURL: (path) => `chrome/path/to/${path}`,
-  },
+    runtime: {
+      id: JEST_EXTENSION_ID,
+      getURL: (path) => `chrome-extension://${JEST_EXTENSION_ID}/${path}`,
+      getManifest: jest.fn(() => ({ version: '0.0.0-test' })),
+      onMessage: createChromeEventStub(),
+      onMessageExternal: createChromeEventStub(),
+      onConnect: createChromeEventStub(),
+      onInstalled: createChromeEventStub(),
+      sendMessage: jest.fn(() => Promise.resolve()),
+      connect: jest.fn(() => ({
+        name: '',
+        sender: { id: JEST_EXTENSION_ID },
+        onMessage: createChromeEventStub(),
+        onDisconnect: createChromeEventStub(),
+        postMessage: jest.fn(),
+        disconnect: jest.fn(),
+      })),
+    },
+    tabs: {
+      onActivated: createChromeEventStub(),
+      onUpdated: createChromeEventStub(),
+      sendMessage: jest.fn(() => Promise.resolve()),
+      query: jest.fn((queryInfo, callback) => {
+        const res = []
+        if (typeof callback === 'function') {
+          callback(res)
+        }
+        return Promise.resolve(res)
+      }),
+      create: jest.fn(() => Promise.resolve(mockTab)),
+      update: jest.fn(() => Promise.resolve(mockTab)),
+      reload: jest.fn(() => Promise.resolve()),
+      get: jest.fn(() => Promise.resolve(mockTab)),
+      getCurrent: jest.fn(() => Promise.resolve(mockTab)),
+      remove: jest.fn(() => Promise.resolve()),
+    },
+    windows: {
+      onFocusChanged: createChromeEventStub(),
+      getCurrent: jest.fn((callback) => {
+        if (typeof callback === 'function') {
+          callback(mockWindow)
+        }
+        return Promise.resolve(mockWindow)
+      }),
+      get: jest.fn(() => Promise.resolve(mockWindow)),
+      getAll: jest.fn(() => Promise.resolve([mockWindow])),
+      update: jest.fn(() => Promise.resolve(mockWindow)),
+      create: jest.fn(() => Promise.resolve(mockWindow)),
+      remove: jest.fn(() => Promise.resolve()),
+    },
+    action: {
+      onClicked: createChromeEventStub(),
+    },
+  }
+}
+
+const chromeStub = createChromeExtensionStub()
+
+const hasRuntimeOnMessageListener =
+  typeof global.chrome?.runtime?.onMessage?.addListener === 'function'
+
+if (hasRuntimeOnMessageListener) {
+  // Keep `jest-chrome` (Proxy) intact; do not assign a plain object over `global.chrome`.
+  if (typeof global.chrome.runtime.getURL !== 'function') {
+    global.chrome.runtime.getURL = chromeStub.runtime.getURL
+  }
+  if (typeof global.chrome.runtime.getManifest !== 'function') {
+    global.chrome.runtime.getManifest = chromeStub.runtime.getManifest
+  }
+} else {
+  global.chrome = chromeStub
 }
 
 // Setup Async Storage mocking: https://react-native-async-storage.github.io/async-storage/docs/advanced/jest/
@@ -232,11 +331,19 @@ jest.mock('@walletconnect/core', () => ({
   })),
 }))
 
-jest.mock('@walletconnect/utils', () => ({
-  getSdkError: jest.fn(),
-  parseUri: jest.fn(),
-  buildApprovedNamespaces: jest.fn(),
-}))
+// Spread actual so `getInternalError`, `INTERNAL_ERRORS`, etc. exist (partial mock omitted them and
+// `respondWithError(..., getInternalError(...))` passed `undefined`, dropping `error` from JSON-RPC).
+// Wrap a few exports in `jest.fn(actual.*)` so `jest.spyOn(wcUtils, 'parseUri')` in tests still wins over
+// direct `import { parseUri }` bindings (see ScanSheet util tests).
+jest.mock('@walletconnect/utils', () => {
+  const actual = jest.requireActual('@walletconnect/utils')
+  return {
+    ...actual,
+    getSdkError: jest.fn(actual.getSdkError),
+    parseUri: jest.fn(actual.parseUri),
+    buildApprovedNamespaces: jest.fn(actual.buildApprovedNamespaces),
+  }
+})
 
 jest.mock('react-native-appsflyer', () => {
   return {
@@ -259,32 +366,10 @@ const NetInfoStateType = {
 
 jest.mock('@react-native-community/netinfo', () => ({ ...mockRNCNetInfo, NetInfoStateType }))
 
-jest.mock('uniswap/src/features/gating/sdk/statsig', () => {
-  const real = jest.requireActual('uniswap/src/features/gating/sdk/statsig')
-  const StatsigMock = {
-    ...real,
-    useGate: () => {
-      return {
-        isLoading: false,
-        value: false,
-      }
-    },
-    useConfig: () => {
-      return {}
-    },
-
-    Statsig: {
-      checkGate: () => false,
-      getConfig: () => {
-        return {
-          get: (_name, fallback) => fallback,
-          getValue: (_name, fallback) => fallback,
-        }
-      },
-    },
-  }
-  return StatsigMock
-})
+// Do not mock `uniswap/.../sdk/statsig`: spreading `requireActual` breaks `StatsigClient` as a constructor
+// and replaces real gate behavior with stubs. Use `StatsigTestProvider` (RTL) or
+// `primeStatsigGatesForUnitTest` (sagas) instead. `statsig.ts` / `statsig.native.ts` already use noop /
+// test overrides when appropriate.
 
 jest.mock('uniswap/src/features/gating/hooks', () => {
   const real = jest.requireActual('uniswap/src/features/gating/hooks')

@@ -14,9 +14,13 @@ module.exports = {
   cacheDirectory: resolveWalletPackageJestCacheDirectory(__dirname),
   preset: 'jest-expo',
   displayName: 'Wallet Package',
+  // Opt-in perf tests (`*.perf.test.ts`): `yarn test:keyring:profile` sets `WALLET_INCLUDE_PERF_TESTS=1`.
+  testPathIgnorePatterns:
+    process.env.WALLET_INCLUDE_PERF_TESTS === '1' ? [] : ['\\.perf\\.test\\.tsx?$'],
   testTimeout: 15000,
   openHandlesTimeout: 2000,
   // Stale CI / hung workers: `JEST_FORCE_EXIT=1 yarn test` or `yarn test:coverage:ci` (--forceExit).
+  // Do not rely on forceExit for `test:open-handles*` — use jest.open-handles.config.cjs instead.
   forceExit: process.env.CI === 'true' || process.env.JEST_FORCE_EXIT === '1',
   // Windows: parallel workers can race on Jest's transform cache (EPERM rename) when many suites import viem/chains.
   ...(process.platform === 'win32' ? { maxWorkers: 1 } : {}),
@@ -48,6 +52,8 @@ module.exports = {
     ...preset.moduleNameMapper,
     '@tamagui/core': '@tamagui/core/native-test',
     '@tamagui/web': '@tamagui/core/native-test',
+    // `^ui/(.*)$` resolves `Skeleton` → `Skeleton.tsx` (PlatformSplitStubError). Prefer test mock (see Skeleton.native.mock.tsx).
+    '^ui/src/loading/Skeleton$': '<rootDir>/../ui/src/loading/Skeleton.native.mock.tsx',
     // jest-expo merges repo tsconfig paths with <rootDir> only; map workspace packages like uniswap/jest.config.js
     '^uniswap/(.*)$': '<rootDir>/../uniswap/$1',
     '^utilities/(.*)$': '<rootDir>/../utilities/$1',

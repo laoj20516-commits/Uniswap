@@ -78,15 +78,15 @@ export function resolveTokenDisplayInfo(
     const addressSuffix = tokenId.slice(-6).toUpperCase()
     return { symbol: addressSuffix, name: `Token ${addressSuffix}` }
   }
-  if (!symbolValue && nameValue) return { symbol: nameValue, name: nameValue }
-  if (symbolValue && !nameValue) return { symbol: symbolValue, name: symbolValue }
+  if (!symbolValue && nameValue) {return { symbol: nameValue, name: nameValue }}
+  if (symbolValue && !nameValue) {return { symbol: symbolValue, name: symbolValue }}
   return { symbol: symbolValue, name: nameValue }
 }
 
 function tokenIdMatchesWrappedNative(addressPart: string, wrappedAddress: string): boolean {
   const w = wrappedAddress.trim()
   const t = addressPart.trim()
-  if (!w || !t) return false
+  if (!w || !t) {return false}
   if (w.startsWith('0x') && t.startsWith('0x')) {
     return t.toLowerCase() === w.toLowerCase()
   }

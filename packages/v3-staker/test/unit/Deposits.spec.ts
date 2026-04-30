@@ -1,5 +1,4 @@
 import { constants, BigNumberish, Wallet } from 'ethers'
-import { LoadFixtureFunction } from '../types'
 import { ethers } from 'hardhat'
 import { uniswapFixture, mintPosition, UniswapFixtureType } from '../shared/fixtures'
 import {
@@ -16,38 +15,43 @@ import {
   makeTimestamps,
   maxGas,
 } from '../shared'
-import { createFixtureLoader, provider } from '../shared/provider'
+import { loadFixture } from '../shared/provider'
 import { HelperCommands, ERC20Helper, incentiveResultToStakeAdapter } from '../helpers'
 
 import { ContractParams } from '../../types/contractParams'
 import { createTimeMachine } from '../shared/time'
 import { HelperTypes } from '../helpers/types'
 
-let loadFixture: LoadFixtureFunction
-
 describe('unit/Deposits', () => {
-  const actors = new ActorFixture(provider.getWallets(), provider)
-  const lpUser0 = actors.lpUser0()
+  let actors: ActorFixture
+  let lpUser0: Wallet
+  let lpUser1: Wallet
+  let incentiveCreator: Wallet
   const amountDesired = BNe18(10)
   const totalReward = BNe18(100)
   const erc20Helper = new ERC20Helper()
-  const Time = createTimeMachine(provider)
+  let Time: ReturnType<typeof createTimeMachine>
   let helpers: HelperCommands
-  const incentiveCreator = actors.incentiveCreator()
   let context: UniswapFixtureType
 
-  before('loader', async () => {
-    loadFixture = createFixtureLoader(provider.getWallets(), provider)
+  before(async () => {
+    const wallets = await ethers.getSigners()
+    actors = new ActorFixture(wallets, ethers.provider)
+    lpUser0 = actors.lpUser0()
+    lpUser1 = actors.lpUser1()
+    incentiveCreator = actors.incentiveCreator()
+    recipient = lpUser0.address
+    Time = createTimeMachine(ethers.provider)
   })
 
   beforeEach('create fixture loader', async () => {
     context = await loadFixture(uniswapFixture)
-    helpers = HelperCommands.fromTestContext(context, actors, provider)
+    helpers = HelperCommands.fromTestContext(context, actors, ethers.provider)
   })
 
   let subject: (tokenId: string, recipient: string) => Promise<any>
   let tokenId: string
-  let recipient = lpUser0.address
+  let recipient: string
 
   const SAFE_TRANSFER_FROM_SIGNATURE = 'safeTransferFrom(address,address,uint256,bytes)'
   const INCENTIVE_KEY_ABI =
@@ -419,7 +423,6 @@ describe('unit/Deposits', () => {
   })
 
   describe('#transferDeposit', () => {
-    const lpUser1 = actors.lpUser1()
     beforeEach('create a deposit by lpUser0', async () => {
       await context.nft
         .connect(lpUser0)

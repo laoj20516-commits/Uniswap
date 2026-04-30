@@ -1,8 +1,8 @@
-﻿import { describe, expect, test } from '@jest/globals'
+import { describe, expect, test } from '@jest/globals'
 import { encodeSqrtRatioX96, FeeAmount, Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { ADDRESS_ZERO } from '@uniswap/router-sdk'
 import { ChainId, WETH9 } from '@uniswap/sdk-core'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 
 import {

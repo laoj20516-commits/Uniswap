@@ -14,8 +14,8 @@ import type { PoolInfo, V2PairFromSubgraph } from './quoteService.types.js'
 
 function normalizePoolId64(poolId: string): string | null {
   const t = poolId.trim().toLowerCase()
-  if (/^0x[a-f0-9]{64}$/.test(t)) return t
-  if (/^0x[a-f0-9]{62}$/.test(t)) return '0x00' + t.slice(2)
+  if (/^0x[a-f0-9]{64}$/.test(t)) {return t}
+  if (/^0x[a-f0-9]{62}$/.test(t)) {return '0x00' + t.slice(2)}
   return null
 }
 
@@ -25,9 +25,9 @@ function normalizePoolId64(poolId: string): string | null {
  */
 function getV3PoolAddress(chainId: number, poolId: string): string | null {
   const part = poolId.includes(':') ? poolId.split(':')[1]?.trim() : poolId.trim()
-  if (!part || !part.startsWith('0x')) return null
+  if (!part || !part.startsWith('0x')) {return null}
   const lower = part.toLowerCase()
-  if (/^0x[a-f0-9]{40}$/.test(lower)) return lower
+  if (/^0x[a-f0-9]{40}$/.test(lower)) {return lower}
   const id64 = normalizePoolId64(part)
   if (id64) {
     const map = getPoolIdToAddressMap(chainId)
@@ -41,9 +41,9 @@ function getV3PoolAddress(chainId: number, poolId: string): string | null {
  */
 function getV2PairAddress(_chainId: number, pairId: string): string | null {
   const part = pairId.includes(':') ? pairId.split(':')[1]?.trim() : pairId.trim()
-  if (!part || !part.startsWith('0x')) return null
+  if (!part || !part.startsWith('0x')) {return null}
   const lower = part.toLowerCase()
-  if (/^0x[a-f0-9]{40}$/.test(lower)) return lower
+  if (/^0x[a-f0-9]{40}$/.test(lower)) {return lower}
   return null
 }
 

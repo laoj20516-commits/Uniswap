@@ -2,15 +2,21 @@ import { BigNumber, constants } from "ethers";
 
 import {
   DutchOrderBuilder,
+  PriorityOrderBuilder,
   RelayOrderBuilder,
   V2DutchOrderBuilder,
+  V3DutchOrderBuilder,
 } from "../builder/index.js";
 import { OrderType } from "../constants.js";
 import {
+  CosignedPriorityOrder,
   CosignedV2DutchOrder,
+  CosignedV3DutchOrder,
   DutchOrder,
   RelayOrder,
+  UnsignedPriorityOrder,
   UnsignedV2DutchOrder,
+  UnsignedV3DutchOrder,
 } from "../order/index.js";
 
 import { RelayOrderParser, UniswapXOrderParser } from "./order.js";
@@ -20,15 +26,23 @@ describe("order utils", () => {
   let dutchOrderExactOut: DutchOrder;
   let cosignedV2DutchOrder: CosignedV2DutchOrder;
   let unsignedV2DutchOrder: UnsignedV2DutchOrder;
+  let unsignedV3DutchOrder: UnsignedV3DutchOrder;
+  let cosignedV3DutchOrder: CosignedV3DutchOrder;
+  let unsignedPriorityOrder: UnsignedPriorityOrder;
+  let cosignedPriorityOrder: CosignedPriorityOrder;
   let limitOrder: DutchOrder;
   let relayOrder: RelayOrder;
   let chainId: number;
+  let priorityChainId: number;
+  let blockBasedChainId: number;
 
   const uniswapXOrderParser = new UniswapXOrderParser();
   const relayOrderParser = new RelayOrderParser();
 
   beforeAll(() => {
     chainId = 1;
+    priorityChainId = 8453;
+    blockBasedChainId = 42161;
     const dutchBuilder = new DutchOrderBuilder(chainId);
     const deadline = Math.floor(Date.now() / 1000) + 1000;
     const input = {
@@ -131,6 +145,78 @@ describe("order utils", () => {
         "0x65c6470fea0e1ca7d204b6904d0c1b0b640d7e6dcd4be3065497756e163c0399288c3eea0fba9b31ed00f34ccffe389ec3027bcd764df9fa853eeae8f68c9beb1b"
       )
       .build();
+
+    const priorityBuilder = new PriorityOrderBuilder(priorityChainId)
+      .cosigner("0xe463635f6e73C1E595554C3ae216472D0fb929a9")
+      .deadline(deadline)
+      .swapper(constants.AddressZero)
+      .nonce(BigNumber.from(100))
+      .auctionStartBlock(BigNumber.from(123))
+      .baselinePriorityFeeWei(BigNumber.from(0))
+      .input({
+        token: "0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48",
+        amount: BigNumber.from("1000000"),
+        mpsPerPriorityFeeWei: BigNumber.from(0),
+      })
+      .output({
+        token: "0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2",
+        amount: BigNumber.from("1000000000000000000"),
+        mpsPerPriorityFeeWei: BigNumber.from(1),
+        recipient: "0x0000000000000000000000000000000000000000",
+      });
+
+    unsignedPriorityOrder = priorityBuilder.buildPartial();
+
+    cosignedPriorityOrder = priorityBuilder
+      .cosignerData({
+        auctionTargetBlock: BigNumber.from(123),
+      })
+      .cosignature(
+        "0x65c6470fea0e1ca7d204b6904d0c1b0b640d7e6dcd4be3065497756e163c0399288c3eea0fba9b31ed00f34ccffe389ec3027bcd764df9fa853eeae8f68c9beb1b"
+      )
+      .build();
+
+    const v3Builder = new V3DutchOrderBuilder(blockBasedChainId)
+      .cosigner("0xf4c37D77623D476F52225df3Bbe8a874209a1149")
+      .deadline(deadline)
+      .swapper(constants.AddressZero)
+      .nonce(BigNumber.from(100))
+      .startingBaseFee(BigNumber.from(0))
+      .input({
+        token: "0xFd086bC7CD5C481DCC9C85ebE478A1C0b69FCbb9",
+        startAmount: BigNumber.from("1000000"),
+        curve: {
+          relativeBlocks: [],
+          relativeAmounts: [],
+        },
+        maxAmount: BigNumber.from("1000000"),
+        adjustmentPerGweiBaseFee: BigNumber.from(0),
+      })
+      .output({
+        token: "0x2f2a2543B76A4166549F7aaB2e75Bef0aefC5B0f",
+        startAmount: BigNumber.from("1000000"),
+        curve: {
+          relativeBlocks: [4],
+          relativeAmounts: [BigInt(4)],
+        },
+        recipient: constants.AddressZero,
+        minAmount: BigNumber.from("1000000").sub(4),
+        adjustmentPerGweiBaseFee: BigNumber.from(0),
+      });
+
+    unsignedV3DutchOrder = v3Builder.buildPartial();
+    cosignedV3DutchOrder = v3Builder
+      .cosignerData({
+        decayStartBlock: 100,
+        exclusiveFiller: constants.AddressZero,
+        exclusivityOverrideBps: BigNumber.from(0),
+        inputOverride: BigNumber.from(0),
+        outputOverrides: [BigNumber.from(0)],
+      })
+      .cosignature(
+        "0x88a3d425308d71431b514826cbf9c74f713b57946b0a29f7d7e094ccf0ab562e270216a537b59210f1b5c87f5cc5662cd87dea5df7e699d92b061191bd2499c71b"
+      )
+      .build();
   });
 
   describe("parseOrder", () => {
@@ -159,7 +245,7 @@ describe("order utils", () => {
 
       const ENCODED_DUTCH_V2_ORDER = new V2DutchOrderBuilder(
         1,
-        "0x3867393cC6EA7b0414C2c3e1D9fe7cEa987Fd066"
+        "0x00000011F84B9aa48e5f8aA8B9897600006289Be"
       )
         .decayStartTime(TIMESTAMP_SECONDS)
         .decayEndTime(TIMESTAMP_SECONDS)
@@ -243,6 +329,20 @@ describe("order utils", () => {
         uniswapXOrderParser.parseOrder(encodedOrder, chainId)
       ).toMatchObject(unsignedV2DutchOrder);
     });
+
+    it("parses CosignedPriorityOrder", () => {
+      const encodedOrder = cosignedPriorityOrder.serialize();
+      expect(
+        uniswapXOrderParser.parseOrder(encodedOrder, priorityChainId)
+      ).toEqual(cosignedPriorityOrder);
+    });
+
+    it("parses UnsignedPriorityOrder", () => {
+      const encodedOrder = unsignedPriorityOrder.serialize();
+      expect(
+        uniswapXOrderParser.parseOrder(encodedOrder, priorityChainId)
+      ).toMatchObject(unsignedPriorityOrder);
+    });
   });
 
   describe("getOrderType", () => {
@@ -274,6 +374,26 @@ describe("order utils", () => {
     it("parses UnsignedV2DutchOrder type", () => {
       expect(uniswapXOrderParser.getOrderType(unsignedV2DutchOrder)).toEqual(
         OrderType.Dutch_V2
+      );
+    });
+    it("parses CosignedPriorityOrder type", () => {
+      expect(uniswapXOrderParser.getOrderType(cosignedPriorityOrder)).toEqual(
+        OrderType.Priority
+      );
+    });
+    it("parses UnsignedPriorityOrder type", () => {
+      expect(uniswapXOrderParser.getOrderType(unsignedPriorityOrder)).toEqual(
+        OrderType.Priority
+      );
+    });
+    it("parses UnsignedV3DutchOrder type", () => {
+      expect(uniswapXOrderParser.getOrderType(unsignedV3DutchOrder)).toEqual(
+        OrderType.Dutch_V3
+      );
+    });
+    it("parses CosignedV3DutchOrder type", () => {
+      expect(uniswapXOrderParser.getOrderType(cosignedV3DutchOrder)).toEqual(
+        OrderType.Dutch_V3
       );
     });
   });
@@ -326,6 +446,38 @@ describe("order utils", () => {
           chainId
         )
       ).toEqual(OrderType.Dutch_V2);
+    });
+    it("parses UnsignedV3DutchOrder type", () => {
+      expect(
+        uniswapXOrderParser.getOrderTypeFromEncoded(
+          unsignedV3DutchOrder.serialize(),
+          blockBasedChainId
+        )
+      ).toEqual(OrderType.Dutch_V3);
+    });
+    it("parses CosignedV3DutchOrder type", () => {
+      expect(
+        uniswapXOrderParser.getOrderTypeFromEncoded(
+          cosignedV3DutchOrder.serialize(),
+          blockBasedChainId
+        )
+      ).toEqual(OrderType.Dutch_V3);
+    });
+    it("parses UnsignedPriorityOrder type", () => {
+      expect(
+        uniswapXOrderParser.getOrderTypeFromEncoded(
+          unsignedPriorityOrder.serialize(),
+          priorityChainId
+        )
+      ).toEqual(OrderType.Priority);
+    });
+    it("parses CosignedPriorityOrder type", () => {
+      expect(
+        uniswapXOrderParser.getOrderTypeFromEncoded(
+          cosignedPriorityOrder.serialize(),
+          priorityChainId
+        )
+      ).toEqual(OrderType.Priority);
     });
   });
 });

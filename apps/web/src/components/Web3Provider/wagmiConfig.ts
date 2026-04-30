@@ -1,5 +1,6 @@
 // 加载 `utilities` 的全局 `Window` 增强（如 `Cypress`），与 packages/utilities/src/index.ts 对齐。
 import 'utilities'
+import { coinbaseWalletWithSafeAuth } from 'components/Web3Provider/coinbaseWalletWithSafeAuth'
 import { getOrderedJsonRpcHttpUrls } from 'constants/rpcProxy'
 import { injectedWithFallback } from 'components/Web3Provider/injectedWithFallback'
 import { WC_PARAMS } from 'components/Web3Provider/walletConnect'
@@ -18,7 +19,7 @@ import { type Chain, type Client, type Transport } from 'viem'
 import { createClient, fallback, http } from 'viem'
 import { createConfig } from 'wagmi'
 import { connect } from 'wagmi/actions'
-import { coinbaseWallet, injected, mock, safe, walletConnect } from 'wagmi/connectors'
+import { injected, mock, safe, walletConnect } from 'wagmi/connectors'
 
 declare module 'wagmi' {
   interface LocalRegister {
@@ -55,7 +56,7 @@ const baseConnectors = [
   injectedWithFallback(),
   walletConnect(WC_PARAMS),
   embeddedWallet(),
-  coinbaseWallet({
+  coinbaseWalletWithSafeAuth({
     appName: 'Uniswap',
     // CB SDK doesn't pass the parent origin context to their passkey site
     // Flagged to CB team and can remove UNISWAP_WEB_URL once fixed

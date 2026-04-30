@@ -7,8 +7,8 @@
  * @see packages/uniswap/src/data/rest — connect-query 消费与之一致的 JSON
  */
 export function connectRpcResponseToJson(response: unknown): unknown {
-  if (response == null) return response
-  if (typeof response !== 'object') return response
+  if (response == null) {return response}
+  if (typeof response !== 'object') {return response}
   const msg = response as { toJson?: () => unknown }
   if (typeof msg.toJson === 'function') {
     return msg.toJson.call(msg)

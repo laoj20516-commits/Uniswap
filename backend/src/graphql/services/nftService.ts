@@ -19,11 +19,11 @@ import { getNftFloorPricePercentChange } from './nftFloorPriceService.js'
 
 /** Normalize raw currency string from local data to schema Currency enum. */
 function normalizeNftCurrency(raw: string | null | undefined): Currency {
-  if (raw == null || typeof raw !== 'string') return Currency.Eth
+  if (raw == null || typeof raw !== 'string') {return Currency.Eth}
   const u = raw.trim().toUpperCase()
-  if (u === 'ETH') return Currency.Eth
-  if (u === 'USD') return Currency.Usd
-  if (u === 'MATIC') return Currency.Matic
+  if (u === 'ETH') {return Currency.Eth}
+  if (u === 'USD') {return Currency.Usd}
+  if (u === 'MATIC') {return Currency.Matic}
   return Currency.Eth
 }
 
@@ -123,7 +123,7 @@ function convertToNftCollection(
     totalSupply: dataSource.totalSupply || undefined,
     owners: dataSource.owners || undefined,
     // Pre-computed volume value for sorting (internal field, not exposed in GraphQL schema)
-    totalVolumeValue: totalVolumeValue,
+    totalVolumeValue,
   } as ResolversParentTypes['NftCollection'] & { totalVolumeValue?: number }
 }
 
@@ -335,9 +335,9 @@ export async function getNftCollectionMarket(
     const { getRateToUsd } = await import('./currencyService.js')
     const rateCache: Partial<Record<Currency, number>> = {}
     const getRate = async (c: Currency): Promise<number | null> => {
-      if (rateCache[c] != null && rateCache[c]! > 0) return rateCache[c]!
+      if (rateCache[c] != null && rateCache[c]! > 0) {return rateCache[c]!}
       const r = await getRateToUsd(c)
-      if (r != null && r > 0) rateCache[c] = r
+      if (r != null && r > 0) {rateCache[c] = r}
       return r
     }
 
@@ -350,7 +350,7 @@ export async function getNftCollectionMarket(
       } else {
         const rateRequested = await getRate(requestedCurrency)
         const rateFloor = await getRate(floorPriceCurrency)
-        if (rateRequested == null || rateRequested <= 0 || rateFloor == null || rateFloor <= 0) continue
+        if (rateRequested == null || rateRequested <= 0 || rateFloor == null || rateFloor <= 0) {continue}
         fpValue = (floorPriceValue * rateFloor) / rateRequested
         fpCurrency = requestedCurrency
       }
@@ -386,7 +386,7 @@ export async function getNftCollectionMarket(
             fpCurrency,
             localCollection
           )
-          if (!result) return null
+          if (!result) {return null}
           const ts = Math.floor(getCurrentTimestamp() / 1000)
           return {
             id: `floor_price_pct_${localCollection.id || collectionId}_${duration}_${ts}`,
@@ -569,7 +569,7 @@ export async function getNftCollectionVolume(
     if (currency !== Currency.Usd && reservoir.currency.toUpperCase() === 'USD') {
       const { getRateToUsd } = await import('./currencyService.js')
       const rateReq = await getRateToUsd(currency)
-      if (rateReq != null && rateReq > 0) value = reservoir.value / rateReq
+      if (rateReq != null && rateReq > 0) {value = reservoir.value / rateReq}
       outCurrency = currency
     }
 

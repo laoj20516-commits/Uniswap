@@ -8,10 +8,17 @@
  */
 
 import { BigNumber } from '@ethersproject/bignumber'
-import { AlphaRouter } from '@uniswap/smart-order-router'
+import {
+  AlphaRouter,
+  INTENT,
+  StaticGasPriceProvider,
+  SwapType,
+} from '@uniswap/smart-order-router'
+import type { AlphaRouterConfig, SwapOptions } from '@uniswap/smart-order-router'
 import { DEFAULT_ROUTING_CONFIG_BY_CHAIN } from '@uniswap/smart-order-router/build/main/routers/alpha-router/config.js'
-import { ChainId, CurrencyAmount, TradeType } from '@laotl5342/sdk-core'
+import { ChainId, CurrencyAmount, Percent, TradeType } from '@laotl5342/sdk-core'
 import { Protocol } from '@laotl5342/router-sdk'
+import { UniversalRouterVersion } from '@uniswap/universal-router-sdk'
 import { getChainFromChainId, UNCONNECTED_ADDRESS } from '../../constants/chainAddresses.js'
 import { currencyFromChainAndAddress } from '../../graphql/utils/currencyResolver.js'
 import { getRpcProviderByChainId } from '../../utils/rpc.js'
@@ -22,9 +29,11 @@ import { computeClassicPortionFields } from '../quoteService.portion.js'
 import { generateLimitOrderQuote, generateQuoteId } from '../quoteService.orderUtils.js'
 import { generateRequestId } from '../hash-helpers.js'
 import type { QuoteRequest, URAQuoteResponse, ClassicQuoteData, RoutingType } from '../quoteService.types.js'
+import { getBackendRouteCachingProvider } from './backendRouteCache.js'
 import { sorSwapRouteToUraRoute } from './sorSwapRouteToUraRoute.js'
 
-const alphaRouterByChain = new Map<number, AlphaRouter>()
+/** 按链缓存默认 gas provider 的 AlphaRouter；带 gasPriceWei 覆盖时用独立 key，与 routing-api E2E 一致 */
+const alphaRouterByKey = new Map<string, AlphaRouter>()
 const DEFAULT_ALPHA_ROUTER_TIMEOUT_MS = 8000
 
 /** 与 `UNISWAP_V2_POOLS_JSON_PATH` 一致；显式传入便于在 backend 侧发现配置（AlphaRouter 内部也会读该 env）。 */
@@ -40,20 +49,49 @@ const STABLECOIN_ADDRESS_SET_BY_CHAIN: Record<number, Set<string>> = {
   ]),
 }
 
-function getAlphaRouter(chainId: number): AlphaRouter {
-  let r = alphaRouterByChain.get(chainId)
+function alphaRouterCacheKey(chainId: number, gasPriceWeiOverride?: string): string {
+  const g = typeof gasPriceWeiOverride === 'string' ? gasPriceWeiOverride.trim() : ''
+  return g ? `c:${chainId}:gas:${g}` : `c:${chainId}`
+}
+
+function parseRequestGasPriceWeiOverride(raw: string | undefined): BigNumber | null {
+  if (raw === undefined) {
+    return null
+  }
+  const s = raw.trim()
+  if (!s) {
+    return null
+  }
+  try {
+    const bn = BigNumber.from(s)
+    if (bn.lt(0)) {
+      return null
+    }
+    return bn
+  } catch {
+    return null
+  }
+}
+
+function getAlphaRouter(chainId: number, gasPriceWeiOverride?: string): AlphaRouter {
+  const gasBn = parseRequestGasPriceWeiOverride(gasPriceWeiOverride)
+  const key = alphaRouterCacheKey(chainId, gasBn != null ? gasPriceWeiOverride!.trim() : undefined)
+  let r = alphaRouterByKey.get(key)
   if (!r) {
     const provider = getRpcProviderByChainId(chainId)
     if (!provider) {
       throw new Error(`AlphaRouter: no RPC provider for chainId ${chainId}`)
     }
     const localV2PoolsJsonPath = localV2PoolsJsonPathFromEnv()
+    const routeCachingProvider = getBackendRouteCachingProvider()
     r = new AlphaRouter({
       chainId: chainId as ChainId,
       provider,
       ...(localV2PoolsJsonPath ? { localV2PoolsJsonPath } : {}),
+      ...(gasBn ? { gasPriceProvider: new StaticGasPriceProvider(gasBn) } : {}),
+      ...(routeCachingProvider ? { routeCachingProvider } : {}),
     })
-    alphaRouterByChain.set(chainId, r)
+    alphaRouterByKey.set(key, r)
   }
   return r
 }
@@ -66,7 +104,7 @@ function getClassicConfig(request: QuoteRequest) {
 
 function protocolsForAlpha(classic: { protocols?: Protocol[] } | undefined): Protocol[] {
   const p = classic?.protocols
-  if (p && p.length > 0) return p
+  if (p && p.length > 0) {return p}
   return [Protocol.V2, Protocol.V3, Protocol.MIXED]
 }
 
@@ -76,7 +114,7 @@ function normalizeAddressLower(address: string): string {
 
 function isStablecoinPair(chainId: number, tokenIn: string, tokenOut: string): boolean {
   const stableSet = STABLECOIN_ADDRESS_SET_BY_CHAIN[chainId]
-  if (!stableSet) return false
+  if (!stableSet) {return false}
   return stableSet.has(normalizeAddressLower(tokenIn)) && stableSet.has(normalizeAddressLower(tokenOut))
 }
 
@@ -92,7 +130,7 @@ async function withTimeout<T>(promise: Promise<T>, timeoutMs: number, label: str
     })
     return await Promise.race([promise, timeoutPromise])
   } finally {
-    if (timer) clearTimeout(timer)
+    if (timer) {clearTimeout(timer)}
   }
 }
 
@@ -103,6 +141,60 @@ function getSwapperFromRequest(request: QuoteRequest): string {
     (config && typeof config === 'object' && 'recipient' in config && (config as { recipient?: string }).recipient) ||
     UNCONNECTED_ADDRESS
   return swapper
+}
+
+function sorIntentRoutingOverlay(request: QuoteRequest): Partial<AlphaRouterConfig> {
+  if (request.intent === 'pricing') {
+    return { intent: INTENT.PRICING, useCachedRoutes: true, optimisticCachedRoutes: true }
+  }
+  return { intent: INTENT.QUOTE, useCachedRoutes: true, optimisticCachedRoutes: true }
+}
+
+function parseDebugRoutingForAlphaRouter(request: QuoteRequest): Partial<AlphaRouterConfig> {
+  const secret = process.env.UNICORN_SECRET?.trim()
+  const reqSecret = typeof request.unicornSecret === 'string' ? request.unicornSecret.trim() : ''
+  if (!request.debugRoutingConfig?.trim() || !secret || reqSecret !== secret) {
+    return {}
+  }
+  try {
+    const parsed: unknown = JSON.parse(request.debugRoutingConfig)
+    if (parsed == null || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {}
+    }
+    return parsed as Partial<AlphaRouterConfig>
+  } catch {
+    return {}
+  }
+}
+
+function parseClassicSlippagePercent(slippageTolerance: string): Percent {
+  const slippagePer10k = Math.round(parseFloat(slippageTolerance) * 100)
+  return new Percent(slippagePer10k, 10_000)
+}
+
+function classicGetSwapOptionsForSor(
+  request: QuoteRequest,
+  options?: { universalRouterVersion?: '1.2' | '2.0' },
+): SwapOptions | undefined {
+  const raw = request.classicSlippageTolerance?.trim()
+  if (!raw) {
+    return undefined
+  }
+  const version =
+    options?.universalRouterVersion === '1.2' ? UniversalRouterVersion.V1_2 : UniversalRouterVersion.V2_0
+  const deadlineStr = request.classicDeadline?.trim()
+  const deadlineSec = deadlineStr ? parseInt(deadlineStr, 10) : 360
+  const deadlineOrPreviousBlockhash =
+    Number.isFinite(deadlineSec) && deadlineSec > 0
+      ? Math.floor(Date.now() / 1000) + deadlineSec
+      : Math.floor(Date.now() / 1000) + 360
+  return {
+    type: SwapType.UNIVERSAL_ROUTER,
+    version,
+    deadlineOrPreviousBlockhash,
+    recipient: request.classicRecipient?.trim() ?? '',
+    slippageTolerance: parseClassicSlippagePercent(raw),
+  }
 }
 
 /** 与 quoteService.generateQuote LIMIT_ORDER 分支一致，保证 limitPrice 与 classic.amountDecimals / quoteDecimals 对齐 */
@@ -193,12 +285,15 @@ export async function generateQuoteAlphaRouter(
       : isStablecoinPair(tokenInChainId, tokenIn, tokenOut)
         ? [Protocol.V3]
         : protocolsForAlpha(classicCfg)
-    const routingConfig = {
+    const routingConfig: AlphaRouterConfig = {
       ...DEFAULT_ROUTING_CONFIG_BY_CHAIN(tokenInChainId as ChainId),
+      ...sorIntentRoutingOverlay(request),
       protocols: sorProtocols,
+      ...parseDebugRoutingForAlphaRouter(request),
     }
 
-    const router = getAlphaRouter(tokenInChainId)
+    const router = getAlphaRouter(tokenInChainId, request.gasPriceWei)
+    const swapOpts = classicGetSwapOptionsForSor(request, options)
     const timeoutMs = Number.parseInt(process.env.ALPHA_ROUTER_TIMEOUT_MS ?? `${DEFAULT_ALPHA_ROUTER_TIMEOUT_MS}`, 10)
     const boundedTimeoutMs = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : DEFAULT_ALPHA_ROUTER_TIMEOUT_MS
     const swapRoute = await withTimeout(
@@ -206,7 +301,7 @@ export async function generateQuoteAlphaRouter(
         amountCA,
         isExactIn ? currencyOut : currencyIn,
         tradeType,
-        undefined,
+        swapOpts,
         routingConfig,
       ),
       boundedTimeoutMs,
@@ -226,6 +321,7 @@ export async function generateQuoteAlphaRouter(
       estimatedGasUsedUSD,
       gasPriceWei,
       blockNumber,
+      hitsCachedRoute,
     } = swapRoute
 
     const typeParam = isExactIn ? 'exactIn' : 'exactOut'
@@ -300,6 +396,7 @@ export async function generateQuoteAlphaRouter(
       requestId,
       quoteId,
       blockNumber: blockNumberStr,
+      ...(hitsCachedRoute === true || hitsCachedRoute === false ? { hitsCachedRoutes: hitsCachedRoute } : {}),
       amount,
       amountDecimals: amountDecimalsStr,
       quote: quoteOut,

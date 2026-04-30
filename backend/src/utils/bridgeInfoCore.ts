@@ -26,9 +26,9 @@ export type TokenLikeForBridgeInfo = {
 export function getBridgeInfoFromToken(
   token: TokenLikeForBridgeInfo | null | undefined
 ): BridgeInfoMap | null {
-  if (!token?.extensions || typeof token.extensions !== 'object') return null
+  if (!token?.extensions || typeof token.extensions !== 'object') {return null}
   const bridgeInfo = token.extensions['bridgeInfo']
-  if (!bridgeInfo || typeof bridgeInfo !== 'object') return null
+  if (!bridgeInfo || typeof bridgeInfo !== 'object') {return null}
   return bridgeInfo as BridgeInfoMap
 }
 
@@ -39,12 +39,12 @@ export function getBridgeInfoFromToken(
 export function getBridgedVariantsFromBridgeInfoMap(
   bridgeInfo: BridgeInfoMap | null | undefined
 ): Array<{ chainId: number; address: string }> {
-  if (!bridgeInfo || typeof bridgeInfo !== 'object') return []
+  if (!bridgeInfo || typeof bridgeInfo !== 'object') {return []}
 
   const result: Array<{ chainId: number; address: string }> = []
   for (const chainIdStr of Object.keys(bridgeInfo)) {
     const chainId = parseInt(chainIdStr, 10)
-    if (Number.isNaN(chainId)) continue
+    if (Number.isNaN(chainId)) {continue}
     const entry = bridgeInfo[chainIdStr]
     const addr = (entry?.tokenAddress ?? '').trim()
     if (addr && isValidHexAddress(addr)) {
@@ -71,13 +71,13 @@ export function getBridgedAddressFromMap(
   bridgeInfo: BridgeInfoMap | null | undefined,
   targetChainId: number
 ): string | null {
-  if (!bridgeInfo || typeof bridgeInfo !== 'object') return null
+  if (!bridgeInfo || typeof bridgeInfo !== 'object') {return null}
 
   const entry = bridgeInfo[String(targetChainId)]
-  if (!entry?.tokenAddress) return null
+  if (!entry?.tokenAddress) {return null}
 
   const addr = (entry.tokenAddress ?? '').trim()
-  if (!addr || !isValidHexAddress(addr)) return null
+  if (!addr || !isValidHexAddress(addr)) {return null}
 
   return addr
 }

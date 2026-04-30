@@ -2128,7 +2128,7 @@ function updateTokenHourData(token, event) {
   tokenHourData.save();
   return tokenHourData;
 }
-function updateTokenMinuteData(token, event) {
+function updateTokenMinuteData(token, _event) {
   return token;
 }
 // Annotate the CommonJS export names for ESM import in node:

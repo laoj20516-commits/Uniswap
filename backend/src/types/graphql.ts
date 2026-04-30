@@ -718,6 +718,7 @@ enum SwapOrderStatus {
 enum SwapOrderType {
   Dutch = 'DUTCH',
   DutchV2 = 'DUTCH_V2',
+  DutchV3 = 'DUTCH_V3',
   Limit = 'LIMIT',
   Priority = 'PRIORITY'
 }

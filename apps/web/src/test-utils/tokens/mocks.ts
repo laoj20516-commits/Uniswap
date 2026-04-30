@@ -1,8 +1,15 @@
 // Import this file (test-utils/tokens/mock) at the top of a test file to use
 // these predefined token lookup mocks.
 
-jest.mock('hooks/Tokens')
-jest.mock('components/AccountDrawer/MiniPortfolio/Activity/getCurrency')
+jest.mock('hooks/Tokens', () => ({
+  ...jest.requireActual<typeof import('hooks/Tokens')>('hooks/Tokens'),
+  useCurrency: jest.fn(),
+  useCurrencyInfo: jest.fn(),
+  useToken: jest.fn(),
+}))
+jest.mock('components/AccountDrawer/MiniPortfolio/Activity/getCurrency', () => ({
+  getCurrency: jest.fn(),
+}))
 
 import { Currency, WETH9 } from '@uniswap/sdk-core'
 import { getCurrency } from 'components/AccountDrawer/MiniPortfolio/Activity/getCurrency'

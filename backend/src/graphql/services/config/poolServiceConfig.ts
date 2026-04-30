@@ -99,7 +99,7 @@ export function loadPoolServiceConfig(): PoolServiceConfig {
           DEFAULT_POOL_SERVICE_CONFIG.fallbackToSubgraph,
         )
       }
-      if (isLocalDataOnlyMode()) return false
+      if (isLocalDataOnlyMode()) {return false}
       return DEFAULT_POOL_SERVICE_CONFIG.fallbackToSubgraph
     })(),
     subgraphTimeout: process.env.POOL_SERVICE_SUBGRAPH_TIMEOUT
@@ -122,7 +122,7 @@ export function loadPoolServiceConfig(): PoolServiceConfig {
     enableV3Pools: parseServiceEnvBool('POOL_SERVICE_ENABLE_V3_POOLS', DEFAULT_POOL_SERVICE_CONFIG.enableV3Pools),
     enableV4Pools: parseServiceEnvBool('POOL_SERVICE_ENABLE_V4_POOLS', DEFAULT_POOL_SERVICE_CONFIG.enableV4Pools),
     context: (() => {
-      if (!process.env.POOL_SERVICE_CONTEXT) return DEFAULT_POOL_SERVICE_CONFIG.context
+      if (!process.env.POOL_SERVICE_CONTEXT) {return DEFAULT_POOL_SERVICE_CONFIG.context}
       const parsed = parseSafe(process.env.POOL_SERVICE_CONTEXT)
       if (parsed !== null && typeof parsed === 'object' && !Array.isArray(parsed)) {
         return parsed as Record<string, unknown>

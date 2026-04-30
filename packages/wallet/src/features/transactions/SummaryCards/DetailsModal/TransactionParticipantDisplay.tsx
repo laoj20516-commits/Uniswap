@@ -7,11 +7,11 @@ export function TransactionParticipantDisplay({ address }: { address: string }):
     <Flex centered flexDirection="row" gap="$spacing4">
       <AddressDisplay
         hideAddressInSubtitle
-        address={address}
-        size={iconSizes.icon16}
-        horizontalGap="$spacing6"
-        variant="body3"
         disableForcedWidth
+        address={address}
+        horizontalGap="$spacing6"
+        size={iconSizes.icon16}
+        variant="body3"
       />
     </Flex>
   )

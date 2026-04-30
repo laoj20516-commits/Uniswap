@@ -1,7 +1,7 @@
+import '@typechain/hardhat'
 import '@nomiclabs/hardhat-ethers'
 import '@nomiclabs/hardhat-etherscan'
-import '@nomiclabs/hardhat-waffle'
-import 'hardhat-typechain'
+import '@nomicfoundation/hardhat-chai-matchers'
 import 'hardhat-watcher'
 
 const LOW_OPTIMIZER_COMPILER_SETTINGS = {
@@ -47,9 +47,18 @@ const DEFAULT_COMPILER_SETTINGS = {
 }
 
 export default {
+  typechain: {
+    outDir: 'typechain',
+    target: 'ethers-v5',
+  },
   networks: {
     hardhat: {
-      allowUnlimitedContractSize: false,
+      // Linked NFTDescriptor + NFTDescriptorTest exceed the 24kB limit under the repo compiler settings.
+      allowUnlimitedContractSize: true,
+      // Hardhat 2.28+ defaults to Osaka; EIP-7825 caps per-call gas at 2^24 and rejects
+      // eth_call with gas > cap (e.g. explicit 30M). Pin Prague so local tests match
+      // pre-7825 behavior without per-test gas workarounds.
+      hardfork: 'prague',
     },
     mainnet: {
       url: `https://mainnet.infura.io/v3/${process.env.INFURA_API_KEY}`,

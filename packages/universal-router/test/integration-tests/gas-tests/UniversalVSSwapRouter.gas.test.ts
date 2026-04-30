@@ -1,5 +1,5 @@
 import { Pool } from '@uniswap/v3-sdk'
-import { Pair, Route as V2RouteSDK } from '@uniswap/v2-sdk'
+import { Pair, Route as V2RouteSDK } from '@laotl5342/v2-sdk'
 import { Route as V3RouteSDK } from '@uniswap/v3-sdk'
 import {
   encodePath,

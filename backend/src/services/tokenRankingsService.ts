@@ -15,6 +15,7 @@ import { getChainFromChainId } from '../constants/chainAddresses.js'
 import type { Chain } from '../types/chain.js'
 import { getChainId } from '../graphql/client.js'
 import { ALL_NETWORKS_ARG, normalizeChainIdForRest } from '../constants/enabledChains.js'
+import { cleanupByCacheType } from '../graphql/utils/CacheCleanupManager.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
 import { getTokenRankingsTTLMs } from './routeCacheTTL.js'
@@ -218,9 +219,6 @@ export async function getTokenRankings(
  * Keys are cleared when age >= TTL (TOKEN_RANKINGS_CACHE_TTL, default 5min).
  */
 export function cleanupTokenRankingsCache(): void {
-  const { cleanupByCacheType } = require('../graphql/utils/CacheCleanupManager.js') as {
-    cleanupByCacheType: (cacheType: 'TOKEN_RANKINGS') => number
-  }
   const cleared = cleanupByCacheType('TOKEN_RANKINGS')
   const effectiveConfig = loadTokenRankingsConfig()
   if (effectiveConfig.enableDetailedLogging && cleared > 0) {

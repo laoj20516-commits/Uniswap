@@ -1,155 +1,173 @@
-import { renderHook, act } from '@testing-library/react'
-import {
-  ConnectionContext,
-  type ConnectionContextType,
-  postWalletDisconnectedToPermitChannel,
-} from 'hooks/connectionProvider'
+import { renderHook as renderHookBare, act, waitFor } from '@testing-library/react'
+import { ConnectionContext } from 'hooks/connectionProvider'
 import { useConnect } from 'hooks/useConnect'
-import { PropsWithChildren } from 'react'
-import { mocked } from 'test-utils/mocked'
-import {
-  createMockConnectRejecting,
-  createMockConnectionContext,
-  createMockWagmiAccountDisconnected,
-  createMockUseDisconnectIdle,
-  createTestConnector,
-} from 'test-utils/wagmiHookTestDoubles'
-import { useAccount, useChainId, useDisconnect } from 'wagmi'
+import { PropsWithChildren, useContext, useMemo } from 'react'
+import { flushProviderAsyncState } from 'test-utils/flushProviderAsyncState'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
+import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
+import { useConfig } from 'wagmi'
 
-jest.mock('hooks/connectionProvider', () => {
-  const actual = jest.requireActual<typeof import('hooks/connectionProvider')>('hooks/connectionProvider')
-  return {
-    ...actual,
-    postWalletDisconnectedToPermitChannel: jest.fn(),
-  }
-})
-
-jest.mock('wagmi', () => {
-  const actual = jest.requireActual<typeof import('wagmi')>('wagmi')
-  return {
-    ...actual,
-    useAccount: jest.fn(),
-    useDisconnect: jest.fn(),
-    useChainId: jest.fn(),
-  }
-})
-
-const CTX_ID = 'test-ctx'
-
-function createConnectionWrapper(mockConnection: ConnectionContextType) {
-  return function Wrapper({ children }: PropsWithChildren) {
-    return <ConnectionContext.Provider value={mockConnection}>{children}</ConnectionContext.Provider>
-  }
+/**
+ * `useConnect()` 的 `connectWallet` 调用的是 **ConnectionContext** 里的 `connection.connect`，
+ * 不是返回值展开对象上的副本；对后者 `spyOn` 不会拦截。这里同时暴露 `wagmiContext` 供 spy 真实 `connect`。
+ */
+function useConnectHarness() {
+  const wagmiContext = useContext(ConnectionContext)
+  const connection = useConnect()
+  const { connectors } = useConfig()
+  const injectedConnector = useMemo(
+    () => connectors.find((c) => c.id === CONNECTION_PROVIDER_IDS.INJECTED_CONNECTOR_ID),
+    [connectors],
+  )
+  return { connection, wagmiContext, connectors, injectedConnector }
 }
 
-describe('useConnect', () => {
-  const mockDisconnect = jest.fn()
-  let consoleErrorSpy: jest.SpyInstance
+function MinimalWrapper({ children }: PropsWithChildren) {
+  return <>{children}</>
+}
 
+function installMockEthereum() {
+  const request = jest.fn(async (args: { method: string; params?: unknown[] }) => {
+    const { method } = args
+    if (method === 'eth_chainId') {
+      return '0x1'
+    }
+    if (method === 'eth_accounts') {
+      return []
+    }
+    if (method === 'eth_requestAccounts') {
+      return ['0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266']
+    }
+    return null
+  })
+  Object.defineProperty(window, 'ethereum', {
+    configurable: true,
+    writable: true,
+    value: { request },
+  })
+  return request
+}
+
+describe('useConnect (real ConnectionProvider + wagmi)', () => {
   beforeEach(() => {
-    jest.clearAllMocks()
-    consoleErrorSpy = jest.spyOn(console, 'error').mockImplementation(() => {})
-
-    mocked(useAccount).mockReturnValue(createMockWagmiAccountDisconnected())
-
-    mocked(useChainId).mockReturnValue(1)
-
-    mocked(useDisconnect).mockReturnValue(
-      createMockUseDisconnectIdle({ connectors: [], disconnect: mockDisconnect }),
-    )
+    localStorage.removeItem('recentConnectorId')
   })
 
   afterEach(() => {
-    consoleErrorSpy.mockRestore()
+    delete (window as unknown as { ethereum?: unknown }).ethereum
   })
 
   it('should throw when used outside ConnectionProvider', () => {
     expect(() => {
-      renderHook(() => useConnect())
+      renderHookBare(() => useConnect(), { wrapper: MinimalWrapper })
     }).toThrow('useConnect must be used within a ConnectionProvider')
   })
 
-  it('should call connection.connect when connectWallet succeeds', async () => {
-    const mockConnection = createMockConnectionContext({ __ctxId: CTX_ID })
-    const connector = createTestConnector({ id: 'mock', name: 'Mock' })
+  it('should call wagmi connection.connect when connectWallet succeeds', async () => {
+    installMockEthereum()
 
-    const { result } = renderHook(() => useConnect(), {
-      wrapper: createConnectionWrapper(mockConnection),
-    })
+    const { result } = await renderHookAndFlush(() => useConnectHarness())
+    const injected = result.current.injectedConnector
+    expect(injected).toBeDefined()
+
+    const connectSpy = jest.spyOn(result.current.wagmiContext!, 'connect')
 
     await act(async () => {
-      await result.current.connectWallet(connector)
+      await result.current.connection.connectWallet(injected!)
     })
+    await flushProviderAsyncState()
 
-    expect(mockConnection.connect).toHaveBeenCalledWith({ connector })
-    expect(result.current.error).toBeNull()
+    expect(connectSpy).toHaveBeenCalled()
+    expect(result.current.connection.error).toBeNull()
+    connectSpy.mockRestore()
   })
 
   it('should set error when connectWallet rejects', async () => {
-    const mockConnection = createMockConnectionContext({
-      __ctxId: CTX_ID,
-      connect: createMockConnectRejecting(new Error('user-cancel')),
-    })
-    const connector = createTestConnector({ id: 'mock', name: 'Mock' })
+    const { result } = await renderHookAndFlush(() => useConnectHarness())
+    const injected = result.current.injectedConnector
+    expect(injected).toBeDefined()
 
-    const { result } = renderHook(() => useConnect(), {
-      wrapper: createConnectionWrapper(mockConnection),
-    })
+    const connectSpy = jest.spyOn(result.current.wagmiContext!, 'connect').mockRejectedValue(new Error('user-cancel') as never)
 
     await act(async () => {
-      await result.current.connectWallet(connector)
+      await result.current.connection.connectWallet(injected!)
     })
 
-    expect(result.current.error?.message).toBe('user-cancel')
+    await waitFor(() => {
+      expect(result.current.connection.error?.message).toBe('user-cancel')
+    })
+    connectSpy.mockRestore()
   })
 
-  it('should call wagmi disconnect and post permit channel on disconnectWallet', () => {
-    const mockConnection = createMockConnectionContext({ __ctxId: CTX_ID })
+  it('should request accounts and retry once for coinbase 4100 unauthorized sequencing error', async () => {
+    const { result } = await renderHookAndFlush(() => useConnectHarness())
+    const requestSpy = jest.fn().mockResolvedValue(['0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266'])
+    const coinbaseConnector = {
+      id: CONNECTION_PROVIDER_IDS.COINBASE_SDK_CONNECTOR_ID,
+      name: 'Coinbase Wallet',
+      type: 'coinbaseWallet',
+      getProvider: jest.fn().mockResolvedValue({ request: requestSpy }),
+    } as any
+    const connectSpy = jest
+      .spyOn(result.current.wagmiContext!, 'connect')
+      .mockRejectedValueOnce({
+        code: 4100,
+        message: "Must call 'eth_requestAccounts' before other methods",
+      } as never)
+      .mockResolvedValueOnce(undefined as never)
 
-    const { result } = renderHook(() => useConnect(), {
-      wrapper: createConnectionWrapper(mockConnection),
+    await act(async () => {
+      await result.current.connection.connectWallet(coinbaseConnector)
     })
+    await flushProviderAsyncState()
 
-    act(() => {
+    expect(requestSpy).toHaveBeenCalledWith({ method: 'eth_requestAccounts' })
+    expect(connectSpy).toHaveBeenCalledTimes(2)
+    expect(result.current.connection.error).toBeNull()
+    connectSpy.mockRestore()
+  })
+
+  it('should call wagmi disconnect and post permit channel on disconnectWallet', async () => {
+    const postMessageSpy = jest.spyOn(BroadcastChannel.prototype, 'postMessage')
+
+    const { result } = await renderHookAndFlush(() => useConnect())
+
+    await act(async () => {
       result.current.disconnectWallet()
     })
+    await flushProviderAsyncState()
 
-    expect(mockDisconnect).toHaveBeenCalled()
-    expect(mocked(postWalletDisconnectedToPermitChannel)).toHaveBeenCalled()
+    expect(postMessageSpy).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'walletDisconnected' }),
+    )
+    postMessageSpy.mockRestore()
   })
 
   it('should clear error via clearError', async () => {
-    const mockConnection = createMockConnectionContext({
-      __ctxId: CTX_ID,
-      connect: createMockConnectRejecting(new Error('fail')),
-    })
-    const connector = createTestConnector({ id: 'mock', name: 'Mock' })
+    const { result } = await renderHookAndFlush(() => useConnectHarness())
+    const injected = result.current.injectedConnector
+    expect(injected).toBeDefined()
 
-    const { result } = renderHook(() => useConnect(), {
-      wrapper: createConnectionWrapper(mockConnection),
-    })
+    const connectSpy = jest.spyOn(result.current.wagmiContext!, 'connect').mockRejectedValue(new Error('fail') as never)
 
     await act(async () => {
-      await result.current.connectWallet(connector)
+      await result.current.connection.connectWallet(injected!)
     })
-    expect(result.current.error).not.toBeNull()
+
+    await waitFor(() => {
+      expect(result.current.connection.error).not.toBeNull()
+    })
 
     act(() => {
-      result.current.clearError()
+      result.current.connection.clearError()
     })
-    expect(result.current.error).toBeNull()
+    expect(result.current.connection.error).toBeNull()
+    connectSpy.mockRestore()
   })
 
-  it('should expose isPending from connection status', () => {
-    const mockConnection = createMockConnectionContext({
-      __ctxId: CTX_ID,
-      mutationStatus: 'pending',
-    })
-
-    const { result } = renderHook(() => useConnect(), {
-      wrapper: createConnectionWrapper(mockConnection),
-    })
-
-    expect(result.current.isPending).toBe(true)
+  it('should expose isPending false when wagmi connect mutation is idle', async () => {
+    const { result } = await renderHookAndFlush(() => useConnectHarness())
+    expect(result.current.wagmiContext?.status).toBe('idle')
+    expect(result.current.connection.isPending).toBe(false)
   })
 })

@@ -210,7 +210,7 @@ export function useFiatOnRampSupportedTokens({
       await refetchSupportedTokens?.()
     }
     if (currenciesError) {
-      refetchCurrencies?.()
+      await refetchCurrencies?.()
     }
   }
 

@@ -25,7 +25,6 @@ import {
   FORSupportedCountriesResponse,
   FiatCurrencyInfo,
   FiatOnRampCurrency,
-  RampDirection,
 } from 'uniswap/src/features/fiatOnRamp/types'
 import {
   InvalidRequestAmountTooLow,
@@ -55,6 +54,7 @@ type BuyInfo = {
   readonly notAvailableInThisRegion: boolean
   readonly countryOptionsResult?: FORSupportedCountriesResponse
   readonly supportedTokens?: FiatOnRampCurrency[]
+  readonly supportedTokensLoading: boolean
   readonly amountOut?: string
   readonly amountOutLoading?: boolean
   readonly quotes?: FORQuoteResponse
@@ -86,6 +86,7 @@ export const BuyFormContext = createContext<BuyFormContextType>({
     notAvailableInThisRegion: false,
     countryOptionsResult: undefined,
     supportedTokens: [],
+    supportedTokensLoading: false,
     amountOut: undefined,
     amountOutLoading: false,
     quotes: undefined,
@@ -111,10 +112,8 @@ function useDerivedBuyFormInfo(state: BuyFormState): BuyInfo {
     state.selectedCountry,
   )
 
-  const { data: countryOptionsResult } = useFiatOnRampAggregatorCountryListQuery({
-    rampDirection: RampDirection.ONRAMP,
-  })
-  const supportedTokens = useFiatOnRampSupportedTokens(
+  const { data: countryOptionsResult } = useFiatOnRampAggregatorCountryListQuery({})
+  const { supportedTokens, supportedTokensLoading } = useFiatOnRampSupportedTokens(
     meldSupportedFiatCurrency,
     state.selectedCountry?.countryCode,
   )
@@ -175,6 +174,7 @@ function useDerivedBuyFormInfo(state: BuyFormState): BuyInfo {
       notAvailableInThisRegion,
       meldSupportedFiatCurrency,
       supportedTokens,
+      supportedTokensLoading,
       countryOptionsResult,
       quotes,
       fetchingQuotes,
@@ -190,6 +190,7 @@ function useDerivedBuyFormInfo(state: BuyFormState): BuyInfo {
       notAvailableInThisRegion,
       quotes,
       supportedTokens,
+      supportedTokensLoading,
     ],
   )
 }

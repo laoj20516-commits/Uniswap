@@ -48,6 +48,7 @@ yarn workspace uniswap copy:connect-rest-fixtures-to-web -- --strict
 | `CONNECT_REST_FIXTURE_ORIGIN` | 默认 `https://app.uniswap.org`（部分网关校验 Origin） |
 | `CONNECT_REST_FIXTURE_INCLUDE_ALL_NETWORKS=1` | 等同 `--all` |
 | `CONNECT_REST_FIXTURE_INCLUDE_POOLS=1` | 等同 `--pools`（仅拉取 `group: "pools"` 条目） |
+| `REACT_APP_CONNECT_REST_FIXTURE_ALL_NETWORKS_WORKER` | 设为 `1` / `true` 时，在 **development** 也对 `*.ALL_NETWORKS.json` 使用 Blob Worker 解析（默认关闭，避免 CRA 下 blob URL `ERR_CONNECTION_CLOSED` 导致 ExploreStats 挂起） |
 
 ## 输出格式
 
@@ -63,8 +64,16 @@ yarn workspace uniswap copy:connect-rest-fixtures-to-web -- --strict
 ## 运行时走 fixture（与 Chart 价图一致）
 
 1. 生成 JSON（见上文），复制到 **`apps/web/public/connect-rest-fixtures/`**（同目录 `README.md`）。
-2. 设置 **`REACT_APP_CONNECT_REST_EXPLORE_FIXTURE=true`**（或 `1`）。可选 **`REACT_APP_CONNECT_REST_FIXTURE_BASE_URL`** 覆盖默认的 `当前 origin + /connect-rest-fixtures`。
-3. `useExploreStatsQuery` / `useProtocolStatsQuery` / `useTokenRankingsQuery` 会通过 `fetch` 读 `ExploreStats.chain{chainId}.json` 等，**不再请求** `/v2` 对应 RPC。
+2. 设置 **`REACT_APP_CONNECT_REST_EXPLORE_FIXTURE=true`**（或 `1`）。可选 **`REACT_APP_CONNECT_REST_FIXTURE_BASE_URL`** 覆盖默认的 `当前 origin + /connect-rest-fixtures`（勿混用 `localhost` 与 `127.0.0.1` 与当前页不同源；`getConnectRestFixtureBaseUrl` 会对显式 base 做回环主机对齐）。
+3. `useExploreStatsQuery` / `useProtocolStatsQuery` / `useTokenRankingsQuery`：fixture 开启且存在对应 JSON 时通过 `fetch` 读盘，**不请求**对应 `/v2` RPC（与 `shouldServeExploreConnectRestFixtureForChainId` 一致）。`chainId === ALL_NETWORKS` 时会尝试 `ExploreStats.ALL_NETWORKS.json` 等；体积极大时见下文 Worker 与 **`REACT_APP_CONNECT_REST_FIXTURE_USE_CHAIN1_FOR_ALL_NETWORKS`**。
+
+**排查「顶部统计有数、代币/资金池表一直骨架」**：
+
+- 顶部 **24h 量 / TVL** 来自 **`useProtocolStatsQuery` → `ProtocolStats*.json`**；表格来自 **`useExploreStatsQuery` → `ExploreStats*.json`**（内含 `tokenStats` / pools 等）。两者是 **两次独立请求**，一边成功一边失败很常见。
+- Fixture 下若 `ExploreStats.ALL_NETWORKS.json` 曾走 **Blob Worker**，Chrome 可能对 `blob:http://localhost:3000/…` 报 **`ERR_CONNECTION_CLOSED`**（控制台里像乱码 URL）。**development 默认已改为主线程 `fetch`**；若仍要 Worker，设 `REACT_APP_CONNECT_REST_FIXTURE_ALL_NETWORKS_WORKER=1`。
+- **未开 fixture** 时：表格走 **Connect GET**（`uniswapGetTransport` 的 `useHttpGet: true`），长 URL 或代理/后端断开也会出现 `ERR_CONNECTION_CLOSED`；需保证 **`yarn web start` + 后端 :4000** 或只开 fixture 离线。
+
+**`ALL_NETWORKS` 与体积**：若聚合 JSON 过大或难拉取，可设 **`REACT_APP_CONNECT_REST_FIXTURE_USE_CHAIN1_FOR_ALL_NETWORKS=true`**，把 `ALL_NETWORKS` 映射到 `*.chain1.json`（**非**真实全链聚合，见 `connectRestFixtureEnv.ts`）。
 
 **TokenRankings fixture**：JSON 按 manifest 生成（当前含 `pageSize: 100`）；运行时 **不按** `input.pageSize` 换文件，若与线上参数不一致属预期。
 

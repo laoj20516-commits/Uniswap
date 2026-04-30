@@ -1,7 +1,7 @@
 import { forwardRef } from 'react'
 import { styled, type TamaguiElement } from 'tamagui'
 import { CustomButtonFrame } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/CustomButtonFrame'
-import { ThemedIcon, ThemedIconFromLabelStyle } from 'ui/src/components/buttons/Button/components/ThemedIcon'
+import { ThemedIconFromLabelStyle } from 'ui/src/components/buttons/Button/components/ThemedIcon'
 import { ThemedSpinningLoaderFromLabelStyle } from 'ui/src/components/buttons/Button/components/ThemedSpinnerLoader'
 import { useButtonAnimationOnChange } from 'ui/src/components/buttons/Button/hooks/useButtonAnimationOnChange'
 import { useButtonTextLabelStyle } from 'ui/src/components/buttons/Button/hooks/useButtonTextLabelStyle'

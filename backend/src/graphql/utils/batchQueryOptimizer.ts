@@ -146,7 +146,7 @@ export async function executeBatch(
   }
 
   // Merge similar queries if enabled
-  let processedRequests = mergeSimilarQueries(requests)
+  const processedRequests = mergeSimilarQueries(requests)
 
   // Sort by priority (higher first)
   processedRequests.sort((a, b) => ((b.data as unknown as { priority?: number } | undefined)?.priority || 0) - ((a.data as unknown as { priority?: number } | undefined)?.priority || 0))

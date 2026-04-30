@@ -43,9 +43,20 @@ const persistedReducer = persistReducer(persistConfig, interfaceReducer)
 
 const sagaMiddleware = createSagaMiddleware()
 
+function getAllowAnalyticsFromLocalStorage(): boolean {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) {
+      return true
+    }
+    return window.localStorage.getItem(ALLOW_ANALYTICS_ATOM_KEY) !== 'false'
+  } catch {
+    return true
+  }
+}
+
 const dataDogReduxEnhancer = createDatadogReduxEnhancer({
   shouldLogReduxState: (): boolean => {
-    const allowAnalytics = window.localStorage.getItem(ALLOW_ANALYTICS_ATOM_KEY) !== 'false'
+    const allowAnalytics = getAllowAnalyticsFromLocalStorage()
     // Do not log the state if a user has opted out of analytics.
     return !!allowAnalytics
   },

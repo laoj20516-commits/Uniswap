@@ -220,16 +220,16 @@ function processToken(token: TokenUpdate, index: number, total: number, tokens: 
           existingToken.project.logoURI = logoUrl
         }
         if (existingToken.project.tokens && existingToken.project.tokens[0]) {
-          if (symbol !== undefined) existingToken.project.tokens[0].symbol = symbol
-          if (name !== undefined) existingToken.project.tokens[0].name = name
-          if (decimals !== undefined) existingToken.project.tokens[0].decimals = decimals
+          if (symbol !== undefined) {existingToken.project.tokens[0].symbol = symbol}
+          if (name !== undefined) {existingToken.project.tokens[0].name = name}
+          if (decimals !== undefined) {existingToken.project.tokens[0].decimals = decimals}
         }
       }
 
       if (existingToken.market && existingToken.market.token) {
-        if (symbol !== undefined) existingToken.market.token.symbol = symbol
-        if (name !== undefined) existingToken.market.token.name = name
-        if (decimals !== undefined) existingToken.market.token.decimals = decimals
+        if (symbol !== undefined) {existingToken.market.token.symbol = symbol}
+        if (name !== undefined) {existingToken.market.token.name = name}
+        if (decimals !== undefined) {existingToken.market.token.decimals = decimals}
       }
 
       tokens[tokenIndex] = existingToken

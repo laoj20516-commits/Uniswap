@@ -40,7 +40,7 @@ export function getPositionStatus(position: Position): PositionStatus {
     const v3Position = positionAny.v3Position as Record<string, unknown>
     const liquidity = v3Position.liquidity
     const liquidityValue = typeof liquidity === 'string' ? parseFloat(liquidity) : typeof liquidity === 'number' ? liquidity : 0
-    if (liquidityValue <= 0) return 2 as PositionStatus
+    if (liquidityValue <= 0) {return 2 as PositionStatus}
     const depositedToken0 = typeof v3Position.depositedToken0 === 'string' ? parseFloat(v3Position.depositedToken0) : 0
     const withdrawnToken0 = typeof v3Position.withdrawnToken0 === 'string' ? parseFloat(v3Position.withdrawnToken0) : 0
     const depositedToken1 = typeof v3Position.depositedToken1 === 'string' ? parseFloat(v3Position.depositedToken1) : 0
@@ -55,17 +55,17 @@ export function getPositionStatus(position: Position): PositionStatus {
     const v2Position = positionAny.v2Position as Record<string, unknown>
     const pair = v2Position.pair as Record<string, unknown>
     const reserveUSD = typeof pair.reserveUSD === 'string' ? parseFloat(pair.reserveUSD) : typeof pair.reserveUSD === 'number' ? pair.reserveUSD : 0
-    if (reserveUSD <= 0) return 2 as PositionStatus
+    if (reserveUSD <= 0) {return 2 as PositionStatus}
     return 0 as PositionStatus
   }
-  if (positionAny.v4Position) return 0 as PositionStatus
+  if (positionAny.v4Position) {return 0 as PositionStatus}
   return -1 as PositionStatus
 }
 
 /** Check if position should be considered hidden */
 export function isPositionHidden(position: Position): boolean {
   const positionAny = position as unknown as Record<string, unknown>
-  if (positionAny.hidden !== undefined) return Boolean(positionAny.hidden)
+  if (positionAny.hidden !== undefined) {return Boolean(positionAny.hidden)}
   if (positionAny.v2Position) {
     const v2Position = positionAny.v2Position as Record<string, unknown>
     const pair = v2Position.pair as Record<string, unknown>
@@ -141,10 +141,10 @@ function convertV2PairToPosition(
   owner: string,
   config: ListPositionsConfig
 ): Position | null {
-  if (!pair || !pair.token0 || !pair.token1) return null
+  if (!pair || !pair.token0 || !pair.token1) {return null}
   if (config.enableValidation) {
     const addressRegex = /^0x[a-fA-F0-9]{40}$/
-    if (!addressRegex.test(pair.id) || !addressRegex.test(pair.token0.id) || !addressRegex.test(pair.token1.id)) return null
+    if (!addressRegex.test(pair.id) || !addressRegex.test(pair.token0.id) || !addressRegex.test(pair.token1.id)) {return null}
   }
   const token0Display = resolveTokenDisplayInfo(pair.token0.id, pair.token0.symbol, pair.token0.name, chainId)
   const token1Display = resolveTokenDisplayInfo(pair.token1.id, pair.token1.symbol, pair.token1.name, chainId)
@@ -165,11 +165,11 @@ function convertV3PositionToListPosition(
   chainId: number,
   config: ListPositionsConfig
 ): Position | null {
-  if (!positionData || !positionData.pool || !positionData.pool.token0 || !positionData.pool.token1) return null
+  if (!positionData || !positionData.pool || !positionData.pool.token0 || !positionData.pool.token1) {return null}
   if (config.enableValidation) {
     const addressRegex = /^0x[a-fA-F0-9]{40}$/
     if (!addressRegex.test(positionData.owner) || !addressRegex.test(positionData.pool.id) ||
-        !addressRegex.test(positionData.pool.token0.id) || !addressRegex.test(positionData.pool.token1.id)) return null
+        !addressRegex.test(positionData.pool.token0.id) || !addressRegex.test(positionData.pool.token1.id)) {return null}
   }
   const token0Display = resolveTokenDisplayInfo(positionData.pool.token0.id, positionData.pool.token0.symbol, positionData.pool.token0.name, chainId)
   const token1Display = resolveTokenDisplayInfo(positionData.pool.token1.id, positionData.pool.token1.symbol, positionData.pool.token1.name, chainId)
@@ -203,10 +203,10 @@ function convertV4PositionToListPosition(
   chainId: number,
   config: ListPositionsConfig
 ): Position | null {
-  if (!positionData) return null
+  if (!positionData) {return null}
   if (config.enableValidation) {
     const addressRegex = /^0x[a-fA-F0-9]{40}$/
-    if (!addressRegex.test(positionData.owner)) return null
+    if (!addressRegex.test(positionData.owner)) {return null}
   }
   return buildV4PositionProto({
     chainId,
@@ -237,7 +237,7 @@ export async function fetchPositionsFromSubgraph(
   let skip = 0
   if (pageToken) {
     const match = pageToken.match(/page_(\d+)_(\d+)/)
-    if (match) skip = parseInt(match[2], 10)
+    if (match) {skip = parseInt(match[2], 10)}
   }
 
   const queryV2 = protocolVersions.length === 0 || protocolVersions.includes(ProtocolVersion.V2)
@@ -246,8 +246,8 @@ export async function fetchPositionsFromSubgraph(
 
   for (const chainId of chainIds.length > 0 ? chainIds : [1]) {
     const chain = getChainFromChainId(chainId)
-    if (!chain) continue
-    if (config.filterTestnets && isTestnetChainId(chainId)) continue
+    if (!chain) {continue}
+    if (config.filterTestnets && isTestnetChainId(chainId)) {continue}
 
     try {
       const validatedChain = AddressValidator.validateChain(chain, 'chain')
@@ -270,7 +270,7 @@ export async function fetchPositionsFromSubgraph(
           if (result?.data?.pairs) {
             for (const pair of result.data.pairs) {
               const pos = convertV2PairToPosition(pair, chainId, owner, config)
-              if (pos) allPositions.push(pos)
+              if (pos) {allPositions.push(pos)}
             }
           }
         } catch {
@@ -296,7 +296,7 @@ export async function fetchPositionsFromSubgraph(
           if (result?.data?.positions) {
             for (const p of result.data.positions) {
               const pos = convertV3PositionToListPosition(p, chainId, config)
-              if (pos) allPositions.push(pos)
+              if (pos) {allPositions.push(pos)}
             }
           }
         } catch {
@@ -322,7 +322,7 @@ export async function fetchPositionsFromSubgraph(
           if (result?.data?.positions) {
             for (const p of result.data.positions) {
               const pos = convertV4PositionToListPosition(p, chainId, config)
-              if (pos) allPositions.push(pos)
+              if (pos) {allPositions.push(pos)}
             }
           }
         } catch {

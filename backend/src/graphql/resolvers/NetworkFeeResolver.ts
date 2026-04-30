@@ -30,7 +30,7 @@ export const NetworkFeeResolvers = {
       _graphQLContext: GraphQLContext,
       _info?: GraphQLResolveInfo
     ): Maybe<string> => {
-      if (!parent) return undefined
+      if (!parent) {return undefined}
       return parent.quantity ?? undefined
     },
 
@@ -44,7 +44,7 @@ export const NetworkFeeResolvers = {
       _graphQLContext: GraphQLContext,
       _info?: GraphQLResolveInfo
     ): Maybe<string> => {
-      if (!parent) return undefined
+      if (!parent) {return undefined}
       return parent.tokenSymbol ?? undefined
     },
 
@@ -58,7 +58,7 @@ export const NetworkFeeResolvers = {
       _graphQLContext: GraphQLContext,
       _info?: GraphQLResolveInfo
     ): Maybe<string> => {
-      if (!parent) return undefined
+      if (!parent) {return undefined}
       return parent.tokenAddress ?? undefined
     },
 
@@ -72,7 +72,7 @@ export const NetworkFeeResolvers = {
       _graphQLContext: GraphQLContext,
       _info?: GraphQLResolveInfo
     ): Maybe<string> => {
-      if (!parent) return undefined
+      if (!parent) {return undefined}
       return parent.tokenChain ?? undefined
     },
   },

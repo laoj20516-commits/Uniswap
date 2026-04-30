@@ -1,15 +1,41 @@
+import { BigNumber, constants, utils } from 'ethers'
 import { ethers } from 'hardhat'
-import { FullMathTest } from '../typechain/FullMathTest'
+import { FullMathTest } from '../typechain/test/FullMathTest'
 import { expect } from './shared/expect'
-import { Decimal } from 'decimal.js'
 
-const {
-  BigNumber,
-  constants: { MaxUint256 },
-} = ethers
+const { MaxUint256 } = constants
+const { defaultAbiCoder, keccak256 } = utils
 const Q128 = BigNumber.from(2).pow(128)
 
-Decimal.config({ toExpNeg: -500, toExpPos: 500 })
+const MAX_U256 = (1n << 256n) - 1n
+
+function refMulDiv(x: BigNumber, y: BigNumber, d: BigNumber): { revert: true } | { revert: false; q: bigint } {
+  const dv = BigInt(d.toString())
+  if (dv === 0n) return { revert: true }
+  const xv = BigInt(x.toString())
+  const yv = BigInt(y.toString())
+  const q = (xv * yv) / dv
+  if (q > MAX_U256) return { revert: true }
+  return { revert: false, q }
+}
+
+function refMulDivRoundingUp(x: BigNumber, y: BigNumber, d: BigNumber): { revert: true } | { revert: false; q: bigint } {
+  const dv = BigInt(d.toString())
+  if (dv === 0n) return { revert: true }
+  const xv = BigInt(x.toString())
+  const yv = BigInt(y.toString())
+  const prod = xv * yv
+  const q = prod / dv
+  const r = prod % dv
+  const out = r === 0n ? q : q + 1n
+  if (out > MAX_U256) return { revert: true }
+  return { revert: false, q: out }
+}
+
+function randomBn(seed: string): BigNumber {
+  const h = keccak256(defaultAbiCoder.encode(['string'], [seed]))
+  return BigNumber.from(h)
+}
 
 describe('FullMath', () => {
   let fullMath: FullMathTest
@@ -125,58 +151,28 @@ describe('FullMath', () => {
     })
   })
 
-  function pseudoRandomBigNumber() {
-    return BigNumber.from(new Decimal(MaxUint256.toString()).mul(Math.random().toString()).round().toString())
-  }
+  it('fuzz: mulDiv and mulDivRoundingUp match BigInt reference (deterministic)', async function () {
+    this.timeout(120_000)
+    const iterations = 256
+    for (let i = 0; i < iterations; i++) {
+      const x = randomBn(`fm:x:${i}`)
+      const y = randomBn(`fm:y:${i}`)
+      const d = i % 17 === 0 ? BigNumber.from(0) : randomBn(`fm:d:${i}`)
 
-  // tiny fuzzer. unskip to run
-  it.skip('check a bunch of random inputs against JS implementation', async () => {
-    // generates random inputs
-    const tests = Array(1_000)
-      .fill(null)
-      .map(() => {
-        return {
-          x: pseudoRandomBigNumber(),
-          y: pseudoRandomBigNumber(),
-          d: pseudoRandomBigNumber(),
-        }
-      })
-      .map(({ x, y, d }) => {
-        return {
-          input: {
-            x,
-            y,
-            d,
-          },
-          floored: fullMath.mulDiv(x, y, d),
-          ceiled: fullMath.mulDivRoundingUp(x, y, d),
-        }
-      })
+      const refFloor = refMulDiv(x, y, d)
+      const refCeil = refMulDivRoundingUp(x, y, d)
 
-    await Promise.all(
-      tests.map(async ({ input: { x, y, d }, floored, ceiled }) => {
-        if (d.eq(0)) {
-          await expect(floored).to.be.reverted
-          await expect(ceiled).to.be.reverted
-          return
-        }
+      if (refFloor.revert) {
+        await expect(fullMath.mulDiv(x, y, d)).to.be.reverted
+      } else {
+        expect(await fullMath.mulDiv(x, y, d)).to.eq(BigNumber.from(refFloor.q.toString()))
+      }
 
-        if (x.eq(0) || y.eq(0)) {
-          await expect(floored).to.eq(0)
-          await expect(ceiled).to.eq(0)
-        } else if (x.mul(y).div(d).gt(MaxUint256)) {
-          await expect(floored).to.be.reverted
-          await expect(ceiled).to.be.reverted
-        } else {
-          expect(await floored).to.eq(x.mul(y).div(d))
-          expect(await ceiled).to.eq(
-            x
-              .mul(y)
-              .div(d)
-              .add(x.mul(y).mod(d).gt(0) ? 1 : 0)
-          )
-        }
-      })
-    )
+      if (refCeil.revert) {
+        await expect(fullMath.mulDivRoundingUp(x, y, d)).to.be.reverted
+      } else {
+        expect(await fullMath.mulDivRoundingUp(x, y, d)).to.eq(BigNumber.from(refCeil.q.toString()))
+      }
+    }
   })
 })

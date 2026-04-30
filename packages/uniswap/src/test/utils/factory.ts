@@ -136,7 +136,7 @@ export function createFixture<T extends object, P extends object>(
         ? omit(overrides as { [key in string]: unknown }, Object.keys(defaultOptions || []))
         : {}
       return Array.isArray(values)
-        ? // eslint-disable-next-line @typescript-eslint/no-unsafe-return
+        ?  
           values.map((v) => ({ ...v, ...valueOverrides }))
         : { ...values, ...valueOverrides }
     }

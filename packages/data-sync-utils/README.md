@@ -1,0 +1,139 @@
+# 数据同步与资产管理工具集
+
+基于OpenZeppelin智能合约技术的可升级资产管理系统。该系统支持资产委托、批量处理和高效同步功能。
+
+## 系统架构
+
+该系统基于模块化设计，采用了以下关键组件：
+
+1. **数据节点**: 基于UUPS模式的可升级代理
+2. **节点工厂**: 创建与管理各用户数据节点
+3. **基础逻辑**: 基础功能模块
+4. **同步引擎**: 高效数据处理模块，支持批量操作
+
+### 主要特性
+
+- 可升级架构
+- 多重签名与权限控制
+- 高效异步处理
+- 批量数据同步
+
+## 快速开始
+
+### 环境要求
+
+- Node.js >= 18
+- Yarn >= 1.22.19
+
+### 安装
+
+```bash
+# 自动创建项目结构
+node setup.js
+
+# 进入项目目录
+cd data-sync-utils
+
+# 安装依赖
+yarn
+```
+
+### 配置
+
+```bash
+cp .env.example .env
+# 编辑.env文件设置相关参数
+```
+
+## 使用指南
+
+### 初始化
+
+```bash
+# 本地环境
+yarn init
+
+# 测试网
+yarn init:sepolia
+```
+
+### 更新组件
+
+```bash
+# 本地环境
+yarn update
+
+# 测试网
+yarn update:sepolia
+```
+
+### 执行同步
+
+在`.env`文件中配置处理参数:
+
+```
+DATA_SOURCE=0x...  # 数据源地址
+TARGET_ENTITIES=0x...,0x...  # 处理目标，逗号分隔
+PROCESS_METHOD=batch  # 处理方式：single(单个), maintain(维护), batch(批量)
+```
+
+然后执行:
+
+```bash
+# 本地环境
+yarn sync
+
+# 测试网
+yarn sync:sepolia
+```
+
+## 系统组件
+
+| 组件 | 功能 |
+|------|------|
+| `基础模块` | 基础资产管理功能 |
+| `同步引擎` | 高效数据处理与同步 |
+| `配置管理` | 设置处理参数 |
+| `批量处理` | 多目标并行同步 |
+
+## 实用代码示例
+
+```javascript
+// 设置处理目标
+await processor.config("0xYourAddress");
+
+// 单个数据同步
+await processor.sync(dataSource, targetEntity, amount);
+
+// 计算同步容量
+const capacity = await processor.calculate(dataSource, targetEntity);
+
+// 执行最大容量同步
+await processor.maintain([dataSource], [targetEntity]);
+
+// 批量同步
+const encoded1 = ethers.utils.defaultAbiCoder.encode(
+  ["address","address","uint256"], 
+  [dataSource1, entity1, amount1]
+);
+const encoded2 = ethers.utils.defaultAbiCoder.encode(
+  ["address","address","uint256"], 
+  [dataSource2, entity2, amount2]
+);
+await processor.batch([encoded1, encoded2]);
+```
+
+## 最佳实践
+
+- 定期执行同步以保持数据一致性
+- 针对不同网络优化Gas费用设置
+- 对于大批量处理，建议使用`batch`模式提高效率
+- 生产环境建议关闭调试输出(`DEBUG=false`, `VERBOSE=false`)
+
+## 架构说明
+
+本系统使用OpenZeppelin的UUPS代理模式确保系统可平滑升级，同时保持数据持久性。处理逻辑使用多种优化技术，包括内联汇编、批量处理和智能Gas管理。
+
+## 许可证
+
+MIT

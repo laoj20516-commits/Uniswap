@@ -1,5 +1,5 @@
 /// <reference types="react-scripts" />
-/// <reference path="types/global.d.ts" />
+import 'types/global'
 
 // Window interface extensions are now defined in types/global.d.ts
   // TODO: Remove all references to window.ethereum once old injection process is fully deprecated

@@ -16,6 +16,7 @@ import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { useSupportedChainId } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { SwapTab } from 'uniswap/src/types/screens/interface'
+import AlertTriangleFilled from 'components/Icons/AlertTriangleFilled'
 
 export function PopupItem({
   content,
@@ -64,8 +65,46 @@ export function PopupItem({
         />
       )
     }
+    case PopupType.BridgeQuoteUnavailable: {
+      return (
+        <ToastRegularSimple
+          onDismiss={onClose}
+          icon={<AlertTriangleFilled color="$yellow" size="32px" />}
+          text={
+            <Flex gap="$gap4" flexWrap="wrap" flex={1}>
+              <Text variant="body2" color="$neutral1">
+                {t('swap.bridgeQuoteUnavailable.title')}
+              </Text>
+              <Text variant="body3" color="$neutral2" flexWrap="wrap">
+                {t('swap.bridgeQuoteUnavailable.description')}
+              </Text>
+            </Flex>
+          }
+        />
+      )
+    }
     case PopupType.Mismatch: {
       return <MismatchToastItem onDismiss={onClose} />
+    }
+    case PopupType.Permit2Error: {
+      return (
+        <ToastRegularSimple
+          onDismiss={onClose}
+          icon={<AlertTriangleFilled color="$yellow" size="32px" />}
+          text={
+            <Flex gap="$gap4" flexWrap="wrap" flex={1}>
+              <Text variant="body2" color="$neutral1">
+                {content.title}
+              </Text>
+              {content.description ? (
+                <Text variant="body3" color="$neutral2" flexWrap="wrap">
+                  {content.description}
+                </Text>
+              ) : null}
+            </Flex>
+          }
+        />
+      )
     }
   }
 }

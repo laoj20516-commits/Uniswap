@@ -11,15 +11,11 @@ const root = path.resolve(__dirname, '..')
 // 根目录及固定路径（含 packages/uniswap，该包用 tsc -b 可能无 dist，但统一尝试清理）
 const dirs = [
   'node_modules/.turbo',
-  'apps/web/build',
   'apps/web/.wrangler',
   'apps/web/.tamagui',
-  'backend/dist',
   '.cache',
   'apps/web/node_modules/.cache',
   'server/node_modules/.cache',
-  'packages/uniswap/dist',
-  'packages/uniswap/build',
   'packages/uniswap/.cache',
   'packages/uniswap/node_modules/.cache',
   'packages/uniswap/node_modules/.turbo',

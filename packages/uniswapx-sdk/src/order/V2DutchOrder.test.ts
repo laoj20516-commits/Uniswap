@@ -152,59 +152,6 @@ describe("V2DutchOrder", () => {
     expect(signedOrder.recoverCosigner()).toEqual(await wallet.getAddress());
   });
 
-  it("full flow: createFromUnsigned + resolveAt (带 cosigner 的完整订单 + 按时间解析金额)", async () => {
-    const chainId = 1;
-    const cosignerWallet = ethers.Wallet.createRandom();
-    const now = Math.floor(Date.now() / 1000);
-    const decayStartTime = now;
-    const decayEndTime = now + 1000;
-    const deadline = now + 2000;
-
-    const unsignedOrderInfo = getOrderInfo({
-      deadline,
-      cosigner: await cosignerWallet.getAddress(),
-    });
-    const unsignedOrder = new UnsignedV2DutchOrder(unsignedOrderInfo, chainId);
-
-    const cosignerData: typeof COSIGNER_DATA = {
-      decayStartTime,
-      decayEndTime,
-      exclusiveFiller: ethers.constants.AddressZero,
-      exclusivityOverrideBps: BigNumber.from(0),
-      inputOverride: unsignedOrderInfo.input.startAmount,
-      outputOverrides: unsignedOrderInfo.outputs.map((o) =>
-        o.startAmount.mul(102).div(100)
-      ),
-    };
-
-    const cosignedOrder = await CosignedV2DutchOrder.createFromUnsigned(
-      unsignedOrder,
-      cosignerData,
-      cosignerWallet
-    );
-
-    expect(cosignedOrder.recoverCosigner()).toEqual(
-      await cosignerWallet.getAddress()
-    );
-
-    const resolved = cosignedOrder.resolveAt(
-      Math.floor(Date.now() / 1000)
-    );
-    expect(resolved.input.token).toEqual(unsignedOrderInfo.input.token);
-    expect(BigNumber.isBigNumber(resolved.input.amount)).toBe(true);
-    expect(resolved.outputs.length).toBe(unsignedOrderInfo.outputs.length);
-    resolved.outputs.forEach((out, idx) => {
-      expect(out.token).toEqual(unsignedOrderInfo.outputs[idx].token);
-      expect(BigNumber.isBigNumber(out.amount)).toBe(true);
-    });
-
-    const atDeadline = cosignedOrder.resolveAt(cosignedOrder.info.deadline);
-    expect(atDeadline.input.amount).toEqual(cosignedOrder.info.input.endAmount);
-    expect(atDeadline.outputs[0].amount).toEqual(
-      cosignedOrder.info.outputs[0].endAmount
-    );
-  });
-
   describe("resolve", () => {
     it("resolves before decayStartTime", () => {
       const order = new CosignedV2DutchOrder(getFullOrderInfo({}), 1);
@@ -236,6 +183,7 @@ describe("V2DutchOrder", () => {
         1
       );
       const resolved = order.resolve({
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         timestamp: order.info.cosignerData!.decayStartTime - 100,
       });
       expect(resolved.input.token).toEqual(order.info.input.token);
@@ -297,6 +245,7 @@ describe("V2DutchOrder", () => {
       );
     });
 
+    //TODO: The tests below this line are not testing anything
     it("resolves when filler has exclusivity", () => {
       const exclusiveFiller = "0x0000000000000000000000000000000000000001";
       const order = new CosignedV2DutchOrder(

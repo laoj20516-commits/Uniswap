@@ -11,7 +11,7 @@ import {
   isBatchStatusFinalized,
   mapTransactionStatusToEip5792Status,
   TransactionStatusCode,
-} from './eip5792Utils'
+} from 'wallet/src/features/batchedTransactions/eip5792Utils'
 
 describe(mapTransactionStatusToEip5792Status.name, () => {
   it('returns 0x1 for Success', () => {
@@ -157,7 +157,7 @@ describe(getCallsStatusHelper.name, () => {
             },
           },
         },
-      } as any)
+      } as Record<string, unknown>)
     )
       .then((result) => {
         expect(result.returnValue?.error).toBeUndefined()
@@ -193,7 +193,7 @@ describe(getCallsStatusHelper.name, () => {
             },
           },
         },
-      } as any)
+      } as Record<string, unknown>)
     )
       .then((result) => {
         expect(result.returnValue?.data?.status).toBe(TransactionStatusCode.Success)
@@ -229,7 +229,7 @@ describe(getCallsStatusHelper.name, () => {
             },
           },
         },
-      } as any)
+      } as Record<string, unknown>)
     )
       .then((result) => {
         expect(result.returnValue?.data?.status).toBe(TransactionStatusCode.ChainRulesFailure)
@@ -268,7 +268,7 @@ describe(getCallsStatusHelper.name, () => {
             },
           },
         },
-      } as any)
+      } as Record<string, unknown>)
     )
       .then((result) => {
         expect(result.returnValue?.data?.status).toBe(TransactionStatusCode.PartialFailure)
@@ -308,7 +308,7 @@ describe(getCallsStatusHelper.name, () => {
             },
           },
         },
-      } as any)
+      } as Record<string, unknown>)
     )
       .then((result) => {
         expect(result.returnValue?.data?.atomic).toBe(false)
@@ -346,7 +346,7 @@ describe(getCallsStatusHelper.name, () => {
             },
           },
         },
-      } as any)
+      } as Record<string, unknown>)
     )
       .then((result) => {
         expect(result.returnValue?.data?.atomic).toBe(true)

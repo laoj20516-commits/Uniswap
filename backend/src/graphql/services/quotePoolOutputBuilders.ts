@@ -38,9 +38,9 @@ type BuildV2PairOutputInput = {
 }
 
 export function normalizeQuoteFeeTier(feeTier: string | number | null | undefined): string {
-  if (!feeTier) return '3000'
+  if (!feeTier) {return '3000'}
   const num = typeof feeTier === 'number' ? feeTier : parseFloat(String(feeTier))
-  if (isNaN(num) || !isFinite(num)) return '3000'
+  if (isNaN(num) || !isFinite(num)) {return '3000'}
   if (num < 1) {
     const result = num * 10000
     return isNaN(result) || !isFinite(result) ? '3000' : String(Math.round(result))

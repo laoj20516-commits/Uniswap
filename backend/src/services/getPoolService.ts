@@ -69,8 +69,8 @@ function convertFeeTierToFeeBips(feeTier: string | number | null | undefined): n
 }
 
 function localVersionToProto(v: LocalPoolDataSource['protocolVersion']): PoolsProtocolVersion {
-  if (v === 'V3') return PoolsProtocolVersion.V3
-  if (v === 'V4') return PoolsProtocolVersion.V4
+  if (v === 'V3') {return PoolsProtocolVersion.V3}
+  if (v === 'V4') {return PoolsProtocolVersion.V4}
   return PoolsProtocolVersion.V2
 }
 
@@ -111,8 +111,8 @@ function validateRequest(
 }
 
 function validatePool(pool: Pool | null, config: GetPoolConfig): boolean {
-  if (!pool) return false
-  if (!config.enableValidation) return true
+  if (!pool) {return false}
+  if (!config.enableValidation) {return true}
   const p = pool as unknown as Record<string, unknown>
   const pid = typeof p.poolId === 'string' ? p.poolId : ''
   const t0 = typeof p.token0 === 'string' ? p.token0 : ''

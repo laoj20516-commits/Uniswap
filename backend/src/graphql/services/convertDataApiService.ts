@@ -124,9 +124,9 @@ export async function getDerivedETH(
   address: string | null
 ): Promise<number | null> {
   const bundle = await getBundle()
-  if (!bundle?.ethPriceUSD) return null
+  if (!bundle?.ethPriceUSD) {return null}
   const ethPriceUSD = Number(bundle.ethPriceUSD)
-  if (!Number.isFinite(ethPriceUSD) || ethPriceUSD <= 0) return null
+  if (!Number.isFinite(ethPriceUSD) || ethPriceUSD <= 0) {return null}
 
   const currency = currencyFromChainAndAddress(chain, address ?? undefined)
   const addressForPrice =
@@ -137,7 +137,7 @@ export async function getDerivedETH(
         : (address ?? '').trim() || undefined
 
   const priceUSD = await getPriceInUsdFromChainAndAddress(chain, addressForPrice)
-  if (priceUSD == null || !Number.isFinite(priceUSD) || priceUSD <= 0) return null
+  if (priceUSD == null || !Number.isFinite(priceUSD) || priceUSD <= 0) {return null}
   return priceUSD / ethPriceUSD
 }
 

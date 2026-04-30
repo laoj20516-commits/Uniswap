@@ -12,9 +12,19 @@ const forkingConfig = {
   },
 }
 
+function resolveMainnetRpcUrl() {
+  return (
+    process.env.ETH_RPC_URL ||
+    process.env.MAINNET_RPC_URL ||
+    process.env.REACT_APP_RPC_URL_1 ||
+    process.env.REACT_APP_MAINNET_RPC_URL ||
+    `https://mainnet.infura.io/v3/${process.env.REACT_APP_INFURA_KEY}`
+  )
+}
+
 const forks = {
   [ChainId.MAINNET]: {
-    url: `https://mainnet.infura.io/v3/${process.env.REACT_APP_INFURA_KEY}`,
+    url: resolveMainnetRpcUrl(),
     ...forkingConfig,
   },
   [ChainId.POLYGON]: {

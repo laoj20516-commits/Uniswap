@@ -132,29 +132,13 @@ export const arbedSampleTokenList = {
     } as unknown as TokenInfo,
   ].sort(compareTokenInfos),
 }
+/** Matches current `chainifyTokenList([POLYGON], sampleL1TokenList)` (local mappings / providers). */
 export const polygonedSampleTokenList = {
   ...sampleL1TokenList,
   name: 'Polygoned Sample',
   tokens: [
     {
-      ...Tokens[ChainId.POLYGON]!.DAI,
-      extensions: {
-        bridgeInfo: {
-          [ChainId.MAINNET]: {
-            tokenAddress: DAI.address,
-          },
-        },
-      },
-    } as unknown as TokenInfo,
-    {
       ...(Tokens[ChainId.MAINNET]!.DAI as unknown as TokenInfo),
-      extensions: {
-        bridgeInfo: {
-          [ChainId.POLYGON]: {
-            tokenAddress: DAI_POLYGON.address,
-          },
-        },
-      },
     } as unknown as TokenInfo,
   ].sort(compareTokenInfos),
 }

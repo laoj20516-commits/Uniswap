@@ -26,7 +26,7 @@ import {
   UNIVERSAL_ROUTER_ADDRESS as UNIVERSAL_ROUTER_ADDRESS_BY_CHAIN,
   UniversalRouterVersion,
 } from '@uniswap/universal-router-sdk'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 import bunyan from 'bunyan'
 import { BigNumber, providers, Wallet } from 'ethers'
 import _ from 'lodash'

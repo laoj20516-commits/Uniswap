@@ -1,9 +1,10 @@
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import bn from 'bignumber.js'
-import { BigNumber, BigNumberish, constants, Contract, ContractTransaction, utils, Wallet } from 'ethers'
-import { TestUniswapV3Callee } from '../../typechain/TestUniswapV3Callee'
-import { TestUniswapV3Router } from '../../typechain/TestUniswapV3Router'
-import { MockTimeUniswapV3Pool } from '../../typechain/MockTimeUniswapV3Pool'
-import { TestERC20 } from '../../typechain/TestERC20'
+import { BigNumber, BigNumberish, constants, Contract, ContractTransaction, utils } from 'ethers'
+import { TestUniswapV3Callee } from '../../typechain/test/TestUniswapV3Callee'
+import { TestUniswapV3Router } from '../../typechain/test/TestUniswapV3Router'
+import { MockTimeUniswapV3Pool } from '../../typechain/test/MockTimeUniswapV3Pool'
+import { TestERC20 } from '../../typechain/test/TestERC20'
 
 export const MaxUint128 = BigNumber.from(2).pow(128).sub(1)
 
@@ -77,14 +78,14 @@ export function getPositionKey(address: string, lowerTick: number, upperTick: nu
 
 export type SwapFunction = (
   amount: BigNumberish,
-  to: Wallet | string,
+  to: SignerWithAddress | string,
   sqrtPriceLimitX96?: BigNumberish
 ) => Promise<ContractTransaction>
-export type SwapToPriceFunction = (sqrtPriceX96: BigNumberish, to: Wallet | string) => Promise<ContractTransaction>
+export type SwapToPriceFunction = (sqrtPriceX96: BigNumberish, to: SignerWithAddress | string) => Promise<ContractTransaction>
 export type FlashFunction = (
   amount0: BigNumberish,
   amount1: BigNumberish,
-  to: Wallet | string,
+  to: SignerWithAddress | string,
   pay0?: BigNumberish,
   pay1?: BigNumberish
 ) => Promise<ContractTransaction>
@@ -118,7 +119,7 @@ export function createPoolFunctions({
   async function swapToSqrtPrice(
     inputToken: Contract,
     targetPrice: BigNumberish,
-    to: Wallet | string
+    to: SignerWithAddress | string
   ): Promise<ContractTransaction> {
     const method = inputToken === token0 ? swapTarget.swapToLowerSqrtPrice : swapTarget.swapToHigherSqrtPrice
 
@@ -132,7 +133,7 @@ export function createPoolFunctions({
   async function swap(
     inputToken: Contract,
     [amountIn, amountOut]: [BigNumberish, BigNumberish],
-    to: Wallet | string,
+    to: SignerWithAddress | string,
     sqrtPriceLimitX96?: BigNumberish
   ): Promise<ContractTransaction> {
     const exactInput = amountOut === 0
@@ -237,14 +238,14 @@ export function createMultiPoolFunctions({
   poolInput: MockTimeUniswapV3Pool
   poolOutput: MockTimeUniswapV3Pool
 }): MultiPoolFunctions {
-  async function swapForExact0Multi(amountOut: BigNumberish, to: Wallet | string): Promise<ContractTransaction> {
+  async function swapForExact0Multi(amountOut: BigNumberish, to: SignerWithAddress | string): Promise<ContractTransaction> {
     const method = swapTarget.swapForExact0Multi
     await inputToken.approve(swapTarget.address, constants.MaxUint256)
     const toAddress = typeof to === 'string' ? to : to.address
     return method(toAddress, poolInput.address, poolOutput.address, amountOut)
   }
 
-  async function swapForExact1Multi(amountOut: BigNumberish, to: Wallet | string): Promise<ContractTransaction> {
+  async function swapForExact1Multi(amountOut: BigNumberish, to: SignerWithAddress | string): Promise<ContractTransaction> {
     const method = swapTarget.swapForExact1Multi
     await inputToken.approve(swapTarget.address, constants.MaxUint256)
     const toAddress = typeof to === 'string' ? to : to.address

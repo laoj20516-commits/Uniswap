@@ -1,12 +1,14 @@
 #!/usr/bin/env node
 /**
- * Always start Jest with --experimental-vm-modules (ESM + unstable_mockModule).
+ * Backend 测试以 ts-jest CommonJS 执行，无需 --experimental-vm-modules。
  * Use this instead of setting NODE_OPTIONS in every package.json script.
  *
  * Resolves `jest` from the backend workspace (works when Yarn hoists deps to repo root).
  *
  * Usage: node scripts/run-jest.mjs [jest argv...]
  * Example: node scripts/run-jest.mjs --runInBand src/foo.test.ts
+ *
+ * 句柄泄漏排查：`yarn test:open-handles` / `test:open-handles:workers`（见 scripts/jest-open-handles*.cjs）。
  *
  * Prefer --runTestsByPath <file> [...] when you mean exact files (no ambiguity).
  *
@@ -24,6 +26,7 @@ import path from 'node:path'
 import fs from 'node:fs'
 
 import { transformTestPathPatternForLiteralPaths } from './jestPathPatternTransform.mjs'
+import { jestChildEnv } from './jestChildEnv.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const backendRoot = path.join(__dirname, '..')
@@ -84,10 +87,10 @@ function buildJestArgv(userArgs) {
 
 const args = buildJestArgv(process.argv.slice(2))
 
-const result = spawnSync(process.execPath, ['--experimental-vm-modules', jestBin, ...args], {
+const result = spawnSync(process.execPath, [jestBin, ...args], {
   cwd: backendRoot,
   stdio: 'inherit',
-  env: process.env,
+  env: jestChildEnv(),
   shell: false,
 })
 

@@ -300,10 +300,10 @@ export function getResolveFieldContext(info: GraphQLResolveInfo): {
  * @returns true=应短路返回空，false=继续正常解析。对 SUPPORTED_QUERY_FIELD_KEYS 中字段恒为 false
  */
 export function shouldShortCircuitQueryField(info: GraphQLResolveInfo): boolean {
-  if (info.parentType?.name !== 'Query') return false
+  if (info.parentType?.name !== 'Query') {return false}
   const fieldName = info.fieldName
-  if (!fieldName) return false
-  if (!(SUPPORTED_QUERY_FIELD_KEYS as readonly string[]).includes(fieldName)) return false
+  if (!fieldName) {return false}
+  if (!(SUPPORTED_QUERY_FIELD_KEYS as readonly string[]).includes(fieldName)) {return false}
   // 对已注册 Query 字段，原 path.includes 逻辑有误，不应短路
   return false
 }

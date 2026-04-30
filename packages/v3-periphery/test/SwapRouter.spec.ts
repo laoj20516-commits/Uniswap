@@ -1,6 +1,8 @@
-import { Fixture } from 'ethereum-waffle'
-import { BigNumber, constants, Contract, ContractTransaction, Wallet } from 'ethers'
-import { waffle, ethers } from 'hardhat'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { BigNumber, constants, Contract, ContractTransaction } from 'ethers'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import type { Fixture } from './shared/fixtureTypes'
 import { IWETH9, MockTimeNonfungiblePositionManager, MockTimeSwapRouter, TestERC20 } from '../typechain'
 import completeFixture from './shared/completeFixture'
 import { FeeAmount, TICK_SPACINGS } from './shared/constants'
@@ -13,8 +15,8 @@ import { computePoolAddress } from './shared/computePoolAddress'
 
 describe('SwapRouter', function () {
   this.timeout(40000)
-  let wallet: Wallet
-  let trader: Wallet
+  let wallet: SignerWithAddress
+  let trader: SignerWithAddress
 
   const swapRouterFixture: Fixture<{
     weth9: IWETH9
@@ -22,8 +24,8 @@ describe('SwapRouter', function () {
     router: MockTimeSwapRouter
     nft: MockTimeNonfungiblePositionManager
     tokens: [TestERC20, TestERC20, TestERC20]
-  }> = async (wallets, provider) => {
-    const { weth9, factory, router, tokens, nft } = await completeFixture(wallets, provider)
+  }> = async () => {
+    const { weth9, factory, router, tokens, nft } = await completeFixture()
 
     // approve & fund wallets
     for (const token of tokens) {
@@ -56,11 +58,8 @@ describe('SwapRouter', function () {
     token2: BigNumber
   }>
 
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
-
-  before('create fixture loader', async () => {
-    ;[wallet, trader] = await (ethers as any).getSigners()
-    loadFixture = waffle.createFixtureLoader([wallet, trader])
+  before('get signers', async () => {
+    ;[wallet, trader] = await ethers.getSigners()
   })
 
   // helper for getting weth and token balances
@@ -87,7 +86,7 @@ describe('SwapRouter', function () {
   afterEach('load fixture', async () => {
     const balances = await getBalances(router.address)
     expect(Object.values(balances).every((b) => b.eq(0))).to.be.eq(true)
-    const balance = await waffle.provider.getBalance(router.address)
+    const balance = await ethers.provider.getBalance(router.address)
     expect(balance.eq(0)).to.be.eq(true)
   })
 
@@ -885,7 +884,7 @@ describe('SwapRouter', function () {
       })
 
       it('#unwrapWETH9WithFee', async () => {
-        const startBalance = await waffle.provider.getBalance(feeRecipient)
+        const startBalance = await ethers.provider.getBalance(feeRecipient)
         await createPoolWETH9(tokens[0].address)
 
         const amountOutMinimum = 100
@@ -908,7 +907,7 @@ describe('SwapRouter', function () {
         ]
 
         await router.connect(trader).multicall(data)
-        const endBalance = await waffle.provider.getBalance(feeRecipient)
+        const endBalance = await ethers.provider.getBalance(feeRecipient)
         expect(endBalance.sub(startBalance).eq(1)).to.be.eq(true)
       })
     })

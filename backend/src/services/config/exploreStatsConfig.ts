@@ -8,6 +8,7 @@
 
 import { CACHE_TTL } from '../../graphql/utils/CacheTTL.js'
 import { ensureLocalDataTierEnvApplied } from '../../config/applyLocalDataTier.js'
+import { ALL_NETWORKS_ARG } from '../../constants/enabledChains.js'
 import { parseServiceEnvBool } from './parseServiceEnvBool.js'
 
 /** @deprecated Use parseServiceEnvBool from parseServiceEnvBool.ts; kept for existing tests/imports. */
@@ -134,6 +135,31 @@ export function normalizeExploreStatsConfig(config: ExploreStatsConfig): Explore
     ...config,
     fetchPriceHistoryFromGraphQL: config.includePriceHistory ? config.fetchPriceHistoryFromGraphQL : false,
   }
+}
+
+/**
+ * Merge base + per-request override, then for `chainId === ALL_NETWORKS` optionally strip heavy work
+ * (price history + boosted APR) when `EXPLORE_STATS_ALL_NETWORKS_SKIP_HEAVY` is true (default).
+ */
+export function mergeExploreStatsConfigForChainId(
+  chainId: string,
+  base: ExploreStatsConfig,
+  override?: Partial<ExploreStatsConfig>,
+): ExploreStatsConfig {
+  const merged = normalizeExploreStatsConfig({ ...base, ...override })
+  if (chainId !== ALL_NETWORKS_ARG) {
+    return merged
+  }
+  const skipHeavy = parseServiceEnvBool('EXPLORE_STATS_ALL_NETWORKS_SKIP_HEAVY', true)
+  if (!skipHeavy) {
+    return merged
+  }
+  return normalizeExploreStatsConfig({
+    ...merged,
+    includePriceHistory: false,
+    fetchPriceHistoryFromGraphQL: false,
+    includeBoostedApr: false,
+  })
 }
 
 /**

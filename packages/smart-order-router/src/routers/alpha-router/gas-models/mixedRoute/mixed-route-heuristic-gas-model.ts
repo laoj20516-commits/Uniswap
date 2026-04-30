@@ -1,8 +1,8 @@
-﻿import { BigNumber } from '@ethersproject/bignumber'
+import { BigNumber } from '@ethersproject/bignumber'
 import { Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { partitionMixedRouteByProtocol, TPool } from '@uniswap/router-sdk'
 import { ChainId } from '@uniswap/sdk-core'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import JSBI from 'jsbi'
 

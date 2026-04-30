@@ -1,7 +1,7 @@
 import { Currency, CurrencyAmount, Token, TradeType } from "@laotl5342/sdk-core";
 import { BigNumber, ethers } from "ethers";
 
-import { RelayOrderInfo } from "../order/index.js";
+import { RelayOrderInfo } from "../order/RelayOrder.js";
 
 import { RelayOrderTrade } from "./RelayOrderTrade.js";
 

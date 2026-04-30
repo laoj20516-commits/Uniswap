@@ -35,6 +35,21 @@ const nftLogoProps = createFixture<LogoWithTxStatusProps>()(() => ({
   chainId: randomChoice(SUPPORTED_CHAIN_IDS),
 }))
 
+function mockLoggerWarnSpy(): jest.SpyInstance {
+  return jest.spyOn(getLogger(), 'warn').mockImplementation(jest.fn())
+}
+
+async function expectMissingStatusIconWarn(spy: jest.SpyInstance, lastArg: unknown): Promise<void> {
+  await waitFor(() => {
+    expect(spy).toHaveBeenCalledWith(
+      'statusIcon',
+      'GenerateStatusIcon',
+      expect.stringContaining('Could not find icon for transaction type:'),
+      lastArg,
+    )
+  })
+}
+
 describe(LogoWithTxStatus, () => {
   it('renders without error', () => {
     const tree = render(
@@ -140,28 +155,21 @@ describe(LogoWithTxStatus, () => {
 
       for (const txType of transactionWithoutIcons) {
         it(`does not show icon for ${txType}`, async () => {
-          const loggerWarnSpy = jest.spyOn(getLogger(), 'warn').mockImplementation(() => {})
+          const loggerWarnSpy = mockLoggerWarnSpy()
 
           const { queryByTestId } = render(
             <LogoWithTxStatus {...currencyLogoProps({ chainId: UniverseChainId.Mainnet })} txType={txType} />,
           )
 
           expect(queryByTestId('status-icon')).toBeFalsy()
-          await waitFor(() => {
-            expect(loggerWarnSpy).toHaveBeenCalledWith(
-              'statusIcon',
-              'GenerateStatusIcon',
-              expect.stringContaining('Could not find icon for transaction type:'),
-              txType,
-            )
-          })
+          await expectMissingStatusIconWarn(loggerWarnSpy, txType)
           loggerWarnSpy.mockRestore()
         })
       }
 
       for (const assetType of nftAssetTypesWithoutIcons) {
         it(`does not show icon for NFTTrade if asset type ${assetType}`, async () => {
-          const loggerWarnSpy = jest.spyOn(getLogger(), 'warn').mockImplementation(() => {})
+          const loggerWarnSpy = mockLoggerWarnSpy()
 
           const { queryByTestId } = render(
             <LogoWithTxStatus
@@ -172,14 +180,7 @@ describe(LogoWithTxStatus, () => {
           )
 
           expect(queryByTestId('status-icon')).toBeFalsy()
-          await waitFor(() => {
-            expect(loggerWarnSpy).toHaveBeenCalledWith(
-              'statusIcon',
-              'GenerateStatusIcon',
-              expect.stringContaining('Could not find icon for transaction type:'),
-              TransactionType.NFTTrade,
-            )
-          })
+          await expectMissingStatusIconWarn(loggerWarnSpy, TransactionType.NFTTrade)
           loggerWarnSpy.mockRestore()
         })
       }

@@ -1,23 +1,26 @@
 /**
- * WEB-3628 / E: jest.mock REST; GraphQL module replaced by minimal stub in src/__mocks__
- * (no requireActual on full types-and-hooks bundle).
+ * WEB-3628 / E: jest.mock REST; GraphQL module replaced by minimal stub in
+ * `packages/uniswap/src/test/mocks/` (no requireActual on full types-and-hooks bundle).
  */
 import { ProtocolVersion } from '@uniswap/client-pools/dist/pools/v1/types_pb'
 import { FeeAmount } from '@uniswap/v3-sdk'
-import { renderHook, waitFor } from '@testing-library/react'
+import { waitFor } from '@testing-library/react'
 import { usePoolActiveLiquidity } from 'hooks/usePoolTickData'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { USDC_MAINNET, USDT } from 'uniswap/src/constants/tokens'
 import * as ApiHooks from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { wireDefaultAppTestProviderGqlHooks } from 'uniswap/src/test/mocks/uniswapDataApiTypesAndHooks.minimal'
 
 const mockUseGetPoolsByTokens = jest.fn()
 jest.mock('uniswap/src/data/rest/getPools', () => ({
   useGetPoolsByTokens: (...args: unknown[]) => mockUseGetPoolsByTokens(...args),
 }))
 
-jest.mock('uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks', () =>
-  require('../__mocks__/uniswapDataApiTypesAndHooks.minimal'),
-)
+jest.mock('uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks', () => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports, jest/no-mocks-import -- narrow test stub next to uniswap test helpers
+  return require('uniswap/src/test/mocks/uniswapDataApiTypesAndHooks.minimal')
+})
 
 jest.mock('state/multichain/useMultichainContext', () => ({
   useMultichainContext: () => ({ chainId: UniverseChainId.Mainnet }),
@@ -29,6 +32,7 @@ jest.mock('uniswap/src/features/chains/hooks/useEnabledChains', () => ({
 
 jest.mock('uniswap/src/features/chains/hooks/useSupportedChainId', () => ({
   useSupportedChainId: (id: UniverseChainId) => id,
+  useSupportedChainIdWithConnector: (id: UniverseChainId | undefined) => id,
 }))
 
 const stableV3Ticks = [
@@ -40,6 +44,7 @@ const stableV3PoolData = { v3Pool: { ticks: stableV3Ticks } }
 
 describe('usePoolActiveLiquidity (integration, mocked IO)', () => {
   beforeEach(() => {
+    wireDefaultAppTestProviderGqlHooks()
     mockUseGetPoolsByTokens.mockReturnValue({
       data: {
         pools: [
@@ -73,7 +78,7 @@ describe('usePoolActiveLiquidity (integration, mocked IO)', () => {
   })
 
   it('exposes activeTick 0 when REST tick is 0 (not treated as missing)', async () => {
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       usePoolActiveLiquidity({
         currencyA: USDC_MAINNET,
         currencyB: USDT,

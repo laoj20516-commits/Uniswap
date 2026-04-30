@@ -22,7 +22,11 @@ export const MIN_PROMPT_REMINDER_MS = 120 * ONE_DAY_MS
 export const MIN_FEEDBACK_REMINDER_MS = 180 * ONE_DAY_MS
 
 export const hasConsecutiveRecentSwapsSelector: Selector<WalletState, boolean> = createSelector(
-  [(state: WalletState) => selectTransactions(state as Parameters<typeof selectTransactions>[0]), (state: WalletState): number => state.wallet.appRatingPromptedMs ?? 0],
+  [
+    (state: WalletState): ReturnType<typeof selectTransactions> =>
+      selectTransactions(state as Parameters<typeof selectTransactions>[0]),
+    (state: WalletState): number => state.wallet.appRatingPromptedMs ?? 0,
+  ],
   (transactions: TransactionsState, appRatingPromptedMs): boolean => {
     const swapTxs: Array<TransactionDetails> = []
 

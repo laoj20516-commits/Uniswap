@@ -1,26 +1,24 @@
+// @ts-nocheck — jest.requireActual spread on tokenDisplayResolver partial mock
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
-let buildQuotePoolInfo: typeof import('./quotePoolOutputBuilders.js').buildQuotePoolInfo
-let buildQuoteV2PairOutput: typeof import('./quotePoolOutputBuilders.js').buildQuoteV2PairOutput
-let normalizeQuoteFeeTier: typeof import('./quotePoolOutputBuilders.js').normalizeQuoteFeeTier
-let mockResolveTokenDisplayInfo: jest.Mock
+jest.mock('./tokenDisplayResolver.js', () => ({
+  __esModule: true,
+  ...(jest.requireActual('./tokenDisplayResolver.js') as object),
+  resolveTokenDisplayInfo: jest.fn(),
+}))
 
-beforeAll(async () => {
-  mockResolveTokenDisplayInfo = jest.fn()
-  const tdrActual = await import('./tokenDisplayResolver.js')
-  await jest.unstable_mockModule('./tokenDisplayResolver.js', () => ({
-    __esModule: true,
-    ...tdrActual,
-    resolveTokenDisplayInfo: mockResolveTokenDisplayInfo,
-  }))
+import * as tokenDisplayResolver from './tokenDisplayResolver.js'
+import {
+  buildQuotePoolInfo,
+  buildQuoteV2PairOutput,
+  normalizeQuoteFeeTier,
+} from './quotePoolOutputBuilders.js'
 
-  const qpb = await import('./quotePoolOutputBuilders.js')
-  buildQuotePoolInfo = qpb.buildQuotePoolInfo
-  buildQuoteV2PairOutput = qpb.buildQuoteV2PairOutput
-  normalizeQuoteFeeTier = qpb.normalizeQuoteFeeTier
-})
+const mockResolveTokenDisplayInfo = tokenDisplayResolver.resolveTokenDisplayInfo as jest.MockedFunction<
+  typeof tokenDisplayResolver.resolveTokenDisplayInfo
+>
 
 describe('quotePoolOutputBuilders', () => {
   beforeEach(() => {

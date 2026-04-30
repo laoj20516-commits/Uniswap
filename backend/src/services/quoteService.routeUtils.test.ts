@@ -1,36 +1,30 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * ESM + --experimental-vm-modules：mock `localDataServicePools`（薄 re-export），避免 mock 整个 localDataService。
+ * Mock `localDataServicePools`（薄 re-export）；CommonJS Jest 顶层 `jest.mock` + 静态 import。
  */
-import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import { DEFAULT_NATIVE_ADDRESS } from '../constants/chainAddresses.js'
 
-let clearCache: () => void
-let clearLocalGraphPoolCache: () => void
-let clearQuoteServiceConfigCache: () => void
-let buildRouteAndQuote: typeof import('./quoteService.routeUtils.js').buildRouteAndQuote
-let mockGetLocalPoolsByChainId: jest.Mock
-let mockGetLocalPoolsForTokenPair: jest.Mock
+jest.mock('../graphql/services/localDataServicePools.js', () => ({
+  getLocalPoolsForTokenPair: jest.fn(),
+  getLocalPoolsByChainId: jest.fn(),
+}))
 
-beforeAll(async () => {
-  await jest.unstable_mockModule('../graphql/services/localDataServicePools.js', () => ({
-    getLocalPoolsForTokenPair: jest.fn(),
-    getLocalPoolsByChainId: jest.fn(),
-  }))
-  const pools = await import('../graphql/services/localDataServicePools.js')
-  mockGetLocalPoolsByChainId = pools.getLocalPoolsByChainId as jest.Mock
-  mockGetLocalPoolsForTokenPair = pools.getLocalPoolsForTokenPair as jest.Mock
+import { clearCache } from '../graphql/utils/graphQLcache.js'
+import { clearLocalGraphPoolCache } from './quoteService.multihop.js'
+import { clearQuoteServiceConfigCache } from './config/quoteServiceConfig.js'
+import * as pools from '../graphql/services/localDataServicePools.js'
+import { loadLocalPoolsFixture } from '../graphql/services/localPoolsFixture.js'
+import { mapPoolIdsToRequestCurrencies } from './currencyForPools.js'
+import { buildRouteAndQuote } from './quoteService.routeUtils.js'
 
-  const cache = await import('../graphql/utils/graphQLcache.js')
-  clearCache = cache.clearCache
-  const multihop = await import('./quoteService.multihop.js')
-  clearLocalGraphPoolCache = multihop.clearLocalGraphPoolCache
-  const cfg = await import('./config/quoteServiceConfig.js')
-  clearQuoteServiceConfigCache = cfg.clearQuoteServiceConfigCache
-  const routeUtils = await import('./quoteService.routeUtils.js')
-  buildRouteAndQuote = routeUtils.buildRouteAndQuote
-})
+const mockGetLocalPoolsByChainId = pools.getLocalPoolsByChainId as jest.MockedFunction<
+  typeof pools.getLocalPoolsByChainId
+>
+const mockGetLocalPoolsForTokenPair = pools.getLocalPoolsForTokenPair as jest.MockedFunction<
+  typeof pools.getLocalPoolsForTokenPair
+>
 
 const WETH = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
 const DAI = '0x6b175474e89094c44da98b954eedeac495271d0f'
@@ -65,8 +59,8 @@ function makeV3Pool(
   return {
     id: `${token0.address}-${token1.address}-3000`,
     protocolVersion: 'V3',
-    token0,
-    token1,
+    token0: { ...token0, id: token0.address },
+    token1: { ...token1, id: token1.address },
     feeTier: 3000,
     liquidity: '1000000000000000000000000',
     sqrtPrice: '79228162514264337593543950336',
@@ -83,6 +77,7 @@ describe('buildRouteAndQuote provider-backed multihop', () => {
     clearQuoteServiceConfigCache()
     clearLocalGraphPoolCache()
     mockGetLocalPoolsByChainId.mockReset()
+    mockGetLocalPoolsByChainId.mockImplementation((id: string | number) => loadLocalPoolsFixture(id))
     mockGetLocalPoolsForTokenPair.mockReset()
     delete process.env.QUOTE_SERVICE_ENABLE_ROUTE_CACHE
   })
@@ -170,6 +165,41 @@ describe('buildRouteAndQuote provider-backed multihop', () => {
     expect(result.quote === '0').toBe(false)
     expect(mockGetLocalPoolsByChainId).toHaveBeenCalledTimes(1)
     expect(mockGetLocalPoolsForTokenPair).toHaveBeenCalledTimes(0)
+  })
+
+  it('matches direct V3 pool when mapPoolIds rewrote WETH id to native symbol ETH (routing-api E2E native -> erc20)', async () => {
+    const rawPools = {
+      v2Pools: [] as any[],
+      v3Pools: [
+        makeV3Pool(
+          { address: WETH, symbol: 'WETH', name: 'Wrapped Ether', decimals: 18 },
+          { address: DAI, symbol: 'DAI', name: 'Dai Stablecoin', decimals: 18 }
+        ),
+      ],
+    }
+    const pools = mapPoolIdsToRequestCurrencies(rawPools, 'ETH', DAI, WETH, DAI)
+
+    const result = await buildRouteAndQuote(
+      pools,
+      'ETH',
+      1,
+      18,
+      'ETH',
+      DAI,
+      1,
+      18,
+      'DAI',
+      '100000000000000000',
+      true,
+      true,
+      WETH,
+      DAI
+    )
+
+    expect(result.route.length).toBeGreaterThan(0)
+    expect(result.route[0][0].type).toBe('v3-pool')
+    expect((result.route[0][0] as { tokenIn: { address: string } }).tokenIn.address.toLowerCase()).toBe(WETH)
+    expect(result.quote === '0').toBe(false)
   })
 
   it('builds a mixed V2 and V3 provider route when local graph contains both protocols', async () => {

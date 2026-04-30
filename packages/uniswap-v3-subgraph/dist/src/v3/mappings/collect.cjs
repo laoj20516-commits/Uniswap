@@ -2488,12 +2488,15 @@ function getTrackedAmountUSD(tokenAmount0, token0, tokenAmount1, token1) {
   const price1US = token1.derivedETH.times(bundle.ethPriceUSD);
   const t0White = WHITELIST_TOKENS.includes(token0.id.toHexString());
   const t1White = WHITELIST_TOKENS.includes(token1.id.toHexString());
-  if (t0White && t1White)
+  if (t0White && t1White) {
     return tokenAmount0.times(price0US).plus(tokenAmount1.times(price1US));
-  if (t0White && !t1White)
+  }
+  if (t0White && !t1White) {
     return tokenAmount0.times(price0US).times(import_graph_ts6.BigDecimal.fromString("2"));
-  if (!t0White && t1White)
+  }
+  if (!t0White && t1White) {
     return tokenAmount1.times(price1US).times(import_graph_ts6.BigDecimal.fromString("2"));
+  }
   return ZERO_BD;
 }
 

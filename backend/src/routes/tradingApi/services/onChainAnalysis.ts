@@ -199,9 +199,9 @@ export async function getTokenInfoOnChain(
   }
 
   // 原生（null/''/占位符）不调 RPC，与 validation.isNativeTokenAddress 统一
-  if (tokenAddress == null || (typeof tokenAddress === 'string' && tokenAddress.trim() === '')) return null
+  if (tokenAddress == null || (typeof tokenAddress === 'string' && tokenAddress.trim() === '')) {return null}
   const chain = getChainFromChainId(chainId) ?? undefined
-  if (isNativeTokenAddress(tokenAddress, chain)) return null
+  if (isNativeTokenAddress(tokenAddress, chain)) {return null}
 
   const rpcUrl = getRpcUrl(chainId)
   if (!rpcUrl) {

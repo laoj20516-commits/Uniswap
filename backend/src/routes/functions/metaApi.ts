@@ -22,10 +22,10 @@ function toFrontendData(data: Data): Record<string, unknown> {
     image: data.image,
     url: data.url,
   }
-  if (data.name != null) out.name = data.name
-  if (data.ogImage != null) out.ogImage = data.ogImage
-  if (data.poolData != null) out.poolData = data.poolData
-  if (data.tokenData != null) out.tokenData = data.tokenData
+  if (data.name != null) {out.name = data.name}
+  if (data.ogImage != null) {out.ogImage = data.ogImage}
+  if (data.poolData != null) {out.poolData = data.poolData}
+  if (data.tokenData != null) {out.tokenData = data.tokenData}
   return out
 }
 
@@ -52,17 +52,17 @@ function parseMetaUrl(url: string): { kind: PathKind; chain: string; address: st
     const parts = path.split('/').filter(Boolean)
     if (parts.length >= 4) {
       if (parts[0] === 'explore' && parts[1] === 'tokens' && parts[2] && parts[3])
-        return { kind: 'token', chain: parts[2], address: parts[3] }
+        {return { kind: 'token', chain: parts[2], address: parts[3] }}
       if (parts[0] === 'explore' && parts[1] === 'pools' && parts[2] && parts[3])
-        return { kind: 'pool', chain: parts[2], address: parts[3] }
+        {return { kind: 'pool', chain: parts[2], address: parts[3] }}
       if (parts[0] === 'api' && parts[1] === 'image' && parts[2] === 'tokens' && parts[3] && parts[4])
-        return { kind: 'token', chain: parts[3], address: parts[4] }
+        {return { kind: 'token', chain: parts[3], address: parts[4] }}
       if (parts[0] === 'api' && parts[1] === 'image' && parts[2] === 'pools' && parts[3] && parts[4])
-        return { kind: 'pool', chain: parts[3], address: parts[4] }
+        {return { kind: 'pool', chain: parts[3], address: parts[4] }}
     }
     if (parts.length >= 3) {
-      if (parts[0] === 'tokens' && parts[1] && parts[2]) return { kind: 'token', chain: parts[1], address: parts[2] }
-      if (parts[0] === 'pools' && parts[1] && parts[2]) return { kind: 'pool', chain: parts[1], address: parts[2] }
+      if (parts[0] === 'tokens' && parts[1] && parts[2]) {return { kind: 'token', chain: parts[1], address: parts[2] }}
+      if (parts[0] === 'pools' && parts[1] && parts[2]) {return { kind: 'pool', chain: parts[1], address: parts[2] }}
     }
     return null
   } catch {
@@ -78,11 +78,11 @@ function isInvalidMetaRequest(
 ): boolean {
   const addr = (address ?? '').trim()
   const chainUpper = (chain ?? '').toUpperCase()
-  if (!VALID_CHAINS.has(chainUpper)) return true
-  if (INVALID_ADDRESSES.has(addr)) return true
-  if (kind === 'pool') return !ETH_ADDRESS_REGEX.test(addr)
+  if (!VALID_CHAINS.has(chainUpper)) {return true}
+  if (INVALID_ADDRESSES.has(addr)) {return true}
+  if (kind === 'pool') {return !ETH_ADDRESS_REGEX.test(addr)}
   if (kind === 'token') {
-    if (addr === 'NATIVE' || addr === 'native') return false
+    if (addr === 'NATIVE' || addr === 'native') {return false}
     return !ETH_ADDRESS_REGEX.test(addr)
   }
   return false

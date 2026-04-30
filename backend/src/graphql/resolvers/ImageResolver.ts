@@ -96,7 +96,7 @@ function resolveImageId(parent: ImageParent | undefined | null): string {
  * @param graphQLInfo - GraphQL resolve info object
  * @returns Proxied image URL (always returns a string, never null)
  */
-function resolveImageUrl(parent: ImageParent | undefined | null, args: ResolversParentTypes['Image'], graphQLContext: GraphQLContext, info?: GraphQLResolveInfo): string {
+function resolveImageUrl(parent: ImageParent | undefined | null, args: ResolversParentTypes['Image'], graphQLContext: GraphQLContext, _info?: GraphQLResolveInfo): string {
   if (parent && typeof parent === 'object' && 'url' in parent && typeof parent.url === 'string' && parent.url) {
     const originalUrl = parent.url as ImageDataSourceType['url']
 
@@ -176,8 +176,8 @@ function resolveImageDimensions(
         if (width !== undefined || height !== undefined) {
           return {
             id: `${resolveImageId(parent)}_dimensions`,
-            width: width,
-            height: height,
+            width,
+            height,
             __typename: GraphQLTypename.Dimensions,
           }
         }

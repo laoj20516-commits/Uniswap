@@ -80,10 +80,10 @@ const COMMON_BASES_EXTRA: Array<{ chainId: number; address: string }> = [
 
 function parseUrl(url: string): { chainId: number; address: string } | null {
   const m = url.match(/blockchains\/([^/]+)\/assets\/(0x[a-fA-F0-9]+)/i)
-  if (!m) return null
+  if (!m) {return null}
   const network = m[1].toLowerCase()
   const chainEntry = Object.entries(CHAIN_TO_NETWORK).find(([, n]) => n === network)
-  if (!chainEntry) return null
+  if (!chainEntry) {return null}
   return { chainId: parseInt(chainEntry[0], 10), address: m[2].toLowerCase() }
 }
 
@@ -99,7 +99,7 @@ function findExistingImage(chainId: number, address: string): string | null {
   // 1. token-logos/{chainId}_{address}.*
   for (const ext of exts) {
     const p = path.join(TOKEN_LOGOS_DIR, `${chainId}_${addr}.${ext}`)
-    if (fs.existsSync(p) && fs.statSync(p).size > 0) return p
+    if (fs.existsSync(p) && fs.statSync(p).size > 0) {return p}
   }
 
   // 2. 同地址其他链的 token-logos（如 1_0x... 可复用给其他链）
@@ -108,7 +108,7 @@ function findExistingImage(chainId: number, address: string): string | null {
     const base = f.replace(/\.(png|svg|webp|jpg|jpeg)$/i, '')
     if (base.endsWith(`_${addr}`)) {
       const full = path.join(TOKEN_LOGOS_DIR, f)
-      if (fs.statSync(full).size > 0) return full
+      if (fs.statSync(full).size > 0) {return full}
     }
   }
 
@@ -122,7 +122,7 @@ function findExistingImage(chainId: number, address: string): string | null {
         for (const f of fs.readdirSync(assetDir)) {
           if (/\.(png|svg|webp|jpg|jpeg)$/i.test(f)) {
             const full = path.join(assetDir, f)
-            if (fs.statSync(full).size > 0) return full
+            if (fs.statSync(full).size > 0) {return full}
           }
         }
       }
@@ -147,10 +147,10 @@ async function main() {
 
   for (const url of urls) {
     const info = parseUrl(url)
-    if (!info) continue
+    if (!info) {continue}
 
     const targetPath = buildTargetPath(url)
-    if (!targetPath) continue
+    if (!targetPath) {continue}
 
     // 目标已存在则跳过
     const exts = ['png', 'svg', 'webp', 'jpg', 'jpeg']
@@ -170,7 +170,7 @@ async function main() {
     const existing = findExistingImage(info.chainId, info.address)
     if (existing) {
       const dir = path.dirname(targetPath)
-      if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
+      if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true })}
       const ext = path.extname(existing)
       const dest = targetPath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, ext)
       fs.copyFileSync(existing, dest)

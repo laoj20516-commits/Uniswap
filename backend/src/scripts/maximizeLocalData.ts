@@ -23,7 +23,7 @@ function parseArgs(argv: string[]): { quick: boolean; dryRun: boolean; continueO
 }
 
 function filterSteps(quick: boolean): MaximizePipelineStep[] {
-  if (!quick) return [...MAX_LOCAL_DATA_PIPELINE]
+  if (!quick) {return [...MAX_LOCAL_DATA_PIPELINE]}
   return MAX_LOCAL_DATA_PIPELINE.filter((s) => !s.skipInQuick)
 }
 
@@ -55,7 +55,7 @@ async function main(): Promise<void> {
     console.log(`    ${s.description}`)
 
     const code = await runYarnScript(s.yarnScript)
-    if (code === 0) continue
+    if (code === 0) {continue}
 
     if (s.optional) {
       console.warn(`\n[WARN] ${label} exited ${code} (optional — continuing)`)

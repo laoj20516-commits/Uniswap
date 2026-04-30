@@ -196,7 +196,7 @@ export class TokenService {
       }>;
       const tokens = rawTokens.map((token) => ({
         address: token.id ?? token.address ?? '',
-        chainId: chainId,
+        chainId,
         decimals: token.decimals ?? 18,
         symbol: token.symbol ?? '',
         name: token.name ?? '',
@@ -232,7 +232,7 @@ export class TokenService {
       const result = await apolloClient.query({
         query: SEARCH_TOKENS_QUERY,
         variables: {
-          query: query,
+          query,
           chains: chain ? [chain] : undefined,
         },
       });
@@ -336,7 +336,7 @@ export class TokenService {
 
       return {
         address: token.id ?? token.address ?? '',
-        chainId: chainId,
+        chainId,
         decimals: token.decimals ?? 18,
         symbol: token.symbol ?? '',
         name: token.name ?? '',

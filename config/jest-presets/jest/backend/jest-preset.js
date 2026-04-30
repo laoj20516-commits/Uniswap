@@ -1,19 +1,28 @@
 /**
- * Shared Jest preset for backend (Node + ESM) tests.
+ * Shared Jest preset for backend Node tests.
  * Used by backend/jest.config.js so backend reuses root config.
+ * Backend 本体为 `type:module`（生产 ESM），但测试经 ts-jest + `useESM: false` 以 CommonJS 执行；勿在此 preset 里加 `extensionsToTreatAsEsm`（与 backend jest 策略冲突）。
+ * TS 路径与 `config/tsconfig/workspace-packages.json`；Jest 变换用 `backend/tsconfig.jest.json`（CommonJS）。最小 Node-only 参考见 `../jest-node-config.cjs`（仅 *.test.cjs）。
+ *
+ * Workspace 包映射：`path.join(MONOREPO_ROOT, 'packages', …)`（由本 preset 路径上溯四级得仓库根）。Jest 的 `<rootDir>` 仅为 backend 包目录（roots/testMatch），与 apps/web 的 homepage/publicPath 无关。
  */
+const path = require('path')
 const { transformIgnorePatterns } = require('./node-modules-esm-transform-allowlist.cjs')
+const { withJestGlobals } = require('../with-jest-globals.cjs')
 
-module.exports = {
-  preset: 'ts-jest/presets/default-esm',
-  testEnvironment: 'node',
+/** 本文件位于 `config/jest-presets/jest/backend/jest-preset.js` → 向上四级为 monorepo 根 */
+const MONOREPO_ROOT = path.resolve(__dirname, '../../../..')
+function workspacePkg(...segments) {
+  return path.join(MONOREPO_ROOT, 'packages', ...segments)
+}
+
+module.exports = withJestGlobals({
   /**
-   * default-esm + experimental-vm-modules：仍建议从 `@jest/globals` 显式 import `jest`/`describe` 等；
-   * 顶层 `jest.mock` 不会像 CJS 那样先于 `import` 执行，需改用 `jest.unstable_mockModule` + 动态 `import`，
-   * 或对仅含少数字导出的薄模块（如 localDataServicePools）再 mock。
+   * 不使用 ts-jest default-esm / Node --experimental-vm-modules：测试以 CommonJS 执行，
+   * 顶层 `jest.mock` 可先于被测模块加载（与 backend jest.config 中 `useESM: false` 一致）。
    */
+  testEnvironment: 'node',
   injectGlobals: true,
-  extensionsToTreatAsEsm: ['.ts'],
   testTimeout: 10000,
   clearMocks: true,
   resetMocks: true,
@@ -28,24 +37,26 @@ module.exports = {
   ],
   setupFilesAfterEnv: [],
   moduleNameMapper: {
-    // workspace 包 @laotl5342/universal-router 子路径：Jest 不解析 package exports，显式映射到源码
-    '^@laotl5342/universal-router/planner$': '<rootDir>/../packages/universal-router/src/planner.ts',
-    '^@laotl5342/universal-router/constants$': '<rootDir>/../packages/universal-router/src/constants.ts',
-    '^\\.\\./config/env\\.js$': '<rootDir>/src/config/env.test.stub.ts',
-    '^\\.\\./config/unified-cache-config\\.js$': '<rootDir>/src/config/unified-cache-config.test.stub.ts',
-    '^\\.\\./client\\.js$': '<rootDir>/src/graphql/client.test.stub.ts',
-    '^.+graphql/client\\.js$': '<rootDir>/src/graphql/client.test.stub.ts',
-    // 仅映射后端源码里实际出现的相对路径；勿用 (\\.\\./)+，否则会劫持 workspace 包内
-    // 的 `../../constants/abis.js`（与 stub 无关，需解析到各包自己的 abis，如 multicall3Abi）。
-    '^\\.\\./constants/abis\\.js$': '<rootDir>/src/constants/abis.test.stub.ts',
-    '^\\.\\./\\.\\./\\.\\./constants/abis\\.js$': '<rootDir>/src/constants/abis.test.stub.ts',
-    '^.+utils/getTokenProject\\.js$': '<rootDir>/src/utils/getTokenProject.test.stub.ts',
-    '^.+swappableTokensSameChain\\.js$': '<rootDir>/src/routes/tradingApi/services/swappableTokensSameChain.test.stub.ts',
-    // 显式 CJS shim，避免 ESM 下 map 到 `lodash` 主包时丢失命名导出（cloneDeep 等）
-    '^lodash-es$': '<rootDir>/../config/jest-presets/jest/backend/lodash-es-jest-shim.cjs',
+    /**
+     * 根 `package.json` 将 `@uniswap/sdk-core` 别名到 `@laotl5342/sdk-core`（同一 workspace 包）。
+     * Jest 须让两 specifier 落在同一 `index.ts`，且测试中禁止对 `@laotl5342/sdk-core` 做浅层 jest.mock
+     *（仅导出 ChainId 等）—— 否则会污染 `jest.requireActual('@uniswap/smart-order-router')` 内
+     * `import { Token } from '@uniswap/sdk-core'` 的模块图，出现 `Token is not a constructor`。
+     */
+    '^@uniswap/sdk-core$': workspacePkg('sdk-core', 'src', 'index.ts'),
+    '^@laotl5342/sdk-core$': workspacePkg('sdk-core', 'src', 'index.ts'),
+    '^@uniswap/router-sdk$': workspacePkg('router-sdk', 'src', 'index.ts'),
+    '^@laotl5342/router-sdk$': workspacePkg('router-sdk', 'src', 'index.ts'),
+    // workspace 包 @laotl5342/universal-router：无 index.ts；package exports / TS paths 的「.」入口均为 constants.ts
+    '^@laotl5342/universal-router$': workspacePkg('universal-router', 'src', 'constants.ts'),
+    // 子路径：Jest 不解析 package exports，显式映射到源码
+    '^@laotl5342/universal-router/planner$': workspacePkg('universal-router', 'src', 'planner.ts'),
+    '^@laotl5342/universal-router/constants$': workspacePkg('universal-router', 'src', 'constants.ts'),
+    // 勿加宽泛的 `(\\.\\./)+constants/abis\\.js`：会劫持 workspace 包内相对路径，须解析到各包自己的 abis。
+    // lodash-es/* → lodash/*（Jest CJS，如 token-list-bridge-utils）；裸 `lodash-es` 若出现再补 shim
     '^lodash-es/(.*)$': 'lodash/$1',
     '^(\\.{1,2}/.*)\\.js$': '$1',
   },
   // 白名单逻辑见同目录 node-modules-esm-transform-allowlist.cjs（.cjs 便于 ESM jest.config require）
   transformIgnorePatterns,
-}
+})

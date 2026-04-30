@@ -1,10 +1,17 @@
+import * as linking from 'uniswap/src/utils/linking'
 import { ON_PRESS_EVENT_PAYLOAD } from 'uniswap/src/test/fixtures'
 import { LinkButton } from 'wallet/src/components/buttons/LinkButton'
 import { fireEvent, render } from 'wallet/src/test/test-utils'
 
-jest.mock('uniswap/src/utils/linking')
-
 describe(LinkButton, () => {
+  beforeEach(() => {
+    jest.spyOn(linking, 'openUri').mockResolvedValue(undefined)
+  })
+
+  afterEach(() => {
+    jest.restoreAllMocks()
+  })
+
   it('renders without error', () => {
     const tree = render(<LinkButton label="link text" url="https://example.com" />)
 
@@ -38,11 +45,7 @@ describe(LinkButton, () => {
       const button = getByText('link text')
       fireEvent.press(button, ON_PRESS_EVENT_PAYLOAD)
 
-      expect(require('uniswap/src/utils/linking').openUri).toHaveBeenCalledWith(
-        'https://example.com',
-        openExternalBrowser,
-        isSafeUri,
-      )
+      expect(linking.openUri).toHaveBeenCalledWith('https://example.com', openExternalBrowser, isSafeUri)
     })
   })
 })

@@ -30,9 +30,9 @@ import { isMobileApp } from 'utilities/src/platform'
  * 必须直连 Evervault enclave（与历史行为一致）时，设置绝对 URL（无尾斜杠）：
  * `REACT_APP_EMBEDDED_WALLET_CONNECT_BASE_URL`（例如 `uniswapUrls.evervaultStagingUrl` 对应主机）。
  */
-const embeddedWalletConnectBaseOverride = process.env['REACT_APP_EMBEDDED_WALLET_CONNECT_BASE_URL']?.trim() ?? ''
+const embeddedWalletConnectBaseOverride = process.env.REACT_APP_EMBEDDED_WALLET_CONNECT_BASE_URL?.trim() ?? ''
 
-const reownClientId = process.env['REACT_APP_REOWN_CLIENT_ID']?.trim() ?? ''
+const reownClientId = process.env.REACT_APP_REOWN_CLIENT_ID?.trim() ?? ''
 
 const embeddedWalletHeaderInterceptor: Interceptor = (next) => (request): Promise<UnaryResponse | StreamResponse> => {
   if (isMobileApp) {

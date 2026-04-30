@@ -12,14 +12,9 @@ export * from "./EventWatcher.js";
 export * from "./multicall.js";
 export * from "./dutchDecay.js";
 export * from "./order.js";
+export * from "./PermissionedTokenValidator.js";
 
-export function stripHexPrefix(a: string): string {
-  if (a.startsWith("0x")) {
-    return a.slice(2);
-  } else {
-    return a;
-  }
-}
+export { stripHexPrefix } from "./bytes.js";
 
 export function getPermit2(chainId: number, permit2Address?: string): string {
   if (permit2Address) {

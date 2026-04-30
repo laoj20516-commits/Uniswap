@@ -53,8 +53,8 @@ export const HorizontalTokenList = memo(function _HorizontalTokenList({
             index={index}
             section={section}
             token={token}
-            onSelectCurrency={onSelectCurrency}
             showChainLabel={showChainLabel}
+            onSelectCurrency={onSelectCurrency}
           />
         </Flex>
       ))}

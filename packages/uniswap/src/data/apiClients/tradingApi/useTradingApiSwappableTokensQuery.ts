@@ -10,6 +10,7 @@ import {
 import { useEffect } from 'react'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { fetchSwappableTokens } from 'uniswap/src/data/apiClients/tradingApi/TradingApiClient'
+import { tradingApiParamsKeyOrSkip } from 'uniswap/src/data/apiClients/tradingApi/quoteRequestStableKey'
 import { UseQueryApiHelperHookArgs } from 'uniswap/src/data/apiClients/types'
 import { ChainId, GetSwappableTokensResponse } from 'uniswap/src/data/tradingApi/__generated__'
 import { TradeableAsset } from 'uniswap/src/entities/assets'
@@ -95,7 +96,11 @@ export function usePrefetchSwappableTokens(input: Maybe<TradeableAsset>): void {
 }
 
 const swappableTokensQueryKey = (params?: SwappableTokensParams): QueryKey => {
-  return [ReactQueryCacheKey.TradingApi, uniswapUrls.tradingApiPaths.swappableTokens, params]
+  return [
+    ReactQueryCacheKey.TradingApi,
+    uniswapUrls.tradingApiPaths.swappableTokens,
+    tradingApiParamsKeyOrSkip(params as Record<string, unknown> | undefined),
+  ]
 }
 
 const swappableTokensQueryFn = (

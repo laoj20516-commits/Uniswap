@@ -20,9 +20,9 @@ export function TestUniswapProvider({ children }: PropsWithChildren): JSX.Elemen
       navigateToSwapFlow={noop}
       navigateToTokenDetails={noop}
       navigateToPoolDetails={noop}
-      onSwapChainsChanged={noop}
       signer={undefined}
       useProviderHook={() => undefined}
+      onSwapChainsChanged={noop}
     >
       {children}
     </UniswapProvider>

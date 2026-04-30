@@ -107,3 +107,29 @@ index 4d134a0aa07c5534ad87af073b341858ad9ebec4..2fb9ef927252b04d13184e5b23b9ca74
  
  // We support resolving modules according to `NODE_PATH`.
  // This lets you use absolute paths in imports inside large monorepos:
+diff --git a/config/env.js b/config/env.js
+index 2fb9ef927252b04d13184e5b23b9ca7438a2a3cf..b7c8d9e0f1a2345678901234567890abcdef12 100644
+--- a/config/env.js
++++ b/config/env.js
+@@ -53,6 +53,21 @@ if (!NODE_ENV) {
+   }
+ })();
+ 
++// MONOREPO: HMR — align WDS_SOCKET_PORT with PORT. Shell/IDE may export WDS_SOCKET_PORT=9997;
++// dotenv does not override pre-set env vars; getClientEnvironment() would otherwise inject wrong port.
++(function alignWdsSocketPortWithDevServer() {
++  if (process.env.NODE_ENV !== 'development') {
++    return;
++  }
++  if (
++    process.env.WDS_SOCKET_ALLOW_MISMATCH === '1' ||
++    process.env.WDS_SOCKET_ALLOW_MISMATCH === 'true'
++  ) {
++    return;
++  }
++  process.env.WDS_SOCKET_PORT = String(process.env.PORT || '3000');
++})();
++
+ // We support resolving modules according to `NODE_PATH`.
+ // This lets you use absolute paths in imports inside large monorepos:
+ // https://github.com/facebook/create-react-app/issues/253.

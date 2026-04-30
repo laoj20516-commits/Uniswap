@@ -1,6 +1,7 @@
 import type { PriceChartData } from 'components/Charts/PriceChart'
 import chartFixtureDurationRows from 'components/Charts/chartPriceFixture.durations.json'
 import chartFixtureRaw from 'components/Charts/data.json'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { UTCTimestamp } from 'lightweight-charts'
 import { HistoryDuration } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 
@@ -52,7 +53,7 @@ for (const row of chartFixtureDurationRows as [string, ChartPriceFixtureSeriesKe
 }
 
 export function isChartPriceFixtureEnabled(): boolean {
-  const v = process.env.REACT_APP_CHART_PRICE_FIXTURE
+  const v = readReactAppEnvVar('REACT_APP_CHART_PRICE_FIXTURE')
   return v === '1' || v === 'true'
 }
 

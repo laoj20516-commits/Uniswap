@@ -32,6 +32,8 @@ import { useActiveAccountAddressWithThrow } from 'wallet/src/features/wallet/hoo
 interface SendCallsRequestContentProps {
   dappRequest: SendCallsRequest
   transactionGasFeeResult: GasFeeResult
+  /** True when the dApp sent calls but none survived validation (invalid params / hex). */
+  callsAreUnencodable?: boolean
   onConfirm: (transactionTypeInfo?: TransactionTypeInfo) => Promise<void>
   onCancel: () => Promise<void>
 }
@@ -39,6 +41,7 @@ interface SendCallsRequestContentProps {
 function SendCallsRequestContent({
   dappRequest,
   transactionGasFeeResult,
+  callsAreUnencodable,
   onConfirm,
   onCancel,
 }: SendCallsRequestContentProps): JSX.Element {
@@ -54,6 +57,7 @@ function SendCallsRequestContent({
       transactionGasFeeResult={transactionGasFeeResult}
       showNetworkCost
       disableConfirm={
+        !!callsAreUnencodable ||
         !transactionGasFeeResult.value ||
         transactionGasFeeResult.isLoading ||
         !!transactionGasFeeResult.error
@@ -79,6 +83,11 @@ export function SendCallsRequestHandler({ request }: { request: DappRequestStore
     () =>
       chainId ? transformCallsToTransactionRequests(dappRequest.calls, chainId, activeAccountAddress) : [],
     [activeAccountAddress, chainId, dappRequest.calls],
+  )
+
+  const callsAreUnencodable = useMemo(
+    () => Boolean(chainId) && dappRequest.calls.length > 0 && transformedCalls.length === 0,
+    [chainId, dappRequest.calls.length, transformedCalls.length],
   )
 
   const useSequentialSend =
@@ -167,6 +176,7 @@ export function SendCallsRequestHandler({ request }: { request: DappRequestStore
     <SwapRequestContent
       parsedCalldata={parsedSwapCalldata}
       transactionGasFeeResult={transactionGasFeeResult}
+      callsAreUnencodable={callsAreUnencodable}
       onCancel={onCancelRequest}
       onConfirm={onConfirmRequest}
     />
@@ -174,6 +184,7 @@ export function SendCallsRequestHandler({ request }: { request: DappRequestStore
     <SendCallsRequestContent
       dappRequest={dappRequest}
       transactionGasFeeResult={transactionGasFeeResult}
+      callsAreUnencodable={callsAreUnencodable}
       onCancel={onCancelRequest}
       onConfirm={onConfirmRequest}
     />

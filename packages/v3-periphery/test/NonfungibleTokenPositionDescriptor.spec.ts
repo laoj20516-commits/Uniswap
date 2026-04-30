@@ -1,7 +1,9 @@
-import { constants, Wallet } from 'ethers'
-import { waffle, ethers } from 'hardhat'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { constants } from 'ethers'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import { expect } from './shared/expect'
-import { Fixture } from 'ethereum-waffle'
+import type { Fixture } from './shared/fixtureTypes'
 import { NonfungibleTokenPositionDescriptor, MockTimeNonfungiblePositionManager, TestERC20 } from '../typechain'
 import completeFixture from './shared/completeFixture'
 import { encodePriceSqrt } from './shared/encodePriceSqrt'
@@ -17,14 +19,14 @@ const TBTC = '0x8dAEBADE922dF735c38C80C7eBD708Af50815fAa'
 const WBTC = '0x2260FAC5E5542a773Aa44fBCfeDf7C193bc2C599'
 
 describe('NonfungibleTokenPositionDescriptor', () => {
-  let wallets: Wallet[]
+  let wallets: SignerWithAddress[]
 
   const nftPositionDescriptorCompleteFixture: Fixture<{
     nftPositionDescriptor: NonfungibleTokenPositionDescriptor
     tokens: [TestERC20, TestERC20, TestERC20]
     nft: MockTimeNonfungiblePositionManager
-  }> = async (wallets, provider) => {
-    const { factory, nft, router, nftDescriptor } = await completeFixture(wallets, provider)
+  }> = async () => {
+    const { factory, nft, router, nftDescriptor } = await completeFixture()
     const tokenFactory = await ethers.getContractFactory('TestERC20')
     const tokens: [TestERC20, TestERC20, TestERC20] = [
       (await tokenFactory.deploy(constants.MaxUint256.div(2))) as TestERC20, // do not use maxu256 to avoid overflowing
@@ -45,12 +47,8 @@ describe('NonfungibleTokenPositionDescriptor', () => {
   let nft: MockTimeNonfungiblePositionManager
   let weth9: TestERC20
 
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
-
-  before('create fixture loader', async () => {
-    wallets = await (ethers as any).getSigners()
-
-    loadFixture = waffle.createFixtureLoader(wallets)
+  before('get signers', async () => {
+    wallets = await ethers.getSigners()
   })
 
   beforeEach('load fixture', async () => {

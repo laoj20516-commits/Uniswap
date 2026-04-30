@@ -1,3 +1,8 @@
+/**
+ * Call-shape helpers: EIP-1193 / `wallet_sendCalls` ↔ Trading API `TransactionRequest` for 7702 encode
+ * (Extension `SendCallsRequestHandler`, Mobile `handleSendCalls`). Sequential multi-tx when
+ * `shouldSendWalletCallsSequentially` is true; `generateBatchId` for new batches.
+ */
 import { TransactionRequest } from 'uniswap/src/data/tradingApi/__generated__/models/TransactionRequest'
 import { EthTransaction } from 'uniswap/src/types/walletConnect'
 import type { Address } from 'viem'

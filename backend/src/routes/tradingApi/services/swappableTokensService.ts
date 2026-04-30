@@ -79,22 +79,22 @@ function getVolume24hFromLocalToken(
   backendChainId: number
 ): number {
   const addr = (token.address ?? '').trim().toLowerCase()
-  if (!addr) return 0
+  if (!addr) {return 0}
   const found = allTokens.find(
     (t) => chainIdFromToken(t) === backendChainId && (t.address ?? '').trim().toLowerCase() === addr
   )
-  if (!found?.market) return 0
+  if (!found?.market) {return 0}
   const m = found.market as {
     volume24H?: { value?: number } | number | string
     volume24h?: { value?: number } | number | string
     volume?: { value?: number } | number | string
   }
   const v = m?.volume24H ?? (m as { volume24h?: { value?: number } | number | string }).volume24h ?? m?.volume
-  if (v == null) return 0
-  if (typeof v === 'number' && Number.isFinite(v)) return v
+  if (v == null) {return 0}
+  if (typeof v === 'number' && Number.isFinite(v)) {return v}
   if (typeof v === 'object' && v !== null && 'value' in v && typeof (v as { value: number }).value === 'number')
-    return (v as { value: number }).value
-  if (typeof v === 'string') return parseFloat(v) || 0
+    {return (v as { value: number }).value}
+  if (typeof v === 'string') {return parseFloat(v) || 0}
   return 0
 }
 
@@ -130,7 +130,7 @@ async function getSameChainSwappableTokens(
   const allTokens = getLocalTokens()
 
   const addNativeToken = async (): Promise<void> => {
-    if (seenAddresses.has(NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase())) return
+    if (seenAddresses.has(NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase())) {return}
     try {
       const cached = getNativeTokenForChain(backendChainId)
       const nativeTokenInfo = cached ?? getNativeTokenInfoForSwappableTokens(backendChainId, chainName)
@@ -177,7 +177,7 @@ async function getSameChainSwappableTokens(
       addr === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase() ||
       seenAddresses.has(addr)
     )
-      continue
+      {continue}
     seenAddresses.add(addr)
     tokensToProcess.push({
       source: {
@@ -195,7 +195,7 @@ async function getSameChainSwappableTokens(
   tokensToProcess.sort((a, b) => {
     const volA = getVolume24hFromLocalToken(a.source, allTokens, chainIdFromToken, backendChainId)
     const volB = getVolume24hFromLocalToken(b.source, allTokens, chainIdFromToken, backendChainId)
-    if (volB !== volA) return volB - volA
+    if (volB !== volA) {return volB - volA}
     return (a.source.symbol ?? a.source.address ?? '').localeCompare(b.source.symbol ?? b.source.address ?? '')
   })
 
@@ -207,9 +207,9 @@ async function getSameChainSwappableTokens(
   }
 
   const clampDecimals = (d: unknown): number => {
-    if (d == null) return 18
+    if (d == null) {return 18}
     const n = typeof d === 'number' ? d : parseInt(String(d), 10)
-    if (Number.isNaN(n) || n < 0 || n > 255) return 18
+    if (Number.isNaN(n) || n < 0 || n > 255) {return 18}
     return n
   }
 
@@ -232,7 +232,7 @@ async function getSameChainSwappableTokens(
             name = token.name!.trim()
           } else {
             const tokenInfo = await getTokenInfo(tokenAddr, backendChainId)
-            if (!tokenInfo || tokenInfo.symbol === UNKNOWN_TOKEN_SYMBOL) return null
+            if (!tokenInfo || tokenInfo.symbol === UNKNOWN_TOKEN_SYMBOL) {return null}
             decimals = tokenInfo.decimals
             symbol = tokenInfo.symbol
             name = tokenInfo.name
@@ -263,7 +263,7 @@ async function getSameChainSwappableTokens(
       })
     )
     for (const item of batchResults) {
-      if (item) result.push(item)
+      if (item) {result.push(item)}
     }
   }
 
@@ -285,7 +285,7 @@ export async function getSwappableTokensFromBridgeInfo(
   options?: { limit?: number; configuredChainIds?: readonly number[] }
 ): Promise<SwappableToken[]> {
   const variants = await getBridgedVariantsFromBridgeInfo(tokenAddress, sourceChainId)
-  if (variants.length === 0) return []
+  if (variants.length === 0) {return []}
 
   const config = loadSwappableTokensConfig()
   const configuredIds = options?.configuredChainIds ?? config.configuredSubgraphChainIds
@@ -297,7 +297,7 @@ export async function getSwappableTokensFromBridgeInfo(
   const { getTokenProject } = await import('../../../utils/getTokenProject.js')
   for (const chainId of order) {
     const address = byChainId.get(chainId)
-    if (!address) continue
+    if (!address) {continue}
     try {
       const tokenInfo = await getTokenInfo(address, chainId)
       const project = await getTokenProject(chainId, address)
@@ -317,7 +317,7 @@ export async function getSwappableTokensFromBridgeInfo(
           }
         )
       )
-      if (result.length >= limit) break
+      if (result.length >= limit) {break}
     } catch (err) {
       getLogger().debug('getSwappableTokensFromBridgeInfo: skip token', { chainId, address, error: err })
     }
@@ -410,7 +410,7 @@ export async function getTokenInfoOnChain(
 ): Promise<{ decimals: number; symbol: string; name: string } | null> {
   const addr = (tokenAddress ?? '').toLowerCase()
   // 0) 原生/零地址不调 RPC（使用项目约定 NATIVE_ADDRESS_FOR_TRADING_API = 0x0000...）
-  if (!addr || addr === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()) return null
+  if (!addr || addr === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()) {return null}
 
   // 1) 优先 tokenInfoFromRpc.json（不依赖 chain 校验，任意 chainId 均可命中）
   const fromFile = getTokenInfoFromRpcFile(chainId, tokenAddress)
@@ -434,7 +434,7 @@ export async function getTokenInfoOnChain(
 
   // 3) 未命中时走 web3 + getTokenInfoFromRpcUrl（与 token-list-bridge-utils 统一，同一份 ERC20 ABI）
   const rpcUrl = getRpcUrl(chainId)
-  if (!rpcUrl) return null
+  if (!rpcUrl) {return null}
   try {
     const info = await getTokenInfoFromRpcUrl(rpcUrl, tokenAddress, 3000)
     return info
@@ -767,10 +767,10 @@ export async function getSwappableTokensService(
           continue
         }
         // ETH chains: add native token
-        if (!ethChainSet.has(cidNum)) continue
+        if (!ethChainSet.has(cidNum)) {continue}
         const native = getNativeTokenForChain(cidNum)
         const chainForCid = getChainFromChainId(cidNum)
-        if (!native || !chainForCid) continue
+        if (!native || !chainForCid) {continue}
         try {
           const wrapped = getWrappedNativeAddressByChain(chainForCid)
           const project = await getTokenProject(cidNum, wrapped)
@@ -806,7 +806,7 @@ export async function getSwappableTokensService(
           try {
             const wrapped = getWrappedNativeAddressByChain(chainForMainnet)
             const p = await getTokenProject(ETHEREUM_MAINNET_CHAIN_ID, wrapped)
-            if (p) project = { logo: p.logo as { url: string } | null, safetyLevel: (p.safetyLevel as unknown as SafetyLevel) ?? SafetyLevel.VERIFIED, isSpam: p.isSpam ?? false }
+            if (p) {project = { logo: p.logo as { url: string } | null, safetyLevel: (p.safetyLevel as unknown as SafetyLevel) ?? SafetyLevel.VERIFIED, isSpam: p.isSpam ?? false }}
           } catch {
             // 使用默认 project
           }
@@ -960,8 +960,8 @@ export async function getSwappableTokensService(
           }
 
           tokenProject = {
-            logo: logo,  // { url: string } | null
-            safetyLevel: safetyLevel,  // SafetyLevel enum
+            logo,  // { url: string } | null
+            safetyLevel,  // SafetyLevel enum
             isSpam: project.isSpam,  // boolean
           }
         }

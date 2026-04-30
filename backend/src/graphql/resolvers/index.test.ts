@@ -50,6 +50,8 @@ const EXPECTED_TOP_LEVEL_KEYS = [
   'TimestampedPoolPrice',
   'AmountChange',
   'AssetActivity',
+  'AssetActivityConnection',
+  'AssetActivityEdge',
   'Transaction',
   'TransactionNotification',
   'TokenAmount',

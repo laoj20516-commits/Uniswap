@@ -76,8 +76,9 @@ export async function finishExpectSagaWithExpectedRootFailure<T>(
   chain: { run: (o: typeof sagaRunNoTimeout) => Promise<T> },
   timeoutMs: number = DEFAULT_EXPECT_SAGA_TIMEOUT_MS,
 ): Promise<T> {
+  /* eslint-disable no-console -- test helper intentionally wraps console.error to filter redux-saga noise */
   const originalConsoleError = console.error.bind(console)
-  const spy = jest.spyOn(console, 'error').mockImplementation((first, ...rest) => {
+  const spy = jest.spyOn(console, 'error').mockImplementation((first, ...rest): void => {
     if (typeof first === 'string' && first.includes('The above error occurred in task')) {
       return
     }
@@ -95,6 +96,7 @@ export async function finishExpectSagaWithExpectedRootFailure<T>(
   } finally {
     spy.mockRestore()
   }
+  /* eslint-enable no-console */
 }
 
 /**

@@ -22,7 +22,7 @@ exports[`parseRemote should parse expired UniswapX order 1`] = `
     "type": "swap",
   },
   "txHash": undefined,
-  "type": undefined,
+  "type": "signUniswapXV2Order",
 }
 `;
 
@@ -48,7 +48,7 @@ exports[`parseRemote should parse filledUniswapX order 1`] = `
     "type": "swap",
   },
   "txHash": "someHash",
-  "type": undefined,
+  "type": "signUniswapXV2Order",
 }
 `;
 
@@ -74,6 +74,6 @@ exports[`parseRemote should parse open UniswapX order 1`] = `
     "type": "swap",
   },
   "txHash": undefined,
-  "type": undefined,
+  "type": "signUniswapXV2Order",
 }
 `;

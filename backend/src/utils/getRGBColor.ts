@@ -1,4 +1,5 @@
 import { createCanvas, loadImage } from 'canvas';
+import { getLogger } from './logger.js';
 
 const DEFAULT_COLOR = { red: 35, green: 43, blue: 43 };
 
@@ -42,7 +43,10 @@ export async function getRGBColor(imageUrl: string | undefined): Promise<{ red: 
 
     return { red, green, blue };
   } catch (error) {
-    console.error('Error extracting color from image:', error);
+    getLogger().error('Error extracting color from image', {
+      imageUrl,
+      error: error instanceof Error ? error.message : String(error),
+    })
     return DEFAULT_COLOR;
   }
 }

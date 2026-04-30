@@ -42,7 +42,7 @@ export function GasFeeRow({ gasFee, chainId }: GasFeeRowProps): JSX.Element | nu
           chainId={chainId}
           placement="bottom"
           tooltipTrigger={
-            <Flex animation="fast" animateEnter="fadeIn" centered row gap="$spacing4">
+            <Flex centered row gap="$spacing4" animation="fast" animateEnter="fadeIn">
               <Gas color="$neutral2" size="$icon.16" />
               <Text color="$neutral2" variant="body3">
                 {gasFeeFormatted}

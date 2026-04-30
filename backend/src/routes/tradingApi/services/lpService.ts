@@ -67,36 +67,36 @@ function isV4Protocol(protocol?: { protocol?: string } | string): boolean {
 export async function createLPPositionService(
   request: CreateLPPositionRequest
 ): Promise<CreateLPPositionResponse> {
-  if (isV3Protocol(request.protocol)) return createLPPositionV3(request)
-  if (isV2Protocol(request.protocol)) return createLPPositionV2(request)
-  if (isV4Protocol(request.protocol)) return createLPPositionV4(request)
+  if (isV3Protocol(request.protocol)) {return createLPPositionV3(request)}
+  if (isV2Protocol(request.protocol)) {return createLPPositionV2(request)}
+  if (isV4Protocol(request.protocol)) {return createLPPositionV4(request)}
   throw new LPNotImplementedError('PROTOCOL_NOT_SUPPORTED', 'Only V2, V3 and V4 are supported for create.')
 }
 
 export async function increaseLPPositionService(
   request: IncreaseLPPositionRequest
 ): Promise<IncreaseLPPositionResponse> {
-  if (isV3Protocol(request.protocol)) return increaseLPPositionV3(request)
-  if (isV2Protocol(request.protocol)) return increaseLPPositionV2(request)
-  if (isV4Protocol(request.protocol)) return increaseLPPositionV4(request)
+  if (isV3Protocol(request.protocol)) {return increaseLPPositionV3(request)}
+  if (isV2Protocol(request.protocol)) {return increaseLPPositionV2(request)}
+  if (isV4Protocol(request.protocol)) {return increaseLPPositionV4(request)}
   throw new LPNotImplementedError('PROTOCOL_NOT_SUPPORTED', 'Only V2, V3 and V4 are supported for increase.')
 }
 
 export async function decreaseLPPositionService(
   request: DecreaseLPPositionRequest
 ): Promise<DecreaseLPPositionResponse> {
-  if (isV3Protocol(request.protocol)) return decreaseLPPositionV3(request)
-  if (isV2Protocol(request.protocol)) return decreaseLPPositionV2(request)
-  if (isV4Protocol(request.protocol)) return decreaseLPPositionV4(request)
+  if (isV3Protocol(request.protocol)) {return decreaseLPPositionV3(request)}
+  if (isV2Protocol(request.protocol)) {return decreaseLPPositionV2(request)}
+  if (isV4Protocol(request.protocol)) {return decreaseLPPositionV4(request)}
   throw new LPNotImplementedError('PROTOCOL_NOT_SUPPORTED', 'Only V2, V3 and V4 are supported for decrease.')
 }
 
 export async function claimLPFeesService(
   request: ClaimLPFeesRequest
 ): Promise<ClaimLPFeesResponse> {
-  if (isV3Protocol(request.protocol)) return claimLPFeesV3(request)
-  if (isV2Protocol(request.protocol)) return claimLPFeesV2(request)
-  if (isV4Protocol(request.protocol)) return claimLPFeesV4(request)
+  if (isV3Protocol(request.protocol)) {return claimLPFeesV3(request)}
+  if (isV2Protocol(request.protocol)) {return claimLPFeesV2(request)}
+  if (isV4Protocol(request.protocol)) {return claimLPFeesV4(request)}
   throw new LPNotImplementedError('PROTOCOL_NOT_SUPPORTED', 'Only V2, V3 and V4 are supported for claim fees.')
 }
 

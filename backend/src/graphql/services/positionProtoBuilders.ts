@@ -78,9 +78,9 @@ function parseTokenDecimals(decimals: string | number | null | undefined): numbe
 }
 
 export function normalizeFeeTier(feeTier: string | number | null | undefined): string | undefined {
-  if (!feeTier) return undefined
+  if (!feeTier) {return undefined}
   const value = typeof feeTier === 'number' ? feeTier : parseFloat(String(feeTier))
-  if (isNaN(value)) return undefined
+  if (isNaN(value)) {return undefined}
   if (value < 1) {
     const result = value * 10000
     return isNaN(result) ? undefined : String(Math.round(result))

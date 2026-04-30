@@ -1,4 +1,10 @@
 {
+  "terminal.integrated.env.windows": {
+    "PATH": "${env:PATH};${env:SystemRoot}\\System32;${env:SystemRoot}\\System32\\WindowsPowerShell\\v1.0",
+    "npm_config_msvs_version": null,
+    "npm_config_build_from_source": null,
+    "npm_config_python": null
+  },
   "typescript.tsdk": "node_modules/typescript/lib",
   "typescript.enablePromptUseWorkspaceTsdk": true,
   "typescript.preferences.goToSourceDefinition": false,
@@ -184,5 +190,8 @@
     "packages/volume-subgraphs": true,
     "packages/uniswap/src/data/rest/fixtures/generated": true,
     "backend/public/web": true
+  },
+  "files.readonlyInclude": {
+    "{**/.c4z/.extsrcs/*.PROTSYM.cbl,**/.c4z/.extsrcs/*.PROTSYM.listing}": true
   }
 }

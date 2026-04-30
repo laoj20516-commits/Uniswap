@@ -14,7 +14,7 @@ const OFFICIAL_APP_ORIGIN = 'https://app.uniswap.org'
 const OFFICIAL_APP_REFERER = 'https://app.uniswap.org/'
 
 function looksLikeLocalDevHttpUrl(value: string | undefined): boolean {
-  if (!value?.trim()) return true
+  if (!value?.trim()) {return true}
   const v = value.trim().toLowerCase()
   return (
     v.startsWith('http://localhost') ||
@@ -84,11 +84,11 @@ function buildForwardHeaders(input: {
   }
   const cf = input.clientForward ? normalizeClientForwardForOfficialGateway(input.clientForward) : undefined
   if (cf) {
-    if (cf.origin?.trim()) h.Origin = cf.origin.trim()
-    if (cf.referer?.trim()) h.Referer = cf.referer.trim()
-    if (cf.userAgent?.trim()) h['User-Agent'] = cf.userAgent.trim()
-    if (cf.acceptLanguage?.trim()) h['Accept-Language'] = cf.acceptLanguage.trim()
-    if (cf.appVersion?.trim()) h['x-app-version'] = cf.appVersion.trim()
+    if (cf.origin?.trim()) {h.Origin = cf.origin.trim()}
+    if (cf.referer?.trim()) {h.Referer = cf.referer.trim()}
+    if (cf.userAgent?.trim()) {h['User-Agent'] = cf.userAgent.trim()}
+    if (cf.acceptLanguage?.trim()) {h['Accept-Language'] = cf.acceptLanguage.trim()}
+    if (cf.appVersion?.trim()) {h['x-app-version'] = cf.appVersion.trim()}
   }
   return h
 }

@@ -291,6 +291,8 @@ export const WETH9_BY_CHAIN_ID: Record<number, Weth9TokenInfo> = {
 // ✅ 延迟获取 NetworkLayer 枚举值
 // Lazy get NetworkLayer enum values
 function getNetworkLayer(): typeof import('../types/chainInfo.types.js').NetworkLayer {
+  // chainInfo.types 会 import 本文件；静态 import NetworkLayer 会形成循环依赖，故保留 require
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- break circular dep with chainInfo.types
   return require('../types/chainInfo.types.js').NetworkLayer
 }
 
@@ -568,7 +570,7 @@ export const WRAPPED_NATIVE_CURRENCY_SYMBOL_BY_CHAIN_ID: Record<number, string> 
  */
 export function getWrappedNativeTokenInfoForRoute(chainId: number): WrappedNativeTokenInfo {
   const weth9 = WETH9_BY_CHAIN_ID[chainId]
-  if (weth9) return { address: weth9.address, symbol: weth9.symbol, decimals: weth9.decimals }
+  if (weth9) {return { address: weth9.address, symbol: weth9.symbol, decimals: weth9.decimals }}
   const address = WRAPPED_NATIVE_CURRENCY_ADDRESS_BY_CHAIN_ID[chainId] ?? DEFAULT_WRAPPED_NATIVE_ADDRESS
   const symbol = WRAPPED_NATIVE_CURRENCY_SYMBOL_BY_CHAIN_ID[chainId] ?? 'WETH'
   const decimals = NATIVE_CURRENCY_BY_CHAIN_ID[chainId]?.decimals ?? 18
@@ -706,7 +708,7 @@ export const ALL_CHAIN_IDS: readonly ChainId[] = ALL_CHAIN_IDS_UNIVERSE as reado
  * @returns 若在 ALL_CHAIN_IDS 中则 true，并收窄类型为 ChainId
  */
 export function isUniverseChainId(chainId?: number | ChainId | null): chainId is ChainId {
-  if (chainId == null || (typeof chainId === 'number' && Number.isNaN(chainId))) return false
+  if (chainId == null || (typeof chainId === 'number' && Number.isNaN(chainId))) {return false}
   const id = typeof chainId === 'number' ? chainId : (chainId as unknown as number)
   return (ALL_CHAIN_IDS as readonly number[]).includes(id)
 }
@@ -823,7 +825,7 @@ export function mapBackendChainIdToFrontendChainId(backendChainId: number): numb
  */
 export function getChainAddressInfo(chain: Chain): ChainAddressInfo | null {
   const chainId = CHAIN_TO_CHAIN_ID_MAP.get(chain)
-  if (chainId === undefined) return null
+  if (chainId === undefined) {return null}
   const nativeAddress = getNativeAddress(chain)
   const wrappedAddress = getWrappedNativeAddressByChain(chain)
   const display = NATIVE_CURRENCY_BY_CHAIN_ID[chainId]
@@ -867,8 +869,8 @@ export function tokenEquals(
   chainId2: number,
   address2: string
 ): boolean {
-  if (chainId1 !== chainId2) return false
-  if (!address1 || !address2) return address1 === address2
+  if (chainId1 !== chainId2) {return false}
+  if (!address1 || !address2) {return address1 === address2}
   return address1.toLowerCase() === address2.toLowerCase()
 }
 
@@ -884,7 +886,7 @@ export function tokenSortsBefore(
   chainId2: number,
   address2: string
 ): boolean {
-  if (chainId1 !== chainId2) return false
+  if (chainId1 !== chainId2) {return false}
   const a1 = (address1 ?? '').toLowerCase()
   const a2 = (address2 ?? '').toLowerCase()
   return a1 < a2
@@ -960,7 +962,7 @@ export { getBridgedBaseAddressesFlat }
  * @returns true if address is in BRIDGED_BASE_ADDRESSES_BY_CHAIN (case-insensitive)
  */
 export function isBridgedBaseAddress(address: Maybe<string>): boolean {
-  if (!address) return false
+  if (!address) {return false}
   const lower = address.toLowerCase()
   return getBridgedBaseAddressesFlat().some((a: string) => a.toLowerCase() === lower)
 }
@@ -1188,7 +1190,7 @@ export const ERC20_ADDRESSES: Partial<Record<Chain, Record<string, string>>> = {
 export const STABLECOIN_ADDRESSES: Partial<Record<Chain, Record<string, string>>> = (() => {
   const result: Partial<Record<Chain, Record<string, string>>> = {}
   for (const [chain, tokens] of Object.entries(ERC20_ADDRESSES)) {
-    if (!tokens || typeof tokens !== 'object') continue
+    if (!tokens || typeof tokens !== 'object') {continue}
     const filtered: Record<string, string> = {}
     for (const [key, addr] of Object.entries(tokens)) {
       if (STABLECOIN_KEYS.has(key) && addr && typeof addr === 'string') {
@@ -1398,20 +1400,20 @@ export function getErc20AddressByChain(chain: Chain, symbol: string): string | u
   if (chainName) {
     if (chain === ChainEnum.Bnb && (symbolUpper === 'DAI' || symbolUpper === 'BUSD')) {
       const fullName = `${symbolUpper}_BSC`
-      if (chainErc20[fullName]) return chainErc20[fullName]
+      if (chainErc20[fullName]) {return chainErc20[fullName]}
     }
     if (chain === ChainEnum.Celo && symbolUpper === 'CUSD') {
-      if (chainErc20[TokenKey.CUSD_CELO]) return chainErc20[TokenKey.CUSD_CELO]
+      if (chainErc20[TokenKey.CUSD_CELO]) {return chainErc20[TokenKey.CUSD_CELO]}
     }
     if (chain === ChainEnum.Blast && symbolUpper === 'USDB') {
-      if (chainErc20[TokenKey.USDB_BLAST]) return chainErc20[TokenKey.USDB_BLAST]
+      if (chainErc20[TokenKey.USDB_BLAST]) {return chainErc20[TokenKey.USDB_BLAST]}
     }
     if (chain === ChainEnum.Arbitrum && (symbolUpper === 'USDT' || symbolUpper === 'DAI' || symbolUpper === 'WBTC')) {
       const fullName = `${symbolUpper}_ARBITRUM_ONE`
-      if (chainErc20[fullName]) return chainErc20[fullName]
+      if (chainErc20[fullName]) {return chainErc20[fullName]}
     }
     const fullName = `${symbolUpper}_${chainName}`
-    if (chainErc20[fullName]) return chainErc20[fullName]
+    if (chainErc20[fullName]) {return chainErc20[fullName]}
   }
 
   return undefined
@@ -1427,10 +1429,10 @@ export function getErc20AddressByChain(chain: Chain, symbol: string): string | u
  */
 export function getErc20SymbolByChainAndAddress(chain: Chain, address: string): string | undefined {
   const chainErc20 = ERC20_ADDRESSES[chain]
-  if (!chainErc20 || typeof address !== 'string') return undefined
+  if (!chainErc20 || typeof address !== 'string') {return undefined}
   const lower = address.toLowerCase()
   for (const [symbol, addr] of Object.entries(chainErc20)) {
-    if (addr?.toLowerCase() === lower) return symbol
+    if (addr?.toLowerCase() === lower) {return symbol}
   }
   return undefined
 }
@@ -1467,7 +1469,7 @@ export { getBridgeTokenAddressesFlat }
 export function getBridgeTokenAddressByChainTypeSafe(chain: Chain | ChainId, tokenType: string): string | undefined {
   const chainIdNum: number | undefined =
     typeof chain === 'number' ? (Number.isInteger(chain) ? chain : undefined) : CHAIN_TO_CHAIN_ID_BRIDGE[chain as Chain]
-  if (chainIdNum === undefined) return undefined
+  if (chainIdNum === undefined) {return undefined}
   return getBridgeTokenAddressByChainIdServer(chainIdNum, tokenType)
 }
 
@@ -1479,7 +1481,7 @@ export function getBridgeTokenAddressByChainTypeSafe(chain: Chain | ChainId, tok
  * @returns true 当且仅当地址在 getBridgeTokenAddressesFlat() 中（忽略大小写）
  */
 export function isBridgeTokenAddress(address: Maybe<string>): boolean {
-  if (!address) return false
+  if (!address) {return false}
   const lower = address.toLowerCase()
   return getBridgeTokenAddressesFlat().some((a: string) => a.toLowerCase() === lower)
 }
@@ -1625,7 +1627,7 @@ export function getNativeAndWrappedAddressesForPoolMatching(chainId: number): {
  */
 export function getFrontendNativeAddressByChainId(chainId: number): string {
   const chain = getChainFromChainId(chainId)
-  if (!chain) return DEFAULT_NATIVE_ADDRESS
+  if (!chain) {return DEFAULT_NATIVE_ADDRESS}
   const info = getChainAddressInfo(chain)
   return info?.nativeAddress ?? getNativeAddress(chain)
 }
@@ -1658,12 +1660,12 @@ export const NATIVE_CURRENCY_BY_CHAIN: Partial<Record<Chain, NativeCurrencyInfo>
  */
 export function getNativeCurrencyByChain(chain: Chain): { symbol: string; name: string; address: string } | undefined {
   const cached = NATIVE_CURRENCY_BY_CHAIN[chain]
-  if (cached) return cached
+  if (cached) {return cached}
   try {
     const chainId = getChainId(chain)
     const info = NATIVE_CURRENCY_BY_CHAIN_ID[chainId]
     const address = getNativeAddress(chain)
-    if (info && address) return { symbol: info.symbol, name: info.name, address }
+    if (info && address) {return { symbol: info.symbol, name: info.name, address }}
   } catch {
     // ignore
   }

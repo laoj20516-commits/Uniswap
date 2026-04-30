@@ -236,7 +236,7 @@ function transformSubgraphRewardsData(
   campaign: SubgraphRewardsCampaign | null | undefined,
   poolId: string
 ): RewardsCampaignData | null {
-  if (!campaign || typeof campaign !== 'object') return null
+  if (!campaign || typeof campaign !== 'object') {return null}
 
   const boostedApr =
     campaign.boostedApr != null ? parseFloat(String(campaign.boostedApr)) : 0

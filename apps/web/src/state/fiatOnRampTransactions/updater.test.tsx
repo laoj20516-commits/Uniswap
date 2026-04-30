@@ -5,14 +5,17 @@ import {
 } from 'state/fiatOnRampTransactions/types'
 import Updater from 'state/fiatOnRampTransactions/updater'
 import { mocked } from 'test-utils/mocked'
-import { act, render } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 const dispatchMock = jest.fn()
 jest.mock('state/hooks', () => ({
   ...jest.requireActual('state/hooks'),
   useAppDispatch: () => dispatchMock,
 }))
-jest.mock('state/fiatOnRampTransactions/hooks')
+jest.mock('state/fiatOnRampTransactions/hooks', () => ({
+  useFiatOnRampTransactions: jest.fn(),
+  useAddFiatOnRampTransaction: jest.fn(),
+}))
 
 describe('FiatOnRampTransactions Updater', () => {
   beforeEach(() => {
@@ -54,10 +57,7 @@ describe('FiatOnRampTransactions Updater', () => {
     const fetchSpy = jest
       .spyOn(window, 'fetch')
       .mockResolvedValue({ json: jest.fn().mockReturnValue({ transaction: 'test' }) } as any)
-    const { asFragment } = render(<Updater />)
-    await act(async () => {
-      asFragment()
-    })
+    await renderAndFlush(<Updater />)
     expect(fetchSpy).toHaveBeenCalledTimes(2)
     expect(dispatchMock).toHaveBeenCalledTimes(2)
   })

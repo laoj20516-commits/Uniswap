@@ -14,6 +14,7 @@ import { Socials } from 'pages/Landing/sections/Footer'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ChevronDown } from 'react-feather'
 import { useTranslation } from 'react-i18next'
+import { isWeb } from 'tamagui'
 import { Accordion, AnimateTransition, Flex, Square, Text } from 'ui/src'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
@@ -40,7 +41,21 @@ function MenuSection({
                 {title}
               </Text>
               {collapsible && (
-                <Square animation="200ms" rotate={open ? '-180deg' : '0deg'}>
+                // Web: Tamagui `animation` + `rotate` can yield a string `transform` → moti errors
+                // ("Invalid transform value. Needs to be an array."). Use CSS on web; keep moti path on native.
+                <Square
+                  {...(isWeb
+                    ? {
+                        style: {
+                          transition: 'transform 200ms ease',
+                          transform: open ? 'rotate(-180deg)' : 'rotate(0deg)',
+                        },
+                      }
+                    : {
+                        animation: '200ms',
+                        rotate: open ? '-180deg' : '0deg',
+                      })}
+                >
                   <ChevronDown size="20px" color={theme.neutral2} />
                 </Square>
               )}

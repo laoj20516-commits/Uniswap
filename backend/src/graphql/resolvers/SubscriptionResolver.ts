@@ -353,9 +353,9 @@ export class SubscriptionManager {
    * @returns true if subscription exists and type matches, false otherwise
    */
   updateLastSeen(subscriptionId: string, type: string): boolean {
-    if (type !== SubscriptionTypeEnum.AssetActivity) return false
+    if (type !== SubscriptionTypeEnum.AssetActivity) {return false}
     const meta = this.subscriptionMeta.get(subscriptionId)
-    if (!meta) return false
+    if (!meta) {return false}
     meta.lastSeen = getCurrentUnixTimestamp()
     getLogger().debug('SubscriptionManager: Heartbeat updated lastSeen', { subscriptionId, type, lastSeen: meta.lastSeen })
     return true
@@ -412,7 +412,7 @@ export const SubscriptionResolvers = {
      * `resolve` only; graphql's executeSubscription reads `fieldDef.subscribe` first.
      */
     onAssetActivity: {
-      subscribe: async function* (
+      async *subscribe (
       _parent: ResolversParentTypes['Subscription'] | null | undefined,
       args: SubscriptionOnAssetActivityArgs,
       graphQLContext: GraphQLContext,
@@ -569,15 +569,15 @@ export const SubscriptionResolvers = {
 
                   const poolTransaction = {
                     id: (tx.id as string) || '',
-                    chain: chain,
+                    chain,
                     hash: (tx.hash as string) || '',
-                    timestamp: timestamp,
+                    timestamp,
                     account: (tx.account as string) || '',
                     type: (tx.type as typeof PoolTransactionType.Swap) || PoolTransactionType.Swap,
-                    protocolVersion: protocolVersion,
+                    protocolVersion,
                     token0: {
                       id: token0Id,
-                      chain: chain,
+                      chain,
                       address: token0Data.address || '',
                       symbol: token0Data.symbol,
                       name: token0Data.name,
@@ -585,7 +585,7 @@ export const SubscriptionResolvers = {
                     },
                     token1: {
                       id: token1Id,
-                      chain: chain,
+                      chain,
                       address: token1Data.address || '',
                       symbol: token1Data.symbol,
                       name: token1Data.name,

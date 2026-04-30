@@ -1,4 +1,4 @@
-import { getOrCreatePersistedAnonymousUserId } from './getOrCreatePersistedAnonymousUserId'
+import { getOrCreatePersistedAnonymousUserId } from 'utilities/src/statsig/getOrCreatePersistedAnonymousUserId'
 
 const STORAGE_KEY = 'uniswap_interface_anonymous_user_id_v1'
 

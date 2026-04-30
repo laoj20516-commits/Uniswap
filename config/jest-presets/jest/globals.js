@@ -1,3 +1,6 @@
+// Merged into every Jest config via `with-jest-globals.cjs` / `jest-preset.js` / `backend/jest-preset.js`,
+// `getJestGlobalsInner` (apps/web craco), or `apps/web/functions/jest.config.cjs`. Packages that only
+// `...require('jest-preset')` inherit the same keys.
 process.env.TZ = 'America/New_York'
 
 module.exports = {

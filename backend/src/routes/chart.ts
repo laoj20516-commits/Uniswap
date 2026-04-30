@@ -91,7 +91,7 @@ const GET_TOP_POOLS = gql`
 
 function getChainParam(chainIdOrChain?: string): string {
   const raw = (chainIdOrChain ?? '1').toString().toUpperCase();
-  if (raw === '1' || raw === 'ETHEREUM' || raw === 'MAINNET') return 'ETHEREUM';
+  if (raw === '1' || raw === 'ETHEREUM' || raw === 'MAINNET') {return 'ETHEREUM';}
   const n = parseInt(raw, 10);
   if (!Number.isNaN(n)) {
     return getChainFromChainId(n) ?? 'ETHEREUM';

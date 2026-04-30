@@ -205,7 +205,7 @@ export function updateTokenHourData(token: Token, event: ethereum.Event): TokenH
 }
 
 // 兼容 TokenMinuteData 缺失的情况，添加空实现
-export function updateTokenMinuteData(token: Token, event: ethereum.Event): Token {
+export function updateTokenMinuteData(token: Token, _event: ethereum.Event): Token {
   // 这里可以根据你的 schema 实现具体逻辑，暂时返回 token
   return token;
 }

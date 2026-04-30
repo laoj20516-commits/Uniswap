@@ -71,8 +71,8 @@ export interface PoolsForPairResponseParent {
  * @returns Token ID if available, undefined otherwise
  */
 export function getTokenId(token: TokenReference | undefined | null): string | undefined {
-  if (!token || typeof token !== 'object') return undefined
-  if ('id' in token && typeof token.id === 'string') return token.id
+  if (!token || typeof token !== 'object') {return undefined}
+  if ('id' in token && typeof token.id === 'string') {return token.id}
   return undefined
 }
 
@@ -102,8 +102,8 @@ export function resolveId<T extends { id?: string }>(
   parent: T | undefined | null,
   generateId: (parent: T) => string
 ): string {
-  if (parent && typeof parent.id === 'string') return parent.id
-  if (!parent) return ''
+  if (parent && typeof parent.id === 'string') {return parent.id}
+  if (!parent) {return ''}
   return generateId(parent)
 }
 

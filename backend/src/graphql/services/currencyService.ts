@@ -70,11 +70,11 @@ interface CoinGeckoSimplePriceResponse {
  * Extract USD price from a local token; returns null if missing or invalid
  */
 function extractPriceFromLocalToken(token: { market?: { price?: { value?: unknown } }; price?: unknown } | null): number | null {
-  if (!token) return null
+  if (!token) {return null}
   const priceValue = token.market?.price?.value ?? token.price
-  if (priceValue === null || priceValue === undefined) return null
+  if (priceValue === null || priceValue === undefined) {return null}
   const price = typeof priceValue === 'number' ? priceValue : parseFloat(String(priceValue))
-  if (isNaN(price) || !isFinite(price) || price <= 0) return null
+  if (isNaN(price) || !isFinite(price) || price <= 0) {return null}
   return price
 }
 
@@ -92,10 +92,10 @@ async function getCryptoPriceFromLocalData(currency: Currency): Promise<number |
   try {
     // 确定对应的链（ETH 对应 Ethereum 主链，MATIC 对应 Polygon）
     let chain: ChainEnum | null = null
-    if (currency === Currency.Eth) chain = ChainEnum.Ethereum
-    else if (currency === Currency.Matic) chain = ChainEnum.Polygon
-    else return null
-    if (!chain) return null
+    if (currency === Currency.Eth) {chain = ChainEnum.Ethereum}
+    else if (currency === Currency.Matic) {chain = ChainEnum.Polygon}
+    else {return null}
+    if (!chain) {return null}
 
     const { getLocalToken, getLocalHistoricalPrice } = await import('./localDataService.js')
     // 仅 chain：按链查原生币价，不传 address
@@ -121,7 +121,7 @@ async function getCryptoPriceFromLocalData(currency: Currency): Promise<number |
       let historicalData = getLocalHistoricalPrice(chain)
       if (!historicalData?.length && !AddressValidator.isSolana(chain)) {
         const wrappedAddr = getWrappedNativeAddressByChain(chain)?.toLowerCase()
-        if (wrappedAddr) historicalData = getLocalHistoricalPrice(chain, wrappedAddr)
+        if (wrappedAddr) {historicalData = getLocalHistoricalPrice(chain, wrappedAddr)}
       }
       if (historicalData && historicalData.length > 0) {
         const sorted = [...historicalData].sort((a, b) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
@@ -194,9 +194,9 @@ function isStablecoinPriceInReasonableRange(price: number): boolean {
 }
 
 function isStablecoinAddress(chain: ChainEnum, address: string | undefined | null): boolean {
-  if (!address || typeof address !== 'string') return false
+  if (!address || typeof address !== 'string') {return false}
   const addrs = STABLECOIN_ADDRESSES[chain]
-  if (!addrs) return false
+  if (!addrs) {return false}
   const lower = address.toLowerCase()
   return Object.values(addrs).some((a) => a?.toLowerCase() === lower)
 }
@@ -256,11 +256,11 @@ export async function getPriceInUsdFromChainAndAddress(
       try {
         const chainId = getChainId(chain)
         const nativeSymbol = getNativeSymbolForChainId(chainId as Parameters<typeof getNativeSymbolForChainId>[0])
-        if (nativeSymbol === 'ETH') currency = Currency.Eth
-        else if (nativeSymbol === 'POL') currency = Currency.Matic
+        if (nativeSymbol === 'ETH') {currency = Currency.Eth}
+        else if (nativeSymbol === 'POL') {currency = Currency.Matic}
       } catch {
-        if (chain === ChainEnum.Ethereum) currency = Currency.Eth
-        else if (chain === ChainEnum.Polygon) currency = Currency.Matic
+        if (chain === ChainEnum.Ethereum) {currency = Currency.Eth}
+        else if (chain === ChainEnum.Polygon) {currency = Currency.Matic}
       }
       if (currency) {
         const priceUsd = await getExchangeRate(currency, Currency.Usd, undefined, true)
@@ -361,8 +361,8 @@ async function getFiatToUsdRate(
  * USD 返回 1；ETH/MATIC 返回 null（由调用方走 derivedETH 路径）；其余法币优先缓存/API，否则用 DEFAULT_FIAT_TO_USD。
  */
 export async function getFiatUsdPerUnit(currency: Currency): Promise<number | null> {
-  if (currency === Currency.Usd) return 1
-  if (currency === Currency.Eth || currency === Currency.Matic) return null
+  if (currency === Currency.Usd) {return 1}
+  if (currency === Currency.Eth || currency === Currency.Matic) {return null}
   return getFiatToUsdRate(currency, true, config)
 }
 
@@ -372,15 +372,15 @@ export async function getFiatUsdPerUnit(currency: Currency): Promise<number | nu
  * 供需要「任意货币兑 USD 实际汇率」的调用方使用（如 NFT 换算、bundle 等）。
  */
 export async function getRateToUsd(currency: Currency): Promise<number | null> {
-  if (currency === Currency.Usd) return 1
+  if (currency === Currency.Usd) {return 1}
   if (currency === Currency.Eth) {
     const fromLocal = await getCryptoPriceFromLocalData(Currency.Eth)
-    if (fromLocal != null && fromLocal > 0) return fromLocal
+    if (fromLocal != null && fromLocal > 0) {return fromLocal}
     return getPriceInUsdFromChainAndAddress(ChainEnum.Ethereum)
   }
   if (currency === Currency.Matic) {
     const fromLocal = await getCryptoPriceFromLocalData(Currency.Matic)
-    if (fromLocal != null && fromLocal > 0) return fromLocal
+    if (fromLocal != null && fromLocal > 0) {return fromLocal}
     return getPriceInUsdFromChainAndAddress(ChainEnum.Polygon)
   }
   return getFiatToUsdRate(currency, true, config)
@@ -510,7 +510,7 @@ async function getExchangeRateFromLocalData(
     // Try to get USD to fiat rate from cache
     const usdToFiatCacheKey = CacheKeys.exchangeRate({
       fromCurrency: Currency.Usd,
-      toCurrency: toCurrency,
+      toCurrency,
     })
     const usdToFiatRate = getCached<number>(usdToFiatCacheKey)
 
@@ -621,7 +621,7 @@ async function getExchangeRateFromLocalData(
     if (fromToUsdRate !== null && fromToUsdRate > 0) {
       const usdToToCacheKey = CacheKeys.exchangeRate({
         fromCurrency: Currency.Usd,
-        toCurrency: toCurrency,
+        toCurrency,
       })
       const usdToToRate = getCached<number>(usdToToCacheKey)
 
@@ -1219,6 +1219,7 @@ export function cleanupCurrencyCache(): void {
  * Uses unified cache cleanup by key pattern
  */
 export function clearCurrencyCache(): void {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- 避免与 currency 模块图循环依赖
   const { cleanupByKeyPattern } = require('../utils/CacheCleanupManager.js')
   const cleared = cleanupByKeyPattern('exchangeRate:*')
   getLogger().debug('Currency: All exchange rate cache entries cleared', { cleared })
@@ -1228,7 +1229,7 @@ export function clearCurrencyCache(): void {
 // 测试环境下跳过，避免 Jest 中动态 import 触发 ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG
 let cleanupManagerInitialized = false
 export async function initializeCurrencyCleanup(): Promise<void> {
-  if (typeof process !== 'undefined' && process.env.NODE_ENV === 'test') return
+  if (typeof process !== 'undefined' && process.env.NODE_ENV === 'test') {return}
   if (!cleanupManagerInitialized && typeof setInterval !== 'undefined') {
     const { cacheCleanupManager } = await import('../utils/CacheCleanupManager.js')
 

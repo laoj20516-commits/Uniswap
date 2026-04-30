@@ -1,6 +1,7 @@
 export * from './entities/index.js'
 export * from './utils/index.js'
 export * from './constants.js'
+export * from './errors.js'
 
 // 显式导出，便于 TypeScript 与 Node ESM 正确解析（server 等消费者）
 export { FeeAmount } from './constants.js'

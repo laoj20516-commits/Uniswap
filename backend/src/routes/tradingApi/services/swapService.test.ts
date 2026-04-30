@@ -10,37 +10,34 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+jest.mock('../../../services/quoteService.addresses.js', () => ({
+  __esModule: true,
+  ...jest.requireActual('../../../services/quoteService.addresses.js'),
+  getChainAddresses: jest.fn().mockResolvedValue({ reactor: null }),
+  getActualChainIdForWormholeToken: jest.fn(),
+}))
+
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import { BigNumber } from '@ethersproject/bignumber'
+import { getChainAddresses } from '../../../services/quoteService.addresses.js'
 import {
   setRpcProviderOverride,
   clearRpcProviderOverride,
 } from '../../../utils/rpc.js'
+import {
+  generateGasEstimates,
+  getGasEstimatesForClassicQuote,
+  DEFAULT_GAS_STRATEGY,
+} from './swapService.js'
+import { UNCONNECTED_ADDRESS } from '../../../constants/chainAddresses.js'
 
-let generateGasEstimates: typeof import('./swapService.js').generateGasEstimates
-let getGasEstimatesForClassicQuote: typeof import('./swapService.js').getGasEstimatesForClassicQuote
-let DEFAULT_GAS_STRATEGY: typeof import('./swapService.js').DEFAULT_GAS_STRATEGY
-type GasStrategy = import('./swapService.js').GasStrategy
-
-let mockGetChainAddresses: jest.Mock
-
-beforeAll(async () => {
-  mockGetChainAddresses = jest.fn().mockResolvedValue({ reactor: null })
-  const addressesActual = await import('../../../services/quoteService.addresses.js')
-  await jest.unstable_mockModule('../../../services/quoteService.addresses.js', () => ({
-    __esModule: true,
-    ...addressesActual,
-    getChainAddresses: mockGetChainAddresses,
-    getActualChainIdForWormholeToken: jest.fn(),
-  }))
-  const swap = await import('./swapService.js')
-  generateGasEstimates = swap.generateGasEstimates
-  getGasEstimatesForClassicQuote = swap.getGasEstimatesForClassicQuote
-  DEFAULT_GAS_STRATEGY = swap.DEFAULT_GAS_STRATEGY
-})
 import type { TransactionRequest } from '../../../types/tradingApi.js'
 import type { ClassicQuote } from '../../../types/tradingApi.js'
+
+type GasStrategy = import('./swapService.js').GasStrategy
+
+const mockGetChainAddresses = getChainAddresses as jest.MockedFunction<typeof getChainAddresses>
 
 describe('swapService (gas)', () => {
   const chainId = 1
@@ -205,6 +202,90 @@ describe('swapService (gas)', () => {
       const factorPct = Math.floor(DEFAULT_GAS_STRATEGY.limitInflationFactor * 100)
       const inflated = BigNumber.from(250000).mul(factorPct).div(100)
       expect(BigNumber.from((result[0] as { gasLimit: string }).gasLimit)).toEqual(inflated)
+    })
+
+    /**
+     * 集成层回归：sender 为 UNCONNECTED_ADDRESS（未连接钱包 / quote-only 请求）时
+     *   1) `generateGasEstimates` 事前短路，**绝不**调用 `provider.estimateGas`
+     *      → 避免对本地 anvil / 公共 RPC 发出必然失败的 eth_estimateGas（Insufficient funds / UNPREDICTABLE_GAS_LIMIT）
+     *   2) `getGasEstimatesForClassicQuote` 正常从 `quote.gasUseEstimate` 兜底构建出 1 条估算
+     *      → 前端侧体验不受影响；后端侧不再有 RPC 噪声与无效 round-trip
+     */
+    it('should skip estimateGas and fall back to quote.gasUseEstimate when sender is UNCONNECTED_ADDRESS', async () => {
+      mockGetChainAddresses.mockResolvedValue({
+        reactor: '0x0000000000000000000000000000000000000d02',
+      })
+
+      const quote = {
+        chainId: 1,
+        route: [],
+        routeString: 'WETH -> USDC',
+        swapper: UNCONNECTED_ADDRESS,
+        input: {
+          token: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+          amount: '1000000000000000000',
+        },
+        output: {
+          token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+          amount: '3000000000',
+        },
+        methodParameters: { calldata: '0x', value: '0' },
+        gasUseEstimate: '250000',
+        gasPrice: '30000000000',
+      } as unknown as ClassicQuote
+
+      const result = await getGasEstimatesForClassicQuote(
+        quote,
+        UNCONNECTED_ADDRESS,
+        chainId,
+        [DEFAULT_GAS_STRATEGY]
+      )
+
+      // 关键断言：占位 sender 绝不触发 estimateGas
+      expect(mockEstimateGas).not.toHaveBeenCalled()
+
+      // 兜底路径仍然输出有效 gasEstimates
+      expect(result).toHaveLength(1)
+      expect(result[0]).toHaveProperty('gasFee')
+      expect(result[0]).toHaveProperty('gasLimit')
+      const factorPct = Math.floor(DEFAULT_GAS_STRATEGY.limitInflationFactor * 100)
+      const inflated = BigNumber.from(250000).mul(factorPct).div(100)
+      expect(BigNumber.from((result[0] as { gasLimit: string }).gasLimit)).toEqual(inflated)
+    })
+
+    it('should also short-circuit when UNCONNECTED_ADDRESS is passed in lowercase (checksum-insensitive)', async () => {
+      mockGetChainAddresses.mockResolvedValue({
+        reactor: '0x0000000000000000000000000000000000000d02',
+      })
+
+      const senderLower = UNCONNECTED_ADDRESS.toLowerCase()
+      const quote = {
+        chainId: 1,
+        route: [],
+        routeString: 'WETH -> USDC',
+        swapper: senderLower,
+        input: {
+          token: '0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2',
+          amount: '1000000000000000000',
+        },
+        output: {
+          token: '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
+          amount: '3000000000',
+        },
+        methodParameters: { calldata: '0x', value: '0' },
+        gasUseEstimate: '250000',
+        gasPrice: '30000000000',
+      } as unknown as ClassicQuote
+
+      const result = await getGasEstimatesForClassicQuote(
+        quote,
+        senderLower,
+        chainId,
+        [DEFAULT_GAS_STRATEGY]
+      )
+
+      expect(mockEstimateGas).not.toHaveBeenCalled()
+      expect(result).toHaveLength(1)
     })
   })
 })

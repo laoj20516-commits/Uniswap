@@ -11,9 +11,13 @@ import fs from 'fs'
 import path from 'path'
 import { Ajv, type ValidateFunction } from 'ajv'
 import type { TokenInfo, TokenList, Version } from '@laotl5342/token-lists'
-import tokenListSchema from '../../../packages/token-lists/src/tokenlist.schema.json' with { type: 'json' }
 import { parseSafe, type JsonValue } from '../types/scalars.js'
-import { resolveFirstExistingPath } from '../utils/runtimePaths.js'
+import { getPackagesDir, resolveFirstExistingPath } from '../utils/runtimePaths.js'
+
+/** 与 `import tokenlist.schema.json with { type: 'json' }` 等价；避免 Jest/ts-jest CommonJS 下 TS2823，生产与测试同路径 */
+const tokenListSchema = JSON.parse(
+  fs.readFileSync(path.join(getPackagesDir(), 'token-lists', 'src', 'tokenlist.schema.json'), 'utf8'),
+) as Record<string, unknown>
 
 const TOKENLIST_SCHEMA_ID = 'https://uniswap.org/tokenlist.schema.json' as const
 const EXTENSION_MAP_SCHEMA_REF = `${TOKENLIST_SCHEMA_ID}#/definitions/ExtensionMap` as const
@@ -64,13 +68,13 @@ function tokenKey(chainId: number, address: string): string {
 
 function normalizeAddress(chainId: number, address: string): string {
   const a = address.trim()
-  if (chainId === 101) return a
+  if (chainId === 101) {return a}
   return a.toLowerCase()
 }
 
 function parseChainIdField(value: JsonValue | undefined): number | null {
-  if (value === undefined || value === null) return null
-  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (value === undefined || value === null) {return null}
+  if (typeof value === 'number' && Number.isFinite(value)) {return value}
   if (typeof value === 'string') {
     const n = parseInt(value, 10)
     return Number.isFinite(n) ? n : null
@@ -79,8 +83,8 @@ function parseChainIdField(value: JsonValue | undefined): number | null {
 }
 
 function parseDecimalsField(value: JsonValue | undefined): number | null {
-  if (value === undefined || value === null) return null
-  if (typeof value === 'number' && Number.isFinite(value)) return value
+  if (value === undefined || value === null) {return null}
+  if (typeof value === 'number' && Number.isFinite(value)) {return value}
   if (typeof value === 'string') {
     const n = parseInt(value, 10)
     return Number.isFinite(n) ? n : null
@@ -89,18 +93,18 @@ function parseDecimalsField(value: JsonValue | undefined): number | null {
 }
 
 function parseStringField(value: JsonValue | undefined): string {
-  if (value === null || value === undefined) return ''
-  if (typeof value === 'string') return value
-  if (typeof value === 'number' || typeof value === 'boolean') return String(value)
+  if (value === null || value === undefined) {return ''}
+  if (typeof value === 'string') {return value}
+  if (typeof value === 'number' || typeof value === 'boolean') {return String(value)}
   return ''
 }
 
 function parseTagsField(value: JsonValue | undefined): string[] | undefined {
-  if (value === undefined || value === null) return undefined
-  if (!Array.isArray(value)) return undefined
+  if (value === undefined || value === null) {return undefined}
+  if (!Array.isArray(value)) {return undefined}
   const out: string[] = []
   for (const item of value) {
-    if (typeof item === 'string') out.push(item)
+    if (typeof item === 'string') {out.push(item)}
   }
   return out.length > 0 ? out : undefined
 }
@@ -132,20 +136,20 @@ function parseExtensionsFieldStrict(row: { [key: string]: JsonValue }):
  * 将 Token List 文件中单条 token 的 JSON 转为 `@laotl5342/token-lists` 的 `TokenInfo`（与 tokenlist.schema / 前端列表一致）。
  */
 export function parseTokenInfoFromJsonValue(row: JsonValue): TokenInfo | null {
-  if (!isJsonRecord(row)) return null
+  if (!isJsonRecord(row)) {return null}
 
   const chainId = parseChainIdField(row.chainId)
-  if (chainId === null) return null
+  if (chainId === null) {return null}
 
   const addressRaw = row.address
-  if (addressRaw === undefined || addressRaw === null) return null
-  if (typeof addressRaw !== 'string') return null
+  if (addressRaw === undefined || addressRaw === null) {return null}
+  if (typeof addressRaw !== 'string') {return null}
 
   const address = normalizeAddress(chainId, addressRaw)
-  if (!address) return null
+  if (!address) {return null}
 
   const decimals = parseDecimalsField(row.decimals)
-  if (decimals === null || decimals < 0 || decimals > 255) return null
+  if (decimals === null || decimals < 0 || decimals > 255) {return null}
 
   const symbol = parseStringField(row.symbol)
   const name = parseStringField(row.name)
@@ -182,13 +186,13 @@ export function parseTokenInfoFromJsonValue(row: JsonValue): TokenInfo | null {
 
 /** 读取符合 TokenList 形状的 JSON，返回 `tokens` 数组（元素为 `JsonValue`，逐条再解析为 `TokenInfo`）。 */
 function readTokenListTokensFromFile(absPath: string): JsonValue[] | null {
-  if (!fs.existsSync(absPath)) return null
+  if (!fs.existsSync(absPath)) {return null}
   try {
     const raw = fs.readFileSync(absPath, 'utf-8')
     const data = parseSafe(raw)
-    if (!isJsonRecord(data)) return null
+    if (!isJsonRecord(data)) {return null}
     const tokens = data.tokens
-    if (!Array.isArray(tokens)) return null
+    if (!Array.isArray(tokens)) {return null}
     return tokens
   } catch {
     return null
@@ -222,7 +226,7 @@ export function mergeWebMirrorTokenListsWithDefault(
 
   if (includeDefault) {
     const p = getDefaultUniswapPackageListPath()
-    if (p) sources.push({ label: 'uniswap-default.tokenlist (package)', abs: p })
+    if (p) {sources.push({ label: 'uniswap-default.tokenlist (package)', abs: p })}
   }
 
   for (const segs of WEB_MIRROR_TOKEN_LIST_SEGMENTS) {
@@ -239,9 +243,9 @@ export function mergeWebMirrorTokenListsWithDefault(
     let added = 0
     for (const row of tokenRows) {
       const t = parseTokenInfoFromJsonValue(row)
-      if (!t) continue
+      if (!t) {continue}
       const k = tokenKey(t.chainId, t.address)
-      if (map.has(k)) continue
+      if (map.has(k)) {continue}
       map.set(k, t)
       added++
     }

@@ -1,3 +1,9 @@
+/**
+ * `batchedTransactions` Redux slice: stores EIP-5792 `wallet_sendCalls` batch metadata (`batchId` → tx hashes,
+ * `atomic`, etc.). Wired from Extension `handleSendCalls` and Mobile `signWcRequestSaga` after execution.
+ * Status polling: `getCallsStatusHelper` + `resolveBatchedTransactionAtomic`. Legacy `atomic`: migration
+ * `backfillBatchedTransactionAtomic`. Re-exports: `publicApi.ts` (not `index` — `check-file/no-index`).
+ */
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 

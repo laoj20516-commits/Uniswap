@@ -22,7 +22,7 @@ function normalizeUrl(url: string): string {
       .filter(([key, value]) => key.trim() !== '' && value.trim() !== '')
       // Sort to avoid cache key divergence caused by query order.
       .sort(([aKey, aValue], [bKey, bValue]) => {
-        if (aKey === bKey) return aValue.localeCompare(bValue)
+        if (aKey === bKey) {return aValue.localeCompare(bValue)}
         return aKey.localeCompare(bKey)
       })
     for (const [key, value] of entries) {
@@ -35,18 +35,18 @@ function normalizeUrl(url: string): string {
     const trimmed = (url ?? '').trim()
     const noHash = trimmed.split('#')[0] ?? trimmed
     const qIndex = noHash.indexOf('?')
-    if (qIndex < 0) return noHash
+    if (qIndex < 0) {return noHash}
     const base = noHash.slice(0, qIndex)
     const rawQuery = noHash.slice(qIndex + 1)
     const params = new URLSearchParams(rawQuery)
     const entries = Array.from(params.entries())
       .filter(([key, value]) => key.trim() !== '' && value.trim() !== '')
       .sort(([aKey, aValue], [bKey, bValue]) => {
-        if (aKey === bKey) return aValue.localeCompare(bValue)
+        if (aKey === bKey) {return aValue.localeCompare(bValue)}
         return aKey.localeCompare(bKey)
       })
     const normalizedParams = new URLSearchParams()
-    for (const [key, value] of entries) normalizedParams.append(key, value)
+    for (const [key, value] of entries) {normalizedParams.append(key, value)}
     const search = normalizedParams.toString()
     return `${base}${search ? `?${search}` : ''}`
   }

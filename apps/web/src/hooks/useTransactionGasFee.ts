@@ -1,5 +1,6 @@
 import { TransactionRequest } from '@ethersproject/abstract-provider'
 import { useCallback, useMemo } from 'react'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { useAsyncData } from 'utilities/src/react/hooks'
 
 enum FeeType {
@@ -100,7 +101,7 @@ export function useTransactionGasFee(
   }, [data, isLoading, speed])
 }
 
-const UNISWAP_API_URL = process.env.REACT_APP_UNISWAP_BASE_API_URL
+const UNISWAP_API_URL = readReactAppEnvVar('REACT_APP_UNISWAP_BASE_API_URL')
 
 const isErrorResponse = (res: Response, gasFee: GasFeeResponse): gasFee is GasFeeResponseError =>
   res.status < 200 || res.status > 202

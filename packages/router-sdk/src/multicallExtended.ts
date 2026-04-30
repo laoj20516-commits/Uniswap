@@ -1,7 +1,9 @@
 import { Interface } from '@ethersproject/abi'
 import { BigintIsh } from '@laotl5342/sdk-core'
-import { abi } from '@laotl5342/swap-router-contracts/artifacts/contracts/interfaces/IMulticallExtended.sol/IMulticallExtended.json'
+import IMulticallExtendedArtifact from '@laotl5342/swap-router-contracts/artifacts/contracts/interfaces/IMulticallExtended.sol/IMulticallExtended.json'
 import { Multicall, toHex } from '@laotl5342/v3-sdk'
+
+const { abi } = IMulticallExtendedArtifact as { abi: ConstructorParameters<typeof Interface>[0] }
 
 // deadline or previousBlockhash
 export type Validation = BigintIsh | string

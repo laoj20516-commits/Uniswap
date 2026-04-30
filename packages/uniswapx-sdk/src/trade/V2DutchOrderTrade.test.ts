@@ -1,11 +1,11 @@
 import { Currency, Ether, Token, TradeType } from "@laotl5342/sdk-core";
 import { BigNumber, constants, ethers } from "ethers";
 
-import { UnsignedV2DutchOrderInfo } from "../order/index.js";
+import type { UnsignedV2DutchOrderInfo } from "../order/V2DutchOrder.js";
 
 import { NativeAssets } from "./utils.js";
 
-import { V2DutchOrderTrade } from ".";
+import { V2DutchOrderTrade } from "./V2DutchOrderTrade.js";
 
 const USDC = new Token(
   1,

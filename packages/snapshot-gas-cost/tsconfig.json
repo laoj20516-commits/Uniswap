@@ -8,6 +8,13 @@
     "noEmit": false,
     "incremental": false
   },
+  "ts-node": {
+    "compilerOptions": {
+      "module": "CommonJS",
+      "moduleResolution": "node"
+    },
+    "transpileOnly": true
+  },
   "include": [
     "src/**/*"
   ]

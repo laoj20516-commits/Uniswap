@@ -6,5 +6,6 @@
 export default {
   '*.{ts,tsx,js,jsx,mjs,cjs}': ['eslint --fix', 'prettier --write'],
   '*.{json,md,css,scss,html,yml,yaml,graphql}': 'prettier --write',
-  'yarn.lock': 'yarn workspace @uniswap/interface deduplicate',
+  // Yarn Berry lockfile: classic `yarn-deduplicate` cannot parse __metadata format
+  'yarn.lock': 'yarn dedupe',
 }

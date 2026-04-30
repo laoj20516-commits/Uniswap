@@ -1,4 +1,10 @@
-import { HookFlag, getFlagsFromContractAddress } from 'components/Liquidity/utils'
+import { HookFlag, getFlagsFromContractAddress, parseRestPosition } from 'components/Liquidity/utils'
+
+describe('parseRestPosition', () => {
+  it('should return undefined when nested position payload is missing', () => {
+    expect(parseRestPosition({ status: 'OPEN' } as any)).toBeUndefined()
+  })
+})
 
 describe('getFlagsFromContractAddress', () => {
   it('should return an empty array for an address with no flags', () => {

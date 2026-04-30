@@ -6,7 +6,7 @@ import { TPool as MixedPool, Protocol, SwapRouter, Trade, ZERO } from '@uniswap/
 import { ChainId, Currency, Fraction, Token, TradeType } from '@uniswap/sdk-core'
 import { TokenList } from '@uniswap/token-lists'
 import { UniversalRouterVersion } from '@uniswap/universal-router-sdk'
-import { Pair as V2Pool } from '@uniswap/v2-sdk'
+import { Pair as V2Pool } from '@laotl5342/v2-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import retry from 'async-retry'
 import JSBI from 'jsbi'

@@ -9,6 +9,7 @@ import { TextLoader } from 'pages/Pool/Positions/shared'
 import { Dispatch, SetStateAction } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { ClickableTamaguiStyle } from 'theme/components/styles'
+import { isWeb } from 'tamagui'
 import { Flex, Text, styled, useMedia } from 'ui/src'
 import { ArrowUpDown } from 'ui/src/components/icons/ArrowUpDown'
 import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
@@ -95,6 +96,7 @@ export function LiquidityPositionFeeStats({
   tickLower,
   tickUpper,
   tickSpacing,
+  chainId,
   version,
   apr,
   currency0Info,
@@ -173,6 +175,7 @@ export function LiquidityPositionFeeStats({
           tickLower={tickLower}
           tickUpper={tickUpper}
           tickSpacing={tickSpacing}
+          chainId={chainId}
           pricesInverted={pricesInverted}
           setPricesInverted={setPricesInverted}
         />
@@ -186,6 +189,7 @@ interface LiquidityPositionMinMaxRangeProps {
   tickSpacing?: number
   tickLower?: string
   tickUpper?: string
+  chainId?: number
   pricesInverted: boolean
   setPricesInverted: Dispatch<SetStateAction<boolean>>
 }
@@ -195,6 +199,7 @@ export function MinMaxRange({
   tickLower,
   tickUpper,
   tickSpacing,
+  chainId,
   pricesInverted,
   setPricesInverted,
 }: LiquidityPositionMinMaxRangeProps) {
@@ -205,6 +210,7 @@ export function MinMaxRange({
     tickSpacing,
     tickLower,
     tickUpper,
+    chainId,
     pricesInverted,
   })
 
@@ -263,7 +269,17 @@ export function MinMaxRange({
               display="none"
               $group-item-hover={{ display: 'flex' }}
             >
-              <ArrowUpDown color="$neutral2" size="$icon.16" rotate="90deg" />
+              <Flex
+                alignItems="center"
+                justifyContent="center"
+                style={
+                  isWeb
+                    ? { transform: 'rotate(90deg)' }
+                    : { transform: [{ rotate: '90deg' }] }
+                }
+              >
+                <ArrowUpDown color="$neutral2" size="$icon.16" />
+              </Flex>
             </Flex>
           </Flex>
         </Flex>

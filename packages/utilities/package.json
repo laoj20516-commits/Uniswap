@@ -66,7 +66,9 @@
     "format": "../../scripts/prettier.sh",
     "lint": "eslint . --ext ts,tsx --max-warnings=0",
     "lint:fix": "eslint . --ext ts,tsx --fix",
-    "test": "jest --config jest.config.cjs",
+    "test": "jest --config jest.config.cjs --passWithNoTests --forceExit",
+    "test:open-handles": "node ./scripts/jest-open-handles.cjs",
+    "test:open-handles:workers": "node ./scripts/jest-open-handles-workers.cjs",
     "typecheck": "tsc -b",
     "watch": "tsc -b tsconfig.build.json --watch"
   },

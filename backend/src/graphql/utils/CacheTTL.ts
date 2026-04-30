@@ -549,38 +549,38 @@ export function getTTLByLayer(layer: CacheLayer, cacheType?: string): number {
   switch (layer) {
     case CacheLayer.LAYER1:
       // 基础数据缓存：使用较长的 TTL
-      if (cacheType === 'token') return CACHE_TTL.TOKEN
-      if (cacheType === 'tokenProject') return CACHE_TTL.TOKEN_PROJECT
+      if (cacheType === 'token') {return CACHE_TTL.TOKEN}
+      if (cacheType === 'tokenProject') {return CACHE_TTL.TOKEN_PROJECT}
       return TTL_PRESETS.LONG // 默认 1小时
 
     case CacheLayer.LAYER2:
       // 查询结果缓存：使用中等的 TTL
-      if (cacheType === 'poolList') return CACHE_TTL.POOL_LIST
-      if (cacheType === 'nftCollections') return CACHE_TTL.NFT_COLLECTIONS
-      if (cacheType === 'transactions') return CACHE_TTL.TRANSACTIONS
-      if (cacheType === 'portfolios') return CACHE_TTL.PORTFOLIOS
-      if (cacheType === 'protocolStats') return CACHE_TTL.PROTOCOL_STATS
-      if (cacheType === 'exploreStats') return CACHE_TTL.EXPLORE_STATS
-      if (cacheType === 'topTokens') return CACHE_TTL.TOP_TOKENS
-      if (cacheType === 'swappableTokens') return CACHE_TTL.SWAPPABLE_TOKENS
-      if (cacheType === 'tokenProjects') return CACHE_TTL.TOKEN_PROJECTS
-      if (cacheType === 'tokenRankings') return CACHE_TTL.TOKEN_RANKINGS
-      if (cacheType === 'searchTokens') return CACHE_TTL.SEARCH_TOKENS
-      if (cacheType === 'getPair') return CACHE_TTL.GET_PAIR
-      if (cacheType === 'getPool') return CACHE_TTL.GET_POOL
-      if (cacheType === 'getRewards') return CACHE_TTL.GET_REWARDS
-      if (cacheType === 'getPosition') return CACHE_TTL.GET_POSITION
-      if (cacheType === 'listPositions') return CACHE_TTL.LIST_POSITIONS
-      if (cacheType === 'listPools') return CACHE_TTL.LIST_POOLS
-      if (cacheType === 'image') return CACHE_TTL.IMAGE
+      if (cacheType === 'poolList') {return CACHE_TTL.POOL_LIST}
+      if (cacheType === 'nftCollections') {return CACHE_TTL.NFT_COLLECTIONS}
+      if (cacheType === 'transactions') {return CACHE_TTL.TRANSACTIONS}
+      if (cacheType === 'portfolios') {return CACHE_TTL.PORTFOLIOS}
+      if (cacheType === 'protocolStats') {return CACHE_TTL.PROTOCOL_STATS}
+      if (cacheType === 'exploreStats') {return CACHE_TTL.EXPLORE_STATS}
+      if (cacheType === 'topTokens') {return CACHE_TTL.TOP_TOKENS}
+      if (cacheType === 'swappableTokens') {return CACHE_TTL.SWAPPABLE_TOKENS}
+      if (cacheType === 'tokenProjects') {return CACHE_TTL.TOKEN_PROJECTS}
+      if (cacheType === 'tokenRankings') {return CACHE_TTL.TOKEN_RANKINGS}
+      if (cacheType === 'searchTokens') {return CACHE_TTL.SEARCH_TOKENS}
+      if (cacheType === 'getPair') {return CACHE_TTL.GET_PAIR}
+      if (cacheType === 'getPool') {return CACHE_TTL.GET_POOL}
+      if (cacheType === 'getRewards') {return CACHE_TTL.GET_REWARDS}
+      if (cacheType === 'getPosition') {return CACHE_TTL.GET_POSITION}
+      if (cacheType === 'listPositions') {return CACHE_TTL.LIST_POSITIONS}
+      if (cacheType === 'listPools') {return CACHE_TTL.LIST_POOLS}
+      if (cacheType === 'image') {return CACHE_TTL.IMAGE}
       return TTL_PRESETS.MEDIUM // 默认 30分钟
 
     case CacheLayer.LAYER3:
       // 市场数据缓存：使用较短的 TTL
-      if (cacheType === 'tokenMarket') return CACHE_TTL.TOKEN_MARKET
-      if (cacheType === 'tokenPrice') return CACHE_TTL.TOKEN_PRICE
-      if (cacheType === 'tokenFeeData') return CACHE_TTL.TOKEN_FEE_DATA
-      if (cacheType === 'tokenProtectionInfo') return CACHE_TTL.TOKEN_PROTECTION_INFO
+      if (cacheType === 'tokenMarket') {return CACHE_TTL.TOKEN_MARKET}
+      if (cacheType === 'tokenPrice') {return CACHE_TTL.TOKEN_PRICE}
+      if (cacheType === 'tokenFeeData') {return CACHE_TTL.TOKEN_FEE_DATA}
+      if (cacheType === 'tokenProtectionInfo') {return CACHE_TTL.TOKEN_PROTECTION_INFO}
       return TTL_PRESETS.SHORT // 默认 15分钟
 
     default:
@@ -710,7 +710,7 @@ export function getTTLByKeySync(key: string): number {
     const afterPrefix = key.slice('tokenProject:'.length)
     const lastColonIdx = afterPrefix.lastIndexOf(':')
     const addressPart = lastColonIdx >= 0 ? afterPrefix.slice(lastColonIdx + 1) : ''
-    if (addressPart === '') return CACHE_TTL.NATIVE_TOKEN_PROJECT
+    if (addressPart === '') {return CACHE_TTL.NATIVE_TOKEN_PROJECT}
     // 普通代币：tokenProject:chain:address 格式，使用 1h TTL
     return CACHE_TTL.TOKEN_PROJECT
   }

@@ -27,8 +27,8 @@ function is64CharPoolId(s: string): boolean {
 /** 将 64/66 字符 poolId 规范为 66 字符，与 getPoolIdToAddressMap 的键一致 */
 function normalizePoolId64To66(poolId: string): string {
   const t = poolId.trim().toLowerCase()
-  if (/^0x[a-f0-9]{64}$/.test(t)) return t
-  if (/^0x[a-f0-9]{62}$/.test(t)) return '0x00' + t.slice(2)
+  if (/^0x[a-f0-9]{64}$/.test(t)) {return t}
+  if (/^0x[a-f0-9]{62}$/.test(t)) {return '0x00' + t.slice(2)}
   return t
 }
 
@@ -407,7 +407,7 @@ export function cleanPoolData(pool: PoolDataInput, chain: Chain): CleanedPoolDat
         address: poolId, // V4 pools may use poolId as address for compatibility, but schema uses poolId
         chainId: chainIdNumber,
         protocolVersion: 'V4',
-        poolId: poolId, // Required for V4 pools
+        poolId, // Required for V4 pools
         createdAtTimestamp: cleanTimestamp(pool.createdAtTimestamp),
         feeTier: cleanFeeTier(pool.feeTier),
         txCount: cleanInteger(pool.txCount, 0),
@@ -577,7 +577,7 @@ export function cleanPoolData(pool: PoolDataInput, chain: Chain): CleanedPoolDat
         if (raw64 && typeof raw64 === 'string' && is64CharPoolId(raw64)) {
           const chainIdNum = getChainId(chain)
           const mapped = getAddressFromPoolIdMapping(chainIdNum, raw64)
-          if (mapped) poolAddress = mapped
+          if (mapped) {poolAddress = mapped}
         }
       }
 
@@ -2032,7 +2032,7 @@ export async function convertLocalPoolToV4Pool(
       __typename: GraphQLTypename.V4Pool,
       // 必需字段（前端查询: id, protocolVersion, poolId, chain）
       id: poolId, // GraphQL schema: id: ID!
-      poolId: poolId, // GraphQL schema: poolId: String!
+      poolId, // GraphQL schema: poolId: String!
       protocolVersion: ProtocolVersionEnum.V4, // GraphQL schema: protocolVersion: ProtocolVersion!
       chain: pool.chain, // GraphQL schema: chain: Chain!
       // 必需字段（前端查询: hook）
@@ -2150,7 +2150,7 @@ export function sortPoolTransactionsByField<T extends { usdValue?: { value?: unk
   orderBy?: string | null,
   asc?: boolean | null
 ): T[] {
-  if (!txs.length || !orderBy) return txs
+  if (!txs.length || !orderBy) {return txs}
   const mult = asc === true ? 1 : -1
   return [...txs].sort((a, b) => {
     let va: number

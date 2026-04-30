@@ -1,24 +1,65 @@
 /**
- * ConnectRPC 真实链路集成（Jest）：`registerConnectRpcEndpoints` + **未 mock** `connectrpcService`。
- * POST ExploreStats / ProtocolStats，断言 HTTP 200 与关键 JSON 字段（不校验数值）。
+ * ConnectRPC 真集成：`registerConnectRpcEndpoints` + **真实** `connectrpcService` + **真实**
+ * `exploreStatsService` / `protocolStatsService` / `tokenRankingsService` / pools / search（仓库内本地数据与
+ * 与 `packages/uniswap` Connect 消费约定对齐；见 `scripts/verify-connectrpc-frontend-parity.ts`）。
  *
- * 依赖：`node-modules-esm-transform-allowlist.cjs` 放行 node_modules 转译 + `babel-protobuf-cjs-transform.cjs`
- *（Babel loose CJS，兼容 `import { … } from '…_pb.js'`）。
+ * **不 mock** `connectrpcService`、`exploreStatsService`、`protocolStatsService`、`tokenRankingsService`、
+ * `getPairService` 等业务层；**亦不 mock `./proxy.js`**（与生产相同的 `createConnectRpcProxyMiddleware`）。
+ * Jest 下 `NODE_ENV=test` 时 `proxy.ts` 默认将未命中 `/v2` 的上游指向黑洞 `CONNECT_RPC_TEST_PROXY_UPSTREAM`（缺省
+ * `http://127.0.0.1:9`），避免误连生产；显式允许生产：`CONNECT_RPC_PROXY_ALLOW_PRODUCTION_IN_TEST=1`。
  *
- * 可选跳过（CI / 离线）：SKIP_CONNECTRPC_REAL_INTEGRATION=1
+ * 可选跳过整文件：`SKIP_CONNECTRPC_REAL_INTEGRATION=1`
+ * `ExploreStats` + `chainId=ALL_NETWORKS` 与单链同 suite：`exploreStatsService` 对全网池子已做「先轻量打分再 transform top-K」，
+ * 避免对全量 `localPools` 做 O(N) 重变换（旧路径在本地大数据下会像卡死）。
  *
- * 运行：
- *   yarn workspace backend test:connectrpc-real-integration
+ * 运行：`yarn workspace backend test:connectrpc-integration`（含 `exploreStatsService` 单测 + mock 接线 + 本文件真栈）或仅 real：`test:connectrpc-real-integration`
  */
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { describe, it, expect, beforeAll, jest } from '@jest/globals'
+import path from 'node:path'
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from '@jest/globals'
+import dotenv from 'dotenv'
 import express, { type Express } from 'express'
 import request from 'supertest'
 
-const REAL_TIMEOUT_MS = 180_000
+import { getRepoRootDir } from '../../utils/runtimePaths.js'
+import { clearExploreStatsCache } from '../../services/exploreStatsService.js'
+import { registerConnectRpcEndpoints } from './index.js'
 
-let registerConnectRpcEndpoints: (app: express.Application) => Promise<void>
+jest.setTimeout(180_000)
+
+const REAL_HTTP_MS = 120_000
+
+const skipFile =
+  process.env.SKIP_CONNECTRPC_REAL_INTEGRATION === '1' ||
+  process.env.SKIP_CONNECTRPC_REAL_INTEGRATION === 'true'
+
+const describeReal = skipFile ? describe.skip : describe
+
+function assertExploreStatsShape(stats: Record<string, unknown>, _label: string): void {
+  expect(stats != null && typeof stats === 'object').toBe(true)
+  for (const key of ['poolStats', 'poolStatsV2', 'poolStatsV3', 'poolStatsV4', 'tokenStats', 'transactionStats']) {
+    expect(Array.isArray(stats[key])).toBe(true)
+  }
+  expect(stats.dailyProtocolTvl != null && typeof stats.dailyProtocolTvl === 'object').toBe(true)
+  expect(stats.historicalProtocolVolume != null && typeof stats.historicalProtocolVolume === 'object').toBe(true)
+  const topRaw = stats.topTokens
+  expect(topRaw != null && typeof topRaw === 'object').toBe(true)
+  const topTokens = topRaw as Record<string, unknown>
+  for (const k of ['hourly', 'daily', 'weekly', 'monthly', 'yearly']) {
+    expect(Array.isArray(topTokens[k])).toBe(true)
+  }
+}
+
+function assertChainNameEnriched(obj: Record<string, unknown>, _label: string, nestedKey?: string): void {
+  const target = nestedKey ? (obj[nestedKey] as Record<string, unknown> | undefined) : obj
+  if (!target) {
+    return
+  }
+  if (typeof target.chainId === 'number') {
+    expect(typeof target.chainName === 'string' && String(target.chainName).length > 0).toBe(true)
+  }
+}
 
 async function createRealConnectRpcApp(): Promise<Express> {
   const app = express()
@@ -27,80 +68,173 @@ async function createRealConnectRpcApp(): Promise<Express> {
   return app
 }
 
-const skipReal =
-  process.env.SKIP_CONNECTRPC_REAL_INTEGRATION === '1' ||
-  process.env.SKIP_CONNECTRPC_REAL_INTEGRATION === 'true'
-
-const describeReal = skipReal ? describe.skip : describe
-
-describeReal('ConnectRPC v2 (real connectrpcService: ExploreStats + ProtocolStats)', () => {
+describeReal('ConnectRPC v2 (real connectrpcService + local data, frontend contract)', () => {
   let app: Express
 
   beforeAll(async () => {
-    await jest.unstable_mockModule('./proxy.js', () => ({
-      createConnectRpcProxyMiddleware: jest.fn(() => (_req: any, res: any, _next: any) => {
-        res.status(404).json({ code: 'NOT_FOUND', message: 'connectrpc proxy not used in this test' })
-      }),
-    }))
-
-    const index = await import('./index.js')
-    registerConnectRpcEndpoints = index.registerConnectRpcEndpoints
+    const root = getRepoRootDir()
+    dotenv.config({ path: path.join(root, '.env.defaults'), override: false })
     app = await createRealConnectRpcApp()
-  }, REAL_TIMEOUT_MS)
+  }, REAL_HTTP_MS)
+
+  beforeEach(async () => {
+    await clearExploreStatsCache('ALL')
+  })
+
+  /** 与旧版一致：部分模块注册短延迟清理；避免 teardown 竞态 */
+  afterAll(async () => {
+    await new Promise((r) => setTimeout(r, 2100))
+  })
 
   it(
-    'ExploreStats: 200 and stats shape',
+    'POST ExploreStats chainId=1 — 200、stats 形状、tokenStats[].chainName（与 useExploreStatsQuery / parity 脚本一致）',
     async () => {
       const res = await request(app)
         .post('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats')
         .set('Content-Type', 'application/json')
         .send({ chainId: '1', poolLimit: 4, tokenLimit: 4 })
-        .timeout(REAL_TIMEOUT_MS)
+        .timeout(REAL_HTTP_MS)
 
       expect(res.status).toBe(200)
       expect(res.headers['content-type']).toMatch(/json/)
-
-      const stats = res.body?.stats
-      expect(stats).toBeDefined()
-      expect(Array.isArray(stats.poolStats)).toBe(true)
-      expect(Array.isArray(stats.poolStatsV2)).toBe(true)
-      expect(Array.isArray(stats.poolStatsV3)).toBe(true)
-      expect(Array.isArray(stats.poolStatsV4)).toBe(true)
-      expect(Array.isArray(stats.tokenStats)).toBe(true)
-      expect(stats.dailyProtocolTvl).toBeDefined()
-      expect(stats.historicalProtocolVolume).toBeDefined()
-      expect(stats.topTokens && typeof stats.topTokens === 'object').toBe(true)
-      const top = stats.topTokens as Record<string, unknown>
-      for (const k of ['hourly', 'daily', 'weekly', 'monthly', 'yearly']) {
-        expect(Array.isArray(top[k])).toBe(true)
-      }
-      expect(Array.isArray(stats.transactionStats)).toBe(true)
-      if (stats.tokenStats.length > 0) {
-        expect(typeof stats.tokenStats[0].chainName).toBe('string')
-        expect(String(stats.tokenStats[0].chainName).length).toBeGreaterThan(0)
+      const body = res.body as Record<string, unknown>
+      assertExploreStatsShape(body.stats as Record<string, unknown>, 'ExploreStats')
+      const tokenStats = (body.stats as Record<string, unknown>).tokenStats as unknown[]
+      if (tokenStats.length > 0) {
+        const t0 = tokenStats[0] as Record<string, unknown>
+        expect(typeof t0.chainName === 'string' && String(t0.chainName).length > 0).toBe(true)
       }
     },
-    REAL_TIMEOUT_MS
+    REAL_HTTP_MS,
   )
 
   it(
-    'ProtocolStats: 200 and protocol chart + chain meta',
+    'POST ProtocolStats chainId=1 — 200、dailyProtocolTvl、historicalProtocolVolume、chainId、chainName',
     async () => {
       const res = await request(app)
         .post('/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats')
         .set('Content-Type', 'application/json')
         .send({ chainId: '1' })
-        .timeout(REAL_TIMEOUT_MS)
+        .timeout(REAL_HTTP_MS)
 
       expect(res.status).toBe(200)
-      const body = res.body
+      const body = res.body as Record<string, unknown>
       expect(body.dailyProtocolTvl).toBeDefined()
       expect(body.historicalProtocolVolume).toBeDefined()
-      expect(body.chainId).toBeDefined()
+      expect(body.chainId != null).toBe(true)
       expect(['string', 'number'].includes(typeof body.chainId)).toBe(true)
-      expect(typeof body.chainName).toBe('string')
-      expect(String(body.chainName).length).toBeGreaterThan(0)
+      expect(typeof body.chainName === 'string' && String(body.chainName).length > 0).toBe(true)
     },
-    REAL_TIMEOUT_MS
+    REAL_HTTP_MS,
+  )
+
+  it(
+    'POST TokenRankings chainId=1 — 200、tokenRankings 对象（路由层 snake→camel 后与前端一致）',
+    async () => {
+      const res = await request(app)
+        .post('/v2/uniswap.explore.v1.ExploreStatsService/TokenRankings')
+        .set('Content-Type', 'application/json')
+        .send({ chainId: '1', limit: 5 })
+        .timeout(REAL_HTTP_MS)
+
+      expect(res.status).toBe(200)
+      const body = res.body as Record<string, unknown>
+      expect(body.tokenRankings != null && typeof body.tokenRankings === 'object').toBe(true)
+    },
+    REAL_HTTP_MS,
+  )
+
+  it('POST SearchTokens — 200、tokens[]、有结果时 tokens[0] 含 chainName（数字 chainId）', async () => {
+    const res = await request(app)
+      .post('/v2/search.v1.SearchService/SearchTokens')
+      .set('Content-Type', 'application/json')
+      .send({ query: 'eth' })
+      .timeout(REAL_HTTP_MS)
+
+    expect(res.status).toBe(200)
+    const body = res.body as Record<string, unknown>
+    expect(Array.isArray(body.tokens)).toBe(true)
+    const tokens = body.tokens as Record<string, unknown>[]
+    if (tokens.length > 0) {
+      assertChainNameEnriched(tokens[0], 'SearchTokens tokens[0]')
+    }
+  })
+
+  it('POST PoolsService/GetPair — 200、pair、根与 pair 上 chainName 注入', async () => {
+    const res = await request(app)
+      .post('/v2/pools.v1.PoolsService/GetPair')
+      .set('Content-Type', 'application/json')
+      .send({
+        chainId: 1,
+        pairAddress: '0xB4e16d0168e52d35CaCD2c6185b44281Ec28C9Dc',
+      })
+      .timeout(REAL_HTTP_MS)
+
+    expect(res.status).toBe(200)
+    const body = res.body as Record<string, unknown>
+    expect(body.pair != null).toBe(true)
+    assertChainNameEnriched(body, 'GetPair root')
+    assertChainNameEnriched(body, 'GetPair pair', 'pair')
+  })
+
+  it('未注册 /v2 走真实 proxy 中间件且 Jest 默认上游为黑洞（不连生产）', async () => {
+    const res = await request(app)
+      .post('/v2/nonexistent.v1.FakeService/FakeMethod')
+      .set('Content-Type', 'application/json')
+      .send({})
+      .timeout(8000)
+    expect([500, 502, 504]).toContain(res.status)
+  })
+
+  it('POST PoolsService/GetPool — 200、pool、chainName 注入', async () => {
+    const res = await request(app)
+      .post('/v2/pools.v1.PoolsService/GetPool')
+      .set('Content-Type', 'application/json')
+      .send({
+        chainId: 1,
+        poolId: '0x8ad599c3A0ff1De082011EFDDc58f1908eb6e6D8',
+        protocolVersion: 2,
+      })
+      .timeout(REAL_HTTP_MS)
+
+    expect(res.status).toBe(200)
+    const body = res.body as Record<string, unknown>
+    expect(body.pool != null).toBe(true)
+    assertChainNameEnriched(body, 'GetPool root')
+    assertChainNameEnriched(body, 'GetPool pool', 'pool')
+  })
+})
+
+describeReal('ConnectRPC ExploreStats ALL_NETWORKS', () => {
+  let app: Express
+
+  beforeAll(async () => {
+    const root = getRepoRootDir()
+    dotenv.config({ path: path.join(root, '.env.defaults'), override: false })
+    app = await createRealConnectRpcApp()
+  }, REAL_HTTP_MS)
+
+  beforeEach(async () => {
+    await clearExploreStatsCache('ALL')
+  })
+
+  afterAll(async () => {
+    await new Promise((r) => setTimeout(r, 2100))
+  })
+
+  it(
+    'POST ExploreStats chainId=ALL_NETWORKS — 200 且 stats 形状与单链一致（EXPLORE_STATS_ALL_NETWORKS_SKIP_HEAVY 下仍须完成）',
+    async () => {
+      const res = await request(app)
+        .post('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats')
+        .set('Content-Type', 'application/json')
+        .send({ chainId: 'ALL_NETWORKS', poolLimit: 4, tokenLimit: 4 })
+        .timeout(REAL_HTTP_MS)
+
+      expect(res.status).toBe(200)
+      const body = res.body as Record<string, unknown>
+      assertExploreStatsShape(body.stats as Record<string, unknown>, 'ExploreStats ALL_NETWORKS')
+    },
+    REAL_HTTP_MS,
   )
 })

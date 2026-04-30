@@ -20,6 +20,7 @@ export function SwapDisplay({
   outputCurrencyInfo,
   chainId,
   transactionGasFeeResult,
+  disableConfirm,
   onCancel,
   onConfirm,
   isUniswapX,
@@ -32,6 +33,7 @@ export function SwapDisplay({
   outputCurrencyInfo: Maybe<CurrencyInfo>
   chainId: UniverseChainId | null
   transactionGasFeeResult?: GasFeeResult
+  disableConfirm?: boolean
   onCancel?: () => Promise<void>
   onConfirm?: () => Promise<void>
   isUniswapX?: boolean
@@ -78,6 +80,7 @@ export function SwapDisplay({
   return (
     <DappRequestContent
       showNetworkCost
+      disableConfirm={disableConfirm}
       confirmText={isWrap ? t('swap.button.wrap') : isUnwrap ? t('common.unwrap.button') : t('swap.button.swap')}
       headerIcon={
         showSplitLogo ? (

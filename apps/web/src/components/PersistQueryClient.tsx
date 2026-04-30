@@ -6,7 +6,8 @@ import { MAX_REACT_QUERY_CACHE_TIME_MS } from 'utilities/src/time/time'
 
 const persistOptions: React.ComponentProps<typeof PersistQueryClientProvider>['persistOptions'] = {
   // Change this unique string whenever we want to bust the entire cache.
-  buster: 'v0',
+  // Bump when persisted query shapes change (e.g. connect-rest fixture index: Set → string[] coercion).
+  buster: 'v1',
   maxAge: MAX_REACT_QUERY_CACHE_TIME_MS,
   persister: createSyncStoragePersister({ storage: localStorage }),
 }

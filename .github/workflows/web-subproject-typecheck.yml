@@ -1,0 +1,55 @@
+name: Web subproject typecheck
+
+on:
+  push:
+    paths:
+      - 'apps/web/**'
+      - 'packages/ui/**'
+      - 'packages/uniswap/**'
+      - 'packages/utilities/**'
+      - 'config/tsconfig/**'
+      - '.github/workflows/web-subproject-typecheck.yml'
+  pull_request:
+    paths:
+      - 'apps/web/**'
+      - 'packages/ui/**'
+      - 'packages/uniswap/**'
+      - 'packages/utilities/**'
+      - 'config/tsconfig/**'
+      - '.github/workflows/web-subproject-typecheck.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: web-subproject-typecheck-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-subproject-typecheck:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.13.1'
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Yarn install
+        run: yarn install --immutable
+
+      - name: Check delegation naming whitelist
+        run: yarn g:check:naming-whitelist
+
+      - name: Guard tsconfig subproject boundaries
+        run: yarn workspace @uniswap/interface verify:subproject-typecheck-config
+
+      # 固化 web 子工程规则，避免回退到旧的整仓混合 typecheck 行为
+      - name: Typecheck web cloud subproject
+        run: yarn workspace @uniswap/interface typecheck:cloud
+
+      - name: Typecheck web cypress subproject
+        run: yarn workspace @uniswap/interface typecheck:cypress
+

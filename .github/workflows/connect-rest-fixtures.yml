@@ -50,6 +50,9 @@ jobs:
       - name: Yarn install
         run: yarn install --immutable
 
+      - name: Check delegation naming whitelist
+        run: yarn g:check:naming-whitelist
+
       - name: Fixture filename + fetch helper tests
         run: yarn workspace uniswap test --testPathPattern='connectRestFixtureFilenames|fetchConnectRestExploreFixture|connectRestPoolsFixtureHash'
 
@@ -68,6 +71,9 @@ jobs:
 
       - name: Yarn install
         run: yarn install --immutable
+
+      - name: Check delegation naming whitelist
+        run: yarn g:check:naming-whitelist
 
       - name: Generate default connect-rest fixtures
         run: yarn workspace uniswap generate:connect-rest-fixtures

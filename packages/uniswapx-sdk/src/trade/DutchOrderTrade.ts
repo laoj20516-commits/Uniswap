@@ -1,6 +1,7 @@
 import { Currency, CurrencyAmount, Price, TradeType } from "@laotl5342/sdk-core";
 
-import { DutchOrder, DutchOrderInfo } from "../order/index.js";
+import { DutchOrder, DutchOrderInfo } from "../order/DutchOrder.js";
+import type { DutchOutput } from "../order/types.js";
 
 import { areCurrenciesEqual } from "./utils.js";
 
@@ -51,7 +52,7 @@ export class DutchOrderTrade<
   public get outputAmounts(): CurrencyAmount<TOutput>[] {
     if (this._outputAmounts) return this._outputAmounts;
 
-    const amounts = this.order.info.outputs.map((output) => {
+    const amounts = this.order.info.outputs.map((output: DutchOutput) => {
       // assume single chain ids across all outputs for now
       const currencyOut = this._currenciesOut.find((currency) =>
         areCurrenciesEqual(currency, output.token, currency.chainId)

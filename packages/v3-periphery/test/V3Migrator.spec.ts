@@ -1,14 +1,11 @@
-import { Fixture } from 'ethereum-waffle'
-import { constants, Contract, Wallet } from 'ethers'
-import { ethers, waffle } from 'hardhat'
-import {
-  IUniswapV2Pair,
-  IUniswapV3Factory,
-  IWETH9,
-  MockTimeNonfungiblePositionManager,
-  TestERC20,
-  V3Migrator,
-} from '../typechain'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { constants, Contract } from 'ethers'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import type { Fixture } from './shared/fixtureTypes'
+import type { IUniswapV2Pair } from '@laotl5342/v2-core/typechain'
+import type { IUniswapV3Factory } from '@laotl5342/v3-core/typechain'
+import { IWETH9, MockTimeNonfungiblePositionManager, TestERC20, V3Migrator } from '../typechain'
 import completeFixture from './shared/completeFixture'
 import { v2FactoryFixture } from './shared/externalFixtures'
 
@@ -16,12 +13,12 @@ import { abi as PAIR_V2_ABI } from '@uniswap/v2-core/build/UniswapV2Pair.json'
 import { expect } from 'chai'
 import { FeeAmount } from './shared/constants'
 import { encodePriceSqrt } from './shared/encodePriceSqrt'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 import { sortedTokens } from './shared/tokenSort'
 import { getMaxTick, getMinTick } from './shared/ticks'
 
 describe('V3Migrator', () => {
-  let wallet: Wallet
+  let wallet: SignerWithAddress
 
   const migratorFixture: Fixture<{
     factoryV2: Contract
@@ -30,10 +27,10 @@ describe('V3Migrator', () => {
     weth9: IWETH9
     nft: MockTimeNonfungiblePositionManager
     migrator: V3Migrator
-  }> = async (wallets, provider) => {
-    const { factory, tokens, nft, weth9 } = await completeFixture(wallets, provider)
+  }> = async () => {
+    const { factory, tokens, nft, weth9 } = await completeFixture()
 
-    const { factory: factoryV2 } = await v2FactoryFixture(wallets, provider)
+    const { factory: factoryV2 } = await v2FactoryFixture()
 
     const token = tokens[0]
     await token.approve(factoryV2.address, constants.MaxUint256)
@@ -65,15 +62,11 @@ describe('V3Migrator', () => {
   let migrator: V3Migrator
   let pair: IUniswapV2Pair
 
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
-
   const expectedLiquidity = 10000 - 1000
 
-  before('create fixture loader', async () => {
-    const wallets = await (ethers as any).getSigners()
+  before('get wallet', async () => {
+    const wallets = await ethers.getSigners()
     wallet = wallets[0]
-
-    loadFixture = waffle.createFixtureLoader(wallets)
   })
 
   beforeEach('load fixture', async () => {

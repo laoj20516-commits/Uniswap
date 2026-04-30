@@ -135,16 +135,16 @@ const GET_TOKEN_MARKET = gql`
 type PoolAgg = { tvlHalfSum: number; volSum: number }
 
 function needsFillAmount(v: unknown): boolean {
-  if (v == null) return true
-  if (typeof v !== 'number') return true
-  if (!Number.isFinite(v)) return true
+  if (v == null) {return true}
+  if (typeof v !== 'number') {return true}
+  if (!Number.isFinite(v)) {return true}
   return v === 0
 }
 
 function parsePositiveNum(v: unknown): number | null {
-  if (v == null) return null
+  if (v == null) {return null}
   const n = typeof v === 'number' ? v : parseFloat(String(v))
-  if (!Number.isFinite(n) || n <= 0) return null
+  if (!Number.isFinite(n) || n <= 0) {return null}
   return n
 }
 
@@ -166,24 +166,24 @@ function poolVolumeUsd(pool: Record<string, unknown>): number {
 
 function buildPoolAggByToken(pools: unknown[]): Map<string, PoolAgg> {
   const map = new Map<string, PoolAgg>()
-  if (!Array.isArray(pools)) return map
+  if (!Array.isArray(pools)) {return map}
   for (const p of pools) {
-    if (!p || typeof p !== 'object') continue
+    if (!p || typeof p !== 'object') {continue}
     const pool = p as Record<string, unknown>
     const chainId = pool.chainId
-    if (typeof chainId !== 'number') continue
+    if (typeof chainId !== 'number') {continue}
     const tvl = poolTvlUsd(pool)
     const vol = poolVolumeUsd(pool)
-    if (tvl <= 0 && vol <= 0) continue
+    if (tvl <= 0 && vol <= 0) {continue}
     const t0 = pool.token0 as { address?: string } | undefined
     const t1 = pool.token1 as { address?: string } | undefined
     for (const tok of [t0, t1]) {
       const addr = tok?.address?.toLowerCase()
-      if (!addr || !/^0x[a-f0-9]{40}$/.test(addr)) continue
+      if (!addr || !/^0x[a-f0-9]{40}$/.test(addr)) {continue}
       const key = `${chainId}:${addr}`
       const cur = map.get(key) ?? { tvlHalfSum: 0, volSum: 0 }
-      if (tvl > 0) cur.tvlHalfSum += tvl / 2
-      if (vol > 0) cur.volSum += vol
+      if (tvl > 0) {cur.tvlHalfSum += tvl / 2}
+      if (vol > 0) {cur.volSum += vol}
       map.set(key, cur)
     }
   }
@@ -191,22 +191,22 @@ function buildPoolAggByToken(pools: unknown[]): Map<string, PoolAgg> {
 }
 
 function extractExplicitPoolPrice(chainId: number, addressLower: string, pools: unknown[]): number | null {
-  if (!Array.isArray(pools)) return null
+  if (!Array.isArray(pools)) {return null}
   for (const p of pools) {
-    if (!p || typeof p !== 'object') continue
+    if (!p || typeof p !== 'object') {continue}
     const pool = p as Record<string, unknown>
-    if (pool.chainId !== chainId) continue
+    if (pool.chainId !== chainId) {continue}
     const a0 = (pool.token0 as { address?: string } | undefined)?.address?.toLowerCase()
     const a1 = (pool.token1 as { address?: string } | undefined)?.address?.toLowerCase()
     const tp0 = pool.token0Price
     const tp1 = pool.token1Price
     if (a0 === addressLower && tp0 != null) {
       const price = typeof tp0 === 'string' ? parseFloat(tp0) : (tp0 as number)
-      if (Number.isFinite(price) && price > 0) return price
+      if (Number.isFinite(price) && price > 0) {return price}
     }
     if (a1 === addressLower && tp1 != null) {
       const price = typeof tp1 === 'string' ? parseFloat(tp1) : (tp1 as number)
-      if (Number.isFinite(price) && price > 0) return price
+      if (Number.isFinite(price) && price > 0) {return price}
     }
   }
   return null
@@ -218,11 +218,11 @@ function latestHistoricalPoint(
   addressLower: string,
   field: 'value' | 'price'
 ): number | null {
-  if (!hist) return null
+  if (!hist) {return null}
   const byChain = hist[String(chainId)]
-  if (!byChain) return null
+  if (!byChain) {return null}
   const series = byChain[addressLower]
-  if (!Array.isArray(series) || series.length === 0) return null
+  if (!Array.isArray(series) || series.length === 0) {return null}
   const last = series[series.length - 1] as Record<string, unknown>
   const v = field === 'price' ? last.price : last.value
   return parsePositiveNum(v)
@@ -240,7 +240,7 @@ const subgraphClients = new Map<string, ApolloClient<unknown>>()
 
 function getSubgraphClient(chainKey: string): ApolloClient<unknown> | null {
   const url = SUBGRAPH_URLS[chainKey]
-  if (!url) return null
+  if (!url) {return null}
   let c = subgraphClients.get(chainKey)
   if (!c) {
     c = createClient(url)
@@ -301,9 +301,9 @@ type CoinGeckoTokenMarket = {
 }
 
 async function fetchCoinGeckoTokenMarket(chainName: string, addressLower: string): Promise<CoinGeckoTokenMarket | null> {
-  if (process.env.ENABLE_COINGECKO_PRICE_API !== 'true') return null
+  if (process.env.ENABLE_COINGECKO_PRICE_API !== 'true') {return null}
   const platform = COINGECKO_PLATFORM[chainName]
-  if (!platform) return null
+  if (!platform) {return null}
   const apiKey = process.env.COINGECKO_API_KEY
   const apiKeyParam = apiKey ? `?x_cg_demo_api_key=${apiKey}` : ''
   let url: string
@@ -318,7 +318,7 @@ async function fetchCoinGeckoTokenMarket(chainName: string, addressLower: string
       headers: { Accept: 'application/json', 'User-Agent': 'Uniswap-Interface/1.0' },
       signal: AbortSignal.timeout(8000),
     })
-    if (!res.ok) return null
+    if (!res.ok) {return null}
     const data = (await res.json()) as {
       market_data?: {
         current_price?: { usd?: number }
@@ -341,9 +341,9 @@ async function fetchCoinGeckoTokenMarket(chainName: string, addressLower: string
       typeof md.price_change_percentage_1h_in_currency === 'object'
     ) {
       const u = md.price_change_percentage_1h_in_currency.usd
-      if (typeof u === 'number' && Number.isFinite(u)) priceChangePct1h = u
+      if (typeof u === 'number' && Number.isFinite(u)) {priceChangePct1h = u}
     }
-    if (price == null && priceChangePct24h == null && priceChangePct1h == null) return null
+    if (price == null && priceChangePct24h == null && priceChangePct1h == null) {return null}
     return { price, priceChangePct24h, priceChangePct1h }
   } catch {
     return null
@@ -352,7 +352,7 @@ async function fetchCoinGeckoTokenMarket(chainName: string, addressLower: string
 
 function ensureChainName(token: Record<string, unknown>, chainId: number): string {
   const c = token.chain
-  if (typeof c === 'string' && c.length > 0) return c.toUpperCase()
+  if (typeof c === 'string' && c.length > 0) {return c.toUpperCase()}
   const rev: Record<number, string> = {
     1: 'ETHEREUM',
     137: 'POLYGON',
@@ -388,9 +388,9 @@ function setAmount(
     market[field] = { __typename: 'Amount', id, value, currency: 'USD' }
   } else {
     cur.value = value
-    if (!cur.id) cur.id = id
-    if (!cur.__typename) cur.__typename = 'Amount'
-    if (!cur.currency) cur.currency = 'USD'
+    if (!cur.id) {cur.id = id}
+    if (!cur.__typename) {cur.__typename = 'Amount'}
+    if (!cur.currency) {cur.currency = 'USD'}
   }
 }
 
@@ -407,9 +407,9 @@ function setPercentAmount(
     market[field] = { __typename: 'Amount', id, value, currency: 'USD' }
   } else {
     cur.value = value
-    if (!cur.id) cur.id = id
-    if (!cur.__typename) cur.__typename = 'Amount'
-    if (!cur.currency) cur.currency = 'USD'
+    if (!cur.id) {cur.id = id}
+    if (!cur.__typename) {cur.__typename = 'Amount'}
+    if (!cur.currency) {cur.currency = 'USD'}
   }
 }
 
@@ -470,10 +470,10 @@ async function run(): Promise<void> {
   type Job = { token: Record<string, unknown>; chainId: number; addr: string; chainName: string; subgraphKey: string | null }
   const jobs: Job[] = []
   for (const t of tokens) {
-    if (!t || typeof t !== 'object') continue
+    if (!t || typeof t !== 'object') {continue}
     const chainId = t.chainId
     const addr = typeof t.address === 'string' ? t.address.trim().toLowerCase() : ''
-    if (typeof chainId !== 'number' || !/^0x[a-f0-9]{40}$/.test(addr)) continue
+    if (typeof chainId !== 'number' || !/^0x[a-f0-9]{40}$/.test(addr)) {continue}
 
     const market = (t.market ?? {}) as Record<string, unknown>
     const needPrice =
@@ -489,7 +489,7 @@ async function run(): Promise<void> {
     const needPct1h =
       needsFillPercentField(market, 'pricePercentChange1Hour') || needsFillTopLevelNumberField(t, 'priceChange1h')
 
-    if (!needPrice && !needVol && !needTvl && !needPct24 && !needPct1h) continue
+    if (!needPrice && !needVol && !needTvl && !needPct24 && !needPct1h) {continue}
 
     const chainName = ensureChainName(t, chainId)
     const sk = CHAIN_ID_TO_SUBGRAPH_CHAIN[chainId]
@@ -545,7 +545,7 @@ async function run(): Promise<void> {
     let touched = false
 
     if (needPrice) {
-      let p =
+      const p =
         sub.price ??
         cg?.price ??
         extractExplicitPoolPrice(chainId, addr, pools) ??
@@ -629,7 +629,7 @@ async function run(): Promise<void> {
       }
     }
 
-    if (touched) tokensTouched += 1
+    if (touched) {tokensTouched += 1}
   }
 
   for (let i = 0; i < toRun.length; i += concurrency) {

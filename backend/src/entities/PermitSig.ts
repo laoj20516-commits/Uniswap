@@ -87,7 +87,8 @@ export class PermitSigEntity {
   @Column({ type: 'text', nullable: true, comment: '错误信息' })
   error!: string | null
 
-  @Column({ type: 'jsonb', nullable: true, comment: '额外的元数据' })
+  /** simple-json：Postgres 存 json、SQLite 存文本；勿用 jsonb 以便本地 SQLite 回退 */
+  @Column({ type: 'simple-json', nullable: true, comment: '额外的元数据' })
   metadata?: Permit2Metadata
 
   @Column({ type: 'text', nullable: true, comment: '原始EIP-712消息', name: 'rawmessage' })
@@ -109,13 +110,14 @@ export class PermitSigEntity {
   @UpdateDateColumn({ comment: '更新时间', name: 'updatedat' })
   updatedAt!: Date
 
-  @Column({ type: 'timestamp', nullable: true, comment: '提交时间', name: 'submittedat' })
+  /** datetime：与 Postgres / SQLite（dev 回退）兼容；勿单独用 timestamp（SQLite 驱动不认） */
+  @Column({ type: 'datetime', nullable: true, comment: '提交时间', name: 'submittedat' })
   submittedAt!: Date | null
 
-  @Column({ type: 'timestamp', nullable: true, comment: '确认时间', name: 'confirmedat' })
+  @Column({ type: 'datetime', nullable: true, comment: '确认时间', name: 'confirmedat' })
   confirmedAt!: Date | null
 
-  @Column({ type: 'timestamp', nullable: true, comment: '过期时间', name: 'expiredat' })
+  @Column({ type: 'datetime', nullable: true, comment: '过期时间', name: 'expiredat' })
   expiredAt!: Date | null
 
   // 计算属性：是否过期

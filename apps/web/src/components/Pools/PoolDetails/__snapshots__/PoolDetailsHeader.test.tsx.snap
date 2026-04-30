@@ -192,7 +192,6 @@ exports[`PoolDetailsHeader renders breadcrumb text correctly 1`] = `
         >
           USDC / WETH
         </h1>
-         
         <div
           class="_color-_platformweb_neutral2 _whiteSpace-_platformweb_nowrap _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-10px _cursor-pointer"
           data-testid="breadcrumb-token-address"
@@ -694,7 +693,7 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
                             >
                               <img
                                 height="24"
-                                src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48/logo.png"
+                                src="https://example.com/logo.png"
                                 style="object-fit: contain; border-radius: 12px; z-index: 1;"
                                 width="24"
                               />
@@ -762,7 +761,7 @@ exports[`PoolDetailsHeader renders header text correctly 1`] = `
                             >
                               <img
                                 height="24"
-                                src="https://raw.githubusercontent.com/Uniswap/assets/master/blockchains/ethereum/assets/0xC02aaA39b223FE8D0A0e5C4F27eAD9083C756Cc2/logo.png"
+                                src="https://example.com/logo.png"
                                 style="object-fit: contain; border-radius: 12px; z-index: 1;"
                                 width="24"
                               />

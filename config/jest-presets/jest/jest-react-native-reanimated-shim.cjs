@@ -6,7 +6,10 @@
  */
 'use strict'
 
-const ReactNative = require('react-native')
+/** Lazy so Jest can run `react-native/jest/setup` before this module touches `NativeModules`. */
+function getRN() {
+  return require('react-native')
+}
 
 // `@gorhom/bottom-sheet` does `require('react-native-reanimated').default.addWhitelistedUIProps(...)`.
 // Those APIs must live on `default`, not only as named exports.
@@ -18,13 +21,27 @@ const defaultExport = {
   createAnimatedComponent: (Component) => Component,
   addWhitelistedUIProps: jest.fn(),
   addWhitelistedNativeProps: jest.fn(),
-  View: ReactNative.View,
-  ScrollView: ReactNative.ScrollView,
-  Text: ReactNative.Text,
-  Image: ReactNative.Image,
-  FlatList: ReactNative.FlatList,
-  ImageBackground: ReactNative.ImageBackground,
-  TextInput: ReactNative.TextInput,
+  get View() {
+    return getRN().View
+  },
+  get ScrollView() {
+    return getRN().ScrollView
+  },
+  get Text() {
+    return getRN().Text
+  },
+  get Image() {
+    return getRN().Image
+  },
+  get FlatList() {
+    return getRN().FlatList
+  },
+  get ImageBackground() {
+    return getRN().ImageBackground
+  },
+  get TextInput() {
+    return getRN().TextInput
+  },
 }
 
 const Reanimated = {
@@ -34,6 +51,8 @@ const Reanimated = {
   setUpTests: jest.fn(),
   createAnimatedComponent: (Component) => Component,
   useSharedValue: (initial) => ({ value: initial }),
+  /** Named export used by app/tests (`import { makeMutable } from 'react-native-reanimated'`). */
+  makeMutable: (initial) => ({ value: initial }),
   useAnimatedStyle: (updater) => updater(),
   useDerivedValue: (updater) => ({ value: updater() }),
   useAnimatedProps: (updater) => updater(),

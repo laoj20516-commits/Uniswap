@@ -85,9 +85,14 @@ export function buildDefaultGraphqlHttpHeaders(
 /**
  * graphql-ws `connectionParams`（与 HTTP {@link buildDefaultGraphqlHttpHeaders} 对齐的 API key 规则及身份头）。
  * 不含 `Content-Type` / `Origin`。
+ *
+ * **参数须与 HttpLink 的 URI 一致**（如 `uniswapUrls.graphQLUrl`、相对 `/v1/graphql`），不要用解析后的绝对 `ws:` URL。
+ * 否则相对路径 + LAN/端口回退解析出的 WS host 可能不含 `localhost`/`127.0.0.1`，会与 HTTP 的「是否发往默认网关」判定漂移，误带 `X-API-KEY`（托管网关侧易出现 JWT / audience 类错误）。
+ *
+ * 后端 `websocketServer` 另支持扩展字段 `chain`（`Chain` 枚举字符串）；由调用方在返回值上自行 merge，本函数不写入。
  */
-export function buildGraphqlWsConnectionParams(wsUrl: string): Record<string, string> {
-  const skipApiKey = isLocalOrRelativeGraphqlHttpUrl(wsUrl)
+export function buildGraphqlWsConnectionParams(graphqlHttpUrl: string): Record<string, string> {
+  const skipApiKey = isLocalOrRelativeGraphqlHttpUrl(graphqlHttpUrl)
 
   const params: Record<string, string> = stripOriginHeaders({
     'x-request-source': REQUEST_SOURCE,

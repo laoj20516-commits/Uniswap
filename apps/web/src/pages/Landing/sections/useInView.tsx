@@ -5,6 +5,13 @@ export const useInView = () => {
   const [inView, setInView] = useState(false)
 
   useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') {
+      return undefined
+    }
+    const node = ref.current
+    if (!node) {
+      return undefined
+    }
     const io = new IntersectionObserver(
       (entries) => {
         if (!entries.length) {
@@ -20,7 +27,7 @@ export const useInView = () => {
       },
     )
 
-    io.observe(ref.current)
+    io.observe(node)
 
     return () => {
       io.disconnect()

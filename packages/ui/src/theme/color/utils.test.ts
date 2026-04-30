@@ -1,6 +1,6 @@
 import { opacifyRaw } from 'ui/src/theme'
 
-jest.mock('utilities/src/logger/logger', () => {
+jest.mock('utilities/src/logger/logger', (): { getLogger: () => Record<string, jest.Mock> } => {
   const mock = {
     debug: jest.fn(),
     info: jest.fn(),

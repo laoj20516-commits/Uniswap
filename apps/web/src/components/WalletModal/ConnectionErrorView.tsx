@@ -26,8 +26,34 @@ const AlertTriangleIcon = styled(AlertTriangle, {
   color: '$statusCritical',
 })
 
+function getWalletErrorDetails(error: unknown): string | null {
+  if (!error || typeof error !== 'object') {
+    return null
+  }
+
+  const codeRaw = 'code' in error ? (error as { code?: unknown }).code : undefined
+  const messageRaw = 'message' in error ? (error as { message?: unknown }).message : undefined
+  const code =
+    typeof codeRaw === 'number' ? codeRaw : typeof codeRaw === 'string' ? Number(codeRaw) : undefined
+  const codeText = Number.isFinite(code) ? String(code) : null
+  const message = typeof messageRaw === 'string' ? messageRaw.trim() : ''
+
+  if (!codeText && !message) {
+    return null
+  }
+
+  if (codeText && message) {
+    return `code: ${codeText} | message: ${message}`
+  }
+  if (codeText) {
+    return `code: ${codeText}`
+  }
+  return `message: ${message}`
+}
+
 export default function ConnectionErrorView() {
   const connection = useConnect()
+  const errorDetails = getWalletErrorDetails(connection?.error)
 
   const retry = useCallback(() => {
     const connector = connection?.variables?.connector
@@ -60,6 +86,11 @@ export default function ConnectionErrorView() {
         >
           <Trans i18nKey="wallet.connectionFailed.message" />
         </ThemedText.BodyPrimary>
+        {errorDetails && (
+          <ThemedText.BodySmall color="neutral2" textAlign="center" marginBottom="$spacing20">
+            {errorDetails}
+          </ThemedText.BodySmall>
+        )}
         <Button emphasis="primary" variant="branded" size="large" onPress={retry}>
           <Trans i18nKey="common.tryAgain.error" />
         </Button>

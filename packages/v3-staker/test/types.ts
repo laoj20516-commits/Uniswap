@@ -1,9 +1,9 @@
 /// <reference path="./matchers/beWithin.ts"/>
 
-import { createFixtureLoader } from './shared/provider'
+import type { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import { UniswapFixtureType } from './shared/fixtures'
 
-export type LoadFixtureFunction = ReturnType<typeof createFixtureLoader>
+export type LoadFixtureFunction = typeof loadFixture
 
 export type TestContext = UniswapFixtureType & {
   subject?: Function

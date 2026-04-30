@@ -18,7 +18,7 @@ export const SlideOutMenu = ({
 
   const updatedScrollbarStyles = {
     ...scrollbarStyles,
-    '::-webkit-scrollbar-track': {
+    '&::WebkitScrollbarTrack': {
       marginTop: '40px',
     },
   }

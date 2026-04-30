@@ -333,7 +333,7 @@ export function generateOrderHashV3(
           swapper: orderInfo.swapper,
           deadline: BigNumber.from(orderInfo.deadline),
           nonce: BigNumber.from(orderInfo.nonce),
-          inputToken: inputToken,
+          inputToken,
           inputStartAmount: BigNumber.from(orderInfo.input.startAmount),
           inputEndAmount: BigNumber.from(orderInfo.input.maxAmount),
           outputToken: orderInfo.outputs[0].token,
@@ -1167,7 +1167,7 @@ export async function generateBridgeQuote(
     swapper,
     input: {
       token: tokenIn,
-      amount: amount,
+      amount,
       decimals: inputTokenInfo.decimals.toString(),
     },
     output: {
@@ -1304,7 +1304,7 @@ export async function generateLimitOrderQuote(
       : undefined
 
   const parseClassicDecimals = (raw: string | undefined, fallback: number): number => {
-    if (raw === undefined || raw === '') return fallback
+    if (raw === undefined || raw === '') {return fallback}
     const n = parseInt(String(raw), 10)
     return Number.isFinite(n) && n >= 0 && n <= 255 ? n : fallback
   }
@@ -1327,7 +1327,7 @@ export async function generateLimitOrderQuote(
     swapper,
     input: {
       token: tokenIn,
-      amount: amount,
+      amount,
       decimals: inputDecimals.toString(),
     },
     output: {
@@ -1436,7 +1436,7 @@ export async function generateWrapUnwrapQuote(
     swapper,
     input: {
       token: inputToken || (NATIVE_TOKEN_ADDRESS || ''),
-      amount: amount,
+      amount,
       decimals: inputTokenInfo.decimals.toString(),
     },
     output: {
@@ -1449,7 +1449,7 @@ export async function generateWrapUnwrapQuote(
     fillDeadline,
     tradeType,
     gasFee: gasFeeBN.toString(),
-    gasFeeUSD: gasFeeUSD,
+    gasFeeUSD,
     gasFeeQuote: gasFeeBN.toString(), // Same as gasFee for wrap/unwrap
     gasUseEstimate: gasUseEstimate.toString(),
     gasPrice: gasPriceWei.toString(),

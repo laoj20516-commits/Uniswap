@@ -1,6 +1,8 @@
-import { Fixture } from 'ethereum-waffle'
-import { constants, Wallet } from 'ethers'
-import { ethers, waffle } from 'hardhat'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { constants } from 'ethers'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import type { Fixture } from './shared/fixtureTypes'
 import { MockTimeNonfungiblePositionManager, Quoter, TestERC20 } from '../typechain'
 import completeFixture from './shared/completeFixture'
 import { FeeAmount, MaxUint128, TICK_SPACINGS } from './shared/constants'
@@ -11,15 +13,15 @@ import { encodePath } from './shared/path'
 import { createPool } from './shared/quoter'
 
 describe('Quoter', () => {
-  let wallet: Wallet
-  let trader: Wallet
+  let wallet: SignerWithAddress
+  let trader: SignerWithAddress
 
   const swapRouterFixture: Fixture<{
     nft: MockTimeNonfungiblePositionManager
     tokens: [TestERC20, TestERC20, TestERC20]
     quoter: Quoter
-  }> = async (wallets, provider) => {
-    const { weth9, factory, router, tokens, nft } = await completeFixture(wallets, provider)
+  }> = async () => {
+    const { weth9, factory, router, tokens, nft } = await completeFixture()
 
     // approve & fund wallets
     for (const token of tokens) {
@@ -43,12 +45,9 @@ describe('Quoter', () => {
   let tokens: [TestERC20, TestERC20, TestERC20]
   let quoter: Quoter
 
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
-
-  before('create fixture loader', async () => {
-    const wallets = await (ethers as any).getSigners()
+  before('get signers', async () => {
+    const wallets = await ethers.getSigners()
     ;[wallet, trader] = wallets
-    loadFixture = waffle.createFixtureLoader(wallets)
   })
 
   // helper for getting weth and token balances

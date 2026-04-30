@@ -114,7 +114,7 @@ const FormWarning = memo(function FormWarning({
 }): JSX.Element {
   return (
     <TouchableArea onPress={onSwapWarningClick}>
-      <Flex animation="fast" animateEnterExit="fadeInOut" centered row gap="$spacing8" px="$spacing24">
+      <Flex centered row animation="fast" animateEnterExit="fadeInOut" gap="$spacing8" px="$spacing24">
         {Icon && <Icon color={textColor} size="$icon.16" strokeWidth={1.5} />}
         <Flex row>
           <Text color={textColor} textAlign="center" variant="body3">

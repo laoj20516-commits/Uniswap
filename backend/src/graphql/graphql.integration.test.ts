@@ -33,22 +33,20 @@ function minimalGraphQLValidationMiddleware(
   req: express.Request,
   res: express.Response,
   next: express.NextFunction
-): void {
-  if (req.method !== 'POST') return next()
+): void | express.Response {
+  if (req.method !== 'POST') {return next()}
   const body = req.body || {}
   if (!body || typeof body !== 'object') {
-    res.status(400).json({
+    return res.status(400).json({
       errors: [{ message: 'Invalid request body. Expected JSON object with query field.', extensions: { code: 'BAD_REQUEST' } }],
     })
-    return
   }
   if (!body.query && !body.operationName) {
-    res.status(400).json({
+    return res.status(400).json({
       errors: [{ message: 'Missing required field: query or operationName', extensions: { code: 'BAD_REQUEST' } }],
     })
-    return
   }
-  next()
+  return next()
 }
 
 function createGraphQLTestApp(): Express {

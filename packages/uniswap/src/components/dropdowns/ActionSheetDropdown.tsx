@@ -1,10 +1,22 @@
-import { PropsWithChildren, memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { View } from 'react-native'
+import {
+  type ComponentType,
+  PropsWithChildren,
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react'
+import type { ScrollViewProps, View } from 'react-native'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { GestureResponderEvent } from 'react-native'
-import Animated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
-import { AnimatePresence, Portal, isWeb, styled } from 'tamagui'
+import Reanimated, { useAnimatedScrollHandler, useSharedValue } from 'react-native-reanimated'
+import { isWeb } from 'tamagui'
 import { Flex, type FlexProps } from 'ui/src/components/layout'
+import { AnimatePresence } from 'ui/src/tamagui/animatePresence'
+import { Portal } from 'ui/src/tamagui/portal'
+import { styled } from 'ui/src/tamagui/styled'
 import { TouchableArea } from 'ui/src/components/touchable/TouchableArea/TouchableArea'
 import { useIsDarkMode } from 'ui/src/hooks/useIsDarkMode'
 import { RotatableChevron } from 'ui/src/components/icons/RotatableChevron'
@@ -17,6 +29,32 @@ import { useAppInsets } from 'uniswap/src/hooks/useAppInsets'
 import { isAndroid, isInterface, isTouchable } from 'utilities/src/platform'
 import { executeWithFrameDelay } from 'utilities/src/react/delayUtils'
 import { useTimeout } from 'utilities/src/time/timing'
+
+/**
+ * Webpack/CJS default interop can yield `default.ScrollView` instead of top-level `ScrollView`
+ * (same class of bug covered in config/jest-presets/jest/jest-react-native-reanimated-shim.cjs).
+ * Do not import `ScrollView` from `react-native` here — web ESLint forbids value imports from RN in
+ * non-`.native` files; Reanimated’s namespace already wraps RN/RN-web `ScrollView`.
+ */
+const reanimatedCore =
+  (Reanimated as unknown as { default?: typeof Reanimated }).default !== undefined
+    ? (Reanimated as unknown as { default: typeof Reanimated }).default
+    : Reanimated
+
+type ReanimatedWithScroll = {
+  ScrollView?: ComponentType<ScrollViewProps>
+}
+
+/** Runtime check + explicit type so JSX sees a definite component (not `| undefined`). */
+const AnimatedScrollView: ComponentType<ScrollViewProps> = (() => {
+  const C = (reanimatedCore as ReanimatedWithScroll).ScrollView
+  if (!C) {
+    throw new Error(
+      'ActionSheetDropdown: react-native-reanimated must expose ScrollView on its default export (see jest-react-native-reanimated-shim.cjs).',
+    )
+  }
+  return C
+})()
 
 const DEFAULT_MIN_WIDTH = 225
 const MIN_HEIGHT = 250
@@ -254,15 +292,10 @@ function DropdownContent({
   const scrollOffset = useSharedValue(0)
   const [contentHeight, setContentHeight] = useState(0)
 
-  // Object handler + explicit 'worklet' so Reanimated 3 web runtimes accept this (arrow-expression
-  // shorthand + undefined deps was surfaced as "not a worklet" in bundle).
+  // Single-callback form (not { onScroll }) so the Reanimated Babel plugin marks a worklet on web;
+  // the object overload was not transformed and triggered "not a worklet" at runtime.
   const scrollHandler = useAnimatedScrollHandler(
-    {
-      onScroll: (event) => {
-        'worklet'
-        scrollOffset.value = event.contentOffset.y
-      },
-    },
+    (event) => (scrollOffset.value = event.contentOffset.y),
     [scrollOffset],
   )
 
@@ -347,7 +380,7 @@ function DropdownContent({
         {...rest}
       >
         <Flex row maxHeight={maxHeight}>
-          <Animated.ScrollView
+          <AnimatedScrollView
             contentContainerStyle={{
               padding: spacing.spacing8,
             }}
@@ -383,7 +416,7 @@ function DropdownContent({
                 </TouchableArea>
               ))}
             </Flex>
-          </Animated.ScrollView>
+          </AnimatedScrollView>
 
           {/* Custom scrollbar to ensure it is visible on iOS and Android even if not scrolling
         and to be able to customize its appearance */}

@@ -13,9 +13,9 @@ import { getBackendWebDir } from './runtimePaths.js'
  */
 export function resolveOptionalTokenListJsonPathFromEnv(): string | null {
   const raw = process.env.TOKENLIST_JSON_PATH?.trim()
-  if (!raw) return null
+  if (!raw) {return null}
   const resolved = path.isAbsolute(raw) ? raw : path.join(process.cwd(), raw)
-  if (fs.existsSync(resolved)) return resolved
+  if (fs.existsSync(resolved)) {return resolved}
   getLogger().warn('[tokenlist] TOKENLIST_JSON_PATH set but file not found', { resolved })
   return null
 }

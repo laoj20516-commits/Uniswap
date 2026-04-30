@@ -18,10 +18,14 @@ import { isBetaEnv } from 'utilities/src/environment/env'
 import { getDatadogEnvironment } from 'utilities/src/logger/datadog/env'
 import { getLogger } from 'utilities/src/logger/logger'
 import { isExtension, isInterface } from 'utilities/src/platform'
+import { flushDatadogRumUserPropertyQueue } from 'uniswap/src/utils/datadogRumUserProperty'
 
 // In case Statsig is not available
 const EXTENSION_DEFAULT_DATADOG_SESSION_SAMPLE_RATE = 10 // percent
 const INTERFACE_DEFAULT_DATADOG_SESSION_SAMPLE_RATE = 10 // percent
+
+/** Statsig `onInit` / React Strict Mode 可能多次触发；Datadog 不支持重复 `datadogRum.init` */
+let datadogWebInitOnce: Promise<void> | undefined
 
 function beforeSend(event: RumEvent, context: RumEventDomainContext): boolean {
   // otherwise DataDog will ignore error events
@@ -65,7 +69,11 @@ export async function initializeDatadog(appName: string): Promise<void> {
   if (!datadogEnabledBuild) {
     return
   }
+  datadogWebInitOnce ??= runDatadogWebInit(appName)
+  await datadogWebInitOnce
+}
 
+async function runDatadogWebInit(appName: string): Promise<void> {
   const sessionSampleRate = getDynamicConfigValue<
     DynamicConfigs.DatadogSessionSampleRate,
     DatadogSessionSampleRateKey,
@@ -99,6 +107,8 @@ export async function initializeDatadog(appName: string): Promise<void> {
     beforeSend,
   })
 
+  flushDatadogRumUserPropertyQueue()
+
   // According to the Datadog RUM documentation:
   // https://docs.datadoghq.com/real_user_monitoring/browser/setup/client?tab=rum#access-internal-context
   // datadogRum.init() seems to be synchronous and internal context is immediately available.
@@ -123,7 +133,7 @@ export async function initializeDatadog(appName: string): Promise<void> {
     })
   } catch (e) {
     getLogger().error(e, {
-      tags: { file: 'datadog.ts', function: 'initializeDatadog' },
+      tags: { file: 'datadog.web.ts', function: 'runDatadogWebInit' },
     })
   }
 

@@ -1,5 +1,7 @@
+const { withJestGlobals } = require('../../config/jest-presets/jest/with-jest-globals.cjs')
+
 /** @type {import('jest').Config} */
-module.exports = {
+module.exports = withJestGlobals({
   testEnvironment: 'node',
   testEnvironmentOptions: {
     url: 'http://localhost/',
@@ -24,4 +26,4 @@ module.exports = {
   openHandlesTimeout: 1000,
   // 由 turbo/CI 通过 env 控制：CI 或 JEST_FORCE_EXIT=1 时强制退出，避免 worker 未关句柄导致卡住
   forceExit: process.env.CI === 'true' || process.env.JEST_FORCE_EXIT === '1',
-}
+})

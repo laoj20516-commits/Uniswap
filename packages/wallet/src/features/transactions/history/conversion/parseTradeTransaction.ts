@@ -72,7 +72,9 @@ function getSentReceivedRefund(
   let refund: TokenTransferChange | undefined
 
   for (const t of txAssetChanges) {
-    if (t.direction !== TransactionDirection.In) continue
+    if (t.direction !== TransactionDirection.In) {
+      continue
+    }
     const isRefundInternalTx =
       t?.__typename === 'TokenTransfer' &&
       sent?.__typename === 'TokenTransfer' &&
@@ -131,9 +133,12 @@ function tryParseWrap(
       )
       inputCurrencyAmountRaw = BigNumber.from(inputCurrencyAmountRaw).sub(refundAmount).toString()
     }
+    if (!outputCurrencyId) {
+      return undefined
+    }
     return {
       type: TransactionType.Wrap,
-      unwrapped: outputCurrencyId!.toLowerCase() === nativeId,
+      unwrapped: outputCurrencyId.toLowerCase() === nativeId,
       currencyAmountRaw: inputCurrencyAmountRaw,
     }
   }
@@ -186,7 +191,9 @@ function tryParseTokenSwap(
   )
   const transactedUSDValue = parseUSDValueFromAssetChange(sent.transactedValue)
 
-  if (!inputCurrencyId || !outputCurrencyId) return undefined
+  if (!inputCurrencyId || !outputCurrencyId) {
+    return undefined
+  }
 
   return {
     type: TransactionType.Swap,
@@ -204,7 +211,9 @@ function buildNftSummaryInfo(nft: NftTransferChange): NFTSummaryInfo | null {
   const imageURL = nft.asset?.image?.url
   const tokenId = nft.asset?.tokenId
   const address = nft.asset.nftContract?.address
-  if (!name || !collectionName || !imageURL || !tokenId || !address) return null
+  if (!name || !collectionName || !imageURL || !tokenId || !address) {
+    return null
+  }
   return { name, collectionName, imageURL, tokenId, address }
 }
 
@@ -214,7 +223,9 @@ function tryParseNftTokenTrade(
   chainId: number,
 ): NFTTradeTransactionInfo | undefined {
   const nftSummaryInfo = buildNftSummaryInfo(nftChange)
-  if (!nftSummaryInfo) return undefined
+  if (!nftSummaryInfo) {
+    return undefined
+  }
 
   const purchaseCurrencyId =
     tokenChange.tokenStandard === TokenStandard.Native
@@ -229,7 +240,9 @@ function tryParseNftTokenTrade(
     tokenChange.asset.decimals,
     tokenChange.quantity,
   )
-  if (!purchaseCurrencyId || !purchaseCurrencyAmountRaw) return undefined
+  if (!purchaseCurrencyId || !purchaseCurrencyAmountRaw) {
+    return undefined
+  }
 
   const tradeType = nftChange.direction === 'IN' ? NFTTradeType.BUY : NFTTradeType.SELL
   const transactedUSDValue = parseUSDValueFromAssetChange(tokenChange.transactedValue)
@@ -253,7 +266,9 @@ function tryParseNftOnlyTrade(
 
   const nftSummaryInfo = buildNftSummaryInfo(nftIn)
   const nftOnlyCounterpartySummary = buildNftSummaryInfo(nftOut)
-  if (!nftSummaryInfo || !nftOnlyCounterpartySummary) return undefined
+  if (!nftSummaryInfo || !nftOnlyCounterpartySummary) {
+    return undefined
+  }
 
   const tradeType = nftIn.direction === 'IN' ? NFTTradeType.BUY : NFTTradeType.SELL
 
@@ -273,18 +288,24 @@ export default function parseTradeTransaction(
   }
 
   const chainId = fromGraphQLChain(transaction.chain)
-  if (!chainId) return undefined
+  if (!chainId) {
+    return undefined
+  }
 
   const txAssetChanges = getTransferAssetChanges(transaction)
   const sent = txAssetChanges.find((t) => t.direction === TransactionDirection.Out)
   const { received, refund } = getSentReceivedRefund(txAssetChanges, sent)
 
-  if (!sent || !received) return undefined
+  if (!sent || !received) {
+    return undefined
+  }
 
   const onlyERC20 =
     sent.__typename === 'TokenTransfer' && received.__typename === 'TokenTransfer'
   const containsNft = sent.__typename === 'NftTransfer' || received.__typename === 'NftTransfer'
-  if (!onlyERC20 && !containsNft) return undefined
+  if (!onlyERC20 && !containsNft) {
+    return undefined
+  }
 
   const tokenRefund = refund as TokenTransferChange | undefined
 
@@ -292,7 +313,9 @@ export default function parseTradeTransaction(
     const sentToken = sent as TokenTransferChange
     const receivedToken = received as TokenTransferChange
     const wrap = tryParseWrap(sentToken, receivedToken, chainId, tokenRefund)
-    if (wrap) return wrap
+    if (wrap) {
+      return wrap
+    }
     return tryParseTokenSwap(sentToken, receivedToken, chainId, tokenRefund)
   }
 
@@ -315,7 +338,9 @@ export default function parseTradeTransaction(
     (t): t is NftTransferChange =>
       t.__typename === 'NftTransfer' && t.direction === TransactionDirection.Out,
   ) as NftTransferChange | undefined
-  if (!nftIn || !nftOut) return undefined
+  if (!nftIn || !nftOut) {
+    return undefined
+  }
   const txId = transaction.details?.id ?? transaction.id ?? 'unknown'
   return tryParseNftOnlyTrade(nftIn, nftOut, txId)
 }

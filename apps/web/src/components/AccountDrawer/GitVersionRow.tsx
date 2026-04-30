@@ -3,6 +3,7 @@ import useCopyClipboard from 'hooks/useCopyClipboard'
 import styled from 'lib/styled-components'
 import { Trans } from 'react-i18next'
 import { ThemedText } from 'theme/components'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 
 const Container = styled.div`
   width: 100%;
@@ -11,16 +12,17 @@ const Container = styled.div`
 
 export function GitVersionRow() {
   const [isCopied, staticCopy] = useCopyClipboard()
-  return process.env.REACT_APP_GIT_COMMIT_HASH ? (
+  const gitCommitHash = readReactAppEnvVar('REACT_APP_GIT_COMMIT_HASH')
+  return gitCommitHash ? (
     <Container
       onClick={() => {
-        staticCopy(process.env.REACT_APP_GIT_COMMIT_HASH as string)
+        staticCopy(gitCommitHash)
       }}
     >
       <MouseoverTooltip text="Copied" forceShow={isCopied} disabled>
         <ThemedText.BodySmall color="neutral3">
           <Trans i18nKey="account.drawer.gitVersion" />
-          {' ' + process.env.REACT_APP_GIT_COMMIT_HASH.substring(0, 6)}
+          {' ' + gitCommitHash.substring(0, 6)}
         </ThemedText.BodySmall>
       </MouseoverTooltip>
     </Container>

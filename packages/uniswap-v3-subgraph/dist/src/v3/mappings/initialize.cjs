@@ -1584,7 +1584,9 @@ function getEthPriceInUSD() {
   return ZERO_BD;
 }
 function findEthPerToken(token) {
-  if (token.id == REFERENCE_TOKEN) return ONE_BD;
+  if (token.id == REFERENCE_TOKEN) {
+    return ONE_BD;
+  }
   const whiteList = token.whitelistPools;
   let largestLiquidityETH = ZERO_BD;
   let priceSoFar = ZERO_BD;
@@ -1594,7 +1596,9 @@ function findEthPerToken(token) {
   } else {
     for (let i = 0; i < whiteList.length; i++) {
       const pool = Pool.load(whiteList[i]);
-      if (!pool || pool.liquidity.le(ZERO_BI)) continue;
+      if (!pool || pool.liquidity.le(ZERO_BI)) {
+        continue;
+      }
       if (pool.token0 == token.id) {
         const t1 = Token.load(pool.token1);
         if (t1) {

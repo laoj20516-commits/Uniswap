@@ -1,8 +1,6 @@
 import { useDispatch } from 'react-redux'
 import {
-  NFTCollectionOption,
   OnchainItemListOptionType,
-  PoolOption,
   SearchModalOption,
 } from 'uniswap/src/components/lists/items/types'
 import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'

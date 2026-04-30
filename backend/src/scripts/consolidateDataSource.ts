@@ -408,8 +408,8 @@ function isLocalTransactionDataSourceArray(data: unknown): data is LocalTransact
  * 用于 token.feeData 可能为单对象或数组时的规范化
  */
 function isFeeDataArray(data: unknown): data is FeeData[] {
-  if (!Array.isArray(data)) return false
-  if (data.length === 0) return true
+  if (!Array.isArray(data)) {return false}
+  if (data.length === 0) {return true}
   const first = data[0]
   return (
     typeof first === 'object' &&
@@ -463,7 +463,7 @@ function toLocalFeeDataSource(
  * 保证 getLocalFeeData 无论从 tokens[].feeData 还是 feeData 数组查找都能得到一致数据
  */
 function unifyFeeData(unifiedData: UnifiedDataSourceStructureLocal): void {
-  if (!unifiedData.tokens || unifiedData.tokens.length === 0) return
+  if (!unifiedData.tokens || unifiedData.tokens.length === 0) {return}
 
   if (!unifiedData.feeData) {
     unifiedData.feeData = []
@@ -472,9 +472,9 @@ function unifyFeeData(unifiedData: UnifiedDataSourceStructureLocal): void {
   const feeDataMap = new Map<string, FeeData>()
   for (const fd of unifiedData.feeData) {
     const chainId = fd.chainId ?? (fd.chain ? getChainId(fd.chain as Chain) : null)
-    if (chainId == null) continue
+    if (chainId == null) {continue}
     const addr = (fd.address ?? (fd as LocalFeeDataSource & { tokenAddress?: string }).tokenAddress ?? '').toLowerCase()
-    if (!addr) continue
+    if (!addr) {continue}
     const key = `${chainId}:${addr}`
     feeDataMap.set(key, feeDataFieldsOnly(fd as LocalFeeDataSource))
   }
@@ -487,7 +487,7 @@ function unifyFeeData(unifiedData: UnifiedDataSourceStructureLocal): void {
   for (const token of unifiedData.tokens) {
     const chainId = token.chainId ?? (token.chain ? getChainId(token.chain as Chain) : null)
     const address = token.address?.toLowerCase() ?? ''
-    if (chainId == null || !address) continue
+    if (chainId == null || !address) {continue}
     const key = `${chainId}:${address}`
 
     if (!token.feeData && feeDataMap.has(key)) {
@@ -530,18 +530,18 @@ function backfillHistoricalPriceFromTokens(
   for (const t of tokens) {
     const chainId = t.chainId ?? (t.chain != null ? getChainId(t.chain as Chain) : null)
     const address = t.address?.toLowerCase() ?? ''
-    if (chainId == null || !address) continue
+    if (chainId == null || !address) {continue}
     const priceVal =
       (t.market?.price?.value != null && typeof t.market.price.value === 'number')
         ? t.market.price.value
         : typeof t.price === 'number'
           ? t.price
           : null
-    if (priceVal == null || !isFinite(priceVal) || priceVal <= 0) continue
+    if (priceVal == null || !isFinite(priceVal) || priceVal <= 0) {continue}
     const cidStr = String(chainId)
-    if (!result[cidStr]) result[cidStr] = {}
+    if (!result[cidStr]) {result[cidStr] = {}}
     const existing = result[cidStr][address]
-    if (Array.isArray(existing) && existing.length >= 2) continue
+    if (Array.isArray(existing) && existing.length >= 2) {continue}
     const points: Array<HistoricalPriceDataPointStructure> = [
       { timestamp: fiftyTwoWeeksAgo, price: priceVal, currency: Currency.Usd },
       { timestamp: nowSec, price: priceVal, currency: Currency.Usd },
@@ -563,7 +563,7 @@ const MIN_HISTORICAL_PRICE_DENSIFY_STEP_SEC = 3600
 
 function parsePositiveIntEnv(name: string, fallback: number): number {
   const raw = process.env[name]
-  if (raw == null || raw === '') return fallback
+  if (raw == null || raw === '') {return fallback}
   const n = parseInt(raw, 10)
   return Number.isFinite(n) && n > 0 ? n : fallback
 }
@@ -627,20 +627,20 @@ function densifyTwoPointHistoricalPriceStubs(
 ): number {
   let seriesCount = 0
   for (const byAddr of Object.values(historicalPrice)) {
-    if (!byAddr || typeof byAddr !== 'object') continue
+    if (!byAddr || typeof byAddr !== 'object') {continue}
     for (const [addrKey, seriesRaw] of Object.entries(byAddr)) {
-      if (!Array.isArray(seriesRaw) || seriesRaw.length !== 2) continue
+      if (!Array.isArray(seriesRaw) || seriesRaw.length !== 2) {continue}
       const sorted = [...seriesRaw].sort((x, y) => x.timestamp - y.timestamp)
       const p0 = sorted[0]
       const p1 = sorted[1]
-      if (!p0 || !p1 || p0.timestamp >= p1.timestamp) continue
+      if (!p0 || !p1 || p0.timestamp >= p1.timestamp) {continue}
       const price =
         typeof p1.price === 'number' && Number.isFinite(p1.price) && p1.price > 0
           ? p1.price
           : typeof p0.price === 'number' && Number.isFinite(p0.price) && p0.price > 0
             ? p0.price
             : NaN
-      if (!Number.isFinite(price) || price <= 0) continue
+      if (!Number.isFinite(price) || price <= 0) {continue}
       const currency = p1.currency ?? p0.currency ?? Currency.Usd
       const span = p1.timestamp - p0.timestamp
       let inserted: HistoricalPriceDataPointStructure[] = []
@@ -659,7 +659,7 @@ function densifyTwoPointHistoricalPriceStubs(
           })
         }
       }
-      if (inserted.length === 0) continue
+      if (inserted.length === 0) {continue}
       byAddr[addrKey] = [p0, ...inserted, p1]
       seriesCount++
     }
@@ -740,14 +740,14 @@ function isActivityDataSourceArray(data: unknown): data is ActivityDataSource[] 
 const TOKEN_ADDRESS_PATTERN = /^(0x[a-fA-F0-9]{40}|[1-9A-HJ-NP-Za-km-z]{32,44})$/
 /** 官方 schema：name 允许空字符串或匹配 ^[ \S+]+$，maxLength 60 */
 function isValidTokenName(s: string): boolean {
-  if (s.length === 0) return true
-  if (s.length > 60) return false
+  if (s.length === 0) {return true}
+  if (s.length > 60) {return false}
   return /^[ \S+]+$/.test(s)
 }
 /** 官方 schema：symbol 允许空字符串或匹配 ^\S+$，maxLength 20 */
 function isValidTokenSymbol(s: string): boolean {
-  if (s.length === 0) return true
-  if (s.length > 20) return false
+  if (s.length === 0) {return true}
+  if (s.length > 20) {return false}
   return /\S+/.test(s) && /^\S+$/.test(s)
 }
 
@@ -925,9 +925,9 @@ function validateAndCleanTokenList(tokenlist: TokenListDataSource): TokenListDat
   ) {
     const tokenMap: Record<string, TokenListToken> = {}
     for (const [key, value] of Object.entries(tokenlist.tokenMap)) {
-      if (typeof key !== 'string') continue
+      if (typeof key !== 'string') {continue}
       const validated = validateAndCleanTokenListToken(value)
-      if (validated) tokenMap[key] = validated
+      if (validated) {tokenMap[key] = validated}
     }
     if (Object.keys(tokenMap).length > 0) {
       cleaned.tokenMap = tokenMap
@@ -1581,7 +1581,7 @@ function validateAndCleanToken(token: LocalTokenDataSource): LocalTokenDataSourc
   const cleaned: LocalTokenDataSource = {
     id: tokenId,
     chainId: Math.floor(chainId),
-    chain: chain,
+    chain,
     address: tokenAddress,
     decimals: Math.floor(decimalsNum),
     name: nameStr,
@@ -1672,7 +1672,7 @@ function validateAndCleanToken(token: LocalTokenDataSource): LocalTokenDataSourc
     // 如果 token 没有 project 但有 logoURI，创建一个基本的 project 对象
     cleaned.project = {
       id: tokenId,
-      logoUrl: logoUrl,
+      logoUrl,
       logo: {
         id: `${tokenId}:logo`,
         url: logoUrl,
@@ -1784,7 +1784,7 @@ function validateAndCleanToken(token: LocalTokenDataSource): LocalTokenDataSourc
   }
 
   // 保留其他可选字段
-  if (token.standard) cleaned.standard = token.standard
+  if (token.standard) {cleaned.standard = token.standard}
   if (token.feeData) {
     if (isFeeDataArray(token.feeData)) {
       cleaned.feeData = token.feeData[0]
@@ -1792,12 +1792,12 @@ function validateAndCleanToken(token: LocalTokenDataSource): LocalTokenDataSourc
       cleaned.feeData = token.feeData as FeeData
     }
   }
-  if (token.protectionInfo) cleaned.protectionInfo = token.protectionInfo
-  if (token.isBridged !== undefined) cleaned.isBridged = token.isBridged
-  if (token.price !== undefined) cleaned.price = token.price
-  if (token.priceChange24h !== undefined) cleaned.priceChange24h = token.priceChange24h
-  if (token.priceChange1h !== undefined) cleaned.priceChange1h = token.priceChange1h
-  if (token.__typename) cleaned.__typename = token.__typename
+  if (token.protectionInfo) {cleaned.protectionInfo = token.protectionInfo}
+  if (token.isBridged !== undefined) {cleaned.isBridged = token.isBridged}
+  if (token.price !== undefined) {cleaned.price = token.price}
+  if (token.priceChange24h !== undefined) {cleaned.priceChange24h = token.priceChange24h}
+  if (token.priceChange1h !== undefined) {cleaned.priceChange1h = token.priceChange1h}
+  if (token.__typename) {cleaned.__typename = token.__typename}
 
   return cleaned
 }
@@ -1822,7 +1822,7 @@ function computeV4PoolId(
     }
     const fee = typeof feeTier === 'string' ? parseInt(feeTier, 10) : Math.floor(Number(feeTier))
     const tick = typeof tickSpacing === 'string' ? parseInt(tickSpacing, 10) : Math.floor(Number(tickSpacing))
-    if (!Number.isFinite(fee) || !Number.isFinite(tick)) return null
+    if (!Number.isFinite(fee) || !Number.isFinite(tick)) {return null}
     const encoded = encodeAbiParameters(
       [
         { name: 'currency0', type: 'address' },
@@ -1846,7 +1846,7 @@ function computeV4PoolId(
  */
 async function resolveV4PoolIdFromAddress(chain: Chain, address: string): Promise<string | null> {
   const trimmed = address.trim().toLowerCase()
-  if (trimmed.length !== 42 || !/^0x[a-f0-9]{40}$/.test(trimmed)) return null
+  if (trimmed.length !== 42 || !/^0x[a-f0-9]{40}$/.test(trimmed)) {return null}
   try {
     const client = createChainApolloClient(chain, ProtocolVersion.V4)
     const result = await client.query({
@@ -1858,13 +1858,13 @@ async function resolveV4PoolIdFromAddress(chain: Chain, address: string): Promis
       | { id: string; token0?: { id: string }; token1?: { id: string }; feeTier?: unknown; tickSpacing?: unknown; hooks?: string }
       | null
       | undefined
-    if (!pool?.token0?.id || !pool.token1?.id || pool.hooks == null) return null
+    if (!pool?.token0?.id || !pool.token1?.id || pool.hooks == null) {return null}
     const feeTier = pool.feeTier != null ? Number(pool.feeTier) : 3000
     const tickSpacing = pool.tickSpacing != null ? Number(pool.tickSpacing) : 60
     const hooks = typeof pool.hooks === 'string' ? pool.hooks : String(pool.hooks ?? '')
-    if (!/^0x[a-f0-9]{40}$/.test(hooks)) return null
+    if (!/^0x[a-f0-9]{40}$/.test(hooks)) {return null}
     const computed = computeV4PoolId(pool.token0.id, pool.token1.id, feeTier, tickSpacing, hooks)
-    if (computed) return computed
+    if (computed) {return computed}
     if (pool.id && (pool.id.length === 66 || pool.id.length === 64) && /^0x[a-f0-9]{62,64}$/.test(pool.id)) {
       return validateV4PoolId(pool.id, 'poolId')
     }
@@ -1891,7 +1891,7 @@ async function resolveV4PoolIdsFromAddresses(
   for (const pool of v4With42) {
     const chain = validateAndNormalizeChain(pool.chain, pool.chainId)
     const address = (pool.id || pool.poolId || pool.address) as string
-    if (!address || address.length !== 42) continue
+    if (!address || address.length !== 42) {continue}
     const poolId = await resolveV4PoolIdFromAddress(chain, address)
     if (poolId) {
       pool.poolId = poolId
@@ -2069,7 +2069,7 @@ function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | 
   const cleaned: LocalPoolDataSource = {
     ...pool,
     id: pool.id,
-    chain: chain,
+    chain,
     chainId: Math.floor(chainId),
     protocolVersion: pool.protocolVersion,
     // 确保 token0 有 id 和有效的 chain
@@ -2270,8 +2270,8 @@ function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | 
   }
 
   // 保留其他字段
-  if (pool.token0Supply) cleaned.token0Supply = pool.token0Supply
-  if (pool.token1Supply) cleaned.token1Supply = pool.token1Supply
+  if (pool.token0Supply) {cleaned.token0Supply = pool.token0Supply}
+  if (pool.token1Supply) {cleaned.token1Supply = pool.token1Supply}
 
   // ✅ 清理和验证 feeTier 字段（V3/V4 pools 必需）
   // 在生成 localPools.json 时就清理掉脏数据，确保前端不会收到 NaN 值
@@ -2338,16 +2338,16 @@ function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | 
     }
   }
 
-  if (pool.token0Price !== undefined) cleaned.token0Price = pool.token0Price
-  if (pool.token1Price !== undefined) cleaned.token1Price = pool.token1Price
-  if (pool.txCount !== undefined) cleaned.txCount = pool.txCount
-  if (pool.volumeUSD) cleaned.volumeUSD = pool.volumeUSD
-  if (pool.volume30d) cleaned.volume30d = pool.volume30d
-  if (pool.historicalVolume) cleaned.historicalVolume = pool.historicalVolume
-  if (pool.priceHistory) cleaned.priceHistory = pool.priceHistory
-  if (pool.totalValueLockedUSD) cleaned.totalValueLockedUSD = pool.totalValueLockedUSD
-  if (pool.totalValueLockedETH) cleaned.totalValueLockedETH = pool.totalValueLockedETH
-  if (pool.apr) cleaned.apr = pool.apr
+  if (pool.token0Price !== undefined) {cleaned.token0Price = pool.token0Price}
+  if (pool.token1Price !== undefined) {cleaned.token1Price = pool.token1Price}
+  if (pool.txCount !== undefined) {cleaned.txCount = pool.txCount}
+  if (pool.volumeUSD) {cleaned.volumeUSD = pool.volumeUSD}
+  if (pool.volume30d) {cleaned.volume30d = pool.volume30d}
+  if (pool.historicalVolume) {cleaned.historicalVolume = pool.historicalVolume}
+  if (pool.priceHistory) {cleaned.priceHistory = pool.priceHistory}
+  if (pool.totalValueLockedUSD) {cleaned.totalValueLockedUSD = pool.totalValueLockedUSD}
+  if (pool.totalValueLockedETH) {cleaned.totalValueLockedETH = pool.totalValueLockedETH}
+  if (pool.apr) {cleaned.apr = pool.apr}
 
   // 确保 rewardsCampaign 有必需的字段（id 和 boostedApr）
   if (pool.rewardsCampaign) {
@@ -2364,10 +2364,10 @@ function validateAndCleanPool(pool: LocalPoolDataSource): LocalPoolDataSource | 
       distributedRewards: pool.rewardsCampaign.distributedRewards,
     }
   }
-  if (pool.createdAt !== undefined) cleaned.createdAt = pool.createdAt
-  if (pool.createdAtTimestamp !== undefined) cleaned.createdAtTimestamp = pool.createdAtTimestamp
-  if (pool.createdAtBlockNumber !== undefined) cleaned.createdAtBlockNumber = pool.createdAtBlockNumber
-  if (pool.updatedAt !== undefined) cleaned.updatedAt = pool.updatedAt
+  if (pool.createdAt !== undefined) {cleaned.createdAt = pool.createdAt}
+  if (pool.createdAtTimestamp !== undefined) {cleaned.createdAtTimestamp = pool.createdAtTimestamp}
+  if (pool.createdAtBlockNumber !== undefined) {cleaned.createdAtBlockNumber = pool.createdAtBlockNumber}
+  if (pool.updatedAt !== undefined) {cleaned.updatedAt = pool.updatedAt}
 
   return cleaned
 }
@@ -2714,7 +2714,7 @@ async function consolidateDataSource() {
   }
 
   // 为仅有 market.price 的 token 在 historicalPrice 中回填一段 [{ timestamp, price }, ...]
-  let mergedHistoricalPrice = backfillHistoricalPriceFromTokens(existingData.historical?.price, validatedTokens)
+  const mergedHistoricalPrice = backfillHistoricalPriceFromTokens(existingData.historical?.price, validatedTokens)
   if (shouldDensifyHistoricalPriceStubs() && Object.keys(mergedHistoricalPrice).length > 0) {
     const stepSec = getHistoricalPriceDensifyStepSec()
     const maxMid = getHistoricalPriceDensifyMaxIntermediate()
@@ -2726,7 +2726,7 @@ async function consolidateDataSource() {
     }
   }
   if (Object.keys(mergedHistoricalPrice).length > 0) {
-    if (!existingData.historical) existingData.historical = {}
+    if (!existingData.historical) {existingData.historical = {}}
     existingData.historical.price = mergedHistoricalPrice
   }
 

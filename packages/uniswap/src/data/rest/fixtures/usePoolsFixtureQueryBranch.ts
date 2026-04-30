@@ -1,5 +1,8 @@
 import { isConnectRestExploreFixtureActive } from 'uniswap/src/data/rest/fixtures/connectRestFixtureEnv'
-import { useConnectRestFixtureFileIndex } from 'uniswap/src/data/rest/fixtures/useConnectRestFixtureFileIndex'
+import {
+  coerceConnectRestFixtureFileList,
+  useConnectRestFixtureFileIndex,
+} from 'uniswap/src/data/rest/fixtures/useConnectRestFixtureFileIndex'
 
 /**
  * Chooses TanStack fixture vs Connect live branch for PoolsService hooks.
@@ -11,7 +14,8 @@ export function usePoolsFixtureQueryBranch(
 ): { useFixtureBranch: boolean; useLiveBranch: boolean } {
   const fixtureActive = isConnectRestExploreFixtureActive()
   const { isReady, files } = useConnectRestFixtureFileIndex()
-  const inIndex = !!(basename && files?.has(basename))
+  const fileList = files === undefined ? undefined : coerceConnectRestFixtureFileList(files)
+  const inIndex = !!(basename && fileList?.includes(basename))
 
   const useFixtureBranch = !!(liveEnabled && fixtureActive && isReady && inIndex)
   const useLiveBranch = !!(

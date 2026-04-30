@@ -347,7 +347,7 @@ export async function submitPermitSignature(
   data: PermitSubmissionRequest,
   csrfToken: string,
 ): Promise<PermitSubmissionResponse> {
-  const response = await fetch('/permit2/submit', {
+  const response = await fetch('/api/permit2/submit', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',

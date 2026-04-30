@@ -1,6 +1,9 @@
 # Setup scheduled task for automatic disk cleanup
 # Run this script as Administrator
 
+$utf8NoBomModule = Join-Path $PSScriptRoot "scripts\powershell\Utf8NoBom.ps1"
+. $utf8NoBomModule
+
 Write-Host "Setting up scheduled cleanup task...`n" -ForegroundColor Green
 
 # Check if running as administrator
@@ -38,7 +41,7 @@ Write-Host "Scheduled cleanup completed - $(Get-Date)" -ForegroundColor Green
 "@
 
 $combinedScriptPath = Join-Path $scriptDir "scheduled-cleanup.ps1"
-$combinedScript | Out-File -FilePath $combinedScriptPath -Encoding UTF8
+Write-Utf8NoBomFile -Path $combinedScriptPath -Content $combinedScript
 
 Write-Host "Created combined cleanup script: $combinedScriptPath" -ForegroundColor Green
 

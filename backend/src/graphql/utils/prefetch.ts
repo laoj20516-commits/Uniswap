@@ -85,7 +85,7 @@ export async function prefetchTokenData(
   // 默认走「缓存优先」：仅对未命中 Token 缓存的合约再 batch 拉基础数据，减轻后端压力。
   // 显式传入 prefetchBasicData: true 或设置 PREFETCH_TOKEN_BASIC_FORCE=true 时，跳过缓存检查（旧行为）。
   // ✅ 显式类型注解，确保 prefetchOpts 的类型与 PrefetchOptions 一致
-  let { prefetchBasicData: explicitPrefetchBasic, ...prefetchOpts } = opts
+  const { prefetchBasicData: explicitPrefetchBasic, ...prefetchOpts } = opts
   const forceBasicPrefetch =
     process.env.PREFETCH_TOKEN_BASIC_FORCE === 'true' || process.env.PREFETCH_TOKEN_BASIC_FORCE === '1'
   let prefetchBasicData = explicitPrefetchBasic === true || forceBasicPrefetch
@@ -241,7 +241,7 @@ export async function prefetchTokenData(
           tokensCount: tokens.length,
           contractsCount: contracts.length,
           uniqueChainsCount: uniqueChains.length,
-          uniqueChains: uniqueChains,
+          uniqueChains,
           contracts: contracts.slice(0, 20).map(c => ({
             chain: c.chain,
             address: c.address,
@@ -333,6 +333,7 @@ export async function prefetchTokenData(
               if (typedPrefetchOpts.prefetchMarket) {
                 return getTokenMarketData(token.chain as Chain || ChainEnum.Ethereum as Chain, token.address || 'unknown').then(() => {})
               }
+              return undefined
             })
             .catch((error) => {
               getLogger().debug('prefetchTokenData: Prefetch failed for token:', {

@@ -40,6 +40,9 @@ jobs:
       - name: Yarn install
         run: yarn install --immutable
 
+      - name: Check delegation naming whitelist
+        run: yarn g:check:naming-whitelist
+
       - name: Regenerate data.json
         env:
           # 可选：在仓库 Settings → Secrets 中设置 CHART_FIXTURE_GRAPHQL_URL 指向自建/代理 GraphQL；未设置则用官方 interface gateway

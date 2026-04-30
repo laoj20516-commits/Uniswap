@@ -146,7 +146,7 @@ export function handleErrorWithFallback<T>(
   }
 ): T {
   const structuredError = createStructuredError(error, context)
-  const { logLevel = 'error', includeStack = true } = options || {}
+  const { logLevel: _logLevel = 'error', includeStack = true } = options || {}
 
   // Log based on severity
   const logData: any = {

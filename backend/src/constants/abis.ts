@@ -15,22 +15,31 @@
  * - ERC20 子集 (BASIC/APPROVAL/TRANSFER/INFO): 各包仅提供完整 ERC20，子集保留本地以保持最小调用面
  */
 
-// 从各包直接导入（包已配置 type: module 与 exports 的 ABI 路径）
+// 从各包读取 ABI JSON：不用 `import … with { type: 'json' }`，以便 Jest/ts-jest（CommonJS）与生产共用同一路径
+import fs from 'fs'
+import path from 'path'
 import type { ContractInterface } from '@ethersproject/contracts'
 import { ERC20_ABI as ERC20_ABI_TOKEN_LIST_BRIDGE } from '@laotl5342/token-list-bridge-utils'
-import erc20Json from 'uniswap-v3-subgraph/abis/ERC20.json' with { type: 'json' }
-import poolJson from 'uniswap-v3-subgraph/abis/pool.json' with { type: 'json' }
-import pairJson from 'uniswap-v2-subgraph/abis/pair.json' with { type: 'json' }
+import { getPackagesDir } from '../utils/runtimePaths.js'
+
+function readAbiJsonFromPackages(...segments: string[]): ContractInterface {
+  const fullPath = path.join(getPackagesDir(), ...segments)
+  return JSON.parse(fs.readFileSync(fullPath, 'utf8')) as ContractInterface
+}
+
+const erc20Json = readAbiJsonFromPackages('uniswap-v3-subgraph', 'abis', 'ERC20.json')
+const poolJson = readAbiJsonFromPackages('uniswap-v3-subgraph', 'abis', 'pool.json')
+const pairJson = readAbiJsonFromPackages('uniswap-v2-subgraph', 'abis', 'pair.json')
 
 /** 完整 ERC20 ABI（来自 uniswap-v3-subgraph），供 quote、approval、send 等使用 */
-export const ERC20_ABI = erc20Json as readonly unknown[] as typeof erc20Json
+export const ERC20_ABI: ContractInterface = erc20Json
 
 /**
  * ERC20 ABI 用于链上 token 元数据（name, symbol, decimals）
  * @deprecated 取 token 元数据已统一改为 getTokenInfoFromRpcUrl（@laotl5342/token-list-bridge-utils，web3 + 同一份 ABI）。仅保留供仍需 ethers Contract 的调用方。
  */
-export const ERC20_ABI_FOR_TOKEN_METADATA: ContractInterface =
-  ERC20_ABI_TOKEN_LIST_BRIDGE as unknown as ContractInterface
+/** token-list-bridge-utils 导出为 web3 `AbiItem[]`；ethers `Contract` 运行时兼容，此处单断言为 ContractInterface */
+export const ERC20_ABI_FOR_TOKEN_METADATA: ContractInterface = ERC20_ABI_TOKEN_LIST_BRIDGE as ContractInterface
 
 /**
  * ERC20 Basic ABI (仅包含基础读取方法)
@@ -75,10 +84,10 @@ export const ERC20_INFO_ABI = [
 ] as const
 
 /** Uniswap V3 Pool 完整 ABI（来自 uniswap-v3-subgraph），用于 live price 读取 slot0 / liquidity */
-export const UNISWAP_V3_POOL_STATE_ABI = poolJson as readonly unknown[] as typeof poolJson
+export const UNISWAP_V3_POOL_STATE_ABI: ContractInterface = poolJson
 
 /** Uniswap V2 Pair 完整 ABI（来自 uniswap-v2-subgraph），用于 getReserves 等 */
-export const UNISWAP_V2_PAIR_RESERVES_ABI = pairJson as readonly unknown[] as typeof pairJson
+export const UNISWAP_V2_PAIR_RESERVES_ABI: ContractInterface = pairJson
 
 /**
  * Gnosis DelegateRegistry / ERC-7484-style delegation mapping

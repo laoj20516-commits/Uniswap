@@ -3,9 +3,9 @@ import { getLogger } from '../utils/logger.js'
 
 /** body-parser / express.json() JSON.parse failure (see body-parser read.js createError 400 + type). */
 function isJsonEntityParseFailed(err: unknown): boolean {
-  if (typeof err !== 'object' || err === null) return false
+  if (typeof err !== 'object' || err === null) {return false}
   const o = err as { type?: string; status?: number; statusCode?: number }
-  if (o.type !== 'entity.parse.failed') return false
+  if (o.type !== 'entity.parse.failed') {return false}
   return o.status === 400 || o.statusCode === 400
 }
 

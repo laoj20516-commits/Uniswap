@@ -25,7 +25,7 @@ const LOG_HOSTNAME = resolvedLogHostname();
 export type LogMeta = Record<string, unknown> | undefined;
 
 export function safeStringifyMeta(meta: LogMeta): string {
-  if (!meta || Object.keys(meta).length === 0) return '';
+  if (!meta || Object.keys(meta).length === 0) {return '';}
   try {
     return JSON.stringify(meta);
   } catch {
@@ -129,10 +129,10 @@ const unifiedFormat = winston.format.combine(
 
       // 添加关键元数据
       const importantMeta = [];
-      if (meta.correlationId) importantMeta.push(`CID:${meta.correlationId.slice(0, 8)}`);
-      if (meta.requestId) importantMeta.push(`RID:${meta.requestId.slice(0, 8)}`);
-      if (meta.duration) importantMeta.push(`${meta.duration}ms`);
-      if (meta.statusCode) importantMeta.push(`HTTP:${meta.statusCode}`);
+      if (meta.correlationId) {importantMeta.push(`CID:${meta.correlationId.slice(0, 8)}`);}
+      if (meta.requestId) {importantMeta.push(`RID:${meta.requestId.slice(0, 8)}`);}
+      if (meta.duration) {importantMeta.push(`${meta.duration}ms`);}
+      if (meta.statusCode) {importantMeta.push(`HTTP:${meta.statusCode}`);}
 
       if (importantMeta.length > 0) {
         log += ` [${importantMeta.join('|')}]`;
@@ -145,15 +145,15 @@ const unifiedFormat = winston.format.combine(
         const debugMeta: string[] = [];
         // 检查 metadata 对象（winston.format.metadata() 收集的）
         const allMeta = { ...(metadata || {}), ...(meta || {}) };
-        if (allMeta.totalPools !== undefined) debugMeta.push(`totalPools:${allMeta.totalPools}`);
-        if (allMeta.filteredCount !== undefined) debugMeta.push(`filteredCount:${allMeta.filteredCount}`);
-        if (allMeta.localPoolsForChainCount !== undefined) debugMeta.push(`localPoolsForChainCount:${allMeta.localPoolsForChainCount}`);
-        if (allMeta.v2PairsCount !== undefined) debugMeta.push(`v2PairsCount:${allMeta.v2PairsCount}`);
-        if (allMeta.v3PoolsCount !== undefined) debugMeta.push(`v3PoolsCount:${allMeta.v3PoolsCount}`);
-        if (allMeta.v4PoolsCount !== undefined) debugMeta.push(`v4PoolsCount:${allMeta.v4PoolsCount}`);
-        if (allMeta.validatedChain) debugMeta.push(`chain:${allMeta.validatedChain}`);
-        if (allMeta.chainId) debugMeta.push(`chainId:${allMeta.chainId}`);
-        if (allMeta.uniqueProtocolVersions) debugMeta.push(`versions:[${Array.isArray(allMeta.uniqueProtocolVersions) ? allMeta.uniqueProtocolVersions.join(',') : allMeta.uniqueProtocolVersions}]`);
+        if (allMeta.totalPools !== undefined) {debugMeta.push(`totalPools:${allMeta.totalPools}`);}
+        if (allMeta.filteredCount !== undefined) {debugMeta.push(`filteredCount:${allMeta.filteredCount}`);}
+        if (allMeta.localPoolsForChainCount !== undefined) {debugMeta.push(`localPoolsForChainCount:${allMeta.localPoolsForChainCount}`);}
+        if (allMeta.v2PairsCount !== undefined) {debugMeta.push(`v2PairsCount:${allMeta.v2PairsCount}`);}
+        if (allMeta.v3PoolsCount !== undefined) {debugMeta.push(`v3PoolsCount:${allMeta.v3PoolsCount}`);}
+        if (allMeta.v4PoolsCount !== undefined) {debugMeta.push(`v4PoolsCount:${allMeta.v4PoolsCount}`);}
+        if (allMeta.validatedChain) {debugMeta.push(`chain:${allMeta.validatedChain}`);}
+        if (allMeta.chainId) {debugMeta.push(`chainId:${allMeta.chainId}`);}
+        if (allMeta.uniqueProtocolVersions) {debugMeta.push(`versions:[${Array.isArray(allMeta.uniqueProtocolVersions) ? allMeta.uniqueProtocolVersions.join(',') : allMeta.uniqueProtocolVersions}]`);}
 
         if (debugMeta.length > 0) {
           log += ` {${debugMeta.join(', ')}}`;
@@ -370,12 +370,13 @@ export const requestLogger = (req: any, res: any, next: any) => {
       logger.http('HTTP Request Completed', logData);
     }
 
-    // 性能监控
-    if (duration > 1000) {
+    // 性能监控（默认 5s：GraphQL / RPC 常见 1–3s，1s 阈值易误报；可用 SLOW_HTTP_WARNING_THRESHOLD_MS 调整）
+    const slowMs = config.logging.slowHttpWarningThresholdMs;
+    if (duration > slowMs) {
       logger.warn('Slow Request Detected', {
         ...logData,
         performance: 'slow',
-        threshold: '1000ms'
+        thresholdMs: slowMs,
       });
     }
   });
@@ -503,7 +504,7 @@ export function logDebugWithDevWarnAndStderr(
     logger.debug(combinedMessage, meta ?? {});
   }
 
-  if (!config.IS_DEVELOPMENT) return;
+  if (!config.IS_DEVELOPMENT) {return;}
 
   if (devWarnOnceKey) {
     const now = Date.now();

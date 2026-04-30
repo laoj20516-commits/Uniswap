@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getLogger } from './logger.js';
 
 // ERC20 合约 ABI (只包含基础方法)
 
@@ -37,7 +38,7 @@ async function getTokenFromCoinGecko(chain: string, address: string): Promise<To
   try {
     const platform = CHAIN_TO_PLATFORM[chain.toLowerCase()];
     if (!platform) {
-      console.log(`[COINGECKO] Unsupported chain: ${chain}`);
+      getLogger().debug(`[COINGECKO] Unsupported chain: ${chain}`);
       return null;
     }
 
@@ -59,8 +60,9 @@ async function getTokenFromCoinGecko(chain: string, address: string): Promise<To
       marketCap: data.market_data?.market_cap?.usd,
       volume24h: data.market_data?.total_volume?.usd,
     };
-  } catch (error: any) {
-    console.log(`[COINGECKO] Failed to fetch token ${address} on ${chain}:`, error.message);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    getLogger().debug(`[COINGECKO] Failed to fetch token ${address} on ${chain}`, { message });
     return null;
   }
 }
@@ -70,10 +72,11 @@ async function getTokenFromChain(chain: string, address: string): Promise<TokenI
   try {
     // 这里需要根据你的 RPC 配置来获取 provider
     // 暂时返回 null，实际使用时需要配置 RPC 端点
-    console.log(`[CHAIN] Chain reading not configured for ${chain}:${address}`);
+    getLogger().debug(`[CHAIN] Chain reading not configured for ${chain}:${address}`);
     return null;
-  } catch (error: any) {
-    console.log(`[CHAIN] Failed to read token ${address} on ${chain}:`, error.message);
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    getLogger().debug(`[CHAIN] Failed to read token ${address} on ${chain}`, { message });
     return null;
   }
 }
@@ -83,23 +86,23 @@ export async function getTokenInfo(chain: string, address: string): Promise<Toke
   const lowerAddress = address.toLowerCase();
 
   // 1. 尝试 CoinGecko (免费，60 req/min)
-  console.log(`[TOKEN] Fetching ${chain}:${lowerAddress} from CoinGecko...`);
+  getLogger().debug(`[TOKEN] Fetching ${chain}:${lowerAddress} from CoinGecko...`);
   const coinGeckoData = await getTokenFromCoinGecko(chain, lowerAddress);
   if (coinGeckoData) {
-    console.log(`[TOKEN] ✅ Found in CoinGecko: ${coinGeckoData.symbol}`);
+    getLogger().debug(`[TOKEN] ✅ Found in CoinGecko: ${coinGeckoData.symbol}`);
     return coinGeckoData;
   }
 
   // 2. 尝试链上读取 (需要 RPC 配置)
-  console.log(`[TOKEN] Trying chain reading for ${chain}:${lowerAddress}...`);
+  getLogger().debug(`[TOKEN] Trying chain reading for ${chain}:${lowerAddress}...`);
   const chainData = await getTokenFromChain(chain, lowerAddress);
   if (chainData) {
-    console.log(`[TOKEN] ✅ Found on chain: ${chainData.symbol}`);
+    getLogger().debug(`[TOKEN] ✅ Found on chain: ${chainData.symbol}`);
     return chainData;
   }
 
   // 3. 返回基础信息 (兜底)
-  console.log(`[TOKEN] ⚠️ Using fallback for ${chain}:${lowerAddress}`);
+  getLogger().debug(`[TOKEN] ⚠️ Using fallback for ${chain}:${lowerAddress}`);
   return {
     address: lowerAddress,
     symbol: 'UNKNOWN',
@@ -119,7 +122,10 @@ export async function getMultipleTokenInfo(chain: string, addresses: string[]): 
         results.push(tokenInfo);
       }
     } catch (error) {
-      console.error(`[TOKEN] Error fetching ${address}:`, error);
+      getLogger().error(`[TOKEN] Error fetching ${address}`, {
+        error: error instanceof Error ? error.message : String(error),
+        stack: error instanceof Error ? error.stack : undefined,
+      })
     }
   }
 

@@ -1,5 +1,5 @@
 const path = require('path')
-const preset = require('../../config/jest-presets/jest/jest-preset')
+const presetShared = require('../../config/jest-presets/jest/jest-preset-shared')
 const { resolveExtensionAppJestCacheDirectory } = require('../../config/jest-presets/jest/extension-jest-cache-directory.cjs')
 
 /** `packages/utilities/src/time/time.ts` uses NodeNext `./connect-rpc-timeout-constants.js`; Jest must map to the `.ts` source (see `packages/utilities/jest.config.cjs`). */
@@ -22,9 +22,12 @@ const fileExtensions = [
 ]
 
 module.exports = {
-  ...preset,
+  ...presetShared,
   cacheDirectory: resolveExtensionAppJestCacheDirectory(__dirname),
   preset: 'jest-expo',
+  // Same idea as `apps/mobile`: use `jest-preset-shared` so `jest-expo` is not overridden by a stray
+  // `testEnvironment` from the default preset merge — then set jsdom explicitly (RN mapped to web).
+  testEnvironment: 'jsdom',
   transform: {
     '^.+\\.(t|j)sx?$': [
       'babel-jest',
@@ -34,7 +37,7 @@ module.exports = {
     ],
   },
   moduleNameMapper: {
-    ...preset.moduleNameMapper,
+    ...presetShared.moduleNameMapper,
     // `wallet` and `extension` must share one `react-redux` instance or hooks see no <Provider>.
     '^react-redux$': require.resolve('react-redux'),
     '^react-native$': 'react-native-web',
@@ -52,7 +55,7 @@ module.exports = {
     'web.ts',
     'web.tsx',
     ...fileExtensions,
-    ...preset.moduleFileExtensions,
+    ...presetShared.moduleFileExtensions,
   ],
   resolver: "<rootDir>/src/test/jest-resolver.js",
   displayName: 'Extension Wallet',
@@ -69,9 +72,12 @@ module.exports = {
     },
   },
   setupFiles: [
-    ...(preset.setupFiles ?? []),
-    '../../config/jest-presets/jest/setup.js',
+    ...(presetShared.setupFiles ?? []),
     './jest-setup.js',
     '../../node_modules/react-native-gesture-handler/jestSetup.js',
   ],
+  setupFilesAfterEnv: [...(presetShared.setupFilesAfterEnv ?? []), '<rootDir>/jest-setup-after-env.js'],
+  openHandlesTimeout: 2000,
+  // Do not set `forceExit` here — it blocks honest `--detectOpenHandles`. Default `yarn test`
+  // passes `--forceExit` in package.json; leak hunts use jest.open-handles.config.cjs.
 }

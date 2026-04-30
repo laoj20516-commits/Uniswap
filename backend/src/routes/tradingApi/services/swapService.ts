@@ -10,7 +10,7 @@ import { getRpcProviderByChainId } from '../../../utils/rpc.js'
 import { BigNumber } from '@ethersproject/bignumber'
 import { formatUnits } from '@ethersproject/units'
 import { Contract } from '@ethersproject/contracts'
-import { defaultAbiCoder, Interface } from '@ethersproject/abi'
+import { Interface } from '@ethersproject/abi'
 import { AddressValidator } from '../../../graphql/utils/validation.js'
 import type {
   CreateSwapRequest,
@@ -33,6 +33,7 @@ import { getChainAddresses, getActualChainIdForWormholeToken } from '../../../se
 import { generateRequestId } from '../../../services/hash-helpers.js'
 import {
   DEFAULT_GAS_STRATEGY,
+  FeeType,
   generateGasEstimates,
   generateGasEstimatesWithBaseGasLimit,
   type GasEstimate,
@@ -467,6 +468,67 @@ function parseClassicQuoteBaseGasLimit(quote: ClassicQuote): BigNumber | null {
   }
 }
 
+function normalizeGasStrategiesForEstimate(input: unknown): GasStrategy[] {
+  if (!Array.isArray(input) || input.length === 0) {
+    return [DEFAULT_GAS_STRATEGY]
+  }
+
+  const normalized = input.filter((item): item is GasStrategy => {
+    if (!item || typeof item !== 'object') {
+      return false
+    }
+    const maybe = item as Partial<GasStrategy>
+    return (
+      typeof maybe.limitInflationFactor === 'number' &&
+      Number.isFinite(maybe.limitInflationFactor) &&
+      maybe.limitInflationFactor > 0 &&
+      typeof maybe.priceInflationFactor === 'number' &&
+      Number.isFinite(maybe.priceInflationFactor) &&
+      maybe.priceInflationFactor > 0
+    )
+  })
+
+  return normalized.length > 0 ? normalized : [DEFAULT_GAS_STRATEGY]
+}
+
+function buildLegacyGasEstimatesFromQuote(
+  quote: ClassicQuote,
+  gasStrategies: GasStrategy[]
+): GasEstimate[] {
+  const baseGasLimit = parseClassicQuoteBaseGasLimit(quote)
+  if (!baseGasLimit || !quote.gasPrice) {
+    return []
+  }
+
+  let baseGasPrice: BigNumber
+  try {
+    baseGasPrice = BigNumber.from(quote.gasPrice)
+    if (baseGasPrice.lte(0)) {
+      return []
+    }
+  } catch {
+    return []
+  }
+
+  return gasStrategies.map((strategy) => {
+    const inflatedGasLimit = baseGasLimit
+      .mul(Math.floor(strategy.limitInflationFactor * 100))
+      .div(100)
+    const inflatedGasPrice = baseGasPrice
+      .mul(Math.floor(strategy.priceInflationFactor * 100))
+      .div(100)
+    const gasFee = inflatedGasLimit.mul(inflatedGasPrice)
+
+    return {
+      gasPrice: inflatedGasPrice.toHexString(),
+      gasLimit: inflatedGasLimit.toHexString(),
+      type: FeeType.LEGACY,
+      strategy,
+      gasFee: gasFee.toHexString(),
+    }
+  })
+}
+
 /**
  * Build a synthetic transaction from a ClassicQuote and return gas estimates for the given strategies.
  * Used by POST /v1/quote to attach gasEstimates to the quote response when request includes gasStrategies.
@@ -483,11 +545,11 @@ export async function getGasEstimatesForClassicQuote(
   chainId: number,
   gasStrategies: GasStrategy[]
 ): Promise<GasEstimate[]> {
-  if (!gasStrategies?.length) return []
+  const effectiveGasStrategies = normalizeGasStrategiesForEstimate(gasStrategies)
   try {
     const config = loadSwapServiceConfig()
     const transaction = await buildTransactionFromClassicQuote(quote, config)
-    let estimates = await generateGasEstimates(transaction, sender, chainId, gasStrategies)
+    let estimates = await generateGasEstimates(transaction, sender, chainId, effectiveGasStrategies)
     if (estimates.length === 0) {
       const baseLimit = parseClassicQuoteBaseGasLimit(quote)
       if (baseLimit) {
@@ -495,7 +557,7 @@ export async function getGasEstimatesForClassicQuote(
           transaction,
           sender,
           chainId,
-          gasStrategies,
+          effectiveGasStrategies,
           baseLimit,
           'swapService'
         )
@@ -507,8 +569,24 @@ export async function getGasEstimatesForClassicQuote(
         }
       }
     }
+    if (estimates.length === 0) {
+      estimates = buildLegacyGasEstimatesFromQuote(quote, effectiveGasStrategies)
+      if (estimates.length > 0) {
+        getLogger().debug('swapService', 'getGasEstimatesForClassicQuote', 'Filled gasEstimates from quote gasPrice fallback', {
+          chainId,
+        })
+      }
+    }
     return estimates
   } catch (error) {
+    const fallback = buildLegacyGasEstimatesFromQuote(quote, effectiveGasStrategies)
+    if (fallback.length > 0) {
+      getLogger().warn('swapService', 'getGasEstimatesForClassicQuote', 'Gas estimate pipeline failed, used quote gasPrice fallback', {
+        chainId,
+        error: error instanceof Error ? error.message : String(error),
+      })
+      return fallback
+    }
     getLogger().warn('swapService', 'getGasEstimatesForClassicQuote', 'Failed to build tx or generate gas estimates', {
       chainId,
       error: error instanceof Error ? error.message : String(error),
@@ -603,10 +681,7 @@ export async function createSwapService(
 
     // Generate gas estimates, using frontend-compatible default strategy when none are provided
     let gasEstimates: GasEstimate[] = []
-    const effectiveGasStrategies: GasStrategy[] =
-      request.gasStrategies && request.gasStrategies.length > 0
-        ? request.gasStrategies
-        : [DEFAULT_GAS_STRATEGY]
+    const effectiveGasStrategies = normalizeGasStrategiesForEstimate(request.gasStrategies)
 
     try {
       const chainId = transaction.chainId as unknown as number
@@ -646,6 +721,15 @@ export async function createSwapService(
               baseGasLimit: baseLimit.toString(),
             })
           }
+        }
+      }
+      if (gasEstimates.length === 0 && ('route' in quote || 'routeString' in quote)) {
+        const legacyFallback = buildLegacyGasEstimatesFromQuote(quote as ClassicQuote, effectiveGasStrategies)
+        if (legacyFallback.length > 0) {
+          gasEstimates = legacyFallback
+          getLogger().debug('swapService', 'createSwapService', 'Filled gasEstimates from quote gasPrice fallback', {
+            requestId,
+          })
         }
       }
 

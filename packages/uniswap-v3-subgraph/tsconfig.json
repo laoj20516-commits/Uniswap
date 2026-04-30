@@ -24,6 +24,8 @@
   "include": [
     "src/**/*",
     "script/**/*",
+    "config/**/*",
+    "tsup.config.ts",
     "generated/**/*",
     "assemblyscript.d.ts",
     "graph-ts.d.ts"

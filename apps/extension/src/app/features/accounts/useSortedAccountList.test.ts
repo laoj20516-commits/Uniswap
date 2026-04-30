@@ -7,7 +7,9 @@ const ADDR_1 = '0x00000000000000000000000000000000000000a1' as Address
 const ADDR_2 = '0x00000000000000000000000000000000000000a2' as Address
 const ADDR_3 = '0x00000000000000000000000000000000000000a3' as Address
 
-jest.mock('wallet/src/features/accounts/useAccountListData')
+jest.mock('wallet/src/features/accounts/useAccountListData', () => ({
+  useAccountListData: jest.fn(),
+}))
 const mockUseAccountList = useAccountListData as jest.MockedFunction<typeof useAccountListData>
 
 describe('useSortedAccountList', () => {

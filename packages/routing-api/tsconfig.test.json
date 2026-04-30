@@ -12,7 +12,7 @@
     "moduleResolution": "node",
     "baseUrl": ".",
     "paths": {
-      "@uniswap/token-lists": ["../../node_modules/@uniswap/token-lists/src/index.ts"]
+      "@uniswap/token-lists": ["../token-lists/dist/index.d.ts"]
     }
   },
   "include": ["test/**/*.ts", "hardhat.config.js"]

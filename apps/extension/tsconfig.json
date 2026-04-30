@@ -28,6 +28,7 @@
   "compilerOptions": {
     "baseUrl": "./",
     "types": [
+      "@testing-library/jest-dom",
       "chrome",
       "jest"
     ]

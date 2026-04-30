@@ -7,14 +7,63 @@
  * V3 使用 @laotl5342/v3-sdk，V2 使用 @laotl5342/v2-sdk。
  */
 
-import { Token, CurrencyAmount, TradeType, Percent } from '@laotl5342/sdk-core'
+import { Token, CurrencyAmount, TradeType, Percent, ChainId } from '@laotl5342/sdk-core'
 import { Pool, Route, Trade as V3Trade } from '@laotl5342/v3-sdk'
 import { Pair, Route as V2Route, Trade as V2Trade } from '@laotl5342/v2-sdk'
 import { SwapRouter } from '@laotl5342/router-sdk'
+import { SWAP_ROUTER_02_ADDRESSES } from '@uniswap/smart-order-router'
 import type { ClassicQuoteData, V3PoolInRoute, V2PoolInRoute } from './quoteService.types.js'
 import { getWrappedNativeAddress } from './quoteService.addresses.js'
 import { getTickAtSqrtRatioX96Safe } from './quoteService.calculations.js'
 import { getLogger } from '../utils/logger.js'
+
+/** 与 @laotl5342/router-sdk AlphaRouter 一致：sdk-core 未收录链时的 SwapRouter02 主网地址 */
+const SWAP_ROUTER_02_ADDRESS_FALLBACK = '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45'
+
+function swapRouter02ContractAddress(chainId: number): string {
+  const fromSor = SWAP_ROUTER_02_ADDRESSES(chainId as ChainId)
+  if (typeof fromSor === 'string' && fromSor.trim() !== '') {
+    return fromSor.trim()
+  }
+  return SWAP_ROUTER_02_ADDRESS_FALLBACK
+}
+
+/**
+ * 解析 classic 报价所属链 ID（供 SwapRouter02 / `methodParameters.to` 选址）。
+ */
+export function resolveClassicQuoteChainId(quote: ClassicQuoteData): number {
+  if (typeof quote.chainId === 'number' && Number.isFinite(quote.chainId) && quote.chainId > 0) {
+    return quote.chainId
+  }
+  const hop = quote.route?.[0]?.[0]
+  if (hop && typeof hop === 'object' && 'tokenIn' in hop) {
+    const tid = (hop as { tokenIn?: { chainId?: number } }).tokenIn?.chainId
+    if (typeof tid === 'number' && tid > 0) {
+      return tid
+    }
+  }
+  return 1
+}
+
+/**
+ * 若已有 calldata/value 但缺少 `to`，按 V4 Router → Universal Router → SwapRouter02 顺序补全（生产路径与 Routing API 契约一致）。
+ */
+export function ensureClassicQuoteMethodParametersTo(quote: ClassicQuoteData): void {
+  const mp = quote.methodParameters
+  if (!mp || typeof mp.calldata !== 'string' || typeof mp.value !== 'string') {
+    return
+  }
+  const rawTo = 'to' in mp ? (mp as { to?: string }).to : undefined
+  if (typeof rawTo === 'string' && rawTo.trim() !== '') {
+    return
+  }
+  const cid = resolveClassicQuoteChainId(quote)
+  const to =
+    quote.v4Router?.routerAddress?.trim() ||
+    quote.universalRouter?.routerAddress?.trim() ||
+    swapRouter02ContractAddress(cid)
+  quote.methodParameters = { ...mp, to }
+}
 
 /** 将 0x0000 等原生占位替换为链上 WETH 后再建 Token（SwapRouter02 使用 WETH） */
 async function resolveTokenAddress(
@@ -36,10 +85,10 @@ async function resolveTokenAddress(
 export async function encodeSwapRouter02FromClassicQuote(
   quote: ClassicQuoteData,
   options: { recipient?: string; slippageTolerance?: number; deadline?: number } = {}
-): Promise<{ calldata: string; value: string } | null> {
+): Promise<{ calldata: string; value: string; to: string } | null> {
   const tradeResult = await buildTradeFromClassicQuote(quote, options)
-  if (!tradeResult) return null
-  const { trade } = tradeResult
+  if (!tradeResult) {return null}
+  const { trade, chainId } = tradeResult
   const slippageBips = Math.min(10000, Math.max(0, Math.floor((options.slippageTolerance ?? quote.slippage ?? 0) * 100)))
   const recipient = options.recipient ?? quote.output?.recipient ?? quote.swapper
   const deadline = options.deadline ?? 2000000000
@@ -49,7 +98,8 @@ export async function encodeSwapRouter02FromClassicQuote(
       recipient,
       deadline,
     })
-    return { calldata: params.calldata, value: params.value?.toString() ?? '0' }
+    const to = swapRouter02ContractAddress(chainId)
+    return { calldata: params.calldata, value: params.value?.toString() ?? '0', to }
   } catch {
     return null
   }
@@ -69,9 +119,9 @@ export async function buildTradeFromClassicQuote(
   options: { recipient?: string; slippageTolerance?: number; deadline?: number } = {}
 ): Promise<{ trade: ClassicQuoteTrade; chainId: number } | null> {
   const route = quote.route
-  if (!route || route.length === 0) return null
+  if (!route || route.length === 0) {return null}
   const firstPath = route[0]
-  if (!firstPath || firstPath.length === 0) return null
+  if (!firstPath || firstPath.length === 0) {return null}
 
   const isExactInput = quote.tradeType === 'EXACT_INPUT'
   const amountRaw = quote.amount

@@ -5,6 +5,11 @@
  *
  * 从 monorepo 根目录跑 web 测试：`config/jest-presets/jest/web-root.config.cjs`（`yarn web:test:jest -- …`），或
  * `yarn workspace @uniswap/interface test -- …` / 先 `cd apps/web` 再 `npx jest …`。
+ *
+ * **不要**对 `craco test` 再传文件路径形式的 `--config`：`react-scripts/scripts/test.js` 会再追加一个内联 JSON
+ * `--config`，与 CLI 冲突后 Jest 里 `argv.config` 可能非 string，`jest-cli` 的 `check()` 调用 `.match` 会崩
+ *（`argv.config.match is not a function`）。需要换配置时：单独起 `jest` 进程，例如
+ * `jest --config=jest.open-handles.config.cjs`，且该文件内 `require('./jest.config.cjs')` 以复用本文件的 craco 合并结果。
  */
 process.env.NODE_ENV = process.env.NODE_ENV || 'test'
 
@@ -14,6 +19,7 @@ const cracoConfig = require('./craco.config.cjs')
 const {
   stripGlobalOnlyJestKeys,
   resolveWebJestCacheDirectory,
+  getMonorepoSdkJestModuleNameMapper,
 } = require('../../config/jest-presets/jest/web-app-jest.cjs')
 
 const base = stripGlobalOnlyJestKeys(createJestConfig(cracoConfig, { env: process.env.NODE_ENV }))
@@ -51,9 +57,12 @@ module.exports = {
   displayName: 'web',
   // Gives `--detectOpenHandles` time to print useful reports (especially on slower Windows workers).
   openHandlesTimeout: 5000,
+  // Do not set `forceExit` here — use `yarn test` (--forceExit on both Jest stages). Leak hunts:
+  // `jest.open-handles.config.cjs` + `jest.permit2-integration.open-handles.config.cjs`.
   setupFiles: [reactActEnvPath, ...baseSetupFiles],
   moduleNameMapper: {
     ...(base.moduleNameMapper || {}),
+    ...getMonorepoSdkJestModuleNameMapper(),
     '^react-native-reanimated$': reanimatedShimPath,
     '^hooks/useConnect$': '<rootDir>/src/hooks/useConnect.tsx',
     '^@/hooks/useConnect$': '<rootDir>/src/hooks/useConnect.tsx',
@@ -61,6 +70,7 @@ module.exports = {
     '^@/hooks/connectionProvider$': '<rootDir>/src/hooks/connectionProvider.tsx',
     '^hooks/wagmiConnectWrappers$': '<rootDir>/src/hooks/wagmiConnectWrappers.tsx',
     '^@/hooks/wagmiConnectWrappers$': '<rootDir>/src/hooks/wagmiConnectWrappers.tsx',
+    '^backend-statsig-local-init$': path.join(__dirname, '..', '..', 'backend', 'src', 'routes', 'statsig.ts'),
   },
   collectCoverageFrom: [
     'src/**/*.ts*',

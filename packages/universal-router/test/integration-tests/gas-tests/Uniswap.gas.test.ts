@@ -1,6 +1,6 @@
 import type { Contract } from '@ethersproject/contracts'
 import { CurrencyAmount, Ether, Percent, Token, TradeType } from '@uniswap/sdk-core'
-import { Route as V2RouteSDK, Pair } from '@uniswap/v2-sdk'
+import { Route as V2RouteSDK, Pair } from '@laotl5342/v2-sdk'
 import { Route as V3RouteSDK } from '@uniswap/v3-sdk'
 import { SwapRouter, Trade } from '@uniswap/router-sdk'
 import snapshotGasCost from '@laotl5342/snapshot-gas-cost'

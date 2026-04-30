@@ -10,6 +10,7 @@ import {
   RenderResult,
 } from '@testing-library/react-native'
 import React, { PropsWithChildren } from 'react'
+import { I18nextProvider } from 'react-i18next'
 import { MobileWalletNavigationProvider } from 'src/app/MobileWalletNavigationProvider'
 import type { MobileState } from 'src/app/mobileReducer'
 import { navigationRef } from 'src/app/navigation/navigationRef'
@@ -17,6 +18,7 @@ import { store as appStore, persistedReducer } from 'src/app/store'
 import { BlankUrlProvider } from 'uniswap/src/contexts/UrlContext'
 import { Resolvers } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { fiatOnRampAggregatorApi } from 'uniswap/src/features/fiatOnRamp/api'
+import i18n from 'uniswap/src/i18n'
 import { AutoMockedApolloProvider } from 'uniswap/src/test/mocks'
 import { SharedWalletProvider } from 'wallet/src/providers/SharedWalletProvider'
 
@@ -55,15 +57,17 @@ export function renderWithProviders(
 } {
   function Wrapper({ children }: PropsWithChildren<unknown>): JSX.Element {
     return (
-      <AutoMockedApolloProvider resolvers={resolvers}>
-        <BlankUrlProvider>
-          <SharedWalletProvider reduxStore={store}>
-            <NavigationContainer ref={navigationRef}>
-              <MobileWalletNavigationProvider>{children}</MobileWalletNavigationProvider>
-            </NavigationContainer>
-          </SharedWalletProvider>
-        </BlankUrlProvider>
-      </AutoMockedApolloProvider>
+      <I18nextProvider i18n={i18n}>
+        <AutoMockedApolloProvider resolvers={resolvers}>
+          <BlankUrlProvider>
+            <SharedWalletProvider reduxStore={store}>
+              <NavigationContainer ref={navigationRef}>
+                <MobileWalletNavigationProvider>{children}</MobileWalletNavigationProvider>
+              </NavigationContainer>
+            </SharedWalletProvider>
+          </BlankUrlProvider>
+        </AutoMockedApolloProvider>
+      </I18nextProvider>
     )
   }
 
@@ -121,15 +125,17 @@ export function renderHookWithProviders<P, R>(
 
   function Wrapper({ children }: PropsWithChildren<unknown>): JSX.Element {
     return (
-      <AutoMockedApolloProvider resolvers={resolvers}>
-        <BlankUrlProvider>
-          <NavigationContainer ref={navigationRef}>
-            <SharedWalletProvider reduxStore={store}>
-              <MobileWalletNavigationProvider>{children}</MobileWalletNavigationProvider>
-            </SharedWalletProvider>
-          </NavigationContainer>
-        </BlankUrlProvider>
-      </AutoMockedApolloProvider>
+      <I18nextProvider i18n={i18n}>
+        <AutoMockedApolloProvider resolvers={resolvers}>
+          <BlankUrlProvider>
+            <NavigationContainer ref={navigationRef}>
+              <SharedWalletProvider reduxStore={store}>
+                <MobileWalletNavigationProvider>{children}</MobileWalletNavigationProvider>
+              </SharedWalletProvider>
+            </NavigationContainer>
+          </BlankUrlProvider>
+        </AutoMockedApolloProvider>
+      </I18nextProvider>
     )
   }
 

@@ -20,6 +20,7 @@ interface LiquidityPositionPriceRangeTileProps {
   priceOrdering: PriceOrdering
   token0CurrentPrice: Price<Currency, Currency>
   token1CurrentPrice: Price<Currency, Currency>
+  chainId: number
   tickSpacing?: number
   tickLower?: string
   tickUpper?: string
@@ -33,6 +34,7 @@ export function LiquidityPositionPriceRangeTile({
   tickSpacing,
   tickLower,
   tickUpper,
+  chainId,
 }: LiquidityPositionPriceRangeTileProps) {
   const { formatPrice } = useFormatter()
   const [pricesInverted, setPricesInverted] = useState(false)
@@ -62,6 +64,7 @@ export function LiquidityPositionPriceRangeTile({
     tickSpacing,
     tickLower,
     tickUpper,
+    chainId,
     pricesInverted,
   })
 

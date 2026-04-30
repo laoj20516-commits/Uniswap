@@ -1,8 +1,8 @@
 import { BigNumber } from "ethers";
 
-import { RelayOrder } from "../order/RelayOrder.js";
+import { RelayOrder } from "../order/RelayOrder";
 
-import { RelayOrderBuilder } from "./RelayOrderBuilder.js";
+import { RelayOrderBuilder } from "./RelayOrderBuilder";
 
 describe("RelayOrderBuilder", () => {
   let builder: RelayOrderBuilder;

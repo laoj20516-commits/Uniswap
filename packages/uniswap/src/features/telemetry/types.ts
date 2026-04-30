@@ -604,6 +604,10 @@ export type UniverseEventProperties = {
       [capability: string]: string | boolean
     }
   }
+  [InterfaceEventNameLocal.RecoverableGraphqlWsInterruptionSuppressed]: {
+    telemetryTag: string
+    surface: 'apollo' | 'global_guard' | 'permit_hook'
+  }
   [LiquidityEventName.COLLECT_LIQUIDITY_SUBMITTED]: LiquidityAnalyticsProperties
   [LiquidityEventName.SELECT_LIQUIDITY_POOL_FEE_TIER]: {
     action: FeePoolSelectAction
@@ -865,6 +869,7 @@ export type UniverseEventProperties = {
   }
   [UniswapEventName.DelegationDetected]: {
     chainId: number
+    // External analytics schema key. Keep stable unless coordinated migration.
     delegationAddress: string
     isActiveChain?: boolean
   }

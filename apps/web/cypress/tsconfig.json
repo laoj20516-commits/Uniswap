@@ -1,25 +1,42 @@
 {
-  "extends": "../tsconfig.json",
+  "extends": "../../../config/tsconfig/web.json",
   "compilerOptions": {
+    "baseUrl": "../src",
     "composite": false,
-    "incremental": true,
+    "incremental": false,
     "isolatedModules": false,
     "noImplicitAny": false,
+    "noUncheckedIndexedAccess": false,
+    "preserveSymlinks": false,
     "sourceMap": false,
-    "target": "ES6",
-    "tsBuildInfoFile": "../node_modules/.cache/tsbuildinfo/cypress", // avoid clobbering the build tsbuildinfo
-    "types": ["cypress", "node"],
+    "target": "ESNext",
+    "moduleResolution": "node",
+    "paths": {
+      "ui": ["../../../dist/out-tsc/packages/ui/src/index.d.ts"],
+      "ui/*": ["../../../dist/out-tsc/packages/ui/src/*"],
+      "ui/src": ["../../../dist/out-tsc/packages/ui/src/index.d.ts"],
+      "ui/src/*": ["../../../dist/out-tsc/packages/ui/src/*"],
+      "uniswap": ["../../../dist/out-tsc/packages/uniswap/src/index.d.ts"],
+      "uniswap/src/*": ["../../../dist/out-tsc/packages/uniswap/src/*"],
+      "uniswap/*": ["../../../dist/out-tsc/packages/uniswap/src/*"],
+      "utilities": ["../../../dist/out-tsc/packages/utilities/src/index.d.ts"],
+      "utilities/src/*": ["../../../dist/out-tsc/packages/utilities/src/*"],
+      "utilities/*": ["../../../dist/out-tsc/packages/utilities/src/*"]
+    },
+    "types": ["cypress", "node", "react", "react-dom"]
   },
-  "include": ["**/*.ts"],
-  "references": [
-    {
-      "path": "../../../packages/ui"
-    },
-    {
-      "path": "../../../packages/utilities"
-    },
-    {
-      "path": "../../../packages/uniswap"
-    }
-  ]
+  "include": [
+    "**/*.ts",
+    "**/*.d.ts",
+    "../src/constants/tokens.ts",
+    "../src/constants/misc.ts",
+    "../src/state/routing/types.ts",
+    "../src/state/routing/tradeTypeUtils.ts",
+    "../src/state/user/reducer.ts",
+    "../src/state/user/types.ts"
+  ],
+  "exclude": ["../src/**/*.test.ts", "../src/**/*.integration.test.ts"]
 }
+
+
+

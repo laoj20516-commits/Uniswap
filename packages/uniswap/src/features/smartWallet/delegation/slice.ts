@@ -1,15 +1,20 @@
 import { createListenerMiddleware, createSlice, PayloadAction } from '@reduxjs/toolkit'
 import {
   getHandleOnSetActiveChainId,
-  getHandleOnUpdateDelegatedState,
+  getHandleOnUpdateDelegateImplementationState,
 } from 'uniswap/src/features/smartWallet/delegation/effects'
-import type { DelegatedState } from 'uniswap/src/features/smartWallet/delegation/types'
+import type {
+  DelegateImplementationAddress,
+  DelegateImplementationAddressByChain,
+  DelegateImplementationState,
+  DelegationRootState,
+} from 'uniswap/src/features/smartWallet/delegation/types'
 import { UniswapEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { setUserProperty, UniswapUserPropertyName } from 'uniswap/src/features/telemetry/user'
 import { getDevLogger } from 'utilities/src/logger/logger'
 
-const initialState: DelegatedState = {
+const initialState: DelegateImplementationState = {
   delegations: {},
   activeChainId: undefined,
 }
@@ -18,8 +23,15 @@ export const delegationSlice = createSlice({
   name: 'delegation',
   initialState,
   reducers: {
-    updateDelegatedState(state, { payload }: PayloadAction<{ chainId: string; address: string }>) {
-      state.delegations = { ...state.delegations, [payload.chainId]: payload.address }
+    /**
+     * `payload.delegateImplementationAddress` is the EIP-7702 delegate **implementation** for this chain
+     * (same as `createDelegationService`'s `onDelegationDetected` payload), not the user EOA.
+     */
+    updateDelegateImplementationState(
+      state,
+      { payload }: PayloadAction<{ chainId: string; delegateImplementationAddress: string }>,
+    ) {
+      state.delegations = { ...state.delegations, [payload.chainId]: payload.delegateImplementationAddress }
     },
     setActiveChainId(state, { payload }: PayloadAction<{ chainId?: number }>) {
       state.activeChainId = payload.chainId
@@ -27,25 +39,25 @@ export const delegationSlice = createSlice({
   },
 })
 
-export const { updateDelegatedState, setActiveChainId } = delegationSlice.actions
+export const { updateDelegateImplementationState, setActiveChainId } = delegationSlice.actions
 
-/** Delegated contract address for EIP-7702-style flows, keyed by chain id string. */
-export function selectDelegationAddressForChain(
-  state: { delegation: DelegatedState },
+/** EIP-7702 delegate implementation address for the chain, keyed by chain id string. */
+export function selectDelegateImplementationAddressForChain(
+  state: DelegationRootState,
   chainId: number,
-): string | undefined {
+): DelegateImplementationAddress | undefined {
   return state.delegation.delegations[String(chainId)]
 }
 export const delegationReducer = delegationSlice.reducer
 
 // Create a listener middleware for delegation events
-export const delegationListenerMiddleware = createListenerMiddleware<{ delegation: DelegatedState }>()
+export const delegationListenerMiddleware = createListenerMiddleware<DelegationRootState>()
 
-// Track changes to the delegated state and update the user property
+// Track changes to delegate implementation state and update the user property
 delegationListenerMiddleware.startListening({
-  actionCreator: updateDelegatedState,
+  actionCreator: updateDelegateImplementationState,
   effect: (action, { getOriginalState, getState }) => {
-    getHandleOnUpdateDelegatedState({
+    getHandleOnUpdateDelegateImplementationState({
       getOriginalState,
       getState,
       onDelegationDetected: handleDelegationDetected,
@@ -55,7 +67,7 @@ delegationListenerMiddleware.startListening({
   },
 })
 
-// Listen for active chain changes to check for delegations on that chain
+// Listen for active chain changes to check for delegate implementations on that chain
 delegationListenerMiddleware.startListening({
   actionCreator: setActiveChainId,
   effect: (action, { getState }) => {
@@ -67,26 +79,32 @@ delegationListenerMiddleware.startListening({
   },
 })
 
-function handleNewDelegateState(input: { delegations: Record<string, string> }): void {
+function handleNewDelegateState(input: { delegations: DelegateImplementationAddressByChain }): void {
   getDevLogger().info(
     'slice.ts',
     'handleNewDelegateState',
-    `Updating user property for delegated EOA: ${JSON.stringify(Object.keys(input.delegations))}`,
+    `Updating user property for delegate implementation chains: ${JSON.stringify(Object.keys(input.delegations))}`,
   )
 
   setUserProperty(UniswapUserPropertyName.IsDelegatedEOA, Object.keys(input.delegations))
 }
 
-function handleDelegationDetected(input: { chainId: number; address: string; isActiveChain: boolean }): void {
+function handleDelegationDetected(input: {
+  chainId: number
+  delegateImplementationAddress: string
+  isActiveChain: boolean
+}): void {
   getDevLogger().info(
     'slice.ts',
     'handleDelegationDetected',
     `Sending analytics event for delegation detected: ${JSON.stringify(input)}`,
   )
 
+  // NOTE: `delegationAddress` is telemetry schema field name (external contract).
+  // Keep key stable unless analytics contract migration is coordinated.
   sendAnalyticsEvent(UniswapEventName.DelegationDetected, {
     chainId: input.chainId,
-    delegationAddress: input.address,
+    delegationAddress: input.delegateImplementationAddress,
     isActiveChain: input.isActiveChain,
   })
 }

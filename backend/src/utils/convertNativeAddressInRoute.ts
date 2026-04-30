@@ -1,7 +1,7 @@
 /**
  * Normalise native tokens in a quote route to the chain's **wrapped** native (WETH/WPOL/…) for Trading API response.
  *
- * 与前端约定一致（packages/uniswap + @uniswap/v2-sdk、v3-sdk、router-sdk）：
+ * 与前端约定一致（packages/uniswap + @laotl5342/v2-sdk、v3-sdk、router-sdk）：
  * - 请求：前端 getTokenAddressForApi(native) 使用 NATIVE_ADDRESS_FOR_TRADING_API (0x0000)。
  * - 响应：route 池子内 native 必须用 **wrapped** 地址（WETH/WPOL/WBNB/…），因 V2/V3 Route 构造函数要求
  *   pools[0].involvesToken(route.input.wrapped)；若返回 0xeeee，前端解析为 Token(0xeeee)，池子不包含 WETH，触发 Invariant failed: INPUT。
@@ -49,14 +49,14 @@ export function convertNativeAddressesInRoute<T extends PoolLikeMinimal>(
 ): Array<Array<T>> {
   try {
     const chain = getChainFromChainId(chainId)
-    if (!chain) return route
+    if (!chain) {return route}
 
     const toWrappedNativeInRoute = (token: TokenInRouteMinimal | undefined): TokenInRouteMinimal | undefined => {
-      if (!token || token.chainId == null) return token
+      if (!token || token.chainId == null) {return token}
       const tokenChainId = token.chainId
       const tokenChain = getChainFromChainId(tokenChainId)
       const currency = tokenChain ? currencyFromChainIdAndAddress(tokenChainId, token.address ?? undefined) : null
-      if (!tokenChain || currency === null || !isNativeCurrency(currency)) return token
+      if (!tokenChain || currency === null || !isNativeCurrency(currency)) {return token}
       const wrapped = currency.wrapped
       return {
         ...token,
@@ -71,10 +71,10 @@ export function convertNativeAddressesInRoute<T extends PoolLikeMinimal>(
         const converted = { ...pool } as T
 
         if (pool.tokenIn) {
-          ;(converted as PoolLikeMinimal).tokenIn = toWrappedNativeInRoute(pool.tokenIn) ?? pool.tokenIn
+          (converted as PoolLikeMinimal).tokenIn = toWrappedNativeInRoute(pool.tokenIn) ?? pool.tokenIn
         }
         if (pool.tokenOut) {
-          ;(converted as PoolLikeMinimal).tokenOut = toWrappedNativeInRoute(pool.tokenOut) ?? pool.tokenOut
+          (converted as PoolLikeMinimal).tokenOut = toWrappedNativeInRoute(pool.tokenOut) ?? pool.tokenOut
         }
         if (pool.reserve0?.token) {
           const r0 = pool.reserve0.token

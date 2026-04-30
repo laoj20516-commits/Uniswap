@@ -71,6 +71,103 @@ test('should increment counter when increment function is called', () => {
 - Use React Testing Library's user-event
 - Minimize mocking to test actual integrations
 
+### Jest mocks: match the module string the code actually imports
+
+Before adding or changing **`jest.mock('…')`**:
+
+1. **`grep` the system-under-test (and helpers it calls)** for import specifiers: `from '…'`, `from "…"`, and dynamic `import('…')` if present.
+2. **Use the same module string** in `jest.mock` as the implementation uses (after path aliases resolve conceptually to the same entry). Do not mock only a parent barrel or a different package if the SUT imports a deeper path — the mock may never run, or you may green-light tests while production resolves a different graph (especially with webpack + re-exports).
+
+**Prefer an explicit factory** (`jest.mock('id', () => ({ … }))`) so stubbed exports are visible in the test file.
+
+**`UniswapContext` + `jest.requireActual`:** replacing only **`useUniswapContext`** leaves **`useAccountMeta` / `useConnector` / …** still calling the **real** `useUniswapContext` inside the spread module. Re-bind those helpers to the **same** `jest.fn()` (see [PoolDetailsStatsButtons.test.tsx](mdc:apps/web/src/components/Pools/PoolDetails/PoolDetailsStatsButtons.test.tsx)).
+
+**`SwapFormContextProvider` in PDP / shallow swap UI tests:** Prefer mounting the **real** provider and stubbing **`useDerivedSwapInfo`** with **`createMockDerivedSwapInfo`** (full **`currencyAmounts`**, **`trade`**, etc.). **`SwapTxContextProvider`** chooses legacy vs service-based from a feature flag; mock **`SwapTxContext`** so **`SwapTxContextProvider`** only **`Provider`-wraps** a minimal **`SwapTxAndGasInfo`** (see [PoolDetailsStatsButtons.test.tsx](mdc:apps/web/src/components/Pools/PoolDetails/PoolDetailsStatsButtons.test.tsx)). Use **`renderAndFlush`** if async providers trigger **`jest-fail-on-console` / `act`** warnings. **Legacy:** Jest **automock** can make **`SwapFormContextProvider`** return **`undefined`** so **`children` never mount**; if you mimic that with an explicit factory, use **`return null`**, **not** `<>{children}</>`, unless you adopt the **`useDerivedSwapInfo` + `SwapTxContext`** pattern above.
+
+### Tamagui high-risk APIs and `ui/src/tamagui/*`
+
+The `tamagui` package root uses many `export *` re-exports; some bundlers can leave **named exports `undefined` at runtime** while Jest still passes if tests stub the wrong module. Treat these as **high-risk** and extra careful:
+
+- **Portal** → prefer `ui/src/tamagui/portal` (or the same path your file imports via `ui/src` barrel).
+- **Animate / exit animations** (`AnimatePresence`, etc.) → prefer `ui/src/tamagui/animatePresence`.
+- **styled** → prefer `ui/src/tamagui/styled` (not raw `@tamagui/web` for `styled` in app code; see eslint restricted imports).
+- **Media** (`useMedia`) → prefer `ui/src/tamagui/useMedia` (barrel re-exports from there).
+
+**`useMedia` and shallow `jest.mock('ui/src', …)`**
+
+A factory mock of **`ui/src` replaces the whole barrel**. If the factory only returns `Flex`, `Text`, etc., then **`import { useMedia } from 'ui/src'` resolves to `undefined`** at runtime (`useMedia is not a function`), even if you separately mock `ui/src/tamagui/useMedia`—the SUT never reaches the submodule because it asked the barrel for `useMedia`.
+
+**Do one of the following:**
+
+1. **Preferred (aligned mock + import):** In the SUT (and in tests that use `mocked(useMedia)`), **`import { useMedia } from 'ui/src/tamagui/useMedia'`**, and in the test file **`jest.mock('ui/src/tamagui/useMedia', …)`**. Keep **`jest.mock('ui/src', …)`** as a shallow stub for layout primitives only. Examples: [useIsMobile.test.ts](mdc:apps/web/src/hooks/screenSize/useIsMobile.test.ts) / [useIsMobile.ts](mdc:apps/web/src/hooks/screenSize/useIsMobile.ts), [SearchBar.test.tsx](mdc:apps/web/src/components/NavBar/SearchBar/SearchBar.test.tsx), [GenericImportForm.test.tsx](mdc:apps/mobile/src/features/import/GenericImportForm.test.tsx) / [GenericImportForm.tsx](mdc:apps/mobile/src/features/import/GenericImportForm.tsx).
+
+2. **Alternative:** Do **not** factory-mock the full `ui/src` barrel; then **`import { useMedia } from 'ui/src'`** is fine—the real barrel re-exports from `tamagui/useMedia`, and **`jest.mock('ui/src/tamagui/useMedia', …)`** still applies to that binding.
+
+**`useSporeColors` and `ui/src/components/icons`**
+
+- **`useSporeColors`:** Same idea as **`useMedia`**. If you use **`jest.mock('ui/src', () => ({ … }))`**, either include **`useSporeColors`** in the factory or (preferred) **`import { useSporeColors } from 'ui/src/hooks/useSporeColors'`** in the SUT and **`jest.mock('ui/src/hooks/useSporeColors', …)`**. Example: [traits.tsx](mdc:apps/mobile/src/features/nfts/item/traits.tsx) / [traits.test.tsx](mdc:apps/mobile/src/features/nfts/item/traits.test.tsx), [CollectionPreviewCard.tsx](mdc:apps/mobile/src/features/nfts/item/CollectionPreviewCard.tsx) / [CollectionPreviewCard.test.tsx](mdc:apps/mobile/src/features/nfts/item/CollectionPreviewCard.test.tsx).
+
+- **Icons:** If the SUT does **`import { X } from 'ui/src/components/icons'`**, stub **`jest.mock('ui/src/components/icons', …)`**. Putting **`X`** only on a **`ui/src`** factory does **not** affect that import path.
+
+**`ui/src/loading/Skeleton` (transitive)**
+
+- **`Loader`** from **`ui/src`** uses **`Skeleton`** from **`ui/src/loading/Skeleton`**. Tests that render **`Loader.Box`** / **`Loader.*`** may need **`jest.mock('ui/src/loading/Skeleton', …)`** even when the SUT file does not import **`Skeleton`** directly. Path must stay **`ui/src/loading/Skeleton`** to match [Loader.tsx](mdc:packages/ui/src/loading/Loader.tsx).
+
+**Rules:**
+
+- **New app/shared code:** use `packages/ui/src/tamagui/*` re-exports or **`import { … } from 'ui/src'`** so webpack and Jest share one resolution path; mock **`ui/src/tamagui/<name>`** when you must stub, unless the file imports `'tamagui'` directly (then mock `'tamagui'`). **Exception:** when a test file also uses **`jest.mock('ui/src', () => ({ … }))`**, stub **`useMedia`** via **`ui/src/tamagui/useMedia`** and import **`useMedia`** from that path in the SUT (see **`useMedia` and shallow `jest.mock('ui/src', …)`** above).
+- **Tests / test-utils:** if they import the same symbol as the SUT (e.g. `useMedia` for `mocked(useMedia)`), import from the **same specifier** as production (e.g. `ui/src/tamagui/useMedia`), not a looser barrel, so the mock applies to one binding.
+- **Parity:** For portals, sheets, and dropdown overlays, keep at least one test file that **does not mock** Tamagui portal/animate layers so Jest hits real modules. Example: [ActionSheetDropdown.realTamagui.test.tsx](mdc:packages/uniswap/src/components/dropdowns/ActionSheetDropdown.realTamagui.test.tsx).
+
+**Reference modules:** [portal.ts](mdc:packages/ui/src/tamagui/portal.ts), [animatePresence.ts](mdc:packages/ui/src/tamagui/animatePresence.ts), [styled.ts](mdc:packages/ui/src/tamagui/styled.ts), [useMedia.ts](mdc:packages/ui/src/tamagui/useMedia.ts), [ui barrel](mdc:packages/ui/src/index.ts).
+
+### `react-native`: top-level vs `Libraries/...` subpaths
+
+Jest treats **`react-native`** and **`react-native/Libraries/...`** as **different module IDs**. `jest.mock('react-native')` does **not** automatically replace subpath imports.
+
+- **`grep`** the SUT (and note transitive deps) for `from 'react-native'`, `from "react-native"`, and any `react-native/` substring in import specifiers.
+- If code (or a dependency) imports **`react-native/Libraries/Utilities/Platform`** (or another subpath), you may need a **second** `jest.mock('react-native/Libraries/...')` so those bindings hit your stub. Example: [useKeyboardLayout.ios.test.ts](mdc:packages/uniswap/src/utils/useKeyboardLayout.ios.test.ts) mocks both the main package (for `Keyboard`, `useWindowDimensions`, …) and the Platform subpath for OS-sensitive internals.
+- Prefer **`import { X } from 'react-native'`** in application code when possible so one mock covers the surface you own; reserve subpath imports for cases RN documents explicitly.
+
+### Jest preset layering (`jest-preset` vs `jest-preset-shared`)
+
+- Shared options (mappers, `setupFilesAfterEnv`, …) live in [jest-preset-shared.js](mdc:config/jest-presets/jest/jest-preset-shared.js). [jest-preset.js](mdc:config/jest-presets/jest/jest-preset.js) spreads that object and adds **`testEnvironment: 'jsdom'`** for packages and web-style tests (similar to ESLint `extends`: base vs platform-specific).
+- **`preset: 'jest-expo'`**: import **`jest-preset-shared`** only — do **not** spread the default **`jest-preset`**, or its embedded `testEnvironment: 'jsdom'` can override Jest-Expo’s merge in confusing ways. **`apps/extension`** sets **`testEnvironment: 'jsdom'`** explicitly (with `react-native` → `react-native-web`). **`apps/mobile`** omits `testEnvironment` in `jest.config` so the merged preset can use the RN test environment — again, avoid pulling in `jsdom` via the default preset.
+
+### `react-native-reanimated`: `moduleNameMapper` shim, not `jest.mock`
+
+- **`react-native-reanimated`** is redirected to [jest-react-native-reanimated-shim.cjs](mdc:config/jest-presets/jest/jest-react-native-reanimated-shim.cjs) via **`moduleNameMapper`** in [jest-preset-shared.js](mdc:config/jest-presets/jest/jest-preset-shared.js) (re-exported by [jest-preset.js](mdc:config/jest-presets/jest/jest-preset.js)). Do **not** add `jest.mock('react-native-reanimated', () => require(shim))` in global setup — it **recurses** with the mapper (see [setup.js](mdc:config/jest-presets/jest/setup.js)).
+- Keep **production imports** on the **bare specifier** `from 'react-native-reanimated'` so every consumer hits the same mapped module. Avoid deep paths like `react-native-reanimated/lib/...` unless the mapper is extended to match them.
+- If tests or features import a **named export** the shim does not define, **`undefined` at runtime** can look like “mock A vs import B” bugs. **Extend the shim** with a minimal stub (same as adding `makeMutable`, `useSharedValue`-style) so all suites see one graph.
+
+### `@shopify/react-native-skia` / `@react-native-masked-view/masked-view`
+
+- **`moduleNameMapper`** in [jest-preset-shared.js](mdc:config/jest-presets/jest/jest-preset-shared.js) points to [config/jest-presets/jest/mocks/](mdc:config/jest-presets/jest/mocks/). **`@shopify/react-native-skia`** resolves via a thin `.cjs` file that delegates to [skia-jest-manual-mock.cjs](mdc:packages/ui/skia-jest-manual-mock.cjs) (same contract as `ui/jest-package-mocks`). **`@react-native-masked-view/masked-view`** uses a single `.ts` stub in that folder.
+- Do **not** add duplicate `__mocks__/@shopify/...` or `__mocks__/@react-native-masked-view/...` under `apps/mobile` and `apps/extension` — same-basename manual mocks collide in Jest’s haste map when a tool uses a wide `rootDir`.
+
+**Repo audit (high level):** Local `jest.mock('react-native')` in packages/uniswap and packages/utilities tests matches SUTs that import only `'react-native'`. Web uses `react-native` → `react-native-web` in bundlers; Jest still resolves `react-native` for RN-test environments — do not assume mocking `react-native-web` unless the file under test imports it.
+
+### `packages/wallet` global Jest mocks (inventory)
+
+Load order: `utilities/jest-package-mocks` → `ui/jest-package-mocks` → `uniswap/jest-package-mocks` → [wallet/jest-package-mocks.js](mdc:packages/wallet/jest-package-mocks.js) → [jest-setup.js](mdc:packages/wallet/jest-setup.js). Use this table when debugging “works in app, fails in Jest”.
+
+<!-- markdownlint-disable MD060 -->
+| 位置 | 内容 | 与源码路径是否一致 | 说明 |
+|------|------|-------------------|------|
+| [jest-setup.js](mdc:packages/wallet/jest-setup.js) | `@statsig/client-core` `Log.warn` → no-op | — | 压掉无 Provider 时的预期告警。 |
+| 同上 | `uniswap/src/features/gas/hooks`：`useActiveGasStrategy` / `useShadowGasStrategies` 为 Jest stub；其余属性经 **Proxy** 惰性 `jest.requireActual` | **一致**（模块 id 与 `from 'uniswap/src/features/gas/hooks'`） | 原先只导出两键会使 `useTransactionGasFee` 等为 `undefined`。工厂内 **`...requireActual` 全量展开** 会与 gas/API 图 **循环依赖**，曾导致 4 个 suite 失败。 |
+| 同上 | `ui/src/components/Unicon` → `requireActual('ui/src/components/Unicon/index.web.tsx')` | **一致**（与 mock 目标路径） | 测试里用 Web Unicon。 |
+| 同上 | `uniswap/src/components/modals/Modal` → `requireActual('.../Modal.native.tsx')` | **一致** | 与 wallet 源码 `from 'uniswap/src/components/modals/Modal'` 对齐，强制 native 实现。 |
+| 同上 | `ui/src/components/swipeablecards/ClickableWithinGesture` → `requireActual('...ClickableWithinGesture.native.tsx')` | **一致**（经 `ui/src` barrel 仍会 `require` 该子路径，mock 生效） | IntroCard 等。 |
+| 同上 | `global.crypto`、`requestAnimationFrame` / `cancelAnimationFrame` | — | 测试环境补齐。 |
+| [jest-package-mocks.js](mdc:packages/wallet/jest-package-mocks.js) | `react-native-localize` → 官方 `mock` | **一致** | 官方 mock。 |
+| 同上 | `wallet/src/features/appearance/hooks` 整模块替换（`useSelectedColorScheme`、`useCurrentAppearanceSetting`） | **一致** | 当前主要调用方 [tamagui-provider.tsx](mdc:packages/wallet/src/providers/tamagui-provider.tsx)；与 [hooks.tsx](mdc:packages/wallet/src/features/appearance/hooks.tsx) 已导出 API 对齐。若新增自该文件的 import，需扩展 mock 或 `requireActual` + 覆盖。 |
+| 链式引入 | `utilities` / `ui` / `uniswap` 的 `jest-package-mocks` | — | 继承更多全局假实现（见各包内文件）。 |
+| — | `expo-haptics` / `expo-screen-capture` | [setup.js](mdc:config/jest-presets/jest/setup.js) | 在 **preset** 里 `jest.mock(…)`；勿在多个包下再放同名 `__mocks__/*.js`，否则整仓 `rootDir` 扫描时 haste map 会报 duplicate manual mock。 |
+<!-- markdownlint-enable MD060 -->
+
+Per-test-file mocks (gating, Apollo, `ImageUri`, sagas, etc.) still follow the **same module string as the SUT** rule above. [test/render.tsx](mdc:packages/wallet/src/test/render.tsx) supplies placeholder navigation `jest.fn()`s.
+
 ---
 
 ## Backend Testing

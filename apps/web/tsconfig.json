@@ -1,4 +1,6 @@
 {
+  "extends": "../../config/tsconfig/web.json",
+  // 与 extension→nextjs、mobile→expo 一样，应用层统一从 config/tsconfig 继承；Cypress 子工程见 cypress/tsconfig.json
   "compilerOptions": {
     "allowJs": true,
     "allowSyntheticDefaultImports": true,
@@ -14,6 +16,7 @@
     "lib": ["DOM", "DOM.Iterable", "ESNext"],
     "module": "esnext",
     "moduleResolution": "node",
+    // 运行时由 craco/webpack 打包，保持 noEmit；routing-api allowlist 解析到已构建的 dist/*.d.ts（与其它 workspace dist 别名一致）。
     "noEmit": true,
     "noFallthroughCasesInSwitch": true,
     "noImplicitAny": true,
@@ -27,7 +30,11 @@
     "strict": true,
     "strictNullChecks": true,
     "target": "ESNext",
-    "tsBuildInfoFile": "node_modules/.cache/tsbuildinfo/build", // avoid clobbering the cypress tsbuildinfo
+    // 继承 app.json→base 会带上 base 的 noUncheckedIndexedAccess / decorator 等；web 沿用原先独立 tsconfig 的检查范围
+    "noUncheckedIndexedAccess": false,
+    "emitDecoratorMetadata": false,
+    "experimentalDecorators": false,
+    "preserveSymlinks": false,
     "types": ["jest", "chrome", "react", "react-dom"],
     "useUnknownInCatchVariables": false,
     "paths": {
@@ -39,11 +46,19 @@
       "@/hooks/wagmiConnectWrappers": ["hooks/wagmiConnectWrappers.tsx"],
       "@uniswap/sdk-core": ["../../packages/sdk-core/src"],
       "@uniswap/sdk-core/*": ["../../packages/sdk-core/src/*"],
+      "@uniswap/permit2-sdk": ["../../packages/uniswap-permit2-sdk/src/index.ts"],
+      "@laotl5342/permit2-sdk": ["../../packages/permit2-sdk/src/index.ts"],
+      "@uniswap/trading-api-route-types": ["../../packages/trading-api-route-types/src/index.ts"],
       "ui/*": ["../../packages/ui/src/*"],
       "ui/src": ["../../packages/ui/src"],
       "ui/src/*": ["../../packages/ui/src/*"],
       "uniswap/*": ["../../packages/uniswap/src/*"],
-      "utilities/*": ["../../packages/utilities/src/*"]
+      "utilities/*": ["../../packages/utilities/src/*"],
+      "axios": ["../../packages/axios/src/index.browser.ts"],
+      "@laotl5342/axios": ["../../packages/axios/src/index.browser.ts"],
+      "routing-api-hooks-allowlist": [
+        "../../../packages/routing-api/lib/util/hooksAddressesAllowlist.ts"
+      ]
     },
   },
   "include": [
@@ -52,6 +67,7 @@
     ".storybook/preview.tsx",
     ".storybook/main.ts",
     "src/types/global.d.ts",
+    "src/types/rive-app-canvas-wasm.d.ts",
     "src/types/query.ts",
     "../../index.d.ts",
     "../../packages/routing-api/lib/util/hooksAddressesAllowlist.ts"

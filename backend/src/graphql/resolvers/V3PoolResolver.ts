@@ -22,7 +22,7 @@ import { AddressValidator } from '../utils/validation.js'
 import { CACHE_TTL, getTTLByKeySync } from '../utils/CacheTTL.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../utils/graphQLcache.js'
-import { safeParseFloat, safeParseFloatWithDefault } from '../utils/cleanup.js'
+import { safeParseFloat } from '../utils/cleanup.js'
 import {
   GET_POOL_QUERY,
   GET_POOL_DAY_DATA_QUERY,
@@ -32,7 +32,7 @@ import {
   GET_POOL_BURNS_QUERY,
   GET_POOL_TICKS_QUERY,
 } from '../queries/poolQueries.js'
-import { transformV3V4Swap, transformV3Mint, transformV3Burn, type SubgraphV3V4Swap, type SubgraphV3Mint, type SubgraphV3Burn, type SubgraphPairOrPool } from '../services/transactionsService.js'
+import { transformV3V4Swap, transformV3Mint, transformV3Burn, type SubgraphV3V4Swap, type SubgraphV3Mint, type SubgraphV3Burn } from '../services/transactionsService.js'
 import type { Chain } from '../../types/chain.js'
 import { Chain as ChainEnum } from '../../types/chain.js'
 import type { HistoryDuration } from '../../types/graphql.js'
@@ -123,7 +123,7 @@ export interface V3PoolParent {
  * @returns Pool ID string or undefined
  */
 export function getPoolIdFromParent(parent: V3PoolParent | undefined | null): string | undefined {
-  if (!parent) return undefined
+  if (!parent) {return undefined}
   const poolId = parent.pool?.id || parent.id
   return poolId && typeof poolId === 'string' ? poolId : undefined
 }
@@ -136,7 +136,7 @@ export function getPoolIdFromParent(parent: V3PoolParent | undefined | null): st
  * @returns 42-char address if valid, otherwise best-effort string
  */
 export function getAddressFromV3PoolParent(parent: V3PoolParent | undefined | null): string {
-  if (!parent) return ''
+  if (!parent) {return ''}
   const pool = parent.pool as { id?: string; address?: string } | undefined
   const directAddress = (parent as { address?: string }).address
   const poolAddress = pool?.address
@@ -144,7 +144,7 @@ export function getAddressFromV3PoolParent(parent: V3PoolParent | undefined | nu
   const candidate = poolAddress ?? directAddress ?? poolId
   if (candidate && typeof candidate === 'string') {
     const sanitized = AddressValidator.sanitizePool(candidate, 'V3') || AddressValidator.sanitize(candidate)
-    if (sanitized) return sanitized
+    if (sanitized) {return sanitized}
     return candidate
   }
   return ''
@@ -158,7 +158,7 @@ export function getAddressFromV3PoolParent(parent: V3PoolParent | undefined | nu
  * @returns Pool object or parent itself
  */
 export function getPoolFromParent(parent: V3PoolParent | undefined | null): V3PoolParent | null {
-  if (!parent) return null
+  if (!parent) {return null}
   return parent.pool || parent
 }
 
@@ -246,10 +246,10 @@ function isLikelyV3HistoricalVolumeSubgraphOrTransportError(message: string): bo
  * @returns TVL value as number, or null if not found
  */
 export function getTvlFromParent(parent: V3PoolParent | undefined | null): number | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pool = getPoolFromParent(parent)
-  if (!pool || typeof pool !== 'object') return null
+  if (!pool || typeof pool !== 'object') {return null}
 
   // Check direct totalValueLockedUSD field
   if ('totalValueLockedUSD' in pool && pool.totalValueLockedUSD !== undefined && pool.totalValueLockedUSD !== null) {
@@ -299,10 +299,10 @@ export function getTvlFromParent(parent: V3PoolParent | undefined | null): numbe
 export function getLiquidityPercentChange24hFromParent(
   parent: V3PoolParent | undefined | null
 ): { value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount } | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pool = getPoolFromParent(parent)
-  if (!pool || typeof pool !== 'object') return null
+  if (!pool || typeof pool !== 'object') {return null}
 
   // Check direct totalLiquidityPercentChange24h field
   if (
@@ -347,10 +347,10 @@ export function getCumulativeVolumeFromParent(
   parent: V3PoolParent | undefined | null,
   duration: HistoryDuration
 ): { value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount } | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pool = getPoolFromParent(parent)
-  if (!pool || typeof pool !== 'object') return null
+  if (!pool || typeof pool !== 'object') {return null}
 
   // ✅ 优先级1: For Day duration, check volume24h field (from LocalPoolDataSource)
   if (duration === HistoryDurationEnum.Day) {
@@ -559,9 +559,9 @@ export const V3PoolResolvers = {
 
     address: (parent: ResolversParentTypes['V3Pool']) => {
       const addr = getAddressFromV3PoolParent(parent as V3PoolParent)
-      if (addr) return addr.startsWith('0x') ? addr.toLowerCase() : addr
+      if (addr) {return addr.startsWith('0x') ? addr.toLowerCase() : addr}
       const poolId = getPoolIdFromParent(parent as V3PoolParent)
-      if (!poolId || typeof poolId !== 'string') return undefined
+      if (!poolId || typeof poolId !== 'string') {return undefined}
       return poolId.startsWith('0x') ? poolId.toLowerCase() : poolId
     },
 
@@ -1619,8 +1619,8 @@ export const V3PoolResolvers = {
         // Backward compat: timestamp-based pagination (orderBy=TIMESTAMP, asc=false)
         const sorted = uniqueTransactions
           .filter((tx: { timestamp?: number } | undefined | null) => {
-            if (!tx) return false
-            if (!timestampCursor) return true
+            if (!tx) {return false}
+            if (!timestampCursor) {return true}
             return tx.timestamp !== undefined && tx.timestamp < timestampCursor
           })
           .sort((a: { timestamp?: number } | undefined | null, b: { timestamp?: number } | undefined | null) => {

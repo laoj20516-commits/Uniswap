@@ -170,21 +170,21 @@ function analyzeDataFormat() {
   // Scoring: higher is better for schemaCompatibility and performance
   // Lower is better for maintenanceComplexity (so we invert it)
   const getSchemaScore = (value: 'high' | 'medium' | 'low'): number => {
-    if (value === 'high') return 3
-    if (value === 'medium') return 2
+    if (value === 'high') {return 3}
+    if (value === 'medium') {return 2}
     return 1
   }
 
   const getPerformanceScore = (value: 'better' | 'same' | 'worse'): number => {
-    if (value === 'better') return 3
-    if (value === 'same') return 2
+    if (value === 'better') {return 3}
+    if (value === 'same') {return 2}
     return 1
   }
 
   const getMaintenanceScore = (value: 'low' | 'medium' | 'high'): number => {
     // Lower complexity is better, so invert: low=3, medium=2, high=1
-    if (value === 'low') return 3
-    if (value === 'medium') return 2
+    if (value === 'low') {return 3}
+    if (value === 'medium') {return 2}
     return 1
   }
 

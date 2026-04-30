@@ -1,4 +1,16 @@
 /* eslint-env node */
+/**
+ * Cypress **browser** E2E hooks (network intercepts, Hardhat lifecycle). Loaded from `cypress/support/e2e.ts`.
+ *
+ * This is **not** the same layer as Jest:
+ * - **Jest (unit/integration):** `src/setupEnv.ts` → `src/setupTests.ts` → `setupTests.core` +
+ *   `config/jest-presets/jest/setup.js` (via `jest-preset.js` / `apps/web/jest.config.cjs` + craco). That path
+ *   sets jsdom, RN mocks, `jest.mock`, etc. — only applicable inside Jest.
+ * - **Cypress Node:** `cypress.config.ts` loads repo `.env.defaults` (same file as `setupEnv.ts`) before `baseUrl`.
+ * - **Here (Cypress):** only concerns that apply while driving the real app in a browser (cy.intercept, Hardhat).
+ *
+ * Do not import `setupEnv` / `setupTests.core` here; wrong runtime and would not run the app correctly.
+ */
 import { CyHttpMessages } from 'cypress/types/net-stubbing'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { revertHardhat, setupHardhat } from '../utils'

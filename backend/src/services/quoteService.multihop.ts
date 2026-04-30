@@ -55,6 +55,10 @@ import { getCurrentTimestamp } from './time-helpers/index.js'
 import { getGraphPoolCacheTTLMs, getQuoteBlockTTLMs } from './routeCacheTTL.js'
 import { setCached } from '../graphql/utils/graphQLcache.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
+import {
+  loadPoolQualityGateConfigFromEnv,
+  shouldKeepLocalPoolByQualityGate,
+} from './poolQualityGate.js'
 /** 与前端 SDK 一致：多跳最大跳数上限（v3-sdk/v2-sdk 默认 maxHops=3） */
 const MAX_HOPS_CAP = 5
 const MIN_MAX_HOPS = 1
@@ -66,15 +70,15 @@ const intermediateTokensCache = new Map<number, Promise<string[]>>()
  * 从池子代币中解析地址（与 localDataService.getPoolTokenAddress 一致，支持 address 或 id "CHAIN:address"）
  */
 function getPoolTokenAddressForTransform(token: LocalPoolDataSource['token0'] | undefined): string | null {
-  if (!token || typeof token !== 'object') return null
+  if (!token || typeof token !== 'object') {return null}
   const addr = (token as { address?: string }).address?.trim()
-  if (addr) return addr.toLowerCase()
+  if (addr) {return addr.toLowerCase()}
   const id = (token as { id?: string }).id?.trim()
   if (id && id.includes(':')) {
     const part = id.split(':')[1]?.trim()
-    if (part) return part.toLowerCase()
+    if (part) {return part.toLowerCase()}
   }
-  if (id && /^0x[a-fA-F0-9]{40}$/.test(id)) return id.toLowerCase()
+  if (id && /^0x[a-fA-F0-9]{40}$/.test(id)) {return id.toLowerCase()}
   return null
 }
 
@@ -85,9 +89,9 @@ function getPoolTokenAddressForTransform(token: LocalPoolDataSource['token0'] | 
 function poolTokenAddressMatches(a: string, b: string, chainId: number): boolean {
   const la = a.toLowerCase()
   const lb = b.toLowerCase()
-  if (la === lb) return true
+  if (la === lb) {return true}
   const chain = getChainFromChainId(chainId)
-  if (!chain) return false
+  if (!chain) {return false}
   const chainInfo = AddressValidator.getChainAddressInfo(chain)
   const nativeAddr = (chainInfo?.nativeAddress ?? AddressValidator.getNativeAddress(chain)).toLowerCase()
   const wrappedAddr = (chainInfo?.wrappedAddress ?? getWrappedNativeAddressByChainIdSync(chainId)).toLowerCase()
@@ -111,17 +115,17 @@ function validateMultihopInputs(
   }
   const tIn = (tokenIn ?? '').trim().toLowerCase()
   const tOut = (tokenOut ?? '').trim().toLowerCase()
-  if (!tIn || tIn.length < 2) return { valid: false, error: 'tokenIn is required' }
-  if (!tOut || tOut.length < 2) return { valid: false, error: 'tokenOut is required' }
+  if (!tIn || tIn.length < 2) {return { valid: false, error: 'tokenIn is required' }}
+  if (!tOut || tOut.length < 2) {return { valid: false, error: 'tokenOut is required' }}
   const amountTrimmed = (amount ?? '').trim()
-  if (!amountTrimmed) return { valid: false, error: 'amount is required' }
+  if (!amountTrimmed) {return { valid: false, error: 'amount is required' }}
   let amountBN: BigNumber
   try {
     amountBN = BigNumber.from(amountTrimmed)
   } catch {
     return { valid: false, error: 'amount must be a valid integer string' }
   }
-  if (!amountBN.gt(0)) return { valid: false, error: 'amount must be positive' }
+  if (!amountBN.gt(0)) {return { valid: false, error: 'amount must be positive' }}
   if (!isValidRequestDecimals(Number(tokenInDecimals))) {
     return { valid: false, error: 'tokenInDecimals must be 0-255' }
   }
@@ -146,7 +150,7 @@ function validateMultihopInputs(
  */
 async function getIntermediateTokens(chainId: number): Promise<string[]> {
   const cached = intermediateTokensCache.get(chainId)
-  if (cached) return cached
+  if (cached) {return cached}
 
   const load = (async (): Promise<string[]> => {
     const tokens: string[] = []
@@ -287,7 +291,7 @@ function transformLocalPoolToPoolInfo(
     const poolToken0 = getPoolTokenAddressForTransform(localPool.token0)
     const poolToken1 = getPoolTokenAddressForTransform(localPool.token1)
 
-    if (!poolToken0 || !poolToken1) return null
+    if (!poolToken0 || !poolToken1) {return null}
 
     const forwardMatch =
       poolTokenAddressMatches(poolToken0, lowerTokenIn, chainId) &&
@@ -295,7 +299,7 @@ function transformLocalPoolToPoolInfo(
     const reverseMatch =
       poolTokenAddressMatches(poolToken0, lowerTokenOut, chainId) &&
       poolTokenAddressMatches(poolToken1, lowerTokenIn, chainId)
-    if (!forwardMatch && !reverseMatch) return null
+    if (!forwardMatch && !reverseMatch) {return null}
 
     // ✅ 必须保持与子图/链上 pool 相同的 canonical token0/token1（地址序），不随路由 in/out 交换。
     // sqrtPrice、token0Price、token1Price 均相对于该顺序；若仅交换 metadata 而不重算 sqrt（见 poolService 里成对的 priceForSqrt 逻辑），
@@ -365,13 +369,13 @@ function transformLocalPoolToPoolInfo(
       sqrtPrice: (() => {
         try {
           const fromPool = extractNumericValue(localPool.sqrtPrice || '0')
-          if (isValidSqrtPriceX96(fromPool)) return fromPool
+          if (isValidSqrtPriceX96(fromPool)) {return fromPool}
           const token0PriceStr = extractNumericValue(localPool.token0Price)
           const fromToken0 = deriveSqrtPriceX96FromToken0Price(token0PriceStr)
-          if (isValidSqrtPriceX96(fromToken0)) return fromToken0
+          if (isValidSqrtPriceX96(fromToken0)) {return fromToken0}
           const token1PriceStr = extractNumericValue(localPool.token1Price)
           const fromToken1 = deriveSqrtPriceX96FromToken1Price(token1PriceStr)
-          if (isValidSqrtPriceX96(fromToken1)) return fromToken1
+          if (isValidSqrtPriceX96(fromToken1)) {return fromToken1}
           // Fallback: derive token0Price from token0Supply/token1Supply (human-readable: price token0 in token1 = s1/s0)
           const supply0 = extractNumericValue(localPool.token0Supply)
           const supply1 = extractNumericValue(localPool.token1Supply)
@@ -381,7 +385,7 @@ function transformLocalPoolToPoolInfo(
             const ratio = s1 / s0
             if (Number.isFinite(ratio) && ratio > 0) {
               const fromSupply = deriveSqrtPriceX96FromToken0Price(String(ratio))
-              if (isValidSqrtPriceX96(fromSupply)) return fromSupply
+              if (isValidSqrtPriceX96(fromSupply)) {return fromSupply}
             }
           }
           return '0'
@@ -413,7 +417,7 @@ function transformLocalPoolToPoolInfo(
  */
 function reserveToWeiString(value: string, decimals: number): string {
   const s = value.trim()
-  if (!s || s === '0') return '0'
+  if (!s || s === '0') {return '0'}
   try {
     if (s.includes('.')) {
       return parseUnits(s, decimals).toString()
@@ -483,7 +487,7 @@ function extractNumericValue(value: unknown): string {
 
 function getChainNativeAndWrappedAddresses(chainId: number): { nativeAddress: string; wrappedAddress: string } | null {
   const chain = getChainFromChainId(chainId)
-  if (!chain) return null
+  if (!chain) {return null}
   const chainInfo = AddressValidator.getChainAddressInfo(chain)
   return {
     nativeAddress: (chainInfo?.nativeAddress ?? AddressValidator.getNativeAddress(chain)).toLowerCase(),
@@ -494,7 +498,7 @@ function getChainNativeAndWrappedAddresses(chainId: number): { nativeAddress: st
 function normalizeAddressForSdkToken(chainId: number, address: string): string {
   const normalized = address.toLowerCase()
   const addresses = getChainNativeAndWrappedAddresses(chainId)
-  if (!addresses) return normalized
+  if (!addresses) {return normalized}
   if (normalized === addresses.nativeAddress || normalized === addresses.wrappedAddress) {
     return addresses.wrappedAddress
   }
@@ -524,7 +528,7 @@ function createLocalGraphToken(
   token: LocalPoolDataSource['token0'] | undefined
 ): Token | null {
   const address = getPoolTokenAddressForTransform(token)
-  if (!address) return null
+  if (!address) {return null}
   const decimals = typeof token?.decimals === 'number'
     ? token.decimals
     : (typeof token?.decimals === 'string' ? parseInt(token.decimals, 10) || 18 : 18)
@@ -707,7 +711,10 @@ function getLocalGraphPoolsForChain(chainId: number): LocalGraphPool[] {
     return cached.pools
   }
 
-  const rawPools = getLocalPoolsByChainId(chainId)
+  const qualityGateConfig = loadPoolQualityGateConfigFromEnv()
+  const rawPools = getLocalPoolsByChainId(chainId).filter((pool) =>
+    shouldKeepLocalPoolByQualityGate(pool, qualityGateConfig),
+  )
   const { pools: precleanedPools, stats: precleanStats } = precleanLocalPoolsForGraph(rawPools)
   const precleanTouchedCount =
     precleanStats.droppedV3ZeroLiquidity +
@@ -974,7 +981,7 @@ function transformLocalPoolToV2Pair(
     const poolToken0 = getPoolTokenAddressForTransform(localPool.token0)
     const poolToken1 = getPoolTokenAddressForTransform(localPool.token1)
 
-    if (!poolToken0 || !poolToken1) return null
+    if (!poolToken0 || !poolToken1) {return null}
 
     const forwardMatch =
       poolTokenAddressMatches(poolToken0, lowerTokenIn, chainId) &&
@@ -982,7 +989,7 @@ function transformLocalPoolToV2Pair(
     const reverseMatch =
       poolTokenAddressMatches(poolToken0, lowerTokenOut, chainId) &&
       poolTokenAddressMatches(poolToken1, lowerTokenIn, chainId)
-    if (!forwardMatch && !reverseMatch) return null
+    if (!forwardMatch && !reverseMatch) {return null}
 
     // 检查是否是 V2 池子
     const protocolVersion = localPool.protocolVersion
@@ -1057,7 +1064,10 @@ async function findDirectPools(
 ): Promise<{ v3Pools: PoolInfo[]; v2Pools: V2PairFromSubgraph[] }> {
   try {
     // ✅ 从本地数据源获取池子（getLocalPoolsForTokenPair 已支持 native 变体，能匹配 WETH-USDC 等）
-    const localPools = getLocalPoolsForTokenPair(chainId, tokenIn, tokenOut)
+    const qualityGateConfig = loadPoolQualityGateConfigFromEnv()
+    const localPools = getLocalPoolsForTokenPair(chainId, tokenIn, tokenOut).filter((pool) =>
+      shouldKeepLocalPoolByQualityGate(pool, qualityGateConfig),
+    )
 
     if (localPools.length === 0) {
       if (process.env.VERBOSE_LOGS === 'true') {
@@ -1095,7 +1105,7 @@ async function findDirectPools(
     v3Pools.sort((a, b) => {
       const tvlA = Number(a.totalValueLockedUSD || 0)
       const tvlB = Number(b.totalValueLockedUSD || 0)
-      if (tvlB !== tvlA) return tvlB - tvlA
+      if (tvlB !== tvlA) {return tvlB - tvlA}
       const feeOrder = (f: string) => (f === '500' ? 0 : f === '3000' ? 1 : 2)
       return feeOrder(a.feeTier) - feeOrder(b.feeTier)
     })
@@ -1428,7 +1438,7 @@ export async function findMultiHopRoute(
   ): Promise<{ v3Pools: PoolInfo[]; v2Pools: V2PairFromSubgraph[] }> => {
     const key = poolCacheKey(tokenA, tokenB)
     const cached = poolCache.get(key)
-    if (cached) return cached
+    if (cached) {return cached}
     const result = await findDirectPools(cid, tokenA, tokenB)
     poolCache.set(key, result)
     return result
@@ -1506,13 +1516,13 @@ export async function findMultiHopRoute(
       }
 
       const currentHops = current.path.length
-      if (currentHops >= maxHopsClamped || visited.has(lowerCurrent)) continue
+      if (currentHops >= maxHopsClamped || visited.has(lowerCurrent)) {continue}
       visited.add(lowerCurrent)
 
       const candidatesForPrev = [tokenIn, ...intermediateTokens.filter((t) => t.toLowerCase() !== lowerTokenIn && t.toLowerCase() !== lowerTokenOut)]
       for (const prevToken of candidatesForPrev) {
         const lowerPrev = prevToken.toLowerCase().trim()
-        if (lowerPrev === lowerCurrent) continue
+        if (lowerPrev === lowerCurrent) {continue}
         const pools = await getPoolsCached(chainId, prevToken, current.token)
         if (pools.v3Pools.length > 0) {
           const pool = pools.v3Pools[0]
@@ -1672,7 +1682,7 @@ export async function findMultiHopRoute(
       if (currentHops + 1 < maxHopsClamped) {
         for (const nextToken of firstHopTokens) {
           const lowerNext = nextToken.toLowerCase().trim()
-          if (lowerNext === lowerTokenOut || visited.has(lowerNext)) continue
+          if (lowerNext === lowerTokenOut || visited.has(lowerNext)) {continue}
           const nextPools = await getPoolsCached(chainId, current.token, nextToken)
           if (nextPools.v3Pools.length > 0) {
             const pool = nextPools.v3Pools[0]

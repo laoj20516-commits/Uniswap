@@ -43,15 +43,13 @@ export function useAsyncData(asyncCallback, onCancel) {
         runCallback()
             .catch((error) => {
             const stillPendingWhenFailed = isPending;
-            startTransition(() => {
-                if (stillPendingWhenFailed) {
-                    lastCompletedAsyncCallbackRef.current = asyncCallback;
-                    setState((prevState) => ({ ...prevState, error, isLoading: false }));
-                }
-                else {
-                    setState((prevState) => ({ ...prevState, error }));
-                }
-            });
+            if (stillPendingWhenFailed) {
+                lastCompletedAsyncCallbackRef.current = asyncCallback;
+                setState((prevState) => ({ ...prevState, error, isLoading: false }));
+            }
+            else {
+                setState((prevState) => ({ ...prevState, error }));
+            }
         })
             .finally(() => {
             isPending = false;

@@ -2,12 +2,11 @@
 
 // test/NoDelegateCall.spec.ts
 var import_hardhat = require("hardhat");
+var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
 
 // test/shared/expect.ts
 var import_chai = require("chai");
-var import_chai2 = require("@ethereum-waffle/chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)(import_chai2.waffleChai);
 (0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
 
 // test/shared/snapshotGasCost.ts
@@ -28,11 +27,9 @@ async function snapshotGasCost(x) {
 // test/NoDelegateCall.spec.ts
 describe("NoDelegateCall", () => {
   let wallet, other;
-  let loadFixture;
-  before("create fixture loader", async () => {
+  before("get signers", async () => {
     ;
     [wallet, other] = await import_hardhat.ethers.getSigners();
-    loadFixture = import_hardhat.waffle.createFixtureLoader([wallet, other]);
   });
   const noDelegateCallFixture = async () => {
     const noDelegateCallTestFactory = await import_hardhat.ethers.getContractFactory("NoDelegateCallTest");
@@ -49,7 +46,7 @@ describe("NoDelegateCall", () => {
   let proxy;
   beforeEach("deploy test contracts", async () => {
     ;
-    ({ noDelegateCallTest: base, proxy } = await loadFixture(noDelegateCallFixture));
+    ({ noDelegateCallTest: base, proxy } = await (0, import_hardhat_network_helpers.loadFixture)(noDelegateCallFixture));
   });
   it("runtime overhead", async () => {
     await snapshotGasCost(

@@ -4,12 +4,11 @@
 var import_decimal2 = require("decimal.js");
 var import_ethers3 = require("ethers");
 var import_hardhat2 = require("hardhat");
+var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
 
 // test/shared/expect.ts
 var import_chai = require("chai");
-var import_chai2 = require("@ethereum-waffle/chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)(import_chai2.waffleChai);
 (0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
 
 // test/shared/fixtures.ts
@@ -1510,7 +1509,6 @@ function createPoolFunctions({
 
 // test/UniswapV3Pool.swaps.spec.ts
 import_decimal2.Decimal.config({ toExpNeg: -500, toExpPos: 500 });
-var createFixtureLoader = import_hardhat2.waffle.createFixtureLoader;
 var { constants: constants2 } = import_hardhat2.ethers;
 var VM_EXCEPTION_PREFIX = "VM Exception while processing transaction: ";
 function normalizeHardhatVmErrorMessage(message) {
@@ -1875,19 +1873,14 @@ var TEST_POOLS = [
 ];
 describe("UniswapV3Pool swap tests", () => {
   let wallet, other;
-  let loadFixture;
-  before("create fixture loader", async () => {
+  before("get signers", async () => {
     ;
     [wallet, other] = await import_hardhat2.ethers.getSigners();
-    loadFixture = createFixtureLoader([wallet]);
   });
   for (const poolCase of TEST_POOLS) {
     describe(poolCase.description, () => {
       const poolCaseFixture = async () => {
-        const { createPool, token0: token02, token1: token12, swapTargetCallee: swapTarget2 } = await poolFixture(
-          [wallet],
-          import_hardhat2.waffle.provider
-        );
+        const { createPool, token0: token02, token1: token12, swapTargetCallee: swapTarget2 } = await poolFixture();
         const pool2 = await createPool(poolCase.feeAmount, poolCase.tickSpacing);
         const poolFunctions2 = createPoolFunctions({ swapTarget: swapTarget2, token0: token02, token1: token12, pool: pool2 });
         await pool2.initialize(poolCase.startingPrice);
@@ -1909,7 +1902,7 @@ describe("UniswapV3Pool swap tests", () => {
       let poolFunctions;
       beforeEach("load fixture", async () => {
         ;
-        ({ token0, token1, pool, poolFunctions, poolBalance0, poolBalance1, swapTarget } = await loadFixture(
+        ({ token0, token1, pool, poolFunctions, poolBalance0, poolBalance1, swapTarget } = await (0, import_hardhat_network_helpers.loadFixture)(
           poolCaseFixture
         ));
       });

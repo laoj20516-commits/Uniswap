@@ -57,6 +57,7 @@
   "scripts": {
     "generate:abis": "node ./scripts/generate-abis-from-json.mjs",
     "check:integration-artifact-parity": "node ./scripts/run-integration-artifact-parity.mjs",
+    "prebuild": "yarn workspace @laotl5342/permit2-sdk build",
     "build": "yarn generate:abis && npm run typechain && tsup",
     "fix": "run-s fix:*",
     "fix:lint": "eslint src --ext .ts --fix",

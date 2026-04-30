@@ -9,12 +9,16 @@ import {
   validParams,
   validPoolDataResponse,
 } from 'test-utils/pools/fixtures'
-import { render, screen, waitFor } from 'test-utils/render'
+import { screen, waitFor } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { dismissTokenWarning } from 'uniswap/src/features/tokens/slice/slice'
 
 const mockNavigate = jest.fn()
 
-jest.mock('components/AccountDrawer/MiniPortfolio/Pools/useMultiChainPositions')
+jest.mock('components/AccountDrawer/MiniPortfolio/Pools/useMultiChainPositions', () => ({
+  __esModule: true,
+  default: jest.fn(),
+}))
 
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
@@ -87,7 +91,7 @@ describe('PoolDetailsPage', () => {
 
   it('redirects to explore when given no poolAddress', async () => {
     jest.spyOn(Router, 'useParams').mockReturnValue({ chainName: validParams.chainName })
-    render(<PoolDetails />)
+    await renderAndFlush(<PoolDetails />)
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found')
@@ -96,7 +100,7 @@ describe('PoolDetailsPage', () => {
 
   it('redirects to explore when given no chainName', async () => {
     jest.spyOn(Router, 'useParams').mockReturnValue({ poolAddress: validParams.poolAddress })
-    render(<PoolDetails />)
+    await renderAndFlush(<PoolDetails />)
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found')
@@ -107,7 +111,7 @@ describe('PoolDetailsPage', () => {
     jest
       .spyOn(Router, 'useParams')
       .mockReturnValue({ poolAddress: validParams.poolAddress, chainName: 'invalid-chain' })
-    render(<PoolDetails />)
+    await renderAndFlush(<PoolDetails />)
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found')
@@ -120,7 +124,7 @@ describe('PoolDetailsPage', () => {
       loading: false,
       error: false,
     })
-    render(<PoolDetails />)
+    await renderAndFlush(<PoolDetails />)
 
     await waitFor(() => {
       expect(mockNavigate).toHaveBeenCalledWith('/explore/pools?type=pools&result=not-found')
@@ -133,7 +137,7 @@ describe('PoolDetailsPage', () => {
       loading: true,
       error: false,
     })
-    render(<PoolDetails />)
+    await renderAndFlush(<PoolDetails />)
 
     await waitFor(() => {
       expect(screen.getAllByTestId('pdp-links-loading-skeleton').length).toBeGreaterThan(0)

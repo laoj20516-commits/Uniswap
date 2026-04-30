@@ -8,6 +8,7 @@ import { CurrencyAmount, Token } from '@uniswap/sdk-core'
 import { useAccount } from 'hooks/useAccount'
 import { useEthersSigner } from 'hooks/useEthersSigner'
 import { useTriggerOnTransactionType } from 'hooks/useTriggerOnTransactionType'
+import { useWagmiReadContract } from 'hooks/wagmiHooks'
 import ms from 'ms'
 import { useCallback, useMemo, useRef } from 'react'
 import { TransactionType } from 'state/transactions/types'
@@ -17,7 +18,6 @@ import { UserRejectedRequestError, toReadableError } from 'utils/errors'
 import { signTypedData } from 'utils/signing'
 import { didUserReject } from 'utils/swapErrorToUserReadableMessage'
 import { assume0xAddress } from 'utils/wagmi'
-import { useReadContract } from 'wagmi'
 
 const PERMIT_EXPIRATION = ms(`30d`)
 const PERMIT_SIG_EXPIRATION = ms(`30m`)
@@ -28,7 +28,7 @@ function toDeadline(expiration: number): number {
 
 export function usePermitAllowance(token?: Token, owner?: string, spender?: string) {
   const queryEnabled = !!owner && !!token?.address && !!spender
-  const { data, refetch: refetchAllowance } = useReadContract({
+  const { data, refetch: refetchAllowance } = useWagmiReadContract({
     address: assume0xAddress(permit2Address(token?.chainId)),
     abi: PERMIT2_ABI,
     chainId: token?.chainId,

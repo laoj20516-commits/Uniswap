@@ -14,7 +14,7 @@ export const getOperationType = (operation) => {
             return operationDefinitionNode.operation;
         })[0] || null);
     }
-    catch (e) {
+    catch {
         return null;
     }
 };

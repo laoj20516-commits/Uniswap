@@ -15,7 +15,6 @@
 
 import fs from 'fs'
 import path from 'path'
-import { fileURLToPath } from 'url'
 import { getBackendWebDir } from '../utils/runtimePaths.js'
 import { sanitizeAddress, isNativeTokenAddress, getNativeAddress } from '../graphql/utils/validation.js'
 import { Chain } from '../types/chain.js'
@@ -95,7 +94,7 @@ function parseArgs(argv: string[]): {
 }
 
 function normalizePoolAddress(raw: string | undefined): string | null {
-  if (!raw || typeof raw !== 'string') return null
+  if (!raw || typeof raw !== 'string') {return null}
   const s = sanitizeAddress(raw.trim())
   return s ? s.toLowerCase() : null
 }
@@ -103,12 +102,12 @@ function normalizePoolAddress(raw: string | undefined): string | null {
 function normalizeTokenRef(tokenId: string, chain: Chain, chainId: number): { address: string; standard: TokenStandard } | null {
   let addr = tokenId.includes(':') ? tokenId.split(':')[1]! : tokenId
   addr = addr.trim()
-  if (!addr) return null
+  if (!addr) {return null}
   if (isNativeTokenAddress(addr)) {
     return { address: getNativeAddress(chain), standard: TokenStandard.Native }
   }
   const s = sanitizeAddress(addr)
-  if (!s) return null
+  if (!s) {return null}
   return { address: s.toLowerCase(), standard: TokenStandard.Erc20 }
 }
 
@@ -128,11 +127,11 @@ function loadTokenMetaByChain(localTokensPath: string, chainId: number): Map<str
     name?: string
     symbol?: string
   }>
-  if (!Array.isArray(raw)) return map
+  if (!Array.isArray(raw)) {return map}
   for (const t of raw) {
-    if (t.chainId !== chainId) continue
+    if (t.chainId !== chainId) {continue}
     const addr = String(t.address ?? '').toLowerCase()
-    if (!addr || !/^0x[a-f0-9]{40}$/.test(addr)) continue
+    if (!addr || !/^0x[a-f0-9]{40}$/.test(addr)) {continue}
     map.set(metaKey(chainId, addr), {
       decimals: typeof t.decimals === 'number' && Number.isFinite(t.decimals) ? t.decimals : 18,
       name: typeof t.name === 'string' ? t.name : '',
@@ -149,7 +148,7 @@ function buildPoolToken(
   tokenMeta: Map<string, TokenMeta>,
 ): PoolToken | null {
   const norm = normalizeTokenRef(ref.id, chain, chainId)
-  if (!norm) return null
+  if (!norm) {return null}
   const meta = tokenMeta.get(metaKey(chainId, norm.address))
   const symbol = (meta?.symbol && meta.symbol.length > 0 ? meta.symbol : ref.symbol) || ''
   return {
@@ -176,11 +175,11 @@ export function legacyV2PoolToLocalPool(
 ): LocalPoolDataSource | null {
   const { chain, chainId, tokenMeta, updatedAt } = options
   const poolAddress = normalizePoolAddress(pair.id)
-  if (!poolAddress) return null
+  if (!poolAddress) {return null}
 
   const token0 = buildPoolToken(pair.token0, chain, chainId, tokenMeta)
   const token1 = buildPoolToken(pair.token1, chain, chainId, tokenMeta)
-  if (!token0 || !token1) return null
+  if (!token0 || !token1) {return null}
 
   const reserveETH = Number(pair.trackedReserveETH ?? pair.reserveETH ?? 0)
   const reserveETHNum = Number.isFinite(reserveETH) ? reserveETH : 0
@@ -250,9 +249,9 @@ function main(): void {
 
   const occupied = new Set<string>()
   for (const p of existing) {
-    if (p.chainId !== opts.chainId) continue
+    if (p.chainId !== opts.chainId) {continue}
     const addr = normalizePoolAddress(p.address ?? p.id)
-    if (addr) occupied.add(occupancyKey(opts.chainId, addr))
+    if (addr) {occupied.add(occupancyKey(opts.chainId, addr))}
   }
 
   const tokenMeta = opts.skipTokenEnrichment ? new Map<string, TokenMeta>() : loadTokenMetaByChain(opts.localTokensPath, opts.chainId)
@@ -322,8 +321,11 @@ function main(): void {
   console.log(`Wrote ${opts.localPoolsPath}`)
 }
 
-const thisFile = path.normalize(fileURLToPath(import.meta.url))
 const entry = process.argv[1] ? path.normalize(path.resolve(process.argv[1])) : ''
-if (entry && (entry === thisFile || entry.replace(/\\/g, '/').endsWith('mergeV2PoolsIntoLocalPools.ts'))) {
+const entryNorm = entry.replace(/\\/g, '/')
+if (
+  entry &&
+  (entryNorm.endsWith('mergeV2PoolsIntoLocalPools.ts') || entryNorm.endsWith('mergeV2PoolsIntoLocalPools.js'))
+) {
   main()
 }

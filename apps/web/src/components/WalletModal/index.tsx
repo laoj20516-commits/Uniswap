@@ -103,6 +103,7 @@ export default function WalletModal() {
           py={8}
           userSelect="none"
           onPress={toggleExpandMoreWallets}
+          data-testid="wallet-modal-other-wallets-toggle"
           {...ClickableTamaguiStyle}
         >
           <Separator />
@@ -129,6 +130,7 @@ export default function WalletModal() {
             opacity={expandMoreWallets && !isEmbeddedWalletEnabled ? 0 : 1}
             transition={`${transitions.duration.fast} ${transitions.timing.inOut}`}
             data-testid="option-grid"
+            data-wallets-grid-expanded={String(!(expandMoreWallets && !isEmbeddedWalletEnabled))}
           >
             {(recentConnectorId === CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID ||
               isMobileWeb) &&
@@ -141,7 +143,7 @@ export default function WalletModal() {
                 </>
               )}
             {connectors.map((c, index) => (
-              <Flex key={c.uid}>
+              <Flex key={c.uid ?? `${c.id}-${index}`}>
                 <Option connectorId={c.id} detected={c.isInjected} />
                 {index < connectors.length - 1 || isEmbeddedWalletEnabled ? <Separator /> : null}
               </Flex>

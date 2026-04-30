@@ -1,7 +1,8 @@
 # FOR API 契约规范（Gateway 侧必须遵守）
 
 本文件为 **Fiat On-Ramp / Off-Ramp API** 的响应契约，供 **Gateway**（`for.interface.gateway.uniswap.org`）实现时遵守。  
-前端类型定义：`packages/uniswap/src/features/fiatOnRamp/types.ts`
+前端类型定义：`packages/uniswap/src/features/fiatOnRamp/types.ts`  
+各 POST 路由名与前端 `fiatOnRampAggregatorApi` 的 `url` 一一对应，路径片段见 `packages/uniswap/src/features/fiatOnRamp/forApiGatewayPaths.ts`（`FOR_GATEWAY_POST_SEGMENT`）。
 
 ---
 
@@ -175,6 +176,7 @@
 | serviceProviderDetails | FORServiceProvider | ✓ |
 | totalFee | number | ✓ |
 | isMostRecentlyUsedProvider | boolean | ✓ |
+| widgetUrl | string | 可选；若返回则客户端应直接打开该 URL，无需再请求 WidgetUrl（WEB-4417） |
 
 **FORServiceProvider:**
 
@@ -186,6 +188,7 @@
 | logos | { darkLogo, lightLogo } | ✓ |
 | paymentMethods | string[] | ✓ |
 | supportUrl | string | 可选 |
+| widgetUrl | string | 可选；在 TransferServiceProviders 列表中若返回则直接打开，无需再请求 TransferWidgetUrl（WEB-4417） |
 
 ---
 

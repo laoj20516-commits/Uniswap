@@ -333,7 +333,7 @@ async function transformTokenFromSubgraph(
   const token: LocalTokenDataSource = {
     id: tokenId,
     chainId,
-    chain: chain,
+    chain,
     address: address.toLowerCase(),
     symbol: subgraphToken.symbol || null,
     name: subgraphToken.name || null,
@@ -437,7 +437,7 @@ function transformPoolFromSubgraph(
   return {
     context: undefined,
     id: poolId,
-    chain: chain,
+    chain,
     chainId,
     protocolVersion: 'V3',
     feeTier: subgraphPool.feeTier ? Number(subgraphPool.feeTier) : undefined,
@@ -445,7 +445,7 @@ function transformPoolFromSubgraph(
     token0: {
       id: subgraphPool.token0.id.toLowerCase(),
       address: extractAddressFromTokenId(subgraphPool.token0.id).toLowerCase(),
-      chain: chain,
+      chain,
       decimals: Number(subgraphPool.token0.decimals) || 18,
       name: subgraphPool.token0.name || '',
       symbol: subgraphPool.token0.symbol || '',
@@ -455,7 +455,7 @@ function transformPoolFromSubgraph(
     token1: {
       id: subgraphPool.token1.id.toLowerCase(),
       address: extractAddressFromTokenId(subgraphPool.token1.id).toLowerCase(),
-      chain: chain,
+      chain,
       decimals: Number(subgraphPool.token1.decimals) || 18,
       name: subgraphPool.token1.name || '',
       symbol: subgraphPool.token1.symbol || '',

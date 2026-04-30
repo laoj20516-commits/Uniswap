@@ -34,6 +34,9 @@ module.exports = {
     // Platform specific restricted imports
     '@typescript-eslint/no-restricted-imports': ['error', restrictedImports],
 
+    // @react-native-community/eslint-config still enables this; rule removed in typescript-eslint v8.
+    '@typescript-eslint/func-call-spacing': 'off',
+
     // Complexity Rules
     'max-depth': ['error', 4], // prevent deeply nested code paths which are hard to read
     'max-nested-callbacks': ['error', 3],
@@ -166,15 +169,15 @@ module.exports = {
     },
     {
       // enable these rules specifically for TypeScript files
-      files: ['*.ts', '*.mts', '*.cts', '*.tsx'],
+      files: ['**/*.ts', '**/*.mts', '**/*.cts', '**/*.tsx'],
       rules: {
         '@typescript-eslint/explicit-function-return-type': ['error', { allowedNames: ['useEffect'] }],
       },
     },
     {
       // TypeScript rules for non-test files (can be a bit more strict)
-      files: ['*.ts', '*.mts', '*.cts', '*.tsx'],
-      excludedFiles: ['migrations.ts', './**/*.test.ts', './**/*.test.tsx', './test/**'],
+      files: ['**/*.ts', '**/*.mts', '**/*.cts', '**/*.tsx'],
+      excludedFiles: ['migrations.ts', '**/*.test.ts', '**/*.test.tsx', '**/test/**'],
       rules: {
         '@typescript-eslint/prefer-enum-initializers': 'error',
         '@typescript-eslint/no-unsafe-return': 'error',
@@ -186,15 +189,15 @@ module.exports = {
     // ignore return type in saga files given return types are unwieldy and tied
     // to implementation details.
     {
-      files: ['*saga*.ts', '*Saga.ts', 'handleDeepLink.ts'],
+      files: ['**/*saga*.ts', '**/*Saga.ts', '**/handleDeepLink.ts'],
       rules: {
         '@typescript-eslint/explicit-function-return-type': 'off',
       },
     },
     // Typescript only files
     {
-      files: ['./**/*.ts', './**/*.tsx'],
-      excludedFiles: ['./**/*.test.ts', './**/*.test.tsx'],
+      files: ['**/*.ts', '**/*.tsx'],
+      excludedFiles: ['**/*.test.ts', '**/*.test.tsx'],
       rules: {
         // enforce saga imports from typed-redux-saga
         '@jambit/typed-redux-saga/use-typed-effects': 'error',
@@ -215,7 +218,7 @@ module.exports = {
     },
     // Allow more depth for testing files
     {
-      files: ['./**/*.test.ts', './**/*.test.tsx'],
+      files: ['**/*.test.ts', '**/*.test.tsx'],
       rules: {
         'max-nested-callbacks': ['error', 4],
       },

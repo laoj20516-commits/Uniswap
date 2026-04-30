@@ -1,13 +1,9 @@
-/* eslint-disable rulesdir/no-undefined-or */
+/* eslint-disable local-rules/no-undefined-or */
 import { useMemo } from 'react'
+import { useWagmiAccount, useWagmiChainId } from 'hooks/wagmiHooks'
 import { useSupportedChainIdWithConnector } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import {
-  UseAccountReturnType as UseAccountReturnTypeWagmi,
-  useAccount as useAccountWagmi,
-  useChainId,
-} from 'wagmi'
+import { UseAccountReturnType as UseAccountReturnTypeWagmi } from 'wagmi'
 
 type ReplaceChainId<T> = T extends { chainId: number }
   ? Omit<T, 'chainId'> & { chainId: UniverseChainId | undefined }
@@ -18,8 +14,8 @@ type ReplaceChainId<T> = T extends { chainId: number }
 type UseAccountReturnType = ReplaceChainId<UseAccountReturnTypeWagmi>
 
 export function useAccount(): UseAccountReturnType {
-  const { chainId, ...rest } = useAccountWagmi()
-  const fallbackChainId = useChainId()
+  const { chainId, ...rest } = useWagmiAccount()
+  const fallbackChainId = useWagmiChainId()
   const supportedChainId = useSupportedChainIdWithConnector(
     chainId ?? fallbackChainId,
     rest.connector,

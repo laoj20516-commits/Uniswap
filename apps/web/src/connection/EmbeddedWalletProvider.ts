@@ -188,6 +188,15 @@ export class EmbeddedWalletProvider {
 
   async request(args: RequestArgs) {
     switch (args.method) {
+      /** Web3Provider / 遥测：不要求已连接嵌入式钱包 */
+      case 'web3_clientVersion':
+        return 'UniswapEmbeddedWallet/1.0.0'
+      /** 部分工具 / 旧版 RPC 探测 */
+      case 'net_version':
+        return String(this.getChainId())
+      /** EIP-1193：与 eth_accounts 一致（未连接时可为 []） */
+      case 'eth_requestAccounts':
+        return this.getAccounts()
       case 'eth_call':
         return this.call(args.params)
       case 'eth_estimateGas':
@@ -218,10 +227,14 @@ export class EmbeddedWalletProvider {
       case 'eth_getCode':
         return this.getCode(args)
       default: {
-        getLogger().error(NoWalletFoundError, {
-          tags: { file: 'EmbeddedWalletProvider.ts', function: 'request' },
-        })
-        throw NoWalletFoundError
+        const method = args.method ?? '(missing)'
+        getLogger().warn(
+          'EmbeddedWalletProvider.ts',
+          'request',
+          `unsupported JSON-RPC method: ${method}`,
+          { method },
+        )
+        throw new Error(`EmbeddedWalletProvider: unsupported JSON-RPC method "${method}"`)
       }
     }
   }

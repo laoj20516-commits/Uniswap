@@ -89,8 +89,10 @@
     "lint:fix": "eslint . --ext ts,tsx --fix",
     "snapshots": "jest -u",
     "test": "jest",
+    "test:keyring:profile": "node ./scripts/keyring-profile.cjs",
     "test:coverage:ci": "jest --collectCoverage=true --forceExit",
     "test:open-handles": "node ./scripts/jest-open-handles.cjs",
+    "test:open-handles:workers": "node ./scripts/jest-open-handles-workers.cjs",
     "typecheck": "tsc -b",
     "watch": "tsc -b --watch"
   },

@@ -2,7 +2,6 @@ export { RemoveScroll } from '@tamagui/remove-scroll'
 export {
   Accordion,
   Anchor,
-  AnimatePresence,
   Avatar,
   Circle,
   Image,
@@ -11,7 +10,6 @@ export {
   Nav,
   Paragraph,
   Popover,
-  Portal,
   RadioGroup,
   ScrollView,
   Select,
@@ -29,13 +27,15 @@ export {
   getTokenValue,
   isTouchable,
   isWeb,
-  styled,
   useComposedRefs,
   useIsTouchDevice,
-  useMedia,
   usePropsAndStyle,
   useWindowDimensions,
 } from 'tamagui'
+export { AnimatePresence } from './tamagui/animatePresence'
+export { Portal } from './tamagui/portal'
+export { styled } from './tamagui/styled'
+export { useMedia } from './tamagui/useMedia'
 export type {
   Adapt,
   AnchorProps,

@@ -15,7 +15,7 @@
  * 【已修复的真实问题】
  * - getTokenInfo：曾在线/RPC 都失败时抛错 → 已改为返回 fallback（decimals: 18），保证任意 token/链 都有合法 decimals。
  * - POST /v1/swap、/v1/swap_5792、/v1/swap_7702：空 body 曾返回 500 → 已在校验层要求 quote 必填且为对象，现返回 400。
- * - POST /v1/screen：曾先 dynamic import 再校验 → 已改为先 parseRequestBody/校验再 import，无效请求先 400，Jest 下不触发 experimental-vm-modules 问题。
+ * - POST /v1/screen（TRM）：由 routes/trm.ts 提供，集成测试见 routes/trm.integration.test.ts。
  *
  * 【测试会暴露的真实问题】
  * - 某端点错误地返回 500 而不是 400（如缺参仍进服务层并抛错）→ 对应 400 用例会失败。
@@ -47,7 +47,6 @@ import {
   safeValidateCreateSendResponse,
   safeValidateCreateSwapResponse,
   safeValidateOrderResponse,
-  safeValidateScreenResponse,
   safeValidateBridgingChainsResponse,
   safeValidateChainsListResponse,
   safeValidateChainByIdResponse,
@@ -61,7 +60,7 @@ function expectResponseSchemaWhen200(
   res: request.Response,
   validator: (body: unknown) => { success: boolean; error?: string; issues?: Array<{ path: string; message: string; code?: string }> }
 ) {
-  if (res.status !== 200 && res.status !== 201) return
+  if (res.status !== 200 && res.status !== 201) {return}
   const result = validator(res.body)
   expect(result.success).toBe(true)
   if (!result.success) {
@@ -192,7 +191,7 @@ describe('Trading API index integration (real router)', () => {
       }
       const res = await request(app).post(`${BASE}/v1/quote`).send(body)
       expect([200, 500]).toContain(res.status)
-      if (res.status === 500) expectErrorShape(res)
+      if (res.status === 500) {expectErrorShape(res)}
       if (res.status === 200) {
         expect(res.body).toHaveProperty('requestId')
         expect(res.body).toHaveProperty('quote')
@@ -225,7 +224,7 @@ describe('Trading API index integration (real router)', () => {
       }
       const res = await request(app).post(`${BASE}/v1/check_approval`).send(body)
       expect([200, 400, 500]).toContain(res.status)
-      if (res.status >= 400) expectErrorShape(res)
+      if (res.status >= 400) {expectErrorShape(res)}
       if (res.status === 200) {
         expect(res.body).toHaveProperty('requestId')
         expect(res.body).toHaveProperty('approval')
@@ -257,7 +256,7 @@ describe('Trading API index integration (real router)', () => {
       }
       const res = await request(app).post(`${BASE}/v1/order`).send(body)
       expect([201, 500]).toContain(res.status)
-      if (res.status >= 400) expectErrorShape(res)
+      if (res.status >= 400) {expectErrorShape(res)}
       if (res.status === 201) {
         expect(res.body).toHaveProperty('orderId')
         expectResponseSchemaWhen200(res, safeValidateOrderResponse)
@@ -295,7 +294,7 @@ describe('Trading API index integration (real router)', () => {
       const body = { quote: { routing: 'CLASSIC' } }
       const res = await request(app).post(`${BASE}/v1/swap`).send(body)
       expect([200, 500]).toContain(res.status)
-      if (res.status >= 400) expectErrorShape(res)
+      if (res.status >= 400) {expectErrorShape(res)}
       if (res.status === 200) {
         expect(res.body).toHaveProperty('requestId')
         expect(res.body).toHaveProperty('swap')
@@ -323,7 +322,7 @@ describe('Trading API index integration (real router)', () => {
         .get(`${BASE}/v1/swaps`)
         .query({ txHashes: '0x123', chainId: 1 })
       expect([200, 400, 500]).toContain(res.status)
-      if (res.status >= 400) expectErrorShape(res)
+      if (res.status >= 400) {expectErrorShape(res)}
       if (res.status === 200) {
         expect(res.body).toHaveProperty('requestId')
         expect(res.body.requestId).toMatch(/^req_/)
@@ -379,7 +378,7 @@ describe('Trading API index integration (real router)', () => {
       }
       const res = await request(app).post(`${BASE}/v1/indicative_quote`).send(body)
       expect([200, 400, 500]).toContain(res.status)
-      if (res.status >= 400) expectErrorShape(res)
+      if (res.status >= 400) {expectErrorShape(res)}
       if (res.status === 200) {
         expect(res.body).toHaveProperty('requestId')
         expect(res.body).toHaveProperty('input')
@@ -414,7 +413,7 @@ describe('Trading API index integration (real router)', () => {
       }
       const res = await request(app).post(`${BASE}/v1/send`).send(body)
       expect([200, 500]).toContain(res.status)
-      if (res.status >= 400) expectErrorShape(res)
+      if (res.status >= 400) {expectErrorShape(res)}
       if (res.status === 200) {
         expect(res.body).toHaveProperty('requestId')
         expect(res.body).toHaveProperty('send')
@@ -440,7 +439,7 @@ describe('Trading API index integration (real router)', () => {
       }
       const res = await request(app).post(`${BASE}/v1/send`).send(body)
       expect([200, 500]).toContain(res.status)
-      if (res.status >= 400) expectErrorShape(res)
+      if (res.status >= 400) {expectErrorShape(res)}
       if (res.status === 200) {
         expect(res.body).toHaveProperty('requestId')
         expect(res.body).toHaveProperty('send')
@@ -529,7 +528,7 @@ describe('Trading API index integration (real router)', () => {
         if (res.status === 400) {
           expect(res.body.errorCode).toBe('RequestValidationError')
         }
-        if (res.status >= 400) expect(res.body).toHaveProperty('errorCode')
+        if (res.status >= 400) {expect(res.body).toHaveProperty('errorCode')}
       })
     })
   })
@@ -538,7 +537,7 @@ describe('Trading API index integration (real router)', () => {
     it('returns 400 when body is empty', async () => {
       const res = await request(app).post(`${BASE}/v1/wallet/encode_7702`).send({})
       expect([400, 404, 500]).toContain(res.status)
-      if (res.status >= 400) expect(res.body).toHaveProperty('errorCode')
+      if (res.status >= 400) {expect(res.body).toHaveProperty('errorCode')}
     })
   })
 
@@ -546,7 +545,7 @@ describe('Trading API index integration (real router)', () => {
     it('returns 400 when body is empty', async () => {
       const res = await request(app).post(`${BASE}/v1/wallet/check_delegation`).send({})
       expect([400, 404, 500]).toContain(res.status)
-      if (res.status >= 400) expect(res.body).toHaveProperty('errorCode')
+      if (res.status >= 400) {expect(res.body).toHaveProperty('errorCode')}
     })
   })
 
@@ -563,31 +562,6 @@ describe('Trading API index integration (real router)', () => {
       const res = await request(app).post(`${BASE}/v1/swap_7702`).send({})
       expect(res.status).toBe(400)
       expect(res.body.errorCode).toBe('RequestValidationError')
-    })
-  })
-
-  describe('POST /v1/screen', () => {
-    it('returns 400 when body is empty', async () => {
-      const res = await request(app).post(`${BASE}/v1/screen`).send({})
-      expect(res.status).toBe(400)
-      expect(res.body.errorCode).toBe('RequestValidationError')
-    })
-
-    it('returns 400 when address missing', async () => {
-      const res = await request(app).post(`${BASE}/v1/screen`).send({ other: 'x' })
-      expect(res.status).toBe(400)
-      expect(res.body.errorCode).toBe('RequestValidationError')
-    })
-
-    it('returns 200 or 500 for valid address', async () => {
-      const res = await request(app)
-        .post(`${BASE}/v1/screen`)
-        .send({ address: '0x0000000000000000000000000000000000000001' })
-      expect([200, 500]).toContain(res.status)
-      if (res.status >= 400) expectErrorShape(res)
-      if (res.status === 200) {
-        expectResponseSchemaWhen200(res, safeValidateScreenResponse)
-      }
     })
   })
 

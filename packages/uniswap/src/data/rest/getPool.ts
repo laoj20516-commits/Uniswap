@@ -32,6 +32,7 @@ export function useGetPoolQuery(
     enabled: useFixtureBranch,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
+    retry: false,
   })
 
   const liveQuery = useConnectQuery(getPool, input, {

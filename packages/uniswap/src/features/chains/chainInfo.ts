@@ -1,6 +1,6 @@
 /* eslint-disable max-lines */
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { CurrencyAmount, ChainId as UniswapSDKChainId } from '@laotl5342/sdk-core'
+import { CurrencyAmount, ChainId as UniswapSDKChainId } from '@uniswap/sdk-core'
 import {
   ARBITRUM_LOGO,
   AVALANCHE_LOGO,
@@ -73,13 +73,17 @@ import {
   polygon,
   sepolia,
   soneium,
+  unichain,
   unichainSepolia,
-  zkSync,
+  zksync,
   zora,
 } from 'wagmi/chains'
 
 const LOCAL_MAINNET_PLAYWRIGHT_RPC_URL = 'http://127.0.0.1:8545'
 const LOCAL_BASE_PLAYWRIGHT_RPC_URL = 'http://127.0.0.1:8546'
+
+/** Base 主网非 Playwright 分支的默认公共 RPC（与 backend rpcConfig / .env.defaults 对齐）。 */
+export const BASE_CHAIN_DEFAULT_RPC_URL = 'https://base-rpc.publicnode.com/'
 
 /** Address that represents native currencies on ETH, Arbitrum, etc. */
 export const DEFAULT_NATIVE_ADDRESS = '0xeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee'
@@ -124,6 +128,8 @@ export function getQuicknodeChainId(chainId: UniverseChainId): string {
       return 'matic'
     case UniverseChainId.Sepolia:
       return 'ethereum-sepolia'
+    case UniverseChainId.Soneium:
+      return 'soneium-mainnet'
     case UniverseChainId.Unichain:
       return 'unichain-mainnet'
     case UniverseChainId.UnichainSepolia:
@@ -152,9 +158,14 @@ export function getQuicknodeChainIdPathSuffix(chainId: UniverseChainId): string 
 }
 
 export function getQuicknodeEndpointUrl(chainId: UniverseChainId): string {
+  const name = config.quicknodeEndpointName?.trim()
+  const token = config.quicknodeEndpointToken?.trim()
+  if (!name || !token) {
+    return ''
+  }
   const quicknodeChainId = getQuicknodeChainId(chainId)
 
-  return `https://${config.quicknodeEndpointName}${quicknodeChainId ? `.${quicknodeChainId}` : ''}.quiknode.pro/${config.quicknodeEndpointToken}${getQuicknodeChainIdPathSuffix(chainId)}`
+  return `https://${name}${quicknodeChainId ? `.${quicknodeChainId}` : ''}.quiknode.pro/${token}${getQuicknodeChainIdPathSuffix(chainId)}`
 }
 
 function getPlaywrightRpcUrls(url: string): { [key in RPCType]: { http: string[] } } {
@@ -408,8 +419,10 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
       ? getPlaywrightRpcUrls(LOCAL_BASE_PLAYWRIGHT_RPC_URL)
       : {
           [RPCType.Public]: { http: [getQuicknodeEndpointUrl(UniverseChainId.Base)] },
-          [RPCType.Default]: { http: ['https://mainnet.base.org/'] },
-          [RPCType.Fallback]: { http: ['https://1rpc.io/base', 'https://base.meowrpc.com'] },
+          [RPCType.Default]: { http: [BASE_CHAIN_DEFAULT_RPC_URL] },
+          [RPCType.Fallback]: {
+            http: ['https://mainnet.base.org/', 'https://1rpc.io/base', 'https://base.meowrpc.com'],
+          },
           [RPCType.Interface]: { http: [`https://base-mainnet.infura.io/v3/${config.infuraKey}`] },
         },
     spotPriceStablecoinAmount: CurrencyAmount.fromRawAmount(USDC_BASE, 10_000e6),
@@ -886,8 +899,13 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     networkLayer: NetworkLayer.L2,
     pendingTransactionsRetryOptions: DEFAULT_RETRY_OPTIONS,
     rpcUrls: {
-      // TODO (WEB-6702) - update public rpc to quicknode url when available
-      [RPCType.Public]: { http: [`https://soneium-mainnet.g.alchemy.com/v2/${config.alchemyApiKey}`] },
+      // Public：QuickNode 已支持 Soneium；未配置 NAME/TOKEN 时回退 Alchemy（与 Interface 一致）
+      [RPCType.Public]: {
+        http: [
+          getQuicknodeEndpointUrl(UniverseChainId.Soneium) ||
+            `https://soneium-mainnet.g.alchemy.com/v2/${config.alchemyApiKey}`,
+        ],
+      },
       [RPCType.Default]: { http: ['https://rpc.soneium.org'] },
       [RPCType.Interface]: { http: [`https://soneium-mainnet.g.alchemy.com/v2/${config.alchemyApiKey}`] },
     },
@@ -906,7 +924,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     },
   } as const satisfies UniverseChainInfo,
   [UniverseChainId.Unichain]: {
-    // ...unichain, // TODO update once available from viem
+    ...unichain,
     name: 'Unichain',
     id: UniverseChainId.Unichain,
     sdkId: UniswapSDKChainId.UNICHAIN,
@@ -925,6 +943,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     explorer: {
       name: 'Unichain Explorer',
       url: 'https://uniscan.xyz/',
+      apiURL: 'https://api.uniscan.xyz/api',
     },
     helpCenterUrl: undefined,
     infoLink: 'https://app.uniswap.org/explore/tokens/unichain',
@@ -944,7 +963,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     rpcUrls: {
       [RPCType.Public]: { http: [getQuicknodeEndpointUrl(UniverseChainId.Unichain)] },
       [RPCType.Default]: { http: ['https://mainnet.unichain.org'] },
-      [RPCType.Interface]: { http: [getQuicknodeEndpointUrl(UniverseChainId.Unichain)] },
+      [RPCType.Interface]: { http: ['https://mainnet.unichain.org'] },
     },
     spotPriceStablecoinAmount: CurrencyAmount.fromRawAmount(USDC_UNICHAIN, 10_000e6),
     stablecoins: [USDC_UNICHAIN],
@@ -1034,7 +1053,8 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
       isSecondaryChain: false,
       nativeTokenBackendAddress: undefined,
     },
-    blockPerMainnetEpochForChainId: 1, // TODO: verify
+    // OP Stack：约 2s 出块、主网槽 12s → 与 Base/Optimism 等同档
+    blockPerMainnetEpochForChainId: 6,
     blockWaitMsBeforeWarning: undefined,
     bridge: 'https://world-chain.superbridge.app/app',
     docs: 'https://docs.worldcoin.org/',
@@ -1064,7 +1084,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
       },
       [RPCType.Default]: { http: ['https://worldchain-mainnet.g.alchemy.com/public'] },
       [RPCType.Interface]: {
-        http: [getQuicknodeEndpointUrl(UniverseChainId.WorldChain)],
+        http: ['https://worldchain-mainnet.g.alchemy.com/public'],
       },
     },
     urlParam: 'worldchain',
@@ -1082,7 +1102,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     },
   } as const satisfies UniverseChainInfo,
   [UniverseChainId.Zksync]: {
-    ...zkSync,
+    ...zksync,
     id: UniverseChainId.Zksync,
     sdkId: UniswapSDKChainId.ZKSYNC,
     assetRepoNetworkName: 'zksync',
@@ -1120,7 +1140,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     rpcUrls: {
       [RPCType.Public]: { http: [getQuicknodeEndpointUrl(UniverseChainId.Zksync)] },
       [RPCType.Default]: { http: ['https://mainnet.era.zksync.io/'] },
-      [RPCType.Interface]: { http: [getQuicknodeEndpointUrl(UniverseChainId.Zksync)] },
+      [RPCType.Interface]: { http: ['https://mainnet.era.zksync.io/'] },
     },
     urlParam: 'zksync',
     statusPage: undefined,
@@ -1147,7 +1167,8 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
       isSecondaryChain: false,
       nativeTokenBackendAddress: undefined,
     },
-    blockPerMainnetEpochForChainId: 1, // TODO: verify
+    // OP Stack：约 2s 出块、主网槽 12s → 与 Base/Optimism 等同档
+    blockPerMainnetEpochForChainId: 6,
     blockWaitMsBeforeWarning: 600000,
     bridge: 'https://bridge.zora.energy/',
     docs: 'https://docs.zora.co/',
@@ -1174,7 +1195,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     rpcUrls: {
       [RPCType.Public]: { http: [getQuicknodeEndpointUrl(UniverseChainId.Zora)] },
       [RPCType.Default]: { http: ['https://rpc.zora.energy/'] },
-      [RPCType.Interface]: { http: [getQuicknodeEndpointUrl(UniverseChainId.Zora)] },
+      [RPCType.Interface]: { http: ['https://rpc.zora.energy/'] },
     },
     spotPriceStablecoinAmount: CurrencyAmount.fromRawAmount(USDC_ZORA, 10_000e6),
     stablecoins: [USDC_ZORA],

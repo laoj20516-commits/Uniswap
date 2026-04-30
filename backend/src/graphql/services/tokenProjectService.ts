@@ -563,7 +563,7 @@ export async function getTokenProjectData(
     }
     return projectData as unknown as TokenProjectData
   } catch (error) {
-    const staleTTLMs = getTTLByKeySync(CacheKeys.tokenProject({ chain: chain, address: '0x123...' })) * 6 // 允许使用 6 倍 TTL 内的过期缓存作为 fallback
+    const staleTTLMs = getTTLByKeySync(CacheKeys.tokenProject({ chain, address: '0x123...' })) * 6 // 允许使用 6 倍 TTL 内的过期缓存作为 fallback
     if (cached && getCurrentTimestamp() - cached.timestamp <= staleTTLMs) {
       if (process.env.VERBOSE_LOGS === 'true') {
         const ageMs = getCurrentTimestamp() - cached.timestamp
@@ -583,7 +583,7 @@ export async function getTokenProjectData(
           }
           return getProjectData(fallbackResult.data as unknown as Partial<TokenProjectData>, null, tokenProjectOptions) as unknown as TokenProjectData
         }
-      } catch (localError) {
+      } catch {
         // Only log in verbose mode - fallback failures are expected in some cases
         if (process.env.VERBOSE_LOGS === 'true') {
           getLogger().debug(`TokenProject: Local data fallback also failed for ${cacheKey}`)
@@ -640,10 +640,10 @@ export function cleanupProjectCache(): void {
   const now = getCurrentTimestamp()
   for (const [key, value] of projectCache.entries()) {
     const ttlMs = getTTLByKeySync(key)
-    if (now - value.timestamp > ttlMs) projectCache.delete(key)
+    if (now - value.timestamp > ttlMs) {projectCache.delete(key)}
   }
 }
 
 // TokenProject 清理策略已统一由 CacheCleanupManager 管理：
-// 在 initializeDefaultCleanupStrategies() 中通过 registerTokenProjectStrategy() 注册并启动。
+// 在 initializeDefaultCleanupStrategies() 中通过 tokenServiceInternalCaches 合并策略注册并启动。
 

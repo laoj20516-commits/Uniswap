@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals'
 import { ChainId, CurrencyAmount, Fraction, Token } from '@uniswap/sdk-core'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 import { BigNumber } from 'ethers'
 import JSBI from 'jsbi'
 

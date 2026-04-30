@@ -3,7 +3,9 @@
 
 import crypto from 'crypto'
 
-import 'core-js' // necessary so setImmediate works in tests
+// Avoid `import 'core-js'` (v2 full bundle): it replaces global `Promise` and can prevent
+// `redux-saga` / `redux-saga-test-plan` task promises (`toPromise`, `expectSaga().run()`)
+// from ever settling in Jest. Node provides `setImmediate`; RN Jest uses a Node-like env.
 import 'utilities/jest-package-mocks.cjs'
 import 'uniswap/jest-package-mocks'
 import 'wallet/jest-package-mocks'
@@ -35,6 +37,21 @@ jest.mock('@uniswap/client-explore/dist/uniswap/explore/v1/service_pb', () => ({
 }))
 
 jest.mock('@walletconnect/react-native-compat', () => ({}))
+
+// `send.native.ts` calls into this module; the default `analytics` stub throws `PlatformSplitStubError` on
+// `sendEvent`, which breaks `redux-saga-test-plan` `call(sendAnalyticsEvent, ...)` expectations (hang → timeout).
+jest.mock('utilities/src/telemetry/analytics/analytics', () => ({
+  __esModule: true,
+  analytics: {
+    init: jest.fn(() => Promise.resolve()),
+    setAllowAnalytics: jest.fn(() => Promise.resolve()),
+    setTestnetMode: jest.fn(),
+    sendEvent: jest.fn(),
+    flushEvents: jest.fn(),
+    setUserProperty: jest.fn(),
+  },
+  getAnalyticsAtomDirect: jest.fn(() => Promise.resolve(false)),
+}))
 
 // Mock OneSignal package
 jest.mock('react-native-onesignal', () => {

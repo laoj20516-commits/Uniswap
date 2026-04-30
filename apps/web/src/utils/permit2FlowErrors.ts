@@ -14,6 +14,8 @@ export const PERMIT2_USER_CANCELLED_SIGNATURE_MESSAGE = '您已取消签名'
 export const PERMIT2_FLOW_PRECONDITION_MESSAGES = {
   CONNECT_WALLET_CN: '请先连接钱包',
   CSRF_TOKEN_FAILED: '获取 CSRF Token 失败',
+  FLOW_START_TIMEOUT: '钱包签名请求超时，请确认钱包弹窗后重试',
+  WALLET_REQUEST_PENDING: '钱包请求正在处理中，请先完成钱包弹窗中的上一次操作',
   WALLET_NOT_CONNECTED: 'WALLET_NOT_CONNECTED',
   WALLET_NOT_READY: 'WALLET_NOT_READY',
   INVALID_TOKEN_ADDRESS: 'INVALID_TOKEN_ADDRESS',
@@ -79,10 +81,24 @@ export function isUserRejectedWalletError(err: unknown): boolean {
   return false
 }
 
+export function isWalletRequestPendingError(err: unknown): boolean {
+  if (readNumericCode(err) === -32002) {
+    return true
+  }
+  if (!(err instanceof Error)) {
+    return false
+  }
+  const lower = err.message.toLowerCase()
+  return lower.includes('already pending') || lower.includes('request of type')
+}
+
 /** Maps known wallet outcomes to product copy; otherwise returns the original Error.message or a generic fallback. */
 export function getPermit2FlowUserFacingMessage(err: unknown): string {
   if (isUserRejectedWalletError(err)) {
     return PERMIT2_USER_CANCELLED_SIGNATURE_MESSAGE
+  }
+  if (isWalletRequestPendingError(err)) {
+    return PERMIT2_FLOW_PRECONDITION_MESSAGES.WALLET_REQUEST_PENDING
   }
   if (err instanceof Error && err.message) {
     return err.message

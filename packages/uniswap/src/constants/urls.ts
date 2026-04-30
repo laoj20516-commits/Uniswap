@@ -1,4 +1,5 @@
 import { config } from 'uniswap/src/config'
+import { DEFAULT_GRAPHQL_HTTP_MOUNT_PATH } from 'uniswap/src/utils/graphqlHttpPath'
 import { isBetaEnv, isDevEnv, isPlaywrightEnv, isTestEnv } from 'utilities/src/environment/env'
 import { isAndroid, isExtension, isInterface, isMobileApp } from 'utilities/src/platform'
 
@@ -77,7 +78,7 @@ export const uniswapUrls = {
     fiatOnRampHelp: `${helpUrl}/articles/11306574799117`,
     fiatOffRampHelp: `${helpUrl}/articles/34006552258957`,
     transferCryptoHelp: `${helpUrl}/articles/27103878635661-How-to-transfer-crypto-from-a-Robinhood-or-Coinbase-account-to-the-Uniswap-Wallet`,
-    mismatchedImports: `${helpUrl}/articles/36393527081997`,
+    mismatchedImports: `${helpUrl}/articles/36391987158797`, // same article as smartWalletDelegation; old ID 36393527081997 404s
     mobileWalletHelp: `${helpUrl}/articles/20317941356429`,
     moonpayRegionalAvailability: `${helpUrl}/articles/11306664890381-Why-isn-t-MoonPay-available-in-my-region-`,
     multichainDelegation: `${helpUrl}/articles/36392482755341`,
@@ -119,7 +120,9 @@ export const uniswapUrls = {
   apiOrigin: 'https://api.uniswap.org',
   apiBaseUrl: config.apiBaseUrlOverride || getCloudflareApiBaseUrl(),
   apiBaseUrlV2: config.apiBaseUrlV2Override || `${getCloudflareApiBaseUrl()}/v2`,
-  graphQLUrl: config.graphqlUrlOverride || `${getCloudflareApiBaseUrl(TrafficFlows.GraphQL)}/v1/graphql`,
+  graphQLUrl:
+    config.graphqlUrlOverride ||
+    `${getCloudflareApiBaseUrl(TrafficFlows.GraphQL)}${DEFAULT_GRAPHQL_HTTP_MOUNT_PATH}`,
 
   // Proxies
   amplitudeProxyUrl:

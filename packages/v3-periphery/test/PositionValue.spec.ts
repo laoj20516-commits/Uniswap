@@ -1,14 +1,10 @@
-import { waffle, ethers } from 'hardhat'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { constants, BigNumberish, Contract } from 'ethers'
-import { Fixture } from 'ethereum-waffle'
-import {
-  PositionValueTest,
-  SwapRouter,
-  MockTimeNonfungiblePositionManager,
-  IUniswapV3Pool,
-  TestERC20,
-  IUniswapV3Factory,
-} from '../typechain'
+import type { Fixture } from './shared/fixtureTypes'
+import type { IUniswapV3Factory, IUniswapV3Pool } from '@laotl5342/v3-core/typechain'
+import { PositionValueTest, SwapRouter, MockTimeNonfungiblePositionManager, TestERC20 } from '../typechain'
 import { FeeAmount, MaxUint128, TICK_SPACINGS } from './shared/constants'
 import { getMaxTick, getMinTick } from './shared/ticks'
 import { encodePriceSqrt } from './shared/encodePriceSqrt'
@@ -16,22 +12,27 @@ import { expandTo18Decimals } from './shared/expandTo18Decimals'
 import { encodePath } from './shared/path'
 import { computePoolAddress } from './shared/computePoolAddress'
 import completeFixture from './shared/completeFixture'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 
 import { expect } from './shared/expect'
 
-import { abi as IUniswapV3PoolABI } from '@uniswap/v3-core/artifacts/contracts/interfaces/IUniswapV3Pool.sol/IUniswapV3Pool.json'
+import { abi as IUniswapV3PoolABI } from '@laotl5342/v3-core/artifacts/contracts/interfaces/IUniswapV3Pool.sol/IUniswapV3Pool.json'
 
 describe('PositionValue', async () => {
-  const [...wallets] = waffle.provider.getWallets()
+  let wallets: SignerWithAddress[]
+
+  before('get signers', async () => {
+    wallets = await ethers.getSigners()
+  })
+
   const positionValueCompleteFixture: Fixture<{
     positionValue: PositionValueTest
     tokens: [TestERC20, TestERC20, TestERC20]
     nft: MockTimeNonfungiblePositionManager
     router: SwapRouter
     factory: IUniswapV3Factory
-  }> = async (wallets, provider) => {
-    const { nft, router, tokens, factory } = await completeFixture(wallets, provider)
+  }> = async () => {
+    const { nft, router, tokens, factory } = await completeFixture()
     const positionValueFactory = await ethers.getContractFactory('PositionValueTest')
     const positionValue = (await positionValueFactory.deploy()) as PositionValueTest
 
@@ -59,10 +60,6 @@ describe('PositionValue', async () => {
 
   let amountDesired: BigNumberish
 
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
-  before('create fixture loader', async () => {
-    loadFixture = waffle.createFixtureLoader(wallets)
-  })
 
   beforeEach(async () => {
     ;({ positionValue, tokens, nft, router, factory } = await loadFixture(positionValueCompleteFixture))

@@ -3,6 +3,7 @@ import { StatsigClient } from '@statsig/react-bindings';
 import { isUnitTestRuntime } from 'utilities/src/environment/unitTestRuntime';
 import { config } from 'uniswap/src/config';
 import { LocalOverrideAdapterWrapper } from 'uniswap/src/features/gating/LocalOverrideAdapterWrapper';
+import { getStatsigClientUnitTestOverride } from 'uniswap/src/features/gating/sdk/statsigUnitTestClientStore';
 
 // Re‑export core bindings so downstream imports stay unchanged
 export {
@@ -29,6 +30,8 @@ export {
   useStatsigClient,
   useStatsigUser,
 } from '@statsig/react-bindings';
+
+export { setStatsigClientForUnitTests } from 'uniswap/src/features/gating/sdk/statsigUnitTestClientStore';
 
 /* -------------------------------------------------------------------------- */
 /*  Resolve API key (与 config.statsigApiKey 一致，含本地代理自动配置)       */
@@ -113,6 +116,10 @@ export const getOverrideAdapter = (): LocalOverrideAdapterWrapper => {
 };
 
 export const getStatsigClient = (): StatsigClient => {
+  const unitTestOverride = getStatsigClientUnitTestOverride();
+  if (unitTestOverride) {
+    return unitTestOverride;
+  }
   if (!statsigApiKey) {
     return createNoop<StatsigClient>();
   }

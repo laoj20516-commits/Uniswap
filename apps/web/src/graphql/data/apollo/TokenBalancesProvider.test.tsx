@@ -6,12 +6,10 @@ import {
 import { useAccount } from 'hooks/useAccount'
 import { createMockAppAccountConnected } from 'test-utils/appAccountTestDoubles'
 import { mocked } from 'test-utils/mocked'
-import { render, renderHook } from 'test-utils/render'
+import { renderHookAndFlush, renderAndFlush } from 'test-utils/renderAndFlush'
 import { Flex } from 'ui/src'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
-// TODO(WEB-5370): Remove this delay + waitFor once we've integrated wallet's refetch logic
-jest.setTimeout(10000)
 const mockLazyFetch = jest.fn()
 const mockBalanceQueryResponse = [
   mockLazyFetch,
@@ -43,39 +41,39 @@ describe('TokenBalancesProvider', () => {
   })
 
   it('TokenBalancesProvider should not fetch balances without calls to useOnAssetActivitySubscription', async () => {
-    render(<Flex />)
-    await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(0), { timeout: 3500 })
+    await renderAndFlush(<Flex />)
+    await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(0))
   })
 
   describe('useTokenBalancesQuery', () => {
     it('should only refetch balances when stale', async () => {
-      const { rerender, unmount } = renderHook(() => useTokenBalancesQuery())
+      const { rerender, unmount } = await renderHookAndFlush(() => useTokenBalancesQuery())
 
       // Rendering useTokenBalancesQuery should trigger a fetch
-      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1), { timeout: 3500 })
+      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1))
 
       // Rerender to clear staleness
       rerender()
 
       // Unmounting the hooks should not trigger any fetches
       unmount()
-      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1), { timeout: 3500 })
+      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1))
     })
 
     it('should use cached balances across multiple hook calls', async () => {
-      renderHook(() => ({
+      await renderHookAndFlush(() => ({
         hook1: useTokenBalancesQuery(),
         hook2: useTokenBalancesQuery(),
       }))
 
       // Rendering useTokenBalancesQuery twice should only trigger one fetch
-      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1), { timeout: 3500 })
+      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1))
     })
 
     it('should refetch when account changes', async () => {
-      const { rerender } = renderHook(() => useTokenBalancesQuery())
+      const { rerender } = await renderHookAndFlush(() => useTokenBalancesQuery())
 
-      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1), { timeout: 3500 })
+      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1))
 
       // Rerender to clear staleness
       rerender()
@@ -89,13 +87,31 @@ describe('TokenBalancesProvider', () => {
       )
       rerender()
 
-      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(2), { timeout: 3500 })
+      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(2))
+    })
+
+    it('should refetch when chain changes with the same address', async () => {
+      const { rerender } = await renderHookAndFlush(() => useTokenBalancesQuery())
+
+      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1))
+
+      rerender()
+
+      mocked(useAccount).mockReturnValue(
+        createMockAppAccountConnected({
+          address: '0xaddress1',
+          chainId: UniverseChainId.Polygon,
+        }),
+      )
+      rerender()
+
+      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(2))
     })
   })
 
   describe('PrefetchBalancesWrapper', () => {
     it('should fetch balances when a PrefetchBalancesWrapper is hovered', async () => {
-      const { rerender } = render(
+      const { rerender } = await renderAndFlush(
         <PrefetchBalancesWrapper>
           <>hi</>
         </PrefetchBalancesWrapper>,
@@ -110,17 +126,17 @@ describe('TokenBalancesProvider', () => {
       )
 
       // Should not fetch balances before hover
-      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(0), { timeout: 3500 })
+      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(0))
 
       // Hovering component should trigger a fetch
       fireEvent.mouseEnter(wrappedComponent)
       fireEvent.mouseLeave(wrappedComponent)
-      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1), { timeout: 4000 })
+      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1))
 
       // Subsequent hover should not trigger a fetch
       fireEvent.mouseEnter(wrappedComponent)
       fireEvent.mouseLeave(wrappedComponent)
-      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1), { timeout: 4000 })
+      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1))
 
       // Subsequent hover should trigger a fetch if the subscription has updated
       mocked(useAccount).mockReturnValue(
@@ -134,10 +150,11 @@ describe('TokenBalancesProvider', () => {
           <>hi</>
         </PrefetchBalancesWrapper>,
       )
-      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1), { timeout: 4000 })
+      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(1))
       fireEvent.mouseEnter(wrappedComponent)
       fireEvent.mouseLeave(wrappedComponent)
-      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(2), { timeout: 4000 })
+      await waitFor(() => expect(mockLazyFetch).toHaveBeenCalledTimes(2))
     })
   })
 })
+

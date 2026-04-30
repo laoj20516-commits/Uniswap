@@ -70,7 +70,7 @@ export function useSectionsForSearchResults(
   })
 
   const refetchAll = useCallback(async () => {
-    refetchSearchTokens?.()
+    await refetchSearchTokens?.()
     await refetchSearchNftResults?.()
   }, [refetchSearchNftResults, refetchSearchTokens])
 

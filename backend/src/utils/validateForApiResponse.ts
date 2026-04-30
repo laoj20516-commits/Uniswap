@@ -42,6 +42,7 @@ const FORServiceProviderSchema = z.object({
   logos: FORLogosSchema,
   paymentMethods: z.array(z.string()),
   supportUrl: stringOptional,
+  widgetUrl: z.string().min(1).optional(),
 })
 
 /** FORQuote */
@@ -54,6 +55,8 @@ const FORQuoteSchema = z.object({
   serviceProviderDetails: FORServiceProviderSchema,
   totalFee: z.number(),
   isMostRecentlyUsedProvider: z.boolean(),
+  /** Gateway may return a ready-to-open widget URL to avoid a separate WidgetUrl call. */
+  widgetUrl: z.string().min(1).optional(),
 })
 
 /** FORSupportedToken */
@@ -187,7 +190,7 @@ type LogosLike = {
  * 对 logos 对象应用 fallback：若缺少 darkFullLogo/lightFullLogo，用 darkLogo/lightLogo 补全。
  */
 export function applyLogosFallback(logos: LogosLike | undefined): LogosLike | undefined {
-  if (!logos || typeof logos !== 'object') return logos
+  if (!logos || typeof logos !== 'object') {return logos}
   const darkLogo = logos.darkLogo ?? ''
   const lightLogo = logos.lightLogo ?? ''
   return {
@@ -204,7 +207,7 @@ export function applyLogosFallback(logos: LogosLike | undefined): LogosLike | un
  * 处理 serviceProviderDetails.logos、offRampTransferDetails.logos 等嵌套结构。
  */
 export function applyForResponseFallbacks(data: unknown): unknown {
-  if (data == null) return data
+  if (data == null) {return data}
   if (Array.isArray(data)) {
     return data.map((item) => applyForResponseFallbacks(item))
   }

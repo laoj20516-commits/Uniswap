@@ -1,20 +1,22 @@
-import { Contract, constants, Wallet } from 'ethers'
-import { waffle, ethers } from 'hardhat'
-import { Fixture } from 'ethereum-waffle'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { Contract, constants } from 'ethers'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import type { Fixture } from './shared/fixtureTypes'
 import completeFixture from './shared/completeFixture'
 import { expect } from './shared/expect'
 import { TestERC20, TestCallbackValidation } from '../typechain'
 import { FeeAmount } from './shared/constants'
 
 describe('CallbackValidation', () => {
-  let nonpairAddr: Wallet, wallets: Wallet[]
+  let nonpairAddr: SignerWithAddress, wallets: SignerWithAddress[]
 
   const callbackValidationFixture: Fixture<{
     callbackValidation: TestCallbackValidation
     tokens: [TestERC20, TestERC20]
     factory: Contract
-  }> = async (wallets, provider) => {
-    const { factory } = await completeFixture(wallets, provider)
+  }> = async () => {
+    const { factory } = await completeFixture()
     const tokenFactory = await ethers.getContractFactory('TestERC20')
     const callbackValidationFactory = await ethers.getContractFactory('TestCallbackValidation')
     const tokens: [TestERC20, TestERC20] = [
@@ -34,12 +36,8 @@ describe('CallbackValidation', () => {
   let tokens: [TestERC20, TestERC20]
   let factory: Contract
 
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
-
-  before('create fixture loader', async () => {
-    ;[nonpairAddr, ...wallets] = await (ethers as any).getSigners()
-
-    loadFixture = waffle.createFixtureLoader(wallets)
+  before('get signers', async () => {
+    ;[nonpairAddr, ...wallets] = await ethers.getSigners()
   })
 
   beforeEach('load fixture', async () => {

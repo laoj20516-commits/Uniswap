@@ -11,6 +11,7 @@ import { getRpcProviderByChainId } from '../../../utils/rpc.js'
 import { BigNumber } from '@ethersproject/bignumber'
 import { parseUnits } from '@ethersproject/units'
 import { defaultAbiCoder, Interface } from '@ethersproject/abi'
+import { JsonRpcProvider } from '@ethersproject/providers'
 import type { TransactionRequest } from '../../../types/tradingApi.js'
 import { UNCONNECTED_ADDRESS } from '../../../constants/chainAddresses.js'
 
@@ -98,20 +99,77 @@ const UNIVERSAL_ROUTER_ERROR_FRAGMENTS = [
 ]
 
 const universalRouterErrorInterface = new Interface(UNIVERSAL_ROUTER_ERROR_FRAGMENTS)
+const MAINNET_CHAIN_ID = 1
+const LOCAL_GAS_ESTIMATE_RPC_URL = 'http://127.0.0.1:8545'
+const gasEstimateProviderCache = new Map<string, JsonRpcProvider>()
+
+type GasEstimateProviderPick = {
+  provider: any | null
+  source: 'gas-estimate-fixed' | 'default-rpc'
+}
+
+function resolveMainnetGasEstimateRpcUrl(): string {
+  const fromEnv =
+    process.env.GAS_ESTIMATE_RPC_URL_1 ??
+    process.env.GAS_ESTIMATE_RPC_URL_MAINNET ??
+    process.env.GAS_ESTIMATE_RPC_URL
+  const trimmed = typeof fromEnv === 'string' ? fromEnv.trim() : ''
+  return trimmed || LOCAL_GAS_ESTIMATE_RPC_URL
+}
+
+function getOrCreateFixedGasEstimateProvider(chainId: number): JsonRpcProvider {
+  const rpcUrl = resolveMainnetGasEstimateRpcUrl()
+  const cacheKey = `${chainId}:${rpcUrl}`
+  const cached = gasEstimateProviderCache.get(cacheKey)
+  if (cached) {
+    return cached
+  }
+  const network = { chainId, name: `chain-${chainId}` }
+  const provider = new JsonRpcProvider(rpcUrl, network)
+  gasEstimateProviderCache.set(cacheKey, provider)
+  return provider
+}
+
+function pickGasEstimateProvider(chainId: number): GasEstimateProviderPick {
+  if (process.env.NODE_ENV === 'test') {
+    return {
+      provider: getRpcProviderByChainId(chainId),
+      source: 'default-rpc',
+    }
+  }
+  if (chainId === MAINNET_CHAIN_ID) {
+    return {
+      provider: getOrCreateFixedGasEstimateProvider(chainId),
+      source: 'gas-estimate-fixed',
+    }
+  }
+  return {
+    provider: getRpcProviderByChainId(chainId),
+    source: 'default-rpc',
+  }
+}
+
+export function __resetGasEstimateProviderCacheForTests(): void {
+  gasEstimateProviderCache.clear()
+}
+
+export function __resolveMainnetGasEstimateRpcUrlForTests(): string {
+  return resolveMainnetGasEstimateRpcUrl()
+}
 
 function extractRevertData(error: unknown): string | undefined {
   const anyErr = error as any
   const data: unknown =
     anyErr?.error?.data ?? anyErr?.data ?? anyErr?.error?.body?.data
-  if (typeof data === 'string' && data.startsWith('0x')) return data
+  if (typeof data === 'string' && data.startsWith('0x')) {return data}
   return undefined
 }
 
 function decodeRevertData(
   revertData: string | undefined
 ): { selector?: string; errorName?: string; decodedArgs?: string[]; kind: string } | null {
-  if (!revertData || !revertData.startsWith('0x')) return null
-  if (revertData.length < 10) return null
+  if (!revertData || !revertData.startsWith('0x')) {return null}
+  if (revertData.length < 10) {return null}
 
   const selector = revertData.slice(0, 10)
 
@@ -145,7 +203,7 @@ function decodeRevertData(
 
 export async function chainSupportsEip1559(chainId: number): Promise<boolean> {
   try {
-    const provider = getRpcProviderByChainId(chainId)
+    const provider = pickGasEstimateProvider(chainId).provider
     if (!provider) {
       return false
     }
@@ -190,7 +248,7 @@ export async function generateGasEstimateForStrategy(
   log: { service: string; extras?: Record<string, unknown> }
 ): Promise<GasEstimate | null> {
   try {
-    const provider = getRpcProviderByChainId(chainId)
+    const provider = pickGasEstimateProvider(chainId).provider
     if (!provider) {
       return null
     }
@@ -288,7 +346,7 @@ export async function generateGasEstimatesWithBaseGasLimit(
   if (!gasStrategies?.length) {
     return []
   }
-  const provider = getRpcProviderByChainId(chainId)
+  const provider = pickGasEstimateProvider(chainId).provider
   if (!provider) {
     return []
   }
@@ -324,11 +382,33 @@ export async function generateGasEstimates(
 
   const logService = estimateGasStyle === 'approval' ? 'approvalService' : 'swapService'
 
+  // 占位 sender（未连接钱包 / quote-only 请求）在任何真实 RPC 上都不可能通过 `eth_estimateGas`：
+  // 本地 anvil 会报 `Insufficient funds for gas * price + value`，公共 RPC 会报 `UNPREDICTABLE_GAS_LIMIT`。
+  // 事前短路，返回 []，让上层（`getGasEstimatesForClassicQuote` / `createSwapService`）直接走
+  // `generateGasEstimatesWithBaseGasLimit(quote.gasUseEstimate)` 兜底。这样避免：
+  //   1) 无效的 RPC round-trip（本地 anvil 每条 quote 额外 ~20-60ms + 日志刷屏）；
+  //   2) 事后把相同错误反复归类为 "expectedPlaceholderFailure"。
+  if (fromAddress.toLowerCase() === UNCONNECTED_ADDRESS.toLowerCase()) {
+    getLogger().debug(
+      logService,
+      'generateGasEstimates',
+      'Skip estimateGas for placeholder sender (let caller fall back to quote.gasUseEstimate)',
+      { chainId, fromAddress }
+    )
+    return []
+  }
+
   try {
-    const provider = getRpcProviderByChainId(chainId)
+    const { provider, source } = pickGasEstimateProvider(chainId)
     if (!provider) {
       getLogger().warn(logService, 'generateGasEstimates', 'No provider available for gas estimation', { chainId })
       return []
+    }
+    if (source === 'gas-estimate-fixed') {
+      getLogger().debug(logService, 'generateGasEstimates', 'Using fixed mainnet gas estimate provider', {
+        chainId,
+        rpcUrl: resolveMainnetGasEstimateRpcUrl(),
+      })
     }
 
     const estimateGasTx =

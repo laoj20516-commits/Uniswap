@@ -167,7 +167,7 @@ export async function invalidateRelatedCache(patterns: string[]): Promise<{
 
   for (const pattern of patterns) {
     const trimmed = (pattern || '').trim()
-    if (!trimmed) continue
+    if (!trimmed) {continue}
     memoryCleared += clearCacheKeysByPattern(trimmed)
   }
 
@@ -175,7 +175,7 @@ export async function invalidateRelatedCache(patterns: string[]): Promise<{
     const { deleteRedisKeysByPattern } = await import('./redis.js')
     for (const pattern of patterns) {
       const trimmed = (pattern || '').trim()
-      if (!trimmed) continue
+      if (!trimmed) {continue}
       redisCleared += await deleteRedisKeysByPattern(trimmed)
     }
   } catch (error) {
@@ -236,7 +236,7 @@ export async function warmCache<T>(
 /**
  * Cache hit rate monitoring
  */
-let cacheHitStats = new Map<string, { hits: number; misses: number }>()
+const cacheHitStats = new Map<string, { hits: number; misses: number }>()
 
 export function recordCacheAccess(cacheKey: string, hit: boolean): void {
   const stats = cacheHitStats.get(cacheKey) || { hits: 0, misses: 0 }

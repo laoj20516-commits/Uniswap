@@ -14,10 +14,18 @@ import { ETH, WETH } from 'uniswap/src/test/fixtures'
 import { createMockDerivedSwapInfo, createMockTokenApprovalInfo } from 'uniswap/src/test/fixtures/transactions/swap'
 import { renderHookWithProviders } from 'uniswap/src/test/render'
 
-jest.mock('uniswap/src/data/apiClients/tradingApi/useTradingApiSwapQuery')
-jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/usePermit2Signature')
-jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/useWrapTransactionRequest')
-jest.mock('uniswap/src/features/transactions/swap/hooks/useV4SwapEnabled')
+jest.mock('uniswap/src/data/apiClients/tradingApi/useTradingApiSwapQuery', () => ({
+  useTradingApiSwapQuery: jest.fn(),
+}))
+jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/usePermit2Signature', () => ({
+  usePermit2SignatureWithData: jest.fn(),
+}))
+jest.mock('uniswap/src/features/transactions/swap/contexts/hooks/useWrapTransactionRequest', () => ({
+  useWrapTransactionRequest: jest.fn(),
+}))
+jest.mock('uniswap/src/features/transactions/swap/hooks/useV4SwapEnabled', () => ({
+  useV4SwapEnabled: jest.fn(),
+}))
 jest.mock('uniswap/src/features/gating/hooks', () => {
   const actual = jest.requireActual<typeof import('uniswap/src/features/gating/hooks')>(
     'uniswap/src/features/gating/hooks',

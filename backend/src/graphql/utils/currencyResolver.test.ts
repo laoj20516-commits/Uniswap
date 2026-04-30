@@ -3,6 +3,7 @@ declare const it: (name: string, fn: () => void) => void
 declare const expect: (value: unknown) => {
   toBe: (expected: unknown) => void
   toBeTruthy: () => void
+  toBeNull: () => void
   not: {
     toBeNull: () => void
   }
@@ -43,5 +44,11 @@ describe('currencyResolver native consistency', () => {
 
   it('treats chain native address as native in both checks', () => {
     expectNativeConsistency(getNativeAddress(Chain.Ethereum))
+  })
+
+  it('Solana: empty address is native by chain+address but sdk path may return null (Token.standard must not default to ERC20)', () => {
+    const chainId = getChainId(Chain.Solana)
+    expect(isNativeByChainAndAddress(chainId, '')).toBe(true)
+    expect(currencyFromChainIdAndAddress(chainId, '')).toBeNull()
   })
 })

@@ -5,7 +5,7 @@ import { OrderContent } from 'components/AccountDrawer/MiniPortfolio/Activity/Of
 import { formatTimestamp } from 'components/AccountDrawer/MiniPortfolio/formatTimestamp'
 import { SignatureType } from 'state/signatures/types'
 import { mocked } from 'test-utils/mocked'
-import { render } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { UniswapXOrderStatus } from 'types/uniswapx'
 import { DAI } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -21,8 +21,8 @@ describe('OrderContent', () => {
       return 'Mock Date' // This ensures consistent test behavior across local and CI
     })
   })
-  it('should render without error, filled order', () => {
-    const { container } = render(
+  it('should render without error, filled order', async () => {
+    const { container } = await renderAndFlush(
       <OrderContent
         order={{
           txHash: '0xad7a8f73f28fd0cc16459111899dd1632164ae139fcf5281a1bced56e1ff6564',
@@ -50,8 +50,8 @@ describe('OrderContent', () => {
     expect(container).toMatchSnapshot()
     expect(container).toHaveTextContent('Order executed')
   })
-  it('should render without error, open order', () => {
-    const { container } = render(
+  it('should render without error, open order', async () => {
+    const { container } = await renderAndFlush(
       <OrderContent
         order={{
           chainId: 1,
@@ -81,8 +81,8 @@ describe('OrderContent', () => {
     expect(container).toHaveTextContent('Cancel order')
   })
 
-  it('should render without error, limit order', () => {
-    const { container } = render(
+  it('should render without error, limit order', async () => {
+    const { container } = await renderAndFlush(
       <OrderContent
         order={{
           chainId: 1,

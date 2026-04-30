@@ -2,7 +2,7 @@
 /**
  * `apps/mobile` Jest cache: `jest-cache-directory.cjs` on Windows (unique temp subdir).
  *
- * @param {string} appRootDir - `__dirname` from `apps/mobile/jest.config.js`
+ * @param {string} appRootDir - `__dirname` from `apps/mobile/jest.config.cjs`
  */
 const path = require('path')
 const { resolveJestCacheDirectory } = require('./jest-cache-directory.cjs')

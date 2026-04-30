@@ -1,6 +1,6 @@
 import { Interface } from '@ethersproject/abi'
 
-import permit2AbiJson from './Permit2.abi.js'
+import permit2AbiJson from './Permit2.abi'
 
 /**
  * Permit2 contract interface from generated `Permit2.abi.ts` (source: `Permit2.json`; avoids JSON ESM imports under NodeNext).

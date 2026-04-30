@@ -1,7 +1,6 @@
 /**
  * infuraGasService 单元测试
  * 测试 getGasPriceFromInfuraGasApi：支持链、env、node-fetch 响应与解析。
- * 使用 unstable_mockModule 注入 node-fetch，与 ESM Jest 一致。
  *
  * 运行：yarn test --testPathPattern="infuraGasService"
  */
@@ -10,22 +9,20 @@
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { BigNumber } from '@ethersproject/bignumber'
 
-let getGasPriceFromInfuraGasApi: typeof import('./infuraGasService.js').getGasPriceFromInfuraGasApi
-let clearInfuraGasCacheForTesting: typeof import('./infuraGasService.js').clearInfuraGasCacheForTesting
-let mockFetch: jest.Mock
+jest.mock('node-fetch', () => ({ __esModule: true, default: jest.fn() }))
+
+import fetch from 'node-fetch'
+import {
+  getGasPriceFromInfuraGasApi,
+  clearInfuraGasCacheForTesting,
+} from './infuraGasService.js'
+
+const mockFetch = fetch as jest.MockedFunction<typeof fetch>
 
 const BASE_URL = 'https://gas.api.infura.io/v3/test-key'
-
-beforeAll(async () => {
-  mockFetch = jest.fn()
-  await jest.unstable_mockModule('node-fetch', () => ({ __esModule: true, default: mockFetch }))
-  const mod = await import('./infuraGasService.js')
-  getGasPriceFromInfuraGasApi = mod.getGasPriceFromInfuraGasApi
-  clearInfuraGasCacheForTesting = mod.clearInfuraGasCacheForTesting
-})
 
 describe('infuraGasService', () => {
   beforeEach(() => {

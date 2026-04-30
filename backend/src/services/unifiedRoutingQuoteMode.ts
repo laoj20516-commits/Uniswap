@@ -12,8 +12,8 @@ export function getUnifiedRoutingQuoteProvider(): UnifiedRoutingQuoteProvider {
   const raw = (process.env.UNIFIED_ROUTING_QUOTE_PROVIDER || config.unifiedRoutingQuote.provider || 'local')
     .trim()
     .toLowerCase()
-  if (raw === 'proxy-official' || raw === 'proxy') return 'proxy-official'
-  if (raw === 'alpha-router' || raw === 'alpha' || raw === 'sor') return 'alpha-router'
+  if (raw === 'proxy-official' || raw === 'proxy') {return 'proxy-official'}
+  if (raw === 'alpha-router' || raw === 'alpha' || raw === 'sor') {return 'alpha-router'}
   return 'local'
 }
 

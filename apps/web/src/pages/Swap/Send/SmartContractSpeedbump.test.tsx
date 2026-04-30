@@ -1,6 +1,7 @@
 import { SmartContractSpeedBumpModal } from 'pages/Swap/Send/SmartContractSpeedBump'
 import { SendContext, SendContextType } from 'state/send/SendContext'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { DAI } from 'uniswap/src/constants/tokens'
 
 const mockSendContext: SendContextType = {
@@ -23,10 +24,10 @@ const mockSendContext: SendContextType = {
 }
 
 describe('SmartContractSpeedBumpModal', () => {
-  it('should render correctly', () => {
+  it('should render correctly', async () => {
     const mockOnCancel = jest.fn()
     const mockOnConfirm = jest.fn()
-    render(
+    await renderAndFlush(
       <SendContext.Provider value={mockSendContext}>
         <SmartContractSpeedBumpModal isOpen onDismiss={mockOnCancel} onConfirm={mockOnConfirm} />
       </SendContext.Provider>,

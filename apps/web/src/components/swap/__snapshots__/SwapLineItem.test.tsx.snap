@@ -1945,6 +1945,25 @@ exports[`SwapLineItem.tsx exact input 1`] = `
                     class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa94665589"
                   >
                     <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="20"
+                          src="https://example.com/logo.png"
+                          style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                          width="20"
+                        />
+                      </div>
+                    </div>
+                    <div
                       class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _justifyContent-space-evenl121 _flexGrow-1 _position-relative _width-auto _pt-t-space-spa94665589 _pb-t-space-spa94665589"
                     >
                       <div
@@ -2005,11 +2024,51 @@ exports[`SwapLineItem.tsx exact input 1`] = `
                                 <div
                                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _left-0px _overflowX-hidden _overflowY-hidden _position-absolute _top-0px _width-9px"
                                   data-testid="input-currency-logo-container"
-                                />
+                                >
+                                  <div
+                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                                    data-testid="token-logo"
+                                  >
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                                    />
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                                      data-testid="img-token-image"
+                                    >
+                                      <img
+                                        height="20"
+                                        src="https://example.com/logo.png"
+                                        style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                                        width="20"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
                                 <div
                                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _overflowX-hidden _overflowY-hidden _position-absolute _right-0px _top-0px _width-9px"
                                   data-testid="output-currency-logo-container"
-                                />
+                                >
+                                  <div
+                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                                    data-testid="token-logo"
+                                  >
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                                    />
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                                      data-testid="img-token-image"
+                                    >
+                                      <img
+                                        height="20"
+                                        src="https://example.com/logo.png"
+                                        style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                                        width="20"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
                             </div>
                             <span
@@ -2020,6 +2079,25 @@ exports[`SwapLineItem.tsx exact input 1`] = `
                             </span>
                           </div>
                         </div>
+                      </div>
+                    </div>
+                    <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="20"
+                          src="https://example.com/logo.png"
+                          style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                          width="20"
+                        />
                       </div>
                     </div>
                   </div>
@@ -2649,6 +2727,25 @@ exports[`SwapLineItem.tsx exact input api 1`] = `
                     class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa94665589"
                   >
                     <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="20"
+                          src="https://example.com/logo.png"
+                          style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                          width="20"
+                        />
+                      </div>
+                    </div>
+                    <div
                       class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _justifyContent-space-evenl121 _flexGrow-1 _position-relative _width-auto _pt-t-space-spa94665589 _pb-t-space-spa94665589"
                     >
                       <div
@@ -2709,11 +2806,51 @@ exports[`SwapLineItem.tsx exact input api 1`] = `
                                 <div
                                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _left-0px _overflowX-hidden _overflowY-hidden _position-absolute _top-0px _width-9px"
                                   data-testid="input-currency-logo-container"
-                                />
+                                >
+                                  <div
+                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                                    data-testid="token-logo"
+                                  >
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                                    />
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                                      data-testid="img-token-image"
+                                    >
+                                      <img
+                                        height="20"
+                                        src="https://example.com/logo.png"
+                                        style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                                        width="20"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
                                 <div
                                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _overflowX-hidden _overflowY-hidden _position-absolute _right-0px _top-0px _width-9px"
                                   data-testid="output-currency-logo-container"
-                                />
+                                >
+                                  <div
+                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                                    data-testid="token-logo"
+                                  >
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                                    />
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                                      data-testid="img-token-image"
+                                    >
+                                      <img
+                                        height="20"
+                                        src="https://example.com/logo.png"
+                                        style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                                        width="20"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
                             </div>
                             <span
@@ -2724,6 +2861,25 @@ exports[`SwapLineItem.tsx exact input api 1`] = `
                             </span>
                           </div>
                         </div>
+                      </div>
+                    </div>
+                    <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="20"
+                          src="https://example.com/logo.png"
+                          style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                          width="20"
+                        />
                       </div>
                     </div>
                   </div>
@@ -3398,6 +3554,25 @@ exports[`SwapLineItem.tsx exact output 1`] = `
                     class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa94665589"
                   >
                     <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="20"
+                          src="https://example.com/logo.png"
+                          style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                          width="20"
+                        />
+                      </div>
+                    </div>
+                    <div
                       class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _justifyContent-space-evenl121 _flexGrow-1 _position-relative _width-auto _pt-t-space-spa94665589 _pb-t-space-spa94665589"
                     >
                       <div
@@ -3458,11 +3633,51 @@ exports[`SwapLineItem.tsx exact output 1`] = `
                                 <div
                                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _left-0px _overflowX-hidden _overflowY-hidden _position-absolute _top-0px _width-9px"
                                   data-testid="input-currency-logo-container"
-                                />
+                                >
+                                  <div
+                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                                    data-testid="token-logo"
+                                  >
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                                    />
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                                      data-testid="img-token-image"
+                                    >
+                                      <img
+                                        height="20"
+                                        src="https://example.com/logo.png"
+                                        style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                                        width="20"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
                                 <div
                                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _overflowX-hidden _overflowY-hidden _position-absolute _right-0px _top-0px _width-9px"
                                   data-testid="output-currency-logo-container"
-                                />
+                                >
+                                  <div
+                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                                    data-testid="token-logo"
+                                  >
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                                    />
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                                      data-testid="img-token-image"
+                                    >
+                                      <img
+                                        height="20"
+                                        src="https://example.com/logo.png"
+                                        style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                                        width="20"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
                             </div>
                             <span
@@ -3473,6 +3688,25 @@ exports[`SwapLineItem.tsx exact output 1`] = `
                             </span>
                           </div>
                         </div>
+                      </div>
+                    </div>
+                    <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="20"
+                          src="https://example.com/logo.png"
+                          style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                          width="20"
+                        />
                       </div>
                     </div>
                   </div>
@@ -4160,6 +4394,25 @@ exports[`SwapLineItem.tsx fee on buy 1`] = `
                     class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa94665589"
                   >
                     <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="20"
+                          src="https://example.com/logo.png"
+                          style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                          width="20"
+                        />
+                      </div>
+                    </div>
+                    <div
                       class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _justifyContent-space-evenl121 _flexGrow-1 _position-relative _width-auto _pt-t-space-spa94665589 _pb-t-space-spa94665589"
                     >
                       <div
@@ -4220,11 +4473,51 @@ exports[`SwapLineItem.tsx fee on buy 1`] = `
                                 <div
                                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _left-0px _overflowX-hidden _overflowY-hidden _position-absolute _top-0px _width-9px"
                                   data-testid="input-currency-logo-container"
-                                />
+                                >
+                                  <div
+                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                                    data-testid="token-logo"
+                                  >
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                                    />
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                                      data-testid="img-token-image"
+                                    >
+                                      <img
+                                        height="20"
+                                        src="https://example.com/logo.png"
+                                        style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                                        width="20"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
                                 <div
                                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _overflowX-hidden _overflowY-hidden _position-absolute _right-0px _top-0px _width-9px"
                                   data-testid="output-currency-logo-container"
-                                />
+                                >
+                                  <div
+                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                                    data-testid="token-logo"
+                                  >
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                                    />
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                                      data-testid="img-token-image"
+                                    >
+                                      <img
+                                        height="20"
+                                        src="https://example.com/logo.png"
+                                        style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                                        width="20"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
                             </div>
                             <span
@@ -4235,6 +4528,25 @@ exports[`SwapLineItem.tsx fee on buy 1`] = `
                             </span>
                           </div>
                         </div>
+                      </div>
+                    </div>
+                    <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="20"
+                          src="https://example.com/logo.png"
+                          style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                          width="20"
+                        />
                       </div>
                     </div>
                   </div>
@@ -4922,6 +5234,25 @@ exports[`SwapLineItem.tsx fee on sell 1`] = `
                     class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa94665589"
                   >
                     <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="20"
+                          src="https://example.com/logo.png"
+                          style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                          width="20"
+                        />
+                      </div>
+                    </div>
+                    <div
                       class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _justifyContent-space-evenl121 _flexGrow-1 _position-relative _width-auto _pt-t-space-spa94665589 _pb-t-space-spa94665589"
                     >
                       <div
@@ -4982,11 +5313,51 @@ exports[`SwapLineItem.tsx fee on sell 1`] = `
                                 <div
                                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _left-0px _overflowX-hidden _overflowY-hidden _position-absolute _top-0px _width-9px"
                                   data-testid="input-currency-logo-container"
-                                />
+                                >
+                                  <div
+                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                                    data-testid="token-logo"
+                                  >
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                                    />
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                                      data-testid="img-token-image"
+                                    >
+                                      <img
+                                        height="20"
+                                        src="https://example.com/logo.png"
+                                        style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                                        width="20"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
                                 <div
                                   class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row-reverse _overflowX-hidden _overflowY-hidden _position-absolute _right-0px _top-0px _width-9px"
                                   data-testid="output-currency-logo-container"
-                                />
+                                >
+                                  <div
+                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                                    data-testid="token-logo"
+                                  >
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                                    />
+                                    <div
+                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                                      data-testid="img-token-image"
+                                    >
+                                      <img
+                                        height="20"
+                                        src="https://example.com/logo.png"
+                                        style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                                        width="20"
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
                               </div>
                             </div>
                             <span
@@ -4997,6 +5368,25 @@ exports[`SwapLineItem.tsx fee on sell 1`] = `
                             </span>
                           </div>
                         </div>
+                      </div>
+                    </div>
+                    <div
+                      class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-20px _justifyContent-center _pointerEvents-auto _width-20px _position-relative"
+                      data-testid="token-logo"
+                    >
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-10px _borderTopRightRadius-10px _borderBottomRightRadius-10px _borderBottomLeftRadius-10px"
+                      />
+                      <div
+                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
+                        data-testid="img-token-image"
+                      >
+                        <img
+                          height="20"
+                          src="https://example.com/logo.png"
+                          style="object-fit: contain; border-radius: 10px; z-index: 1;"
+                          width="20"
+                        />
                       </div>
                     </div>
                   </div>

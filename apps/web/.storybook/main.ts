@@ -3,7 +3,28 @@ import { DefinePlugin } from 'webpack'
 
 import { dirname, join, resolve } from 'path'
 
+// Keep Storybook env resolution aligned with CRA dev/test pipeline.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+require('../../../scripts/load-env-defaults.cjs')()
+
 const isDev = process.env.NODE_ENV === 'development'
+
+function buildStorybookClientEnv(): Record<string, string> {
+  const passthrough = Object.entries(process.env).filter(([key, value]) => key.startsWith('REACT_APP_') && value)
+  return {
+    NODE_ENV: process.env.NODE_ENV ?? 'development',
+    PUBLIC_URL: process.env.PUBLIC_URL ?? '',
+    STORYBOOK: '1',
+    ...(Object.fromEntries(passthrough) as Record<string, string>),
+  }
+}
+
+// Same webpack pipeline as `craco start` / `craco build` (RN Reanimated, Expo packages with JSX
+// in `.js`, Tamagui, monorepo aliases). `@storybook/preset-create-react-app` only loads CRA rules.
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- craco is CommonJS
+const cracoWebpack = require('../craco.config.cjs').webpack as {
+  configure: (config: any, ctx: Record<string, unknown>) => any
+}
 
 /**
  * This function is used to resolve the absolute path of a package.
@@ -14,11 +35,20 @@ function getAbsolutePath(value: string): any {
 }
 const config: StorybookConfig = {
   stories: [
+    './*.mdx',
     '../../../packages/ui/**/*.stories.?(ts|tsx)',
     '../../../packages/ui/**/*.mdx',
     '../../../packages/uniswap/src/**/*.stories.?(ts|tsx|js|jsx)',
     '../../../packages/uniswap/**/*.mdx',
   ],
+  // Default `react-docgen` is weaker on TS; use the TS plugin for prop tables. No per-file exclude:
+  // `walletConnect.ts` avoids top-level `throw` so docgen parsers are less likely to choke.
+  typescript: {
+    reactDocgen: 'react-docgen-typescript',
+    reactDocgenTypescriptOptions: {
+      shouldExtractLiteralValuesFromEnum: true,
+    },
+  },
   addons: [
     getAbsolutePath('@storybook/preset-create-react-app'),
     getAbsolutePath('@storybook/addon-essentials'),
@@ -31,25 +61,35 @@ const config: StorybookConfig = {
     options: {},
   },
   staticDirs: ['../public'],
-  webpackFinal: (config) => {
-    // There are some conflicting ESLint rules that prevent storybook from building if this plugin is added to the Webpack configuration
-    if (!config.plugins) {
-      config.plugins = []
+  webpackFinal: (webpackConfig) => {
+    process.env.STORYBOOK = '1'
+
+    if (!webpackConfig.plugins) {
+      webpackConfig.plugins = []
     }
 
-    config.plugins = config.plugins.filter((plugin) => plugin?.constructor.name !== 'ESLintWebpackPlugin')
+    webpackConfig.plugins = webpackConfig.plugins.filter(
+      (plugin) =>
+        plugin?.constructor.name !== 'ESLintWebpackPlugin' &&
+        plugin?.constructor.name !== 'ForkTsCheckerWebpackPlugin',
+    )
 
-    config.plugins.push(
+    const merged = cracoWebpack.configure(webpackConfig, {})
+    const storybookClientEnv = buildStorybookClientEnv()
+
+    merged.plugins ??= []
+    merged.plugins.push(
       new DefinePlugin({
         __DEV__: isDev,
+        __RUNTIME_REACT_APP_ENV__: JSON.stringify(storybookClientEnv),
       }),
     )
 
     // This modifies the existing image rule to exclude `.svg` files
     // since we handle those with `@svgr/webpack`.
     const imageRule =
-      config?.module?.rules &&
-      config.module.rules.find((rule) => {
+      merged?.module?.rules &&
+      merged.module.rules.find((rule: { test?: RegExp } | string) => {
         if (rule && typeof rule !== 'string' && rule.test instanceof RegExp) {
           return rule.test.test('.svg')
         }
@@ -61,43 +101,32 @@ const config: StorybookConfig = {
       imageRule.exclude = /\.svg$/i
     }
 
-    config?.module?.rules &&
-      config.module.rules.push({
+    merged?.module?.rules &&
+      merged.module.rules.push({
         test: /\.svg$/i,
         use: ['@svgr/webpack'],
       })
 
-    config?.module?.rules &&
-      config.module.rules.push({
-        test: /\.tsx?$/,
-        use: 'ts-loader',
-        exclude: /node_modules/,
-      })
+    merged.resolve ??= {}
 
-    config.resolve ??= {}
-
-    // Add fallback for Node.js 'os' module
-    config.resolve.fallback = {
-      ...(config.resolve.fallback || {}),
+    merged.resolve.fallback = {
+      ...(merged.resolve.fallback || {}),
       os: false,
     }
 
-    config.resolve = {
-      ...config.resolve,
-      alias: {
-        ...config?.resolve?.alias,
-        // Same punycode alias as craco; Vite/Rspack: ../../../config/bundler-punycode-alias.examples.md
-        punycode: require.resolve('punycode/punycode.js'),
-        'react-native$': 'react-native-web',
-        'expo-blur': require.resolve('./__mocks__/expo-blur.js'),
-        'hooks/useConnect': require('path').resolve(__dirname, '../src/hooks/useConnect.tsx'),
-        '@/hooks/useConnect': require('path').resolve(__dirname, '../src/hooks/useConnect.tsx'),
-      },
+    merged.resolve.modules = [resolve(__dirname, '../src'), 'node_modules']
+
+    // Storybook + Tamagui preview bundles are multi‑MB by design; keep hints but raise limits so
+    // only pathological regressions (e.g. accidental 50MB chunk) surface as warnings.
+    merged.performance = {
+      ...(merged.performance || {}),
+      // Measured preview: main iframe chunk ~14 MiB, entrypoint ~22 MiB (Tamagui + app graph).
+      maxAssetSize: 20 * 1024 * 1024,
+      maxEntrypointSize: 32 * 1024 * 1024,
+      hints: 'warning',
     }
 
-    config.resolve.modules = [resolve(__dirname, '../src'), 'node_modules']
-
-    return config
+    return merged
   },
 }
 export default config

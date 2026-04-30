@@ -50,10 +50,10 @@ export function normalizeAddress(address: Address, format: AddressStringFormat):
  */
 export function isSolanaAddress(address: string): boolean {
   const trimmed = address.trim()
-  if (trimmed.startsWith('0x') || trimmed.startsWith('0X')) return false
+  if (trimmed.startsWith('0x') || trimmed.startsWith('0X')) {return false}
   if (trimmed.length >= 32 && trimmed.length <= 44) {
     const base58Pattern = /^[1-9A-HJ-NP-Za-km-z]+$/
-    if (base58Pattern.test(trimmed)) return true
+    if (base58Pattern.test(trimmed)) {return true}
   }
   return false
 }
@@ -73,12 +73,12 @@ export function getValidAddress(
   skipSolanaCheck = false,
 ): Nullable<Address> {
   try {
-    if (!address) return null
+    if (!address) {return null}
     const trimmed = address.trim()
-    if (!skipSolanaCheck && isSolanaAddress(trimmed)) return null
+    if (!skipSolanaCheck && isSolanaAddress(trimmed)) {return null}
     const with0x = ensureLeading0x(trimmed)
-    if (withChecksum) return getAddress(with0x) as Address
-    if (!HEX_ADDRESS_REGEX.test(with0x)) throw new Error('Address has an invalid format')
+    if (withChecksum) {return getAddress(with0x) as Address}
+    if (!HEX_ADDRESS_REGEX.test(with0x)) {throw new Error('Address has an invalid format')}
     return normalizeAddress(with0x, AddressStringFormat.Lowercase)
   } catch (error) {
     if (log) {
@@ -96,7 +96,7 @@ export function getValidAddress(
  */
 export function asAddress(s: string): Address {
   const a = getValidAddress(s, true, false)
-  if (!a) throw new Error(`Invalid address: ${s}`)
+  if (!a) {throw new Error(`Invalid address: ${s}`)}
   return a
 }
 

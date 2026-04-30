@@ -20,9 +20,9 @@ export function isPlaceholderSymbol(s: string | null | undefined): boolean {
 
 export function isPlaceholderName(n: string | null | undefined): boolean {
   const t = (n ?? '').trim()
-  if (!t) return true
-  if (/^unknown token$/i.test(t)) return true
-  if (/^token\s+0x/i.test(t)) return true
+  if (!t) {return true}
+  if (/^unknown token$/i.test(t)) {return true}
+  if (/^token\s+0x/i.test(t)) {return true}
   return false
 }
 

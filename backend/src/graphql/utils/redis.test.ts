@@ -22,146 +22,170 @@ type Records = {
   logInfoMessages: string[]
 }
 
-const records: Records = {
-  redisGet: [],
-  redisSetex: [],
-  redisPingFailuresRemaining: 0,
-  clusterGet: [],
-  clusterDel: [],
-  clusterNodesCalls: [],
-  clusterMasters: [],
-  logDebugMessages: [],
-  logInfoMessages: [],
+function getRecords(): Records {
+  const g = globalThis as unknown as { __backendRedisTestRecords?: Records }
+  if (!g.__backendRedisTestRecords) {
+    g.__backendRedisTestRecords = {
+      redisGet: [],
+      redisSetex: [],
+      redisPingFailuresRemaining: 0,
+      clusterGet: [],
+      clusterDel: [],
+      clusterNodesCalls: [],
+      clusterMasters: [],
+      logDebugMessages: [],
+      logInfoMessages: [],
+    }
+  }
+  return g.__backendRedisTestRecords
 }
+
+jest.mock('ioredis', () => {
+  class Redis {
+    status = 'ready'
+    constructor(_cfg: any) {}
+    async connect() {}
+    async ping() {
+      const records = getRecords()
+      if (records.redisPingFailuresRemaining > 0) {
+        records.redisPingFailuresRemaining--
+        throw new Error('Redis ping timeout')
+      }
+      return 'PONG'
+    }
+    async get(key: string) {
+      const records = getRecords()
+      records.redisGet.push(key)
+      return JSON.stringify({ ok: true })
+    }
+    async setex(key: string, _ttl: number, _value: string) {
+      const records = getRecords()
+      records.redisSetex.push(key)
+      return 'OK'
+    }
+    async del(_key: string) { return 1 }
+    async scan(_cursor: string, _match: string, _pattern: string, _count: string, _n: number) {
+      return ['0', []] as [string, string[]]
+    }
+    async ttl(_key: string) { return -1 }
+    pipeline() {
+      const records = getRecords()
+      const queued: string[] = []
+      return {
+        setex: (key: string) => {
+          queued.push(key)
+        },
+        exec: async () => {
+          for (const key of queued) {
+            records.redisSetex.push(key)
+          }
+          return queued.map(() => [null, 'OK'])
+        },
+      }
+    }
+    async quit() {}
+    removeAllListeners() {}
+  }
+  class Cluster {
+    status = 'ready'
+    constructor(_nodes?: any, _options?: any) {}
+    async ping() { return 'PONG' }
+    async get(key: string) {
+      const records = getRecords()
+      records.clusterGet.push(key)
+      return JSON.stringify({ ok: true })
+    }
+    async del(key: string) {
+      const records = getRecords()
+      records.clusterDel.push(key)
+      return 1
+    }
+    async ttl(_key: string) { return -1 }
+    nodes(role?: string) {
+      const records = getRecords()
+      records.clusterNodesCalls.push(role)
+      return records.clusterMasters as any
+    }
+    async quit() {}
+    removeAllListeners() {}
+  }
+  return { Redis, Cluster }
+})
+
+jest.mock('../../utils/logger.js', () => ({
+  logger: {
+    debug: () => {},
+    info: () => {},
+    warn: () => {},
+    error: () => {},
+  },
+  getLogger: () => ({
+    debug: () => {},
+    info: () => {},
+    warn: () => {},
+    error: () => {},
+  }),
+  default: {
+    debug: () => {},
+    info: () => {},
+    warn: () => {},
+    error: () => {},
+  },
+  logDebug: (message: string) => {
+    getRecords().logDebugMessages.push(message)
+  },
+  logError: () => {},
+  logInfo: (message: string) => {
+    getRecords().logInfoMessages.push(message)
+  },
+  logWarn: () => {},
+}))
+
+jest.mock('./redis-cluster.js', () => ({
+  createRedisClusterClient: () => ({
+    status: 'ready',
+    ping: async () => 'PONG',
+    get: async (key: string) => {
+      const records = getRecords()
+      records.clusterGet.push(key)
+      return JSON.stringify({ ok: true })
+    },
+    del: async (key: string) => {
+      const records = getRecords()
+      records.clusterDel.push(key)
+      return 1
+    },
+    ttl: async (_key: string) => -1,
+    nodes: (role?: string) => {
+      const records = getRecords()
+      records.clusterNodesCalls.push(role)
+      return records.clusterMasters as any
+    },
+    quit: async () => {},
+    removeAllListeners: () => {},
+  }),
+}))
+
+import {
+  cacheGet,
+  cacheSet,
+  closeRedisConnection,
+  deleteRedisKeysByPattern,
+  flushRedisWriteQueueOnRecovery,
+  __setRedisAvailabilityCheckerForTests,
+  __runRedisRecoveryCheckForTests,
+} from './redis.js'
 
 const makeEnv = (overrides: Record<string, string | undefined>): NodeJS.ProcessEnv => ({
   ...process.env,
   ...overrides,
 })
 
-async function setupMocks(): Promise<void> {
-  ;(jest as any).resetModules()
-  ;(jest as any).clearAllMocks()
-
-  await (jest as any).unstable_mockModule('ioredis', () => {
-    class Redis {
-      status = 'ready'
-      constructor(_cfg: any) {}
-      async connect() {}
-      async ping() {
-        if (records.redisPingFailuresRemaining > 0) {
-          records.redisPingFailuresRemaining--
-          throw new Error('Redis ping timeout')
-        }
-        return 'PONG'
-      }
-      async get(key: string) {
-        records.redisGet.push(key)
-        return JSON.stringify({ ok: true })
-      }
-      async setex(key: string, _ttl: number, _value: string) {
-        records.redisSetex.push(key)
-        return 'OK'
-      }
-      async del(_key: string) { return 1 }
-      async scan(_cursor: string, _match: string, _pattern: string, _count: string, _n: number) {
-        return ['0', []] as [string, string[]]
-      }
-      async ttl(_key: string) { return -1 }
-      pipeline() {
-        const queued: string[] = []
-        return {
-          setex: (key: string) => {
-            queued.push(key)
-          },
-          exec: async () => {
-            for (const key of queued) {
-              records.redisSetex.push(key)
-            }
-            return queued.map(() => [null, 'OK'])
-          },
-        }
-      }
-      async quit() {}
-      removeAllListeners() {}
-    }
-    class Cluster {
-      status = 'ready'
-      constructor(_nodes?: any, _options?: any) {}
-      async ping() { return 'PONG' }
-      async get(key: string) {
-        records.clusterGet.push(key)
-        return JSON.stringify({ ok: true })
-      }
-      async del(key: string) {
-        records.clusterDel.push(key)
-        return 1
-      }
-      async ttl(_key: string) { return -1 }
-      nodes(role?: string) {
-        records.clusterNodesCalls.push(role)
-        return records.clusterMasters as any
-      }
-      async quit() {}
-      removeAllListeners() {}
-    }
-    return { Redis, Cluster }
-  })
-
-  await (jest as any).unstable_mockModule('../../utils/logger.js', () => ({
-    logger: {
-      debug: () => {},
-      info: () => {},
-      warn: () => {},
-      error: () => {},
-    },
-    getLogger: () => ({
-      debug: () => {},
-      info: () => {},
-      warn: () => {},
-      error: () => {},
-    }),
-    default: {
-      debug: () => {},
-      info: () => {},
-      warn: () => {},
-      error: () => {},
-    },
-    logDebug: (message: string) => {
-      records.logDebugMessages.push(message)
-    },
-    logError: () => {},
-    logInfo: (message: string) => {
-      records.logInfoMessages.push(message)
-    },
-    logWarn: () => {},
-  }))
-
-  await (jest as any).unstable_mockModule('./redis-cluster.js', () => ({
-    createRedisClusterClient: () => ({
-      status: 'ready',
-      ping: async () => 'PONG',
-      get: async (key: string) => {
-        records.clusterGet.push(key)
-        return JSON.stringify({ ok: true })
-      },
-      del: async (key: string) => {
-        records.clusterDel.push(key)
-        return 1
-      },
-      ttl: async (_key: string) => -1,
-      nodes: (role?: string) => {
-        records.clusterNodesCalls.push(role)
-        return records.clusterMasters as any
-      },
-      quit: async () => {},
-      removeAllListeners: () => {},
-    }),
-  }))
-}
-
 describe('graphql/utils/redis cache helpers', () => {
-  beforeEach(async () => {
+  let records: Records
+
+  beforeEach(() => {
+    records = getRecords()
     records.redisGet = []
     records.redisSetex = []
     records.redisPingFailuresRemaining = 0
@@ -171,7 +195,7 @@ describe('graphql/utils/redis cache helpers', () => {
     records.clusterMasters = []
     records.logDebugMessages = []
     records.logInfoMessages = []
-    await setupMocks()
+    jest.clearAllMocks()
   })
 
   it('should prefer cluster client when REDIS_CLUSTER_ENABLED=true', async () => {
@@ -183,7 +207,6 @@ describe('graphql/utils/redis cache helpers', () => {
       REDIS_CLUSTER_NODES: '127.0.0.1:7000,127.0.0.1:7001,127.0.0.1:7002',
     })
 
-    const { cacheGet, closeRedisConnection } = await import('./redis.js')
     const val = await cacheGet<{ ok: boolean }>('some:key')
     await closeRedisConnection()
 
@@ -211,7 +234,6 @@ describe('graphql/utils/redis cache helpers', () => {
     }
     records.clusterMasters = [master1, master2]
 
-    const { deleteRedisKeysByPattern, closeRedisConnection } = await import('./redis.js')
     const deleted = await deleteRedisKeysByPattern('tokenMarket:*', 10)
     await closeRedisConnection()
 
@@ -235,7 +257,6 @@ describe('graphql/utils/redis cache helpers', () => {
       REDIS_WRITE_HOST: 'localhost',
     })
 
-    const { cacheGet, closeRedisConnection } = await import('./redis.js')
     const val = await cacheGet<{ ok: boolean }>('k')
     await closeRedisConnection()
 
@@ -258,8 +279,6 @@ describe('graphql/utils/redis cache helpers', () => {
 
     records.redisPingFailuresRemaining = 2
 
-    const { cacheSet, flushRedisWriteQueueOnRecovery, closeRedisConnection } = await import('./redis.js')
-
     const pending = cacheSet('transient:key', { ok: true }, 60, true)
     await new Promise((resolve) => setTimeout(resolve, 80))
 
@@ -281,13 +300,6 @@ describe('graphql/utils/redis cache helpers', () => {
     try {
       applyStableRecoveryTestEnv(makeEnv, 'stable')
 
-      const {
-        cacheSet,
-        closeRedisConnection,
-        __setRedisAvailabilityCheckerForTests,
-        __runRedisRecoveryCheckForTests,
-      } = await import('./redis.js')
-
       await assertAuxiliaryFakeTimerSemantics()
       await runStableRecoveryFlow({
         cacheSet,
@@ -305,4 +317,3 @@ describe('graphql/utils/redis cache helpers', () => {
   })
 
 })
-

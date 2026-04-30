@@ -80,7 +80,7 @@ function loadMergedTokens(): TokenRecord[] {
       const addr = t.address?.toLowerCase()
       if (chainId != null && addr) {
         const key = `${chainId}:${addr}`
-        if (!tokenMap.has(key)) tokenMap.set(key, t)
+        if (!tokenMap.has(key)) {tokenMap.set(key, t)}
       }
     }
   }
@@ -95,7 +95,7 @@ function loadMergedTokens(): TokenRecord[] {
       const addr = t.address?.toLowerCase()
       if (chainId != null && addr) {
         const key = `${chainId}:${addr}`
-        if (!tokenMap.has(key)) tokenMap.set(key, t)
+        if (!tokenMap.has(key)) {tokenMap.set(key, t)}
       }
     }
   }
@@ -147,8 +147,8 @@ function main() {
   const byChain = new Map<number, typeof filtered>()
   for (const t of filtered) {
     const cid = t.chainId ?? (t.chain ? chainNameToId(t.chain) : null)
-    if (cid == null) continue
-    if (!byChain.has(cid)) byChain.set(cid, [])
+    if (cid == null) {continue}
+    if (!byChain.has(cid)) {byChain.set(cid, [])}
     byChain.get(cid)!.push(t)
   }
 
@@ -163,7 +163,7 @@ function main() {
     }
     fs.writeFileSync(filePath, JSON.stringify(payload, null, 2), 'utf-8')
     console.log(`Written ${out.length} tokens without price to ${filePath}`)
-    if (!jsonOnly) return
+    if (!jsonOnly) {return}
   }
 
   if (jsonOnly) {

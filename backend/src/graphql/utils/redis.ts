@@ -185,7 +185,7 @@ function isRedisReadWriteSplitEnabled(): boolean {
 }
 
 function createManagedRedisClient(host: string, port: number, db: number, password?: string): Redis | null {
-  if (!host || host.trim() === '' || !port || port <= 0) return null
+  if (!host || host.trim() === '' || !port || port <= 0) {return null}
   const connectTimeout = Number(
     process.env.REDIS_CONNECT_TIMEOUT || (process.env.NODE_ENV === 'production' ? 10000 : 5000)
   )
@@ -204,11 +204,11 @@ function createManagedRedisClient(host: string, port: number, db: number, passwo
     enableOfflineQueue: true,
     retryStrategy: (times: number): number | null => {
       const maxRetries = Number(process.env.REDIS_MAX_RECONNECT_RETRIES || 15)
-      if (times > maxRetries) return null
+      if (times > maxRetries) {return null}
       return Math.min(100 * Math.pow(2, times - 1), 5000)
     },
   }
-  if (password && password.trim() !== '') redisConfig.password = password
+  if (password && password.trim() !== '') {redisConfig.password = password}
   return new Redis(redisConfig)
 }
 
@@ -224,7 +224,7 @@ let skipMessageLogged = false
  * - 当 `REDIS_CACHE_ENABLED` 为 '1' 或 'true' 时显式启用
  */
 function isRedisCacheEnabled(): boolean {
-  if (process.env.DISABLE_CACHE === 'true') return false
+  if (process.env.DISABLE_CACHE === 'true') {return false}
   const value = (process.env.REDIS_CACHE_ENABLED || '').toLowerCase()
   return value === '1' || value === 'true'
 }
@@ -655,7 +655,7 @@ async function ensureSingleRedisClientReady(client: Redis): Promise<void> {
     ) {
       await new Promise((resolve) => setTimeout(resolve, 100))
       currentStatus = client.status as string
-      if (currentStatus === 'ready') break
+      if (currentStatus === 'ready') {break}
     }
   }
 }
@@ -668,7 +668,7 @@ async function getRedisReadClient(): Promise<RedisClientLike | null> {
 
   if (isRedisClusterEnabled()) {
     const clusterClient = await createRedisClusterClientIfEnabled()
-    if (clusterClient) return clusterClient
+    if (clusterClient) {return clusterClient}
   }
 
   const manager = await getRedisReadWriteManager()
@@ -701,7 +701,7 @@ async function getRedisWriteClient(): Promise<RedisClientLike | null> {
 
   if (isRedisClusterEnabled()) {
     const clusterClient = await createRedisClusterClientIfEnabled()
-    if (clusterClient) return clusterClient
+    if (clusterClient) {return clusterClient}
   }
 
   const manager = await getRedisReadWriteManager()
@@ -1098,7 +1098,7 @@ async function cleanupInvalidCache(key: string, client: RedisClientLike, reason:
       key: formatKeyForLog(key),
       note: reason,
     })
-  } catch (delError) {
+  } catch {
     // Deletion failure does not affect the main process
   }
 }
@@ -1142,7 +1142,7 @@ function isDoubleEncoded(value: string): boolean {
  */
 async function handleDoubleEncodedValue<T>(key: string, value: string): Promise<T | null> {
   const firstParse = parseSafe(value)
-  if (firstParse === null) return null
+  if (firstParse === null) {return null}
   if (typeof firstParse === 'string') {
     const secondParse = parseSafe(firstParse)
     if (secondParse !== null) {
@@ -1899,7 +1899,7 @@ async function scanKeysByPattern(
       do {
         const [nextCursor, keys] = await node.scan(cursor, 'MATCH', scanPattern, 'COUNT', count)
         cursor = nextCursor
-        for (const key of keys) allKeys.add(key)
+        for (const key of keys) {allKeys.add(key)}
       } while (cursor !== '0')
     }
     return Array.from(allKeys)
@@ -1946,11 +1946,11 @@ export async function deleteRedisKeysByPattern(
     let totalDeleted = 0
     const keys = await scanKeysByPattern(client, scanPattern, 100)
     for (const key of keys) {
-      if (totalDeleted >= maxKeys) break
+      if (totalDeleted >= maxKeys) {break}
       try {
         const originalKey = prefix && key.startsWith(prefix) ? key.substring(prefix.length) : key
         const deleted = await cacheDelete(originalKey)
-        if (deleted) totalDeleted++
+        if (deleted) {totalDeleted++}
       } catch {
         // 单键删除失败不中断
       }
@@ -2087,10 +2087,10 @@ export async function cleanupRedisCacheByLayer(
 
   // 根据缓存层级构建匹配模式
   // 优化：按链和类型分组，使用更精确的模式匹配，减少扫描范围
-  let patterns: string[] = []
+  const patterns: string[] = []
 
   switch (layer) {
-    case 'LAYER1':
+    case 'LAYER1': {
       // Layer1: token:*, tokenProject:*
       // 优化：按链分组清理，减少每次扫描的键数
       // 优先清理高频链（ETHEREUM, POLYGON, ARBITRUM, BASE, ARBITRUM）
@@ -2101,7 +2101,8 @@ export async function cleanupRedisCacheByLayer(
       // 其他链使用通配符（较少使用，分配较少配额）
       patterns.push('token:*', 'tokenProject:*')
       break
-    case 'LAYER2':
+    }
+    case 'LAYER2': {
       // Layer2: 查询结果缓存（Pool列表、Token列表、Transactions等）
       // 优化：优先清理最常用的类型，减少模式数量
       const layer2PriorityTypes = [
@@ -2121,7 +2122,8 @@ export async function cleanupRedisCacheByLayer(
         patterns.push(`${type}:*`)
       }
       break
-    case 'LAYER3':
+    }
+    case 'LAYER3': {
       // Layer3: tokenMarket:*, price:*, tokenFeeData:*
       // 优化：按链分组清理短期缓存（price, tokenMarket），减少扫描范围
       const layer3Chains = mainChains.slice(0, 6) // 优先清理前6个高频链
@@ -2132,6 +2134,7 @@ export async function cleanupRedisCacheByLayer(
       // 其他类型和链使用通配符（分配较少配额）
       patterns.push('price:*', 'tokenMarket:*', 'tokenFeeData:*', 'priceHistory:*')
       break
+    }
     default:
       // 默认清理所有
       return await cleanupExpiredRedisCache(undefined, maxKeys)

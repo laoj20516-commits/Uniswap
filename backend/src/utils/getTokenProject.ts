@@ -21,7 +21,7 @@ const DEFAULT_IPFS_GATEWAY = 'https://ipfs.io';
  */
 function getIpfsGatewayBaseUrl(): string {
   const url = (process.env.IPFS_GATEWAY_URL || '').trim();
-  if (!url) return DEFAULT_IPFS_GATEWAY;
+  if (!url) {return DEFAULT_IPFS_GATEWAY;}
   return url.replace(/\/+$/, '');
 }
 
@@ -613,7 +613,7 @@ export async function getTokenProject(
  * When no actual image is found, return a placeholder URL with chain ID and address info
  * This allows the frontend to display a placeholder and identify missing images via URL parameters
  */
-function generatePlaceholderLogoUrl(chainId: number, address: string, chain: Chain | null): string | null {
+function generatePlaceholderLogoUrl(_chainId: number, address: string, _chain: Chain | null): string | null {
   if (!address) {
     return null
   }

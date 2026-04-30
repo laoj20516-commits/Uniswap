@@ -35,12 +35,10 @@ describe('orderedTransportUrls', () => {
     env.REACT_APP_RPC_USE_BACKEND_PROXY = 'true'
     const chain = { id: 1 }
     const result = orderedTransportUrls(chain as any)
-    expect(result).toHaveLength(1)
-    expect(result[0]).toBe(getRpcProxyUrl(1))
-    expect(result[0]).toBe('/api/rpc?chainId=1')
+    expect(result).toEqual([getRpcProxyUrl(1)])
   })
 
-  it('uses backend proxy URL for arbitrary chain id when proxy flag is set', () => {
+  it('uses backend proxy URL first for known chains when proxy flag is set', () => {
     env.REACT_APP_RPC_USE_BACKEND_PROXY = 'true'
     const chain = { id: 137 }
     const result = orderedTransportUrls(chain as any)

@@ -1,19 +1,20 @@
-import { constants, Wallet } from 'ethers'
-import { waffle, ethers } from 'hardhat'
-
-import { Fixture } from 'ethereum-waffle'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { constants } from 'ethers'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import type { Fixture } from './shared/fixtureTypes'
 import { SelfPermitTest, TestERC20PermitAllowed } from '../typechain'
 import { expect } from 'chai'
 import { getPermitSignature } from './shared/permit'
 
 describe('SelfPermit', () => {
-  let wallet: Wallet
-  let other: Wallet
+  let wallet: SignerWithAddress
+  let other: SignerWithAddress
 
   const fixture: Fixture<{
     token: TestERC20PermitAllowed
     selfPermitTest: SelfPermitTest
-  }> = async (wallets, provider) => {
+  }> = async () => {
     const tokenFactory = await ethers.getContractFactory('TestERC20PermitAllowed')
     const token = (await tokenFactory.deploy(0)) as TestERC20PermitAllowed
 
@@ -29,12 +30,9 @@ describe('SelfPermit', () => {
   let token: TestERC20PermitAllowed
   let selfPermitTest: SelfPermitTest
 
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
-
-  before('create fixture loader', async () => {
-    const wallets = await (ethers as any).getSigners()
+  before('get signers', async () => {
+    const wallets = await ethers.getSigners()
     ;[wallet, other] = wallets
-    loadFixture = waffle.createFixtureLoader(wallets)
   })
 
   beforeEach('load fixture', async () => {

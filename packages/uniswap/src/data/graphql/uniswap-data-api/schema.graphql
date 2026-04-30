@@ -265,6 +265,10 @@ enum Currency {
 input CurrencyAmountInput {
   currency: Currency!
   value: Float!
+  """Optional chain for amount context (e.g. convert cache keys, native vs ERC20 on that chain)."""
+  chain: Chain
+  """Optional token contract address when currency is a chain-specific asset (mirrors REST / client convert args)."""
+  address: String
 }
 
 type DescriptionTranslations {
@@ -1213,6 +1217,7 @@ enum SwapOrderType {
   DUTCH
   LIMIT
   DUTCH_V2
+  DUTCH_V3
   PRIORITY
 }
 

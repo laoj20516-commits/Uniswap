@@ -1,4 +1,3 @@
-import { datadogRum } from '@datadog/browser-rum'
 import { useEffect } from 'react'
 import { useColorScheme } from 'react-native'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
@@ -6,6 +5,7 @@ import { useAppFiatCurrencyInfo } from 'uniswap/src/features/fiatCurrency/hooks'
 import { useCurrentLanguage } from 'uniswap/src/features/language/hooks'
 import { useHideSmallBalancesSetting, useHideSpamTokensSetting } from 'uniswap/src/features/settings/hooks'
 import { ExtensionUserPropertyName, setUserProperty } from 'uniswap/src/features/telemetry/user'
+import { setDatadogRumUserProperty } from 'uniswap/src/utils/datadogRumUserProperty'
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import { analytics } from 'utilities/src/telemetry/analytics/analytics'
 import { useGatingUserPropertyUsernames } from 'wallet/src/features/gating/userPropertyHooks'
@@ -28,7 +28,7 @@ export function TraceUserProperties(): null {
   // Set user properties for datadog
 
   useEffect(() => {
-    datadogRum.setUserProperty(ExtensionUserPropertyName.ActiveWalletAddress, activeAccount?.address)
+    setDatadogRumUserProperty(ExtensionUserPropertyName.ActiveWalletAddress, activeAccount?.address)
   }, [activeAccount?.address])
 
   // Set user properties for amplitude

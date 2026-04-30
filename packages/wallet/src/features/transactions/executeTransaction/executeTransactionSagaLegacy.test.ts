@@ -2,7 +2,6 @@ import dayjs from 'dayjs'
 import { BigNumber, providers } from 'ethers'
 import { expectSaga } from 'redux-saga-test-plan'
 import {
-  finishExpectSaga,
   finishExpectSagaSilent,
   finishExpectSagaWithExpectedRootFailure,
 } from 'wallet/src/test/expectSagaTest'
@@ -12,6 +11,10 @@ import { Routing } from 'uniswap/src/data/tradingApi/__generated__/index'
 import { AccountType } from 'uniswap/src/features/accounts/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { Experiments, PrivateRpcProperties } from 'uniswap/src/features/gating/experiments'
+import {
+  primeStatsigGatesForUnitTest,
+  resetStatsigUnitTestClient,
+} from 'uniswap/src/features/gating/test/primeStatsigGatesForUnitTest'
 import { addTransaction, finalizeTransaction, updateTransaction } from 'uniswap/src/features/transactions/slice'
 import {
   TransactionDetails,
@@ -36,11 +39,6 @@ import { provider, providerManager, signerManager } from 'wallet/src/test/mocks'
 
 let mockGates: Record<string, boolean> = {}
 let mockExperiments: Record<string, Record<string, unknown>> = {}
-jest.mock('uniswap/src/features/gating/sdk/statsig', () => ({
-  getStatsigClient: jest.fn(() => ({
-    checkGate: jest.fn((gate: string) => mockGates[gate] ?? false),
-  })),
-}))
 
 jest.mock('uniswap/src/features/gating/hooks', () => {
   return {
@@ -87,6 +85,11 @@ describe(executeTransactionLegacy, () => {
         flashbots_enabled: true,
       },
     }
+    primeStatsigGatesForUnitTest(mockGates)
+  })
+
+  afterEach(() => {
+    resetStatsigUnitTestClient()
   })
 
   beforeAll(() => {

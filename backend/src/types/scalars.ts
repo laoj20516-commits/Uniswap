@@ -65,9 +65,9 @@ export type JsonValue = null | boolean | number | string | JsonValue[] | { [key:
  * Type guard: check if value is a valid RFC 8259 JSON value.
  */
 export function isJsonValue(value: unknown): value is JsonValue {
-  if (value === null) return true
-  if (typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') return true
-  if (Array.isArray(value)) return value.every(isJsonValue)
+  if (value === null) {return true}
+  if (typeof value === 'boolean' || typeof value === 'number' || typeof value === 'string') {return true}
+  if (Array.isArray(value)) {return value.every(isJsonValue)}
   if (typeof value === 'object' && value !== null) {
     return Object.values(value).every(isJsonValue)
   }

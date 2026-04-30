@@ -46,22 +46,22 @@ const IMAGE_EXTS = ['png', 'svg', 'webp', 'jpg', 'jpeg']
 /** i.seadn.io 的 pathname 无扩展名时，不添加扩展名，与前端 getProxiedImageUrl 路径一致 */
 function getSavePath(url: string, contentType: string, forPlaceholder = false): string {
   const basePath = urlToLocalPath(url, WEB_DIR)
-  if (!basePath) return ''
+  if (!basePath) {return ''}
   const baseWithoutExt = basePath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, '')
   if (forPlaceholder) {
-    if (url.includes('i.seadn.io')) return basePath
+    if (url.includes('i.seadn.io')) {return basePath}
     return `${baseWithoutExt}.webp`
   }
   const hasImageExt = IMAGE_EXTS.some((ext) => basePath.toLowerCase().endsWith(`.${ext}`))
-  if (hasImageExt) return basePath
+  if (hasImageExt) {return basePath}
   if (url.includes('i.seadn.io')) {
     return basePath
   }
   let ext = 'webp'
-  if (contentType.includes('webp')) ext = 'webp'
-  else if (contentType.includes('png')) ext = 'png'
-  else if (contentType.includes('jpeg') || contentType.includes('jpg')) ext = 'jpg'
-  else if (contentType.includes('gif')) ext = 'gif'
+  if (contentType.includes('webp')) {ext = 'webp'}
+  else if (contentType.includes('png')) {ext = 'png'}
+  else if (contentType.includes('jpeg') || contentType.includes('jpg')) {ext = 'jpg'}
+  else if (contentType.includes('gif')) {ext = 'gif'}
   return `${basePath}.${ext}`
 }
 
@@ -131,7 +131,7 @@ async function main() {
           if (url.includes('i.seadn.io') && existingPath && !fs.existsSync(savePath)) {
             try {
               const dir = path.dirname(savePath)
-              if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true })
+              if (!fs.existsSync(dir)) {fs.mkdirSync(dir, { recursive: true })}
               fs.renameSync(existingPath, savePath)
               ok++
               getLogger().info('downloadLandingSeadn: Renamed .webp to no-ext (preserved)', { index: i, path: savePath })

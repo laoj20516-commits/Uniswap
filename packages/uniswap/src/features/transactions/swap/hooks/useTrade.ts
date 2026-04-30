@@ -258,7 +258,22 @@ export function useTrade({
       data,
     })
 
+    // Non-classic / no routes: nothing to validate (distinct from validateTrade mismatch below).
+    if (!formattedTrade) {
+      return {
+        isLoading,
+        isFetching,
+        trade: null,
+        indicativeTrade: undefined,
+        isIndicativeLoading: false,
+        error: new Error('Unable to validate trade'),
+        gasEstimates,
+      }
+    }
+
     const exactCurrencyField = tradeType === TradeType.EXACT_INPUT ? CurrencyField.INPUT : CurrencyField.OUTPUT
+
+    const logValidateMismatch = !isFetching && !isDebouncing
 
     const trade = validateTrade({
       trade: formattedTrade,
@@ -266,15 +281,15 @@ export function useTrade({
       currencyOut,
       exactAmount: amount,
       exactCurrencyField,
+      logMismatch: logValidateMismatch,
     })
 
-    // If `transformTradingApiResponseToTrade` returns a `null` trade, it means we have a non-null quote, but no routes.
     if (trade === null) {
       return {
         isLoading,
         isFetching,
         trade: null,
-        indicativeTrade: undefined, // We don't want to show the indicative trade if there is no completable trade
+        indicativeTrade: undefined,
         isIndicativeLoading: false,
         error: new Error('Unable to validate trade'),
         gasEstimates,

@@ -1,16 +1,15 @@
-import { Wallet } from 'ethers'
-import { ethers, waffle } from 'hardhat'
-import { NoDelegateCallTest } from '../typechain/NoDelegateCallTest'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import { NoDelegateCallTest } from '../typechain/test/NoDelegateCallTest'
 import { expect } from './shared/expect'
 import snapshotGasCost from './shared/snapshotGasCost'
 
 describe('NoDelegateCall', () => {
-  let wallet: Wallet, other: Wallet
+  let wallet: SignerWithAddress, other: SignerWithAddress
 
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
-  before('create fixture loader', async () => {
-    ;[wallet, other] = await (ethers as any).getSigners()
-    loadFixture = waffle.createFixtureLoader([wallet, other])
+  before('get signers', async () => {
+    ;[wallet, other] = await ethers.getSigners()
   })
 
   const noDelegateCallFixture = async () => {

@@ -1,14 +1,15 @@
-import { ethers, waffle } from 'hardhat'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { BigNumber, constants, Contract, ContractTransaction } from 'ethers'
+import type { IUniswapV3Factory, IUniswapV3Pool } from '@laotl5342/v3-core/typechain'
 import {
   IWETH9,
   MockTimeNonfungiblePositionManager,
   MockTimeSwapRouter,
   PairFlash,
-  IUniswapV3Pool,
   TestERC20,
   TestERC20Metadata,
-  IUniswapV3Factory,
   NFTDescriptor,
   Quoter,
   SwapRouter,
@@ -16,16 +17,14 @@ import {
 import completeFixture from './shared/completeFixture'
 import { FeeAmount, MaxUint128, TICK_SPACINGS } from './shared/constants'
 import { encodePriceSqrt } from './shared/encodePriceSqrt'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 
 import { expect } from './shared/expect'
 import { getMaxTick, getMinTick } from './shared/ticks'
 import { computePoolAddress } from './shared/computePoolAddress'
 
 describe('PairFlash test', () => {
-  const provider = waffle.provider
-  const wallets = waffle.provider.getWallets()
-  const wallet = wallets[0]
+  let wallet: SignerWithAddress
 
   let flash: PairFlash
   let nft: MockTimeNonfungiblePositionManager
@@ -58,7 +57,7 @@ describe('PairFlash test', () => {
   }
 
   const flashFixture = async () => {
-    const { router, tokens, factory, weth9, nft } = await completeFixture(wallets, provider)
+    const { router, tokens, factory, weth9, nft } = await completeFixture()
     const token0 = tokens[0]
     const token1 = tokens[1]
 
@@ -80,10 +79,8 @@ describe('PairFlash test', () => {
     }
   }
 
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
-
-  before('create fixture loader', async () => {
-    loadFixture = waffle.createFixtureLoader(wallets)
+  before('get signers', async () => {
+    ;[wallet] = await ethers.getSigners()
   })
 
   beforeEach('load fixture', async () => {

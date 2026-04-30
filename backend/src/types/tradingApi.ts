@@ -15,6 +15,10 @@
  *
  * Note: Type-only imports are used for types (erased at compile time).
  * Enums are defined independently in this file to avoid runtime import issues.
+ *
+ * `ClassicQuote` is re-defined below so `route` uses `TradingApiRoutePool` from
+ * `@uniswap/trading-api-route-types` (same as `ClassicQuoteData`), avoiding a duplicate
+ * nominal identity when the generated model is resolved via the `uniswap` composite reference.
  */
 
 // Type-only imports from generated Trading API types
@@ -76,9 +80,8 @@ import type { IndicativeQuoteResponse } from '../../../packages/uniswap/src/data
 import type { LimitOrderQuoteResponse } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/LimitOrderQuoteResponse.js';
 import type { MigrateLPPositionResponse } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/MigrateLPPositionResponse.js';
 import type { OrderResponse } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/OrderResponse.js';
-import type { QuoteResponse } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/QuoteResponse.js';
+import type { QuoteResponse as QuoteResponseGenerated } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/QuoteResponse.js';
 import type { WalletCheckDelegationResponseBody } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/WalletCheckDelegationResponseBody.js';
-import type { Quote } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/Quote.js';
 import type { TransactionRequest } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/TransactionRequest.js';
 import type { IndicativeQuoteToken } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/IndicativeQuoteToken.js';
 import type { DutchQuote } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/DutchQuote.js';
@@ -89,12 +92,40 @@ import { OrderStatus as BackendOrderStatus } from './tradingApi.js';
 import type { TransactionHash } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/TransactionHash.js';
 import type { gasFee } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/gasFee.js';
 import type { gasFeeUSD } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/gasFeeUSD.js';
-import type { ClassicQuote } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/ClassicQuote.js';
+import type { ClassicQuote as ClassicQuoteGenerated } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/ClassicQuote.js';
+import type { GasEstimate } from '../../../packages/uniswap/src/data/tradingApi/types.js';
+import type { TradingApiRoutePool } from '@uniswap/trading-api-route-types';
 import type { BridgeQuote } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/BridgeQuote.js';
 import type { WrapUnwrapQuote } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/WrapUnwrapQuote.js';
 import type { DutchQuoteV2 } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/DutchQuoteV2.js';
 import type { DutchQuoteV3 } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/DutchQuoteV3.js';
 import type { PriorityQuote } from '../../../packages/uniswap/src/data/tradingApi/__generated__/models/PriorityQuote.js';
+
+/**
+ * OpenAPI `ClassicQuote` with `route` using the same hop types as `ClassicQuoteData` (via `@uniswap/trading-api-route-types`).
+ * `gasEstimates` is declared explicitly so backend assignment stays valid even if local OpenAPI codegen is behind
+ * `modifyTradingApiTypes` (which adds the field to the generated model).
+ */
+export type ClassicQuote = Omit<ClassicQuoteGenerated, 'route'> & {
+  route?: Array<Array<TradingApiRoutePool>>
+  gasEstimates?: GasEstimate[]
+}
+
+/**
+ * OpenAPI `Quote` union with the same `ClassicQuote` branch as above (generated `Quote.ts` still embeds generated `ClassicQuote`).
+ * Order matches `packages/uniswap/.../models/Quote.ts`.
+ */
+export type Quote =
+  | DutchQuote
+  | ClassicQuote
+  | WrapUnwrapQuote
+  | DutchQuoteV2
+  | DutchQuoteV3
+  | BridgeQuote
+  | PriorityQuote
+
+/** OpenAPI `QuoteResponse` with `quote` using backend `Quote` (unified classic branch). */
+export type QuoteResponse = Omit<QuoteResponseGenerated, 'quote'> & { quote: Quote }
 
 // Enum definitions (extracted from frontend, but defined independently in backend)
 // This ensures backend can run without importing frontend TypeScript files
@@ -259,9 +290,7 @@ export type { IndicativeQuoteResponse };
 export type { LimitOrderQuoteResponse };
 export type { MigrateLPPositionResponse };
 export type { OrderResponse };
-export type { QuoteResponse };
 export type { WalletCheckDelegationResponseBody };
-export type { Quote };
 export type { TransactionRequest };
 export type { IndicativeQuoteToken };
 export type { DutchQuote };
@@ -271,7 +300,6 @@ export type { TransactionRequest5792 };
 export type { TransactionHash };
 export type { gasFee };
 export type { gasFeeUSD };
-export type { ClassicQuote };
 export type { BridgeQuote };
 export type { WrapUnwrapQuote };
 export type { DutchQuoteV2 };
@@ -354,7 +382,7 @@ export const SwapRouterNativeAssetsSymbols: readonly string[] = [
 
 /** 与前端一致：仅精确匹配上述符号，不做大小写转换 */
 export function isNativeAssetSymbol(symbol: Maybe<string>): boolean {
-  if (!symbol) return false;
+  if (!symbol) {return false;}
   return SwapRouterNativeAssetsSymbols.includes(symbol);
 }
 

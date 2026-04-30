@@ -13,6 +13,7 @@ import type { BaseProvider } from '@ethersproject/providers'
 import JSBI from 'jsbi'
 import { RPC_PROVIDERS } from 'constants/providers'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 
 const MAX_UINT128 = BigNumber.from(2).pow(128).sub(1)
 
@@ -33,10 +34,7 @@ function chainAddressesFor(chainId: UniverseChainId): ChainAddresses | undefined
  */
 export function getV4SqrtLimitQuoterAddress(chainId: UniverseChainId): string | undefined {
   const envKey = `REACT_APP_V4_SQRT_LIMIT_QUOTER_${chainId}`
-  const fromEnv =
-    typeof process !== 'undefined' && typeof process.env !== 'undefined'
-      ? process.env[envKey]?.trim()
-      : undefined
+  const fromEnv = readReactAppEnvVar(envKey)?.trim()
   if (fromEnv && isAddress(fromEnv)) {
     return fromEnv
   }

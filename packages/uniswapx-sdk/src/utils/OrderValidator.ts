@@ -1,3 +1,4 @@
+import type { RelayOrderQuote, UniswapXOrderQuote } from "./OrderQuoter.js";
 import {
   OrderValidation,
   RelayOrderQuoter,
@@ -17,7 +18,9 @@ export class OrderValidator extends UniswapXOrderQuoter {
   async validateBatch(
     orders: SignedUniswapXOrder[]
   ): Promise<OrderValidation[]> {
-    return (await super.quoteBatch(orders)).map((order) => order.validation);
+    return (await super.quoteBatch(orders)).map(
+      (quote: UniswapXOrderQuote) => quote.validation
+    );
   }
 }
 
@@ -27,6 +30,8 @@ export class RelayOrderValidator extends RelayOrderQuoter {
   }
 
   async validateBatch(orders: SignedRelayOrder[]): Promise<OrderValidation[]> {
-    return (await super.quoteBatch(orders)).map((order) => order.validation);
+    return (await super.quoteBatch(orders)).map(
+      (quote: RelayOrderQuote) => quote.validation
+    );
   }
 }

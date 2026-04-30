@@ -830,22 +830,46 @@ describe('Trade', () => {
       expect(result[0].swaps[0].route.tokenPath).toEqual([token0, token2])
     })
 
-    it.skip('insufficient liquidity', () => {
-      const result = Trade.bestTradeExactOut(
+    it('insufficient liquidity (no route can deliver exact output)', async () => {
+      // Real pools from `v2StylePool` above; demand far more token2 out than concentrated liquidity allows.
+      const result = await Trade.bestTradeExactOut(
         [pool_0_1, pool_0_2, pool_1_2],
         token0,
-        CurrencyAmount.fromRawAmount(token2, 1200)
+        CurrencyAmount.fromRawAmount(token2, JSBI.BigInt('1000000000000000000000000000000'))
       )
       expect(result).toHaveLength(0)
     })
 
-    it.skip('insufficient liquidity in one pool but not the other', () => {
-      const result = Trade.bestTradeExactOut(
-        [pool_0_1, pool_0_2, pool_1_2],
-        token0,
-        CurrencyAmount.fromRawAmount(token2, JSBI.BigInt(1050))
+    it('insufficient liquidity in one pool but not the other (multi-hop still quotes)', async () => {
+      // Narrow 0–2 pool: exact-out can exceed what this pool’s in-range liquidity can deliver, so `getInputAmount` throws.
+      // Deep 0–1 and 1–2 pools from the shared `v2StylePool` setup still support a two-hop route for the same output.
+      const pool_0_2_narrow = v2StylePool(
+        CurrencyAmount.fromRawAmount(token0, 1000),
+        CurrencyAmount.fromRawAmount(token2, 1000)
       )
-      expect(result).toHaveLength(1)
+      const pools = [pool_0_1, pool_0_2_narrow, pool_1_2]
+      const exactOut = JSBI.BigInt(8000)
+
+      await expect(pool_0_2_narrow.getInputAmount(CurrencyAmount.fromRawAmount(token2, exactOut))).rejects.toMatchObject({
+        isInsufficientReservesError: true,
+      })
+
+      const oneHop = await Trade.bestTradeExactOut(
+        pools,
+        token0,
+        CurrencyAmount.fromRawAmount(token2, exactOut),
+        { maxHops: 1, maxNumResults: 3 }
+      )
+      expect(oneHop).toHaveLength(0)
+
+      const twoHop = await Trade.bestTradeExactOut(
+        pools,
+        token0,
+        CurrencyAmount.fromRawAmount(token2, exactOut),
+        { maxHops: 2, maxNumResults: 3 }
+      )
+      expect(twoHop.length).toBeGreaterThan(0)
+      expect(twoHop[0].swaps[0].route.tokenPath).toEqual([token0, token1, token2])
     })
 
     it('respects n', async () => {

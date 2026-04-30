@@ -322,15 +322,26 @@ async function querySingleToken(
         cachedToken.chain
           ? cachedToken
           : ({ ...cachedToken, chain } as ResolversParentTypes['Token'])
+      // 缓存条目可能早于 _localData 引入：每次命中时挂上当前本地行，供 Token.feeData 读 buy/sell bps（避免长期命中旧结构无 FOT）
+      let tokenOut = tokenWithChain
+      try {
+        const { getLocalTokenForLookup } = await import('./localDataService.js')
+        const freshLocal = getLocalTokenForLookup(chain, address ?? undefined)
+        if (freshLocal) {
+          tokenOut = { ...tokenWithChain, _localData: freshLocal } as ResolversParentTypes['Token']
+        }
+      } catch {
+        // 非关键：无本地行时仍返回缓存 Token
+      }
       getLogger().debug('batchQueryTokens: cache HIT', {
         ...context,
         chain,
         address,
         cacheKey,
-        tokenId: tokenWithChain.id,
+        tokenId: tokenOut.id,
       })
       return {
-        token: tokenWithChain,
+        token: tokenOut,
         input: query,
         fromCache: true,
       }

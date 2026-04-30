@@ -176,6 +176,7 @@ describe('package / app jest cache wrappers', () => {
       'extension-app-jest-cache',
     )
     expect(require('./mobile-jest-cache-directory.cjs').MOBILE_APP_JEST_CACHE_SUBDIR).toBe('mobile-app-jest-cache')
+    expect(require('./backend-jest-cache-directory.cjs').BACKEND_JEST_CACHE_SUBDIR).toBe('backend-jest-cache')
   })
 
   it('should resolve each wrapper to fallback on non-win32', () => {
@@ -190,6 +191,10 @@ describe('package / app jest cache wrappers', () => {
     expect(require('./utilities-jest-cache-directory.cjs').resolveUtilitiesPackageJestCacheDirectory(fb)).toBe(fb)
     expect(require('./extension-jest-cache-directory.cjs').resolveExtensionAppJestCacheDirectory(fb)).toBe(fb)
     expect(require('./mobile-jest-cache-directory.cjs').resolveMobileAppJestCacheDirectory(fb)).toBe(fb)
+    const backendRoot = '/repo/backend'
+    expect(require('./backend-jest-cache-directory.cjs').resolveBackendJestCacheDirectory(backendRoot)).toBe(
+      path.join(backendRoot, '.jest-cache'),
+    )
   })
 
   it('should resolve each wrapper under os.tmpdir on win32', () => {
@@ -218,6 +223,9 @@ describe('package / app jest cache wrappers', () => {
     )
     expect(require('./mobile-jest-cache-directory.cjs').resolveMobileAppJestCacheDirectory(fb)).toBe(
       path.join(tmp, 'mobile-app-jest-cache'),
+    )
+    expect(require('./backend-jest-cache-directory.cjs').resolveBackendJestCacheDirectory('D:\\repo\\backend')).toBe(
+      path.join(tmp, 'backend-jest-cache'),
     )
   })
 })

@@ -8,11 +8,16 @@ import {
   type FlashbotsProtectRpcOptions,
   FlashbotsRpcProvider,
   SignerInfo,
-} from './FlashbotsRpcProvider'
-import { parseFlashbotsMevRefundsFromStatsigValue } from './flashbotsProtectStatsig'
+} from 'uniswap/src/features/providers/FlashbotsRpcProvider'
+import { parseFlashbotsMevRefundsFromStatsigValue } from 'uniswap/src/features/providers/flashbotsProtectStatsig'
+import { getOrderedJsonRpcHttpUrls, isBackendRpcProxyEnabled } from 'uniswap/src/features/providers/rpcUrls'
 import { getLogger } from 'utilities/src/logger/logger'
 
 export const DEFAULT_FLASHBOTS_ENABLED = true
+
+function isBrowserRuntime(): boolean {
+  return typeof window !== 'undefined' && typeof document !== 'undefined'
+}
 
 function isFlashbotsMevRefundsStatsigRaw(x: unknown): x is string | unknown[] {
   return typeof x === 'string' || Array.isArray(x)
@@ -91,16 +96,14 @@ export function createEthersProvider(
       return new ethersProviders.JsonRpcProvider(privateRPCUrl)
     }
 
-    try {
-      const publicRPCUrl = getChainInfo(chainId).rpcUrls?.[RPCType.Public]?.http[0]
-      if (publicRPCUrl) {
-        return new ethersProviders.JsonRpcProvider(publicRPCUrl)
+    const preferBackendProxy = isBrowserRuntime() && isBackendRpcProxyEnabled()
+    const urls = getOrderedJsonRpcHttpUrls(chainId, preferBackendProxy)
+    for (const url of urls) {
+      if (url) {
+        return new ethersProviders.JsonRpcProvider(url)
       }
-      throw new Error(`No public RPC available for chain ${chainId}`)
-    } catch (error) {
-      const altPublicRPCUrl = getChainInfo(chainId).rpcUrls?.[RPCType.PublicAlt]?.http[0]
-      return new ethersProviders.JsonRpcProvider(altPublicRPCUrl)
     }
+    throw new Error(`No public RPC available for chain ${chainId}`)
   } catch (error) {
     getLogger().error(error, {
       tags: { file: 'createEthersProvider', function: 'createProvider' },

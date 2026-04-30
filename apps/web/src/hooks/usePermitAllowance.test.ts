@@ -2,8 +2,10 @@ import type { JsonRpcSigner } from '@ethersproject/providers'
 import { Token } from '@uniswap/sdk-core'
 import { useEthersSigner } from 'hooks/useEthersSigner'
 import { usePermitAllowance, useUpdatePermitAllowance } from 'hooks/usePermitAllowance'
+import { useWagmiChainId, useWagmiReadContract } from 'hooks/wagmiHooks'
 import { mocked } from 'test-utils/mocked'
-import { act, renderHook } from 'test-utils/render'
+import { act } from 'test-utils/render'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import {
   createJestConnectorForWagmiAccountMock,
   createMockUseReadContractSuccess,
@@ -12,17 +14,20 @@ import {
 } from 'test-utils/wagmiHookTestDoubles'
 import * as signing from 'utils/signing'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { useAccount as useAccountWagmi, useChainId, useReadContract } from 'wagmi'
+import { useAccount as useAccountWagmi } from 'hooks/useAccount'
 
-jest.mock('wagmi', () => {
-  const actual = jest.requireActual<typeof import('wagmi')>('wagmi')
-  return {
-    ...actual,
-    useReadContract: jest.fn(),
-    useAccount: jest.fn(),
-    useChainId: jest.fn(),
-  }
-})
+const env = process.env as Record<string, string | undefined>
+const savedRpcProxyFlag = env.REACT_APP_RPC_USE_BACKEND_PROXY
+
+jest.mock('hooks/wagmiHooks', () => ({
+  ...jest.requireActual('hooks/wagmiHooks'),
+  useWagmiReadContract: jest.fn(),
+  useWagmiChainId: jest.fn(),
+}))
+
+jest.mock('hooks/useAccount', () => ({
+  useAccount: jest.fn(),
+}))
 
 jest.mock('hooks/useTriggerOnTransactionType', () => ({
   useTriggerOnTransactionType: jest.fn(),
@@ -36,6 +41,10 @@ jest.mock('utils/signing', () => ({
   signTypedData: jest.fn(),
 }))
 
+jest.mock('uniswap/src/features/providers/createEthersProvider', () => ({
+  createEthersProvider: jest.fn(() => null),
+}))
+
 const USDC = new Token(
   UniverseChainId.Mainnet,
   '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48',
@@ -45,18 +54,30 @@ const USDC = new Token(
 )
 
 describe('usePermitAllowance', () => {
+  beforeAll(() => {
+    env.REACT_APP_RPC_USE_BACKEND_PROXY = 'true'
+  })
+
+  afterAll(() => {
+    if (savedRpcProxyFlag === undefined) {
+      delete env.REACT_APP_RPC_USE_BACKEND_PROXY
+    } else {
+      env.REACT_APP_RPC_USE_BACKEND_PROXY = savedRpcProxyFlag
+    }
+  })
+
   beforeEach(() => {
-    mocked(useReadContract).mockReturnValue(
+    mocked(useWagmiReadContract).mockReturnValue(
       createMockUseReadContractSuccess(undefined, jest.fn()),
     )
     mocked(useAccountWagmi).mockReturnValue(
       createMockWagmiAccountDisconnected() as ReturnType<typeof useAccountWagmi>,
     )
-    mocked(useChainId).mockReturnValue(UniverseChainId.Mainnet)
+    mocked(useWagmiChainId).mockReturnValue(UniverseChainId.Mainnet)
   })
 
-  it('should return undefined fields when query is disabled (missing owner)', () => {
-    const { result } = renderHook(() =>
+  it('should return undefined fields when query is disabled (missing owner)', async () => {
+    const { result } = await renderHookAndFlush(() =>
       usePermitAllowance(USDC, undefined, '0x0000000000000000000000000000000000000002'),
     )
     expect(result.current.permitAllowance).toBeUndefined()
@@ -64,12 +85,12 @@ describe('usePermitAllowance', () => {
     expect(result.current.nonce).toBeUndefined()
   })
 
-  it('should map readContract tuple to CurrencyAmount and nonce', () => {
-    mocked(useReadContract).mockReturnValue(
+  it('should map readContract tuple to CurrencyAmount and nonce', async () => {
+    mocked(useWagmiReadContract).mockReturnValue(
       createMockUseReadContractSuccess([123456n, 999n, 7n], jest.fn()),
     )
 
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       usePermitAllowance(
         USDC,
         '0x0000000000000000000000000000000000000B0b',
@@ -97,13 +118,13 @@ describe('useUpdatePermitAllowance', () => {
         connector: createJestConnectorForWagmiAccountMock(),
       }) as ReturnType<typeof useAccountWagmi>,
     )
-    mocked(useChainId).mockReturnValue(UniverseChainId.Mainnet)
+    mocked(useWagmiChainId).mockReturnValue(UniverseChainId.Mainnet)
     mocked(useEthersSigner).mockReturnValue({} as unknown as JsonRpcSigner)
   })
 
   it('should call onPermitSignature after signTypedData succeeds', async () => {
     const onPermitSignature = jest.fn()
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useUpdatePermitAllowance(USDC, '0x0000000000000000000000000000000000000c0c', 0, onPermitSignature),
     )
 
@@ -124,7 +145,7 @@ describe('useUpdatePermitAllowance', () => {
     mocked(useAccountWagmi).mockReturnValue(
       createMockWagmiAccountDisconnected() as ReturnType<typeof useAccountWagmi>,
     )
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useUpdatePermitAllowance(USDC, '0x0000000000000000000000000000000000000c0c', 0, jest.fn()),
     )
 
@@ -134,7 +155,7 @@ describe('useUpdatePermitAllowance', () => {
   })
 
   it('should throw when token is missing', async () => {
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useUpdatePermitAllowance(undefined, '0x0000000000000000000000000000000000000c0c', 0, jest.fn()),
     )
 

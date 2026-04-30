@@ -1,6 +1,6 @@
 import { describe, expect, it, jest } from '@jest/globals'
 import { ChainId, Token } from '@uniswap/sdk-core'
-import type { Pair } from '@uniswap/v2-sdk'
+import type { Pair } from '@laotl5342/v2-sdk'
 
 import { CachingV2PoolProvider } from '../../../../src/providers/v2/caching-pool-provider'
 import type { IV2PoolProvider } from '../../../../src/providers/v2/pool-provider'

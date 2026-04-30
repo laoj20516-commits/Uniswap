@@ -6,20 +6,22 @@ import {
   DelegationService,
   createDelegationService,
 } from 'uniswap/src/features/smartWallet/delegation/delegation'
-import { useUpdateDelegatedState } from 'uniswap/src/features/smartWallet/delegation/hooks/useUpdateDelegateState'
+import { useUpdateDelegateImplementationState } from 'uniswap/src/features/smartWallet/delegation/hooks/useUpdateDelegateImplementationState'
 import { isAddress } from 'utilities/src/addresses'
 
 export function useDelegationService(): DelegationService {
-  const updateDelegatedState = useUpdateDelegatedState()
+  const updateDelegateImplementationState = useUpdateDelegateImplementationState()
   return useMemo(() => {
     return createDelegationService({
       delegationRepository: createDelegationRepository(),
       onDelegationDetected: (payload) => {
-        // update redux state
-        updateDelegatedState({ chainId: String(payload.chainId), address: payload.address })
+        updateDelegateImplementationState({
+          chainId: String(payload.chainId),
+          delegateImplementationAddress: payload.delegateImplementationAddress,
+        })
       },
     })
-  }, [updateDelegatedState])
+  }, [updateDelegateImplementationState])
 }
 
 const createDelegationRepository = (): DelegationRepository => {

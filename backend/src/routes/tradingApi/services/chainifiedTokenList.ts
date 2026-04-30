@@ -30,7 +30,7 @@ function isChainifiedTokenListStrictLocal(): boolean {
  */
 function getTokenListPath(): string | null {
   const fromEnv = resolveOptionalTokenListJsonPathFromEnv()
-  if (fromEnv) return fromEnv
+  if (fromEnv) {return fromEnv}
 
   const cwd = process.cwd()
   const strict = isChainifiedTokenListStrictLocal()
@@ -59,7 +59,7 @@ export function clearChainifiedTokenListCache(): void {
  * Load chainified token list via token-list-bridge-utils getTokenList. Cached.
  */
 async function loadChainifiedTokenList(): Promise<TokenList | null> {
-  if (cachedChainifiedTokenList) return cachedChainifiedTokenList
+  if (cachedChainifiedTokenList) {return cachedChainifiedTokenList}
   const listPath = getTokenListPath()
   if (!listPath) {
     getLogger().debug('chainifiedTokenList: tokenlist.json not found, skipping chainify source')
@@ -82,7 +82,7 @@ async function loadChainifiedTokenList(): Promise<TokenList | null> {
  */
 export async function getTokensFromTokenListForChain(chainId: number): Promise<TokenInfo[]> {
   const list = await loadChainifiedTokenList()
-  if (!list?.tokens?.length) return []
+  if (!list?.tokens?.length) {return []}
   return list.tokens.filter((t: TokenInfo) => {
     const tChainId = typeof t.chainId === 'number' ? t.chainId : parseInt(String(t.chainId ?? 0), 10)
     return tChainId === chainId
@@ -98,9 +98,9 @@ export async function getTokenFromChainifiedListByAddress(
   address: string
 ): Promise<TokenInfo | null> {
   const list = await loadChainifiedTokenList()
-  if (!list?.tokens?.length) return null
+  if (!list?.tokens?.length) {return null}
   const lower = (address ?? '').toLowerCase()
-  if (!lower || !/^0x[a-f0-9]{40}$/i.test(lower)) return null
+  if (!lower || !/^0x[a-f0-9]{40}$/i.test(lower)) {return null}
   const token = list.tokens.find((t: TokenInfo) => {
     const tChainId = typeof t.chainId === 'number' ? t.chainId : parseInt(String(t.chainId ?? 0), 10)
     const tAddr = (t.address ?? '').toLowerCase()
@@ -114,6 +114,6 @@ export async function getTokenFromChainifiedListByAddress(
  */
 export async function getAllTokensFromChainifiedList(): Promise<TokenInfo[]> {
   const list = await loadChainifiedTokenList()
-  if (!list?.tokens?.length) return []
+  if (!list?.tokens?.length) {return []}
   return list.tokens
 }

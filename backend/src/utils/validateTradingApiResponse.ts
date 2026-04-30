@@ -78,9 +78,9 @@ const TokenProjectSchema = z.object({
  * Uses types/tradingApi.js (CHAIN_ID_TO_NATIVE_SWAP_SYMBOL / SwapRouterNativeAssetsSymbols / isNativeAssetSymbol); isNativeTokenAddress from graphql/utils/validation.
  */
 function isValidAddressFormat(val: string): boolean {
-  if (/^0x[a-fA-F0-9]{40}$/.test(val)) return true;
-  if (isNativeTokenAddress(val)) return true;
-  if (isNativeAssetSymbol(val)) return true;
+  if (/^0x[a-fA-F0-9]{40}$/.test(val)) {return true;}
+  if (isNativeTokenAddress(val)) {return true;}
+  if (isNativeAssetSymbol(val)) {return true;}
   return false;
 }
 
@@ -170,6 +170,8 @@ const QuoteRequestSchema = z.object({
   permitAmount: z.enum(['FULL', 'EXACT']).optional(),
   hooksOptions: z.enum(['V4_HOOKS_INCLUSIVE', 'V4_HOOKS_ONLY', 'V4_NO_HOOKS']).optional(),
   spreadOptimization: z.enum(['EXECUTION', 'PRICE']).optional(),
+  /** Fork extension: matches `packages/uniswap` OpenAPI `QuoteRequest.isUSDQuote` (USD-denominated reference quote). */
+  isUSDQuote: z.boolean().optional(),
 }).refine(
   (data) => !(data.slippageTolerance !== undefined && data.autoSlippage !== undefined),
   { message: 'slippageTolerance and autoSlippage cannot both be defined' }
@@ -422,6 +424,13 @@ const QuoteResponseSchema = z.object({
     }),
     pricePerBaseUnitRaw: z.string(),
   }).optional(),
+  /** Dev/test/local diagnostics; omitted in production HTTP unless QUOTE_EXPOSE_LOCAL_FIRST_SHORTCUTS */
+  localFirstShortcuts: z
+    .object({
+      skippedGasProbe: z.boolean(),
+      skippedOnChainRefresh: z.boolean(),
+    })
+    .optional(),
 });
 
 const ApprovalResponseSchema = z.object({
@@ -629,7 +638,7 @@ export function validateSwappableTokensOrdering(
 ): { valid: true } | { valid: false; errors: string[] } {
   const errors: string[] = [];
   const tokens = response.tokens ?? [];
-  if (tokens.length === 0) return { valid: true };
+  if (tokens.length === 0) {return { valid: true };}
 
   // Actual order of chainIds as they appear in response (first occurrence)
   const actualOrder: number[] = [];
@@ -656,17 +665,17 @@ export function validateSwappableTokensOrdering(
   for (const chainId of actualOrder) {
     const chainTokens = tokens.filter((t) => Number(t.chainId) === chainId);
     const first = chainTokens[0];
-    if (!first) continue;
+    if (!first) {continue;}
     const addrLower = String(first.address).toLowerCase();
-    if (addrLower === NATIVE_ADDR) continue;
+    if (addrLower === NATIVE_ADDR) {continue;}
     // BNB (56): when tokenIn is mainnet native, we return Binance-Peg WETH as first token for that chain (no native BNB in list)
-    if (chainId === BNB_CHAIN_ID && addrLower === BNB_BRIDGED_WETH_LOWER) continue;
+    if (chainId === BNB_CHAIN_ID && addrLower === BNB_BRIDGED_WETH_LOWER) {continue;}
     errors.push(
       `Chain ${chainId}: first token should be native (address ${NATIVE_ADDRESS_FOR_TRADING_API}), got ${first.address} (${first.symbol})`
     );
   }
 
-  if (errors.length > 0) return { valid: false, errors };
+  if (errors.length > 0) {return { valid: false, errors };}
   return { valid: true };
 }
 

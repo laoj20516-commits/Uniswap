@@ -4,9 +4,8 @@ import { flushProviderAsyncState } from 'test-utils/flushProviderAsyncState'
 import { render, renderHook, type TestRenderHookOptions, type TestRenderOptions } from 'test-utils/render'
 
 /**
- * Same as {@link render} from `test-utils/render`, then {@link flushProviderAsyncState} so async
- * wagmi / `useAsyncMemo` updates settle before assertions. Prefer this over widening
- * `jest-fail-on-console` when a suite should stay strict.
+ * 与 `test-utils/render` 的 `render` 相同，随后 `await flushProviderAsyncState()`，
+ * 让 **真实** `useCsrfToken` / wagmi / `useAsyncMemo` 等在断言前完成（不 mock `useCsrfToken`）。
  */
 export async function renderAndFlush(
   ui: ReactElement,
@@ -18,9 +17,7 @@ export async function renderAndFlush(
 }
 
 /**
- * Same as {@link renderHook} from `test-utils/render`, then {@link flushProviderAsyncState}.
- * Apollo macrotasks are also flushed per test via `test-utils/render`'s Jest `afterEach`; this helper adds
- * the longer wagmi / `useAsyncMemo` window from {@link flushProviderAsyncState}.
+ * 与 `renderHook` 相同 + `flushProviderAsyncState()`（真实 CSRF / provider 异步路径）。
  */
 export async function renderHookAndFlush<Result, Props>(
   hook: (initialProps: Props) => Result,

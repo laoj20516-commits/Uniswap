@@ -1,11 +1,23 @@
-// @ts-nocheck — ESM jest + unstable_mockModule; mirrors other backend service tests.
+// @ts-nocheck — ESM jest + partial localDataService mock; mirrors other backend service tests.
 /* eslint-disable @typescript-eslint/no-explicit-any */
-import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 import { Chain, ProtocolVersion } from '../types/graphql.js'
 import type { LocalPoolData } from './exploreStatsService.types.js'
 import { DEFAULT_PROTOCOL_STATS_CONFIG, type ProtocolStatsConfig } from './config/protocolStatsConfig.js'
 
-const mockGetLocalPoolsByChainId = jest.fn()
+jest.mock('../graphql/services/localDataService.js', () => ({
+  __esModule: true,
+  getLocalPoolsByChainId: jest.fn(),
+  getHistoricalProtocolStats: jest.fn(() => ({})),
+}))
+
+import * as localDataService from '../graphql/services/localDataService.js'
+import { loadLocalPoolsFixture } from '../graphql/services/localPoolsFixture.js'
+import { getProtocolStats } from './protocolStatsService.js'
+
+const mockGetLocalPoolsByChainId = localDataService.getLocalPoolsByChainId as jest.MockedFunction<
+  typeof localDataService.getLocalPoolsByChainId
+>
 
 function minimalV3Pool(): LocalPoolData {
   return {
@@ -43,20 +55,10 @@ const testConfig: ProtocolStatsConfig = {
   enableDetailedLogging: false,
 }
 
-let getProtocolStats: typeof import('./protocolStatsService.js').getProtocolStats
-
-beforeAll(async () => {
-  await jest.unstable_mockModule('../graphql/services/localDataService.js', () => ({
-    __esModule: true,
-    getLocalPoolsByChainId: mockGetLocalPoolsByChainId,
-    getHistoricalProtocolStats: jest.fn(() => ({})),
-  }))
-  ;({ getProtocolStats } = await import('./protocolStatsService.js'))
-})
-
 describe('getProtocolStats', () => {
   beforeEach(() => {
     mockGetLocalPoolsByChainId.mockReset()
+    mockGetLocalPoolsByChainId.mockImplementation((id: string | number) => loadLocalPoolsFixture(id))
   })
 
   it('should not call getLocalPoolsByChainId when preloadedPools is provided on cache miss (chain 1)', async () => {
@@ -74,13 +76,11 @@ describe('getProtocolStats', () => {
   })
 
   it('should call getLocalPoolsByChainId when preloadedPools is omitted (chain 1)', async () => {
-    mockGetLocalPoolsByChainId.mockReturnValue([minimalV3Pool()])
     await getProtocolStats('1', testConfig)
     expect(mockGetLocalPoolsByChainId).toHaveBeenCalledWith('1')
   })
 
   it('should call getLocalPoolsByChainId when preloadedPools is omitted (ALL_NETWORKS)', async () => {
-    mockGetLocalPoolsByChainId.mockReturnValue([minimalV3Pool()])
     await getProtocolStats('ALL_NETWORKS', testConfig)
     expect(mockGetLocalPoolsByChainId).toHaveBeenCalledWith('ALL_NETWORKS')
   })

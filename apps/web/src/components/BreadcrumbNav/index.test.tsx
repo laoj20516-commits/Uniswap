@@ -2,7 +2,8 @@ import userEvent from '@testing-library/user-event'
 import { CurrentPageBreadcrumb } from 'components/BreadcrumbNav'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { TokenFromList } from 'state/lists/tokenFromList'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { nativeOnChain } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
@@ -15,7 +16,7 @@ describe('BreadcrumbNav', () => {
       decimals: 18,
       symbol: 'WBTC',
     })
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <CurrentPageBreadcrumb
         address="0x2260fac5e5542a773aa44fbcfedf7c193bc2c599"
         currency={currency}
@@ -31,7 +32,7 @@ describe('BreadcrumbNav', () => {
 
   it('does not display address hover for native tokens', async () => {
     const ETH = nativeOnChain(UniverseChainId.Mainnet)
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <CurrentPageBreadcrumb address={NATIVE_CHAIN_ID} currency={ETH} />,
     )
     expect(asFragment()).toMatchSnapshot()

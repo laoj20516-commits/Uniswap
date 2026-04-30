@@ -26,12 +26,11 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
 var import_decimal2 = __toESM(require("decimal.js"));
 var import_ethers3 = require("ethers");
 var import_hardhat2 = require("hardhat");
+var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
 
 // test/shared/expect.ts
 var import_chai = require("chai");
-var import_chai2 = require("@ethereum-waffle/chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)(import_chai2.waffleChai);
 (0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
 
 // test/shared/fixtures.ts
@@ -1534,7 +1533,6 @@ function createPoolFunctions({
 var {
   constants: { MaxUint256 }
 } = import_hardhat2.ethers;
-var createFixtureLoader = import_hardhat2.waffle.createFixtureLoader;
 import_decimal2.default.config({ toExpNeg: -500, toExpPos: 500 });
 function applySqrtRatioBipsHundredthsDelta(sqrtRatio, bipsHundredths) {
   return import_ethers3.BigNumber.from(
@@ -1545,11 +1543,9 @@ function applySqrtRatioBipsHundredthsDelta(sqrtRatio, bipsHundredths) {
 }
 describe("UniswapV3Pool arbitrage tests", () => {
   let wallet, arbitrageur;
-  let loadFixture;
-  before("create fixture loader", async () => {
+  before("get signers", async () => {
     ;
     [wallet, arbitrageur] = await import_hardhat2.ethers.getSigners();
-    loadFixture = createFixtureLoader([wallet, arbitrageur]);
   });
   for (const feeProtocol of [0, 6]) {
     describe(`protocol fee = ${feeProtocol};`, () => {
@@ -1566,11 +1562,11 @@ describe("UniswapV3Pool arbitrage tests", () => {
         expandTo18Decimals(100)
       ]) {
         describe(`passive liquidity of ${formatTokenAmount(passiveLiquidity)}`, () => {
-          const arbTestFixture = async ([wallet2, arbitrageur2]) => {
-            const fix = await poolFixture([wallet2], import_hardhat2.waffle.provider);
+          const arbTestFixture = async () => {
+            const fix = await poolFixture();
             const pool2 = await fix.createPool(feeAmount, tickSpacing);
-            await fix.token0.transfer(arbitrageur2.address, import_ethers3.BigNumber.from(2).pow(254));
-            await fix.token1.transfer(arbitrageur2.address, import_ethers3.BigNumber.from(2).pow(254));
+            await fix.token0.transfer(arbitrageur.address, import_ethers3.BigNumber.from(2).pow(254));
+            await fix.token1.transfer(arbitrageur.address, import_ethers3.BigNumber.from(2).pow(254));
             const {
               swapExact0For1: swapExact0For12,
               swapToHigherPrice: swapToHigherPrice2,
@@ -1591,7 +1587,7 @@ describe("UniswapV3Pool arbitrage tests", () => {
             await fix.token1.approve(tester2.address, MaxUint256);
             await pool2.initialize(startingPrice);
             if (feeProtocol != 0) await pool2.setFeeProtocol(feeProtocol, feeProtocol);
-            await mint2(wallet2.address, minTick, maxTick, passiveLiquidity);
+            await mint2(wallet.address, minTick, maxTick, passiveLiquidity);
             (0, import_chai.expect)((await pool2.slot0()).tick).to.eq(startingTick);
             (0, import_chai.expect)((await pool2.slot0()).sqrtPriceX96).to.eq(startingPrice);
             return { pool: pool2, swapExact0For1: swapExact0For12, mint: mint2, swapToHigherPrice: swapToHigherPrice2, swapToLowerPrice: swapToLowerPrice2, swapExact1For0: swapExact1For02, tester: tester2, tickMath: tickMath2 };
@@ -1615,7 +1611,7 @@ describe("UniswapV3Pool arbitrage tests", () => {
               swapExact1For0,
               tester,
               tickMath
-            } = await loadFixture(arbTestFixture));
+            } = await (0, import_hardhat_network_helpers.loadFixture)(arbTestFixture));
           });
           async function simulateSwap(zeroForOne, amountSpecified, sqrtPriceLimitX96) {
             const { amount0Delta, amount1Delta, nextSqrtRatio } = await tester.callStatic.getSwapResult(

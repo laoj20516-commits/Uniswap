@@ -46,7 +46,7 @@ export async function getSwapRouteFromClassicQuote(
   options: AlphaRouterQuoteOptions = {}
 ): Promise<SwapRoute | null> {
   const tradeResult = await buildTradeFromClassicQuote(quote, options)
-  if (!tradeResult) return null
+  if (!tradeResult) {return null}
 
   const { trade, chainId } = tradeResult
   const slippage = options.slippageTolerance ?? quote.slippage ?? 0
@@ -82,10 +82,12 @@ export async function getSwapRouteFromClassicQuote(
   }
 }
 
+/** 与 packages/router-sdk AlphaRouter 一致；仅在极旧 SwapRoute 缺 to 时使用 */
+const SWAP_ROUTER_02_FALLBACK = '0x68b3465833fb72A70ecDF485E0e4C7bD8665Fc45'
+
 /**
  * 从 SwapRoute 抽出后端 ClassicQuoteData 所需字段（block、gas、quoteGasAdjusted、methodParameters、gasUseEstimateQuote）。
- * methodParameters 含 to 以兼容 backend uniswap swap 调用。
- * 调用方需保证 swapRoute.methodParameters 存在后再调用本函数。
+ * `to` 由 AlphaRouter.routeWithTrade 统一写入（见 packages/router-sdk/src/alphaRouter.ts），此处不再用另一套地址表重复解析。
  */
 export function mapSwapRouteToClassicQuoteFields(swapRoute: SwapRoute): {
   blockNumber: string
@@ -94,7 +96,7 @@ export function mapSwapRouteToClassicQuoteFields(swapRoute: SwapRoute): {
   quoteGasAdjusted: string
   gasUseEstimateQuote: string
   gasUseEstimateQuoteDecimals: string
-  methodParameters: { calldata: string; value: string; to?: string }
+  methodParameters: { calldata: string; value: string; to: string }
 } {
   const gasPriceWei = swapRoute.gasPriceWei.quotient.toString()
   const estimatedGasUsedWei = swapRoute.estimatedGasUsed.quotient.toString()
@@ -103,6 +105,8 @@ export function mapSwapRouteToClassicQuoteFields(swapRoute: SwapRoute): {
       ? '0'
       : (BigInt(estimatedGasUsedWei) / BigInt(gasPriceWei)).toString()
   const mp = swapRoute.methodParameters!
+  const to =
+    typeof mp.to === 'string' && mp.to.trim() !== '' ? mp.to.trim() : SWAP_ROUTER_02_FALLBACK
   return {
     blockNumber: String(swapRoute.blockNumber),
     gasPriceWei,
@@ -113,7 +117,7 @@ export function mapSwapRouteToClassicQuoteFields(swapRoute: SwapRoute): {
     methodParameters: {
       calldata: mp.calldata,
       value: mp.value,
-      ...(mp.to && { to: mp.to }),
+      to,
     },
   }
 }

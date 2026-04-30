@@ -4,7 +4,7 @@ import { useQuery as useConnectQuery } from '@connectrpc/connect-query'
 import { UseQueryResult, useQuery } from '@tanstack/react-query'
 import { getPosition } from '@uniswap/client-pools/dist/pools/v1/api-PoolsService_connectquery'
 import { GetPositionRequest, GetPositionResponse } from '@uniswap/client-pools/dist/pools/v1/api_pb'
-import { restQueryEnabled, uniswapGetTransport } from './base'
+import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
 import { poolsFixtureBasenameGetPosition } from 'uniswap/src/data/rest/fixtures/connectRestPoolsFixtureWire'
 import { fetchGetPositionFixtureByBasename } from 'uniswap/src/data/rest/fixtures/fetchConnectRestPoolsFixture'
 import { usePoolsFixtureQueryBranch } from 'uniswap/src/data/rest/fixtures/usePoolsFixtureQueryBranch'
@@ -32,6 +32,7 @@ export function useGetPositionQuery(
     enabled: useFixtureBranch,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
+    retry: false,
   })
 
   const liveQuery = useConnectQuery(getPosition, input, {

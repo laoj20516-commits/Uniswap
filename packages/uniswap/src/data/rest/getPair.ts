@@ -10,7 +10,6 @@ import { poolsFixtureBasenameGetPair } from 'uniswap/src/data/rest/fixtures/conn
 import { usePoolsFixtureQueryBranch } from 'uniswap/src/data/rest/fixtures/usePoolsFixtureQueryBranch'
 import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 
-/* eslint-disable import/no-unused-modules -- GetPair kept for when backend data is fresh; use with retry: false */
 /**
  * ConnectRPC GetPair: get pair reserves (V2 Pair) by chainId and pairAddress.
  * Backend: /v2/pools.v1.PoolsService/GetPair

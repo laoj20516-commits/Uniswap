@@ -6,6 +6,9 @@
  *
  * Usage: node scripts/run-backend-tests.mjs [jest flags...]
  * Same as: node scripts/run-jest.mjs ... (first chunk) + redis isolation (second chunk, no user args).
+ *
+ * 两段均传 `--forceExit`（与 packages/utilities `yarn test` 一致），减轻 winston/Redis 等残留句柄导致 worker 挂死。
+ * 排查未关闭句柄：`yarn test:open-handles`（勿依赖 forceExit）。
  */
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
@@ -14,6 +17,7 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 
 import { transformTestPathPatternForLiteralPaths } from './jestPathPatternTransform.mjs'
+import { jestChildEnv } from './jestChildEnv.mjs'
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 const backendRoot = path.join(__dirname, '..')
@@ -69,14 +73,15 @@ const userJestArgs = buildJestArgv(process.argv.slice(2))
 
 function runChunk(extraFixed, includeUserArgs, options = { ignoreRedis: false }) {
   const argv = [
-    '--experimental-vm-modules',
     jestBin,
     ...(options.ignoreRedis ? ['--testPathIgnorePatterns=redis\\.test\\.ts'] : []),
     '--passWithNoTests',
+    // 与 packages/utilities `yarn test` 一致：避免 winston/Redis 等残留句柄导致 worker 无法退出
+    '--forceExit',
     ...extraFixed,
     ...(includeUserArgs ? userJestArgs : []),
   ]
-  return spawnSync(process.execPath, argv, { cwd: backendRoot, stdio: 'inherit', shell: false })
+  return spawnSync(process.execPath, argv, { cwd: backendRoot, stdio: 'inherit', shell: false, env: jestChildEnv() })
 }
 
 const r1 = runChunk([], true, { ignoreRedis: true })

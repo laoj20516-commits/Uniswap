@@ -1,10 +1,13 @@
 import { getPermit2Address } from 'constants/permit2'
+import type { SerializablePermitSingle } from 'types/permit2'
 import { setPermit2Status } from 'hooks/permitFlowSingleton'
 import { useCsrfToken } from 'hooks/useCsrfToken'
 import { usePermit2Sign } from 'hooks/usePermit2Sign'
+import { useWagmiAccount, useWagmiChainId, useWagmiPublicClient } from 'hooks/wagmiHooks'
 import { useWalletFlow } from 'hooks/useWalletFlow'
 import { mocked } from 'test-utils/mocked'
-import { act, renderHook } from 'test-utils/render'
+import { act } from 'test-utils/render'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import {
   createJestConnectorForWagmiAccountMock,
   createMockViemPublicClientStub,
@@ -17,41 +20,57 @@ import {
   PERMIT2_USER_CANCELLED_SIGNATURE_MESSAGE,
 } from 'utils/permit2FlowErrors'
 import { submitPermit2 } from 'utils/permit2Service'
-import type { Address, Hash } from 'viem'
-import { useAccount, useChainId, usePublicClient } from 'wagmi'
+import { getAddress, type Hash } from 'viem'
 
-jest.mock('wagmi', () => {
-  const actual = jest.requireActual<typeof import('wagmi')>('wagmi')
-  return {
-    ...actual,
-    useAccount: jest.fn(),
-    useChainId: jest.fn(),
-    usePublicClient: jest.fn(),
-  }
-})
+jest.mock('hooks/wagmiHooks', () => ({
+  ...jest.requireActual('hooks/wagmiHooks'),
+  useWagmiAccount: jest.fn(),
+  useWagmiChainId: jest.fn(),
+  useWagmiPublicClient: jest.fn(),
+}))
 
-jest.mock('hooks/useCsrfToken')
-jest.mock('hooks/usePermit2Sign')
-jest.mock('utils/permit2Api')
-jest.mock('utils/permit2Service')
+jest.mock('hooks/useCsrfToken', () => ({
+  useCsrfToken: jest.fn(),
+}))
+jest.mock('hooks/usePermit2Sign', () => ({
+  usePermit2Sign: jest.fn(),
+}))
+jest.mock('utils/permit2Api', () => ({
+  checkPermitStatusAPI: jest.fn(),
+}))
+jest.mock('utils/permit2Service', () => ({
+  submitPermit2: jest.fn(),
+}))
 jest.mock('hooks/permitFlowSingleton', () => ({
   setPermit2Status: jest.fn(),
 }))
 
-const tokenAddress = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' as Address
-const walletAddress = '0x70997970C51812dc3A010C7d01b50e0d17dc79C8' as Address
+const tokenAddress = getAddress('0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48')
+const walletAddress = getAddress('0x70997970C51812dc3A010C7d01b50e0d17dc79C8')
 const testSignature = ('0x' + 'dd'.repeat(65)) as Hash
 
+const testSerializedPermit: SerializablePermitSingle = {
+  details: {
+    token: tokenAddress,
+    amount: '115792089237316195423570985008687907853269984665640564039457584007913129639935',
+    expiration: '9999999999',
+    nonce: '9',
+  },
+  spender: getPermit2Address(1),
+  sigDeadline: '9999999999',
+  chainId: 1,
+}
+
 function setupConnectedWallet(readContract: jest.Mock) {
-  mocked(useAccount).mockReturnValue(
+  mocked(useWagmiAccount).mockReturnValue(
     createMockWagmiAccountConnected({
       address: walletAddress,
       chainId: 1,
       connector: createJestConnectorForWagmiAccountMock(),
-    }) as ReturnType<typeof useAccount>,
+    }) as ReturnType<typeof useWagmiAccount>,
   )
-  mocked(useChainId).mockReturnValue(1)
-  mocked(usePublicClient).mockReturnValue(createMockViemPublicClientStub({ readContract }))
+  mocked(useWagmiChainId).mockReturnValue(1)
+  mocked(useWagmiPublicClient).mockReturnValue(createMockViemPublicClientStub({ readContract }))
 }
 
 describe('useWalletFlow', () => {
@@ -64,7 +83,7 @@ describe('useWalletFlow', () => {
     readContract.mockReset()
     readContract.mockResolvedValue({ amount: 0n })
     sign.mockReset()
-    sign.mockResolvedValue({ signature: testSignature, nonce: 9n })
+    sign.mockResolvedValue({ signature: testSignature, nonce: 9n, serializedPermit: testSerializedPermit })
     refreshToken.mockReset()
     refreshToken.mockResolvedValue(null)
 
@@ -87,17 +106,23 @@ describe('useWalletFlow', () => {
     mocked(submitPermit2).mockResolvedValue(undefined)
   })
 
-  it('should set error when wallet is not connected', async () => {
-    mocked(useAccount).mockReturnValue(createMockWagmiAccountDisconnected() as ReturnType<typeof useAccount>)
+  it('should set error and reject when wallet is not connected', async () => {
+    mocked(useWagmiAccount).mockReturnValue(
+      createMockWagmiAccountDisconnected() as ReturnType<typeof useWagmiAccount>,
+    )
 
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useWalletFlow({
         tokenAddress,
       }),
     )
 
+    // `start()` 失败路径必须以 rejected Promise 结束，契约：consumer `.then/.catch` 依赖
+    // reject 走错误分支；若吞掉异常，`usePermitAfterConnect` 会把失败误判为 'done'。
     await act(async () => {
-      await result.current.start()
+      await expect(result.current.start()).rejects.toThrow(
+        PERMIT2_FLOW_PRECONDITION_MESSAGES.CONNECT_WALLET_CN,
+      )
     })
 
     expect(result.current.error).toBe(PERMIT2_FLOW_PRECONDITION_MESSAGES.CONNECT_WALLET_CN)
@@ -106,7 +131,7 @@ describe('useWalletFlow', () => {
     expect(mocked(setPermit2Status)).toHaveBeenCalledWith('error', undefined, 1)
   })
 
-  it('should set error when CSRF token is missing after refresh', async () => {
+  it('should set error and reject when CSRF token is missing after refresh', async () => {
     mocked(useCsrfToken).mockReturnValue({
       token: null,
       isLoading: false,
@@ -115,14 +140,16 @@ describe('useWalletFlow', () => {
     })
     refreshToken.mockResolvedValue(null)
 
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useWalletFlow({
         tokenAddress,
       }),
     )
 
     await act(async () => {
-      await result.current.start()
+      await expect(result.current.start()).rejects.toThrow(
+        PERMIT2_FLOW_PRECONDITION_MESSAGES.CSRF_TOKEN_FAILED,
+      )
     })
 
     expect(refreshToken).toHaveBeenCalled()
@@ -140,7 +167,7 @@ describe('useWalletFlow', () => {
     })
     refreshToken.mockResolvedValue(refreshed)
 
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useWalletFlow({
         tokenAddress,
       }),
@@ -163,7 +190,7 @@ describe('useWalletFlow', () => {
   it('should return early when backend reports existing permit', async () => {
     mocked(checkPermitStatusAPI).mockResolvedValue({ hasPermit: true, nonce: '1' })
 
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useWalletFlow({
         tokenAddress,
       }),
@@ -184,7 +211,7 @@ describe('useWalletFlow', () => {
   it('should return early when on-chain allowance is already positive', async () => {
     readContract.mockResolvedValue({ amount: 1n })
 
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useWalletFlow({
         tokenAddress,
       }),
@@ -201,7 +228,7 @@ describe('useWalletFlow', () => {
   })
 
   it('should sign, submit to backend, set success and permit status when flow completes', async () => {
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useWalletFlow({
         tokenAddress,
         amount: 50n,
@@ -227,6 +254,7 @@ describe('useWalletFlow', () => {
         chainId: 1,
         from: walletAddress,
         csrfToken: 'test-csrf-token',
+        serializedPermit: testSerializedPermit,
       }),
     )
     expect(result.current.success).toBe(true)
@@ -238,7 +266,7 @@ describe('useWalletFlow', () => {
   it('should call onSuccess instead of submitPermit2 when onSuccess is provided', async () => {
     const onSuccess = jest.fn().mockResolvedValue(undefined)
 
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useWalletFlow({
         tokenAddress,
         onSuccess,
@@ -249,34 +277,44 @@ describe('useWalletFlow', () => {
       await result.current.start()
     })
 
-    expect(onSuccess).toHaveBeenCalledWith(testSignature, 9n)
+    expect(onSuccess).toHaveBeenCalledWith(testSignature, 9n, testSerializedPermit)
     expect(submitPermit2).not.toHaveBeenCalled()
     expect(result.current.success).toBe(true)
     expect(mocked(setPermit2Status)).toHaveBeenCalledWith('done', walletAddress, 1)
   })
 
-  it('should set error and permit status when sign rejects', async () => {
+  it('should set error, reject, and set permit status when sign rejects (user cancels signature)', async () => {
     sign.mockRejectedValueOnce(new Error('USER_REJECTED'))
 
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useWalletFlow({
         tokenAddress,
       }),
     )
 
+    // 用户拒签（code 4100 / "USER_REJECTED"）必须让 `start()` reject：
+    // 上游 `usePermitAfterConnect` 只有在 `.catch` 分支才会
+    //   - `writeStatus('error')`（不会再被 `.then` 的 'done' 反向覆盖）
+    //   - 弹 Permit2Error popup 提示用户
+    //   - 不设 `hasRunRef.current = true`，保留重试机会
     await act(async () => {
-      await result.current.start()
+      await expect(result.current.start()).rejects.toThrow('USER_REJECTED')
     })
 
     expect(result.current.error).toBe(PERMIT2_USER_CANCELLED_SIGNATURE_MESSAGE)
     expect(result.current.success).toBe(false)
     expect(mocked(setPermit2Status)).toHaveBeenCalledWith('error', walletAddress, 1)
+    // 防回归：失败路径绝不能再走到 'done'，否则会被
+    // `usePermitAfterConnect` 的 .then 分支反向覆盖回成功态并永久锁 `hasRunRef`。
+    expect(mocked(setPermit2Status)).not.toHaveBeenCalledWith('done', walletAddress, 1)
   })
 
   it('should treat missing publicClient as zero allowance and continue to sign', async () => {
-    mocked(usePublicClient).mockReturnValue(undefined as unknown as ReturnType<typeof usePublicClient>)
+    mocked(useWagmiPublicClient).mockReturnValue(
+      undefined as unknown as ReturnType<typeof useWagmiPublicClient>,
+    )
 
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useWalletFlow({
         tokenAddress,
       }),
@@ -291,14 +329,14 @@ describe('useWalletFlow', () => {
     expect(result.current.success).toBe(true)
   })
 
-  it('should expose combined loading when sign hook is loading', () => {
+  it('should expose combined loading when sign hook is loading', async () => {
     mocked(usePermit2Sign).mockReturnValue({
       sign,
       isLoading: true,
       error: null,
     })
 
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useWalletFlow({
         tokenAddress,
       }),
@@ -307,14 +345,14 @@ describe('useWalletFlow', () => {
     expect(result.current.loading).toBe(true)
   })
 
-  it('should expose sign error message when no local error is set', () => {
+  it('should expose sign error message when no local error is set', async () => {
     mocked(usePermit2Sign).mockReturnValue({
       sign,
       isLoading: false,
       error: { name: 'x', message: 'sign-hook-error' } as Error,
     })
 
-    const { result } = renderHook(() =>
+    const { result } = await renderHookAndFlush(() =>
       useWalletFlow({
         tokenAddress,
       }),

@@ -361,6 +361,7 @@ export function LegacyPositionPage() {
           <LiquidityPositionPriceRangeTile
             token1={positionInfo.currency1Amount.currency}
             priceOrdering={priceOrdering}
+            chainId={positionInfo.chainId}
             tickSpacing={positionInfo.tickSpacing}
             tickLower={positionInfo.tickLower}
             tickUpper={positionInfo.tickUpper}

@@ -7,7 +7,6 @@ export * from './logging'
 export * from './ticks'
 
 import { FeeAmount } from './external/v3-periphery/constants'
-import { provider } from './provider'
 import { BigNumber, BigNumberish, Contract, ContractTransaction } from 'ethers'
 import { TransactionReceipt, TransactionResponse } from '@ethersproject/abstract-provider'
 import { constants } from 'ethers'
@@ -15,7 +14,6 @@ import { constants } from 'ethers'
 import bn from 'bignumber.js'
 
 import { expect, use } from 'chai'
-import { solidity } from 'ethereum-waffle'
 import { jestSnapshotPlugin } from 'mocha-chai-jest-snapshot'
 
 import { IUniswapV3Pool, TestERC20 } from '../../typechain'
@@ -25,7 +23,7 @@ import { ethers } from 'hardhat'
 export const { MaxUint256 } = constants
 
 export const blockTimestamp = async () => {
-  const block = await provider.getBlock('latest')
+  const block = await ethers.provider.getBlock('latest')
   if (!block) {
     throw new Error('null block returned from provider')
   }
@@ -34,7 +32,6 @@ export const blockTimestamp = async () => {
 
 bn.config({ EXPONENTIAL_AT: 999999, DECIMAL_PLACES: 40 })
 
-use(solidity)
 use(jestSnapshotPlugin())
 
 export { expect }

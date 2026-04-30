@@ -1,6 +1,11 @@
 import { TRUSTED_CHROME_EXTENSION_IDS } from 'utilities/src/environment/extensionId';
 import { getLogger } from 'utilities/src/logger/logger';
-import { isExtension, isInterface } from 'utilities/src/platform';
+import { isExtension, isInterface, isMobileApp } from 'utilities/src/platform';
+function isWebInterfaceRuntime() {
+    // Web runtime should behave like interface unless we are explicitly inside extension.
+    // This avoids hard failures when build pipelines miss REACT_APP_IS_UNISWAP_INTERFACE injection.
+    return !isExtension && !isMobileApp;
+}
 export function isTestEnv() {
     return (!!process.env.JEST_WORKER_ID ||
         process.env.NODE_ENV === 'test' ||
@@ -11,7 +16,7 @@ export function isPlaywrightEnv() {
     return typeof window !== 'undefined' && typeof window.__playwright__binding__ !== 'undefined';
 }
 export function isDevEnv() {
-    if (isInterface) {
+    if (isInterface || isWebInterfaceRuntime()) {
         return process.env.NODE_ENV === 'development';
     }
     else if (isExtension) {
@@ -34,7 +39,7 @@ export function isDevEnv() {
     }
 }
 export function isBetaEnv() {
-    if (isInterface) {
+    if (isInterface || isWebInterfaceRuntime()) {
         // This is set in vercel builds for all pre-production envs, including `web/staging` and all other branches.
         return Boolean(process.env.REACT_APP_STAGING);
     }
@@ -56,7 +61,7 @@ export function isBetaEnv() {
     }
 }
 export function isProdEnv() {
-    if (isInterface) {
+    if (isInterface || isWebInterfaceRuntime()) {
         return process.env.NODE_ENV === 'production' && !isBetaEnv();
     }
     else if (isExtension) {
@@ -162,6 +167,14 @@ export function isRemoteReportingEnabled() {
  * Babel `transform-inline-environment-variables` (static `process.env.REACT_APP_FOO` is frozen at compile time in some bundles).
  */
 export function readReactAppEnvVar(key) {
+    // Storybook injects this constant at compile time for web preview bundles.
+    if (typeof __RUNTIME_REACT_APP_ENV__ !== 'undefined' && key in __RUNTIME_REACT_APP_ENV__) {
+        return __RUNTIME_REACT_APP_ENV__[key];
+    }
+    // Storybook iframe / some browser contexts may omit a global `process` polyfill.
+    if (typeof process === 'undefined' || !process.env) {
+        return undefined;
+    }
     return process.env[key];
 }
 //# sourceMappingURL=env.web.js.map

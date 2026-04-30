@@ -6,7 +6,7 @@ import {
   getQuicknodeChainIdPathSuffix,
   getQuicknodeEndpointUrl,
 } from 'uniswap/src/features/chains/chainInfo'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { RPCType, UniverseChainId } from 'uniswap/src/features/chains/types'
 
 jest.mock('uniswap/src/config', () => ({
   config: {
@@ -28,6 +28,7 @@ describe('getQuicknodeChainIdPathSuffix', () => {
     [UniverseChainId.Optimism, '', 'Optimism chain'],
     [UniverseChainId.Polygon, '', 'Polygon chain'],
     [UniverseChainId.Sepolia, '', 'Sepolia testnet'],
+    [UniverseChainId.Soneium, '', 'Soneium chain'],
     [UniverseChainId.UnichainSepolia, '', 'Unichain Sepolia testnet'],
     [UniverseChainId.WorldChain, '', 'World chain'],
     [UniverseChainId.Zksync, '', 'ZkSync chain'],
@@ -53,6 +54,23 @@ describe('getQuicknodeEndpointUrl', () => {
     jest.mocked(config).quicknodeEndpointToken = 'test-token-123'
   })
 
+  it('returns empty string when QuickNode name or token is missing', () => {
+    jest.mocked(config).quicknodeEndpointName = ''
+    jest.mocked(config).quicknodeEndpointToken = 'test-token-123'
+    expect(getQuicknodeEndpointUrl(UniverseChainId.Mainnet)).toBe('')
+
+    jest.mocked(config).quicknodeEndpointName = 'test-endpoint'
+    jest.mocked(config).quicknodeEndpointToken = ''
+    expect(getQuicknodeEndpointUrl(UniverseChainId.Polygon)).toBe('')
+
+    jest.mocked(config).quicknodeEndpointName = '   '
+    jest.mocked(config).quicknodeEndpointToken = 'test-token-123'
+    expect(getQuicknodeEndpointUrl(UniverseChainId.Mainnet)).toBe('')
+
+    jest.mocked(config).quicknodeEndpointName = 'test-endpoint'
+    jest.mocked(config).quicknodeEndpointToken = 'test-token-123'
+  })
+
   it('throws error for unsupported chain', () => {
     // We intentionally pass a value that is not a valid UniverseChainId to test this error path
     expect(() => getQuicknodeEndpointUrl(999999 as UniverseChainId)).toThrow(
@@ -73,6 +91,7 @@ describe('getQuicknodeEndpointUrl', () => {
       UniverseChainId.Optimism,
       UniverseChainId.Polygon,
       UniverseChainId.Sepolia,
+      UniverseChainId.Soneium,
       UniverseChainId.UnichainSepolia,
       UniverseChainId.WorldChain,
       UniverseChainId.Zksync,
@@ -103,6 +122,7 @@ describe('getQuicknodeChainId', () => {
     expect(getQuicknodeChainId(UniverseChainId.Optimism)).toBe('optimism')
     expect(getQuicknodeChainId(UniverseChainId.Polygon)).toBe('matic')
     expect(getQuicknodeChainId(UniverseChainId.Sepolia)).toBe('ethereum-sepolia')
+    expect(getQuicknodeChainId(UniverseChainId.Soneium)).toBe('soneium-mainnet')
     expect(getQuicknodeChainId(UniverseChainId.UnichainSepolia)).toBe('unichain-sepolia')
     expect(getQuicknodeChainId(UniverseChainId.WorldChain)).toBe('worldchain-mainnet')
     expect(getQuicknodeChainId(UniverseChainId.Zksync)).toBe('zksync-mainnet')
@@ -130,5 +150,23 @@ describe('getFeeOnTransferDetectorAddress', () => {
 
   it('returns undefined for chains without a deployed detector', () => {
     expect(getFeeOnTransferDetectorAddress(UniverseChainId.Blast)).toBeUndefined()
+  })
+})
+
+describe('UNIVERSE_CHAIN_INFO Base rpcUrls (non-Playwright default)', () => {
+  it('uses BASE_CHAIN_DEFAULT_RPC_URL as RPCType.Default when isPlaywrightEnv is false', () => {
+    jest.isolateModules(() => {
+      jest.doMock('utilities/src/environment/env', () => ({
+        isPlaywrightEnv: (): boolean => false,
+      }))
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const {
+        BASE_CHAIN_DEFAULT_RPC_URL,
+        UNIVERSE_CHAIN_INFO,
+      } = require('uniswap/src/features/chains/chainInfo') as typeof import('uniswap/src/features/chains/chainInfo')
+
+      const defaultHttp = UNIVERSE_CHAIN_INFO[UniverseChainId.Base].rpcUrls[RPCType.Default].http
+      expect(defaultHttp).toEqual([BASE_CHAIN_DEFAULT_RPC_URL])
+    })
   })
 })

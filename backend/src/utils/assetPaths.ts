@@ -17,7 +17,7 @@ export function getWatermarkPath(): string {
     path.join(process.cwd(), '..', 'apps', 'web', 'public', 'images', WATERMARK_FILENAME),
   ]
   for (const p of candidates) {
-    if (fs.existsSync(p)) return p
+    if (fs.existsSync(p)) {return p}
   }
   return candidates[0]
 }

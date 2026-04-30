@@ -68,6 +68,8 @@ function validateRequest(
   // Check blocked URL patterns
   for (const pattern of config.blockedUrlPatterns) {
     try {
+      // 来自配置的 URL 模式；无效模式在 catch 中记录并跳过
+      // eslint-disable-next-line security/detect-non-literal-regexp -- user-configured allow/block patterns
       const regex = new RegExp(pattern)
       if (regex.test(targetUrl)) {
         return { isValid: false, error: `URL matches blocked pattern: ${pattern}` }
@@ -83,6 +85,7 @@ function validateRequest(
   let matchesAllowedPattern = false
   for (const pattern of config.allowedUrlPatterns) {
     try {
+      // eslint-disable-next-line security/detect-non-literal-regexp -- user-configured allow/block patterns
       const regex = new RegExp(pattern)
       if (regex.test(targetUrl)) {
         matchesAllowedPattern = true
@@ -477,7 +480,7 @@ async function handleCurrencyConversion(
       getLogger().error('ConversionProxy: Currency conversion error details', {
         error: error instanceof Error ? error.message : String(error),
         stack: error instanceof Error ? error.stack : undefined,
-        request: request,
+        request,
       })
     }
 
@@ -528,7 +531,7 @@ export async function getConversionProxy(
         if (fullConfig.enableDetailedLogging) {
           getLogger().warn('ConversionProxy: Request validation failed', {
             error: validation.error,
-            requestType: requestType,
+            requestType,
             targetUrl: requestAny.to,
           })
         }
@@ -547,7 +550,7 @@ export async function getConversionProxy(
 
     if (fullConfig.enableDetailedLogging) {
       getLogger().info('ConversionProxy: Request completed', {
-        requestType: requestType,
+        requestType,
         targetUrl: requestAny.to,
         method: requestAny.method,
         status: response.status,

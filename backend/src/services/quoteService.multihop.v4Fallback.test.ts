@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 /**
- * ESM：与 quoteService.routeUtils.test 一致，mock `localDataServicePools` + 动态 import multihop/routeUtils。
+ * Mock `localDataServicePools` + 静态 import multihop/routeUtils；CommonJS Jest。
  */
-import { beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { beforeEach, describe, expect, it, jest } from '@jest/globals'
 
 import JSBI from 'jsbi'
 import { Token as UniToken } from '@uniswap/sdk-core'
@@ -11,6 +11,25 @@ import { TradeType } from '@laotl5342/sdk-core'
 import { LocalGraphRouteProvider } from '@laotl5342/router-sdk'
 
 import { DEFAULT_NATIVE_ADDRESS } from '../constants/chainAddresses.js'
+
+jest.mock('../graphql/services/localDataServicePools.js', () => ({
+  getLocalPoolsForTokenPair: jest.fn(),
+  getLocalPoolsByChainId: jest.fn(),
+}))
+
+import { clearCache } from '../graphql/utils/graphQLcache.js'
+import { clearLocalGraphPoolCache } from './quoteService.multihop.js'
+import { clearQuoteServiceConfigCache } from './config/quoteServiceConfig.js'
+import * as pools from '../graphql/services/localDataServicePools.js'
+import { loadLocalPoolsFixture } from '../graphql/services/localPoolsFixture.js'
+import { buildRouteAndQuote } from './quoteService.routeUtils.js'
+
+const mockGetLocalPoolsByChainId = pools.getLocalPoolsByChainId as jest.MockedFunction<
+  typeof pools.getLocalPoolsByChainId
+>
+const mockGetLocalPoolsForTokenPair = pools.getLocalPoolsForTokenPair as jest.MockedFunction<
+  typeof pools.getLocalPoolsForTokenPair
+>
 
 const WETH_MAINNET = '0xc02aaa39b223fe8d0a0e5c4f27ead9083c756cc2'
 const USDC_MAINNET = '0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48'
@@ -28,34 +47,6 @@ const v4Pool = new V4Pool(
   JSBI.BigInt('1000000000000000000'),
   0
 )
-
-const mockGetRoute = jest.fn()
-
-let clearCache: () => void
-let clearLocalGraphPoolCache: () => void
-let clearQuoteServiceConfigCache: () => void
-let buildRouteAndQuote: typeof import('./quoteService.routeUtils.js').buildRouteAndQuote
-let mockGetLocalPoolsByChainId: jest.Mock
-let mockGetLocalPoolsForTokenPair: jest.Mock
-
-beforeAll(async () => {
-  await jest.unstable_mockModule('../graphql/services/localDataServicePools.js', () => ({
-    getLocalPoolsForTokenPair: jest.fn(),
-    getLocalPoolsByChainId: jest.fn(),
-  }))
-  const pools = await import('../graphql/services/localDataServicePools.js')
-  mockGetLocalPoolsByChainId = pools.getLocalPoolsByChainId as jest.Mock
-  mockGetLocalPoolsForTokenPair = pools.getLocalPoolsForTokenPair as jest.Mock
-
-  const cache = await import('../graphql/utils/graphQLcache.js')
-  clearCache = cache.clearCache
-  const multihop = await import('./quoteService.multihop.js')
-  clearLocalGraphPoolCache = multihop.clearLocalGraphPoolCache
-  const cfg = await import('./config/quoteServiceConfig.js')
-  clearQuoteServiceConfigCache = cfg.clearQuoteServiceConfigCache
-  const routeUtils = await import('./quoteService.routeUtils.js')
-  buildRouteAndQuote = routeUtils.buildRouteAndQuote
-})
 
 function makeV2Pool(
   token0: { address: string; symbol: string; name: string; decimals: number | string },
@@ -83,8 +74,8 @@ describe('quoteService.multihop - v4 trade fallback', () => {
     clearQuoteServiceConfigCache()
     clearLocalGraphPoolCache()
     mockGetLocalPoolsByChainId.mockReset()
+    mockGetLocalPoolsByChainId.mockImplementation((id: string | number) => loadLocalPoolsFixture(id))
     mockGetLocalPoolsForTokenPair.mockReset()
-    mockGetRoute.mockReset()
     delete process.env.QUOTE_SERVICE_ENABLE_ROUTE_CACHE
 
     getRouteSpy = jest.spyOn(LocalGraphRouteProvider.prototype as any, 'getRoute')
@@ -118,10 +109,10 @@ describe('quoteService.multihop - v4 trade fallback', () => {
       const usdc = USDC_MAINNET.toLowerCase()
       const dai = DAI_MAINNET.toLowerCase()
       const pair = [a, b].sort().join(',')
-      if (Number(chainId) !== 1) return []
-      if (pair === [native, usdc].sort().join(',') || pair === [weth, usdc].sort().join(',')) return []
-      if (pair === [native, dai].sort().join(',') || pair === [weth, dai].sort().join(',')) return [wethDai]
-      if (pair === [dai, usdc].sort().join(',')) return [daiUsdc]
+      if (Number(chainId) !== 1) {return []}
+      if (pair === [native, usdc].sort().join(',') || pair === [weth, usdc].sort().join(',')) {return []}
+      if (pair === [native, dai].sort().join(',') || pair === [weth, dai].sort().join(',')) {return [wethDai]}
+      if (pair === [dai, usdc].sort().join(',')) {return [daiUsdc]}
       return []
     })
 

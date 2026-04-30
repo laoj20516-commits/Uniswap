@@ -12,7 +12,7 @@ import { Address, BigDecimal, BigInt, Bytes, ethereum, log } from '@graphprotoco
 import { DAY, getIntervalFromTimestamp, HOUR, YEAR } from './time'
 import { Multicall } from '../../generated/templates/Llamma/Multicall'
 import { MonetaryPolicy } from '../../generated/templates/Llamma/MonetaryPolicy'
-import { getBalanceOf, getDecimals } from './erc20'
+import { getBalanceOf } from './erc20'
 import { getPlatform } from './platform'
 import { takeUserStateSnapshot } from './userstate'
 

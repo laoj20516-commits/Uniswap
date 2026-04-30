@@ -11,7 +11,10 @@ import { GetProps, SizeTokens, View, styled } from 'tamagui'
 import { withAnimated } from 'ui/src/components/factories/animated'
 
 /** View's style props type — used so variant config matches what styled(View) passes. */
-type ViewStyleProps = Partial<GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, {}>>
+// Third generic: Tamagui static config slot (no extra props on View here).
+type ViewStyleProps = Partial<
+  GetFinalProps<RNTamaguiViewNonStyleProps, StackStyleBase, Record<string, unknown>>
+>
 
 import { animationsEnter, animationsEnterExit, animationsExit } from 'ui/src/animations/presets'
 

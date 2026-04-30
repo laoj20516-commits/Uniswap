@@ -10,8 +10,9 @@
     "@typescript-eslint/eslint-plugin": "8.57.2",
     "@typescript-eslint/parser": "8.57.2",
     "@typescript-eslint/utils": "8.57.2",
+    "confusing-browser-globals": "1.0.11",
     "eslint-config-prettier": "8.10.0",
-    "eslint-config-turbo": "latest",
+    "eslint-config-turbo": "2.5.4",
     "eslint-import-resolver-typescript": "3.6.3",
     "eslint-plugin-check-file": "2.8.0",
     "eslint-plugin-cypress": "2.15.2",
@@ -51,7 +52,20 @@
     "base.js",
     "interface.js",
     "native.js",
-    "load.js"
+    "node.js",
+    "load.js",
+    "webPlatform.js",
+    "extension.js",
+    "mobile.js",
+    "overrides/tamaguiConfigEntry.js",
+    "plugins/no-unwrapped-t.js",
+    "plugins/custom-map-sort.js",
+    "plugins/prevent-this-method-destructure.js",
+    "plugins/no-undefined-or.js",
+    "plugins/i18n.js",
+    "plugins/no-redux-modals.js",
+    "scripts/verify-craco-test-no-jest-config.cjs",
+    "scripts/verify-craco-test-no-jest-config.manifest.json"
   ],
   "homepage": "https://github.com/Uniswap/eslint-config#readme",
   "license": "MIT",
@@ -63,6 +77,8 @@
   "scripts": {
     "format": "../../scripts/prettier.sh",
     "lint": "eslint .",
-    "test": "jest"
+    "test": "jest",
+    "verify:craco-test": "node ./scripts/verify-craco-test-no-jest-config.cjs",
+    "verify:web-craco-test": "node ./scripts/verify-craco-test-no-jest-config.cjs --packageRoot apps/web"
   }
 }

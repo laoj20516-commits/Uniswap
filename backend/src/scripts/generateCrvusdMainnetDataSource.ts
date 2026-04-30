@@ -117,7 +117,7 @@ async function generateCrvusdMainnetDataSource(): Promise<void> {
     const msg = error instanceof Error ? error.message : String(error)
     const cause = error instanceof Error && (error as Error & { cause?: unknown }).cause
     console.error('❌ Failed to fetch crvUSD Mainnet subgraph:', msg)
-    if (cause) console.error('   Cause:', cause)
+    if (cause) {console.error('   Cause:', cause)}
     if (msg.includes('auth error') || msg.includes('authorization')) {
       console.error('   Tip: Set THEGRAPH_API_KEY in .env.defaults, or CRVUSD_MAINNET_SUBGRAPH_URL with API key in path.')
     } else if (msg.includes('fetch failed') || msg.includes('Failed to fetch')) {

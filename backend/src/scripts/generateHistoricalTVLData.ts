@@ -67,12 +67,12 @@ function getCanonicalChainId(chain: Chain): number {
 }
 
 function warnChainIdMismatchOnce(chain: Chain, rawChainId: number | string | undefined, tokenAddress: string): void {
-  if (rawChainId == null) return
+  if (rawChainId == null) {return}
   const canonicalChainId = getCanonicalChainId(chain)
   const rawChainIdNumber = Number(rawChainId)
   if (!Number.isFinite(rawChainIdNumber) || rawChainIdNumber !== canonicalChainId) {
     const key = `${chain}:${tokenAddress.toLowerCase()}:${String(rawChainId)}->${canonicalChainId}`
-    if (chainIdMismatchWarned.has(key)) return
+    if (chainIdMismatchWarned.has(key)) {return}
     chainIdMismatchWarned.add(key)
     getLogger().warn(
       `Token chainId mismatch detected for ${chain}:${tokenAddress.substring(0, 8)}... (raw=${String(
@@ -413,7 +413,7 @@ async function findTokenId(
   // First try with GET_TOKEN_TVL_QUERY (includes priceUSD) to cache schema capabilities,
   // fallback to GET_TOKEN_EXISTS_QUERY if priceUSD is not supported
   // Note: We don't actually need priceUSD here, but checking helps cache schema info
-  let queryToUse = useSimplifiedQuery ? GET_TOKEN_EXISTS_QUERY : GET_TOKEN_TVL_QUERY
+  const queryToUse = useSimplifiedQuery ? GET_TOKEN_EXISTS_QUERY : GET_TOKEN_TVL_QUERY
   let retryWithSimplifiedQuery = false
 
   try {
@@ -556,7 +556,7 @@ async function findTokenId(
         return {
           found: false,
           errorType: 'UNKNOWN',
-          errorMessage: errorMessage,
+          errorMessage,
         }
       }
     }
@@ -830,7 +830,7 @@ async function fetchTokenHistoricalTVL(
       result = await chainClient.query<GetTokenDayDataQuery>({
         query: useSimpleQuery ? GET_TOKEN_DAY_DATA_SIMPLE_QUERY : GET_TOKEN_DAY_DATA_QUERY,
         variables: {
-          tokenId: tokenId,
+          tokenId,
           days: Math.min(days, MAX_DAYS_TO_FETCH),
         },
         fetchPolicy: 'network-only',
@@ -881,7 +881,7 @@ async function fetchTokenHistoricalTVL(
         result = await chainClient.query<GetTokenDayDataQuery>({
           query: GET_TOKEN_DAY_DATA_SIMPLE_QUERY,
           variables: {
-            tokenId: tokenId,
+            tokenId,
             days: Math.min(days, MAX_DAYS_TO_FETCH),
           },
           fetchPolicy: 'network-only',

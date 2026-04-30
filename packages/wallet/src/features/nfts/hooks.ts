@@ -18,12 +18,16 @@ export function useNFT(owner?: Address, address?: Address, tokenId?: string): Gq
   const client = useApolloClient()
 
   const cacheIds = useMemo((): [string, string] | null => {
-    if (!owner || !address || !tokenId) return null
+    if (!owner || !address || !tokenId) {
+      return null
+    }
     return getNftBalanceCacheIds(owner, address, tokenId)
   }, [owner, address, tokenId])
 
   const cached = useMemo((): { ownedAsset?: GQLNftAsset } | null => {
-    if (!client || !cacheIds) return null
+    if (!client || !cacheIds) {
+      return null
+    }
     for (const id of cacheIds) {
       try {
         const data = client.cache.readFragment<{ id: string; ownedAsset?: GQLNftAsset }>({
@@ -31,7 +35,9 @@ export function useNFT(owner?: Address, address?: Address, tokenId?: string): Gq
           fragmentName: 'NftBalanceLookup',
           id,
         })
-        if (data?.ownedAsset) return data
+        if (data?.ownedAsset) {
+          return data
+        }
       } catch {
         continue
       }
@@ -48,7 +54,9 @@ export function useNFT(owner?: Address, address?: Address, tokenId?: string): Gq
   })
 
   const nftFromQuery = useMemo(() => {
-    if (cached?.ownedAsset) return cached.ownedAsset
+    if (cached?.ownedAsset) {
+      return cached.ownedAsset
+    }
     const conn = data?.portfolios?.[0]?.nftBalances
     const edges = conn && 'edges' in conn ? (conn as { edges: Array<{ node?: { ownedAsset?: { nftContract?: { address?: string }; tokenId?: string } } }> }).edges : []
     const node = edges.find(
@@ -58,10 +66,10 @@ export function useNFT(owner?: Address, address?: Address, tokenId?: string): Gq
     return (node?.ownedAsset ?? undefined) as GQLNftAsset | undefined
   }, [cached, data, address, tokenId])
 
-  const refetchFn = useMemo(() => {
+  const refetchFn = useMemo((): (() => void) | typeof refetch => {
     if (cached?.ownedAsset) {
-      return () => {
-        client.refetchQueries({ include: ['Nfts'] })
+      return (): void => {
+        client.refetchQueries({ include: ['Nfts'] }).catch(() => undefined)
       }
     }
     return refetch

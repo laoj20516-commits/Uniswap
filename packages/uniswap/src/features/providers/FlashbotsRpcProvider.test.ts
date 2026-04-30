@@ -1,36 +1,88 @@
 import { Signer } from '@ethersproject/abstract-signer'
 import { JsonRpcProvider } from '@ethersproject/providers'
-import { ConnectionInfo } from '@ethersproject/web'
+import nock from 'nock'
 import {
   buildFlashbotsProtectRpcUrl,
   FlashbotsRpcProvider,
   FLASHBOTS_RPC_URL,
   validateFlashbotsMevRefunds,
-} from './FlashbotsRpcProvider'
+} from 'uniswap/src/features/providers/FlashbotsRpcProvider'
 
-jest.mock('@ethersproject/web')
 const testAddress = '0xF570F45f598fD48AF83FABD692629a2caFe899ec'
+
+const FLASHBOTS_ORIGIN = 'https://rpc.flashbots.net'
+
+/** Flashbots Protect Fast path is `/fast` with query string (e.g. `originId`, optional `refund`). */
+function isFlashbotsFastPath(uri: string): boolean {
+  return uri === '/fast' || uri.startsWith('/fast?')
+}
+
+type FlashbotsProtectRpcNockMode = {
+  ethGetTransactionCount: 'success' | 'error'
+  /** When set, asserts `x-flashbots-signature` on `eth_getTransactionCount` requests. */
+  expectSignatureHeader?: string
+}
+
+/**
+ * HTTP-level stub for `rpc.flashbots.net` JSON-RPC POSTs. Uses real `@ethersproject/web` `fetchJson`
+ * (no `jest.spyOn` on `fetchJson`); nock intercepts Node `https` before it leaves the process.
+ */
+function installFlashbotsProtectRpcNock(mode: FlashbotsProtectRpcNockMode): nock.Scope {
+  return nock(FLASHBOTS_ORIGIN)
+    .persist()
+    .post(isFlashbotsFastPath)
+    .reply(200, function (this: nock.ReplyFnContext, _uri: string, requestBody: string | Record<string, unknown>) {
+      const body = (
+        typeof requestBody === 'string' ? JSON.parse(requestBody) : requestBody
+      ) as { method: string; id: number }
+      if (body.method === 'eth_chainId') {
+        return { jsonrpc: '2.0', id: body.id, result: '0x1' }
+      }
+      if (body.method === 'eth_getTransactionCount') {
+        if (mode.expectSignatureHeader !== undefined) {
+          const h = this.req.headers['x-flashbots-signature']
+          expect(h).toBe(mode.expectSignatureHeader)
+        }
+        if (mode.ethGetTransactionCount === 'error') {
+          return { jsonrpc: '2.0', id: body.id, error: { message: 'Test error', code: 123 } }
+        }
+        return { jsonrpc: '2.0', id: body.id, result: '0x3' }
+      }
+      throw new Error(`unexpected JSON-RPC method in nock: ${body.method}`)
+    })
+}
 
 describe('FlashbotsRpcProvider', () => {
   let mockSigner: jest.Mocked<Signer>
   let provider: FlashbotsRpcProvider
 
   beforeEach(() => {
-    jest.mock('@ethersproject/properties', () => ({
-      resolveProperties: jest.fn().mockImplementation((input) => Promise.resolve(input)),
-    }))
+    nock.cleanAll()
     mockSigner = {
       getAddress: jest.fn().mockResolvedValue(testAddress),
       signMessage: jest.fn().mockResolvedValue('0xsignature'),
     } as unknown as jest.Mocked<Signer>
-    provider = new FlashbotsRpcProvider({ signer: mockSigner, address: testAddress })
+    // Fixed chain id avoids JsonRpcProvider's initial async `detectNetwork` bootstrap (saves timers + duplicate work).
+    provider = new FlashbotsRpcProvider({ signer: mockSigner, address: testAddress }, undefined, undefined, 1)
   })
 
   afterEach(() => {
+    nock.cleanAll()
     jest.clearAllMocks()
+    jest.restoreAllMocks()
   })
 
   describe('getTransactionCount', () => {
+    jest.setTimeout(30_000)
+
+    beforeAll(() => {
+      nock.disableNetConnect()
+    })
+
+    afterAll(() => {
+      nock.enableNetConnect()
+    })
+
     it('should use super.getTransactionCount for non-pending blocks', async () => {
       const superGetTransactionCount = jest.spyOn(JsonRpcProvider.prototype, 'getTransactionCount')
       superGetTransactionCount.mockResolvedValue(5)
@@ -48,20 +100,16 @@ describe('FlashbotsRpcProvider', () => {
       const result = await provider.getTransactionCount('0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984', 'latest')
 
       expect(result).toBe(11)
-      expect(superGetTransactionCount).toHaveBeenCalledWith('0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984', 'latest')
+      expect(superGetTransactionCount).toHaveBeenCalledWith(
+        '0x1f9840a85d5aF5bf1D1762F925BDADdC4201F984',
+        'latest',
+      )
     })
 
     it('should use authenticated request for pending blocks', async () => {
-      const mockFetchJson = require('@ethersproject/web').fetchJson
-      mockFetchJson.mockImplementation((connection: ConnectionInfo, request: string) => {
-        const parsedRequest = JSON.parse(request)
-        if (parsedRequest.method === 'eth_chainId') {
-          return Promise.resolve(0x1)
-        } else if (parsedRequest.method === 'eth_getTransactionCount') {
-          expect(connection.headers?.['X-Flashbots-Signature']).toBe(`${testAddress}:0xsignature`)
-          return Promise.resolve(0x3)
-        }
-        return undefined
+      installFlashbotsProtectRpcNock({
+        ethGetTransactionCount: 'success',
+        expectSignatureHeader: `${testAddress}:0xsignature`,
       })
 
       const result = await provider.getTransactionCount(testAddress, 'pending')
@@ -71,8 +119,9 @@ describe('FlashbotsRpcProvider', () => {
     })
 
     it('should throw an error if the response contains an error', async () => {
-      const mockFetchJson = require('@ethersproject/web').fetchJson
-      mockFetchJson.mockResolvedValue({ error: { message: 'Test error', code: 123 } })
+      installFlashbotsProtectRpcNock({
+        ethGetTransactionCount: 'error',
+      })
 
       await expect(provider.getTransactionCount(testAddress, 'pending')).rejects.toThrow('Test error')
     })
@@ -166,6 +215,7 @@ describe('FlashbotsRpcProvider multi-refund URL', () => {
       {
         refunds: [{ address: '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa', percent: 25 }],
       },
+      1,
     )
     expect(p.connection.url).toContain('refund=0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa%3A25')
     expect(p.connection.url).not.toContain('0xF570F45f598fD48AF83FABD692629a2caFe899ec')

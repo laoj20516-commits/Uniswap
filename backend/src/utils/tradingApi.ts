@@ -441,12 +441,12 @@ export function getBridgeQuoteFromResponse(quoteResponse?: QuoteResponse): Bridg
  * @param chainId - Optional chain ID; when provided, also returns true for getNativeAddress(chain)
  */
 export function isNativeAddressForTradingApi(address: Maybe<string>, chainId?: number): boolean {
-  if (!address) return false
+  if (!address) {return false}
   const lower = address.toLowerCase()
-  if (lower === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()) return true
+  if (lower === NATIVE_ADDRESS_FOR_TRADING_API.toLowerCase()) {return true}
   if (chainId != null) {
     const chain = getChainFromChainId(chainId)
-    if (chain && lower === getNativeAddress(chain).toLowerCase()) return true
+    if (chain && lower === getNativeAddress(chain).toLowerCase()) {return true}
   }
   return false
 }

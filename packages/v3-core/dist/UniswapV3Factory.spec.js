@@ -2,12 +2,11 @@
 
 // test/UniswapV3Factory.spec.ts
 var import_hardhat = require("hardhat");
+var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
 
 // test/shared/expect.ts
 var import_chai = require("chai");
-var import_chai2 = require("@ethereum-waffle/chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)(import_chai2.waffleChai);
 (0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
 
 // test/shared/snapshotGasCost.ts
@@ -1404,7 +1403,6 @@ var TEST_ADDRESSES = [
   "0x1000000000000000000000000000000000000000",
   "0x2000000000000000000000000000000000000000"
 ];
-var createFixtureLoader = import_hardhat.waffle.createFixtureLoader;
 describe("UniswapV3Factory", () => {
   let wallet, other;
   let factory;
@@ -1413,35 +1411,37 @@ describe("UniswapV3Factory", () => {
     const factoryFactory = await import_hardhat.ethers.getContractFactory("UniswapV3Factory");
     return await factoryFactory.deploy();
   };
-  let loadFixture;
-  before("create fixture loader", async () => {
+  before("get signers", async () => {
     ;
     [wallet, other] = await import_hardhat.ethers.getSigners();
-    loadFixture = createFixtureLoader([wallet, other]);
   });
   before("load pool bytecode", async () => {
     poolBytecode = (await import_hardhat.ethers.getContractFactory("UniswapV3Pool")).bytecode;
   });
   beforeEach("deploy factory", async () => {
-    factory = await loadFixture(fixture);
+    factory = await (0, import_hardhat_network_helpers.loadFixture)(fixture);
   });
   it("owner is deployer", async () => {
     (0, import_chai.expect)(await factory.owner()).to.eq(wallet.address);
   });
   it("factory bytecode size", async () => {
-    (0, import_chai.expect)(((await import_hardhat.waffle.provider.getCode(factory.address)).length - 2) / 2).to.matchSnapshot();
+    (0, import_chai.expect)(((await import_hardhat.ethers.provider.getCode(factory.address)).length - 2) / 2).to.matchSnapshot();
   });
   it("pool bytecode size", async () => {
     await factory.createPool(TEST_ADDRESSES[0], TEST_ADDRESSES[1], 3e3 /* MEDIUM */);
     const poolAddress = getCreate2Address(factory.address, TEST_ADDRESSES, 3e3 /* MEDIUM */, poolBytecode);
-    (0, import_chai.expect)(((await import_hardhat.waffle.provider.getCode(poolAddress)).length - 2) / 2).to.matchSnapshot();
+    (0, import_chai.expect)(((await import_hardhat.ethers.provider.getCode(poolAddress)).length - 2) / 2).to.matchSnapshot();
   });
   it("initial enabled fee amounts", async () => {
     (0, import_chai.expect)(await factory.feeAmountTickSpacing(500 /* LOW */)).to.eq(TICK_SPACINGS[500 /* LOW */]);
     (0, import_chai.expect)(await factory.feeAmountTickSpacing(3e3 /* MEDIUM */)).to.eq(TICK_SPACINGS[3e3 /* MEDIUM */]);
     (0, import_chai.expect)(await factory.feeAmountTickSpacing(1e4 /* HIGH */)).to.eq(TICK_SPACINGS[1e4 /* HIGH */]);
   });
-  async function createAndCheckPool(tokens, feeAmount, tickSpacing = TICK_SPACINGS[feeAmount]) {
+  async function createAndCheckPool(tokens, feeAmount, tickSpacingArg) {
+    const tickSpacing = tickSpacingArg ?? ([500 /* LOW */, 3e3 /* MEDIUM */, 1e4 /* HIGH */].includes(feeAmount) ? TICK_SPACINGS[feeAmount] : void 0);
+    if (tickSpacing === void 0) {
+      throw new Error("tickSpacing is required for non-standard fee amounts");
+    }
     const create2Address = getCreate2Address(factory.address, tokens, feeAmount, poolBytecode);
     const create = factory.createPool(tokens[0], tokens[1], feeAmount);
     await (0, import_chai.expect)(create).to.emit(factory, "PoolCreated").withArgs(TEST_ADDRESSES[0], TEST_ADDRESSES[1], feeAmount, tickSpacing, create2Address);
@@ -1476,9 +1476,7 @@ describe("UniswapV3Factory", () => {
     it("fails if token a is 0 or token b is 0", async () => {
       await (0, import_chai.expect)(factory.createPool(TEST_ADDRESSES[0], constants2.AddressZero, 500 /* LOW */)).to.be.reverted;
       await (0, import_chai.expect)(factory.createPool(constants2.AddressZero, TEST_ADDRESSES[0], 500 /* LOW */)).to.be.reverted;
-      await (0, import_chai.expect)(factory.createPool(constants2.AddressZero, constants2.AddressZero, 500 /* LOW */)).to.be.revertedWith(
-        ""
-      );
+      await (0, import_chai.expect)(factory.createPool(constants2.AddressZero, constants2.AddressZero, 500 /* LOW */)).to.be.reverted;
     });
     it("fails if fee amount is not enabled", async () => {
       await (0, import_chai.expect)(factory.createPool(TEST_ADDRESSES[0], TEST_ADDRESSES[1], 250)).to.be.reverted;

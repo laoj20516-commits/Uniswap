@@ -1,4 +1,5 @@
 import type { Response } from '@playwright/test'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { expect, testWithAnvil as test } from 'playwright/fixtures'
 import { FeatureFlags, getFeatureFlagName } from 'uniswap/src/features/gating/flags'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
@@ -23,9 +24,11 @@ const ETHEREUM_RPC_URL_ENV_KEYS = [
 /** 与 `packages/uniswap/.../chainInfo.getQuicknodeEndpointUrl` 主网形态一致（Mainnet 无链中缀）。 */
 function addQuicknodeMainnetHostFromEndpointParts(hosts: Set<string>): void {
   const name =
-    process.env.REACT_APP_QUICKNODE_ENDPOINT_NAME?.trim() || process.env.QUICKNODE_ENDPOINT_NAME?.trim()
+    readReactAppEnvVar('REACT_APP_QUICKNODE_ENDPOINT_NAME')?.trim() ||
+    process.env.QUICKNODE_ENDPOINT_NAME?.trim()
   const token =
-    process.env.REACT_APP_QUICKNODE_ENDPOINT_TOKEN?.trim() || process.env.QUICKNODE_ENDPOINT_TOKEN?.trim()
+    readReactAppEnvVar('REACT_APP_QUICKNODE_ENDPOINT_TOKEN')?.trim() ||
+    process.env.QUICKNODE_ENDPOINT_TOKEN?.trim()
   if (!name || !token) {
     return
   }
@@ -39,7 +42,7 @@ function addQuicknodeMainnetHostFromEndpointParts(hosts: Set<string>): void {
 function ethereumMainnetRpcHostsFromEnv(): string[] {
   const hosts = new Set<string>()
   for (const key of ETHEREUM_RPC_URL_ENV_KEYS) {
-    const raw = process.env[key]?.trim()
+    const raw = (key.startsWith('REACT_APP_') ? readReactAppEnvVar(key) : process.env[key])?.trim()
     if (!raw) {
       continue
     }
@@ -56,10 +59,10 @@ function ethereumMainnetRpcHostsFromEnv(): string[] {
     hosts.add('eth-mainnet.g.alchemy.com')
   }
   // `REACT_APP_RPC_USE_BACKEND_PROXY=true` 时浏览器走同源 `/api/rpc`，主机为 dev server（见 `constants/rpcProxy.ts`）
-  if (process.env.REACT_APP_RPC_USE_BACKEND_PROXY === 'true') {
+  if (readReactAppEnvVar('REACT_APP_RPC_USE_BACKEND_PROXY') === 'true') {
     hosts.add('localhost')
     hosts.add('127.0.0.1')
-    const origin = process.env.REACT_APP_DOMAIN ?? process.env.DOMAIN
+    const origin = readReactAppEnvVar('REACT_APP_DOMAIN') ?? process.env.DOMAIN
     if (origin) {
       try {
         hosts.add(new URL(origin).hostname.toLowerCase())
@@ -155,11 +158,11 @@ test.describe('Identicon', () => {
 
     await expect(page.getByTestId(TestID.Web3StatusConnected)).toBeVisible({ timeout: 25_000 })
 
-    const statusIcon = page.getByTestId('StatusIconRoot')
+    const statusIcon = page.getByTestId(TestID.StatusIconRoot)
     await expect(statusIcon).toBeVisible({ timeout: 10_000 })
 
     // 网络已 settle；此处主要消化布局与 paint
-    await expect(statusIcon.getByTestId('IdenticonLoader')).toBeHidden({ timeout: 45_000 })
+    await expect(statusIcon.getByTestId(TestID.IdenticonLoader)).toBeHidden({ timeout: 45_000 })
     await expect(statusIcon.locator('svg').first()).toBeVisible({ timeout: 15_000 })
   })
 })

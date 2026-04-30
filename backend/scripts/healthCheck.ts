@@ -47,7 +47,7 @@ async function checkHealth() {
     // 检查 API 端点
     console.log('4. 检查 API 端点...');
     try {
-      const apiResponse = await axios.get(`${BASE_URL}/api/nonexistent`, { timeout: 5000 });
+      await axios.get(`${BASE_URL}/api/nonexistent`, { timeout: 5000 });
       console.log('   ⚠️ 意外的 API 响应');
     } catch (error: any) {
       if (error.response?.status === 404) {

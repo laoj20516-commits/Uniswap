@@ -1,5 +1,21 @@
-// same as tsconfig.json but without references which caused performance issues with typescript-eslint
+// Extends tsconfig.json without project references (typescript-eslint perf). Adds **/*.cjs so Jest / ESLint
+// config files participate in parserOptions.project (see .eslintrc.cjs).
 {
   "extends": "./tsconfig.json",
-  "references": []
+  "references": [],
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "**/*.json",
+    "../../index.d.ts",
+    "**/*.cjs",
+    ".eslintrc.cjs"
+  ],
+  "exclude": [
+    "node_modules",
+    "coverage",
+    "storybook-static",
+    ".storybook/storybook.requires.ts",
+    ".depcheckrc"
+  ]
 }

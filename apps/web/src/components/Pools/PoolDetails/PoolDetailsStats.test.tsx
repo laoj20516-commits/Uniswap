@@ -5,11 +5,11 @@ import { enableNetConnect } from 'nock'
 import store from 'state'
 import mockMediaSize from 'test-utils/mockMediaSize'
 import { validPoolDataResponse } from 'test-utils/pools/fixtures'
-import { act, render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { dismissTokenWarning } from 'uniswap/src/features/tokens/slice/slice'
 
-jest.mock('tamagui', () => ({
-  ...jest.requireActual('tamagui'),
+jest.mock('ui/src/tamagui/useMedia', () => ({
   useMedia: jest.fn(),
 }))
 
@@ -50,12 +50,7 @@ describe('PoolDetailsStats', () => {
   it('renders stats text correctly', async () => {
     mockMediaSize('xxl')
 
-    const { asFragment } = render(<PoolDetailsStats {...mockProps} />)
-    // After the first render, the extracted color is updated to an a11y compliant color
-    // This is why we need to wrap the fragment in act(...)
-    await act(async () => {
-      await asFragment
-    })
+    const { asFragment } = await renderAndFlush(<PoolDetailsStats {...mockProps} />)
     expect(asFragment()).toMatchSnapshot()
 
     expect(screen.getByText(/Stats/i)).toBeInTheDocument()
@@ -70,10 +65,7 @@ describe('PoolDetailsStats', () => {
 
   it('pool balance chart not visible on mobile', async () => {
     mockMediaSize('xl')
-    const { asFragment } = render(<PoolDetailsStats {...mockProps} />)
-    await act(async () => {
-      await asFragment
-    })
+    const { asFragment } = await renderAndFlush(<PoolDetailsStats {...mockProps} />)
     expect(asFragment()).toMatchSnapshot()
 
     expect(screen.queryByTestId('pool-balance-chart')).toBeNull()

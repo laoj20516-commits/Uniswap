@@ -2,13 +2,12 @@
 
 // test/shared/expect.ts
 var import_chai = require("chai");
-var import_chai2 = require("@ethereum-waffle/chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)(import_chai2.waffleChai);
 (0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
 
 // test/BitMath.spec.ts
 var import_hardhat = require("hardhat");
+var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
 
 // test/shared/snapshotGasCost.ts
 var import_ethers = require("ethers");
@@ -34,7 +33,7 @@ describe("BitMath", () => {
     return await factory.deploy();
   };
   beforeEach("deploy BitMathTest", async () => {
-    bitMath = await import_hardhat.waffle.loadFixture(fixture);
+    bitMath = await (0, import_hardhat_network_helpers.loadFixture)(fixture);
   });
   describe("#mostSignificantBit", () => {
     it("0", async () => {

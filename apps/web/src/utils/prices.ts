@@ -1,7 +1,8 @@
 import { Trade } from '@uniswap/router-sdk'
 import { Currency, CurrencyAmount, Fraction, Percent, TradeType } from '@uniswap/sdk-core'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 import { FeeAmount } from '@uniswap/v3-sdk'
+import type { ClassicTrade } from 'uniswap/src/features/transactions/swap/types/trade'
 import {
   ALLOWED_PRICE_IMPACT_HIGH,
   ALLOWED_PRICE_IMPACT_LOW,
@@ -16,8 +17,20 @@ import { DefaultTheme } from 'lib/styled-components'
 const THIRTY_BIPS_FEE = new Percent(30, BIPS_BASE)
 const INPUT_FRACTION_AFTER_FEE = ONE_HUNDRED_PERCENT.subtract(THIRTY_BIPS_FEE)
 
-export function computeRealizedPriceImpact(trade: Trade<Currency, Currency, TradeType>): Percent {
-  const realizedLpFeePercent = computeRealizedLPFeePercent(trade)
+/**
+ * 生产侧 `ClassicTrade` 继承自 `@uniswap/router-sdk` 的 `Trade`，但 TS 在跨包/多解析实例时会把二者判为
+ * 「私有字段 _outputAmount 声明不同」而不兼容。此处按运行时形状统一收窄为 router-sdk `Trade` 再算 LP 费。
+ */
+type TradeForRealizedLpFee =
+  | Trade<Currency, Currency, TradeType>
+  | ClassicTrade<Currency, Currency, TradeType>
+
+function asRouterSdkTrade(trade: TradeForRealizedLpFee): Trade<Currency, Currency, TradeType> {
+  return trade as Trade<Currency, Currency, TradeType>
+}
+
+export function computeRealizedPriceImpact(trade: TradeForRealizedLpFee): Percent {
+  const realizedLpFeePercent = computeRealizedLPFeePercent(asRouterSdkTrade(trade))
   return trade.priceImpact.subtract(realizedLpFeePercent)
 }
 
@@ -63,10 +76,10 @@ function computeRealizedLPFeePercent(trade: Trade<Currency, Currency, TradeType>
 
 // computes price breakdown for the trade
 export function computeRealizedLPFeeAmount(
-  trade?: Trade<Currency, Currency, TradeType> | null,
+  trade?: TradeForRealizedLpFee | null,
 ): CurrencyAmount<Currency> | undefined {
   if (trade) {
-    const realizedLPFee = computeRealizedLPFeePercent(trade)
+    const realizedLPFee = computeRealizedLPFeePercent(asRouterSdkTrade(trade))
 
     // the amount of the input that accrues to LPs
     return CurrencyAmount.fromRawAmount(

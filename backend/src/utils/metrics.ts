@@ -118,7 +118,7 @@ export const metricsMiddleware = (req: any, res: any, next: any) => {
     httpRequestsInProgress.dec();
   });
 
-  next();
+  return next();
 };
 
 // 获取指标数据

@@ -2,15 +2,12 @@
  * ts-node --project=tsconfig.cdk.json scripts/get_quote.ts
  */
 import axios, { AxiosResponse } from 'axios'
-import dotenv from 'dotenv'
 import { QuoteQueryParams } from '../lib/handlers/quote/schema/quote-schema'
 import { QuoteResponse } from '../lib/handlers/schema'
 
+// monorepo .env.defaults + packages/routing-api/.env（后者覆盖 UNISWAP_ROUTING_API 等）
 // eslint-disable-next-line @typescript-eslint/no-var-requires
-const { envDefaultsPathFrom } = require('./resolve-repo-env-defaults.cjs') as {
-  envDefaultsPathFrom: (startDir: string) => string
-}
-dotenv.config({ path: envDefaultsPathFrom(__dirname) })
+require('./loadRoutingApiEnv.cjs')
 ;(async function () {
   const quotePost: QuoteQueryParams = {
     tokenInAddress: 'MKR',

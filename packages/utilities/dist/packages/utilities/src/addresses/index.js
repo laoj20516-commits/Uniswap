@@ -45,12 +45,14 @@ export function normalizeAddress(address, format) {
  */
 export function isSolanaAddress(address) {
     const trimmed = address.trim();
-    if (trimmed.startsWith('0x') || trimmed.startsWith('0X'))
+    if (trimmed.startsWith('0x') || trimmed.startsWith('0X')) {
         return false;
+    }
     if (trimmed.length >= 32 && trimmed.length <= 44) {
         const base58Pattern = /^[1-9A-HJ-NP-Za-km-z]+$/;
-        if (base58Pattern.test(trimmed))
+        if (base58Pattern.test(trimmed)) {
             return true;
+        }
     }
     return false;
 }
@@ -64,16 +66,20 @@ export function isSolanaAddress(address) {
  */
 export function getValidAddress(address, withChecksum = false, log = true, skipSolanaCheck = false) {
     try {
-        if (!address)
+        if (!address) {
             return null;
+        }
         const trimmed = address.trim();
-        if (!skipSolanaCheck && isSolanaAddress(trimmed))
+        if (!skipSolanaCheck && isSolanaAddress(trimmed)) {
             return null;
+        }
         const with0x = ensureLeading0x(trimmed);
-        if (withChecksum)
+        if (withChecksum) {
             return getAddress(with0x);
-        if (!HEX_ADDRESS_REGEX.test(with0x))
+        }
+        if (!HEX_ADDRESS_REGEX.test(with0x)) {
             throw new Error('Address has an invalid format');
+        }
         return normalizeAddress(with0x, AddressStringFormat.Lowercase);
     }
     catch (error) {
@@ -91,8 +97,9 @@ export function getValidAddress(address, withChecksum = false, log = true, skipS
  */
 export function asAddress(s) {
     const a = getValidAddress(s, true, false);
-    if (!a)
+    if (!a) {
         throw new Error(`Invalid address: ${s}`);
+    }
     return a;
 }
 export function areAddressesEqual(a1, a2) {

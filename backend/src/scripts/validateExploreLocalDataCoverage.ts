@@ -99,14 +99,14 @@ function main(): void {
 
   let pass = 0
   for (const t of tokens) {
-    if (tokenPassesExploreActivityFilter(t)) pass++
+    if (tokenPassesExploreActivityFilter(t)) {pass++}
   }
   const tokenTotal = tokens.length
   const tokenFailRate = tokenTotal > 0 ? 1 - pass / tokenTotal : 0
 
   let uPass = 0
   for (const t of unifiedTokens) {
-    if (tokenPassesExploreActivityFilter(t)) uPass++
+    if (tokenPassesExploreActivityFilter(t)) {uPass++}
   }
   const uTotal = unifiedTokens.length
   const uFailRate = uTotal > 0 ? 1 - uPass / uTotal : 0
@@ -114,7 +114,7 @@ function main(): void {
   const pools = readJsonArray<LocalPoolData>(localPoolsPath)
   let poolPass = 0
   for (const p of pools) {
-    if (poolHasExploreSignals(p)) poolPass++
+    if (poolHasExploreSignals(p)) {poolPass++}
   }
   const poolTotal = pools.length
   const poolFailRate = poolTotal > 0 ? 1 - poolPass / poolTotal : 0

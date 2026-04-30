@@ -91,7 +91,7 @@ async function measurePerformance<T>(
     const duration = Number(generateTimestamp('ms')) - startTime
     logErrorWithContext(operation, error, {
       ...context,
-      duration: duration,
+      duration,
       requestId: context.requestId || (`req_${Number(generateTimestamp('unix'))}` as string),
     })
     throw error
@@ -112,12 +112,12 @@ function deduplicateTokenProjectsTokens(
 ): TokenProjectsResolverResult {
   const seenTokenKey = new Set<string>()
   return projects.map((project) => {
-    if (!project?.tokens?.length) return project
+    if (!project?.tokens?.length) {return project}
     const tokens = project.tokens as Array<{ chain: string; address?: string | null }>
     const dedupedTokens = tokens.filter((t) => {
       const addr = (t?.address ?? '').toString().toLowerCase()
       const key = `${t?.chain ?? ''}:${addr}`
-      if (seenTokenKey.has(key)) return false
+      if (seenTokenKey.has(key)) {return false}
       seenTokenKey.add(key)
       return true
     })
@@ -198,8 +198,8 @@ export async function tokenProjects(
     throw new Error('GraphQLResolveInfo object is required')
   }
   const cached = getCachedForResolvedField<TokenProjectsResolverResult>(info, context.cacheDataSource, _)
-  if (cached != null) return deduplicateTokenProjectsTokens(cached)
-  if (shouldShortCircuitQueryField(info)) return []
+  if (cached != null) {return deduplicateTokenProjectsTokens(cached)}
+  if (shouldShortCircuitQueryField(info)) {return []}
   const argsFromInfo = extractFieldArguments(info, 'tokenProjects') ?? {}
   const params: QueryTokenProjectsArgs = {
     contracts: (argsFromInfo.contracts as ContractInput[] | undefined) ?? args.contracts,
@@ -237,7 +237,7 @@ export async function tokenProjects(
           context,
           requestContext
         )
-        if (cached != null) return deduplicateTokenProjectsTokens(cached)
+        if (cached != null) {return deduplicateTokenProjectsTokens(cached)}
 
         getLogger().debug('tokenProjects cache MISS, fetching project data', {
           ...requestContext,

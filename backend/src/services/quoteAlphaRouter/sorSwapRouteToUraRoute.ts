@@ -3,18 +3,20 @@
  * 逻辑对齐 packages/routing-api/lib/handlers/quote/quote.ts（SupportedPoolInRoute → 本仓库 V2/V3/V4PoolInRoute）。
  */
 
+import type { Currency, Token as SdkToken } from '@laotl5342/sdk-core'
 import { Protocol } from '@laotl5342/router-sdk'
 import { getAddress, routeAmountsToString, V4_ETH_WETH_FAKE_POOL } from '@uniswap/smart-order-router'
 import type { SwapRoute } from '@uniswap/smart-order-router'
 import { MixedRoute, V2Route, V3Route, V4Route } from '@uniswap/smart-order-router'
 import { Pair } from '@laotl5342/v2-sdk'
-import { Pool as V3Pool } from '@laotl5342/v3-sdk'
+import { FeeAmount, Pool as V3Pool } from '@laotl5342/v3-sdk'
 import { Pool as V4Pool } from '@uniswap/v4-sdk'
 import type { V2PoolInRoute, V3PoolInRoute, V4PoolInRoute } from '../quoteService.types.js'
 
-type TradeSide = 'exactIn' | 'exactOut'
+/** 与 routing-api `QuoteQueryParams.type` / 本仓库 Trading API `type` 字符串一致。 */
+export type SorClassicRouteTradeSide = 'exactIn' | 'exactOut'
 
-type UnsupportedPoolSummary = {
+export type UnsupportedPoolSummary = {
   constructorName: string
   keys: string[]
   poolType?: string
@@ -25,7 +27,7 @@ type UnsupportedPoolSummary = {
   token1?: string
 }
 
-function summarizeUnsupportedPool(pool: unknown): UnsupportedPoolSummary {
+export function summarizeUnsupportedPool(pool: unknown): UnsupportedPoolSummary {
   if (!pool || typeof pool !== 'object') {
     return {
       constructorName: typeof pool,
@@ -34,8 +36,8 @@ function summarizeUnsupportedPool(pool: unknown): UnsupportedPoolSummary {
   }
   const obj = pool as Record<string, unknown>
   const readMaybe = (v: unknown): string | undefined => {
-    if (typeof v === 'string') return v
-    if (typeof v === 'number' || typeof v === 'bigint' || typeof v === 'boolean') return String(v)
+    if (typeof v === 'string') {return v}
+    if (typeof v === 'number' || typeof v === 'bigint' || typeof v === 'boolean') {return String(v)}
     return undefined
   }
   return {
@@ -55,7 +57,7 @@ type V3TokenLike = {
   equals?: (other: unknown) => boolean
 }
 
-type V3PoolLike = {
+export type V3PoolLike = {
   token0: V3TokenLike
   token1: V3TokenLike
   fee: number | string | bigint
@@ -64,8 +66,8 @@ type V3PoolLike = {
   tickCurrent: number | string | bigint
 }
 
-function isV3PoolLike(pool: unknown): pool is V3PoolLike {
-  if (!pool || typeof pool !== 'object') return false
+export function isV3PoolLike(pool: unknown): pool is V3PoolLike {
+  if (!pool || typeof pool !== 'object') {return false}
   const p = pool as Record<string, unknown>
   const token0 = p.token0 as Record<string, unknown> | undefined
   const token1 = p.token1 as Record<string, unknown> | undefined
@@ -76,6 +78,30 @@ function isV3PoolLike(pool: unknown): pool is V3PoolLike {
   const hasSqrtRatioX96 = p.sqrtRatioX96 != null
   const hasTickCurrent = p.tickCurrent != null
   return hasToken0 && hasToken1 && hasFee && hasLiquidity && hasSqrtRatioX96 && hasTickCurrent
+}
+
+function tryV3PoolContractAddress(
+  tokenA: SdkToken,
+  tokenB: SdkToken,
+  fee: number | string | bigint,
+): string | undefined {
+  const n =
+    typeof fee === 'bigint' ? Number(fee) : typeof fee === 'string' ? parseInt(fee, 10) : fee
+  if (!Number.isFinite(n) || n < 0) {return undefined}
+  try {
+    return V3Pool.getAddress(tokenA, tokenB, n as FeeAmount)
+  } catch {
+    return undefined
+  }
+}
+
+/** 与 routing-api `v2PoolProvider.getPoolAddress(token0, token1)` 一致：Uniswap V2 CREATE2 池地址。 */
+function tryV2PairContractAddress(tokenA: SdkToken, tokenB: SdkToken): string | undefined {
+  try {
+    return Pair.getAddress(tokenA, tokenB)
+  } catch {
+    return undefined
+  }
 }
 
 function isZeroForOneV3(pool: V3PoolLike, tokenInWrapped: { address: string }): boolean {
@@ -89,8 +115,46 @@ function isZeroForOneV3(pool: V3PoolLike, tokenInWrapped: { address: string }): 
   return pool.token0.address.toLowerCase() === tokenInWrapped.address.toLowerCase()
 }
 
-function isEqualsComparableToken(value: unknown): value is { equals: (other: unknown) => boolean } {
-  return !!value && typeof value === 'object' && typeof (value as { equals?: unknown }).equals === 'function'
+/** 每条子路由上 `sorSwapRouteToUraRoute` 实际读取的字段（非完整 SOR `RouteWithValidQuote`）。 */
+export type SorClassicMapperV3SubRoute = {
+  protocol: Protocol.V3
+  route: V3Route
+  amount: { quotient: { toString: () => string } }
+  quote: { quotient: { toString: () => string } }
+  tokenPath: Currency[]
+}
+
+export type SorClassicMapperV2SubRoute = {
+  protocol: Protocol.V2
+  route: V2Route
+  amount: { quotient: { toString: () => string } }
+  quote: { quotient: { toString: () => string } }
+  tokenPath: Currency[]
+}
+
+export type SorClassicMapperFixtureSubRoute = SorClassicMapperV2SubRoute | SorClassicMapperV3SubRoute
+
+/**
+ * 测试或内部工具：用最小字段构造 `SwapRoute`，供 `sorSwapRouteToUraRoute` 消费。
+ * 生产路径由 AlphaRouter 返回完整对象，无需调用此函数。
+ */
+export function swapRouteForClassicRouteMapperTests(route: SorClassicMapperFixtureSubRoute[]): SwapRoute {
+  return { route } as SwapRoute
+}
+
+/**
+ * 构造 SOR `V3Route`（v3-sdk Route 不变量）；与 AlphaRouter 子路由 `route` 字段 shape 一致。
+ * SOR 侧泛型为 `Token`；原生币请传入 wrapped `Token`。
+ */
+export function buildSorV3Route(pools: V3Pool[], input: SdkToken, output: SdkToken): V3Route {
+  return new V3Route(pools, input, output)
+}
+
+/**
+ * 构造 SOR `V2Route`（v2-sdk Route 不变量）；与 AlphaRouter 子路由 `route` 字段一致（`@laotl5342/v2-sdk` `Pair`）。
+ */
+export function buildSorV2Route(pairs: Pair[], input: SdkToken, output: SdkToken): V2Route {
+  return new V2Route(pairs, input, output)
 }
 
 /**
@@ -99,7 +163,7 @@ function isEqualsComparableToken(value: unknown): value is { equals: (other: unk
 export function sorSwapRouteToUraRoute(
   swapRoute: SwapRoute,
   chainId: number,
-  typeParam: TradeSide,
+  typeParam: SorClassicRouteTradeSide,
 ): { route: Array<Array<V3PoolInRoute | V2PoolInRoute | V4PoolInRoute>>; routeString: string } {
   const { route } = swapRoute
   const out: Array<Array<V3PoolInRoute | V2PoolInRoute | V4PoolInRoute>> = []
@@ -136,11 +200,9 @@ export function sorSwapRouteToUraRoute(
         }
         const tIn = tokenIn.wrapped
         const tOut = tokenOut.wrapped
-        const zeroForOne = isEqualsComparableToken(nextPool.token0)
-          ? nextPool.token0.equals(tIn)
-          : getAddress(nextPool.token0).toLowerCase() === getAddress(tIn).toLowerCase()
         cur.push({
           type: 'v4-pool',
+          address: nextPool.poolId,
           tokenIn: {
             chainId: tIn.chainId,
             address: getAddress(tIn),
@@ -153,16 +215,12 @@ export function sorSwapRouteToUraRoute(
             symbol: tOut.symbol!,
             decimals: tOut.decimals,
           },
-          poolKey: {
-            currency0: getAddress(nextPool.token0),
-            currency1: getAddress(nextPool.token1),
-            fee: nextPool.fee,
-            tickSpacing: nextPool.tickSpacing,
-            hooks: nextPool.hooks.toString(),
-          },
-          zeroForOne,
+          sqrtRatioX96: nextPool.sqrtRatioX96.toString(),
+          liquidity: nextPool.liquidity.toString(),
+          tickCurrent: String(nextPool.tickCurrent),
           fee: String(nextPool.fee),
-          tickSpacing: nextPool.tickSpacing,
+          tickSpacing: String(nextPool.tickSpacing),
+          hooks: nextPool.hooks.toString(),
           amountIn: edgeAmountIn,
           amountOut: edgeAmountOut,
         })
@@ -170,8 +228,19 @@ export function sorSwapRouteToUraRoute(
         const v3Pool = nextPool as V3PoolLike
         const tIn = tokenIn.wrapped
         const tOut = tokenOut.wrapped
+        let v3PoolAddress: string | undefined
+        if (nextPool instanceof V3Pool) {
+          try {
+            v3PoolAddress = V3Pool.getAddress(nextPool.token0, nextPool.token1, nextPool.fee)
+          } catch {
+            v3PoolAddress = undefined
+          }
+        } else {
+          v3PoolAddress = tryV3PoolContractAddress(tIn as SdkToken, tOut as SdkToken, v3Pool.fee)
+        }
         cur.push({
           type: 'v3-pool',
+          ...(v3PoolAddress ? { address: v3PoolAddress } : {}),
           tokenIn: {
             chainId: tIn.chainId,
             address: tIn.address,
@@ -197,8 +266,10 @@ export function sorSwapRouteToUraRoute(
         const reserve1 = nextPool.reserve1
         const tIn = tokenIn.wrapped
         const tOut = tokenOut.wrapped
+        const v2PoolAddress = tryV2PairContractAddress(nextPool.token0, nextPool.token1)
         cur.push({
           type: 'v2-pool',
+          ...(v2PoolAddress ? { address: v2PoolAddress } : {}),
           tokenIn: {
             chainId: tIn.chainId,
             address: tIn.address,

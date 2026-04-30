@@ -213,17 +213,17 @@ async function updateTokenInfo() {
     // Update tokens array in project
     if (token.project.tokens && Array.isArray(token.project.tokens) && token.project.tokens.length > 0) {
       const projectToken = token.project.tokens[0]
-      if (symbol !== undefined) projectToken.symbol = symbol
-      if (name !== undefined) projectToken.name = name
-      if (decimals !== undefined) projectToken.decimals = decimals
+      if (symbol !== undefined) {projectToken.symbol = symbol}
+      if (name !== undefined) {projectToken.name = name}
+      if (decimals !== undefined) {projectToken.decimals = decimals}
     }
   }
 
   // Update market data if it exists
   if (token.market && token.market.token) {
-    if (symbol !== undefined) token.market.token.symbol = symbol
-    if (name !== undefined) token.market.token.name = name
-    if (decimals !== undefined) token.market.token.decimals = decimals
+    if (symbol !== undefined) {token.market.token.symbol = symbol}
+    if (name !== undefined) {token.market.token.name = name}
+    if (decimals !== undefined) {token.market.token.decimals = decimals}
   }
 
   // Create backup

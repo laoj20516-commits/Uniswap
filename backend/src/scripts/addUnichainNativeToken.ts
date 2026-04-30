@@ -155,7 +155,7 @@ function createUnichainNativeTokenEntry(): LocalTokenDataSource {
       spamCode: null,
       description: `${nativeCurrencyInfo.name} is a cryptocurrency token on ${chainName} (${UNICHAIN_CHAIN_ID})`,
       homepageUrl: explorerUrl,
-      infoLink: infoLink,
+      infoLink,
       twitterName: nativeCurrencyInfo.symbol,
       __typename: GraphQLTypename.TokenProject,
       tokens: [
@@ -176,7 +176,7 @@ function createUnichainNativeTokenEntry(): LocalTokenDataSource {
         } as ExtendedTokenReference,
       ],
       logoURI: logoPath, // ✅ 使用相对路径
-      logoUrl: logoUrl, // ✅ 添加完整 URL（与 unifiedDataSource.json 格式一致）
+      logoUrl, // ✅ 添加完整 URL（与 unifiedDataSource.json 格式一致）
       logo: {
         // ✅ 添加 logo 对象（与 unifiedDataSource.json 格式一致）
         id: `${tokenId}:logo`,

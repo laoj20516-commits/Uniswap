@@ -34,7 +34,7 @@ import {
 
 /** Jest mock 的 `config` 运行时可改；`Config` 类型里 `uniswapApiKey` 为只读。 */
 function setMockedUniswapApiKey(key: string): void {
-  ;(mockedUniswapConfig as { uniswapApiKey: string }).uniswapApiKey = key
+  (mockedUniswapConfig as { uniswapApiKey: string }).uniswapApiKey = key
 }
 
 describe('normalizeUniswapGraphqlApiKeyForGateway', () => {
@@ -148,6 +148,13 @@ describe('buildGraphqlWsConnectionParams', () => {
 
   it('should omit X-API-KEY for local WebSocket URLs like HTTP', () => {
     const p = buildGraphqlWsConnectionParams('ws://localhost:3000/v1/graphql')
+    expect(p['X-API-KEY']).toBeUndefined()
+    expect(p['x-request-source']).toBe('uniswap-test')
+  })
+
+  it('should omit X-API-KEY when HttpLink URI is relative (same as HTTP), regardless of resolved WS host', () => {
+    setMockedUniswapApiKey('test-uniswap-api-key')
+    const p = buildGraphqlWsConnectionParams('/v1/graphql')
     expect(p['X-API-KEY']).toBeUndefined()
     expect(p['x-request-source']).toBe('uniswap-test')
   })

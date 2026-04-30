@@ -4,23 +4,13 @@
  * 运行：yarn test --testPathPattern="getPoolService"
  */
 
-import { describe, expect, it, jest, beforeAll, beforeEach } from '@jest/globals'
+import { describe, expect, it, jest, beforeEach } from '@jest/globals'
 import { Chain } from '../types/chain.js'
 import { TokenStandard } from '../types/graphql.js'
 import type { LocalPoolDataSource } from '../types/dataSource.types.js'
 import type { GetPoolConfig } from './config/getPoolConfig.js'
 
-let getLocalPool: jest.Mock
-let getCached: jest.Mock
-let setCached: jest.Mock
-let getChainFromChainId: jest.Mock
-let isTestnetChainId: jest.Mock
-let getGetPoolTTLMs: jest.Mock
-let fetchSinglePoolFromSubgraph: jest.Mock
-let Pool: new (...args: unknown[]) => any
-let getPool: (request: Record<string, unknown>, config?: GetPoolConfig) => Promise<{ pool?: unknown }>
-
-beforeAll(async () => {
+jest.mock('../utils/logger.js', () => {
   const logStub = {
     debug: jest.fn(),
     info: jest.fn(),
@@ -30,84 +20,88 @@ beforeAll(async () => {
     verbose: jest.fn(),
     silly: jest.fn(),
   }
-  await jest.unstable_mockModule('../utils/logger.js', () => ({
+  return {
     __esModule: true,
     default: logStub,
     logger: logStub,
     getLogger: () => logStub,
     rawLogger: logStub,
-  }))
-
-  await jest.unstable_mockModule('../graphql/services/localDataService.js', () => ({
-    getLocalPool: jest.fn(),
-  }))
-
-  await jest.unstable_mockModule('../graphql/utils/graphQLcache.js', () => ({
-    getCached: jest.fn(),
-    setCached: jest.fn(),
-    clearExpiredEntries: jest.fn(),
-  }))
-
-  await jest.unstable_mockModule('../constants/chainAddresses.js', () => ({
-    getChainFromChainId: jest.fn(() => Chain.Ethereum),
-    isTestnetChainId: jest.fn(() => false),
-  }))
-
-  await jest.unstable_mockModule('./routeCacheTTL.js', () => ({
-    getGetPoolTTLMs: jest.fn(() => 120_000),
-  }))
-
-  await jest.unstable_mockModule('./config/getPoolConfig.js', () => ({
-    loadGetPoolConfig: jest.fn(() => ({
-      enableCache: true,
-      cacheTTL: 120_000,
-      enableValidation: true,
-      enableDetailedLogging: false,
-      filterTestnets: true,
-      useSubgraph: true,
-      fallbackToLocalData: true,
-      subgraphTimeout: 10_000,
-      maxRetries: 3,
-      retryDelay: 1000,
-    })),
-  }))
-
-  await jest.unstable_mockModule('../graphql/utils/CacheKeyBuilder.js', () => ({
-    CacheKeys: {
-      getPool: ({
-        chainId,
-        poolId,
-        protocolVersion,
-      }: {
-        chainId: number
-        poolId: string
-        protocolVersion: number
-      }) => `getPool:${chainId}:${poolId.toLowerCase().trim()}:${protocolVersion}`,
-    },
-  }))
-
-  await jest.unstable_mockModule('../graphql/services/getPoolService.subgraph.js', () => ({
-    fetchSinglePoolFromSubgraph: jest.fn(),
-  }))
-
-  const localData = await import('../graphql/services/localDataService.js')
-  const cache = await import('../graphql/utils/graphQLcache.js')
-  const chainAddresses = await import('../constants/chainAddresses.js')
-  const ttl = await import('./routeCacheTTL.js')
-  const subgraph = await import('../graphql/services/getPoolService.subgraph.js')
-  const poolsTypes = await import('@uniswap/client-pools/dist/pools/v1/types_pb.js')
-  const poolService = await import('./getPoolService.js')
-
-  getLocalPool = localData.getLocalPool as jest.Mock
-  getCached = cache.getCached as jest.Mock
-  setCached = cache.setCached as jest.Mock
-  getChainFromChainId = chainAddresses.getChainFromChainId as jest.Mock
-  isTestnetChainId = chainAddresses.isTestnetChainId as jest.Mock
-  getGetPoolTTLMs = ttl.getGetPoolTTLMs as jest.Mock
-  fetchSinglePoolFromSubgraph = subgraph.fetchSinglePoolFromSubgraph as jest.Mock
-  Pool = poolsTypes.Pool as new (...args: unknown[]) => any
-  getPool = poolService.getPool as typeof getPool
+  }
 })
+
+jest.mock('../graphql/services/localDataService.js', () => ({
+  getLocalPool: jest.fn(),
+}))
+
+jest.mock('../graphql/utils/graphQLcache.js', () => ({
+  getCached: jest.fn(),
+  setCached: jest.fn(),
+  clearExpiredEntries: jest.fn(),
+}))
+
+jest.mock('../constants/chainAddresses.js', () => ({
+  getChainFromChainId: jest.fn(() => Chain.Ethereum),
+  isTestnetChainId: jest.fn(() => false),
+}))
+
+jest.mock('./routeCacheTTL.js', () => ({
+  getGetPoolTTLMs: jest.fn(() => 120_000),
+}))
+
+jest.mock('./config/getPoolConfig.js', () => ({
+  loadGetPoolConfig: jest.fn(() => ({
+    enableCache: true,
+    cacheTTL: 120_000,
+    enableValidation: true,
+    enableDetailedLogging: false,
+    filterTestnets: true,
+    useSubgraph: true,
+    fallbackToLocalData: true,
+    subgraphTimeout: 10_000,
+    maxRetries: 3,
+    retryDelay: 1000,
+  })),
+}))
+
+jest.mock('../graphql/utils/CacheKeyBuilder.js', () => ({
+  CacheKeys: {
+    getPool: ({
+      chainId,
+      poolId,
+      protocolVersion,
+    }: {
+      chainId: number
+      poolId: string
+      protocolVersion: number
+    }) => `getPool:${chainId}:${poolId.toLowerCase().trim()}:${protocolVersion}`,
+  },
+}))
+
+jest.mock('../graphql/services/getPoolService.subgraph.js', () => ({
+  fetchSinglePoolFromSubgraph: jest.fn(),
+}))
+
+import * as localData from '../graphql/services/localDataService.js'
+import * as cache from '../graphql/utils/graphQLcache.js'
+import * as chainAddresses from '../constants/chainAddresses.js'
+import * as ttl from './routeCacheTTL.js'
+import * as subgraph from '../graphql/services/getPoolService.subgraph.js'
+import { Pool } from '@uniswap/client-pools/dist/pools/v1/types_pb.js'
+import { getPool } from './getPoolService.js'
+
+const getLocalPool = localData.getLocalPool as jest.MockedFunction<typeof localData.getLocalPool>
+const getCached = cache.getCached as jest.MockedFunction<typeof cache.getCached>
+const setCached = cache.setCached as jest.MockedFunction<typeof cache.setCached>
+const getChainFromChainId = chainAddresses.getChainFromChainId as jest.MockedFunction<
+  typeof chainAddresses.getChainFromChainId
+>
+const isTestnetChainId = chainAddresses.isTestnetChainId as jest.MockedFunction<
+  typeof chainAddresses.isTestnetChainId
+>
+const getGetPoolTTLMs = ttl.getGetPoolTTLMs as jest.MockedFunction<typeof ttl.getGetPoolTTLMs>
+const fetchSinglePoolFromSubgraph = subgraph.fetchSinglePoolFromSubgraph as jest.MockedFunction<
+  typeof subgraph.fetchSinglePoolFromSubgraph
+>
 
 /** pools.v1.ProtocolVersion（与 @uniswap/client-pools types_pb 一致，避免测试文件直接 import ESM protobuf） */
 const PV = {
@@ -238,7 +232,7 @@ describe('getPoolService (getPool)', () => {
     const res = await getPool({ chainId: 1, poolId: POOL }, testConfig())
 
     expect(res.pool).toBeDefined()
-    const pool = res.pool as Record<string, unknown>
+    const pool = res.pool as unknown as Record<string, unknown>
     expect(pool?.protocolVersion).toBe(PV.V3)
     expect(pool?.poolId).toBe(POOL.toLowerCase())
     expect(pool?.token0).toBe(T0.toLowerCase())

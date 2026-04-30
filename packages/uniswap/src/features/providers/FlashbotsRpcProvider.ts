@@ -1,6 +1,7 @@
 import { Signer } from '@ethersproject/abstract-signer'
 import { BigNumber } from '@ethersproject/bignumber'
 import { id } from '@ethersproject/hash'
+import type { Networkish } from '@ethersproject/networks'
 import { resolveProperties } from '@ethersproject/properties'
 import { BlockTag, JsonRpcProvider } from '@ethersproject/providers'
 import { ConnectionInfo, fetchJson } from '@ethersproject/web'
@@ -14,8 +15,8 @@ import { z } from 'zod'
 class AuthenticatedJsonRpcProvider extends JsonRpcProvider {
   protected readonly signer?: Signer
 
-  constructor(url: string, signer?: Signer) {
-    super(url)
+  constructor(url: string, signer?: Signer, network?: Networkish) {
+    super(url, network)
     this.signer = signer
   }
 }
@@ -206,14 +207,21 @@ export class FlashbotsRpcProvider extends AuthenticatedJsonRpcProvider {
    *    @default 50 when passed explicitly from caller; omitted from URL when undefined.
    *    @see {@link https://docs.flashbots.net/flashbots-protect/settings-guide#refunds}
    * @param protectOptions - Optional Protect settings (`hint`, `builder`, `readRpcUrl`, `refunds`, etc.).
+   * @param network - Optional ethers {@link Networkish}. When set, {@link JsonRpcProvider} uses a fixed chain
+   *    instead of scheduling an initial remote `eth_chainId` probe (faster in tests; production usually omits this).
    */
-  constructor(signerInfo?: SignerInfo, refundPercent?: number, protectOptions?: FlashbotsProtectRpcOptions) {
+  constructor(
+    signerInfo?: SignerInfo,
+    refundPercent?: number,
+    protectOptions?: FlashbotsProtectRpcOptions,
+    network?: Networkish,
+  ) {
     const baseUrl = buildFlashbotsProtectRpcUrl(protectOptions)
     const useMultiRefunds = Boolean(protectOptions?.refunds?.length)
     const refundString = useMultiRefunds
       ? ''
       : getLegacySingleRefundString(signerInfo?.address, refundPercent)
-    super(`${baseUrl}${refundString}`, signerInfo?.signer)
+    super(`${baseUrl}${refundString}`, signerInfo?.signer, network)
   }
 
   /**

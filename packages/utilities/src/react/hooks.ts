@@ -61,14 +61,12 @@ export function useAsyncData<T>(
     runCallback()
       .catch((error) => {
         const stillPendingWhenFailed = isPending
-        startTransition(() => {
-          if (stillPendingWhenFailed) {
-            lastCompletedAsyncCallbackRef.current = asyncCallback
-            setState((prevState) => ({ ...prevState, error, isLoading: false }))
-          } else {
-            setState((prevState) => ({ ...prevState, error }))
-          }
-        })
+        if (stillPendingWhenFailed) {
+          lastCompletedAsyncCallbackRef.current = asyncCallback
+          setState((prevState) => ({ ...prevState, error, isLoading: false }))
+        } else {
+          setState((prevState) => ({ ...prevState, error }))
+        }
       })
       .finally(() => {
         isPending = false
@@ -76,7 +74,7 @@ export function useAsyncData<T>(
 
     const handleCancel = onCancelRef.current
 
-    return () => {
+    return (): void => {
       if (!isPending) {
         return
       }
@@ -147,7 +145,7 @@ export function useOnClickOutside<T extends HTMLElement>(
 
     document.addEventListener('mousedown', handleClickOutside)
 
-    return () => {
+    return (): void => {
       document.removeEventListener('mousedown', handleClickOutside)
     }
   }, [node, ignoredNodes])

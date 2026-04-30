@@ -184,7 +184,7 @@ async function normalizeTokenAddressForProvider(
 ): Promise<string> {
   const { currencyFromChainIdAndAddress, isNativeCurrency } = await import('../graphql/utils/currencyResolver.js')
   const chain = getChainFromChainId(chainId)
-  if (!chain) return tokenAddress
+  if (!chain) {return tokenAddress}
   const currency = currencyFromChainIdAndAddress(chainId, tokenAddress)
   if (currency !== null && isNativeCurrency(currency)) {
     return currency.wrapped?.address ?? getWrappedNativeAddressByChain(chain)
@@ -202,7 +202,7 @@ async function resolveTokenOutForBridgeApi(
   tokenInChainId: number,
   tokenOutChainId: number
 ): Promise<string> {
-  if (tokenInChainId === tokenOutChainId) return tokenOut
+  if (tokenInChainId === tokenOutChainId) {return tokenOut}
   const resolved = await getBridgedTokenAddress(tokenOut, tokenInChainId, tokenOutChainId)
   return resolved ?? tokenOut
 }
@@ -217,7 +217,7 @@ async function resolveTokenInForBridgeApi(
   tokenInChainId: number,
   tokenOutChainId: number
 ): Promise<string> {
-  if (tokenInChainId === tokenOutChainId) return tokenIn
+  if (tokenInChainId === tokenOutChainId) {return tokenIn}
   const resolved = await getBridgedTokenAddress(tokenIn, tokenOutChainId, tokenInChainId)
   return resolved ?? tokenIn
 }

@@ -1,9 +1,11 @@
-import { abi as IUniswapV3PoolABI } from '@uniswap/v3-core/artifacts/contracts/interfaces/IUniswapV3Pool.sol/IUniswapV3Pool.json'
-import { Fixture } from 'ethereum-waffle'
-import { BigNumberish, constants, Wallet } from 'ethers'
-import { ethers, waffle } from 'hardhat'
+import { abi as IUniswapV3PoolABI } from '@laotl5342/v3-core/artifacts/contracts/interfaces/IUniswapV3Pool.sol/IUniswapV3Pool.json'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { BigNumberish, constants } from 'ethers'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import type { Fixture } from './shared/fixtureTypes'
+import type { IUniswapV3Factory } from '@laotl5342/v3-core/typechain'
 import {
-  IUniswapV3Factory,
   IWETH9,
   MockTimeNonfungiblePositionManager,
   NonfungiblePositionManagerPositionsGasTest,
@@ -21,13 +23,13 @@ import { extractJSONFromURI } from './shared/extractJSONFromURI'
 import getPermitNFTSignature from './shared/getPermitNFTSignature'
 import { encodePath } from './shared/path'
 import poolAtAddress from './shared/poolAtAddress'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 import { getMaxTick, getMinTick } from './shared/ticks'
 import { sortedTokens } from './shared/tokenSort'
 
 describe('NonfungiblePositionManager', () => {
-  let wallets: Wallet[]
-  let wallet: Wallet, other: Wallet
+  let wallets: SignerWithAddress[]
+  let wallet: SignerWithAddress, other: SignerWithAddress
 
   const nftFixture: Fixture<{
     nft: MockTimeNonfungiblePositionManager
@@ -35,8 +37,8 @@ describe('NonfungiblePositionManager', () => {
     tokens: [TestERC20, TestERC20, TestERC20]
     weth9: IWETH9
     router: SwapRouter
-  }> = async (wallets, provider) => {
-    const { weth9, factory, tokens, nft, router } = await completeFixture(wallets, provider)
+  }> = async () => {
+    const { weth9, factory, tokens, nft, router } = await completeFixture()
 
     // approve & fund wallets
     for (const token of tokens) {
@@ -60,13 +62,9 @@ describe('NonfungiblePositionManager', () => {
   let weth9: IWETH9
   let router: SwapRouter
 
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
-
-  before('create fixture loader', async () => {
-    wallets = await (ethers as any).getSigners()
+  before('get signers', async () => {
+    wallets = await ethers.getSigners()
     ;[wallet, other] = wallets
-
-    loadFixture = waffle.createFixtureLoader(wallets)
   })
 
   beforeEach('load fixture', async () => {
@@ -84,7 +82,7 @@ describe('NonfungiblePositionManager', () => {
         [tokens[0].address, tokens[1].address],
         FeeAmount.MEDIUM
       )
-      const code = await wallet.provider.getCode(expectedAddress)
+      const code = await ethers.provider.getCode(expectedAddress)
       expect(code).to.eq('0x')
       await nft.createAndInitializePoolIfNecessary(
         tokens[0].address,
@@ -92,7 +90,7 @@ describe('NonfungiblePositionManager', () => {
         FeeAmount.MEDIUM,
         encodePriceSqrt(1, 1)
       )
-      const codeAfter = await wallet.provider.getCode(expectedAddress)
+      const codeAfter = await ethers.provider.getCode(expectedAddress)
       expect(codeAfter).to.not.eq('0x')
     })
 
@@ -113,7 +111,7 @@ describe('NonfungiblePositionManager', () => {
         FeeAmount.MEDIUM
       )
       await factory.createPool(tokens[0].address, tokens[1].address, FeeAmount.MEDIUM)
-      const code = await wallet.provider.getCode(expectedAddress)
+      const code = await ethers.provider.getCode(expectedAddress)
       expect(code).to.not.eq('0x')
       await nft.createAndInitializePoolIfNecessary(
         tokens[0].address,
@@ -133,7 +131,7 @@ describe('NonfungiblePositionManager', () => {
       const pool = new ethers.Contract(expectedAddress, IUniswapV3PoolABI, wallet)
 
       await pool.initialize(encodePriceSqrt(3, 1))
-      const code = await wallet.provider.getCode(expectedAddress)
+      const code = await ethers.provider.getCode(expectedAddress)
       expect(code).to.not.eq('0x')
       await nft.createAndInitializePoolIfNecessary(
         tokens[0].address,
@@ -294,10 +292,34 @@ describe('NonfungiblePositionManager', () => {
       })
       const receipt = await tx.wait()
       const balanceAfter = await wallet.getBalance()
-      expect(balanceBefore).to.eq(balanceAfter.add(receipt.gasUsed.mul(tx.gasPrice)).add(100))
+      expect(balanceBefore).to.eq(balanceAfter.add(receipt.gasUsed.mul(tx.gasPrice!)).add(100))
     })
 
-    it('emits an event')
+    it('emits IncreaseLiquidity on mint', async () => {
+      await nft.createAndInitializePoolIfNecessary(
+        tokens[0].address,
+        tokens[1].address,
+        FeeAmount.MEDIUM,
+        encodePriceSqrt(1, 1)
+      )
+      const mintParams = {
+        token0: tokens[0].address,
+        token1: tokens[1].address,
+        tickLower: getMinTick(TICK_SPACINGS[FeeAmount.MEDIUM]),
+        tickUpper: getMaxTick(TICK_SPACINGS[FeeAmount.MEDIUM]),
+        fee: FeeAmount.MEDIUM,
+        recipient: other.address,
+        amount0Desired: 100,
+        amount1Desired: 100,
+        amount0Min: 0,
+        amount1Min: 0,
+        deadline: 10,
+      }
+      const { tokenId, liquidity, amount0, amount1 } = await nft.callStatic.mint(mintParams)
+      await expect(nft.mint(mintParams))
+        .to.emit(nft, 'IncreaseLiquidity')
+        .withArgs(tokenId, liquidity, amount0, amount1)
+    })
 
     it('gas first mint for pool', async () => {
       await nft.createAndInitializePoolIfNecessary(
@@ -509,7 +531,20 @@ describe('NonfungiblePositionManager', () => {
       expect(liquidity).to.eq(1100)
     })
 
-    it('emits an event')
+    it('emits IncreaseLiquidity', async () => {
+      const increaseParams = {
+        tokenId: tokenId,
+        amount0Desired: 100,
+        amount1Desired: 100,
+        amount0Min: 0,
+        amount1Min: 0,
+        deadline: 1,
+      }
+      const { liquidity, amount0, amount1 } = await nft.callStatic.increaseLiquidity(increaseParams)
+      await expect(nft.increaseLiquidity(increaseParams))
+        .to.emit(nft, 'IncreaseLiquidity')
+        .withArgs(tokenId, liquidity, amount0, amount1)
+    })
 
     it('can be paid with ETH', async () => {
       const [token0, token1] = sortedTokens(tokens[0], weth9)
@@ -593,7 +628,19 @@ describe('NonfungiblePositionManager', () => {
       })
     })
 
-    it('emits an event')
+    it('emits DecreaseLiquidity', async () => {
+      const decreaseParams = {
+        tokenId,
+        liquidity: 50,
+        amount0Min: 0,
+        amount1Min: 0,
+        deadline: 1,
+      }
+      const { amount0, amount1 } = await nft.connect(other).callStatic.decreaseLiquidity(decreaseParams)
+      await expect(nft.connect(other).decreaseLiquidity(decreaseParams))
+        .to.emit(nft, 'DecreaseLiquidity')
+        .withArgs(tokenId, 50, amount0, amount1)
+    })
 
     it('fails if past deadline', async () => {
       await nft.setTime(2)
@@ -696,7 +743,19 @@ describe('NonfungiblePositionManager', () => {
       })
     })
 
-    it('emits an event')
+    it('emits Collect', async () => {
+      await nft.connect(other).decreaseLiquidity({ tokenId, liquidity: 50, amount0Min: 0, amount1Min: 0, deadline: 1 })
+      const collectParams = {
+        tokenId,
+        recipient: wallet.address,
+        amount0Max: MaxUint128,
+        amount1Max: MaxUint128,
+      }
+      const { amount0, amount1 } = await nft.connect(other).callStatic.collect(collectParams)
+      await expect(nft.connect(other).collect(collectParams))
+        .to.emit(nft, 'Collect')
+        .withArgs(tokenId, wallet.address, amount0, amount1)
+    })
 
     it('cannot be called by other addresses', async () => {
       await expect(
@@ -812,7 +871,18 @@ describe('NonfungiblePositionManager', () => {
       })
     })
 
-    it('emits an event')
+    it('emits Transfer to the zero address on burn', async () => {
+      await nft.connect(other).decreaseLiquidity({ tokenId, liquidity: 100, amount0Min: 0, amount1Min: 0, deadline: 1 })
+      await nft.connect(other).collect({
+        tokenId,
+        recipient: wallet.address,
+        amount0Max: MaxUint128,
+        amount1Max: MaxUint128,
+      })
+      await expect(nft.connect(other).burn(tokenId))
+        .to.emit(nft, 'Transfer')
+        .withArgs(other.address, constants.AddressZero, tokenId)
+    })
 
     it('cannot be called by other addresses', async () => {
       await expect(nft.burn(tokenId)).to.be.revertedWith('Not approved')
@@ -910,8 +980,6 @@ describe('NonfungiblePositionManager', () => {
   })
 
   describe('#permit', () => {
-    it('emits an event')
-
     describe('owned by eoa', () => {
       const tokenId = 1
       beforeEach('create a position', async () => {
@@ -935,6 +1003,13 @@ describe('NonfungiblePositionManager', () => {
           amount1Min: 0,
           deadline: 1,
         })
+      })
+
+      it('emits Approval', async () => {
+        const { v, r, s } = await getPermitNFTSignature(other, nft, wallet.address, tokenId, 1)
+        await expect(nft.permit(wallet.address, tokenId, 1, v, r, s))
+          .to.emit(nft, 'Approval')
+          .withArgs(other.address, wallet.address, tokenId)
       })
 
       it('changes the operator of the position and increments the nonce', async () => {

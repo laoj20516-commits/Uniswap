@@ -104,7 +104,8 @@ jest.mock('uniswap/src/features/transactions/hooks/useUSDCPrice', () => {
 import { MultichainContext } from 'state/multichain/types'
 import { SendContext, SendContextType } from 'state/send/SendContext'
 import { SwapAndLimitContext } from 'state/swap/types'
-import { render, screen, waitFor, within } from 'test-utils/render'
+import { screen, waitFor, within } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { DAI, nativeOnChain } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { SwapTab } from 'uniswap/src/types/screens/interface'
@@ -175,7 +176,7 @@ const mockedSendContextTokenInput: SendContextType = {
 }
 
 function renderReviewFiat() {
-  return render(
+  return renderAndFlush(
     <MultichainContext.Provider value={mockMultichainContextValue}>
       <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
         <SendContext.Provider value={mockedSendContextFiatInput}>
@@ -191,8 +192,8 @@ describe('SendCurrencyInputform', () => {
     resetSendReviewModalTestState()
   })
 
-  it('should render input in fiat correctly', () => {
-    renderReviewFiat()
+  it('should render input in fiat correctly', async () => {
+    await renderReviewFiat()
     expect(screen.getByText('$1,000.00')).toBeVisible()
     expect(screen.getByText('100.00 DAI')).toBeVisible()
     expect(screen.getByText('hayden.eth')).toBeVisible()
@@ -203,8 +204,8 @@ describe('SendCurrencyInputform', () => {
     expect(modalComponent).toMatchSnapshot()
   })
 
-  it('should render input in token amount correctly', () => {
-    render(
+  it('should render input in token amount correctly', async () => {
+    await renderAndFlush(
       <MultichainContext.Provider value={mockMultichainContextValue}>
         <SwapAndLimitContext.Provider value={mockSwapAndLimitContextValue}>
           <SendContext.Provider value={mockedSendContextTokenInput}>
@@ -228,7 +229,7 @@ describe('SendCurrencyInputform', () => {
     s.unitagLoading = true
     s.ensAvatarLoading = false
 
-    const { rerender } = renderReviewFiat()
+    const { rerender } = await renderReviewFiat()
     const modal = screen.getByTestId('send-review-modal')
     expect(within(modal).getByTestId('IdenticonLoader')).toBeInTheDocument()
 
@@ -261,11 +262,11 @@ describe('SendCurrencyInputform', () => {
     })
   })
 
-  it('shows network cost placeholder until gas USD settles', () => {
+  it('shows network cost placeholder until gas USD settles', async () => {
     const s = getSendReviewModalTestState()
     s.usdcGasSettled = false
 
-    const { rerender } = renderReviewFiat()
+    const { rerender } = await renderReviewFiat()
     const modal = screen.getByTestId('send-review-modal')
     const networkCostRow = within(modal).getByText('Network cost').parentElement?.parentElement
     expect(networkCostRow).toBeTruthy()

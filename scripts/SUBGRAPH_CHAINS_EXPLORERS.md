@@ -91,4 +91,4 @@
 | monad            | monadscan.com | **61749700** |
 | xlayer-mainnet   | oklink.com/xlayer | **54875090** |
 
-**mainnet / base** 已按你之前截图更新在 `subgraph-sync-blocks.json`（mainnet≈24661102、base≈43383842，约 1 天前）。若需把上表里某几条链的 startBlock 也改成「最近 N 天」起点，可以说链名和 N，我按上表块高帮你算并写出要改的配置位置。
+**mainnet / base** 起点见 `subgraph-sync-blocks.json`（mainnet≈24661102、base≈44900000；可用 `node scripts/update-subgraph-sync-window.mjs` 滑动窗口）。若需把上表里某几条链的 startBlock 也改成「最近 N 天」起点，可以说链名和 N，我按上表块高帮你算并写出要改的配置位置。

@@ -2,7 +2,7 @@ import { BigNumber } from '@ethersproject/bignumber'
 import { Provider } from '@ethersproject/providers'
 import { Contract } from '@ethersproject/contracts'
 
-import { PERMIT2_INTERFACE } from '../abis/permit2Interface.js'
+import { PERMIT2_INTERFACE } from '../abis/permit2Interface'
 
 export interface AllowanceData {
   amount: BigNumber

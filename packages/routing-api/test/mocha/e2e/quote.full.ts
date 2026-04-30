@@ -177,6 +177,17 @@ const callAndExpectFail = async (quoteReq: Partial<QuoteQueryParams>, resp: { st
   }
 }
 
+/** Axios 错误带 response.data；断言失败等没有 response，避免 fail(undefined) 造成 TypeError 掩盖真实断言信息 */
+function failFromQuoteRequestCatch(err: unknown): never {
+  if (err && typeof err === 'object' && 'response' in err) {
+    const data = (err as { response?: { data?: unknown } }).response?.data
+    if (data !== undefined) {
+      fail(JSON.stringify(data))
+    }
+  }
+  throw err instanceof Error ? err : new Error(String(err))
+}
+
 const checkQuoteToken = (
   before: CurrencyAmount<Currency>,
   after: CurrencyAmount<Currency>,
@@ -3544,7 +3555,7 @@ describe('quote', function () {
             // and native for v4 pool routes
             expect(response.data.hitsCachedRoutes).to.be.true
           } catch (err: any) {
-            fail(JSON.stringify(err.response.data))
+            failFromQuoteRequestCatch(err)
           }
         })
 
@@ -3630,7 +3641,7 @@ describe('quote', function () {
             expect(status).to.equal(200)
             expect(response.data.hitsCachedRoutes).to.be.true
           } catch (err: any) {
-            fail(JSON.stringify(err.response.data))
+            failFromQuoteRequestCatch(err)
           }
         })
 
@@ -3721,7 +3732,7 @@ describe('quote', function () {
             }
           } catch (err: any) {
             console.log(err) // log to see which assertion in the try block failed
-            fail(JSON.stringify(err.response.data))
+            failFromQuoteRequestCatch(err)
           }
         })
 
@@ -3774,7 +3785,7 @@ describe('quote', function () {
 
             expect(response.data.hitsCachedRoutes).to.be.true
           } catch (err: any) {
-            fail(JSON.stringify(err.response.data))
+            failFromQuoteRequestCatch(err)
           }
         })
       })

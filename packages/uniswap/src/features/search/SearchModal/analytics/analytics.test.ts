@@ -14,7 +14,10 @@ import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
 import { MobileEventName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 
-jest.mock('uniswap/src/features/telemetry/send')
+jest.mock('uniswap/src/features/telemetry/send', () => ({
+  sendAnalyticsEvent: jest.fn(),
+  sendAppsFlyerEvent: jest.fn(),
+}))
 jest.mock('utilities/src/platform', () => ({
   isMobileApp: false,
 }))

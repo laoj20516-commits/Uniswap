@@ -154,10 +154,10 @@ export default function App() {
             <meta key={tag.name || tag.property || JSON.stringify(tag)} {...tag} />
           ))}
           <style>{`
+            html::-webkit-scrollbar-thumb {
+              background-color: ${colors.surface3.val};
+            }
             html {
-              ::-webkit-scrollbar-thumb {
-                background-color: ${colors.surface3.val};
-              }
               scrollbar-color: ${colors.surface3.val} ${colors.surface1.val};
             }
           `}</style>

@@ -642,13 +642,13 @@ const V4_CHAIN_CONFIG: Record<number, V4ChainConfig> = {
 function getV4EnvKey(chainId: number, key: string): string | undefined {
   const envKey = `V4_${chainId}_${key}`.toUpperCase().replace(/-/g, '_')
   const val = process.env[envKey]
-  if (val && typeof val === 'string' && val.startsWith('0x')) return val
+  if (val && typeof val === 'string' && val.startsWith('0x')) {return val}
   return process.env[`V4_${key}`] as string | undefined
 }
 
 export function getV4ChainConfig(chainId: number): V4ChainConfig | null {
   const base = V4_CHAIN_CONFIG[chainId]
-  if (!base) return null
+  if (!base) {return null}
   return {
     poolManager: getV4EnvKey(chainId, 'POOL_MANAGER') ?? base.poolManager,
     weth9: getV4EnvKey(chainId, 'WETH9') ?? base.weth9,

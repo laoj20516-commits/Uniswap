@@ -1,4 +1,5 @@
-import { LoadFixtureFunction } from '../types'
+import { Wallet } from 'ethers'
+import { ethers } from 'hardhat'
 import { uniswapFixture, mintPosition, UniswapFixtureType } from '../shared/fixtures'
 import {
   getMaxTick,
@@ -15,32 +16,35 @@ import {
   defaultTicksArray,
   expect,
 } from '../shared'
-import { createFixtureLoader, provider } from '../shared/provider'
+import { loadFixture } from '../shared/provider'
 import { HelperCommands, ERC20Helper, incentiveResultToStakeAdapter } from '../helpers'
 import { createTimeMachine } from '../shared/time'
 import { HelperTypes } from '../helpers/types'
 
-let loadFixture: LoadFixtureFunction
-
 describe('unit/Multicall', () => {
-  const actors = new ActorFixture(provider.getWallets(), provider)
-  const incentiveCreator = actors.incentiveCreator()
-  const lpUser0 = actors.lpUser0()
+  let actors: ActorFixture
+  let incentiveCreator: Wallet
+  let lpUser0: Wallet
+  let Time: ReturnType<typeof createTimeMachine>
+  let multicaller: Wallet
   const amountDesired = BNe18(10)
   const totalReward = BNe18(100)
   const erc20Helper = new ERC20Helper()
-  const Time = createTimeMachine(provider)
   let helpers: HelperCommands
   let context: UniswapFixtureType
-  const multicaller = actors.traderUser2()
 
-  before('loader', async () => {
-    loadFixture = createFixtureLoader(provider.getWallets(), provider)
+  before(async () => {
+    const wallets = await ethers.getSigners()
+    actors = new ActorFixture(wallets, ethers.provider)
+    incentiveCreator = actors.incentiveCreator()
+    lpUser0 = actors.lpUser0()
+    multicaller = actors.traderUser2()
+    Time = createTimeMachine(ethers.provider)
   })
 
   beforeEach('create fixture loader', async () => {
     context = await loadFixture(uniswapFixture)
-    helpers = HelperCommands.fromTestContext(context, actors, provider)
+    helpers = HelperCommands.fromTestContext(context, actors, ethers.provider)
   })
 
   it('is implemented', async () => {

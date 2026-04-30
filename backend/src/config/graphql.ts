@@ -8,7 +8,9 @@
 // server/src/config/graphql.ts
 import { resolve } from 'path';
 import { getRepoRootDir } from '../utils/runtimePaths.js';
+import { redactSubgraphUrlForLog } from '../utils/redactSubgraphUrlForLog.js';
 import { loadRepoEnvDefaultsOnce } from './loadRepoEnvDefaults.js';
+import { getLogger } from '../utils/logger.js';
 
 const repoRootDir = getRepoRootDir();
 
@@ -84,10 +86,10 @@ function extractApiKeyFromUrl(url: string): string | null {
  */
 function pickAbsoluteSubgraphUrl(...candidates: (string | undefined | null)[]): string | undefined {
   for (const c of candidates) {
-    if (c == null) continue;
+    if (c == null) {continue;}
     const t = String(c).trim();
-    if (t === '') continue;
-    if (!t.startsWith('http://') && !t.startsWith('https://')) continue;
+    if (t === '') {continue;}
+    if (!t.startsWith('http://') && !t.startsWith('https://')) {continue;}
     try {
       const u = new URL(t);
       if (u.protocol === 'http:' || u.protocol === 'https:') {
@@ -613,16 +615,20 @@ try {
   const urlHasApiKey = !!extractApiKeyFromUrl(graphQLConfig.UNISWAP_V3_SUBGRAPH_URL);
   const hasApiKey = !!graphQLConfig.THEGRAPH_API_KEY || urlHasApiKey;
 
-  if (!backendCliQuietStartup) {
+  // 与上方 .env.defaults 日志一致：test 下不刷屏；非 test 时对 URL 脱敏（与 generateLocalPoolsData redact 规则一致）
+  if (process.env.NODE_ENV !== 'test' && !backendCliQuietStartup) {
+    const asLogUrl = (u: string | undefined) =>
+      !u || u === 'Not configured' ? (u ?? 'Not configured') : redactSubgraphUrlForLog(u);
+    // eslint-disable-next-line no-console
     console.log('[GraphQL] Configuration loaded:', {
-      v3Url: graphQLConfig.UNISWAP_V3_SUBGRAPH_URL,
-      v2Url: graphQLConfig.UNISWAP_V2_SUBGRAPH_URL || 'Not configured',
-      v4Url: graphQLConfig.UNISWAP_V4_SUBGRAPH_URL || 'Not configured',
-      volumeMainnetUrl: graphQLConfig.VOLUME_MAINNET_SUBGRAPH_URL || 'Not configured',
-      crvusdMainnetUrl: graphQLConfig.CRVUSD_MAINNET_SUBGRAPH_URL || 'Not configured',
-      hasApiKey: hasApiKey,
+      v3Url: asLogUrl(graphQLConfig.UNISWAP_V3_SUBGRAPH_URL),
+      v2Url: asLogUrl(graphQLConfig.UNISWAP_V2_SUBGRAPH_URL || 'Not configured'),
+      v4Url: asLogUrl(graphQLConfig.UNISWAP_V4_SUBGRAPH_URL || 'Not configured'),
+      volumeMainnetUrl: asLogUrl(graphQLConfig.VOLUME_MAINNET_SUBGRAPH_URL || 'Not configured'),
+      crvusdMainnetUrl: asLogUrl(graphQLConfig.CRVUSD_MAINNET_SUBGRAPH_URL || 'Not configured'),
+      hasApiKey,
       apiKeySource: graphQLConfig.THEGRAPH_API_KEY ? 'environment' : (urlHasApiKey ? 'url' : 'none'),
-      fallback: graphQLConfig.FALLBACK_SUBGRAPH_URL,
+      fallback: asLogUrl(graphQLConfig.FALLBACK_SUBGRAPH_URL),
       queryTimeout: `${graphQLConfig.SUBGRAPH_QUERY_TIMEOUT || 30000}ms`,
       minUsableSubgraphPoolPrice: graphQLConfig.minUsableSubgraphPoolPrice,
       environment: process.env.NODE_ENV,
@@ -630,7 +636,7 @@ try {
   }
 } catch (error) {
   const message = error instanceof Error ? error.message : String(error);
-  console.error('[GraphQL] Configuration error:', message);
+  getLogger().error('[GraphQL] Configuration error', { message });
   // Jest：勿 `process.exit(1)`，否则会干掉 worker，其它并行套件出现 “import after environment torn down” 等假失败。
   if (process.env.JEST_WORKER_ID !== undefined) {
     throw new Error(`[GraphQL] Configuration error: ${message}`);

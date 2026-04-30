@@ -1,4 +1,4 @@
-import { normalizeColor } from '@tamagui/core'
+import { normalizeColor } from 'ui/src/tamagui/normalizeColor'
 import type { LinearGradientProps } from 'tamagui/linear-gradient'
 
 type GradientPoint = LinearGradientProps['start']

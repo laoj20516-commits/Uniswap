@@ -6,6 +6,7 @@ import { Permit2Provider } from 'contexts/Permit2Context'
 import { AssetActivityProvider } from 'graphql/data/apollo/AssetActivityProvider'
 import { TokenBalancesProvider } from 'graphql/data/apollo/TokenBalancesProvider'
 import { ConnectionProvider } from 'hooks/connectionProvider'
+import { PermitAfterConnectControlProvider } from 'hooks/permitAfterConnectControl'
 import type { PropsWithChildren } from 'react'
 import { HelmetProvider } from 'react-helmet-async/lib/index'
 import { Provider } from 'react-redux'
@@ -61,6 +62,11 @@ export const defaultApolloMocks: MockedResponse[] = [
             __typename: 'Portfolio',
             id: 'jest-mock-portfolio',
             tokensTotalDenominatedValue: { __typename: 'Amount', value: 0 },
+            tokensTotalDenominatedValueChange: {
+              __typename: 'AmountChange',
+              absolute: { __typename: 'Amount', value: 0 },
+              percentage: { __typename: 'Amount', value: 0 },
+            },
             tokenBalances: [],
           },
         ],
@@ -163,6 +169,11 @@ function MockedMismatchProvider({ children }: Readonly<PropsWithChildren>) {
 export type AppTestProvidersProps = PropsWithChildren<{
   /** When true, mounts `Web3ProviderUpdater` (see `test-utils/render` JSDoc). */
   web3Updater: boolean
+  /**
+   * Optional Statsig gate bootstrap for RTL (same mechanism as {@link StatsigTestProvider}).
+   * Prefer this over nesting a second `StatsigTestProvider` (invalid duplicate client context).
+   */
+  statsigGateValues?: Record<string, boolean>
 }>
 
 /**
@@ -172,15 +183,15 @@ export type AppTestProvidersProps = PropsWithChildren<{
  *
  * Same ordering as production `index.tsx` where it matters for wagmi + Connection.
  */
-export function AppTestProviders({ children, web3Updater }: AppTestProvidersProps) {
+export function AppTestProviders({ children, web3Updater, statsigGateValues }: AppTestProvidersProps) {
   return (
     <HelmetProvider>
       {/*
         Real `uniswap/src/features/gating/hooks` (no global jest.mock): bootstrap Statsig synchronously so
         `useStatsigClient` / `useFeatureGate` are not stuck on noop + warnings. Empty `gateValues` ⇒ flags off.
-        Opt-in flags: wrap UI with another StatsigTestProvider or pass gate names in the test file.
+        Pass `statsigGateValues` from `render(..., { statsigGateValues })` instead of nesting another Statsig root.
       */}
-      <StatsigTestProvider>
+      <StatsigTestProvider gateValues={statsigGateValues ?? {}}>
         <Provider store={store}>
           <QueryClientProvider client={webTestQueryClient}>
             <BrowserRouter>
@@ -191,12 +202,14 @@ export function AppTestProviders({ children, web3Updater }: AppTestProvidersProp
                       <ReactRouterUrlProvider>
                         <ThemeProvider>
                           <TamaguiProvider>
-                            <Permit2Provider>
-                              <ConnectionProvider>
-                                {web3Updater ? <Web3ProviderUpdater /> : null}
-                                <MockedMismatchProvider>{children}</MockedMismatchProvider>
-                              </ConnectionProvider>
-                            </Permit2Provider>
+                            <PermitAfterConnectControlProvider autoStartPermitFlow={!isTestEnv()}>
+                              <Permit2Provider>
+                                <ConnectionProvider>
+                                  {web3Updater ? <Web3ProviderUpdater /> : null}
+                                  <MockedMismatchProvider>{children}</MockedMismatchProvider>
+                                </ConnectionProvider>
+                              </Permit2Provider>
+                            </PermitAfterConnectControlProvider>
                           </TamaguiProvider>
                         </ThemeProvider>
                       </ReactRouterUrlProvider>

@@ -313,7 +313,10 @@ function LimitForm({ onCurrencyChange }: LimitFormProps) {
     parsedAmounts.input?.currency?.isNative
       ? undefined
       : (parsedAmounts.input as CurrencyAmount<Token>),
-    isSupportedChain ? UNIVERSAL_ROUTER_ADDRESS(UniversalRouterVersion.V1_2, chainId) : undefined,
+    // Limit orders + Universal Router are EVM/mainnet-only; `useIsSupportedChainId` is true for Solana (101) etc.
+    isLimitSupportedChain && chainId
+      ? UNIVERSAL_ROUTER_ADDRESS(UniversalRouterVersion.V1_2, chainId)
+      : undefined,
     TradeFillType.UniswapX,
   )
 

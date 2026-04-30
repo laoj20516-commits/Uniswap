@@ -30,7 +30,7 @@ export const staticCacheMiddleware = (req: Request, res: Response, next: NextFun
 
   // 其他静态文件短期缓存
   res.setHeader('Cache-Control', 'public, max-age=3600'); // 1小时
-  next();
+  return next();
 };
 
 // API 缓存配置
@@ -51,7 +51,7 @@ export const apiCacheMiddleware = (ttl: number = config.cache.ttl) => {
       return res.status(304).end();
     }
 
-    next();
+    return next();
   };
 };
 
@@ -84,7 +84,7 @@ export const memoryCacheMiddleware = (ttlSeconds: number = config.cache.ttl) => 
       return originalSend.call(this, data);
     };
 
-    next();
+    return next();
   };
 };
 

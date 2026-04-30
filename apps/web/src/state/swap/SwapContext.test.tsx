@@ -1,7 +1,7 @@
 import { MultichainContextProvider } from 'state/multichain/MultichainContext'
 import { SwapAndLimitContextProvider } from 'state/swap/SwapContext'
 import { useSwapAndLimitContext } from 'state/swap/useSwapContext'
-import { render } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { Flex } from 'ui/src'
 import { SwapTab } from 'uniswap/src/types/screens/interface'
 
@@ -11,14 +11,14 @@ jest.mock('hooks/useContract', () => ({
 }))
 
 describe('SwapAndLimitContext', () => {
-  test('should use context', () => {
+  test('should use context', async () => {
     let swapAndLimitContext
     const TestComponent = () => {
       swapAndLimitContext = useSwapAndLimitContext()
       return <Flex />
     }
 
-    render(
+    await renderAndFlush(
       <MultichainContextProvider>
         <SwapAndLimitContextProvider>
           <TestComponent />

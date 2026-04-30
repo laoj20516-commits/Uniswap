@@ -101,9 +101,9 @@ function useEnsQuery(
 
 /** Batch reverse ENS lookup. Returns map of address -> ENS name (or null). Used for WEB-6283 wallet hydrate. */
 async function getEnsNamesForAddressesFetch(addresses: Address[]): Promise<Record<string, string | null>> {
-  if (addresses.length === 0) return {}
+  if (addresses.length === 0) {return {}}
   const provider = createEthersProvider(UniverseChainId.Mainnet)
-  if (!provider) return Object.fromEntries(addresses.map((a) => [a.toLowerCase(), null]))
+  if (!provider) {return Object.fromEntries(addresses.map((a) => [a.toLowerCase(), null]))}
   const entries = await Promise.all(
     addresses.map(async (addr) => {
       const name = await getNameFetch(addr, provider)

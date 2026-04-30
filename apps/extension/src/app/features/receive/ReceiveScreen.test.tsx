@@ -1,5 +1,5 @@
 import { ReceiveScreen } from 'src/app/features/receive/ReceiveScreen'
-import { cleanup, render, screen } from 'src/test/test-utils'
+import { render, screen } from 'src/test/test-utils'
 import { ACCOUNT, preloadedWalletPackageState } from 'wallet/src/test/fixtures'
 
 const preloadedState = preloadedWalletPackageState({
@@ -7,18 +7,17 @@ const preloadedState = preloadedWalletPackageState({
 })
 
 describe('ReceiveScreen', () => {
-  it('renders without error', () => {
-    const tree = render(<ReceiveScreen />, { preloadedState })
+  it('renders without error', async () => {
+    const view = render(<ReceiveScreen />, { preloadedState })
 
-    expect(tree).toMatchSnapshot()
-    cleanup()
+    await screen.findByTestId('wallet-qr-code')
+    expect(view).toMatchSnapshot()
   })
 
-  it('renders a QR code', () => {
+  it('renders a QR code', async () => {
     render(<ReceiveScreen />, { preloadedState })
 
-    const qrCode = screen.getByTestId('wallet-qr-code')
-    expect(qrCode).toBeDefined()
-    cleanup()
+    const qrCode = await screen.findByTestId('wallet-qr-code')
+    expect(qrCode).toBeInTheDocument()
   })
 })

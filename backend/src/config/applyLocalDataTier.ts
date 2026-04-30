@@ -1,7 +1,7 @@
 /**
  * 本地数据分档（LOCAL_DATA_TIER）——在读取各服务 config 前统一应用 process.env。
  *
- * 档 A：开发 / 半离线（默认开发）；GetPosition 不打子图（GET_POSITION_USE_SUBGRAPH=false），外部 API 仍可由 .env 决定
+ * 档 A：开发 / 半离线（默认开发）；本地优先且默认关闭外部回退；GetPosition 不打子图
  * 档 B：严格本地 / CI 无子图（Explore + 交易子图 + GetPosition/GetRewards 外部 API 等，见 applyTierBStrictDataSourceEnv）
  * 档 C：不在此模块写死变量；请用 .env 自行对齐生产（见 backend/docs/LOCAL_DATA_TIERS.md）
  *
@@ -17,6 +17,15 @@ export function resetLocalDataTierEnvForTests(): void {
 
 function setEnv(key: string, value: string): void {
   process.env[key] = value
+}
+
+/** 本地优先时关闭外部网络回退，避免慢外部依赖拖慢主路径（quote / token / protection）。 */
+function applyNoExternalFallbackEnv(): void {
+  setEnv('TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED', 'false')
+  setEnv('INTERFACE_DATA_API_FORWARD_ENABLED', 'false')
+  setEnv('PROTECTION_EXTERNAL_API_ENABLED', 'false')
+  setEnv('FEEDATA_EXTERNAL_API_ENABLED', 'false')
+  setEnv('QUOTE_ATTACH_GAS_ESTIMATES', 'false')
 }
 
 /**
@@ -45,13 +54,14 @@ export function ensureLocalDataTierEnvApplied(): void {
 
   if (tier === 'A') {
     setEnv('USE_LOCAL_ONLY', 'true')
+    applyNoExternalFallbackEnv()
     setEnv('EXPLORE_STATS_FETCH_PRICE_HISTORY_FROM_GRAPHQL', 'true')
     setEnv('EXPLORE_STATS_INCLUDE_BOOSTED_APR', 'true')
     setEnv('GET_POSITION_USE_SUBGRAPH', 'false')
     if (process.env.NODE_ENV !== 'test') {
       // eslint-disable-next-line no-console
       console.debug(
-        '[localDataTier] LOCAL_DATA_TIER=A: USE_LOCAL_ONLY=true, EXPLORE_STATS_FETCH_PRICE_HISTORY_FROM_GRAPHQL=true, EXPLORE_STATS_INCLUDE_BOOSTED_APR=true, GET_POSITION_USE_SUBGRAPH=false',
+        '[localDataTier] LOCAL_DATA_TIER=A: USE_LOCAL_ONLY=true, 外部回退默认关闭(TOKEN_MARKET/INTERFACE_FORWARD/PROTECTION/FEEDATA/QUOTE_GAS_ESTIMATES), EXPLORE_STATS_FETCH_PRICE_HISTORY_FROM_GRAPHQL=true, EXPLORE_STATS_INCLUDE_BOOSTED_APR=true, GET_POSITION_USE_SUBGRAPH=false',
       )
     }
     return
@@ -90,6 +100,7 @@ function parseTierBSkipPriceHistory(): boolean {
  */
 function applyTierBStrictDataSourceEnv(): void {
   setEnv('USE_LOCAL_ONLY', 'true')
+  applyNoExternalFallbackEnv()
   setEnv('EXPLORE_STATS_FETCH_PRICE_HISTORY_FROM_GRAPHQL', 'false')
   setEnv('EXPLORE_STATS_INCLUDE_BOOSTED_APR', 'false')
   if (parseTierBSkipPriceHistory()) {

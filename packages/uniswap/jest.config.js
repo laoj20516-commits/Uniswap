@@ -1,6 +1,9 @@
 // this allows us to use es6, es2017, es2018 syntax (const, spread operators outside of array literals, etc.)
 /* eslint-env es6, es2017, es2018 */
 
+// Avoid preset forcing Node `timers` onto every global before Jest's fake timers (see `config/jest-presets/jest/setup.js`).
+process.env.JEST_SKIP_PRESET_NODE_TIMERS_PATCH = '1'
+
 const path = require('path')
 const preset = require('../../config/jest-presets/jest/jest-preset')
 const { resolveUniswapPackageJestCacheDirectory } = require('../../config/jest-presets/jest/uniswap-jest-cache-directory.cjs')
@@ -35,17 +38,22 @@ module.exports = {
   },
   setupFiles: [...(preset.setupFiles ?? []), './jest-setup-wagmi-mock.cjs', './jest-setup.js'],
   openHandlesTimeout: 2000,
+  // Do not set `forceExit` here — it prevents honest `--detectOpenHandles` runs. Default
+  // `yarn test` passes `--forceExit` via package.json; leak hunts use jest.open-handles.config.cjs.
   // we map core to tamagui's test bundle, this just makes setup simpler for jest
   moduleNameMapper: {
     ...preset.moduleNameMapper,
     '^punycode$': punycodeUserland,
     '@tamagui/core': '@tamagui/core/native-test',
     '@tamagui/web': '@tamagui/core/native-test',
-    // jest-expo merges repo tsconfig `paths` with `<rootDir>` only, which breaks `packages/*` aliases (see uniswap mapper).
+    // jest-expo merges repo tsconfig `paths` with `<rootDir>` only, which breaks `packages/*` and workspace aliases.
     '^uniswap/(.*)$': '<rootDir>/$1',
     '^utilities/(.*)$': '<rootDir>/../utilities/$1',
     '^ui/(.*)$': '<rootDir>/../ui/$1',
     '^wallet/(.*)$': '<rootDir>/../wallet/$1',
+    // Use `index.ts` (not `index.browser.ts`) so Jest can load the Node axios build when `JEST_WORKER_ID` is set
+    // (see `packages/axios/src/index.ts`); XHR + jsdom breaks nock for HTTPS + custom headers.
+    '^@laotl5342/axios$': '<rootDir>/../axios/src/index.ts',
     '^@uniswap/sdk-core$': '<rootDir>/../sdk-core/src',
   },
 }

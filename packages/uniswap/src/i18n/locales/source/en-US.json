@@ -1148,6 +1148,8 @@
   "notification.swap.pending.swap": "Swap pending",
   "notification.swap.pending.unwrap": "Unwrap pending",
   "notification.swap.pending.wrap": "Wrap pending",
+  "swap.bridgeQuoteUnavailable.title": "Cross-chain quote unavailable",
+  "swap.bridgeQuoteUnavailable.description": "Cross-chain quote is temporarily unavailable. Please try again.",
   "notification.transaction.approve.canceled": "Canceled {{currencySymbol}} approve.",
   "notification.transaction.approve.fail": "Failed to approve {{currencySymbol}} for use with {{address}}.",
   "notification.transaction.approve.success": "Approved {{currencySymbol}} for use with {{address}}.",

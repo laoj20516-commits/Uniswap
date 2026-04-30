@@ -7,11 +7,17 @@ import { usePoolsFromTokenAddress } from 'graphql/data/pools/usePoolsFromTokenAd
 import Router from 'react-router-dom'
 import { mocked } from 'test-utils/mocked'
 import { validBEPoolToken0, validBEPoolToken1, validParams } from 'test-utils/pools/fixtures'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 
-jest.mock('graphql/data/pools/usePoolsFromTokenAddress')
+jest.mock('graphql/data/pools/usePoolsFromTokenAddress', () => ({
+  ...jest.requireActual<typeof import('graphql/data/pools/usePoolsFromTokenAddress')>(
+    'graphql/data/pools/usePoolsFromTokenAddress',
+  ),
+  usePoolsFromTokenAddress: jest.fn(),
+}))
 jest.mock('react-router-dom', () => ({
   ...jest.requireActual('react-router-dom'),
   useParams: jest.fn(),
@@ -24,7 +30,7 @@ describe('TDPPoolTable', () => {
     jest.spyOn(Router, 'useParams').mockReturnValue(validParams)
   })
 
-  it('renders loading state', () => {
+  it('renders loading state', async () => {
     mocked(usePoolsFromTokenAddress).mockReturnValue({
       loading: true,
       errorV4: undefined,
@@ -34,14 +40,14 @@ describe('TDPPoolTable', () => {
       loadMore: jest.fn(),
     })
 
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <TokenDetailsPoolsTable chainId={UniverseChainId.Mainnet} referenceToken={mockToken} />,
     )
     expect(screen.getAllByTestId('cell-loading-bubble')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('renders error state', () => {
+  it('renders error state', async () => {
     mocked(usePoolsFromTokenAddress).mockReturnValue({
       loading: false,
       errorV4: new ApolloError({ errorMessage: 'error fetching data' }),
@@ -51,14 +57,14 @@ describe('TDPPoolTable', () => {
       loadMore: jest.fn(),
     })
 
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <TokenDetailsPoolsTable chainId={UniverseChainId.Mainnet} referenceToken={mockToken} />,
     )
     expect(screen.getByTestId('table-error-modal')).not.toBeNull()
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('renders data filled state', () => {
+  it('renders data filled state', async () => {
     const mockData = [
       {
         token0: validBEPoolToken0,
@@ -83,7 +89,7 @@ describe('TDPPoolTable', () => {
       loadMore: jest.fn(),
     })
 
-    const { asFragment } = render(
+    const { asFragment } = await renderAndFlush(
       <TokenDetailsPoolsTable chainId={UniverseChainId.Mainnet} referenceToken={mockToken} />,
     )
     expect(screen.getByTestId(`tdp-pools-table-${validBEPoolToken0.id}`)).not.toBeNull()

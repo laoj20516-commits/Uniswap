@@ -8,11 +8,14 @@
     "src/**/*.d.ts",
     "src/**/*.tsx",
     "src/**/*.json",
-    "src/**/*.mts",
     "src/data/tradingApi/__generated__/**/*.ts",
-    "../../index.d.ts"
+    "../../index.d.ts",
+    "../../packages/axios/src/**/*.ts"
   ],
   "references": [
+    {
+      "path": "../../packages/trading-api-route-types"
+    },
     {
       "path": "../../packages/ui"
     },
@@ -29,18 +32,6 @@
       "jest",
       "node"
     ],
-    // Align tsserver with `tsc`: child `paths` replaces the parent's entirely; duplicate base aliases + sdk-core.
-    "preserveSymlinks": false,
-    "paths": {
-      "ui": ["packages/ui/src/index.ts"],
-      "ui/*": ["packages/ui/*"],
-      "uniswap": ["packages/uniswap"],
-      "uniswap/*": ["packages/uniswap/*"],
-      "utilities": ["packages/utilities"],
-      "utilities/*": ["packages/utilities/*"],
-      "wallet": ["packages/wallet"],
-      "wallet/*": ["packages/wallet/*"],
-      "@uniswap/sdk-core": ["packages/sdk-core/src"]
-    }
+    "preserveSymlinks": false
   }
 }

@@ -3,6 +3,7 @@
  * (Monorepo 无 `uniswap/src/config`；避免引用不存在模块。)
  */
 
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { resolveGraphQLHttpUrl } from '../../../utils/resolveGraphQLHttpUrl'
 
 export { resolveGraphQLHttpUrl }
@@ -28,15 +29,15 @@ export function exportConfigDiagnostics(): ConfigDiagnostics {
     nodeEnv: process.env.NODE_ENV || 'development',
     graphqlEndpointConfigured: Boolean(
       process.env.GRAPHQL_URL_OVERRIDE?.trim() ||
-        process.env.REACT_APP_GRAPHQL_URL?.trim() ||
-        process.env.REACT_APP_AWS_API_ENDPOINT?.trim() ||
-        process.env.REACT_APP_UNISWAP_BASE_API_URL?.trim(),
+        readReactAppEnvVar('REACT_APP_GRAPHQL_URL')?.trim() ||
+        readReactAppEnvVar('REACT_APP_AWS_API_ENDPOINT')?.trim() ||
+        readReactAppEnvVar('REACT_APP_UNISWAP_BASE_API_URL')?.trim(),
     ),
     flags: {
       GRAPHQL_URL_OVERRIDE: Boolean(process.env.GRAPHQL_URL_OVERRIDE?.trim()),
-      REACT_APP_GRAPHQL_URL: Boolean(process.env.REACT_APP_GRAPHQL_URL?.trim()),
-      REACT_APP_AWS_API_ENDPOINT: Boolean(process.env.REACT_APP_AWS_API_ENDPOINT?.trim()),
-      REACT_APP_UNISWAP_BASE_API_URL: Boolean(process.env.REACT_APP_UNISWAP_BASE_API_URL?.trim()),
+      REACT_APP_GRAPHQL_URL: Boolean(readReactAppEnvVar('REACT_APP_GRAPHQL_URL')?.trim()),
+      REACT_APP_AWS_API_ENDPOINT: Boolean(readReactAppEnvVar('REACT_APP_AWS_API_ENDPOINT')?.trim()),
+      REACT_APP_UNISWAP_BASE_API_URL: Boolean(readReactAppEnvVar('REACT_APP_UNISWAP_BASE_API_URL')?.trim()),
     },
   }
 }

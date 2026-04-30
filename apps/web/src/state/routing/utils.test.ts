@@ -58,7 +58,7 @@ function toTokenInRoute(token: Token): TokenInRoute {
   return {
     address: token.address,
     chainId: token.chainId,
-    symbol: token.symbol,
+    symbol: token.symbol ?? '',
     decimals: token.decimals,
     buyFeeBps: token.buyFeeBps?.toString(),
     sellFeeBps: token.sellFeeBps?.toString(),

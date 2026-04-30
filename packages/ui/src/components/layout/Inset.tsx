@@ -1,4 +1,3 @@
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports
 import type { SpaceTokens } from 'tamagui'
 import { PropsWithChildren } from 'react'
 import { Flex } from 'ui/src/components/layout/Flex'

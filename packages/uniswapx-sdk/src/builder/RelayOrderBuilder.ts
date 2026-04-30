@@ -1,9 +1,9 @@
 import { BigNumber } from "ethers";
+import invariant from "tiny-invariant";
 
-import { OrderType, REACTOR_ADDRESS_MAPPING } from "../constants.js";
-import { MissingConfiguration } from "../errors.js";
-import { RelayFee, RelayInput, RelayOrder, RelayOrderInfo } from "../order/index.js";
-import { invariant } from "../utils/invariant.js";
+import { OrderType, REACTOR_ADDRESS_MAPPING } from "../constants";
+import { MissingConfiguration } from "../errors";
+import { RelayFee, RelayInput, RelayOrder, RelayOrderInfo } from "../order";
 
 /**
  * Helper builder for generating relay orders
@@ -73,7 +73,7 @@ export class RelayOrderBuilder {
   feeStartTime(feeStartTime: number): RelayOrderBuilder {
     invariant(this.info.fee !== undefined, "fee not set");
     this.info.fee = {
-      ...this.info.fee!,
+      ...this.info.fee,
       startTime: feeStartTime,
     };
     return this;
@@ -85,7 +85,7 @@ export class RelayOrderBuilder {
       this.info.deadline = feeEndTime;
     }
     this.info.fee = {
-      ...this.info.fee!,
+      ...this.info.fee,
       endTime: feeEndTime,
     };
     return this;
@@ -132,13 +132,13 @@ export class RelayOrderBuilder {
 
     return new RelayOrder(
       Object.assign(this.info, {
-        reactor: this.info.reactor!,
-        swapper: this.info.swapper!,
-        nonce: this.info.nonce!,
-        deadline: this.info.deadline!,
-        input: this.info.input!,
-        fee: this.info.fee!,
-        universalRouterCalldata: this.info.universalRouterCalldata!,
+        reactor: this.info.reactor,
+        swapper: this.info.swapper,
+        nonce: this.info.nonce,
+        deadline: this.info.deadline,
+        input: this.info.input,
+        fee: this.info.fee,
+        universalRouterCalldata: this.info.universalRouterCalldata,
       }),
       this.chainId,
       this.permit2Address

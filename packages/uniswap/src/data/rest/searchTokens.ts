@@ -1,7 +1,7 @@
 import { PartialMessage } from '@bufbuild/protobuf'
 import { ConnectError } from '@connectrpc/connect'
-import { useQuery } from '@connectrpc/connect-query'
-import { UseQueryResult } from '@tanstack/react-query'
+import { useQuery as useConnectQuery } from '@connectrpc/connect-query'
+import { UseQueryResult, useQuery } from '@tanstack/react-query'
 import { searchTokens } from '@uniswap/client-search/dist/search/v1/api-searchService_connectquery'
 import {
   SearchTokensRequest,
@@ -9,7 +9,10 @@ import {
   type Token as SearchToken,
 } from '@uniswap/client-search/dist/search/v1/api_pb'
 import { getNativeAddress } from 'uniswap/src/constants/addresses'
-import { restQueryEnabled, uniswapPostTransport } from './base'
+import { restQueryEnabled, uniswapPostTransport } from 'uniswap/src/data/rest/base'
+import { fetchSearchTokensFixtureByBasename } from 'uniswap/src/data/rest/fixtures/fetchConnectRestSearchFixture'
+import { searchFixtureBasenameSearchTokens } from 'uniswap/src/data/rest/fixtures/connectRestSearchFixtureWire'
+import { usePoolsFixtureQueryBranch } from 'uniswap/src/data/rest/fixtures/usePoolsFixtureQueryBranch'
 import { CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 import { parseProtectionInfo, parseSafetyLevel } from 'uniswap/src/data/rest/utils'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
@@ -25,6 +28,10 @@ import { currencyId } from 'uniswap/src/utils/currencyId'
  * @returns UseQueryResult<SearchTokensResponse, ConnectError>
  *
  * Client timeout: CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS（connect-rpc-short-timeout-ms.json，默认 30s），非 Explore/pools 长超时。
+ *
+ * **Fixture:** 与 Explore/Pools 相同开关：`REACT_APP_CONNECT_REST_EXPLORE_FIXTURE` + `getConnectRestFixtureBaseUrl()`；
+ * 磁盘文件名为 `SearchTokens.<hash>.json`（`searchFixtureBasenameSearchTokens`），且须出现在 `_fixture-index.json`。
+ * 未命中索引时走 live **POST** `/v2/search.v1.SearchService/SearchTokens`。
  */
 export function useSearchTokensQuery({
   input,
@@ -33,11 +40,26 @@ export function useSearchTokensQuery({
   input?: PartialMessage<SearchTokensRequest>
   enabled?: boolean
 }): UseQueryResult<SearchTokensResponse, ConnectError> {
-  return useQuery(searchTokens, input, {
+  const liveEnabled = restQueryEnabled(input, enabled)
+  const basename = searchFixtureBasenameSearchTokens(input)
+  const { useFixtureBranch, useLiveBranch } = usePoolsFixtureQueryBranch(basename, liveEnabled)
+
+  const fixtureQuery = useQuery({
+    queryKey: ['connectRestFixture', 'search', 'SearchTokens', basename],
+    queryFn: () => fetchSearchTokensFixtureByBasename(basename!),
+    enabled: useFixtureBranch,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: Number.POSITIVE_INFINITY,
+    retry: false,
+  })
+
+  const liveQuery = useConnectQuery(searchTokens, input, {
     transport: uniswapPostTransport,
-    enabled: restQueryEnabled(input, enabled),
+    enabled: useLiveBranch,
     callOptions: { timeoutMs: CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS },
   })
+
+  return (useFixtureBranch ? fixtureQuery : liveQuery) as UseQueryResult<SearchTokensResponse, ConnectError>
 }
 
 export function searchTokenToCurrencyInfo(token: SearchToken): CurrencyInfo | null {

@@ -10,9 +10,19 @@
 // 仅 webpack-dev-server（yarn web start）使用；与 apps/web/functions（Cloudflare Pages）无代码共用。
 // 本地 Node 后端 backend/src/routes/functions 与 functions 目录路径对齐；下列 SSR meta 规则是把对应 GET
 // 转到该后端以注入 og/twitter meta。不需要首屏 meta 时可用 env SETUP_PROXY_SKIP_SSR_META=1 跳过整段 SSR 代理。
+const fs = require('fs')
 const path = require('path')
+const express = require('express')
 const { createProxyMiddleware } = require('http-proxy-middleware')
-const { resolveConnectRpcV2Target, shouldSkipSsrMeta } = require('./setupProxy.utils')
+const {
+  resolveConnectRpcV2Target,
+  resolveDevBrowserOrigin,
+  shouldSkipSsrMeta,
+  shouldProxyExploreSsrMetaSuffixPathname,
+  resolveDevGraphqlHttpMountPath,
+  reduceWcRelayProxyWsErrorLog,
+  resolveWcRelayProxyWsErrorLogOptionsFromEnv,
+} = require('./setupProxy.utils')
 
 /** Same ms as utilities CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS (connect-rpc-long-timeout-ms.json). */
 const CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS = require(path.join(
@@ -22,53 +32,233 @@ const CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS = require(path.join(
 
 /**
  * webpack-dev-server setupProxy。`setupProxy.graphqlWsUpgrade` 供 craco 注册 HTTP `upgrade`，
- * 将同源 `ws://…/v1/graphql` 转到后端（须与下方 `graphqlProxyMiddleware` 为同一实例）。
+ * 将同源 `ws://…{GRAPHQL_PATH}` 转到后端（须与下方 `graphqlProxyMiddleware` 为同一实例；路径见 `resolveDevGraphqlHttpMountPath`）。
+ * `setupProxy.walletConnectRelayWsUpgrade`：同源 `ws(s)://…/wc-relay` → 官方 WalletConnect relay（与 craco 中 upgrade 监听一致）。
  * 执行顺序见 apps/web/PROXY_IMPLEMENTATION.md「GraphQL 订阅（WebSocket）与 craco / setupProxy 顺序」。
  */
 function setupProxy(app) {
-  /** 浏览器访问前端的 origin（须与 CRA PORT / REACT_APP_DOMAIN 一致；默认 :3000 → 后端代理 :4000） */
-  const devBrowserOrigin = (() => {
-    const fromDomain = (process.env.REACT_APP_DOMAIN || process.env.DOMAIN || '').trim().replace(/\/$/, '')
-    if (fromDomain) {
-      return fromDomain
+  // ----------------------------------------------------------
+  //  后端 base 与浏览器 dev origin（须同源策略：优先 REACT_APP_DOMAIN；否则与 resolveConnectRpcV2Target 对齐）
+  // ----------------------------------------------------------
+  const rawBackendBase = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
+  /**
+   * 完整后端 base URL（origin）：GraphQL、/api/*、/v2 ConnectRPC、/api/trading、/web 等代理共用。
+   * 与路径前缀「/v2」无独占关系；`resolveConnectRpcV2Target` 名称来自历史用法。
+   */
+  const backendOrigin = resolveConnectRpcV2Target(rawBackendBase)
+  const portParsed = Number.parseInt(String(process.env.PORT || '3000'), 10)
+  const devServerPort = Number.isFinite(portParsed) && portParsed > 0 ? portParsed : 3000
+  /** 浏览器访问前端的 origin（与 CRA PORT / REACT_APP_DOMAIN 一致；见 resolveDevBrowserOrigin） */
+  const devBrowserOrigin = resolveDevBrowserOrigin(devServerPort, rawBackendBase)
+  /** 与后端 `BACKEND_GRAPHQL_PATH`、`uniswapUrls` / `getGraphqlHttpMountPath` 一致（默认 `/v1/graphql`） */
+  const graphqlHttpPath = resolveDevGraphqlHttpMountPath()
+  /** `/wc-relay` 代理错误日志节流（SETUP_PROXY_WC_RELAY_LOG_*）；进程启动时解析一次。 */
+  const wcRelayWsErrorLogThrottleOpts = resolveWcRelayProxyWsErrorLogOptionsFromEnv(process.env)
+  const wcRelayTelemetrySummaryMsRaw = Number.parseInt(
+    String(process.env.SETUP_PROXY_WC_RELAY_TELEMETRY_SUMMARY_MS || '60000'),
+    10,
+  )
+  const wcRelayTelemetrySummaryMs =
+    Number.isFinite(wcRelayTelemetrySummaryMsRaw) && wcRelayTelemetrySummaryMsRaw >= 5000
+      ? wcRelayTelemetrySummaryMsRaw
+      : 60_000
+  const webVitalsHistoryLimitRaw = Number.parseInt(String(process.env.SETUP_PROXY_WEB_VITALS_HISTORY_LIMIT || '100'), 10)
+  const webVitalsHistoryLimit =
+    Number.isFinite(webVitalsHistoryLimitRaw) && webVitalsHistoryLimitRaw > 0 ? webVitalsHistoryLimitRaw : 100
+  /** @type {Array<Record<string, unknown>>} */
+  const webVitalsSamples = []
+
+  /**
+   * Strict nearest-rank percentile on sorted ascending values (p in [0, 1]).
+   * rank = ceil(p * n), clamped to [1, n], value is sorted[rank - 1].
+   * @param {number[]} sortedAsc
+   * @param {number} p
+   */
+  function percentileNearestRank(sortedAsc, p) {
+    const n = sortedAsc.length
+    if (n === 0) {
+      return null
     }
-    const p = Number.parseInt(String(process.env.PORT || '3000'), 10)
-    const port = Number.isFinite(p) && p > 0 ? p : 3000
-    return `http://localhost:${port}`
-  })()
+    const clamped = Math.min(1, Math.max(0, p))
+    const rank = Math.max(1, Math.min(n, Math.ceil(clamped * n)))
+    return sortedAsc[rank - 1]
+  }
+
+  /**
+   * @param {Array<Record<string, unknown>>} samples
+   */
+  function buildWebVitalsSummary(samples) {
+    /** @type {Map<string, number[]>} */
+    const byMetric = new Map()
+    for (const raw of samples) {
+      const row = raw && typeof raw === 'object' ? raw : {}
+      const metric = String(row.metric || 'unknown')
+      const deltaRaw = row.delta
+      const valueRaw = row.value
+      let n = Number.NaN
+      if (typeof deltaRaw === 'number' && Number.isFinite(deltaRaw)) {
+        n = deltaRaw
+      } else if (typeof valueRaw === 'number' && Number.isFinite(valueRaw)) {
+        n = valueRaw
+      } else if (typeof deltaRaw === 'string' && deltaRaw.trim() !== '') {
+        const parsed = Number(deltaRaw)
+        if (Number.isFinite(parsed)) {
+          n = parsed
+        }
+      } else if (typeof valueRaw === 'string' && valueRaw.trim() !== '') {
+        const parsed = Number(valueRaw)
+        if (Number.isFinite(parsed)) {
+          n = parsed
+        }
+      }
+      if (!Number.isFinite(n)) {
+        continue
+      }
+      const arr = byMetric.get(metric) || []
+      arr.push(n)
+      byMetric.set(metric, arr)
+    }
+    const metrics = {}
+    for (const [metric, values] of byMetric.entries()) {
+      const sorted = [...values].sort((a, b) => a - b)
+      const max = sorted[sorted.length - 1]
+      metrics[metric] = {
+        count: sorted.length,
+        p50: percentileNearestRank(sorted, 0.5),
+        p75: percentileNearestRank(sorted, 0.75),
+        max,
+      }
+    }
+    return { byMetric: metrics }
+  }
 
   // 添加日志，确认 setupProxy.js 被加载
   console.log('[setupProxy] ==========================================')
   console.log('[setupProxy] setupProxy.js loaded successfully')
   console.log('[setupProxy] Proxy configuration:')
+  console.log('[setupProxy]   - /web/raw.githubusercontent.com/* → 直连 GitHub Raw（token logo；不依赖后端是否提供该静态文件）')
+  console.log('[setupProxy]   - /web/* → backend 静态 apps/web/public/web（与 backend/src/index.ts express.static /web 一致）；本地 public/web 有同名文件时 bypass 直出')
   console.log('[setupProxy]   - /v1/amplitude-proxy → http://127.0.0.1:4000 (Amplitude 本地 noop)')
   console.log('[setupProxy]   - /v1/statsig-proxy → http://127.0.0.1:4000 (Statsig 本地后端代理)')
-  console.log('[setupProxy]   - /v1/graphql → backend（HTTP + WebSocket upgrade，WS 经 dev server 同源转发）')
+  console.log(
+    `[setupProxy]   - ${graphqlHttpPath} → backend（HTTP + WebSocket upgrade，WS 经 dev server 同源转发；env REACT_APP_BACKEND_GRAPHQL_PATH / BACKEND_GRAPHQL_PATH）`,
+  )
+  console.log(
+    '[setupProxy]   - /wc-relay → wss://relay.walletconnect.org（WebSocket；同源转发 relay，见 walletConnect.ts）；错误日志节流 env：SETUP_PROXY_WC_RELAY_LOG_WINDOW_MS（默认 10000）、SETUP_PROXY_WC_RELAY_LOG_MAX_DETAIL（默认 3）',
+  )
+  console.log(
+    `[setupProxy]   - /wc-relay telemetry summary enabled（window ${wcRelayTelemetrySummaryMs}ms; env SETUP_PROXY_WC_RELAY_TELEMETRY_SUMMARY_MS）`,
+  )
   console.log('[setupProxy]   - /v2/* (ConnectRPC) → backend（整段转发，与后端「本地 + 未命中转生产」一致）')
   console.log('[setupProxy]   - SETUP_PROXY_VERBOSE=1 时打印每条 /v2 代理日志')
-  console.log('[setupProxy]   - /api → http://127.0.0.1:4000')
   console.log(
-    '[setupProxy]   - SSR meta（可 SETUP_PROXY_SKIP_SSR_META=1 关闭）: /explore/tokens|pools, /tokens, /positions → backend',
+    `[setupProxy]   - /__dev/web-vitals（POST ingest, GET latest + per-metric p50/p75/max; history limit ${webVitalsHistoryLimit} via SETUP_PROXY_WEB_VITALS_HISTORY_LIMIT）`,
+  )
+  console.log(
+    '[setupProxy]   - SSR meta（可 SETUP_PROXY_SKIP_SSR_META=1 关闭）: /explore/tokens|pools/:chain/:address → backend',
   )
   console.log('[setupProxy] ==========================================')
+
+  // Parse JSON bodies for dev-only ingest routes (sendBeacon uses Blob + application/json).
+  app.use('/__dev', express.json({ limit: '256kb' }))
+
+  // ----------------------------------------------------------
+  //  /web/raw.githubusercontent.com → 直连上游（避免 ERR_SSL 误报场景下仍依赖后端静态镜像）
+  //  须在泛 /web 代理之前注册（更长前缀先匹配）
+  // ----------------------------------------------------------
+  app.use(
+    '/web/raw.githubusercontent.com',
+    createProxyMiddleware({
+      target: 'https://raw.githubusercontent.com',
+      changeOrigin: true,
+      secure: true,
+      logLevel: 'warn',
+      // 跨境/慢网拉 token logo 时默认代理易 504；与 /api 长超时同量级
+      timeout: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
+      proxyTimeout: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
+      pathRewrite: (pathname) => pathname.replace(/^\/web\/raw\.githubusercontent\.com/i, '') || '/',
+    }),
+  )
+
+  const publicWebRoot = path.join(__dirname, 'public', 'web')
+
+  // ----------------------------------------------------------
+  //  /web → 后端 Express `app.use('/web', express.static(apps/web/public/web))`（与 index.ts 一致）
+  //  bypass：apps/web/public/web 已有文件时由 WDS 直出，减少与后端静态不一致时的 404
+  // ----------------------------------------------------------
+  app.use(
+    '/web',
+    createProxyMiddleware({
+      target: backendOrigin,
+      changeOrigin: true,
+      logLevel: 'warn',
+      pathRewrite: (p) => '/web' + (p || ''),
+      secure: false,
+      bypass: (req) => {
+        try {
+          const pathname = (req.url || '').split('?')[0]
+          if (!pathname.startsWith('/web/')) {
+            return false
+          }
+          const rel = pathname.slice('/web/'.length)
+          if (!rel || rel.includes('..')) {
+            return false
+          }
+          const abs = path.join(publicWebRoot, rel)
+          if (fs.existsSync(abs) && fs.statSync(abs).isFile()) {
+            return pathname
+          }
+        } catch {
+          // ignore
+        }
+        return false
+      },
+      onProxyReq: (proxyReq) => {
+        proxyReq.setHeader('Origin', devBrowserOrigin)
+      },
+      onProxyRes: (proxyRes) => {
+        proxyRes.headers['access-control-allow-origin'] = '*'
+      },
+      onError: (err, req, res) => {
+        void req
+        console.error('[setupProxy] /web proxy error:', err.message)
+        if (!res.headersSent) {
+          res.status(502).type('text/plain; charset=utf-8').send(
+            [
+              '502 Bad Gateway — /web static proxy: backend unreachable.',
+              `Target: ${backendOrigin}/web`,
+              'Fix: start backend (e.g. port 4000) or set REACT_APP_BACKEND_BASE_URL.',
+              '若页面用 https:// 打开本地 :3000，会出现 ERR_SSL_PROTOCOL_ERROR：请改用 http://（CRA 开发服务器默认无 HTTPS）。',
+              err.message,
+            ].join('\n'),
+          )
+        }
+      },
+    }),
+  )
 
   // ----------------------------------------------------------
   //  ConnectRPC：/v2 整段代理到本地后端（与 backend registerConnectRpcEndpoints 行为一致：
   //  已实现 RPC 由后端处理；未注册路径由 createConnectRpcProxyMiddleware 转发生产）
   //  必须在 /api 之前注册，避免被 /api 路由匹配
   // ----------------------------------------------------------
-  const rawBackendBase = process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL || ''
-  const connectRpcV2Target = resolveConnectRpcV2Target(rawBackendBase)
+  /** 仅链上 JSON-RPC：设后 /api/rpc 走 rpc-stub（如 :4001），其余 /api 仍走 backendOrigin（完整后端 :4000）。 */
+  const devRpcStubUrl = (process.env.REACT_APP_DEV_RPC_STUB_URL || '').trim().replace(/\/$/, '')
   const setupProxyVerbose = process.env.SETUP_PROXY_VERBOSE === '1'
-  console.log('[setupProxy] ConnectRPC /v2 proxy target:', connectRpcV2Target)
+  console.log('[setupProxy] backend origin (all dev proxies):', backendOrigin)
+  if (devRpcStubUrl) {
+    console.log('[setupProxy] /api/rpc →', devRpcStubUrl, '(rpc-stub；GraphQL/Trading 等仍走主后端)')
+  } else {
+    console.log('[setupProxy] /api/rpc →', backendOrigin, '（未设 REACT_APP_DEV_RPC_STUB_URL 时与主后端同源）')
+  }
   console.log(
-    `[setupProxy] Tip: 请统一用 ${devBrowserOrigin} 打开前端（勿与 127.0.0.1 混用）；SSR meta 与 /v2 同 target，需先起 backend（默认 :4000）或设 REACT_APP_BACKEND_BASE_URL`,
+    `[setupProxy] Tip: 请用 ${devBrowserOrigin} 打开前端（协议须为 http://；勿用 https:// 访问 :${devServerPort}，否则整页资源会报 ERR_SSL_PROTOCOL_ERROR）。与 Origin 一致；勿混用 localhost 与 127.0.0.1。`,
   )
 
   app.use(
     '/v2',
     createProxyMiddleware({
-      target: connectRpcV2Target,
+      target: backendOrigin,
       changeOrigin: true,
       logLevel: 'warn',
       // ExploreStats 等 ConnectRPC 冷路径可能 >2min；不设时 dev-server 代理易 504 Gateway Timeout
@@ -106,16 +296,17 @@ function setupProxy(app) {
 
   const skipSsrMeta = shouldSkipSsrMeta(process.env.SETUP_PROXY_SKIP_SSR_META)
   if (skipSsrMeta) {
-    console.log('[setupProxy] SETUP_PROXY_SKIP_SSR_META: skipping /explore/tokens|pools, /tokens, /positions SSR meta proxy')
+    console.log('[setupProxy] SETUP_PROXY_SKIP_SSR_META: skipping /explore/tokens|pools SSR meta proxy')
   } else {
     const exploreMetaPaths = ['/explore/pools', '/explore/tokens']
     exploreMetaPaths.forEach((basePath) => {
       app.use(
         basePath,
         createProxyMiddleware({
-          target: connectRpcV2Target,
+          target: backendOrigin,
           changeOrigin: true,
           logLevel: 'warn',
+          pathFilter: (pathname) => shouldProxyExploreSsrMetaSuffixPathname(pathname),
           pathRewrite: (path) => basePath + (path || ''),
           onProxyReq: (proxyReq) => {
             proxyReq.setHeader('Origin', devBrowserOrigin)
@@ -123,7 +314,7 @@ function setupProxy(app) {
           onError: (err, req, res) => {
             console.error('[setupProxy] explore meta proxy failed', {
               basePath,
-              target: connectRpcV2Target,
+              target: backendOrigin,
               url: req.url,
               code: err.code,
               message: err.message,
@@ -133,7 +324,7 @@ function setupProxy(app) {
               res.end(
                 [
                   '502 Bad Gateway — cannot reach backend for SSR meta HTML.',
-                  `Target: ${connectRpcV2Target}`,
+                  `Target: ${backendOrigin}`,
                   'Fix: start the API server (e.g. cd backend && yarn dev) or set REACT_APP_BACKEND_BASE_URL.',
                   `Detail: ${err.code || ''} ${err.message}`.trim(),
                 ].join('\n'),
@@ -144,45 +335,6 @@ function setupProxy(app) {
       )
     })
 
-    app.use(
-      '/tokens',
-      createProxyMiddleware({
-        target: connectRpcV2Target,
-        changeOrigin: true,
-        logLevel: 'warn',
-        pathRewrite: (path) => '/tokens' + (path || ''),
-        onProxyReq: (proxyReq) => {
-          proxyReq.setHeader('Origin', devBrowserOrigin)
-        },
-        onError: (err, req, res) => {
-          console.error('[setupProxy] /tokens proxy failed', { target: connectRpcV2Target, message: err.message })
-          if (!res.headersSent) {
-            res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' })
-            res.end(`502 Bad Gateway — ${connectRpcV2Target} unreachable (${err.message})`)
-          }
-        },
-      }),
-    )
-
-    app.use(
-      '/positions',
-      createProxyMiddleware({
-        target: connectRpcV2Target,
-        changeOrigin: true,
-        logLevel: 'warn',
-        pathRewrite: (path) => '/positions' + (path || ''),
-        onProxyReq: (proxyReq) => {
-          proxyReq.setHeader('Origin', devBrowserOrigin)
-        },
-        onError: (err, req, res) => {
-          console.error('[setupProxy] /positions proxy failed', { target: connectRpcV2Target, message: err.message })
-          if (!res.headersSent) {
-            res.writeHead(502, { 'Content-Type': 'text/plain; charset=utf-8' })
-            res.end(`502 Bad Gateway — ${connectRpcV2Target} unreachable (${err.message})`)
-          }
-        },
-      }),
-    )
   }
 
   // ----------------------------------------------------------
@@ -191,7 +343,7 @@ function setupProxy(app) {
   app.use(
     '/v1/amplitude-proxy',
     createProxyMiddleware({
-      target: connectRpcV2Target,
+      target: backendOrigin,
       changeOrigin: true,
       logLevel: 'warn',
       pathRewrite: (path) => '/v1/amplitude-proxy' + (path || ''),
@@ -217,11 +369,11 @@ function setupProxy(app) {
   app.use(
     '/v1/statsig-proxy',
     createProxyMiddleware({
-      target: connectRpcV2Target,
+      target: backendOrigin,
       changeOrigin: true,
       logLevel: 'warn',
-      timeout: 15_000,
-      proxyTimeout: 15_000,
+      timeout: 15000,
+      proxyTimeout: 15000,
       secure: false,
       // 确保路径正确转发：/v1/statsig-proxy → backend /v1/statsig-proxy
       pathRewrite(path) {
@@ -255,23 +407,23 @@ function setupProxy(app) {
   )
 
   // ----------------------------------------------------------
-  //  /v1/graphql → 后端 GraphQL（HTTP POST + graphql-ws WebSocket）
+  //  GraphQL path → 后端（HTTP POST + graphql-ws WebSocket）
   //  pathFilter 必设：http-proxy-middleware@3 默认 pathFilter 为 '/' 时会把 /ws（HMR）也误判为可代理。
   // ws: true + craco 注册 upgrade：在首次 GraphQL HTTP 之前订阅也能连上 WS。
   // 必须在 /api 之前注册，避免被 /api 路由匹配
   // ----------------------------------------------------------
   const graphqlProxyMiddleware = createProxyMiddleware({
-    target: connectRpcV2Target,
+    target: backendOrigin,
     changeOrigin: true,
     ws: true,
     logLevel: 'warn',
-    // upgrade 上 req.url 多为完整 `/v1/graphql`；Express 挂载后内部 HTTP 的 req.url 常为 `''` 或 `/`
+    // upgrade 上 req.url 多为完整 graphql 路径；Express 挂载后内部 HTTP 的 req.url 常为 `''` 或 `/`
     pathFilter: (pathname) => {
       const p = String(pathname || '').split('?')[0]
-      return p === '/v1/graphql' || p === '/' || p === ''
+      return p === graphqlHttpPath || p === '/' || p === ''
     },
     pathRewrite() {
-      return '/v1/graphql'
+      return graphqlHttpPath
     },
     on: {
       proxyReq: (proxyReq, req) => {
@@ -281,12 +433,12 @@ function setupProxy(app) {
         }
 
         if (process.env.NODE_ENV === 'development') {
-          console.log('[setupProxy] ✅ Proxying /v1/graphql request:', {
+          console.log(`[setupProxy] ✅ Proxying ${graphqlHttpPath} request:`, {
             method: req.method,
             url: req.url,
             path: req.path,
             originalUrl: req.originalUrl,
-            target: `${connectRpcV2Target}/v1/graphql`,
+            target: `${backendOrigin}${graphqlHttpPath}`,
             contentType: req.headers['content-type'],
             contentLength: req.headers['content-length'],
             hasBody: !!req.body,
@@ -346,7 +498,242 @@ function setupProxy(app) {
   })
 
   setupProxy.graphqlWsUpgrade = graphqlProxyMiddleware.upgrade
-  app.use('/v1/graphql', graphqlProxyMiddleware)
+  app.use(graphqlHttpPath, graphqlProxyMiddleware)
+
+  // ----------------------------------------------------------
+  //  WalletConnect relay（dev）：浏览器连 ws(s)://{dev host}/wc-relay，Node 代连官方 relay。
+  //  pathFilter 必设，避免误匹配其它路径。craco 须注册 walletConnectRelayWsUpgrade（与 GraphQL 同理）。
+  //  错误日志节流：见 reduceWcRelayProxyWsErrorLog（setupProxy.utils.js + 单测）；不改变代理转发语义。
+  // ----------------------------------------------------------
+  /** @type {null | { windowStart: number, immediateLogged: number, suppressed: number, lastCode?: string, lastMessage?: string, lastUrlSafe?: string }} */
+  let wcRelayWsErrorLogState = null
+  const walletConnectRelayPath = '/wc-relay'
+  const walletConnectRelayTargets = ['wss://relay.walletconnect.org', 'wss://relay.walletconnect.com']
+  let walletConnectRelayTargetIndex = 0
+  const walletConnectRelaySwitchCooldownMs = 30_000
+  let walletConnectRelayLastSwitchAt = 0
+  let wcRelayTelemetry = {
+    windowStartMs: Date.now(),
+    attempts: 0,
+    opens: 0,
+    closes: 0,
+    errors: 0,
+    activeConnections: 0,
+    handshakeLatencySumMs: 0,
+    handshakeLatencyCount: 0,
+    pendingAttemptTimesMs: [],
+    errorByCode: {},
+    lastErrorMessage: undefined,
+  }
+  function buildWcRelayTelemetrySnapshot(nowMs = Date.now()) {
+    const attempts = wcRelayTelemetry.attempts
+    const opens = wcRelayTelemetry.opens
+    const successRatePct = attempts > 0 ? Number(((opens / attempts) * 100).toFixed(2)) : 0
+    const avgHandshakeMs =
+      wcRelayTelemetry.handshakeLatencyCount > 0
+        ? Number((wcRelayTelemetry.handshakeLatencySumMs / wcRelayTelemetry.handshakeLatencyCount).toFixed(1))
+        : null
+    return {
+      windowStartMs: wcRelayTelemetry.windowStartMs,
+      windowElapsedMs: Math.max(0, nowMs - wcRelayTelemetry.windowStartMs),
+      summaryWindowMs: wcRelayTelemetrySummaryMs,
+      attempts,
+      opens,
+      closes: wcRelayTelemetry.closes,
+      errors: wcRelayTelemetry.errors,
+      activeConnections: wcRelayTelemetry.activeConnections,
+      successRatePct,
+      avgHandshakeMs,
+      errorByCode: wcRelayTelemetry.errorByCode,
+      lastErrorMessage: wcRelayTelemetry.lastErrorMessage,
+      pendingAttempts: wcRelayTelemetry.pendingAttemptTimesMs.length,
+    }
+  }
+  function emitWcRelayTelemetrySummary(nowMs, force = false) {
+    if (!force && nowMs - wcRelayTelemetry.windowStartMs < wcRelayTelemetrySummaryMs) {
+      return
+    }
+    const attempts = wcRelayTelemetry.attempts
+    const opens = wcRelayTelemetry.opens
+    const errors = wcRelayTelemetry.errors
+    const closes = wcRelayTelemetry.closes
+    const successRate = attempts > 0 ? Number(((opens / attempts) * 100).toFixed(2)) : 0
+    const avgHandshakeMs =
+      wcRelayTelemetry.handshakeLatencyCount > 0
+        ? Number((wcRelayTelemetry.handshakeLatencySumMs / wcRelayTelemetry.handshakeLatencyCount).toFixed(1))
+        : undefined
+    console.log('[setupProxy] /wc-relay telemetry summary', {
+      windowMs: nowMs - wcRelayTelemetry.windowStartMs,
+      attempts,
+      opens,
+      closes,
+      errors,
+      activeConnections: wcRelayTelemetry.activeConnections,
+      successRatePct: successRate,
+      avgHandshakeMs,
+      errorByCode: wcRelayTelemetry.errorByCode,
+      lastErrorMessage: wcRelayTelemetry.lastErrorMessage,
+    })
+    wcRelayTelemetry = {
+      ...wcRelayTelemetry,
+      windowStartMs: nowMs,
+      attempts: 0,
+      opens: 0,
+      closes: 0,
+      errors: 0,
+      handshakeLatencySumMs: 0,
+      handshakeLatencyCount: 0,
+      pendingAttemptTimesMs: [],
+      errorByCode: {},
+      lastErrorMessage: undefined,
+    }
+  }
+  app.use('/__dev/wc-relay-telemetry', (req, res) => {
+    if (String(req.method || 'GET').toUpperCase() !== 'GET') {
+      if (typeof res.status === 'function' && typeof res.json === 'function') {
+        res.status(405).json({ error: 'Method Not Allowed', allow: ['GET'] })
+      } else if (typeof res.writeHead === 'function') {
+        res.writeHead(405, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ error: 'Method Not Allowed', allow: ['GET'] }))
+      }
+      return
+    }
+    const payload = buildWcRelayTelemetrySnapshot(Date.now())
+    if (typeof res.status === 'function' && typeof res.json === 'function') {
+      res.status(200).json(payload)
+    } else if (typeof res.writeHead === 'function') {
+      res.writeHead(200, { 'Content-Type': 'application/json' })
+      res.end(JSON.stringify(payload))
+    }
+  })
+  app.use('/__dev/web-vitals', (req, res) => {
+    const method = String(req.method || 'GET').toUpperCase()
+    if (method === 'GET') {
+      const payload = {
+        count: webVitalsSamples.length,
+        limit: webVitalsHistoryLimit,
+        summary: buildWebVitalsSummary(webVitalsSamples),
+        samples: webVitalsSamples,
+      }
+      if (typeof res.status === 'function' && typeof res.json === 'function') {
+        res.status(200).json(payload)
+      } else if (typeof res.writeHead === 'function') {
+        res.writeHead(200, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify(payload))
+      }
+      return
+    }
+    if (method !== 'POST') {
+      if (typeof res.status === 'function' && typeof res.json === 'function') {
+        res.status(405).json({ error: 'Method Not Allowed', allow: ['GET', 'POST'] })
+      } else if (typeof res.writeHead === 'function') {
+        res.writeHead(405, { 'Content-Type': 'application/json' })
+        res.end(JSON.stringify({ error: 'Method Not Allowed', allow: ['GET', 'POST'] }))
+      }
+      return
+    }
+    const sample = req && typeof req.body === 'object' && req.body ? req.body : {}
+    webVitalsSamples.push({
+      ...sample,
+      receivedAt: new Date().toISOString(),
+    })
+    while (webVitalsSamples.length > webVitalsHistoryLimit) {
+      webVitalsSamples.shift()
+    }
+    if (typeof res.status === 'function' && typeof res.json === 'function') {
+      res.status(204).json({})
+    } else if (typeof res.writeHead === 'function') {
+      res.writeHead(204, { 'Content-Type': 'application/json' })
+      res.end('{}')
+    }
+  })
+  const walletConnectRelayProxy = createProxyMiddleware({
+    // Use explicit WSS target to avoid protocol inference issues in some dev setups.
+    // Keep `target` for static defaults; `router` provides runtime failover.
+    target: walletConnectRelayTargets[0],
+    router: () => walletConnectRelayTargets[walletConnectRelayTargetIndex],
+    changeOrigin: true,
+    secure: true,
+    ws: true,
+    logLevel: 'warn',
+    pathFilter: (pathname) => {
+      const p = String(pathname || '').split('?')[0]
+      return p === walletConnectRelayPath || p.startsWith(`${walletConnectRelayPath}/`)
+    },
+    pathRewrite(path) {
+      const q = path.includes('?') ? path.slice(path.indexOf('?')) : ''
+      const p = path.split('?')[0]
+      let base = p
+      if (base === walletConnectRelayPath || base.startsWith(`${walletConnectRelayPath}/`)) {
+        base = base.slice(walletConnectRelayPath.length) || '/'
+      }
+      return base + q
+    },
+    on: {
+      proxyReqWs: () => {
+        // Keep default WebSocket upgrade headers; forcing Origin can trigger relay-side rejection.
+        const nowMs = Date.now()
+        wcRelayTelemetry.attempts += 1
+        wcRelayTelemetry.pendingAttemptTimesMs.push(nowMs)
+        emitWcRelayTelemetrySummary(nowMs)
+      },
+      open: () => {
+        const nowMs = Date.now()
+        wcRelayTelemetry.opens += 1
+        wcRelayTelemetry.activeConnections += 1
+        const startMs = wcRelayTelemetry.pendingAttemptTimesMs.shift()
+        if (typeof startMs === 'number' && nowMs >= startMs) {
+          wcRelayTelemetry.handshakeLatencySumMs += nowMs - startMs
+          wcRelayTelemetry.handshakeLatencyCount += 1
+        }
+        emitWcRelayTelemetrySummary(nowMs)
+      },
+      close: () => {
+        const nowMs = Date.now()
+        wcRelayTelemetry.closes += 1
+        wcRelayTelemetry.activeConnections = Math.max(0, wcRelayTelemetry.activeConnections - 1)
+        emitWcRelayTelemetrySummary(nowMs)
+      },
+      error: (err, req) => {
+        const nowMs = Date.now()
+        wcRelayTelemetry.errors += 1
+        const errorCode = String(err?.code || 'UNKNOWN')
+        wcRelayTelemetry.errorByCode[errorCode] = (wcRelayTelemetry.errorByCode[errorCode] || 0) + 1
+        wcRelayTelemetry.lastErrorMessage = String(err?.message || '')
+        const currentRelayTarget = walletConnectRelayTargets[walletConnectRelayTargetIndex]
+        const canSwitch =
+          (err?.code === 'ECONNRESET' || err?.code === 'ETIMEDOUT' || err?.code === 'ECONNREFUSED') &&
+          Date.now() - walletConnectRelayLastSwitchAt >= walletConnectRelaySwitchCooldownMs
+        if (canSwitch) {
+          walletConnectRelayTargetIndex = (walletConnectRelayTargetIndex + 1) % walletConnectRelayTargets.length
+          walletConnectRelayLastSwitchAt = Date.now()
+          console.warn('[setupProxy] /wc-relay failover: switching relay target', {
+            from: currentRelayTarget,
+            to: walletConnectRelayTargets[walletConnectRelayTargetIndex],
+            code: err?.code,
+          })
+        }
+        const { nextState, consoleCalls } = reduceWcRelayProxyWsErrorLog(
+          wcRelayWsErrorLogState,
+          { code: err?.code, message: err?.message },
+          req?.url,
+          nowMs,
+          wcRelayWsErrorLogThrottleOpts,
+        )
+        wcRelayWsErrorLogState = nextState
+        for (const c of consoleCalls) {
+          if (c.meta) {
+            console.error(c.msg, { ...c.meta, relayTarget: currentRelayTarget })
+          } else {
+            console.error(c.msg)
+          }
+        }
+        emitWcRelayTelemetrySummary(nowMs)
+      },
+    },
+  })
+  setupProxy.walletConnectRelayWsUpgrade = walletConnectRelayProxy.upgrade
+  app.use(walletConnectRelayProxy)
 
   // ----------------------------------------------------------
   //  /api/trading/* → 本地 Node 服务 http://localhost:4000
@@ -355,7 +742,7 @@ function setupProxy(app) {
   app.use(
     '/api/trading',
     createProxyMiddleware({
-      target: connectRpcV2Target,
+      target: backendOrigin,
       changeOrigin: true,
       logLevel: 'debug',
       // 保持 /api/trading 前缀，直接转发到后端
@@ -372,13 +759,42 @@ function setupProxy(app) {
   )
 
   // ----------------------------------------------------------
+  //  /api/rpc → 可选 rpc-stub（仅当 REACT_APP_DEV_RPC_STUB_URL 非空；否则走下方 /api → backendOrigin）
+  // 须在通用 /api 之前注册，否则 /api 会先匹配 /api/rpc。
+  // ----------------------------------------------------------
+  if (devRpcStubUrl) {
+    app.use(
+      '/api/rpc',
+      createProxyMiddleware({
+        target: devRpcStubUrl,
+        changeOrigin: true,
+        logLevel: 'debug',
+        timeout: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
+        proxyTimeout: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
+        pathRewrite(path) {
+          const suffix = path === '/' || path === '' ? '' : path
+          return '/api/rpc' + suffix
+        },
+        secure: false,
+        onError: (err, req, res) => {
+          void req
+          console.error('[setupProxy] /api/rpc (rpc-stub) proxy error:', err.message)
+          if (!res.headersSent) {
+            res.status(500).json({ error: 'Proxy error', message: err.message })
+          }
+        },
+      }),
+    )
+  }
+
+  // ----------------------------------------------------------
   //  /api/* → 本地 Node 服务 http://localhost:4000
   // 其他 /api 路径（如 /api/image-proxy）保持 /api 前缀
   // ----------------------------------------------------------
   app.use(
     '/api',
     createProxyMiddleware({
-      target: connectRpcV2Target,
+      target: backendOrigin,
       changeOrigin: true,
       // /api/rpc、/api/v2（ConnectRPC）等慢路径；开发环境放宽，避免 504 Gateway Timeout
       timeout: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
@@ -393,7 +809,7 @@ function setupProxy(app) {
         return '/api' + path
       },
       secure: false,
-      // ws: false（默认）。GraphQL 订阅走 `/v1/graphql` 专用代理（含 WS upgrade + craco），不经 /api。
+      // ws: false（默认）。GraphQL 订阅走 graphqlHttpPath 专用代理（含 WS upgrade + craco），不经 /api。
       onProxyReq: (proxyReq, req) => {
         // 对于图片请求，设置适当的请求头
         if (req.url.includes('image-proxy')) {

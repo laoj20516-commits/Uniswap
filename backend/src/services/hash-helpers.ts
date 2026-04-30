@@ -444,7 +444,7 @@ export function generateGenericObjectHash(objRecord: Record<string, unknown>): s
   // 🚀 性能优化：优先处理关键字段（使用 Set 快速查找）
   const keysSet = new Set(keys)
   for (const priorityKey of priorityKeys) {
-    if (previewIndex >= maxKeys) break
+    if (previewIndex >= maxKeys) {break}
     if (keysSet.has(priorityKey)) {
       processedKeys.add(priorityKey)
       preview[previewIndex++] = formatValueForHash(priorityKey, objRecord[priorityKey])
@@ -454,7 +454,7 @@ export function generateGenericObjectHash(objRecord: Record<string, unknown>): s
   // ✅ 性能优化：处理剩余字段（最多再处理 maxKeys - previewIndex 个）
   for (let i = 0; i < keyCount && previewIndex < maxKeys; i++) {
     const key = keys[i]
-    if (processedKeys.has(key)) continue
+    if (processedKeys.has(key)) {continue}
     processedKeys.add(key)
     preview[previewIndex++] = formatValueForHash(key, objRecord[key])
   }

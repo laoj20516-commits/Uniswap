@@ -1,4 +1,4 @@
-import { readReactAppEnvVar } from 'utilities/src/environment/env'
+import { readReactAppEnvVar, readReactAppEnvVarRequired } from 'utilities/src/environment/reactAppRuntimeEnv'
 
 const UNISWAP_GATEWAY_DNS_KEY = 'REACT_APP_UNISWAP_GATEWAY_DNS'
 
@@ -7,14 +7,13 @@ const UNISWAP_GATEWAY_DNS_KEY = 'REACT_APP_UNISWAP_GATEWAY_DNS'
  * 来源：根目录 .env.defaults 中的 REACT_APP_UNISWAP_GATEWAY_DNS。
  * 开发与集成测试可设为 http://127.0.0.1:4000/api 直连本地后端。
  *
- * 通过 {@link readReactAppEnvVar} 读取，与 `utilities/src/environment/env` 统一（动态 key，兼容 Babel inline env）。
+ * 通过 {@link readReactAppEnvVarRequired} 读取，与 `utilities/src/environment/reactAppRuntimeEnv` 统一。
  */
 export function getUniswapGatewayDnsUrl(): string {
-  const url = readReactAppEnvVar(UNISWAP_GATEWAY_DNS_KEY)
-  if (url === undefined || url === '') {
-    throw new Error('REACT_APP_UNISWAP_GATEWAY_DNS must be defined in environment')
-  }
-  return url
+  return readReactAppEnvVarRequired(
+    UNISWAP_GATEWAY_DNS_KEY,
+    'REACT_APP_UNISWAP_GATEWAY_DNS must be defined in environment',
+  )
 }
 
 /**

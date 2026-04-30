@@ -35,7 +35,7 @@ const APPROVED_LOGO_URLS: Array<{ symbol: string; logoUrl: string; type: 'eth' |
 
 function checkLocalFileForUrl(url: string): { path: string; exists: boolean } {
   const localPath = urlToLocalPath(url, WEB_DATA_DIR)
-  if (!localPath) return { path: '(N/A)', exists: false }
+  if (!localPath) {return { path: '(N/A)', exists: false }}
   const exts = ['png', 'svg', 'webp', 'jpg', 'jpeg']
   const baseWithoutExt = localPath.replace(/\.(png|svg|webp|jpg|jpeg)$/i, '')
   for (const ext of exts) {
@@ -51,7 +51,7 @@ function main() {
   console.log('=== approvedTokens.ts 与后端路径一一对应核对 ===\n')
 
   let ok = 0
-  let miss: string[] = []
+  const miss: string[] = []
 
   for (const item of APPROVED_LOGO_URLS) {
     if (item.type === 'eth') {
@@ -64,8 +64,8 @@ function main() {
       const { path: relPath, exists } = checkLocalFileForUrl(item.logoUrl)
       const status = exists ? '✅' : '❌'
       console.log(`${status} ${item.symbol}: ${relPath}`)
-      if (exists) ok++
-      else miss.push(`${item.symbol} -> ${relPath}`)
+      if (exists) {ok++}
+      else {miss.push(`${item.symbol} -> ${relPath}`)}
       continue
     }
 
@@ -74,8 +74,8 @@ function main() {
       const status = exists ? '✅' : '⚠️'
       const note = exists ? relPath : `${relPath} (可选: yarn download:landing-seadn)`
       console.log(`${status} ${item.symbol}: ${note}`)
-      if (exists) ok++
-      else miss.push(`${item.symbol} -> ${relPath}`)
+      if (exists) {ok++}
+      else {miss.push(`${item.symbol} -> ${relPath}`)}
     }
   }
 

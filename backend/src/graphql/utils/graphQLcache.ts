@@ -43,9 +43,9 @@ const DEFAULT_MAX_SIZE = 2500
 const MIN_MAX_SIZE = 100
 function resolveMaxSize(): number {
   const env = process.env.GRAPHQL_CACHE_MAX_SIZE
-  if (env == null || env === '') return DEFAULT_MAX_SIZE
+  if (env == null || env === '') {return DEFAULT_MAX_SIZE}
   const n = parseInt(env, 10)
-  if (!Number.isFinite(n) || n < MIN_MAX_SIZE) return DEFAULT_MAX_SIZE
+  if (!Number.isFinite(n) || n < MIN_MAX_SIZE) {return DEFAULT_MAX_SIZE}
   return n
 }
 
@@ -67,7 +67,7 @@ const lruAccessOrder = new Map<string, number>() // key -> access timestamp
 let lruAccessCounter = 0
 
 // Cache statistics for monitoring
-let cacheStats = {
+const cacheStats = {
   hits: 0,
   misses: 0,
   sets: 0,
@@ -116,7 +116,7 @@ function shouldLogGraphqlCacheHit(key: string): boolean {
  * @returns true if key exists in cache (and not expired), false otherwise
  */
 export function hasCached(key: string): boolean {
-  if (CACHE_DISABLED) return false
+  if (CACHE_DISABLED) {return false}
   const entry = cache.get(key)
   if (!entry) {
     return false
@@ -144,7 +144,7 @@ export function hasCached(key: string): boolean {
  * Use hasCached() to distinguish between these cases.
  */
 export function getCached<T>(key: string): T | null {
-  if (CACHE_DISABLED) return null
+  if (CACHE_DISABLED) {return null}
   const entry = cache.get(key)
 
   if (!entry) {
@@ -187,7 +187,7 @@ export function getCached<T>(key: string): T | null {
  * Does not delete expired entries (unlike getCached / hasCached).
  */
 export function getCachedStaleAware<T>(key: string): { data: T; isStale: boolean } | null {
-  if (CACHE_DISABLED) return null
+  if (CACHE_DISABLED) {return null}
   const entry = cache.get(key)
   if (!entry) {
     return null
@@ -221,7 +221,7 @@ export function getCachedStaleAware<T>(key: string): { data: T; isStale: boolean
 
 /** When true, `getCachedPreferRedis` reads shared Redis before memory (cold pod / multi-instance). Requires REDIS_CACHE_ENABLED=true. */
 export function isRedisCachePrimaryEnabled(): boolean {
-  if (CACHE_DISABLED) return false
+  if (CACHE_DISABLED) {return false}
   const v = (process.env.REDIS_CACHE_ENABLED || '').toLowerCase()
   return v === 'true' || v === '1'
 }
@@ -232,10 +232,10 @@ export function isRedisStrictModeEnabled(): boolean {
 }
 
 function setMemoryCached<T>(key: string, data: T, ttlMs?: number): void {
-  if (CACHE_DISABLED) return
+  if (CACHE_DISABLED) {return}
   const isLayer1 = isLayer1Key(key)
   let ttlSeconds = ttlMs != null && typeof ttlMs === 'number' && ttlMs >= 0 ? Math.floor(ttlMs / 1000) : DEFAULT_CONFIG.defaultTTL
-  if (ttlSeconds <= 0) ttlSeconds = DEFAULT_CONFIG.defaultTTL
+  if (ttlSeconds <= 0) {ttlSeconds = DEFAULT_CONFIG.defaultTTL}
   const entry: CacheEntry<T> = {
     data,
     timestamp: getCurrentTimestamp(),
@@ -372,7 +372,7 @@ function validateDataForCache<T>(data: T, key: string): T | null {
  * ✅ 不覆盖已有未过期缓存：若 key 已存在且未过期，跳过 set，避免覆盖正确数据
  */
 export function setCached<T>(key: string, data: T, ttl?: number): void {
-  if (CACHE_DISABLED) return
+  if (CACHE_DISABLED) {return}
   const isLayer1 = isLayer1Key(key)
 
   // ✅ 若已有未过期缓存，跳过 set，避免覆盖正确数据（解决 Cache HIT 后仍 Cache SET 导致的重复写入）
@@ -839,7 +839,9 @@ export const CACHE_TTL = {
 // 测试环境下跳过，避免 Jest 中动态 import 触发 ERR_VM_DYNAMIC_IMPORT_CALLBACK_MISSING_FLAG
 let cleanupManagerInitialized = false
 async function initializeCleanupManager() {
-  if (typeof process !== 'undefined' && process.env.NODE_ENV === 'test') return
+  if (typeof process !== 'undefined' && process.env.NODE_ENV === 'test') {return}
+  // `DISABLE_CACHE=true` 时本模块的 set/get 为 no-op，不应再拉起全图 CacheCleanupManager 定时器（否则 stub/脚本进程会白跑 layer1/NFT/… 清理，属错误语义而非“压日志”）。
+  if (typeof process !== 'undefined' && process.env.DISABLE_CACHE === 'true') {return}
   if (!cleanupManagerInitialized) {
     const { initializeDefaultCleanupStrategies } = await import('./CacheCleanupManager.js')
     initializeDefaultCleanupStrategies()
@@ -849,8 +851,10 @@ async function initializeCleanupManager() {
 
 // 延迟初始化（在模块加载后初始化）；测试环境不调度，避免 Jest 无法退出
 // consolidate / 一次性脚本可设 DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD=1，避免进程退出前刷 CacheCleanupManager 日志
+// `DISABLE_CACHE=true` 与 graphQLcache 的 CACHE_DISABLED 一致：无内存缓存写入则不应注册全局清理策略（quote-stub / connectrpc-stub 等依赖此语义）。
 const skipGraphqlCacheCleanupScheduler =
   process.env.NODE_ENV === 'test' ||
+  process.env.DISABLE_CACHE === 'true' ||
   process.env.DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD === '1' ||
   process.env.DISABLE_GRAPHQL_CACHE_CLEANUP_ON_LOAD === 'true'
 
@@ -925,7 +929,7 @@ export function printCacheInfo(options?: {
  * ✅ 格式化字节数为可读格式
  */
 function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B'
+  if (bytes === 0) {return '0 B'}
   const k = 1024
   const sizes = ['B', 'KB', 'MB', 'GB']
   const i = Math.floor(Math.log(bytes) / Math.log(k))

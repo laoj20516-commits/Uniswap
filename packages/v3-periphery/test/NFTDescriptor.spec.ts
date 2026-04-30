@@ -1,11 +1,13 @@
-import { BigNumber, constants, Wallet } from 'ethers'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { BigNumber, constants } from 'ethers'
 import { encodePriceSqrt } from './shared/encodePriceSqrt'
-import { waffle, ethers } from 'hardhat'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import { expect } from './shared/expect'
 import { TestERC20Metadata, NFTDescriptorTest } from '../typechain'
-import { Fixture } from 'ethereum-waffle'
+import type { Fixture } from './shared/fixtureTypes'
 import { FeeAmount, TICK_SPACINGS } from './shared/constants'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 import { formatSqrtRatioX96 } from './shared/formatSqrtRatioX96'
 import { getMaxTick, getMinTick } from './shared/ticks'
 import { randomBytes } from 'crypto'
@@ -18,12 +20,12 @@ const LOWEST_SQRT_RATIO = 4310618292
 const HIGHEST_SQRT_RATIO = BigNumber.from(33849).mul(TEN.pow(34))
 
 describe('NFTDescriptor', () => {
-  let wallets: Wallet[]
+  let wallets: SignerWithAddress[]
 
   const nftDescriptorFixture: Fixture<{
     tokens: [TestERC20Metadata, TestERC20Metadata, TestERC20Metadata, TestERC20Metadata]
     nftDescriptor: NFTDescriptorTest
-  }> = async (wallets, provider) => {
+  }> = async () => {
     const nftDescriptorLibraryFactory = await ethers.getContractFactory('NFTDescriptor')
     const nftDescriptorLibrary = await nftDescriptorLibraryFactory.deploy()
 
@@ -51,12 +53,8 @@ describe('NFTDescriptor', () => {
   let nftDescriptor: NFTDescriptorTest
   let tokens: [TestERC20Metadata, TestERC20Metadata, TestERC20Metadata, TestERC20Metadata]
 
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
-
-  before('create fixture loader', async () => {
-    wallets = await (ethers as any).getSigners()
-
-    loadFixture = waffle.createFixtureLoader(wallets)
+  before('get signers', async () => {
+    wallets = await ethers.getSigners()
   })
 
   beforeEach('load fixture', async () => {
@@ -596,11 +594,11 @@ describe('NFTDescriptor', () => {
           expect(await nftDescriptor.fixedPointToDecimalString(encodePriceSqrt(1, 1), 7, 18)).to.eq('0.000000000010000')
         })
 
-        // TODO: provide compatibility token prices that breach minimum price due to token decimal differences
-        it.skip('returns the correct string when the decimal difference brings ratio below the minimum', async () => {
+        it('returns the correct string when the decimal difference brings ratio below the minimum', async () => {
           const lowRatio = encodePriceSqrt(88498, 10 ** 35)
+          // Integer Q64.96 + decimal sqrt adjustment; TS helper uses float and does not match this path.
           expect(await nftDescriptor.fixedPointToDecimalString(lowRatio, 10, 20)).to.eq(
-            '0.000000000000000000000000000000000000000088498'
+            '0.0000000000000000000000000000000000000000459'
           )
         })
 

@@ -70,8 +70,8 @@ const chainIdsOptional = z.array(z.number().int().positive()).optional();
  */
 const tokenRankingsLimitOptional = z.preprocess(
   (val) => {
-    if (val === undefined || val === null) return undefined
-    if (typeof val === 'number') return val
+    if (val === undefined || val === null) {return undefined}
+    if (typeof val === 'number') {return val}
     if (typeof val === 'string') {
       const n = parseInt(val.trim(), 10)
       return Number.isInteger(n) && n > 0 ? n : NaN
@@ -94,7 +94,7 @@ const GetPairRequestSchema = z.looseObject({
 const GetPoolRequestSchema = z.looseObject({
   chainId: chainIdOptional,
   poolId: stringOptional,
-  protocolVersion: z.number().int().nonnegative().optional(),
+  protocolVersion: z.union([z.string(), z.number().int().nonnegative()]).optional(),
 });
 
 /** ListPoolsRequest（proto）：chainId, token0, token1, protocolVersions, fee, tickSpacing, hooks, pageSize, pageToken */

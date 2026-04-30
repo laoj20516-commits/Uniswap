@@ -21,7 +21,7 @@ import { AddressValidator } from '../utils/validation.js'
 import { CACHE_TTL, getTTLByKeySync } from '../utils/CacheTTL.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../utils/graphQLcache.js'
-import { safeParseFloat, safeParseFloatWithDefault } from '../utils/cleanup.js'
+import { safeParseFloat } from '../utils/cleanup.js'
 import {
   GET_V2_PAIR_QUERY,
   GET_V2_PAIR_DAY_DATA_QUERY,
@@ -123,7 +123,7 @@ export function durationToDays(duration: HistoryDuration): number {
  * @returns Pair ID string
  */
 export function resolveV2PairId(parent: V2PairParent | undefined | null): string {
-  if (!parent) return ''
+  if (!parent) {return ''}
   const pairId = (parent as { pair?: { id?: string } }).pair?.id || parent.id
   if (pairId && typeof pairId === 'string') {
     return pairId
@@ -139,7 +139,7 @@ export function resolveV2PairId(parent: V2PairParent | undefined | null): string
  * @returns 42-char address if valid, otherwise best-effort string (e.g. pair.id / parent.id)
  */
 export function getAddressFromV2PairParent(parent: V2PairParent | undefined | null): string {
-  if (!parent) return ''
+  if (!parent) {return ''}
   const pair = (parent as { pair?: { id?: string; address?: string } }).pair
   const directAddress = (parent as { address?: string }).address
   const pairAddress = pair && typeof pair === 'object' && 'address' in pair ? (pair as { address?: string }).address : undefined
@@ -147,7 +147,7 @@ export function getAddressFromV2PairParent(parent: V2PairParent | undefined | nu
   const candidate = directAddress ?? pairAddress ?? pairId
   if (candidate && typeof candidate === 'string') {
     const sanitized = AddressValidator.sanitizePool(candidate, 'V2') || AddressValidator.sanitize(candidate)
-    if (sanitized) return sanitized
+    if (sanitized) {return sanitized}
     return candidate
   }
   return ''
@@ -198,7 +198,7 @@ export function getChainAndAddressFromContext(
  * @returns Pair object or parent itself
  */
 export function getPairFromParent(parent: V2PairParent | undefined | null): V2PairParent | null {
-  if (!parent) return null
+  if (!parent) {return null}
   const pair = (parent as { pair?: V2PairParent }).pair
   return pair || parent
 }
@@ -211,10 +211,10 @@ export function getPairFromParent(parent: V2PairParent | undefined | null): V2Pa
  * @returns TVL value as number, or null if not found
  */
 export function getTvlFromParent(parent: V2PairParent | undefined | null): number | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pair = getPairFromParent(parent)
-  if (!pair || typeof pair !== 'object') return null
+  if (!pair || typeof pair !== 'object') {return null}
 
   // Check direct totalValueLockedUSD field
   if ('totalValueLockedUSD' in pair && pair.totalValueLockedUSD !== undefined && pair.totalValueLockedUSD !== null) {
@@ -272,10 +272,10 @@ export function getTvlFromParent(parent: V2PairParent | undefined | null): numbe
 export function getLiquidityPercentChange24hFromParent(
   parent: V2PairParent | undefined | null
 ): { value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount } | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pair = getPairFromParent(parent)
-  if (!pair || typeof pair !== 'object') return null
+  if (!pair || typeof pair !== 'object') {return null}
 
   // Check direct totalLiquidityPercentChange24h field
   if (
@@ -320,10 +320,10 @@ export function getCumulativeVolumeFromParent(
   parent: V2PairParent | undefined | null,
   duration: HistoryDuration
 ): { value: number; currency: typeof CurrencyEnum.Usd; __typename: typeof GraphQLTypename.Amount } | null {
-  if (!parent) return null
+  if (!parent) {return null}
 
   const pair = getPairFromParent(parent)
-  if (!pair || typeof pair !== 'object') return null
+  if (!pair || typeof pair !== 'object') {return null}
 
   // ✅ 优先级1: For Day duration, check volume24h field (from LocalPoolDataSource)
   if (duration === HistoryDurationEnum.Day) {
@@ -451,7 +451,7 @@ export function cumulativeVolumeFromLocalHistoricalVolume(
     .map((p) => ({
       timestamp: (() => {
         const t = p.timestamp
-        if (typeof t === 'number' && isFinite(t)) return Math.floor(t)
+        if (typeof t === 'number' && isFinite(t)) {return Math.floor(t)}
         if (typeof t === 'string') {
           const n = parseInt(t, 10)
           return isNaN(n) ? NaN : n
@@ -463,7 +463,7 @@ export function cumulativeVolumeFromLocalHistoricalVolume(
     .filter((p) => !isNaN(p.timestamp) && p.timestamp > 0)
     .sort((a, b) => a.timestamp - b.timestamp)
 
-  if (points.length === 0) return null
+  if (points.length === 0) {return null}
 
   const slice = points.slice(-Math.min(dayBuckets, points.length))
   const total = slice.reduce((acc, p) => acc + (isNaN(p.value) ? 0 : p.value), 0)
@@ -500,9 +500,9 @@ export const V2PairResolvers = {
     address: (parent: ResolversParentTypes['V2Pair']) => {
       const pairParent = parent as V2PairParent
       const address = getAddressFromV2PairParent(pairParent)
-      if (address) return address.startsWith('0x') ? address.toLowerCase() : address
+      if (address) {return address.startsWith('0x') ? address.toLowerCase() : address}
       const pairId = (pairParent as { pair?: { id?: string } }).pair?.id || pairParent.id
-      if (pairId && typeof pairId === 'string') return pairId.startsWith('0x') ? pairId.toLowerCase() : pairId
+      if (pairId && typeof pairId === 'string') {return pairId.startsWith('0x') ? pairId.toLowerCase() : pairId}
       return undefined
     },
 
@@ -1108,7 +1108,7 @@ export const V2PairResolvers = {
               return mappedVolume
             }
           }
-        } catch (localErr) {
+        } catch {
           // Ignore local fallback errors
         }
         getLogger().debug('V2Pair historicalVolume: Subgraph failed, no local fallback', {
@@ -1389,8 +1389,8 @@ export const V2PairResolvers = {
 
         const sorted = uniqueTransactions
           .filter((tx: { timestamp?: number } | undefined | null) => {
-            if (!tx) return false
-            if (!timestampCursor) return true
+            if (!tx) {return false}
+            if (!timestampCursor) {return true}
             return tx.timestamp !== undefined && tx.timestamp < timestampCursor
           })
           .sort((a: { timestamp?: number } | undefined | null, b: { timestamp?: number } | undefined | null) => {

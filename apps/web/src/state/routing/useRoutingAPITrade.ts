@@ -1,4 +1,6 @@
 import { skipToken } from '@reduxjs/toolkit/query/react'
+import { popupRegistry } from 'components/Popups/registry'
+import { PopupType } from 'components/Popups/types'
 import { Protocol } from '@uniswap/router-sdk'
 import { Currency, CurrencyAmount, TradeType } from '@uniswap/sdk-core'
 import useIsWindowVisible from 'hooks/useIsWindowVisible'
@@ -136,6 +138,20 @@ export function useRoutingAPITrade<TTradeType extends TradeType>(
       return
     }
     setCachedQuote(getQuoteCacheKey(queryArgs), { state: tradeResult.state, timestamp: Date.now() })
+  }, [queryArgs, tradeResult])
+
+  useEffect(() => {
+    if (
+      !tradeResult ||
+      tradeResult.state !== QuoteState.NOT_FOUND ||
+      tradeResult.errorCode !== 'BridgeQuoteUnavailable' ||
+      queryArgs === skipToken
+    ) {
+      return
+    }
+
+    const popupKey = `bridge-quote-unavailable:${queryArgs.tokenInChainId}:${queryArgs.tokenOutChainId}`
+    popupRegistry.addPopup({ type: PopupType.BridgeQuoteUnavailable }, popupKey)
   }, [queryArgs, tradeResult])
 
   /** True while RTK is still resolving the latest quote vs `currentData` (not the HTTP in-flight flag). */

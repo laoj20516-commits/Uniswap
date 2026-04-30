@@ -11,11 +11,12 @@ import {
   TEST_TRADE_EXACT_INPUT,
   TEST_TRADE_EXACT_OUTPUT,
 } from 'test-utils/constants'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 describe('SwapPreview.tsx', () => {
-  it('matches base snapshot, test trade exact input', () => {
-    const { asFragment } = render(
+  it('matches base snapshot, test trade exact input', async () => {
+    const { asFragment } = await renderAndFlush(
       <SwapPreview trade={TEST_TRADE_EXACT_INPUT} allowedSlippage={TEST_ALLOWED_SLIPPAGE} />,
     )
     expect(asFragment()).toMatchSnapshot()
@@ -24,8 +25,8 @@ describe('SwapPreview.tsx', () => {
     expect(screen.getByTestId('output-amount')).toHaveTextContent(`<0.00001 DEF`)
   })
 
-  it('renders ETH input token for an ETH input UniswapX swap', () => {
-    const { asFragment } = render(
+  it('renders ETH input token for an ETH input UniswapX swap', async () => {
+    const { asFragment } = await renderAndFlush(
       <SwapPreview
         inputCurrency={ETH_MAINNET}
         trade={TEST_DUTCH_TRADE_ETH_INPUT}
@@ -38,8 +39,8 @@ describe('SwapPreview.tsx', () => {
     expect(screen.getByTestId('output-amount')).toHaveTextContent(`<0.00001 DEF`)
   })
 
-  it('renders ETH input token for an ETH input UniswapX v2 swap', () => {
-    const { asFragment } = render(
+  it('renders ETH input token for an ETH input UniswapX v2 swap', async () => {
+    const { asFragment } = await renderAndFlush(
       <SwapPreview
         inputCurrency={ETH_MAINNET}
         trade={TEST_DUTCH_V2_TRADE_ETH_INPUT}
@@ -52,8 +53,8 @@ describe('SwapPreview.tsx', () => {
     expect(screen.getByTestId('output-amount')).toHaveTextContent(`<0.00001 DEF`)
   })
 
-  it('test trade exact output, no recipient', () => {
-    const { asFragment } = render(
+  it('test trade exact output, no recipient', async () => {
+    const { asFragment } = await renderAndFlush(
       <SwapPreview trade={TEST_TRADE_EXACT_OUTPUT} allowedSlippage={TEST_ALLOWED_SLIPPAGE} />,
     )
     expect(asFragment()).toMatchSnapshot()
@@ -63,8 +64,8 @@ describe('SwapPreview.tsx', () => {
     expect(screen.getByTestId('output-amount')).toHaveTextContent(`<0.00001 GHI`)
   })
 
-  it('renders preview trades with loading states', () => {
-    const { asFragment } = render(
+  it('renders preview trades with loading states', async () => {
+    const { asFragment } = await renderAndFlush(
       <SwapPreview
         inputCurrency={TEST_TOKEN_2}
         trade={PREVIEW_EXACT_IN_TRADE}

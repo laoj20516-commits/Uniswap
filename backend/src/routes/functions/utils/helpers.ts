@@ -13,7 +13,7 @@ import { getRepoRootDir, resolveFirstExistingPath } from '../../../utils/runtime
 
 export function getBaseUrl(): string {
   const url = process.env.META_PAGE_BASE_URL || process.env.REACT_APP_DOMAIN || process.env.DOMAIN
-  if (url) return url.replace(/\/$/, '')
+  if (url) {return url.replace(/\/$/, '')}
   return 'http://localhost:3000'
 }
 
@@ -140,14 +140,14 @@ export function buildMetaTags(data: MetaPayload, requestUrl: string): string {
 
 export function injectMetaIntoHtml(html: string, metaTags: string): string {
   const insert = `\n    ${metaTags}\n  `
-  if (html.includes('</head>')) return html.replace('</head>', `${insert}</head>`)
-  if (html.includes('<head>')) return html.replace('<head>', `<head>${insert}`)
+  if (html.includes('</head>')) {return html.replace('</head>', `${insert}</head>`)}
+  if (html.includes('<head>')) {return html.replace('<head>', `<head>${insert}`)}
   return html
 }
 
 export function buildRequestUrl(req: express.Request): string {
   const baseUrl = getBaseUrl()
-  if (baseUrl) return `${baseUrl}${req.originalUrl || req.url || '/'}`
+  if (baseUrl) {return `${baseUrl}${req.originalUrl || req.url || '/'}`}
   const host = req.get('host') || req.get('x-forwarded-host') || 'localhost:4000'
   const protocol = req.get('x-forwarded-proto') || (req.secure ? 'https' : 'http')
   return `${protocol}://${host}${req.originalUrl || req.url || '/'}`

@@ -16,7 +16,9 @@ import { GasFeeEstimates } from 'uniswap/src/features/transactions/types/transac
 import { WrapType } from 'uniswap/src/features/transactions/types/wrap'
 import { getLogger } from 'utilities/src/logger/logger'
 
-jest.mock('uniswap/src/data/apiClients/tradingApi/useCheckApprovalQuery')
+jest.mock('uniswap/src/data/apiClients/tradingApi/useCheckApprovalQuery', () => ({
+  useCheckApprovalQuery: jest.fn(),
+}))
 jest.mock('utilities/src/logger/logger', () => {
   const mock = {
     debug: jest.fn(),

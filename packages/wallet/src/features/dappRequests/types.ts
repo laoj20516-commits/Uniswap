@@ -56,6 +56,7 @@ export const Eip5792AddressHexSchema = z
 /** Calldata: 0x plus an even number of hex digits (whole bytes); `0x` alone is valid. */
 export const Eip5792CallDataHexSchema = z
   .string()
+  // eslint-disable-next-line security/detect-unsafe-regex -- anchored `0x` + paired hex digits; linear scan for EIP-5792 wire validation
   .regex(/^0x(?:[0-9a-fA-F]{2})*$/i, { message: 'data must be 0x-prefixed hex encoding full bytes' })
 
 /** Uint256-style quantity; use at least one digit after 0x (e.g. 0x0). */

@@ -1,23 +1,44 @@
 "use strict";
 
 // test/FullMath.spec.ts
+var import_ethers = require("ethers");
 var import_hardhat = require("hardhat");
 
 // test/shared/expect.ts
 var import_chai = require("chai");
-var import_chai2 = require("@ethereum-waffle/chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)(import_chai2.waffleChai);
 (0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
 
 // test/FullMath.spec.ts
-var import_decimal = require("decimal.js");
-var {
-  BigNumber,
-  constants: { MaxUint256 }
-} = import_hardhat.ethers;
-var Q128 = BigNumber.from(2).pow(128);
-import_decimal.Decimal.config({ toExpNeg: -500, toExpPos: 500 });
+var { MaxUint256 } = import_ethers.constants;
+var { defaultAbiCoder, keccak256 } = import_ethers.utils;
+var Q128 = import_ethers.BigNumber.from(2).pow(128);
+var MAX_U256 = (1n << 256n) - 1n;
+function refMulDiv(x, y, d) {
+  const dv = BigInt(d.toString());
+  if (dv === 0n) return { revert: true };
+  const xv = BigInt(x.toString());
+  const yv = BigInt(y.toString());
+  const q = xv * yv / dv;
+  if (q > MAX_U256) return { revert: true };
+  return { revert: false, q };
+}
+function refMulDivRoundingUp(x, y, d) {
+  const dv = BigInt(d.toString());
+  if (dv === 0n) return { revert: true };
+  const xv = BigInt(x.toString());
+  const yv = BigInt(y.toString());
+  const prod = xv * yv;
+  const q = prod / dv;
+  const r = prod % dv;
+  const out = r === 0n ? q : q + 1n;
+  if (out > MAX_U256) return { revert: true };
+  return { revert: false, q: out };
+}
+function randomBn(seed) {
+  const h = keccak256(defaultAbiCoder.encode(["string"], [seed]));
+  return import_ethers.BigNumber.from(h);
+}
 describe("FullMath", () => {
   let fullMath;
   before("deploy FullMathTest", async () => {
@@ -49,19 +70,19 @@ describe("FullMath", () => {
         await fullMath.mulDiv(
           Q128,
           /*0.5=*/
-          BigNumber.from(50).mul(Q128).div(100),
+          import_ethers.BigNumber.from(50).mul(Q128).div(100),
           /*1.5=*/
-          BigNumber.from(150).mul(Q128).div(100)
+          import_ethers.BigNumber.from(150).mul(Q128).div(100)
         )
       ).to.eq(result);
     });
     it("accurate with phantom overflow", async () => {
-      const result = BigNumber.from(4375).mul(Q128).div(1e3);
-      (0, import_chai.expect)(await fullMath.mulDiv(Q128, BigNumber.from(35).mul(Q128), BigNumber.from(8).mul(Q128))).to.eq(result);
+      const result = import_ethers.BigNumber.from(4375).mul(Q128).div(1e3);
+      (0, import_chai.expect)(await fullMath.mulDiv(Q128, import_ethers.BigNumber.from(35).mul(Q128), import_ethers.BigNumber.from(8).mul(Q128))).to.eq(result);
     });
     it("accurate with phantom overflow and repeating decimal", async () => {
-      const result = BigNumber.from(1).mul(Q128).div(3);
-      (0, import_chai.expect)(await fullMath.mulDiv(Q128, BigNumber.from(1e3).mul(Q128), BigNumber.from(3e3).mul(Q128))).to.eq(result);
+      const result = import_ethers.BigNumber.from(1).mul(Q128).div(3);
+      (0, import_chai.expect)(await fullMath.mulDiv(Q128, import_ethers.BigNumber.from(1e3).mul(Q128), import_ethers.BigNumber.from(3e3).mul(Q128))).to.eq(result);
     });
   });
   describe("#mulDivRoundingUp", () => {
@@ -104,66 +125,44 @@ describe("FullMath", () => {
         await fullMath.mulDivRoundingUp(
           Q128,
           /*0.5=*/
-          BigNumber.from(50).mul(Q128).div(100),
+          import_ethers.BigNumber.from(50).mul(Q128).div(100),
           /*1.5=*/
-          BigNumber.from(150).mul(Q128).div(100)
+          import_ethers.BigNumber.from(150).mul(Q128).div(100)
         )
       ).to.eq(result);
     });
     it("accurate with phantom overflow", async () => {
-      const result = BigNumber.from(4375).mul(Q128).div(1e3);
-      (0, import_chai.expect)(await fullMath.mulDivRoundingUp(Q128, BigNumber.from(35).mul(Q128), BigNumber.from(8).mul(Q128))).to.eq(
+      const result = import_ethers.BigNumber.from(4375).mul(Q128).div(1e3);
+      (0, import_chai.expect)(await fullMath.mulDivRoundingUp(Q128, import_ethers.BigNumber.from(35).mul(Q128), import_ethers.BigNumber.from(8).mul(Q128))).to.eq(
         result
       );
     });
     it("accurate with phantom overflow and repeating decimal", async () => {
-      const result = BigNumber.from(1).mul(Q128).div(3).add(1);
+      const result = import_ethers.BigNumber.from(1).mul(Q128).div(3).add(1);
       (0, import_chai.expect)(
-        await fullMath.mulDivRoundingUp(Q128, BigNumber.from(1e3).mul(Q128), BigNumber.from(3e3).mul(Q128))
+        await fullMath.mulDivRoundingUp(Q128, import_ethers.BigNumber.from(1e3).mul(Q128), import_ethers.BigNumber.from(3e3).mul(Q128))
       ).to.eq(result);
     });
   });
-  function pseudoRandomBigNumber() {
-    return BigNumber.from(new import_decimal.Decimal(MaxUint256.toString()).mul(Math.random().toString()).round().toString());
-  }
-  it.skip("check a bunch of random inputs against JS implementation", async () => {
-    const tests = Array(1e3).fill(null).map(() => {
-      return {
-        x: pseudoRandomBigNumber(),
-        y: pseudoRandomBigNumber(),
-        d: pseudoRandomBigNumber()
-      };
-    }).map(({ x, y, d }) => {
-      return {
-        input: {
-          x,
-          y,
-          d
-        },
-        floored: fullMath.mulDiv(x, y, d),
-        ceiled: fullMath.mulDivRoundingUp(x, y, d)
-      };
-    });
-    await Promise.all(
-      tests.map(async ({ input: { x, y, d }, floored, ceiled }) => {
-        if (d.eq(0)) {
-          await (0, import_chai.expect)(floored).to.be.reverted;
-          await (0, import_chai.expect)(ceiled).to.be.reverted;
-          return;
-        }
-        if (x.eq(0) || y.eq(0)) {
-          await (0, import_chai.expect)(floored).to.eq(0);
-          await (0, import_chai.expect)(ceiled).to.eq(0);
-        } else if (x.mul(y).div(d).gt(MaxUint256)) {
-          await (0, import_chai.expect)(floored).to.be.reverted;
-          await (0, import_chai.expect)(ceiled).to.be.reverted;
-        } else {
-          (0, import_chai.expect)(await floored).to.eq(x.mul(y).div(d));
-          (0, import_chai.expect)(await ceiled).to.eq(
-            x.mul(y).div(d).add(x.mul(y).mod(d).gt(0) ? 1 : 0)
-          );
-        }
-      })
-    );
+  it("fuzz: mulDiv and mulDivRoundingUp match BigInt reference (deterministic)", async function() {
+    this.timeout(12e4);
+    const iterations = 256;
+    for (let i = 0; i < iterations; i++) {
+      const x = randomBn(`fm:x:${i}`);
+      const y = randomBn(`fm:y:${i}`);
+      const d = i % 17 === 0 ? import_ethers.BigNumber.from(0) : randomBn(`fm:d:${i}`);
+      const refFloor = refMulDiv(x, y, d);
+      const refCeil = refMulDivRoundingUp(x, y, d);
+      if (refFloor.revert) {
+        await (0, import_chai.expect)(fullMath.mulDiv(x, y, d)).to.be.reverted;
+      } else {
+        (0, import_chai.expect)(await fullMath.mulDiv(x, y, d)).to.eq(import_ethers.BigNumber.from(refFloor.q.toString()));
+      }
+      if (refCeil.revert) {
+        await (0, import_chai.expect)(fullMath.mulDivRoundingUp(x, y, d)).to.be.reverted;
+      } else {
+        (0, import_chai.expect)(await fullMath.mulDivRoundingUp(x, y, d)).to.eq(import_ethers.BigNumber.from(refCeil.q.toString()));
+      }
+    }
   });
 });

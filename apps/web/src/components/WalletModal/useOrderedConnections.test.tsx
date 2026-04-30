@@ -1,7 +1,8 @@
 import { useOrderedConnections } from 'components/WalletModal/useOrderedConnections'
 import { useRecentConnectorId } from 'components/Web3Provider/constants'
+import { useConnect } from 'hooks/useConnect'
 import { mocked } from 'test-utils/mocked'
-import { renderHook } from 'test-utils/render'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 import { createMockUseConnectWithConnectors } from 'test-utils/wagmiHookTestDoubles'
 import {
   COINBASE_INJECTED_CONNECTOR,
@@ -15,16 +16,14 @@ import {
 } from 'test-utils/wagmi/fixtures'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
-// eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { useConnect } from 'wagmi'
 
 const UserAgentMock = jest.requireMock('utilities/src/platform')
 jest.mock('utilities/src/platform', () => ({
   ...jest.requireActual('utilities/src/platform'),
 }))
 
-jest.mock('wagmi', () => ({
-  ...jest.requireActual('wagmi'),
+jest.mock('hooks/useConnect', () => ({
+  ...jest.requireActual('hooks/useConnect'),
   useConnect: jest.fn(),
 }))
 
@@ -48,12 +47,14 @@ const DEFAULT_CONNECTORS = [
 describe('useOrderedConnections', () => {
   beforeEach(() => {
     UserAgentMock.isMobileWeb = false
-    mocked(useConnect).mockReturnValue(createMockUseConnectWithConnectors(DEFAULT_CONNECTORS))
+    mocked(useConnect).mockReturnValue(
+      createMockUseConnectWithConnectors(DEFAULT_CONNECTORS) as ReturnType<typeof useConnect>,
+    )
     mocked(useFeatureFlag).mockReturnValue(false)
   })
 
-  it('should return ordered connectors', () => {
-    const { result } = renderHook(() => useOrderedConnections())
+  it('should return ordered connectors', async () => {
+    const { result } = await renderHookAndFlush(() => useOrderedConnections())
 
     const expectedConnectors = [
       { id: CONNECTION_PROVIDER_IDS.METAMASK_RDNS },
@@ -67,18 +68,20 @@ describe('useOrderedConnections', () => {
     expect(result.current.length).toEqual(expectedConnectors.length)
   })
 
-  it('should throw an error if expected connectors are missing', () => {
-    mocked(useConnect).mockReturnValue(createMockUseConnectWithConnectors([WALLET_CONNECT_CONNECTOR]))
+  it('should throw an error if expected connectors are missing', async () => {
+    mocked(useConnect).mockReturnValue(
+      createMockUseConnectWithConnectors([WALLET_CONNECT_CONNECTOR]) as ReturnType<typeof useConnect>,
+    )
     jest.spyOn(console, 'error').mockImplementation(() => undefined)
-    const { result } = renderHook(() => useOrderedConnections())
+    const { result } = await renderHookAndFlush(() => useOrderedConnections())
     expect(result.error?.message).toEqual('Expected connector injected missing from wagmi context.')
   })
 
-  it('should place the most recent connector at the top of the list', () => {
+  it('should place the most recent connector at the top of the list', async () => {
     mocked(useRecentConnectorId).mockReturnValue(
       CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID,
     )
-    const { result } = renderHook(() => useOrderedConnections())
+    const { result } = await renderHookAndFlush(() => useOrderedConnections())
 
     const expectedConnectors = [
       { id: CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID },
@@ -92,14 +95,14 @@ describe('useOrderedConnections', () => {
     expect(result.current.length).toEqual(expectedConnectors.length)
   })
 
-  it('should return only injected connectors for in-wallet browsers', () => {
+  it('should return only injected connectors for in-wallet browsers', async () => {
     UserAgentMock.isMobileWeb = true
-    const { result } = renderHook(() => useOrderedConnections())
+    const { result } = await renderHookAndFlush(() => useOrderedConnections())
     expect(result.current.length).toEqual(1)
     expect(result.current[0].id).toEqual(CONNECTION_PROVIDER_IDS.METAMASK_RDNS)
   })
 
-  it('should return only the Coinbase injected connector in the Coinbase Wallet', async () => {
+  it('should include Coinbase injected connector for in-wallet Coinbase browser', async () => {
     UserAgentMock.isMobileWeb = true
     mocked(useConnect).mockReturnValue(
       createMockUseConnectWithConnectors([
@@ -108,18 +111,21 @@ describe('useOrderedConnections', () => {
         COINBASE_SDK_CONNECTOR,
         COINBASE_INJECTED_CONNECTOR,
         EMBEDDED_WALLET_CONNECTOR,
-      ]),
+      ]) as ReturnType<typeof useConnect>,
     )
-    const { result } = renderHook(() => useOrderedConnections())
+    const { result } = await renderHookAndFlush(() => useOrderedConnections())
     expect(result.current.length).toEqual(1)
-    expect(result.current[0].id).toEqual(CONNECTION_PROVIDER_IDS.COINBASE_SDK_CONNECTOR_ID)
+    expect(result.current[0].id).toEqual(CONNECTION_PROVIDER_IDS.COINBASE_RDNS)
   })
 
-  it('should not return uniswap connections', () => {
+  it('should not return uniswap connections', async () => {
     mocked(useConnect).mockReturnValue(
-      createMockUseConnectWithConnectors([...DEFAULT_CONNECTORS, UNISWAP_EXTENSION_CONNECTOR]),
+      createMockUseConnectWithConnectors([
+        ...DEFAULT_CONNECTORS,
+        UNISWAP_EXTENSION_CONNECTOR,
+      ]) as ReturnType<typeof useConnect>,
     )
-    const { result } = renderHook(() => useOrderedConnections())
+    const { result } = await renderHookAndFlush(() => useOrderedConnections())
 
     const expectedConnectors = [
       { id: CONNECTION_PROVIDER_IDS.METAMASK_RDNS },
@@ -142,9 +148,9 @@ describe('useOrderedConnections', () => {
         WALLET_CONNECT_CONNECTOR,
         COINBASE_SDK_CONNECTOR,
         EMBEDDED_WALLET_CONNECTOR,
-      ]),
+      ]) as ReturnType<typeof useConnect>,
     )
-    const { result } = renderHook(() => useOrderedConnections())
+    const { result } = await renderHookAndFlush(() => useOrderedConnections())
     const expectedConnectors = [
       { id: CONNECTION_PROVIDER_IDS.INJECTED_CONNECTOR_ID },
       { id: CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID },
@@ -165,9 +171,9 @@ describe('useOrderedConnections', () => {
         WALLET_CONNECT_CONNECTOR,
         COINBASE_SDK_CONNECTOR,
         EMBEDDED_WALLET_CONNECTOR,
-      ]),
+      ]) as ReturnType<typeof useConnect>,
     )
-    const { result } = renderHook(() => useOrderedConnections())
+    const { result } = await renderHookAndFlush(() => useOrderedConnections())
     const expectedConnectors = [{ id: CONNECTION_PROVIDER_IDS.INJECTED_CONNECTOR_ID }]
     result.current.forEach((connector, index) => {
       expect(connector.id).toEqual(expectedConnectors[index].id)
@@ -180,8 +186,8 @@ describe('useOrderedConnections', () => {
       mocked(useFeatureFlag).mockReturnValue(true)
     })
 
-    it('should show embedded wallet connector in primary view', () => {
-      const { result } = renderHook(() => useOrderedConnections())
+    it('should show embedded wallet connector in primary view', async () => {
+      const { result } = await renderHookAndFlush(() => useOrderedConnections())
 
       const expectedConnectors = [
         { id: CONNECTION_PROVIDER_IDS.METAMASK_RDNS },
@@ -194,11 +200,11 @@ describe('useOrderedConnections', () => {
       expect(result.current.length).toEqual(expectedConnectors.length)
     })
 
-    it('should include recent mobile connectors in primary view', () => {
+    it('should include recent mobile connectors in primary view', async () => {
       mocked(useRecentConnectorId).mockReturnValue(
         CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID,
       )
-      const { result } = renderHook(() => useOrderedConnections())
+      const { result } = await renderHookAndFlush(() => useOrderedConnections())
 
       const expectedConnectors = [
         { id: CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID },
@@ -218,11 +224,13 @@ describe('useOrderedConnections', () => {
       mocked(useFeatureFlag).mockReturnValue(true)
     })
 
-    it('should show mobile connectors and filter out recent connector', () => {
+    it('should show mobile connectors and filter out recent connector', async () => {
       mocked(useRecentConnectorId).mockReturnValue(
         CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID,
       )
-      const { result } = renderHook(() => useOrderedConnections({ showSecondaryConnectors: true }))
+      const { result } = await renderHookAndFlush(() =>
+        useOrderedConnections({ showSecondaryConnectors: true }),
+      )
 
       const expectedConnectors = [{ id: CONNECTION_PROVIDER_IDS.COINBASE_SDK_CONNECTOR_ID }]
 
@@ -232,8 +240,10 @@ describe('useOrderedConnections', () => {
       expect(result.current.length).toEqual(expectedConnectors.length)
     })
 
-    it('should show all mobile connectors when no recent connector', () => {
-      const { result } = renderHook(() => useOrderedConnections({ showSecondaryConnectors: true }))
+    it('should show all mobile connectors when no recent connector', async () => {
+      const { result } = await renderHookAndFlush(() =>
+        useOrderedConnections({ showSecondaryConnectors: true }),
+      )
 
       const expectedConnectors = [
         { id: CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID },

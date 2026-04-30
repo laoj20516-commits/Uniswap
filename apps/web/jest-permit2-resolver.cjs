@@ -1,10 +1,10 @@
+/* eslint-env node */
 /* eslint-disable @typescript-eslint/no-require-imports */
 /**
- * Monorepo 目录 `packages/permit2-sdk`（npm 包名 `@laotl5342/permit2-sdk`，apps 侧常通过 `@uniswap/permit2-sdk` → workspace 解析到此）
- * 的源码使用 `./foo.js` 与 TS NodeNext / Webpack `resolve.extensionAlias` 对齐。
+ * `packages/permit2-sdk` 源码已改为扩展名省略的相对路径；若仍有 `./foo.js`（或旧依赖），在 `permit2-sdk/src` 下解析到同名 `.ts`。
+ * `packages/utilities` 等仍可能使用 `./foo.js`（NodeNext 风格）。
  *
- * Jest 的 moduleNameMapper 只能匹配「模块名字符串」；相对路径 `./foo.js` 不含 `packages/permit2-sdk`，映射永远不命中。
- * 因此在基于 `basedir` 判断是否处于上述包的 `src` 目录后，再尝试同名 `.ts`（与 webpack 行为一致）。
+ * Jest 的 moduleNameMapper 只能匹配「模块名字符串」；相对路径 `./foo.js` 不会走 mapper，故用 resolver。
  *
  * @type {import('jest-resolve').SyncResolver}
  */
@@ -19,7 +19,7 @@ function isPermit2SdkSrcDir(basedir) {
   return n.includes('/permit2-sdk/src') || n.endsWith('/permit2-sdk/src')
 }
 
-/** `packages/utilities` uses `./foo.js` specifiers (NodeNext) like permit2-sdk; Jest must resolve to `.ts`. */
+/** `packages/utilities` uses `./foo.js` specifiers (NodeNext); Jest must resolve to `.ts`. */
 function isUtilitiesSrcDir(basedir) {
   if (typeof basedir !== 'string') {
     return false
@@ -28,11 +28,22 @@ function isUtilitiesSrcDir(basedir) {
   return n.includes('/utilities/src') || n.endsWith('/utilities/src')
 }
 
+/** `backend/src` NodeNext `.js` specifiers → 同名 `.ts`（供 web Jest 加载 `statsig.ts` 等） */
+function isBackendSrcDir(basedir) {
+  if (typeof basedir !== 'string') {
+    return false
+  }
+  const n = basedir.replace(/\\/g, '/')
+  return n.includes('/backend/src') || n.endsWith('/backend/src')
+}
+
 module.exports = function permit2TsResolver(request, options) {
   const { defaultResolver } = options
 
   if (
-    (isPermit2SdkSrcDir(options.basedir) || isUtilitiesSrcDir(options.basedir)) &&
+    (isPermit2SdkSrcDir(options.basedir) ||
+      isUtilitiesSrcDir(options.basedir) ||
+      isBackendSrcDir(options.basedir)) &&
     typeof request === 'string' &&
     /\.js$/.test(request)
   ) {

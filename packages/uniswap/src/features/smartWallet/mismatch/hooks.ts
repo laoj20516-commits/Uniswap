@@ -72,7 +72,7 @@ export function useOnConnectCheckAllAccountChainMismatchEffect(): void {
   const { account, onHasAnyMismatch, isTestnetModeEnabled } = useMismatchContext()
   const currentMode = isTestnetModeEnabled ? 'testnet' : 'mainnet'
   const previousMode = usePrevious(currentMode)
-  const { mutate, isPending, isSuccess, isError } = useAllAcountChainMismatchMutation({ onHasAnyMismatch })
+  const { mutate, isPending, isSuccess, isError } = useAllAccountChainMismatchMutation({ onHasAnyMismatch })
   const checkedAddress = useRef<string | undefined>(undefined)
   const checkAllAccountChainMismatch = useEvent(() => {
     if (isPending || isSuccess || isError) {
@@ -133,10 +133,10 @@ function useAllAccountChainMismatchQueryOptions(): MisMatchQueryOptions[] {
 }
 
 /**
- * [private] useAllAcountChainMismatchMutation -- checks all account chain mismatch queries
+ * [private] useAllAccountChainMismatchMutation -- checks all account chain mismatch queries
  * @returns a mutation that checks all account chain mismatch queries
  */
-const useAllAcountChainMismatchMutation = (ctx: {
+const useAllAccountChainMismatchMutation = (ctx: {
   onHasAnyMismatch: () => void
 }): UseMutationResult<MismatchResult[], Error, void> => {
   const queryOptions = useAllAccountChainMismatchQueryOptions()
@@ -177,8 +177,8 @@ const useAllAcountChainMismatchMutation = (ctx: {
         for (const result of data) {
           if (result.hasMismatch) {
             logger?.info(
-              'useMismatchAccount.ts',
-              'useAllAcountChainMismatchMutation',
+              'hooks.ts',
+              'useAllAccountChainMismatchMutation',
               `mismatch found on chain ${result.chainId}`,
             )
           }

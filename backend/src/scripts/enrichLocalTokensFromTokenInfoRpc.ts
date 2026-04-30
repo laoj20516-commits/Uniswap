@@ -35,7 +35,7 @@ function applyRpcToTokenFields(
   const origSym = String(target.symbol ?? '')
   const origName = String(target.name ?? '')
   const needs = isPlaceholderSymbol(origSym) || isPlaceholderName(origName)
-  if (!needs) return false
+  if (!needs) {return false}
 
   let changed = false
 
@@ -69,10 +69,10 @@ function enrichOneRootToken(
 ): void {
   const chainId = token.chainId
   const addressLower = typeof token.address === 'string' ? token.address.trim().toLowerCase() : ''
-  if (typeof chainId !== 'number' || !isEvmAddress(addressLower)) return
+  if (typeof chainId !== 'number' || !isEvmAddress(addressLower)) {return}
 
   const rpc = getTokenInfoFromRpcFile(chainId, addressLower)
-  if (!rpc) return
+  if (!rpc) {return}
 
   let touched = false
 
@@ -123,10 +123,10 @@ function enrichOneRootToken(
     const nested = p.tokens
     if (Array.isArray(nested)) {
       for (const pt of nested) {
-        if (!pt || typeof pt !== 'object') continue
+        if (!pt || typeof pt !== 'object') {continue}
         const row = pt as Record<string, unknown>
         const ptAddr = typeof row.address === 'string' ? row.address.trim().toLowerCase() : ''
-        if (ptAddr !== addressLower) continue
+        if (ptAddr !== addressLower) {continue}
         if (applyRpcToTokenFields(row, rpc, stats)) {
           touched = true
         }
@@ -148,7 +148,7 @@ function enrichOneRootToken(
     }
   }
 
-  if (touched) stats.tokensTouched += 1
+  if (touched) {stats.tokensTouched += 1}
 }
 
 async function main(): Promise<void> {
@@ -171,7 +171,7 @@ async function main(): Promise<void> {
 
   const stats = { tokensTouched: 0, fieldUpdates: 0 }
   for (const t of tokens) {
-    if (t && typeof t === 'object') enrichOneRootToken(t, stats)
+    if (t && typeof t === 'object') {enrichOneRootToken(t, stats)}
   }
 
   const out = isArrayFormat ? tokens : { ...(parsed as object), tokens }

@@ -1,10 +1,11 @@
 import { ConfirmModalState } from 'components/ConfirmSwapModal'
 import { SwapHead } from 'components/ConfirmSwapModal/Head'
-import { fireEvent, render, screen } from 'test-utils/render'
+import { fireEvent, screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 describe('ConfirmSwapModal/Head', () => {
-  it('should render correctly for a classic swap', () => {
-    const { asFragment } = render(
+  it('should render correctly for a classic swap', async () => {
+    const { asFragment } = await renderAndFlush(
       <SwapHead
         onDismiss={jest.fn()}
         isLimitTrade={false}
@@ -15,8 +16,8 @@ describe('ConfirmSwapModal/Head', () => {
     expect(screen.getByText('Review swap')).toBeInTheDocument()
   })
 
-  it('should render correctly for a Limit order', () => {
-    const { asFragment } = render(
+  it('should render correctly for a Limit order', async () => {
+    const { asFragment } = await renderAndFlush(
       <SwapHead
         onDismiss={jest.fn()}
         isLimitTrade={true}
@@ -27,9 +28,9 @@ describe('ConfirmSwapModal/Head', () => {
     expect(screen.getByText('Review limit')).toBeInTheDocument()
   })
 
-  it('should call the close callback', () => {
+  it('should call the close callback', async () => {
     const callback = jest.fn()
-    const component = render(
+    const component = await renderAndFlush(
       <SwapHead
         onDismiss={callback}
         isLimitTrade={false}

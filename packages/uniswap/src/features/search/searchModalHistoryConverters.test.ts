@@ -1,6 +1,5 @@
 import { OnchainItemListOptionType } from 'uniswap/src/components/lists/items/types'
 import type { NFTCollectionOption, PoolOption } from 'uniswap/src/components/lists/items/types'
-import { ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import {

@@ -1,5 +1,5 @@
-import { renderHook } from '@testing-library/react'
 import useDisableScrolling from 'hooks/useDisableScrolling'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 
 const UserAgentMock = jest.requireMock('utilities/src/platform')
 jest.mock('utilities/src/platform', () => ({
@@ -7,24 +7,24 @@ jest.mock('utilities/src/platform', () => ({
 }))
 
 describe('useDisableScrolling', () => {
-  it('should disable scrolling on mobile', () => {
+  it('should disable scrolling on mobile', async () => {
     UserAgentMock.isMobileWeb = true
-    renderHook(() => useDisableScrolling(true))
+    await renderHookAndFlush(() => useDisableScrolling(true))
     expect(document.body.style.overflow).toBe('hidden')
   })
-  it('should enable scrolling on mobile', () => {
+  it('should enable scrolling on mobile', async () => {
     UserAgentMock.isMobileWeb = true
-    renderHook(() => useDisableScrolling(false))
+    await renderHookAndFlush(() => useDisableScrolling(false))
     expect(document.body.style.overflow).toBe('auto')
   })
-  it('should not disable scrolling on desktop', () => {
+  it('should not disable scrolling on desktop', async () => {
     UserAgentMock.isMobileWeb = false
-    renderHook(() => useDisableScrolling(true))
+    await renderHookAndFlush(() => useDisableScrolling(true))
     expect(document.body.style.overflow).toBe('auto')
   })
-  it('should not enable scrolling on desktop', () => {
+  it('should not enable scrolling on desktop', async () => {
     UserAgentMock.isMobileWeb = false
-    renderHook(() => useDisableScrolling(false))
+    await renderHookAndFlush(() => useDisableScrolling(false))
     expect(document.body.style.overflow).toBe('auto')
   })
 })

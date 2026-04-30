@@ -1,28 +1,25 @@
 /**
  * RPC 代理集成测试：POST /api/rpc?chainId=... 顺序尝试上游、2xx 即返回、全失败 502。
  *
- * ESM：jest.unstable_mockModule(rpcConfig) + 动态 import rpcProxy（与 rpc.test.ts 一致）。
+ * CommonJS Jest：`jest.mock` + 静态 import（无需 unstable_mockModule / vm-modules）。
  *
  * 运行：yarn test --testPathPattern="rpcProxy.integration"
  */
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
-import { afterEach, beforeAll, beforeEach, describe, expect, it, jest } from '@jest/globals'
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals'
 import express from 'express'
 import request from 'supertest'
 
-const mockGetOrderedRpcUrls = jest.fn()
+jest.mock('../utils/rpcConfig.js', () => ({
+  getOrderedRpcUrls: jest.fn(),
+}))
 
-let rpcProxyRouter: typeof import('./rpcProxy.js').default
+import { getOrderedRpcUrls } from '../utils/rpcConfig.js'
+import rpcProxyRouter, { __resetRpcProxyHealthStateForTests } from './rpcProxy.js'
 
-beforeAll(async () => {
-  await jest.unstable_mockModule('../utils/rpcConfig.js', () => ({
-    getOrderedRpcUrls: (chainId: number) => mockGetOrderedRpcUrls(chainId),
-  }))
-  const mod = await import('./rpcProxy.js')
-  rpcProxyRouter = mod.default
-})
+const mockGetOrderedRpcUrls = getOrderedRpcUrls as jest.MockedFunction<typeof getOrderedRpcUrls>
 
 function createTestApp() {
   const app = express()
@@ -37,6 +34,11 @@ describe('POST /api/rpc', () => {
   let fetchMock: ReturnType<typeof jest.fn>
 
   beforeEach(() => {
+    __resetRpcProxyHealthStateForTests()
+    delete process.env.RPC_PROXY_FAIL_THRESHOLD
+    delete process.env.RPC_PROXY_COOLDOWN_MS
+    delete process.env.RPC_PROXY_FETCH_TIMEOUT_MS
+    delete process.env.RPC_PROXY_NON_MAINNET_DEGRADE_FAIL_THRESHOLD
     mockGetOrderedRpcUrls.mockReset()
     mockGetOrderedRpcUrls.mockReturnValue([])
     fetchMock = jest.fn()
@@ -128,6 +130,63 @@ describe('POST /api/rpc', () => {
     const res = await request(app).post('/api/rpc').query({ chainId: 1 })
     expect(res.status).toBe(400)
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('should open circuit for repeatedly failing provider and skip it in next request', async () => {
+    process.env.RPC_PROXY_FAIL_THRESHOLD = '1'
+    process.env.RPC_PROXY_COOLDOWN_MS = '60000'
+    mockGetOrderedRpcUrls.mockReturnValue(['https://rpc1.example.com', 'https://rpc2.example.com'])
+    fetchMock
+      .mockRejectedValueOnce(new Error('network down'))
+      .mockResolvedValueOnce({
+        status: 200,
+        text: () => Promise.resolve('{"jsonrpc":"2.0","id":1,"result":"0x1"}'),
+        headers: new Headers({ 'content-type': 'application/json' }),
+      })
+      .mockResolvedValueOnce({
+        status: 200,
+        text: () => Promise.resolve('{"jsonrpc":"2.0","id":1,"result":"0x1"}'),
+        headers: new Headers({ 'content-type': 'application/json' }),
+      })
+
+    const app = createTestApp()
+    const res1 = await request(app).post('/api/rpc').query({ chainId: 1 }).send(jsonRpcBody)
+    expect(res1.status).toBe(200)
+    const res2 = await request(app).post('/api/rpc').query({ chainId: 1 }).send(jsonRpcBody)
+    expect(res2.status).toBe(200)
+
+    expect(fetchMock).toHaveBeenCalledTimes(3)
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://rpc1.example.com')
+    expect(fetchMock.mock.calls[1]?.[0]).toBe('https://rpc2.example.com')
+    expect(fetchMock.mock.calls[2]?.[0]).toBe('https://rpc2.example.com')
+  })
+
+  it('should fast-fail non-mainnet chain when all provider circuits are open', async () => {
+    process.env.RPC_PROXY_FAIL_THRESHOLD = '1'
+    process.env.RPC_PROXY_COOLDOWN_MS = '60000'
+    process.env.RPC_PROXY_NON_MAINNET_DEGRADE_FAIL_THRESHOLD = '1'
+    mockGetOrderedRpcUrls.mockReturnValue(['https://rpc1.example.com'])
+    fetchMock.mockRejectedValueOnce(new Error('network down'))
+
+    const app = createTestApp()
+    const first = await request(app).post('/api/rpc').query({ chainId: 137 }).send(jsonRpcBody)
+    expect(first.status).toBe(502)
+
+    const second = await request(app).post('/api/rpc').query({ chainId: 137 }).send(jsonRpcBody)
+    expect(second.status).toBe(503)
+    expect(second.body).toMatchObject({
+      error: 'Service Unavailable',
+      code: 'CHAIN_RPC_DEGRADED',
+    })
+    expect(typeof second.body.retryAfterMs).toBe('number')
+    expect(second.body.retryAfterMs).toBeGreaterThan(0)
+    expect(second.body.retryAfterMs).toBeLessThanOrEqual(60000)
+    const retryAfterHeader = second.headers['retry-after']
+    expect(retryAfterHeader).toBeDefined()
+    expect(Number(retryAfterHeader)).toBeGreaterThanOrEqual(1)
+
+    // second request should be fast-failed without another upstream attempt
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('should accept string body and forward to upstream', async () => {

@@ -1,14 +1,14 @@
 import { getPermit2Address } from 'constants/permit2'
 import { usePermit2Builder } from 'hooks/usePermit2Builder'
-import { renderHook } from 'test-utils/render'
+import { renderHookAndFlush } from 'test-utils/renderAndFlush'
 
 const token = '0xA0b86991c6218b36c1d19D4a2e9Eb0cE3606eB48' as const
 /** viem `isAddress` requires EIP-55 checksum; use canonical Permit2 deployment. */
 const spender = getPermit2Address(1)
 
 describe('usePermit2Builder', () => {
-  it('should return EIP-712 domain, types, and message for valid params', () => {
-    const { result } = renderHook(() => usePermit2Builder())
+  it('should return EIP-712 domain, types, and message for valid params', async () => {
+    const { result } = await renderHookAndFlush(() => usePermit2Builder())
     const build = result.current
     const out = build({
       chainId: 1,
@@ -30,8 +30,8 @@ describe('usePermit2Builder', () => {
     expect(out.message.chainId).toBe(1)
   })
 
-  it('should throw INVALID_TOKEN_ADDRESS for bad token', () => {
-    const { result } = renderHook(() => usePermit2Builder())
+  it('should throw INVALID_TOKEN_ADDRESS for bad token', async () => {
+    const { result } = await renderHookAndFlush(() => usePermit2Builder())
     expect(() =>
       result.current({
         chainId: 1,
@@ -43,8 +43,8 @@ describe('usePermit2Builder', () => {
     ).toThrow('INVALID_TOKEN_ADDRESS')
   })
 
-  it('should throw INVALID_AMOUNT for non-positive amount', () => {
-    const { result } = renderHook(() => usePermit2Builder())
+  it('should throw INVALID_AMOUNT for non-positive amount', async () => {
+    const { result } = await renderHookAndFlush(() => usePermit2Builder())
     expect(() =>
       result.current({
         chainId: 1,
@@ -56,8 +56,8 @@ describe('usePermit2Builder', () => {
     ).toThrow('INVALID_AMOUNT')
   })
 
-  it('should throw INVALID_NONCE for negative nonce', () => {
-    const { result } = renderHook(() => usePermit2Builder())
+  it('should throw INVALID_NONCE for negative nonce', async () => {
+    const { result } = await renderHookAndFlush(() => usePermit2Builder())
     expect(() =>
       result.current({
         chainId: 1,
@@ -69,8 +69,8 @@ describe('usePermit2Builder', () => {
     ).toThrow('INVALID_NONCE')
   })
 
-  it('should throw INVALID_DEADLINE when deadline is in the past', () => {
-    const { result } = renderHook(() => usePermit2Builder())
+  it('should throw INVALID_DEADLINE when deadline is in the past', async () => {
+    const { result } = await renderHookAndFlush(() => usePermit2Builder())
     expect(() =>
       result.current({
         chainId: 1,

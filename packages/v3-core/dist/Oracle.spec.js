@@ -1,14 +1,13 @@
 "use strict";
 
 // test/Oracle.spec.ts
-var import_ethers4 = require("ethers");
-var import_hardhat2 = require("hardhat");
+var import_ethers3 = require("ethers");
+var import_hardhat = require("hardhat");
+var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
 
 // test/shared/expect.ts
 var import_chai = require("chai");
-var import_chai2 = require("@ethereum-waffle/chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)(import_chai2.waffleChai);
 (0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
 
 // test/shared/checkObservationEquals.ts
@@ -33,13 +32,8 @@ function checkObservationEquals({
   });
 }
 
-// test/shared/fixtures.ts
-var import_ethers = require("ethers");
-var import_hardhat = require("hardhat");
-var TEST_POOL_START_TIME = 1601906400;
-
 // test/shared/snapshotGasCost.ts
-var import_ethers2 = require("ethers");
+var import_ethers = require("ethers");
 async function snapshotGasCost(x) {
   const resolved = await x;
   if ("deployTransaction" in resolved) {
@@ -48,7 +42,7 @@ async function snapshotGasCost(x) {
   } else if ("wait" in resolved) {
     const waited = await resolved.wait();
     (0, import_chai.expect)(waited.gasUsed.toNumber()).toMatchSnapshot();
-  } else if (import_ethers2.BigNumber.isBigNumber(resolved)) {
+  } else if (import_ethers.BigNumber.isBigNumber(resolved)) {
     (0, import_chai.expect)(resolved.toNumber()).toMatchSnapshot();
   }
 }
@@ -66,7 +60,7 @@ var POWS_TEN = [1, 10, 100, 1e3, 1e4, 1e5, 1e6, 1e7, 1e8, 1e9, 1e10, 1e11, 1e12,
 var SQRT_BASE = 1e7;
 var MAX = 1e9;
 function clone(configObject) {
-  var div, convertBase, parseNumeric, P = BigNumber6.prototype = { constructor: BigNumber6, toString: null, valueOf: null }, ONE = new BigNumber6(1), DECIMAL_PLACES = 20, ROUNDING_MODE = 4, TO_EXP_NEG = -7, TO_EXP_POS = 21, MIN_EXP = -1e7, MAX_EXP = 1e7, CRYPTO = false, MODULO_MODE = 1, POW_PRECISION = 0, FORMAT = {
+  var div, convertBase, parseNumeric, P = BigNumber5.prototype = { constructor: BigNumber5, toString: null, valueOf: null }, ONE = new BigNumber5(1), DECIMAL_PLACES = 20, ROUNDING_MODE = 4, TO_EXP_NEG = -7, TO_EXP_POS = 21, MIN_EXP = -1e7, MAX_EXP = 1e7, CRYPTO = false, MODULO_MODE = 1, POW_PRECISION = 0, FORMAT = {
     prefix: "",
     groupSize: 3,
     secondaryGroupSize: 0,
@@ -77,9 +71,9 @@ function clone(configObject) {
     // non-breaking space
     suffix: ""
   }, ALPHABET = "0123456789abcdefghijklmnopqrstuvwxyz", alphabetHasNormalDecimalDigits = true;
-  function BigNumber6(v, b) {
+  function BigNumber5(v, b) {
     var alphabet, c, caseChanged, e, i, isNum, len, str, x = this;
-    if (!(x instanceof BigNumber6)) return new BigNumber6(v, b);
+    if (!(x instanceof BigNumber5)) return new BigNumber5(v, b);
     if (b == null) {
       if (v && v._isBigNumber === true) {
         x.s = v.s;
@@ -121,14 +115,14 @@ function clone(configObject) {
     } else {
       intCheck(b, 2, ALPHABET.length, "Base");
       if (b == 10 && alphabetHasNormalDecimalDigits) {
-        x = new BigNumber6(v);
+        x = new BigNumber5(v);
         return round(x, DECIMAL_PLACES + x.e + 1, ROUNDING_MODE);
       }
       str = String(v);
       if (isNum = typeof v == "number") {
         if (v * 0 != 0) return parseNumeric(x, str, isNum, b);
         x.s = 1 / v < 0 ? (str = str.slice(1), -1) : 1;
-        if (BigNumber6.DEBUG && str.replace(/^0\.0*|\./, "").length > 15) {
+        if (BigNumber5.DEBUG && str.replace(/^0\.0*|\./, "").length > 15) {
           throw Error(tooManyDigits + v);
         }
       } else {
@@ -163,7 +157,7 @@ function clone(configObject) {
     for (len = str.length; str.charCodeAt(--len) === 48; ) ;
     if (str = str.slice(i, ++len)) {
       len -= i;
-      if (isNum && BigNumber6.DEBUG && len > 15 && (v > MAX_SAFE_INTEGER || v !== mathfloor(v))) {
+      if (isNum && BigNumber5.DEBUG && len > 15 && (v > MAX_SAFE_INTEGER || v !== mathfloor(v))) {
         throw Error(tooManyDigits + x.s * v);
       }
       if ((e = e - i - 1) > MAX_EXP) {
@@ -191,18 +185,18 @@ function clone(configObject) {
       x.c = [x.e = 0];
     }
   }
-  BigNumber6.clone = clone;
-  BigNumber6.ROUND_UP = 0;
-  BigNumber6.ROUND_DOWN = 1;
-  BigNumber6.ROUND_CEIL = 2;
-  BigNumber6.ROUND_FLOOR = 3;
-  BigNumber6.ROUND_HALF_UP = 4;
-  BigNumber6.ROUND_HALF_DOWN = 5;
-  BigNumber6.ROUND_HALF_EVEN = 6;
-  BigNumber6.ROUND_HALF_CEIL = 7;
-  BigNumber6.ROUND_HALF_FLOOR = 8;
-  BigNumber6.EUCLID = 9;
-  BigNumber6.config = BigNumber6.set = function(obj) {
+  BigNumber5.clone = clone;
+  BigNumber5.ROUND_UP = 0;
+  BigNumber5.ROUND_DOWN = 1;
+  BigNumber5.ROUND_CEIL = 2;
+  BigNumber5.ROUND_FLOOR = 3;
+  BigNumber5.ROUND_HALF_UP = 4;
+  BigNumber5.ROUND_HALF_DOWN = 5;
+  BigNumber5.ROUND_HALF_EVEN = 6;
+  BigNumber5.ROUND_HALF_CEIL = 7;
+  BigNumber5.ROUND_HALF_FLOOR = 8;
+  BigNumber5.EUCLID = 9;
+  BigNumber5.config = BigNumber5.set = function(obj) {
     var p, v;
     if (obj != null) {
       if (typeof obj == "object") {
@@ -301,9 +295,9 @@ function clone(configObject) {
       ALPHABET
     };
   };
-  BigNumber6.isBigNumber = function(v) {
+  BigNumber5.isBigNumber = function(v) {
     if (!v || v._isBigNumber !== true) return false;
-    if (!BigNumber6.DEBUG) return true;
+    if (!BigNumber5.DEBUG) return true;
     var i, n, c = v.c, e = v.e, s = v.s;
     out: if ({}.toString.call(c) == "[object Array]") {
       if ((s === 1 || s === -1) && e >= -MAX && e <= MAX && e === mathfloor(e)) {
@@ -326,13 +320,13 @@ function clone(configObject) {
     }
     throw Error(bignumberError + "Invalid BigNumber: " + v);
   };
-  BigNumber6.maximum = BigNumber6.max = function() {
+  BigNumber5.maximum = BigNumber5.max = function() {
     return maxOrMin(arguments, -1);
   };
-  BigNumber6.minimum = BigNumber6.min = function() {
+  BigNumber5.minimum = BigNumber5.min = function() {
     return maxOrMin(arguments, 1);
   };
-  BigNumber6.random = function() {
+  BigNumber5.random = function() {
     var pow2_53 = 9007199254740992;
     var random53bitInt = Math.random() * pow2_53 & 2097151 ? function() {
       return mathfloor(Math.random() * pow2_53);
@@ -340,7 +334,7 @@ function clone(configObject) {
       return (Math.random() * 1073741824 | 0) * 8388608 + (Math.random() * 8388608 | 0);
     };
     return function(dp) {
-      var a, b, e, k, v, i = 0, c = [], rand = new BigNumber6(ONE);
+      var a, b, e, k, v, i = 0, c = [], rand = new BigNumber5(ONE);
       if (dp == null) dp = DECIMAL_PLACES;
       else intCheck(dp, 0, MAX);
       k = mathceil(dp / LOG_BASE);
@@ -401,8 +395,8 @@ function clone(configObject) {
       return rand;
     };
   }();
-  BigNumber6.sum = function() {
-    var i = 1, args = arguments, sum = new BigNumber6(args[0]);
+  BigNumber5.sum = function() {
+    var i = 1, args = arguments, sum = new BigNumber5(args[0]);
     for (; i < args.length; ) sum = sum.plus(args[i++]);
     return sum;
   };
@@ -429,7 +423,7 @@ function clone(configObject) {
         k = POW_PRECISION;
         POW_PRECISION = 0;
         str = str.replace(".", "");
-        y = new BigNumber6(baseIn);
+        y = new BigNumber5(baseIn);
         x = y.pow(str.length - i);
         POW_PRECISION = k;
         y.c = toBaseOut(
@@ -520,7 +514,7 @@ function clone(configObject) {
     return function(x, y, dp, rm, base) {
       var cmp, e, i, more, n, prod, prodL, q, qc, rem, remL, rem0, xi, xL, yc0, yL, yz, s = x.s == y.s ? 1 : -1, xc = x.c, yc = y.c;
       if (!xc || !xc[0] || !yc || !yc[0]) {
-        return new BigNumber6(
+        return new BigNumber5(
           // Return NaN if either NaN, or both Infinity or 0.
           !x.s || !y.s || (xc ? yc && xc[0] == yc[0] : !yc) ? NaN : (
             // Return ±0 if x is ±0 or y is ±Infinity, or return ±Infinity as y is ±0.
@@ -528,7 +522,7 @@ function clone(configObject) {
           )
         );
       }
-      q = new BigNumber6(s);
+      q = new BigNumber5(s);
       qc = q.c = [];
       e = x.e - y.e;
       s = dp + e + 1;
@@ -633,7 +627,7 @@ function clone(configObject) {
       str = coeffToString(n.c);
       str = id == 1 || id == 2 && (ne <= TO_EXP_NEG || ne >= TO_EXP_POS) ? toExponential(str, ne) : toFixedPoint(str, ne, "0");
     } else {
-      n = round(new BigNumber6(n), i, rm);
+      n = round(new BigNumber5(n), i, rm);
       e = n.e;
       str = coeffToString(n.c);
       len = str.length;
@@ -657,9 +651,9 @@ function clone(configObject) {
     return n.s < 0 && c0 ? "-" + str : str;
   }
   function maxOrMin(args, n) {
-    var k, y, i = 1, x = new BigNumber6(args[0]);
+    var k, y, i = 1, x = new BigNumber5(args[0]);
     for (; i < args.length; i++) {
-      y = new BigNumber6(args[i]);
+      y = new BigNumber5(args[i]);
       if (!y.s || (k = compare(x, y)) === n || k === 0 && x.s === n) {
         x = y;
       }
@@ -696,9 +690,9 @@ function clone(configObject) {
             base = b;
             s = s.replace(dotAfter, "$1").replace(dotBefore, "0.$1");
           }
-          if (str != s) return new BigNumber6(s, base);
+          if (str != s) return new BigNumber5(s, base);
         }
-        if (BigNumber6.DEBUG) {
+        if (BigNumber5.DEBUG) {
           throw Error(bignumberError + "Not a" + (b ? " base " + b : "") + " number: " + str);
         }
         x.s = null;
@@ -800,12 +794,12 @@ function clone(configObject) {
     return n.s < 0 ? "-" + str : str;
   }
   P.absoluteValue = P.abs = function() {
-    var x = new BigNumber6(this);
+    var x = new BigNumber5(this);
     if (x.s < 0) x.s = 1;
     return x;
   };
   P.comparedTo = function(y, b) {
-    return compare(this, new BigNumber6(y, b));
+    return compare(this, new BigNumber5(y, b));
   };
   P.decimalPlaces = P.dp = function(dp, rm) {
     var c, n, v, x = this;
@@ -813,7 +807,7 @@ function clone(configObject) {
       intCheck(dp, 0, MAX);
       if (rm == null) rm = ROUNDING_MODE;
       else intCheck(rm, 0, 8);
-      return round(new BigNumber6(x), dp + x.e + 1, rm);
+      return round(new BigNumber5(x), dp + x.e + 1, rm);
     }
     if (!(c = x.c)) return null;
     n = ((v = c.length - 1) - bitFloor(this.e / LOG_BASE)) * LOG_BASE;
@@ -822,44 +816,44 @@ function clone(configObject) {
     return n;
   };
   P.dividedBy = P.div = function(y, b) {
-    return div(this, new BigNumber6(y, b), DECIMAL_PLACES, ROUNDING_MODE);
+    return div(this, new BigNumber5(y, b), DECIMAL_PLACES, ROUNDING_MODE);
   };
   P.dividedToIntegerBy = P.idiv = function(y, b) {
-    return div(this, new BigNumber6(y, b), 0, 1);
+    return div(this, new BigNumber5(y, b), 0, 1);
   };
   P.exponentiatedBy = P.pow = function(n, m) {
     var half, isModExp, i, k, more, nIsBig, nIsNeg, nIsOdd, y, x = this;
-    n = new BigNumber6(n);
+    n = new BigNumber5(n);
     if (n.c && !n.isInteger()) {
       throw Error(bignumberError + "Exponent not an integer: " + valueOf(n));
     }
-    if (m != null) m = new BigNumber6(m);
+    if (m != null) m = new BigNumber5(m);
     nIsBig = n.e > 14;
     if (!x.c || !x.c[0] || x.c[0] == 1 && !x.e && x.c.length == 1 || !n.c || !n.c[0]) {
-      y = new BigNumber6(Math.pow(+valueOf(x), nIsBig ? n.s * (2 - isOdd(n)) : +valueOf(n)));
+      y = new BigNumber5(Math.pow(+valueOf(x), nIsBig ? n.s * (2 - isOdd(n)) : +valueOf(n)));
       return m ? y.mod(m) : y;
     }
     nIsNeg = n.s < 0;
     if (m) {
-      if (m.c ? !m.c[0] : !m.s) return new BigNumber6(NaN);
+      if (m.c ? !m.c[0] : !m.s) return new BigNumber5(NaN);
       isModExp = !nIsNeg && x.isInteger() && m.isInteger();
       if (isModExp) x = x.mod(m);
     } else if (n.e > 9 && (x.e > 0 || x.e < -1 || (x.e == 0 ? x.c[0] > 1 || nIsBig && x.c[1] >= 24e7 : x.c[0] < 8e13 || nIsBig && x.c[0] <= 9999975e7))) {
       k = x.s < 0 && isOdd(n) ? -0 : 0;
       if (x.e > -1) k = 1 / k;
-      return new BigNumber6(nIsNeg ? 1 / k : k);
+      return new BigNumber5(nIsNeg ? 1 / k : k);
     } else if (POW_PRECISION) {
       k = mathceil(POW_PRECISION / LOG_BASE + 2);
     }
     if (nIsBig) {
-      half = new BigNumber6(0.5);
+      half = new BigNumber5(0.5);
       if (nIsNeg) n.s = 1;
       nIsOdd = isOdd(n);
     } else {
       i = Math.abs(+valueOf(n));
       nIsOdd = i % 2;
     }
-    y = new BigNumber6(ONE);
+    y = new BigNumber5(ONE);
     for (; ; ) {
       if (nIsOdd) {
         y = y.times(x);
@@ -897,31 +891,31 @@ function clone(configObject) {
     return m ? y.mod(m) : k ? round(y, POW_PRECISION, ROUNDING_MODE, more) : y;
   };
   P.integerValue = function(rm) {
-    var n = new BigNumber6(this);
+    var n = new BigNumber5(this);
     if (rm == null) rm = ROUNDING_MODE;
     else intCheck(rm, 0, 8);
     return round(n, n.e + 1, rm);
   };
   P.isEqualTo = P.eq = function(y, b) {
-    return compare(this, new BigNumber6(y, b)) === 0;
+    return compare(this, new BigNumber5(y, b)) === 0;
   };
   P.isFinite = function() {
     return !!this.c;
   };
   P.isGreaterThan = P.gt = function(y, b) {
-    return compare(this, new BigNumber6(y, b)) > 0;
+    return compare(this, new BigNumber5(y, b)) > 0;
   };
   P.isGreaterThanOrEqualTo = P.gte = function(y, b) {
-    return (b = compare(this, new BigNumber6(y, b))) === 1 || b === 0;
+    return (b = compare(this, new BigNumber5(y, b))) === 1 || b === 0;
   };
   P.isInteger = function() {
     return !!this.c && bitFloor(this.e / LOG_BASE) > this.c.length - 2;
   };
   P.isLessThan = P.lt = function(y, b) {
-    return compare(this, new BigNumber6(y, b)) < 0;
+    return compare(this, new BigNumber5(y, b)) < 0;
   };
   P.isLessThanOrEqualTo = P.lte = function(y, b) {
-    return (b = compare(this, new BigNumber6(y, b))) === -1 || b === 0;
+    return (b = compare(this, new BigNumber5(y, b))) === -1 || b === 0;
   };
   P.isNaN = function() {
     return !this.s;
@@ -937,18 +931,18 @@ function clone(configObject) {
   };
   P.minus = function(y, b) {
     var i, j, t, xLTy, x = this, a = x.s;
-    y = new BigNumber6(y, b);
+    y = new BigNumber5(y, b);
     b = y.s;
-    if (!a || !b) return new BigNumber6(NaN);
+    if (!a || !b) return new BigNumber5(NaN);
     if (a != b) {
       y.s = -b;
       return x.plus(y);
     }
     var xe = x.e / LOG_BASE, ye = y.e / LOG_BASE, xc = x.c, yc = y.c;
     if (!xe || !ye) {
-      if (!xc || !yc) return xc ? (y.s = -b, y) : new BigNumber6(yc ? x : NaN);
+      if (!xc || !yc) return xc ? (y.s = -b, y) : new BigNumber5(yc ? x : NaN);
       if (!xc[0] || !yc[0]) {
-        return yc[0] ? (y.s = -b, y) : new BigNumber6(xc[0] ? x : (
+        return yc[0] ? (y.s = -b, y) : new BigNumber5(xc[0] ? x : (
           // IEEE 754 (2008) 6.3: n - n = -0 when rounding to -Infinity
           ROUNDING_MODE == 3 ? -0 : 0
         ));
@@ -1004,11 +998,11 @@ function clone(configObject) {
   };
   P.modulo = P.mod = function(y, b) {
     var q, s, x = this;
-    y = new BigNumber6(y, b);
+    y = new BigNumber5(y, b);
     if (!x.c || !y.s || y.c && !y.c[0]) {
-      return new BigNumber6(NaN);
+      return new BigNumber5(NaN);
     } else if (!y.c || x.c && !x.c[0]) {
-      return new BigNumber6(x);
+      return new BigNumber5(x);
     }
     if (MODULO_MODE == 9) {
       s = y.s;
@@ -1024,7 +1018,7 @@ function clone(configObject) {
     return y;
   };
   P.multipliedBy = P.times = function(y, b) {
-    var c, e, i, j, k, m, xcL, xlo, xhi, ycL, ylo, yhi, zc, base, sqrtBase, x = this, xc = x.c, yc = (y = new BigNumber6(y, b)).c;
+    var c, e, i, j, k, m, xcL, xlo, xhi, ycL, ylo, yhi, zc, base, sqrtBase, x = this, xc = x.c, yc = (y = new BigNumber5(y, b)).c;
     if (!xc || !yc || !xc[0] || !yc[0]) {
       if (!x.s || !y.s || xc && !xc[0] && !yc || yc && !yc[0] && !xc) {
         y.c = y.e = y.s = null;
@@ -1076,23 +1070,23 @@ function clone(configObject) {
     return normalise(y, zc, e);
   };
   P.negated = function() {
-    var x = new BigNumber6(this);
+    var x = new BigNumber5(this);
     x.s = -x.s || null;
     return x;
   };
   P.plus = function(y, b) {
     var t, x = this, a = x.s;
-    y = new BigNumber6(y, b);
+    y = new BigNumber5(y, b);
     b = y.s;
-    if (!a || !b) return new BigNumber6(NaN);
+    if (!a || !b) return new BigNumber5(NaN);
     if (a != b) {
       y.s = -b;
       return x.minus(y);
     }
     var xe = x.e / LOG_BASE, ye = y.e / LOG_BASE, xc = x.c, yc = y.c;
     if (!xe || !ye) {
-      if (!xc || !yc) return new BigNumber6(a / 0);
-      if (!xc[0] || !yc[0]) return yc[0] ? y : new BigNumber6(xc[0] ? x : a * 0);
+      if (!xc || !yc) return new BigNumber5(a / 0);
+      if (!xc[0] || !yc[0]) return yc[0] ? y : new BigNumber5(xc[0] ? x : a * 0);
     }
     xe = bitFloor(xe);
     ye = bitFloor(ye);
@@ -1133,7 +1127,7 @@ function clone(configObject) {
       intCheck(sd, 1, MAX);
       if (rm == null) rm = ROUNDING_MODE;
       else intCheck(rm, 0, 8);
-      return round(new BigNumber6(x), sd, rm);
+      return round(new BigNumber5(x), sd, rm);
     }
     if (!(c = x.c)) return null;
     v = c.length - 1;
@@ -1150,9 +1144,9 @@ function clone(configObject) {
     return this.times("1e" + k);
   };
   P.squareRoot = P.sqrt = function() {
-    var m, n, r, rep, t, x = this, c = x.c, s = x.s, e = x.e, dp = DECIMAL_PLACES + 4, half = new BigNumber6("0.5");
+    var m, n, r, rep, t, x = this, c = x.c, s = x.s, e = x.e, dp = DECIMAL_PLACES + 4, half = new BigNumber5("0.5");
     if (s !== 1 || !c || !c[0]) {
-      return new BigNumber6(!s || s < 0 && (!c || c[0]) ? NaN : c ? x : 1 / 0);
+      return new BigNumber5(!s || s < 0 && (!c || c[0]) ? NaN : c ? x : 1 / 0);
     }
     s = Math.sqrt(+valueOf(x));
     if (s == 0 || s == 1 / 0) {
@@ -1166,9 +1160,9 @@ function clone(configObject) {
         n = s.toExponential();
         n = n.slice(0, n.indexOf("e") + 1) + e;
       }
-      r = new BigNumber6(n);
+      r = new BigNumber5(n);
     } else {
-      r = new BigNumber6(s + "");
+      r = new BigNumber5(s + "");
     }
     if (r.c[0]) {
       e = r.e;
@@ -1258,22 +1252,22 @@ function clone(configObject) {
   P.toFraction = function(md) {
     var d, d0, d1, d2, e, exp, n, n0, n1, q, r, s, x = this, xc = x.c;
     if (md != null) {
-      n = new BigNumber6(md);
+      n = new BigNumber5(md);
       if (!n.isInteger() && (n.c || n.s !== 1) || n.lt(ONE)) {
         throw Error(bignumberError + "Argument " + (n.isInteger() ? "out of range: " : "not an integer: ") + valueOf(n));
       }
     }
-    if (!xc) return new BigNumber6(x);
-    d = new BigNumber6(ONE);
-    n1 = d0 = new BigNumber6(ONE);
-    d1 = n0 = new BigNumber6(ONE);
+    if (!xc) return new BigNumber5(x);
+    d = new BigNumber5(ONE);
+    n1 = d0 = new BigNumber5(ONE);
+    d1 = n0 = new BigNumber5(ONE);
     s = coeffToString(xc);
     e = d.e = s.length - x.e - 1;
     d.c[0] = POWS_TEN[(exp = e % LOG_BASE) < 0 ? LOG_BASE + exp : exp];
     md = !md || n.comparedTo(d) > 0 ? e > 0 ? d : n1 : n;
     exp = MAX_EXP;
     MAX_EXP = 1 / 0;
-    n = new BigNumber6(s);
+    n = new BigNumber5(s);
     n0.c[0] = 0;
     for (; ; ) {
       q = div(n, d, 0, 1);
@@ -1317,7 +1311,7 @@ function clone(configObject) {
       if (b == null) {
         str = e <= TO_EXP_NEG || e >= TO_EXP_POS ? toExponential(coeffToString(n.c), e) : toFixedPoint(coeffToString(n.c), e, "0");
       } else if (b === 10 && alphabetHasNormalDecimalDigits) {
-        n = round(new BigNumber6(n), DECIMAL_PLACES + e + 1, ROUNDING_MODE);
+        n = round(new BigNumber5(n), DECIMAL_PLACES + e + 1, ROUNDING_MODE);
         str = toFixedPoint(coeffToString(n.c), n.e, "0");
       } else {
         intCheck(b, 2, ALPHABET.length, "Base");
@@ -1333,8 +1327,8 @@ function clone(configObject) {
   P._isBigNumber = true;
   P[Symbol.toStringTag] = "BigNumber";
   P[Symbol.for("nodejs.util.inspect.custom")] = P.valueOf;
-  if (configObject != null) BigNumber6.set(configObject);
-  return BigNumber6;
+  if (configObject != null) BigNumber5.set(configObject);
+  return BigNumber5;
 }
 function bitFloor(n) {
   var i = n | 0;
@@ -1394,27 +1388,25 @@ function toFixedPoint(str, e, z) {
   }
   return str;
 }
-var BigNumber3 = clone();
-var bignumber_default = BigNumber3;
+var BigNumber2 = clone();
+var bignumber_default = BigNumber2;
 
 // test/shared/utilities.ts
-var import_ethers3 = require("ethers");
-var MaxUint128 = import_ethers3.BigNumber.from(2).pow(128).sub(1);
-var MIN_SQRT_RATIO = import_ethers3.BigNumber.from("4295128739");
-var MAX_SQRT_RATIO = import_ethers3.BigNumber.from("1461446703485210103287273052203988822378723970342");
+var import_ethers2 = require("ethers");
+var MaxUint128 = import_ethers2.BigNumber.from(2).pow(128).sub(1);
+var MIN_SQRT_RATIO = import_ethers2.BigNumber.from("4295128739");
+var MAX_SQRT_RATIO = import_ethers2.BigNumber.from("1461446703485210103287273052203988822378723970342");
 bignumber_default.config({ EXPONENTIAL_AT: 999999, DECIMAL_PLACES: 40 });
 
 // test/Oracle.spec.ts
 describe("Oracle", () => {
   let wallet, other;
-  let loadFixture;
-  before("create fixture loader", async () => {
+  before("get signers", async () => {
     ;
-    [wallet, other] = await import_hardhat2.ethers.getSigners();
-    loadFixture = import_hardhat2.waffle.createFixtureLoader([wallet, other]);
+    [wallet, other] = await import_hardhat.ethers.getSigners();
   });
   const oracleFixture = async () => {
-    const oracleTestFactory = await import_hardhat2.ethers.getContractFactory("OracleTest");
+    const oracleTestFactory = await import_hardhat.ethers.getContractFactory("OracleTest");
     return await oracleTestFactory.deploy();
   };
   const initializedOracleFixture = async () => {
@@ -1429,7 +1421,7 @@ describe("Oracle", () => {
   describe("#initialize", () => {
     let oracle;
     beforeEach("deploy test oracle", async () => {
-      oracle = await loadFixture(oracleFixture);
+      oracle = await (0, import_hardhat_network_helpers.loadFixture)(oracleFixture);
     });
     it("index is 0", async () => {
       await oracle.initialize({ liquidity: 1, tick: 1, time: 1 });
@@ -1459,7 +1451,7 @@ describe("Oracle", () => {
   describe("#grow", () => {
     let oracle;
     beforeEach("deploy initialized test oracle", async () => {
-      oracle = await loadFixture(initializedOracleFixture);
+      oracle = await (0, import_hardhat_network_helpers.loadFixture)(initializedOracleFixture);
     });
     it("increases the cardinality next for the first call", async () => {
       await oracle.grow(5);
@@ -1522,7 +1514,7 @@ describe("Oracle", () => {
   describe("#write", () => {
     let oracle;
     beforeEach("deploy initialized test oracle", async () => {
-      oracle = await loadFixture(initializedOracleFixture);
+      oracle = await (0, import_hardhat_network_helpers.loadFixture)(initializedOracleFixture);
     });
     it("single element array gets overwritten", async () => {
       await oracle.update({ advanceTimeBy: 1, tick: 2, liquidity: 5 });
@@ -1635,7 +1627,7 @@ describe("Oracle", () => {
     describe("before initialization", async () => {
       let oracle;
       beforeEach("deploy test oracle", async () => {
-        oracle = await loadFixture(oracleFixture);
+        oracle = await (0, import_hardhat_network_helpers.loadFixture)(oracleFixture);
       });
       const observeSingle = async (secondsAgo) => {
         const {
@@ -1676,11 +1668,11 @@ describe("Oracle", () => {
         await oracle.grow(2);
         await oracle.update({ advanceTimeBy: 13, tick: 0, liquidity: MaxUint128 });
         let { secondsPerLiquidityCumulativeX128 } = await observeSingle(0);
-        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers4.BigNumber.from(13).shl(128));
+        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers3.BigNumber.from(13).shl(128));
         ({ secondsPerLiquidityCumulativeX128 } = await observeSingle(6));
-        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers4.BigNumber.from(7).shl(128));
+        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers3.BigNumber.from(7).shl(128));
         ({ secondsPerLiquidityCumulativeX128 } = await observeSingle(12));
-        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers4.BigNumber.from(1).shl(128));
+        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers3.BigNumber.from(1).shl(128));
         ({ secondsPerLiquidityCumulativeX128 } = await observeSingle(13));
         (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(0);
       });
@@ -1689,11 +1681,11 @@ describe("Oracle", () => {
         await oracle.grow(2);
         await oracle.update({ advanceTimeBy: 13, tick: 0, liquidity: MaxUint128 });
         let { secondsPerLiquidityCumulativeX128 } = await observeSingle(0);
-        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers4.BigNumber.from(13).shl(128));
+        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers3.BigNumber.from(13).shl(128));
         ({ secondsPerLiquidityCumulativeX128 } = await observeSingle(6));
-        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers4.BigNumber.from(7).shl(128));
+        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers3.BigNumber.from(7).shl(128));
         ({ secondsPerLiquidityCumulativeX128 } = await observeSingle(12));
-        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers4.BigNumber.from(1).shl(128));
+        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers3.BigNumber.from(1).shl(128));
         ({ secondsPerLiquidityCumulativeX128 } = await observeSingle(13));
         (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(0);
       });
@@ -1702,14 +1694,14 @@ describe("Oracle", () => {
         await oracle.grow(2);
         await oracle.update({ advanceTimeBy: 2 ** 32 - 6, tick: 0, liquidity: 0 });
         let { secondsPerLiquidityCumulativeX128 } = await observeSingle(0);
-        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers4.BigNumber.from(2 ** 32 - 6).shl(128));
+        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers3.BigNumber.from(2 ** 32 - 6).shl(128));
         await oracle.update({ advanceTimeBy: 13, tick: 0, liquidity: 0 });
         ({ secondsPerLiquidityCumulativeX128 } = await observeSingle(0));
-        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers4.BigNumber.from(7).shl(128));
+        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers3.BigNumber.from(7).shl(128));
         ({ secondsPerLiquidityCumulativeX128 } = await observeSingle(3));
-        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers4.BigNumber.from(4).shl(128));
+        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers3.BigNumber.from(4).shl(128));
         ({ secondsPerLiquidityCumulativeX128 } = await observeSingle(8));
-        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers4.BigNumber.from(2 ** 32 - 1).shl(128));
+        (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq(import_ethers3.BigNumber.from(2 ** 32 - 1).shl(128));
       });
       it("single observation at current time", async () => {
         await oracle.initialize({ liquidity: 4, tick: 2, time: 5 });
@@ -1818,9 +1810,9 @@ describe("Oracle", () => {
         (0, import_chai.expect)(secondsPerLiquidityCumulativeX128).to.eq("442367076997220002502386989661298674892");
       });
       it("can fetch multiple observations", async () => {
-        await oracle.initialize({ time: 5, tick: 2, liquidity: import_ethers4.BigNumber.from(2).pow(15) });
+        await oracle.initialize({ time: 5, tick: 2, liquidity: import_ethers3.BigNumber.from(2).pow(15) });
         await oracle.grow(4);
-        await oracle.update({ advanceTimeBy: 13, tick: 6, liquidity: import_ethers4.BigNumber.from(2).pow(12) });
+        await oracle.update({ advanceTimeBy: 13, tick: 6, liquidity: import_ethers3.BigNumber.from(2).pow(12) });
         await oracle.advanceTime(5);
         const { tickCumulatives, secondsPerLiquidityCumulativeX128s } = await oracle.observe([0, 3, 8, 13, 15, 18]);
         (0, import_chai.expect)(tickCumulatives).to.have.lengthOf(6);
@@ -1869,7 +1861,7 @@ describe("Oracle", () => {
         };
         let oracle;
         beforeEach("set up observations", async () => {
-          oracle = await loadFixture(oracleFixture5Observations);
+          oracle = await (0, import_hardhat_network_helpers.loadFixture)(oracleFixture5Observations);
         });
         const observeSingle = async (secondsAgo) => {
           const {
@@ -1967,140 +1959,5 @@ describe("Oracle", () => {
         });
       });
     }
-  });
-  describe.skip("full oracle", function() {
-    this.timeout(12e5);
-    let oracle;
-    const BATCH_SIZE = 300;
-    const STARTING_TIME = TEST_POOL_START_TIME;
-    const maxedOutOracleFixture = async () => {
-      const oracle2 = await oracleFixture();
-      await oracle2.initialize({ liquidity: 0, tick: 0, time: STARTING_TIME });
-      let cardinalityNext = await oracle2.cardinalityNext();
-      while (cardinalityNext < 65535) {
-        const growTo = Math.min(65535, cardinalityNext + BATCH_SIZE);
-        console.log("growing from", cardinalityNext, "to", growTo);
-        await oracle2.grow(growTo);
-        cardinalityNext = growTo;
-      }
-      for (let i = 0; i < 65535; i += BATCH_SIZE) {
-        console.log("batch update starting at", i);
-        const batch = Array(BATCH_SIZE).fill(null).map((_, j) => ({
-          advanceTimeBy: 13,
-          tick: -i - j,
-          liquidity: i + j
-        }));
-        await oracle2.batchUpdate(batch);
-      }
-      return oracle2;
-    };
-    beforeEach("create a full oracle", async () => {
-      oracle = await loadFixture(maxedOutOracleFixture);
-    });
-    it("has max cardinality next", async () => {
-      (0, import_chai.expect)(await oracle.cardinalityNext()).to.eq(65535);
-    });
-    it("has max cardinality", async () => {
-      (0, import_chai.expect)(await oracle.cardinality()).to.eq(65535);
-    });
-    it("index wrapped around", async () => {
-      (0, import_chai.expect)(await oracle.index()).to.eq(165);
-    });
-    async function checkObserve(secondsAgo, expected) {
-      const { tickCumulatives, secondsPerLiquidityCumulativeX128s } = await oracle.observe([secondsAgo]);
-      const check = {
-        tickCumulative: tickCumulatives[0].toString(),
-        secondsPerLiquidityCumulativeX128: secondsPerLiquidityCumulativeX128s[0].toString()
-      };
-      if (typeof expected === "undefined") {
-        (0, import_chai.expect)(check).to.matchSnapshot();
-      } else {
-        (0, import_chai.expect)(check).to.deep.eq({
-          tickCumulative: expected.tickCumulative.toString(),
-          secondsPerLiquidityCumulativeX128: expected.secondsPerLiquidityCumulativeX128.toString()
-        });
-      }
-    }
-    it("can observe into the ordered portion with exact seconds ago", async () => {
-      await checkObserve(100 * 13, {
-        secondsPerLiquidityCumulativeX128: "60465049086512033878831623038233202591033",
-        tickCumulative: "-27970560813"
-      });
-    });
-    it("can observe into the ordered portion with unexact seconds ago", async () => {
-      await checkObserve(100 * 13 + 5, {
-        secondsPerLiquidityCumulativeX128: "60465023149565257990964350912969670793706",
-        tickCumulative: "-27970232823"
-      });
-    });
-    it("can observe at exactly the latest observation", async () => {
-      await checkObserve(0, {
-        secondsPerLiquidityCumulativeX128: "60471787506468701386237800669810720099776",
-        tickCumulative: "-28055903863"
-      });
-    });
-    it("can observe at exactly the latest observation after some time passes", async () => {
-      await oracle.advanceTime(5);
-      await checkObserve(5, {
-        secondsPerLiquidityCumulativeX128: "60471787506468701386237800669810720099776",
-        tickCumulative: "-28055903863"
-      });
-    });
-    it("can observe after the latest observation counterfactual", async () => {
-      await oracle.advanceTime(5);
-      await checkObserve(3, {
-        secondsPerLiquidityCumulativeX128: "60471797865298117996489508104462919730461",
-        tickCumulative: "-28056035261"
-      });
-    });
-    it("can observe into the unordered portion of array at exact seconds ago of observation", async () => {
-      await checkObserve(200 * 13, {
-        secondsPerLiquidityCumulativeX128: "60458300386499273141628780395875293027404",
-        tickCumulative: "-27885347763"
-      });
-    });
-    it("can observe into the unordered portion of array at seconds ago between observations", async () => {
-      await checkObserve(200 * 13 + 5, {
-        secondsPerLiquidityCumulativeX128: "60458274409952896081377821330361274907140",
-        tickCumulative: "-27885020273"
-      });
-    });
-    it("can observe the oldest observation 13*65534 seconds ago", async () => {
-      await checkObserve(13 * 65534, {
-        secondsPerLiquidityCumulativeX128: "33974356747348039873972993881117400879779",
-        tickCumulative: "-175890"
-      });
-    });
-    it("can observe the oldest observation 13*65534 + 5 seconds ago if time has elapsed", async () => {
-      await oracle.advanceTime(5);
-      await checkObserve(13 * 65534 + 5, {
-        secondsPerLiquidityCumulativeX128: "33974356747348039873972993881117400879779",
-        tickCumulative: "-175890"
-      });
-    });
-    it("gas cost of observe(0)", async () => {
-      await snapshotGasCost(oracle.getGasCostOfObserve([0]));
-    });
-    it("gas cost of observe(200 * 13)", async () => {
-      await snapshotGasCost(oracle.getGasCostOfObserve([200 + 13]));
-    });
-    it("gas cost of observe(200 * 13 + 5)", async () => {
-      await snapshotGasCost(oracle.getGasCostOfObserve([200 + 13 + 5]));
-    });
-    it("gas cost of observe(0) after 5 seconds", async () => {
-      await oracle.advanceTime(5);
-      await snapshotGasCost(oracle.getGasCostOfObserve([0]));
-    });
-    it("gas cost of observe(5) after 5 seconds", async () => {
-      await oracle.advanceTime(5);
-      await snapshotGasCost(oracle.getGasCostOfObserve([5]));
-    });
-    it("gas cost of observe(oldest)", async () => {
-      await snapshotGasCost(oracle.getGasCostOfObserve([65534 * 13]));
-    });
-    it("gas cost of observe(oldest) after 5 seconds", async () => {
-      await oracle.advanceTime(5);
-      await snapshotGasCost(oracle.getGasCostOfObserve([65534 * 13 + 5]));
-    });
   });
 });

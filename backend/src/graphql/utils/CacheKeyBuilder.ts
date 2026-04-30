@@ -505,6 +505,23 @@ export type MutationCacheKeyParamsUnion = { [K in MutationField]: MutationCacheK
 export type QueryField = Exclude<keyof Query, '__typename'>
 
 /**
+ * exploreStats 缓存键参数（与 exploreStatsService / REST Explore 及 CacheKeys.exploreStats 一致；chainId 为数字链 ID 或 ALL_NETWORKS）
+ */
+export type ExploreStatsCacheKeyParams = {
+  chainId: string
+  defaultPoolLimit?: number
+  defaultTokenLimit?: number
+  sortPoolsByTvl?: boolean
+  sortTokensByVolume?: boolean
+  includeTokenStats?: boolean
+  includePoolStats?: boolean
+  filterSpamTokens?: boolean
+  includePriceHistory?: boolean
+  includeBoostedApr?: boolean
+  exploreStatsDetailLevel?: 'summary' | 'full'
+}
+
+/**
  * Query 各字段对应的 Args 类型（graphql.queries），与 schema.ts 的 Query 类型一一对应，无别名
  * 仅包含已实现缓存键构建的 Query 字段
  */
@@ -512,6 +529,7 @@ export type QueryArgsByField = {
   isV3SubgraphStale: QueryIsV3SubgraphStaleArgs
   historicalProtocolVolume: QueryHistoricalProtocolVolumeArgs
   dailyProtocolTvl: QueryDailyProtocolTvlArgs
+  exploreStats: ExploreStatsCacheKeyParams
   topV3Pools: QueryTopV3PoolsArgs
   topV4Pools: QueryTopV4PoolsArgs
   v3Pool: QueryV3PoolArgs
@@ -548,6 +566,7 @@ export const SUPPORTED_QUERY_FIELD_KEYS: readonly SupportedQueryField[] = [
   'isV3SubgraphStale',
   'historicalProtocolVolume',
   'dailyProtocolTvl',
+  'exploreStats',
   'topV3Pools',
   'topV4Pools',
   'v3Pool',
@@ -708,9 +727,9 @@ export class CacheKeyBuilder {
    * 与 token() 一致，镜像请求参数，不转换为 DEFAULT_NATIVE_ADDRESS
    */
   private static addressForGraphQLCacheKey(chain: Chain, address: Maybe<string>): string {
-    if (address == null || (typeof address === 'string' && address.trim() === '')) return ''
+    if (address == null || (typeof address === 'string' && address.trim() === '')) {return ''}
     const currency = currencyFromChainAndAddress(chain, address)
-    if (currency !== null && isNativeCurrency(currency)) return ''
+    if (currency !== null && isNativeCurrency(currency)) {return ''}
     return chain === Chain.Solana ? address.trim() : address.trim().toLowerCase()
   }
 
@@ -877,8 +896,8 @@ export class CacheKeyBuilder {
     const { chain, first, tvlCursor, tokenFilter } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = [CacheKeyTypeEnum.TOP_V3_POOLS, normalizedChain, `first:${first}`]
-    if (tvlCursor !== null && tvlCursor !== undefined) parts.push(`tvlCursor:${tvlCursor}`)
-    if (tokenFilter) parts.push(`tokenFilter:${tokenFilter}`)
+    if (tvlCursor !== null && tvlCursor !== undefined) {parts.push(`tvlCursor:${tvlCursor}`)}
+    if (tokenFilter) {parts.push(`tokenFilter:${tokenFilter}`)}
     return parts.join(':')
   }
 
@@ -897,8 +916,8 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = [CacheKeyTypeEnum.TOP_V2_PAIRS, normalizedChain, `first:${first}`]
     // ✅ 只包含 schema 中定义的参数
-    if (tvlCursor !== null && tvlCursor !== undefined) parts.push(`tvlCursor:${tvlCursor}`)
-    if (tokenFilter) parts.push(`tokenFilter:${tokenFilter}`)
+    if (tvlCursor !== null && tvlCursor !== undefined) {parts.push(`tvlCursor:${tvlCursor}`)}
+    if (tokenFilter) {parts.push(`tokenFilter:${tokenFilter}`)}
     return parts.join(':')
   }
 
@@ -913,8 +932,8 @@ export class CacheKeyBuilder {
     const { chain, first, tvlCursor, tokenFilter } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = [CacheKeyTypeEnum.TOP_V4_POOLS, normalizedChain, `first:${first}`]
-    if (tvlCursor !== null && tvlCursor !== undefined) parts.push(`tvlCursor:${tvlCursor}`)
-    if (tokenFilter) parts.push(`tokenFilter:${tokenFilter}`)
+    if (tvlCursor !== null && tvlCursor !== undefined) {parts.push(`tvlCursor:${tvlCursor}`)}
+    if (tokenFilter) {parts.push(`tokenFilter:${tokenFilter}`)}
     return parts.join(':')
   }
 
@@ -927,9 +946,9 @@ export class CacheKeyBuilder {
     const { chain, first, timestampCursor, orderBy, asc } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = [`${CacheKeyTypeEnum.V2_TRANSACTIONS}:${normalizedChain}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) parts.push(`timestampCursor:${timestampCursor}`)
-    if (orderBy) parts.push(`orderBy:${orderBy}`)
-    if (asc !== undefined && asc !== null) parts.push(`asc:${asc}`)
+    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
+    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
+    if (asc !== undefined && asc !== null) {parts.push(`asc:${asc}`)}
     return parts.join(':')
   }
 
@@ -941,9 +960,9 @@ export class CacheKeyBuilder {
     const { chain, first, timestampCursor, orderBy, asc } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = [`${CacheKeyTypeEnum.V3_TRANSACTIONS}:${normalizedChain}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) parts.push(`timestampCursor:${timestampCursor}`)
-    if (orderBy) parts.push(`orderBy:${orderBy}`)
-    if (asc !== undefined && asc !== null) parts.push(`asc:${asc}`)
+    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
+    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
+    if (asc !== undefined && asc !== null) {parts.push(`asc:${asc}`)}
     return parts.join(':')
   }
 
@@ -955,9 +974,9 @@ export class CacheKeyBuilder {
     const { chain, first, timestampCursor, orderBy, asc } = params
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = [`${CacheKeyTypeEnum.V4_TRANSACTIONS}:${normalizedChain}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) parts.push(`timestampCursor:${timestampCursor}`)
-    if (orderBy) parts.push(`orderBy:${orderBy}`)
-    if (asc !== undefined && asc !== null) parts.push(`asc:${asc}`)
+    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
+    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
+    if (asc !== undefined && asc !== null) {parts.push(`asc:${asc}`)}
     return parts.join(':')
   }
 
@@ -973,10 +992,10 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
     const parts = [`${CacheKeyTypeEnum.V4_TRANSACTIONS}:${normalizedChain}:${addressForKey}:first:${first}`]
-    if (timestampCursor !== undefined) parts.push(`timestampCursor:${timestampCursor}`)
-    if (orderBy) parts.push(`orderBy:${orderBy}`)
-    if (asc !== undefined && asc !== null) parts.push(`asc:${asc}`)
-    if (after) parts.push(`after:${after}`)
+    if (timestampCursor !== undefined) {parts.push(`timestampCursor:${timestampCursor}`)}
+    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
+    if (asc !== undefined && asc !== null) {parts.push(`asc:${asc}`)}
+    if (after) {parts.push(`after:${after}`)}
     return parts.join(':')
   }
 
@@ -991,10 +1010,10 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
     const parts = [`${CacheKeyTypeEnum.V3_TRANSACTIONS}:${normalizedChain}:${addressForKey}:first:${first}`]
-    if (timestampCursor !== undefined) parts.push(`timestampCursor:${timestampCursor}`)
-    if (orderBy) parts.push(`orderBy:${orderBy}`)
-    if (asc !== undefined && asc !== null) parts.push(`asc:${asc}`)
-    if (after) parts.push(`after:${after}`)
+    if (timestampCursor !== undefined) {parts.push(`timestampCursor:${timestampCursor}`)}
+    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
+    if (asc !== undefined && asc !== null) {parts.push(`asc:${asc}`)}
+    if (after) {parts.push(`after:${after}`)}
     return parts.join(':')
   }
 
@@ -1009,10 +1028,10 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
     const parts = [`${CacheKeyTypeEnum.V2_TRANSACTIONS}:${normalizedChain}:${addressForKey}:first:${first}`]
-    if (timestampCursor !== undefined) parts.push(`timestampCursor:${timestampCursor}`)
-    if (orderBy) parts.push(`orderBy:${orderBy}`)
-    if (asc !== undefined && asc !== null) parts.push(`asc:${asc}`)
-    if (after) parts.push(`after:${after}`)
+    if (timestampCursor !== undefined) {parts.push(`timestampCursor:${timestampCursor}`)}
+    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
+    if (asc !== undefined && asc !== null) {parts.push(`asc:${asc}`)}
+    if (after) {parts.push(`after:${after}`)}
     return parts.join(':')
   }
 
@@ -1223,7 +1242,7 @@ export class CacheKeyBuilder {
       : chain != null
         ? `${CacheKeyBuilder.normalizeChain(chain)}:${CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)}`
         : ''
-    if (!marketPrefix) throw new Error('tokenProjectMarketPriceHighLow requires projectId or chain')
+    if (!marketPrefix) {throw new Error('tokenProjectMarketPriceHighLow requires projectId or chain')}
     const currencyStr = currency ? String(currency) : 'USD'
     const durationStr = typeof duration === 'string' ? duration : String(duration)
     const highLowStr = typeof highLow === 'string' ? highLow : String(highLow)
@@ -1245,7 +1264,7 @@ export class CacheKeyBuilder {
       : chain != null
         ? `${CacheKeyBuilder.normalizeChain(chain)}:${CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)}`
         : ''
-    if (!marketPrefix) throw new Error('tokenProjectMarketPriceHistory requires projectId or chain')
+    if (!marketPrefix) {throw new Error('tokenProjectMarketPriceHistory requires projectId or chain')}
     const currencyStr = currency ? String(currency) : 'USD'
     const durationStr = typeof duration === 'string' ? duration : String(duration)
     const base = `tokenProjectMarketPriceHistory:${marketPrefix}:${currencyStr}:${durationStr}`
@@ -1266,7 +1285,7 @@ export class CacheKeyBuilder {
       : chain != null
         ? `${CacheKeyBuilder.normalizeChain(chain)}:${CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)}`
         : ''
-    if (!marketPrefix) throw new Error('tokenProjectMarketPricePercentChange requires projectId or chain')
+    if (!marketPrefix) {throw new Error('tokenProjectMarketPricePercentChange requires projectId or chain')}
     const currencyStr = currency ? String(currency) : 'USD'
     const durationStr = typeof duration === 'string' ? duration : String(duration)
     return `tokenProjectMarketPricePercentChange:${marketPrefix}:${currencyStr}:${durationStr}`
@@ -1440,8 +1459,8 @@ export class CacheKeyBuilder {
         parts.push(`nameQuery:${filter.nameQuery}`)
       }
     }
-    if (after) parts.push(`after:${after}`)
-    if (first !== undefined) parts.push(`first:${first}`)
+    if (after) {parts.push(`after:${after}`)}
+    if (first !== undefined) {parts.push(`first:${first}`)}
     return parts.join(':')
   }
 
@@ -1457,12 +1476,12 @@ export class CacheKeyBuilder {
       const sortedChains = [...chains].map((c) => CacheKeyBuilder.normalizeChain(c)).sort().join(',')
       parts.push(`chains:${sortedChains}`)
     }
-    if (orderBy !== undefined && orderBy !== null) parts.push(`orderBy:${String(orderBy)}`)
-    if (duration !== undefined && duration !== null) parts.push(`duration:${String(duration)}`)
-    if (after) parts.push(`after:${after}`)
-    if (first !== undefined) parts.push(`first:${first}`)
-    if (cursor) parts.push(`cursor:${cursor}`)
-    if (limit !== undefined) parts.push(`limit:${limit}`)
+    if (orderBy !== undefined && orderBy !== null) {parts.push(`orderBy:${String(orderBy)}`)}
+    if (duration !== undefined && duration !== null) {parts.push(`duration:${String(duration)}`)}
+    if (after) {parts.push(`after:${after}`)}
+    if (first !== undefined) {parts.push(`first:${first}`)}
+    if (cursor) {parts.push(`cursor:${cursor}`)}
+    if (limit !== undefined) {parts.push(`limit:${limit}`)}
     return parts.join(':')
   }
 
@@ -1603,11 +1622,11 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
     const parts = [`v2PairTransactions:${normalizedChain}:${addressForKey}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) parts.push(`timestampCursor:${timestampCursor}`)
+    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
     if (orderBy !== undefined && orderBy !== null && String(orderBy) !== '') {
       parts.push(`orderBy:${String(orderBy)}`)
     }
-    if (asc === true) parts.push('asc:true')
+    if (asc === true) {parts.push('asc:true')}
     if (after !== undefined && after !== null && after !== '') {
       parts.push(`after:${encodeURIComponent(after)}`)
     }
@@ -1674,8 +1693,8 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
     const parts = [`v3PoolTicks:${normalizedChain}:${addressForKey}`]
-    if (skip !== undefined && skip !== null) parts.push(`skip:${skip}`)
-    if (first !== undefined && first !== null) parts.push(`first:${first}`)
+    if (skip !== undefined && skip !== null) {parts.push(`skip:${skip}`)}
+    if (first !== undefined && first !== null) {parts.push(`first:${first}`)}
     return parts.join(':')
   }
 
@@ -1689,7 +1708,7 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const addressForKey = CacheKeyBuilder.addressForGraphQLCacheKey(chain, address)
     const parts = [`v3PoolTransactions:${normalizedChain}:${addressForKey}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) parts.push(`timestampCursor:${timestampCursor}`)
+    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
     return parts.join(':')
   }
 
@@ -1754,8 +1773,8 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const normalizedPoolId = (poolId || '').toLowerCase()
     const parts = [`v4PoolTicks:${normalizedChain}:${normalizedPoolId}`]
-    if (skip !== undefined && skip !== null) parts.push(`skip:${skip}`)
-    if (first !== undefined && first !== null) parts.push(`first:${first}`)
+    if (skip !== undefined && skip !== null) {parts.push(`skip:${skip}`)}
+    if (first !== undefined && first !== null) {parts.push(`first:${first}`)}
     return parts.join(':')
   }
 
@@ -1769,7 +1788,7 @@ export class CacheKeyBuilder {
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const normalizedPoolId = (poolId || '').toLowerCase()
     const parts = [`v4PoolTransactions:${normalizedChain}:${normalizedPoolId}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) parts.push(`timestampCursor:${timestampCursor}`)
+    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
     return parts.join(':')
   }
 
@@ -1826,7 +1845,7 @@ export class CacheKeyBuilder {
     const normalizedId = (addressOrPoolId || '').trim().toLowerCase()
     const versionStr = typeof protocolVersion === 'string' ? protocolVersion : String(protocolVersion)
     const parts = [`iPoolTransactions:${versionStr}:${normalizedChain}:${normalizedId}:first:${first}`]
-    if (timestampCursor !== undefined && timestampCursor !== null) parts.push(`timestampCursor:${timestampCursor}`)
+    if (timestampCursor !== undefined && timestampCursor !== null) {parts.push(`timestampCursor:${timestampCursor}`)}
     return parts.join(':')
   }
 
@@ -2018,7 +2037,7 @@ export class CacheKeyBuilder {
    * 规范化规则：
    * - currency / toCurrency：转大写（ETH/Eth/eth → ETH），与 schema 枚举一致
    * - value：数字则 toFixed(18) 后去掉尾随零，保证 1 / 1.0 同键
-   * - chain：有则转小写；无且为 ETH/MATIC 时规范为默认链，使无链与「链 1 原生」共享缓存
+   * - chain：键中 `chain:<segment>` 的 segment 为 GraphQL Chain 枚举值经 normalizeChain 后再 toLowerCase（与前端/合约路径一致）；`addressForGraphQLCacheKey` 使用 normalizeChain 后的 Chain，禁止把小写串误传给 getChainId
    * - address：与 tokenProject/token 一致，遵循 GraphQL 约定；原生代币（null/空/DEFAULT_NATIVE_ADDRESS/NATIVE）→ ''，非原生仅做大小写规范化
    *
    * @param params - QueryConvertArgs，与 resolver / resolveFieldCache 传入的
@@ -2027,8 +2046,8 @@ export class CacheKeyBuilder {
    */
   /** 规范化 Currency 为参与缓存键的字符串（与 schema / 实际查询 convert(toCurrency)、market(currency)、markets(currencies) 一致） */
   private static normalizeCurrencyForKey(currency: unknown): string {
-    if (currency == null) return 'USD'
-    if (typeof currency === 'string') return currency.toUpperCase()
+    if (currency == null) {return 'USD'}
+    if (typeof currency === 'string') {return currency.toUpperCase()}
     if (typeof currency === 'object' && currency !== null && 'value' in currency) {
       const v = (currency as { value: string }).value
       return typeof v === 'string' ? v.toUpperCase() : String(v).toUpperCase()
@@ -2039,7 +2058,7 @@ export class CacheKeyBuilder {
   static convert(params: QueryConvertArgs): string {
     // 从操作参数 args 解构（与 schema convert(fromAmount, toCurrency) 一一对应；与实际查询 convert(fromAmount, toCurrency) 一致）
     const { fromAmount, toCurrency } = params
-    if (!fromAmount) return 'convert:invalid:no-fromAmount'
+    if (!fromAmount) {return 'convert:invalid:no-fromAmount'}
 
     // CurrencyAmountInput.currency (required) — 与 token.graphql / landing.graphql 查询货币一致
     const from = CacheKeyBuilder.normalizeCurrencyForKey(fromAmount.currency)
@@ -2056,9 +2075,9 @@ export class CacheKeyBuilder {
 
     const base = `convert:from:${from}:value:${valueStr}:to:${to}`
 
-    // CurrencyAmountInput.chain (optional), .address (optional)：仅参与键当存在或可推断默认链时
-    const inputChain = (fromAmount as { chain?: Chain | string }).chain
-    const inputAddress = (fromAmount as { address?: string | null }).address
+    // CurrencyAmountInput.chain / address（schema 可选）：仅参与键当存在或可推断默认链时
+    const inputChain = fromAmount.chain
+    const inputAddress = fromAmount.address
     let effectiveChain: Chain | Maybe<string> = inputChain
     let effectiveAddress: Maybe<string> = inputAddress
     if (effectiveChain == null) {
@@ -2071,9 +2090,10 @@ export class CacheKeyBuilder {
       }
     }
     if (effectiveChain != null) {
-      const chainStr = (typeof effectiveChain === 'string' ? effectiveChain : String(effectiveChain)).toLowerCase()
-      const chainAsEnum = chainStr as Chain
-      const addrStr = CacheKeyBuilder.addressForGraphQLCacheKey(chainAsEnum, effectiveAddress)
+      const chainRaw = typeof effectiveChain === 'string' ? effectiveChain : String(effectiveChain)
+      const chainForAddress = CacheKeyBuilder.normalizeChain(chainRaw as Chain) as Chain
+      const chainStr = chainForAddress.toLowerCase()
+      const addrStr = CacheKeyBuilder.addressForGraphQLCacheKey(chainForAddress, effectiveAddress)
       // 只有 chain 时只带 chain；有 address 时才带 address，避免键尾出现空的 ":address:"
       if (addrStr !== '') {
         return `${base}:chain:${chainStr}:address:${addrStr}`
@@ -2177,6 +2197,10 @@ export class CacheKeyBuilder {
     switch (params.field) {
       case 'onAssetActivity':
         return CacheKeyBuilder.subscriptionOnAssetActivity(params)
+      default:
+        throw new Error(
+          `Unsupported subscription field: ${String((params as SubscriptionCacheKeyParamsUnion & { field?: string }).field)}`,
+        )
     }
   }
 
@@ -2297,19 +2321,7 @@ export class CacheKeyBuilder {
    * chainId 可以是具体的链 ID（如 "1"）或 "ALL_NETWORKS"
    * configHash 是配置参数的哈希值，用于区分不同的配置组合
    */
-  static exploreStats(params: {
-    chainId: string
-    defaultPoolLimit?: number
-    defaultTokenLimit?: number
-    sortPoolsByTvl?: boolean
-    sortTokensByVolume?: boolean
-    includeTokenStats?: boolean
-    includePoolStats?: boolean
-    filterSpamTokens?: boolean
-    includePriceHistory?: boolean
-    includeBoostedApr?: boolean
-    exploreStatsDetailLevel?: 'summary' | 'full'
-  }): string {
+  static exploreStats(params: ExploreStatsCacheKeyParams): string {
     const { chainId, ...configParams } = params
 
     // 如果只有 chainId，保持向后兼容（不包含配置参数）
@@ -2323,15 +2335,15 @@ export class CacheKeyBuilder {
     // 生成配置参数的哈希值
     // 只包含影响结果的参数，按字母顺序排序以确保一致性
     const configParts: string[] = []
-    if (configParams.defaultPoolLimit !== undefined) configParts.push(`poolLimit:${configParams.defaultPoolLimit}`)
-    if (configParams.defaultTokenLimit !== undefined) configParts.push(`tokenLimit:${configParams.defaultTokenLimit}`)
-    if (configParams.sortPoolsByTvl !== undefined) configParts.push(`sortPoolsByTvl:${configParams.sortPoolsByTvl}`)
-    if (configParams.sortTokensByVolume !== undefined) configParts.push(`sortTokensByVolume:${configParams.sortTokensByVolume}`)
-    if (configParams.includeTokenStats !== undefined) configParts.push(`includeTokenStats:${configParams.includeTokenStats}`)
-    if (configParams.includePoolStats !== undefined) configParts.push(`includePoolStats:${configParams.includePoolStats}`)
-    if (configParams.filterSpamTokens !== undefined) configParts.push(`filterSpamTokens:${configParams.filterSpamTokens}`)
-    if (configParams.includePriceHistory !== undefined) configParts.push(`includePriceHistory:${configParams.includePriceHistory}`)
-    if (configParams.includeBoostedApr !== undefined) configParts.push(`includeBoostedApr:${configParams.includeBoostedApr}`)
+    if (configParams.defaultPoolLimit !== undefined) {configParts.push(`poolLimit:${configParams.defaultPoolLimit}`)}
+    if (configParams.defaultTokenLimit !== undefined) {configParts.push(`tokenLimit:${configParams.defaultTokenLimit}`)}
+    if (configParams.sortPoolsByTvl !== undefined) {configParts.push(`sortPoolsByTvl:${configParams.sortPoolsByTvl}`)}
+    if (configParams.sortTokensByVolume !== undefined) {configParts.push(`sortTokensByVolume:${configParams.sortTokensByVolume}`)}
+    if (configParams.includeTokenStats !== undefined) {configParts.push(`includeTokenStats:${configParams.includeTokenStats}`)}
+    if (configParams.includePoolStats !== undefined) {configParts.push(`includePoolStats:${configParams.includePoolStats}`)}
+    if (configParams.filterSpamTokens !== undefined) {configParts.push(`filterSpamTokens:${configParams.filterSpamTokens}`)}
+    if (configParams.includePriceHistory !== undefined) {configParts.push(`includePriceHistory:${configParams.includePriceHistory}`)}
+    if (configParams.includeBoostedApr !== undefined) {configParts.push(`includeBoostedApr:${configParams.includeBoostedApr}`)}
     if (configParams.exploreStatsDetailLevel !== undefined) {
       configParts.push(`exploreStatsDetailLevel:${configParams.exploreStatsDetailLevel}`)
     }
@@ -2542,7 +2554,7 @@ export class CacheKeyBuilder {
     if (token0Str !== 'all' && token1Str !== 'all') {
       const chainId = chainIds && chainIds.length > 0 ? chainIds[0]! : 1
       if (!AddressValidator.tokenSortsBefore(chainId, token0Str, chainId, token1Str)) {
-        ;[token0Str, token1Str] = [token1Str, token0Str]
+        [token0Str, token1Str] = [token1Str, token0Str]
       }
     }
     const chainIdsStr = chainIds && chainIds.length > 0 ? chainIds.sort().join(',') : 'all'
@@ -2674,7 +2686,7 @@ export class CacheKeyBuilder {
     }
 
     // 检查是否包含非法字符
-    if (!/^[a-zA-Z0-9:_|.\-]+$/.test(key)) {
+    if (!/^[a-zA-Z0-9:_|.-]+$/.test(key)) {
       return { valid: false, error: 'Cache key contains invalid characters' }
     }
 
@@ -2785,11 +2797,11 @@ export class CacheKeyBuilder {
     }
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = ['nftAssets', normalizedChain, address.toLowerCase()]
-    if (orderBy) parts.push(`orderBy:${orderBy}`)
-    if (asc !== undefined) parts.push(`asc:${asc}`)
-    if (filter) parts.push(`filter:${JSON.stringify(filter)}`)
-    if (after) parts.push(`after:${after}`)
-    if (first !== undefined) parts.push(`first:${first}`)
+    if (orderBy) {parts.push(`orderBy:${orderBy}`)}
+    if (asc !== undefined) {parts.push(`asc:${asc}`)}
+    if (filter) {parts.push(`filter:${JSON.stringify(filter)}`)}
+    if (after) {parts.push(`after:${after}`)}
+    if (first !== undefined) {parts.push(`first:${first}`)}
     return parts.join(':')
   }
 
@@ -2804,9 +2816,9 @@ export class CacheKeyBuilder {
       const sortedChains = [...chains].sort().join(',')
       parts.push(`chains:${sortedChains}`)
     }
-    if (filter) parts.push(`filter:${JSON.stringify(filter)}`)
-    if (after) parts.push(`after:${after}`)
-    if (first !== undefined) parts.push(`first:${first}`)
+    if (filter) {parts.push(`filter:${JSON.stringify(filter)}`)}
+    if (after) {parts.push(`after:${after}`)}
+    if (first !== undefined) {parts.push(`first:${first}`)}
     return parts.join(':')
   }
 
@@ -2841,9 +2853,9 @@ export class CacheKeyBuilder {
     }
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = ['nftActivity', normalizedChain]
-    if (filter) parts.push(`filter:${JSON.stringify(filter)}`)
-    if (after) parts.push(`after:${after}`)
-    if (first !== undefined) parts.push(`first:${first}`)
+    if (filter) {parts.push(`filter:${JSON.stringify(filter)}`)}
+    if (after) {parts.push(`after:${after}`)}
+    if (first !== undefined) {parts.push(`first:${first}`)}
     return parts.join(':')
   }
 
@@ -2858,8 +2870,8 @@ export class CacheKeyBuilder {
     }
     const normalizedChain = CacheKeyBuilder.normalizeChain(chain)
     const parts = ['nftCollectionBalances', normalizedChain, ownerAddress.toLowerCase()]
-    if (after) parts.push(`after:${after}`)
-    if (first !== undefined) parts.push(`first:${first}`)
+    if (after) {parts.push(`after:${after}`)}
+    if (first !== undefined) {parts.push(`first:${first}`)}
     return parts.join(':')
   }
 
@@ -2973,6 +2985,8 @@ export class CacheKeyBuilder {
         return CacheKeyBuilder.historicalProtocolVolume(params)
       case 'dailyProtocolTvl':
         return CacheKeyBuilder.dailyProtocolTvl(params)
+      case 'exploreStats':
+        return CacheKeyBuilder.exploreStats(params)
       case 'topV3Pools':
         return CacheKeyBuilder.topV3Pools(params)
       case 'topV4Pools':

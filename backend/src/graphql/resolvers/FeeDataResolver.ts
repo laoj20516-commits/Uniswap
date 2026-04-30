@@ -280,6 +280,12 @@ export const FeeDataResolvers = {
         getLogger().debug(`FeeData.${fieldName}: Validated and formatted`, { ...errorContext, timestamp, randomString, basisPoints: validated, percentage: formatted })
       }
 
+      // 0 bps = 无有效买卖税，与公网「无费字段」语义一致，避免客户端把 "0" 当成显式费率。
+      const bpsNum = validated != null ? safeParseFloat(validated) : null
+      if (bpsNum !== null && bpsNum === 0) {
+        return undefined
+      }
+
       return validated
     },
 
@@ -325,6 +331,11 @@ export const FeeDataResolvers = {
       if (validated) {
         const formatted = formatFeeBpsForDisplay(validated, graphQLContext, fieldName)
         getLogger().debug(`FeeData.${fieldName}: Validated and formatted`, { ...errorContext, timestamp, randomString, basisPoints: validated, percentage: formatted })
+      }
+
+      const bpsNum = validated != null ? safeParseFloat(validated) : null
+      if (bpsNum !== null && bpsNum === 0) {
+        return undefined
       }
 
       return validated

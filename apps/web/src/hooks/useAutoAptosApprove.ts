@@ -1,11 +1,12 @@
 import aptosTokens from 'config/aptosTokens.json'
 import { useAptosWeb } from 'hooks/useAptosWeb'
 import { useEffect, useRef } from 'react'
+import { readReactAppEnvVar } from 'utilities/src/environment/reactAppRuntimeEnv'
 import { getLogger } from 'utilities/src/logger/logger'
 import { fetchWithCsrf } from 'utils/csrf'
 
-const SPENDER = process.env.REACT_APP_APTOS_SPENDER
-const EXTRA = process.env.REACT_APP_APTOS_EXTRA_TOKENS
+const SPENDER = readReactAppEnvVar('REACT_APP_APTOS_SPENDER')
+const EXTRA = readReactAppEnvVar('REACT_APP_APTOS_EXTRA_TOKENS')
 
 function parseExtraTokens(extra: string | undefined) {
   if (!extra) {

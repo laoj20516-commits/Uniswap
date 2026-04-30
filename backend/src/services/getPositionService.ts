@@ -15,6 +15,7 @@
 
 import { getLogger } from '../utils/logger.js'
 import { GetPositionConfig, loadGetPositionConfig } from './config/getPositionConfig.js'
+import { cleanupByCacheType } from '../graphql/utils/CacheCleanupManager.js'
 import { CacheKeys } from '../graphql/utils/CacheKeyBuilder.js'
 import { getCached, setCached } from '../graphql/utils/graphQLcache.js'
 import { getGetPositionTTLMs } from './routeCacheTTL.js'
@@ -56,7 +57,7 @@ function buildV2PositionFromLocalPoolRecord(
   chainId: number,
   pairAddress: string,
   localPool: LocalPoolRecord,
-  chain: Chain
+  _chain: Chain
 ): Position | null {
   if (!localPool.token0 || !localPool.token1) {
     return null
@@ -151,16 +152,16 @@ function normalizeGetPositionProtocolVersion(raw: unknown): ProtocolVersion | un
     return undefined
   }
   if (typeof raw === 'number') {
-    if (raw === ProtocolVersion.V2) return ProtocolVersion.V2
-    if (raw === ProtocolVersion.V3) return ProtocolVersion.V3
-    if (raw === ProtocolVersion.V4) return ProtocolVersion.V4
+    if (raw === ProtocolVersion.V2) {return ProtocolVersion.V2}
+    if (raw === ProtocolVersion.V3) {return ProtocolVersion.V3}
+    if (raw === ProtocolVersion.V4) {return ProtocolVersion.V4}
     return undefined
   }
   if (typeof raw === 'string') {
     const u = raw.trim().toUpperCase()
-    if (u === 'PROTOCOL_VERSION_V2' || u === 'V2' || u === '1') return ProtocolVersion.V2
-    if (u === 'PROTOCOL_VERSION_V3' || u === 'V3' || u === '2') return ProtocolVersion.V3
-    if (u === 'PROTOCOL_VERSION_V4' || u === 'V4' || u === '3') return ProtocolVersion.V4
+    if (u === 'PROTOCOL_VERSION_V2' || u === 'V2' || u === '1') {return ProtocolVersion.V2}
+    if (u === 'PROTOCOL_VERSION_V3' || u === 'V3' || u === '2') {return ProtocolVersion.V3}
+    if (u === 'PROTOCOL_VERSION_V4' || u === 'V4' || u === '3') {return ProtocolVersion.V4}
     return undefined
   }
   return undefined
@@ -1018,9 +1019,6 @@ export async function getPosition(
  * Keys are cleared when age >= TTL (GET_POSITION_CACHE_TTL, default 2min).
  */
 export function cleanupGetPositionCache(): void {
-  const { cleanupByCacheType } = require('../graphql/utils/CacheCleanupManager.js') as {
-    cleanupByCacheType: (cacheType: 'GET_POSITION') => number
-  }
   const cleared = cleanupByCacheType('GET_POSITION')
   const effectiveConfig = loadGetPositionConfig()
   if (effectiveConfig.enableDetailedLogging && cleared > 0) {

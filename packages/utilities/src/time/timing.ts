@@ -59,7 +59,7 @@ export function useInterval(callback: () => void, delay: number | null, immediat
       }
 
       const id = setInterval(tick, delay)
-      return () => clearInterval(id)
+      return (): void => clearInterval(id)
     }
 
     return undefined
@@ -129,7 +129,7 @@ export function useDebounceWithStatus<T>({
     // This is how we prevent debounced value from updating if value is changed ...
     // .. within the delay period. Timeout gets cleared and restarted.
     // eslint-disable-next-line consistent-return
-    return () => {
+    return (): void => {
       clearTimeout(handler)
     }
   }, [value, delay, skipDebounce])

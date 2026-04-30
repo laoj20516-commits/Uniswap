@@ -142,8 +142,9 @@ export const jestWalletConnectConnector = connectorFactory({
   type: 'walletConnect',
 })
 
+/** Align with `@wagmi/connectors` `coinbaseWallet()` → `id: 'coinbaseWalletSDK'` and `CONNECTION_PROVIDER_IDS.COINBASE_SDK_CONNECTOR_ID`. */
 export const jestCoinbaseWalletConnector = connectorFactory({
-  id: 'coinbaseWallet',
+  id: 'coinbaseWalletSDK',
   name: 'Coinbase Wallet',
   type: 'coinbaseWallet',
 })

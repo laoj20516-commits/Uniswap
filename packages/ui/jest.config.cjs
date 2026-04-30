@@ -58,7 +58,6 @@ module.exports = {
   },
   setupFiles: [
     ...(preset.setupFiles ?? []),
-    '../../config/jest-presets/jest/setup.js',
     './jest-setup.js',
     '../../node_modules/react-native-gesture-handler/jestSetup.js',
   ],

@@ -57,10 +57,10 @@ router.post('/v1/screen', async (req: Request, res: Response) => {
       validateAndLogResponse(response, 'ScreenResponse', 'screen')
     }
 
-    res.status(200).json(response)
+    return res.status(200).json(response)
   } catch (error) {
     getLogger().error('Error in TRM screen endpoint:', error)
-    res.status(500).json({
+    return res.status(500).json({
       errorCode: 'InternalServerError',
       detail: error instanceof Error ? error.message : 'Unknown error',
     })

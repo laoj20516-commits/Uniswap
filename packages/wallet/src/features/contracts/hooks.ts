@@ -24,7 +24,7 @@ export function useIsErc20Contract(
     try {
       await Promise.all([contract.name(), contract.symbol(), contract.decimals(), contract.totalSupply()])
       return true
-    } catch (e) {
+    } catch {
       return false
     }
   }, [address, isSmartContractAddress, provider])

@@ -15,6 +15,11 @@ jobs:
     env:
       GQL_URL: ${{ secrets.UNI_GRAPHQL_ENDPOINT }}
       GQL_H_ORGN: ${{ secrets.UNI_GRAPHQL_HEADER_ORIGIN }}
+      # Integration: GraphQLTokenFeeFetcher falls back to OnChainTokenFeeFetcher, which uses
+      # ID_TO_PROVIDER(MAINNET) -> JSON_RPC_PROVIDER. loadTestEnv.cjs also derives JSON_RPC_PROVIDER
+      # from ARCHIVE_NODE_RPC when the latter is set. Configure at least one repo secret.
+      JSON_RPC_PROVIDER: ${{ secrets.JSON_RPC_PROVIDER }}
+      ARCHIVE_NODE_RPC: ${{ secrets.ARCHIVE_NODE_RPC }}
 
     steps:
       # This action should be the first step of your job, and should be loaded on every separate job.

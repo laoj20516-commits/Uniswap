@@ -1,25 +1,11 @@
 {
-  "extends": "../config/tsconfig/backend.json",
-  "compilerOptions": {
-    "module": "NodeNext",
-    "moduleResolution": "NodeNext",
-    "outDir": "dist",
-    "rootDir": "..",
-    "baseUrl": ".",
-    "paths": {
-      "@/*": ["src/*"],
-      "@laotl5342/universal-router/planner": ["../packages/universal-router/src/planner.ts"],
-      "@laotl5342/universal-router/constants": ["../packages/universal-router/src/constants.ts"]
-    }
-  },
+  "extends": "./tsconfig.json",
   "include": [
     "src/**/*.ts",
     "src/**/*.test.ts",
     "src/**/*.strong.test.ts",
-    "src/**/*.integration.test.ts"
+    "src/**/*.integration.test.ts",
+    "public/**/*.json"
   ],
-  "exclude": ["node_modules", "dist"],
-  "references": [
-    { "path": "../packages/uniswap" }
-  ]
+  "exclude": ["node_modules", "dist"]
 }

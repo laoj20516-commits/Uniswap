@@ -22,6 +22,11 @@ describe('applyLocalDataTier', () => {
     delete process.env.GET_POSITION_API_ENABLED
     delete process.env.GET_REWARDS_USE_EXTERNAL_API
     delete process.env.GET_REWARDS_API_ENABLED
+    delete process.env.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED
+    delete process.env.INTERFACE_DATA_API_FORWARD_ENABLED
+    delete process.env.PROTECTION_EXTERNAL_API_ENABLED
+    delete process.env.FEEDATA_EXTERNAL_API_ENABLED
+    delete process.env.QUOTE_ATTACH_GAS_ESTIMATES
   })
 
   it('should apply tier B overrides including transactions and get position / rewards flags', () => {
@@ -36,6 +41,11 @@ describe('applyLocalDataTier', () => {
     expect(process.env.GET_POSITION_API_ENABLED).toBe('false')
     expect(process.env.GET_REWARDS_USE_EXTERNAL_API).toBe('false')
     expect(process.env.GET_REWARDS_API_ENABLED).toBe('false')
+    expect(process.env.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED).toBe('false')
+    expect(process.env.INTERFACE_DATA_API_FORWARD_ENABLED).toBe('false')
+    expect(process.env.PROTECTION_EXTERNAL_API_ENABLED).toBe('false')
+    expect(process.env.FEEDATA_EXTERNAL_API_ENABLED).toBe('false')
+    expect(process.env.QUOTE_ATTACH_GAS_ESTIMATES).toBe('false')
 
     expect(loadTransactionsConfig().useSubgraph).toBe(false)
     const pos = loadGetPositionConfig()
@@ -62,6 +72,11 @@ describe('applyLocalDataTier', () => {
     expect(process.env.USE_LOCAL_ONLY).toBe('true')
     expect(process.env.EXPLORE_STATS_FETCH_PRICE_HISTORY_FROM_GRAPHQL).toBe('true')
     expect(process.env.GET_POSITION_USE_SUBGRAPH).toBe('false')
+    expect(process.env.TOKEN_MARKET_UPSTREAM_FALLBACK_ENABLED).toBe('false')
+    expect(process.env.INTERFACE_DATA_API_FORWARD_ENABLED).toBe('false')
+    expect(process.env.PROTECTION_EXTERNAL_API_ENABLED).toBe('false')
+    expect(process.env.FEEDATA_EXTERNAL_API_ENABLED).toBe('false')
+    expect(process.env.QUOTE_ATTACH_GAS_ESTIMATES).toBe('false')
     expect(loadGetPositionConfig().useSubgraph).toBe(false)
   })
 

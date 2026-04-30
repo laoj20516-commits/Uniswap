@@ -1,3 +1,5 @@
+import { getLogger } from './logger.js'
+
 // 统一配置管理
 export class Config {
   // API 配置
@@ -79,22 +81,22 @@ export class Config {
       warnings.push('No domain configured - using localhost');
     }
 
-    // 输出配置状态
-    console.log('🔧 Configuration loaded:');
-    console.log(`   Environment: ${this.nodeEnv}`);
-    console.log(`   Port: ${this.port}`);
-    console.log(`   Domain: ${this.domain}`);
-    console.log(`   API Key: ${this.apiKey ? '✅ Configured' : '❌ Not configured'}`);
-    console.log(`   Cache: ${this.cacheEnabled ? '✅ Enabled' : '❌ Disabled'}`);
-    console.log(`   GraphQL: ${this.graphqlEndpoint}`);
+    const log = getLogger()
+    log.info('🔧 Configuration loaded:')
+    log.info(`   Environment: ${this.nodeEnv}`)
+    log.info(`   Port: ${this.port}`)
+    log.info(`   Domain: ${this.domain}`)
+    log.info(`   API Key: ${this.apiKey ? '✅ Configured' : '❌ Not configured'}`)
+    log.info(`   Cache: ${this.cacheEnabled ? '✅ Enabled' : '❌ Disabled'}`)
+    log.info(`   GraphQL: ${this.graphqlEndpoint}`)
 
     if (warnings.length > 0) {
-      console.log('⚠️  Warnings:', warnings);
+      log.warn('⚠️  Warnings:', { warnings })
     }
 
     if (errors.length > 0) {
-      console.log('❌ Errors:', errors);
-      throw new Error('Configuration validation failed');
+      log.error('❌ Errors:', { errors })
+      throw new Error('Configuration validation failed')
     }
 
     return true;

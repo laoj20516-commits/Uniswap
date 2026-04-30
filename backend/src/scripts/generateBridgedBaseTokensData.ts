@@ -220,7 +220,7 @@ function createBridgedTokenEntry(address: string): LocalTokenDataSource {
       spamCode: null,
       description: `${metadata.name} is a bridged token on ${chainName} (${ETHEREUM_CHAIN_INFO.chainId})`,
       homepageUrl: tokenExplorerUrl, // ✅ 使用 explorer URL 生成代币链接
-      infoLink: infoLink, // ✅ 使用 UniverseChainInfo.infoLink
+      infoLink, // ✅ 使用 UniverseChainInfo.infoLink
       twitterName: metadata.symbol,
       __typename: GraphQLTypename.TokenProject,
       tokens: [
@@ -241,7 +241,7 @@ function createBridgedTokenEntry(address: string): LocalTokenDataSource {
         } as ExtendedTokenReference,
       ],
       logoURI: logoUrl, // ✅ 与 logoUrl / logo.url 一致，均为可 GET 的绝对 URL
-      logoUrl: logoUrl,
+      logoUrl,
       logo: {
         id: `${tokenId}:logo`,
         url: logoUrl,

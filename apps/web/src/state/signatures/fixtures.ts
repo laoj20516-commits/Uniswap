@@ -4,6 +4,7 @@ import {
   AssetActivityPartsFragment,
   Chain,
   SwapOrderStatus,
+  SwapOrderType,
   TokenStandard,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 
@@ -45,6 +46,7 @@ const mockSwapOrderDetailsPartsFragment = {
   inputTokenQuantity: '100',
   outputTokenQuantity: '200',
   orderStatus: SwapOrderStatus.Open,
+  swapOrderType: SwapOrderType.DutchV2,
   inputToken: {
     __typename: 'Token',
     id: DAI.address,
@@ -105,5 +107,13 @@ export const MockFilledUniswapXOrder = {
   details: {
     ...mockSwapOrderDetailsPartsFragment,
     orderStatus: SwapOrderStatus.Filled,
+  },
+} as AssetActivityPartsFragment
+
+export const MockOpenUniswapXV3Order = {
+  ...mockAssetActivityPartsFragment,
+  details: {
+    ...mockSwapOrderDetailsPartsFragment,
+    swapOrderType: SwapOrderType.DutchV3,
   },
 } as AssetActivityPartsFragment

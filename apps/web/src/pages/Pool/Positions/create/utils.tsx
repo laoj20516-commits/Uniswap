@@ -6,7 +6,7 @@ import {
   Token,
   V3_CORE_FACTORY_ADDRESSES,
 } from '@uniswap/sdk-core'
-import { Pair } from '@uniswap/v2-sdk'
+import { Pair } from '@laotl5342/v2-sdk'
 import {
   FeeAmount,
   TickMath,

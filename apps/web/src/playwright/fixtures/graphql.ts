@@ -2,6 +2,7 @@
 import { test as base, type Route } from '@playwright/test'
 import path from 'path'
 import { Mocks } from 'playwright/mocks/mocks'
+import { getGraphqlHttpMountPath } from 'uniswap/src/utils/graphqlHttpPath'
 import { getLogger } from 'utilities/src/logger/logger'
 
 type GraphqlFixture = {
@@ -33,12 +34,13 @@ type InterceptConfig = {
 
 const interceptConfigs = new Map<string, InterceptConfig>()
 
-/** 与 setupProxy 一致：生产 gateway + 本地 localhost/127.0.0.1 同源 /v1/graphql */
+/** 与 setupProxy / `getGraphqlHttpMountPath` 一致：生产 gateway + 本地 localhost/127.0.0.1 同源 GraphQL 路径 */
 export function isPlaywrightGraphqlRequestUrl(url: string | URL): boolean {
   try {
     const u = typeof url === 'string' ? new URL(url) : url
     const p = u.pathname.replace(/\/$/, '') || '/'
-    if (!p.endsWith('/v1/graphql')) {
+    const gqlPath = getGraphqlHttpMountPath().replace(/\/$/, '') || '/'
+    if (!p.endsWith(gqlPath)) {
       return false
     }
     const h = u.hostname.toLowerCase()

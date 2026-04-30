@@ -1,9 +1,9 @@
 import { ErrorCallout } from 'components/ErrorCallout'
-import { render } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 describe('ErrorCallout', () => {
-  it('should render defaults', () => {
-    const { asFragment, getByText } = render(
+  it('should render defaults', async () => {
+    const { asFragment, getByText } = await renderAndFlush(
       <ErrorCallout errorMessage="test" onPress={() => {}} />,
     )
 
@@ -15,8 +15,8 @@ describe('ErrorCallout', () => {
     expect(asFragment()).toMatchSnapshot()
   })
 
-  it('should not render errorMessage if true', () => {
-    const { asFragment, queryByText } = render(<ErrorCallout errorMessage={true} />)
+  it('should not render errorMessage if true', async () => {
+    const { asFragment, queryByText } = await renderAndFlush(<ErrorCallout errorMessage={true} />)
 
     expect(queryByText('Error:')).not.toBeInTheDocument()
     expect(asFragment()).toMatchSnapshot()

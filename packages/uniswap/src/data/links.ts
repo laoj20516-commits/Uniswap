@@ -8,23 +8,21 @@ import { config } from 'uniswap/src/config'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { REQUEST_SOURCE, getVersionHeader } from 'uniswap/src/data/constants'
 import { buildDefaultGraphqlHttpHeaders, buildGraphqlWsConnectionParams, isLocalOrRelativeGraphqlHttpUrl } from 'uniswap/src/data/graphqlHttpHeaders'
+import { normalizeGraphqlWsSubscribeError } from 'uniswap/src/data/graphqlWsClientError'
 import { stripOriginHeaders } from 'uniswap/src/data/sanitizeRequestHeaders'
+import { getBackendBaseUrlForGraphqlSubscriptionWs, getBackendPortForGraphqlSubscriptionWs } from 'uniswap/src/data/graphqlSubscriptionWsEnv'
+import { getGraphqlHttpMountPath } from 'uniswap/src/utils/graphqlHttpPath'
 import { getLogger } from 'utilities/src/logger/logger'
 import { isMobileApp } from 'utilities/src/platform'
 
 /**
- * 将 GraphQL HTTP(S) 地址转为 graphql-ws 的 WebSocket URL。
- * 与 `apps/web/src/graphql/data/apollo/client.ts` 中订阅链路语义对齐，供 web 与 `getGraphqlHttpLink` / `getCustomGraphqlHttpLink` 共用。
+ * 将 GraphQL HTTP(S) 地址转为 graphql-ws 的 WebSocket URL（**不含** Jest 短路）。
+ * 单测应覆盖本函数以保证协议/相对路径/回退逻辑与生产一致；运行时代码请用 {@link resolveGraphqlSubscriptionWsUrl}。
  *
  * - 绝对 `https:` / `http:`：协议替换为 `wss:` / `ws:`（不依赖 `window`，RN 也可用）。
- * - 相对路径：需 `window`（本地 CRA + `/v1/graphql`）或 `BACKEND_BASE_URL` / `REACT_APP_BACKEND_PORT` 回退。
- * - Jest：返回 `undefined`，仅走 HTTP。
+ * - 相对路径：需 `window`（本地 CRA + `getGraphqlHttpMountPath()`）或 `BACKEND_BASE_URL` / `REACT_APP_BACKEND_PORT` 回退。
  */
-export function resolveGraphqlSubscriptionWsUrl(graphqlHttpUrl: string): string | undefined {
-  if (typeof process !== 'undefined' && process.env.JEST_WORKER_ID) {
-    return undefined
-  }
-
+export function computeGraphqlSubscriptionWsUrl(graphqlHttpUrl: string): string | undefined {
   if (/^https:\/\//i.test(graphqlHttpUrl)) {
     return graphqlHttpUrl.replace(/^https/i, 'wss')
   }
@@ -48,28 +46,38 @@ export function resolveGraphqlSubscriptionWsUrl(graphqlHttpUrl: string): string 
     return wsUrl
   }
 
-  const backendBase =
-    (typeof process !== 'undefined' &&
-      (process.env.REACT_APP_BACKEND_BASE_URL || process.env.BACKEND_BASE_URL)) ||
-    ''
+  const backendBase = getBackendBaseUrlForGraphqlSubscriptionWs()
 
   if (backendBase) {
     try {
       const u = new URL(backendBase)
       const wsProto = u.protocol === 'https:' ? 'wss:' : 'ws:'
-      return `${wsProto}//${u.host}/v1/graphql`
+      return `${wsProto}//${u.host}${getGraphqlHttpMountPath()}`
     } catch {
       /* continue */
     }
   }
 
   if (graphqlHttpUrl.startsWith('/')) {
-    const port = (typeof process !== 'undefined' && process.env.REACT_APP_BACKEND_PORT) || '4000'
+    const port = getBackendPortForGraphqlSubscriptionWs()
     const wsProto = window.location.protocol === 'https:' ? 'wss:' : 'ws:'
     return `${wsProto}//${window.location.hostname}:${port}${graphqlHttpUrl}`
   }
 
   return undefined
+}
+
+/**
+ * 将 GraphQL HTTP(S) 地址转为 graphql-ws 的 WebSocket URL。
+ * 与 `apps/web/src/graphql/data/apollo/client.ts` 中订阅链路语义对齐，供 web 与 `getGraphqlHttpLink` / `getCustomGraphqlHttpLink` 共用。
+ *
+ * - Jest worker 内返回 `undefined`，避免单测拉起真实 WebSocket；逻辑覆盖见 {@link computeGraphqlSubscriptionWsUrl}。
+ */
+export function resolveGraphqlSubscriptionWsUrl(graphqlHttpUrl: string): string | undefined {
+  if (typeof process !== 'undefined' && process.env.JEST_WORKER_ID) {
+    return undefined
+  }
+  return computeGraphqlSubscriptionWsUrl(graphqlHttpUrl)
 }
 
 // Handles fetching data from REST APIs
@@ -114,7 +122,7 @@ export const getCustomGraphqlHttpLink = (endpoint: CustomEndpoint): ApolloLink =
       if (!wsUrl) {
         return httpLink
       }
-      const wsLink = createWebSocketLink(wsUrl)
+      const wsLink = createWebSocketLink(wsUrl, endpoint.url)
 
       // 如果 WebSocket 链接创建失败（例如缺少 API 密钥），直接返回 HTTP 链接
       if (!wsLink) {
@@ -166,18 +174,21 @@ export function createStripOriginHeaderApolloLink(): ApolloLink {
 /**
  * 创建 WebSocket 链接用于 GraphQL Subscriptions（graphql-ws 协议）
  * 支持 Web 和移动端，与后端 websocketServer 使用相同协议
+ *
+ * @param graphqlHttpUrlForGatewayRules 与 HttpLink URI 相同，用于是否附带 `X-API-KEY` 及本地重试策略；缺省时回退为 `wsUrl`（兼容旧调用）
  */
-function createWebSocketLink(wsUrl: string): ApolloLink | null {
+function createWebSocketLink(wsUrl: string, graphqlHttpUrlForGatewayRules?: string): ApolloLink | null {
   // 在无 WebSocket 环境（如 SSR）返回 null
   if (typeof WebSocket === 'undefined') {
     return null
   }
 
-  const isLocalSubgraph = isLocalOrRelativeGraphqlHttpUrl(wsUrl)
+  const gatewayRulesUrl = graphqlHttpUrlForGatewayRules ?? wsUrl
+  const isLocalSubgraph = isLocalOrRelativeGraphqlHttpUrl(gatewayRulesUrl)
 
   const wsClient = createClient({
     url: wsUrl,
-    connectionParams: () => buildGraphqlWsConnectionParams(wsUrl),
+    connectionParams: () => buildGraphqlWsConnectionParams(gatewayRulesUrl),
     lazy: true,
     retryAttempts: isLocalSubgraph ? 10 : 5,
     retryWait: async (retries) => {
@@ -194,6 +205,14 @@ function createWebSocketLink(wsUrl: string): ApolloLink | null {
         if (ev?.code !== 1000) {
           getLogger().debug('data/links', 'createWebSocketLink', `WebSocket closed: ${ev?.code} ${ev?.reason}`)
         }
+      },
+      /** graphql-ws 可能传入 CloseEvent / ErrorEvent（`JSON.stringify` 为空对象）；统一为可观测结构 */
+      error: (raw: unknown) => {
+        const normalized = normalizeGraphqlWsSubscribeError(raw)
+        if (normalized.wsCloseCode === 1000 && normalized.kind === 'close') {
+          return
+        }
+        getLogger().debug('data/links', 'createWebSocketLink', 'graphql-ws client error', normalized)
       },
     },
   })
@@ -219,7 +238,7 @@ export const getGraphqlHttpLink = (): ApolloLink => {
       if (!wsUrl) {
         return httpLink
       }
-      const wsLink = createWebSocketLink(wsUrl)
+      const wsLink = createWebSocketLink(wsUrl, uniswapUrls.graphQLUrl)
 
       // 如果 WebSocket 链接创建失败（例如缺少 API 密钥），直接返回 HTTP 链接
       if (!wsLink) {

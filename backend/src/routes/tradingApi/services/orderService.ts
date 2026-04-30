@@ -979,7 +979,7 @@ function validateOrderExpiration(
  */
 function getRoutingTypeFromQuote(
   quote: Quote,
-  config?: ReturnType<typeof loadOrderServiceConfig>
+  _config?: ReturnType<typeof loadOrderServiceConfig>
 ): Routing {
   // Check for Priority order (has mpsPerPriorityFeeWei or baselinePriorityFeeWei)
   if ('orderInfo' in quote) {
@@ -1327,7 +1327,7 @@ function convertStoredOrderToUniswapXOrder(storedOrder: StoredOrder): UniswapXOr
   type OrderInfo = DutchOrderInfo | DutchOrderInfoV2 | DutchOrderInfoV3 | PriorityOrderInfo
   let orderInfo: OrderInfo | null = null
   let encodedOrder: string = ''
-  let orderHash: string = ''
+  let _orderHash: string = ''
   /** When DUTCH_V2 encodedOrder is parseable as CosignedV2DutchOrder, use for resolveAt and cosignerData */
   let parsedCosignedV2: InstanceType<typeof CosignedV2DutchOrder> | null = null
 
@@ -1347,27 +1347,27 @@ function convertStoredOrderToUniswapXOrder(storedOrder: StoredOrder): UniswapXOr
 
     // Generate order hash if not available
     if ('orderHash' in quote && quote.orderHash && typeof quote.orderHash === 'string') {
-      orderHash = quote.orderHash
+      _orderHash = quote.orderHash
     } else {
       try {
         const chainIdNum = (orderInfo as { chainId?: number }).chainId ?? 1
         if (parsedCosignedV2) {
-          orderHash = parsedCosignedV2.hash()
+          _orderHash = parsedCosignedV2.hash()
         } else if (routingType === Routing.DUTCH_V3 && 'input' in orderInfo) {
           const inputToken = orderInfo.input?.token || ''
           const orderInfoJSON = buildV3OrderInfoJSON(quote as DutchQuoteV3)
-          orderHash = getV3OrderHashFromOrderInfo(orderInfoJSON, chainIdNum, inputToken)
+          _orderHash = getV3OrderHashFromOrderInfo(orderInfoJSON, chainIdNum, inputToken)
         } else if (routingType === Routing.PRIORITY) {
           const orderInfoJSON = buildPriorityOrderInfoJSON(quote as PriorityQuote)
-          orderHash = getPriorityOrderHashFromOrderInfo(orderInfoJSON, chainIdNum)
+          _orderHash = getPriorityOrderHashFromOrderInfo(orderInfoJSON, chainIdNum)
         } else {
-          orderHash = encodedOrder ? keccak256(encodedOrder) : keccak256(JSON.stringify(orderInfo))
+          _orderHash = encodedOrder ? keccak256(encodedOrder) : keccak256(JSON.stringify(orderInfo))
         }
       } catch (error) {
         getLogger().warn('orderService', 'convertStoredOrderToUniswapXOrder', 'Failed to generate order hash', {
           error: getErrorMessage(error),
         })
-        orderHash = keccak256(JSON.stringify(orderInfo))
+        _orderHash = keccak256(JSON.stringify(orderInfo))
       }
     }
   }
@@ -1392,7 +1392,7 @@ function convertStoredOrderToUniswapXOrder(storedOrder: StoredOrder): UniswapXOr
   if (parsedCosignedV2) {
     // DUTCH_V2 full cosigned order: use SDK resolveAt(timestamp) for current amounts
     const timestamp = Math.floor(Date.now() / 1000)
-    const resolved = parsedCosignedV2.resolveAt(timestamp)
+    const resolved = parsedCosignedV2.resolve({ timestamp })
     input = {
       token: resolved.input.token,
       startAmount: resolved.input.amount.toString(),
@@ -1497,7 +1497,7 @@ function convertStoredOrderToUniswapXOrder(storedOrder: StoredOrder): UniswapXOr
 
   return {
     type: getOrderTypeFromRouting(routingType),
-    encodedOrder: encodedOrder,
+    encodedOrder,
     signature: orderRequest.signature,
     nonce: (orderInfo?.nonce || '0'),
     orderStatus: orderStatusEnum as UniswapXOrder['orderStatus'],
@@ -1669,8 +1669,8 @@ export function getOrdersService(params: {
             return 0
         }
 
-        if (aValue < bValue) return -1 * sortOrder
-        if (aValue > bValue) return 1 * sortOrder
+        if (aValue < bValue) {return -1 * sortOrder}
+        if (aValue > bValue) {return 1 * sortOrder}
         return 0
       })
     }

@@ -16,14 +16,13 @@ import {
   useRef,
 } from 'react'
 import { useLocation } from 'react-router-dom'
+import { useWagmiConnect } from 'hooks/wagmiHooks'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { getLogger } from 'utilities/src/logger/logger'
 import { getCurrentPageFromLocation } from 'utils/urlRoutes'
 import { UserRejectedRequestError } from 'viem'
 import type { Connector, CreateConnectorFn, ResolvedRegister, UseConnectReturnType } from 'wagmi'
-/** This module must not export `useConnect` — see `useConnect.tsx`. Named import only. */
-import { useConnect as wagmiUseConnect } from 'wagmi'
 
 export type WagmiConnectType = UseConnectReturnType<ResolvedRegister['config']>
 
@@ -38,23 +37,66 @@ export enum ConnectionLoggerTag {
   Provider = 'ConnectionProvider',
 }
 
-let permit2BC: BroadcastChannel | null = null
-if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
-  permit2BC = new BroadcastChannel('permit2')
-  window.addEventListener('beforeunload', () => {
-    try {
-      if (permit2BC && !(permit2BC as BroadcastChannel & { closed?: boolean }).closed) {
-        permit2BC.close()
+function isMetamaskPendingRequestError(error: unknown): boolean {
+  return (
+    typeof error === 'object' &&
+    error !== null &&
+    'code' in error &&
+    (error as { code?: unknown }).code === -32002
+  )
+}
+
+function isUserRejectedWalletError(error: unknown): boolean {
+  if (error instanceof UserRejectedRequestError) {
+    return true
+  }
+  if (typeof error !== 'object' || error === null || !('code' in error)) {
+    return false
+  }
+  const rawCode = (error as { code?: unknown }).code
+  const code = typeof rawCode === 'number' ? rawCode : Number(rawCode)
+  return Number.isFinite(code) && code === 4001
+}
+
+let walletConnectionBC: BroadcastChannel | null = null
+let walletConnectionBeforeUnloadRegistered = false
+
+/**
+ * 懒创建：避免在 Jest 执行 `setupTests.core` 的 BroadcastChannel polyfill **之前** 就执行模块顶层 `new BroadcastChannel`，
+ * 导致 `permit2BC` 一直为 null 或拿到不可用的实现。
+ */
+function ensureWalletConnectionBroadcastChannel(): BroadcastChannel | null {
+  if (walletConnectionBC && !(walletConnectionBC as BroadcastChannel & { closed?: boolean }).closed) {
+    return walletConnectionBC
+  }
+  walletConnectionBC = null
+  if (typeof window === 'undefined' || !('BroadcastChannel' in window)) {
+    return null
+  }
+  try {
+    walletConnectionBC = new BroadcastChannel('wallet-connection')
+  } catch {
+    return null
+  }
+  if (!walletConnectionBeforeUnloadRegistered) {
+    walletConnectionBeforeUnloadRegistered = true
+    window.addEventListener('beforeunload', () => {
+      try {
+        if (walletConnectionBC && !(walletConnectionBC as BroadcastChannel & { closed?: boolean }).closed) {
+          walletConnectionBC.close()
+        }
+      } catch {
+        // Ignore close errors
       }
-    } catch {
-      // Ignore close errors
-    }
-  })
+    })
+  }
+  return walletConnectionBC
 }
 
 export function postWalletDisconnectedToPermitChannel(): void {
-  if (permit2BC) {
-    permit2BC.postMessage({ type: 'walletDisconnected' })
+  const ch = ensureWalletConnectionBroadcastChannel()
+  if (ch) {
+    ch.postMessage({ type: 'walletDisconnected' })
   }
 }
 
@@ -105,25 +147,11 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
   }
 
   function clearPermit2Cache() {
-    let permit2Cleared = false
     Object.keys(localStorage).forEach((key) => {
       if (key.startsWith('permit2Status:')) {
         localStorage.removeItem(key)
-        permit2Cleared = true
       }
     })
-    if (permit2Cleared && permit2BC) {
-      try {
-        permit2BC.postMessage({ type: 'permit2StatusCleared' })
-      } catch (e) {
-        getLogger().debug(
-          ConnectionLoggerTag.Connect,
-          ConnectionLoggerTag.Provider,
-          '[useConnect] BroadcastChannel postMessage error',
-          e,
-        )
-      }
-    }
   }
 
   function setPermit2ClearedFlag() {
@@ -132,8 +160,15 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
   }
 
   function getConnectorFromArgs(args: unknown[]): Connector | undefined {
-    if (typeof args[0] === 'object' && args[0] !== null && 'connector' in args[0]) {
-      return (args[0] as { connector: Connector }).connector
+    for (const arg of args) {
+      if (typeof arg !== 'object' || arg === null || !('connector' in arg)) {
+        continue
+      }
+      const c = (arg as { connector: Connector | CreateConnectorFn }).connector
+      if (typeof c === 'function') {
+        continue
+      }
+      return c as Connector
     }
     return undefined
   }
@@ -197,8 +232,21 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
         variables: { chainId?: number; connector: Connector | CreateConnectorFn },
       ) => {
         const connector = variables.connector as Connector
-        if (error instanceof UserRejectedRequestError) {
+        if (isUserRejectedWalletError(error)) {
           connectionRef.current?.reset?.()
+          getLogger().info(
+            ConnectionLoggerTag.Connect,
+            ConnectionLoggerTag.Provider,
+            `[useConnect] User rejected wallet request: ${connector.name}`,
+          )
+          return
+        }
+        if (isMetamaskPendingRequestError(error)) {
+          getLogger().info(
+            ConnectionLoggerTag.Connect,
+            ConnectionLoggerTag.Provider,
+            `[useConnect] Pending wallet permission request: ${connector.name}`,
+          )
           return
         }
         if (Date.now() - lastErrTS.current > 5000) {
@@ -211,7 +259,7 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
     [handleLocalStorageCleanup, reportWalletConnection],
   )
 
-  const connection = wagmiUseConnect({ mutation })
+  const connection = useWagmiConnect({ mutation })
   connectionRef.current = connection
 
   usePermitAfterConnect()
@@ -220,7 +268,8 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
   useMultiAptosApprove()
 
   useEffect(() => {
-    if (!permit2BC) {
+    const ch = ensureWalletConnectionBroadcastChannel()
+    if (!ch) {
       return undefined
     }
     const handler = (e: MessageEvent) => {
@@ -228,18 +277,19 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
         connection.reset?.()
       }
     }
-    permit2BC.addEventListener('message', handler)
+    ch.addEventListener('message', handler)
     return () => {
-      permit2BC?.removeEventListener('message', handler)
+      ch.removeEventListener('message', handler)
     }
   }, [connection])
 
   useEffect(() => {
     return () => {
       try {
-        if (permit2BC && !(permit2BC as BroadcastChannel & { closed?: boolean }).closed) {
-          permit2BC.close()
+        if (walletConnectionBC && !(walletConnectionBC as BroadcastChannel & { closed?: boolean }).closed) {
+          walletConnectionBC.close()
         }
+        walletConnectionBC = null
       } catch (e) {
         getLogger().debug('BroadcastChannel close error', ConnectionLoggerTag.Provider, e)
       }

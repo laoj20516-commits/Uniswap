@@ -12,19 +12,23 @@ export async function fetchTokenLogo(chain: string, addr: string) {
 
   // 1. try cache
   const cached = path.resolve(CACHE_ROOT, chain, `${lower}.png`);
-  if (fs.existsSync(cached)) return fs.readFileSync(cached);
+  if (fs.existsSync(cached)) {return fs.readFileSync(cached);}
 
   // 2. Uniswap repo
   try {
     const url = `https://raw.githubusercontent.com/Uniswap/interface/main/public/img/token/${chain}/${lower}.png`;
     return (await axios.get(url, { responseType: 'arraybuffer' })).data;
-  } catch {}
+  } catch {
+    /* Uniswap repo miss — try Trust Wallet */
+  }
 
   // 3. trust wallet
   try {
     const url = `https://raw.githubusercontent.com/trustwallet/assets/master/blockchains/${chain}/assets/${lower}/logo.png`;
     return (await axios.get(url, { responseType: 'arraybuffer' })).data;
-  } catch {}
+  } catch {
+    /* Trust Wallet miss — use placeholder */
+  }
 
   // 4. fallback SVG placeholder
   return Buffer.from(generatePlaceholderSVG(lower));
@@ -37,7 +41,7 @@ export async function fetchTokenLogo(chain: string, addr: string) {
  * @returns 删除的文件数量
  */
 export function cleanupTokenLogoDiskCache(maxAgeMs: number = DEFAULT_DISK_CACHE_MAX_AGE_MS): number {
-  if (!fs.existsSync(CACHE_ROOT)) return 0;
+  if (!fs.existsSync(CACHE_ROOT)) {return 0;}
   const now = Date.now();
   let deleted = 0;
   try {

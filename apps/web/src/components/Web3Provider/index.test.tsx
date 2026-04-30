@@ -10,14 +10,17 @@ import {
   installStatsigNock,
   statsigNockExtraProxyOriginsFromEnv,
 } from 'test-utils/statsigTestNetwork'
-import { act, render } from 'test-utils/render'
+import { act } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { StatsigTestProvider } from 'uniswap/src/features/gating/StatsigTestProvider'
 import { Flex } from 'ui/src'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { setUserProperty } from 'uniswap/src/features/telemetry/user'
 import type { Connector } from 'wagmi'
 
-jest.mock('hooks/useAccount')
+jest.mock('hooks/useAccount', () => ({
+  useAccount: jest.fn(),
+}))
 jest.mock('hooks/useEthersProvider', () => ({
   useEthersWeb3Provider: () => {
     return { provider: {}, off: jest.fn(), send: jest.fn().mockResolvedValue('v1') }
@@ -56,8 +59,7 @@ describe('Web3Provider', () => {
     it('sends event when the active account changes', async () => {
       // Arrange
       mocked(useAccount).mockReturnValue(account1Result)
-      render(<Flex />, { web3Updater: true })
-      await flushProviderAsyncState()
+      await renderAndFlush(<Flex />, { web3Updater: true })
 
       // Assert
       expect(sendAnalyticsEvent).toHaveBeenCalledTimes(1)
@@ -80,8 +82,7 @@ describe('Web3Provider', () => {
     it('sends event with is_reconnect when a previous account reconnects', async () => {
       // Arrange
       mocked(useAccount).mockReturnValue(account1Result)
-      const { rerender } = render(<Flex />, { web3Updater: true })
-      await flushProviderAsyncState()
+      const { rerender } = await renderAndFlush(<Flex />, { web3Updater: true })
 
       mocked(useAccount).mockReturnValue(account2Result)
       await act(async () => {
@@ -123,13 +124,12 @@ describe('Web3Provider', () => {
 
     it('wallet analytics still run with inner enableStatsigEventLogging client', async () => {
       mocked(useAccount).mockReturnValue(account1Result)
-      const { unmount } = render(
+      const { unmount } = await renderAndFlush(
         <StatsigTestProvider enableStatsigEventLogging>
           <Flex />
         </StatsigTestProvider>,
         { web3Updater: true },
       )
-      await flushProviderAsyncState()
       expect(sendAnalyticsEvent).toHaveBeenCalledTimes(1)
       unmount()
     })

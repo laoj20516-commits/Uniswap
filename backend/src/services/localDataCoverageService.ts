@@ -32,8 +32,8 @@ function countPoolsByChainAndProtocol(pools: LocalPoolDataSource[]): LocalDataCo
       typeof p.chainId === 'number' && !Number.isNaN(p.chainId)
         ? p.chainId
         : Number.parseInt(String(p.chainId ?? ''), 10)
-    if (!cid || Number.isNaN(cid)) continue
-    if (!out[cid]) out[cid] = { V2: 0, V3: 0, V4: 0 }
+    if (!cid || Number.isNaN(cid)) {continue}
+    if (!out[cid]) {out[cid] = { V2: 0, V3: 0, V4: 0 }}
     const pv = p.protocolVersion
     if (pv === 'V2' || pv === 'V3' || pv === 'V4') {
       out[cid][pv] += 1
@@ -49,7 +49,7 @@ function countTokensByChain(tokens: LocalTokenDataSource[]): Record<number, numb
       typeof t.chainId === 'number' && !Number.isNaN(t.chainId)
         ? t.chainId
         : Number.parseInt(String(t.chainId ?? ''), 10)
-    if (!cid || Number.isNaN(cid)) continue
+    if (!cid || Number.isNaN(cid)) {continue}
     out[cid] = (out[cid] ?? 0) + 1
   }
   return out
@@ -63,8 +63,8 @@ export function getLocalDataCoverageSummary(): LocalDataCoverageSummary {
   const hasUnifiedPools = Boolean(unified?.pools && unified.pools.length > 0)
   const pools = getLocalPools()
   let poolsSource: LocalPoolsSourceKind = 'empty'
-  if (hasUnifiedPools) poolsSource = 'unified'
-  else if (pools.length > 0) poolsSource = 'localPools_only'
+  if (hasUnifiedPools) {poolsSource = 'unified'}
+  else if (pools.length > 0) {poolsSource = 'localPools_only'}
 
   const tokens = getLocalTokens()
   return {

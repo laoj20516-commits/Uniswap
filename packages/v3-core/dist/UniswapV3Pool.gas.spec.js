@@ -2,12 +2,11 @@
 
 // test/UniswapV3Pool.gas.spec.ts
 var import_hardhat2 = require("hardhat");
+var import_hardhat_network_helpers = require("@nomicfoundation/hardhat-network-helpers");
 
 // test/shared/expect.ts
 var import_chai = require("chai");
-var import_chai2 = require("@ethereum-waffle/chai");
 var import_mocha_chai_jest_snapshot = require("mocha-chai-jest-snapshot");
-(0, import_chai.use)(import_chai2.waffleChai);
 (0, import_chai.use)((0, import_mocha_chai_jest_snapshot.jestSnapshotPlugin)());
 
 // test/shared/fixtures.ts
@@ -1512,14 +1511,11 @@ function createPoolFunctions({
 }
 
 // test/UniswapV3Pool.gas.spec.ts
-var createFixtureLoader = import_hardhat2.waffle.createFixtureLoader;
 describe("UniswapV3Pool gas tests", () => {
   let wallet, other;
-  let loadFixture;
-  before("create fixture loader", async () => {
+  before("get signers", async () => {
     ;
     [wallet, other] = await import_hardhat2.ethers.getSigners();
-    loadFixture = createFixtureLoader([wallet, other]);
   });
   for (const feeProtocol of [0, 6]) {
     describe(feeProtocol > 0 ? "fee is on" : "fee is off", () => {
@@ -1529,8 +1525,8 @@ describe("UniswapV3Pool gas tests", () => {
       const tickSpacing = TICK_SPACINGS[feeAmount];
       const minTick = getMinTick(tickSpacing);
       const maxTick = getMaxTick(tickSpacing);
-      const gasTestFixture = async ([wallet2]) => {
-        const fix = await poolFixture([wallet2], import_hardhat2.waffle.provider);
+      const gasTestFixture = async () => {
+        const fix = await poolFixture();
         const pool2 = await fix.createPool(feeAmount, tickSpacing);
         const { swapExact0For1: swapExact0For12, swapToHigherPrice: swapToHigherPrice2, mint: mint2, swapToLowerPrice: swapToLowerPrice2 } = await createPoolFunctions({
           swapTarget: fix.swapTargetCallee,
@@ -1542,10 +1538,10 @@ describe("UniswapV3Pool gas tests", () => {
         await pool2.setFeeProtocol(feeProtocol, feeProtocol);
         await pool2.increaseObservationCardinalityNext(4);
         await pool2.advanceTime(1);
-        await mint2(wallet2.address, minTick, maxTick, expandTo18Decimals(2));
-        await swapExact0For12(expandTo18Decimals(1), wallet2.address);
+        await mint2(wallet.address, minTick, maxTick, expandTo18Decimals(2));
+        await swapExact0For12(expandTo18Decimals(1), wallet.address);
         await pool2.advanceTime(1);
-        await swapToHigherPrice2(startingPrice, wallet2.address);
+        await swapToHigherPrice2(startingPrice, wallet.address);
         await pool2.advanceTime(1);
         (0, import_chai.expect)((await pool2.slot0()).tick).to.eq(startingTick);
         (0, import_chai.expect)((await pool2.slot0()).sqrtPriceX96).to.eq(startingPrice);
@@ -1558,7 +1554,7 @@ describe("UniswapV3Pool gas tests", () => {
       let mint;
       beforeEach("load the fixture", async () => {
         ;
-        ({ swapExact0For1, pool, mint, swapToHigherPrice, swapToLowerPrice } = await loadFixture(gasTestFixture));
+        ({ swapExact0For1, pool, mint, swapToHigherPrice, swapToLowerPrice } = await (0, import_hardhat_network_helpers.loadFixture)(gasTestFixture));
       });
       describe("#swapExact0For1", () => {
         it("first swap in block with no tick movement", async () => {

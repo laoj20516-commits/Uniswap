@@ -14,7 +14,7 @@ const monorepoRoot = path.resolve(__dirname, '..', '..')
 
 const ANVIL_HOST = '127.0.0.1'
 const ANVIL_PORT = 8545
-const ANVIL_START_TIMEOUT_MS = 120_000
+const ANVIL_START_TIMEOUT_MS = 120000
 
 const anvilPidPath = path.join(__dirname, 'test-results', '.playwright-anvil-pid')
 
@@ -37,8 +37,8 @@ async function waitForAnvil(child) {
     if (child.exitCode !== null || child.signalCode !== null) {
       throw new Error(
         `[playwright-global-setup] run-anvil-fork.mjs exited before Anvil listened (pid=${child.pid}, code=${child.exitCode}, signal=${child.signalCode}). ` +
-          `Check: Foundry anvil installed (anvil --version), ANVIL_PATH, ETH_RPC_URL / ANVIL_FORK_URL / QuickNode in .env.defaults. ` +
-          `Run manually: node scripts/run-anvil-fork.mjs mainnet`,
+          `Check: Foundry anvil installed (anvil --version), ANVIL_PATH, ANVIL_FORK_URL / QuickNode / ETH_RPC_URL in .env.defaults. ` +
+          `Run manually: node scripts/run-anvil-fork.mjs mainnet --pinned`,
       )
     }
     if (await portOpen(ANVIL_HOST, ANVIL_PORT)) {
@@ -68,7 +68,7 @@ export default async function globalSetup() {
 
   const script = path.join(__dirname, 'scripts', 'run-anvil-fork.mjs')
   // 必须 inherit：run-anvil-fork.mjs 里 anvil 使用 stdio:'inherit'。若此处为 ignore，Windows 上子进程无有效 tty/管道，anvil 常起不来或立刻退出。
-  const child = spawn(process.execPath, [script, 'mainnet'], {
+  const child = spawn(process.execPath, [script, 'mainnet', '--pinned'], {
     cwd: __dirname,
     stdio: 'inherit',
     detached: true,

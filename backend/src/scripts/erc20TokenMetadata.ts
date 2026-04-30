@@ -101,7 +101,7 @@ export function getTokenMetadata(tokenKey: string): TokenMetadata | undefined {
 /** Derive display symbol from token key when metadata is missing */
 export function deriveSymbolFromKey(tokenKey: string): string {
   const meta = ERC20_TOKEN_METADATA[tokenKey]
-  if (meta) return meta.symbol
+  if (meta) {return meta.symbol}
   const parts = tokenKey.split('_')
   return parts[0] ?? tokenKey
 }

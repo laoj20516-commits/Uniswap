@@ -5,9 +5,12 @@ import {
 } from "@laotl5342/permit2-sdk";
 import { BigNumber } from "ethers";
 
+export type BlockOverrides = { number?: string } | undefined;
+
 // General interface implemented by off chain orders
 export interface OffChainOrder {
   chainId: number;
+
   /**
    * Returns the abi encoded order
    * @return The abi encoded serialized order which can be submitted on-chain
@@ -29,6 +32,12 @@ export interface OffChainOrder {
    * @return The order hash which is used as a key on-chain
    */
   hash(): string;
+
+  /**
+   * Returns any block overrides to be applied when quoting the order on chain
+   * @return The block overrides
+   */
+  get blockOverrides(): BlockOverrides;
 }
 
 export type TokenAmount = {
@@ -56,6 +65,16 @@ export type OrderResolutionOptions = {
   filler?: string;
 };
 
+export type PriorityOrderResolutionOptions = {
+  priorityFee: BigNumber;
+  currentBlock?: BigNumber;
+};
+
+export type V3OrderResolutionOptions = {
+  currentBlock: number;
+  filler?: string;
+};
+
 export type DutchOutput = {
   readonly token: string;
   readonly startAmount: BigNumber;
@@ -79,52 +98,102 @@ export type DutchInputJSON = Omit<DutchInput, "startAmount" | "endAmount"> & {
   endAmount: string;
 };
 
-// V3 Dutch Order types
-export type UnsignedV3DutchOrderInfo = {
-  reactor: string;
-  swapper: string;
-  nonce: BigNumber;
-  deadline: number;
-  input: DutchInput;
-  outputs: DutchOutput[];
+export type CosignerData = {
+  decayStartTime: number;
+  decayEndTime: number;
+  exclusiveFiller: string;
+  exclusivityOverrideBps: BigNumber;
+  inputOverride: BigNumber;
+  outputOverrides: BigNumber[];
+};
+
+export type CosignerDataJSON = {
+  decayStartTime: number;
+  decayEndTime: number;
   exclusiveFiller: string;
   exclusivityOverrideBps: number;
-  permit2Signature: string;
-  additionalValidationData: string;
-  additionalValidationContract: string;
+  inputOverride: string;
+  outputOverrides: string[];
 };
 
-export type UnsignedV3DutchOrderInfoJSON = Omit<
-  UnsignedV3DutchOrderInfo,
-  "nonce" | "input" | "outputs"
+export type PriorityInput = {
+  readonly token: string;
+  readonly amount: BigNumber;
+  readonly mpsPerPriorityFeeWei: BigNumber;
+};
+
+export type PriorityOutput = PriorityInput & {
+  readonly recipient: string;
+};
+
+export type PriorityInputJSON = Omit<
+  PriorityInput,
+  "amount" | "mpsPerPriorityFeeWei"
 > & {
-  nonce: string;
-  input: DutchInputJSON;
-  outputs: DutchOutputJSON[];
+  amount: string;
+  mpsPerPriorityFeeWei: string;
 };
 
-// Priority Order types
-export type UnsignedPriorityOrderInfo = {
-  reactor: string;
-  swapper: string;
-  nonce: BigNumber;
-  deadline: number;
-  input: DutchInput;
-  outputs: DutchOutput[];
-  exclusiveFiller: string;
-  exclusivityOverrideBps: number;
-  permit2Signature: string;
-  additionalValidationData: string;
-  additionalValidationContract: string;
-  mpsPerPriorityFeeWei: number;
-  baselinePriorityFeeWei: number;
+export type PriorityOutputJSON = PriorityInputJSON & {
+  recipient: string;
 };
 
-export type UnsignedPriorityOrderInfoJSON = Omit<
-  UnsignedPriorityOrderInfo,
-  "nonce" | "input" | "outputs"
+export type V3DutchInput = {
+  readonly token: string;
+  readonly startAmount: BigNumber;
+  readonly curve: NonlinearDutchDecay;
+  readonly maxAmount: BigNumber;
+  readonly adjustmentPerGweiBaseFee: BigNumber;
+};
+
+export type V3DutchInputJSON = Omit<
+  V3DutchInput,
+  "startAmount" | "curve" | "maxAmount" | "adjustmentPerGweiBaseFee"
 > & {
-  nonce: string;
-  input: DutchInputJSON;
-  outputs: DutchOutputJSON[];
+  startAmount: string;
+  curve: NonlinearDutchDecayJSON;
+  maxAmount: string;
+  adjustmentPerGweiBaseFee: string;
+};
+
+export type NonlinearDutchDecay = {
+  relativeBlocks: number[];
+  relativeAmounts: bigint[]; // Cannot be BigNumber because could be negative
+};
+
+export type EncodedNonlinearDutchDecay = {
+  relativeBlocks: BigNumber;
+  relativeAmounts: string[];
+};
+
+export type EncodedV3DutchInput = Omit<V3DutchInput, "curve"> & {
+  curve: EncodedNonlinearDutchDecay;
+};
+
+export type EncodedV3DutchOutput = Omit<V3DutchOutput, "curve"> & {
+  curve: EncodedNonlinearDutchDecay;
+};
+
+export type NonlinearDutchDecayJSON = {
+  relativeBlocks: number[];
+  relativeAmounts: string[];
+};
+
+export type V3DutchOutput = {
+  readonly token: string;
+  readonly startAmount: BigNumber;
+  readonly curve: NonlinearDutchDecay;
+  readonly recipient: string;
+  readonly minAmount: BigNumber;
+  readonly adjustmentPerGweiBaseFee: BigNumber;
+};
+
+export type V3DutchOutputJSON = Omit<
+  V3DutchOutput,
+  "startAmount" | "curve" | "minAmount" | "adjustmentPerGweiBaseFee"
+> & {
+  startAmount: string;
+  curve: NonlinearDutchDecayJSON;
+  minAmount: string;
+  adjustmentPerGweiBaseFee: string;
 };

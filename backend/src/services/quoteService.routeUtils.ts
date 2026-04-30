@@ -24,7 +24,7 @@ import {
   getNativeAndWrappedAddressesForPoolMatching,
   getStablecoinSymbolByChain,
 } from '../constants/chainAddresses.js'
-import { isNativeTokenAddress } from '../graphql/utils/validation.js'
+import { isNativeAssetSymbol, isNativeTokenAddress, nativeAssetSymbolToAddress } from '../graphql/utils/validation.js'
 import {
   DEFAULT_ERC20_DECIMALS,
   STABLECOIN_DECIMALS_BY_KEY,
@@ -45,15 +45,24 @@ import type {
 function routeTokenMatchesPoolTokenId(chainId: number, routeAddr: string, poolTokenId: string): boolean {
   const r = routeAddr.trim().toLowerCase()
   const p = poolTokenId.trim().toLowerCase()
-  if (!r || !p) return false
-  if (r === p) return true
+  if (!r || !p) {return false}
+  if (r === p) {return true}
   const { nativeAddress, wrappedAddress } = getNativeAndWrappedAddressesForPoolMatching(chainId)
   const defNat = DEFAULT_NATIVE_ADDRESS.toLowerCase()
   const rIsNativeish = r === nativeAddress || r === defNat
   const pIsNativeish = p === nativeAddress || p === defNat
   const rIsWrapped = r === wrappedAddress
   const pIsWrapped = p === wrappedAddress
-  return (rIsWrapped && pIsNativeish) || (pIsWrapped && rIsNativeish)
+  if ((rIsWrapped && pIsNativeish) || (pIsWrapped && rIsNativeish)) {
+    return true
+  }
+  // mapPoolIdsToRequestCurrencies 会把池内 WETH id 改回请求的「原生符号」（如 ETH）；路由侧仍用 wrapped 地址参与匹配
+  const chain = getChainFromChainId(chainId)
+  if (chain) {
+    if (rIsWrapped && isNativeAssetSymbol(p) && nativeAssetSymbolToAddress(chain, p)) {return true}
+    if (pIsWrapped && isNativeAssetSymbol(r) && nativeAssetSymbolToAddress(chain, r)) {return true}
+  }
+  return false
 }
 
 function v3PoolSpansRoutePair(chainId: number, pool: PoolInfo, routeIn: string, routeOut: string): boolean {
@@ -196,15 +205,15 @@ export function sanitizeRouteTokenDecimals(
 ): Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]> {
   const fix = (token: { address: string; symbol: string; decimals: number; chainId: number }): number => {
     const addr = (token.address ?? '').trim()
-    if (!addr) return token.decimals
+    if (!addr) {return token.decimals}
     const chain = getChainFromChainId(token.chainId)
-    if (chain && isNativeTokenAddress(token.address, chain)) return token.decimals
+    if (chain && isNativeTokenAddress(token.address, chain)) {return token.decimals}
     const stablecoinKey = chain ? getStablecoinSymbolByChain(chain, token.address) : undefined
     if (stablecoinKey && stablecoinKey in STABLECOIN_DECIMALS_BY_KEY) {
       const expected = STABLECOIN_DECIMALS_BY_KEY[stablecoinKey]
-      if (token.decimals === 0 || token.decimals !== expected) return expected
+      if (token.decimals === 0 || token.decimals !== expected) {return expected}
     }
-    if (token.decimals > 0) return token.decimals
+    if (token.decimals > 0) {return token.decimals}
     return DEFAULT_ERC20_DECIMALS
   }
   return route.map((hop) =>
@@ -286,7 +295,7 @@ export async function buildRouteAndQuote(
     amountBN = BigNumber.from(amount)
     if (!isPositive(amountBN)) {
       amountBN = parseUnits(amount, amountDecimals)
-      if (!isPositive(amountBN)) throw new Error('Amount must be greater than 0')
+      if (!isPositive(amountBN)) {throw new Error('Amount must be greater than 0')}
     }
   } catch (error) {
     const errorMessage = getErrorMessage(error)
@@ -300,7 +309,7 @@ export async function buildRouteAndQuote(
     }
     try {
       amountBN = parseUnits(amount, amountDecimals)
-      if (!isPositive(amountBN)) throw new Error('Amount must be greater than 0')
+      if (!isPositive(amountBN)) {throw new Error('Amount must be greater than 0')}
     } catch (parseError) {
       getLogger().error('quoteService.routeUtils', 'buildRouteAndQuote', 'Failed to parse amount', {
         amount,

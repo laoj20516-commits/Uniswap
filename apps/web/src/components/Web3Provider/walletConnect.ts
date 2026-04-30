@@ -1,20 +1,76 @@
 import { isWebAndroid, isWebIOS } from 'utilities/src/platform'
-import { readReactAppEnvVar } from 'utilities/src/environment/env'
+import {
+  readReactAppEnvVar,
+  readReactAppEnvVarRequired,
+} from 'utilities/src/environment/reactAppRuntimeEnv'
 import { UNISWAP_APP_URL, UNISWAP_WEB_URL } from 'uniswap/src/constants/urls'
 import { createConnector } from 'wagmi'
 import { walletConnect } from 'wagmi/connectors'
 
-if (process.env.REACT_APP_WALLET_CONNECT_PROJECT_ID === undefined) {
-  throw new Error('REACT_APP_WALLET_CONNECT_PROJECT_ID must be a defined environment variable')
+function getWalletConnectProjectIdOrThrow(): string {
+  return readReactAppEnvVarRequired(
+    'REACT_APP_WALLET_CONNECT_PROJECT_ID',
+    'REACT_APP_WALLET_CONNECT_PROJECT_ID must be a defined environment variable',
+  )
 }
-const WALLET_CONNECT_PROJECT_ID = <string>process.env.REACT_APP_WALLET_CONNECT_PROJECT_ID
 
 /** dApp origin for WalletConnect `metadata.url` — align with root `.env.defaults` / `scripts/sync-domain-env.js`. */
 const DOMAIN =
-  process.env.REACT_APP_DOMAIN ||
+  readReactAppEnvVar('REACT_APP_DOMAIN') ||
   process.env.DOMAIN ||
-  process.env.REACT_APP_FRONTEND_URL ||
+  readReactAppEnvVar('REACT_APP_FRONTEND_URL') ||
   'http://localhost:3000'
+
+function resolveWalletConnectMetadataUrl(): string {
+  // Dev: avoid localhost/127.0.0.1 mismatch warning from WalletConnect metadata validator.
+  if (process.env.NODE_ENV === 'development' && typeof window !== 'undefined') {
+    const h = window.location.hostname
+    if (h === 'localhost' || h === '127.0.0.1') {
+      return window.location.origin
+    }
+  }
+  return DOMAIN
+}
+
+/** CRA dev server path：setupProxy + craco 将 WSS 转发到 relay.walletconnect.org（仅显式开启代理时使用）。 */
+const WC_RELAY_DEV_PATH = '/wc-relay'
+
+/**
+ * 自定义 WalletConnect Sign Client relay WebSocket（`EthereumProvider` / wagmi `relayUrl`）。
+ *
+ * **不要默认走同源 `/wc-relay`：** SDK 用 `relayUrl` 参与签发 relay JWT 的 `aud`。浏览器连的是
+ * `ws://localhost…/wc-relay` 时 `aud` 为该地址，而上游 `wss://relay.walletconnect.org` 校验的是官方 relay
+ * 的 audience → 连接会被 **3000 JWT validation error: Invalid audience** 关闭（见 WalletConnect monorepo #3042
+ * 同类问题：relay URL 与签发时不一致）。
+ *
+ * - `REACT_APP_WALLETCONNECT_RELAY_WS_URL`：非空则使用该 URL（会去掉末尾 `/`，避免 relay 拒收）。
+ * - `REACT_APP_WALLETCONNECT_RELAY_PROXY=1` 且为 development + localhost/127.0.0.1：才使用同源
+ *   `ws(s)://{host}/wc-relay`（仍可能与当前 SDK 的 JWT 策略不兼容，仅保留给特殊网络实验）。
+ * - 默认：不传 `relayUrl`，由 SDK 直连 `wss://relay.walletconnect.org`（JWT 与 relay 一致，可正常连接）。
+ */
+function resolveWalletConnectRelayUrl(): string | undefined {
+  const explicit = readReactAppEnvVar('REACT_APP_WALLETCONNECT_RELAY_WS_URL')?.trim()
+  if (explicit) {
+    return explicit.replace(/\/+$/, '')
+  }
+  if (readReactAppEnvVar('REACT_APP_WALLETCONNECT_RELAY_PROXY') !== '1') {
+    return undefined
+  }
+  if (process.env.NODE_ENV !== 'development' || typeof window === 'undefined') {
+    return undefined
+  }
+  const h = window.location.hostname
+  if (h !== 'localhost' && h !== '127.0.0.1') {
+    return undefined
+  }
+  const proto = window.location.protocol === 'https:' ? 'wss' : 'ws'
+  return `${proto}://${window.location.host}${WC_RELAY_DEV_PATH}`
+}
+
+function getWalletConnectRelayParams(): { relayUrl?: string } {
+  const relayUrl = resolveWalletConnectRelayUrl()
+  return relayUrl ? { relayUrl } : {}
+}
 
 const WC_METADATA_ICON_URL = `${UNISWAP_WEB_URL}/favicon.png`
 
@@ -56,7 +112,7 @@ export const walletTypeToAmplitudeWalletType = (connectionType?: string) => {
 
 /**
  * Shared WalletConnect / EIP-6963 metadata for wagmi connectors.
- * Relay traffic uses WSS inside the WalletConnect SDK (`wss://relay.walletconnect.*`); this file only sets projectId + metadata + Uniswap Wallet URIs.
+ * Relay 默认由 SDK 直连 `wss://relay.walletconnect.org`；同源 `/wc-relay` 仅当 `REACT_APP_WALLETCONNECT_RELAY_PROXY=1`（见 `resolveWalletConnectRelayUrl`）。
  *
  * Reown AppKit modal tokens (`--w3m-*`, `--wui-*`) are **not** set on this object: wagmi’s
  * `walletConnect()` options do not replace global `ThemeController` theming. They are applied when
@@ -65,13 +121,14 @@ export const walletTypeToAmplitudeWalletType = (connectionType?: string) => {
  * A one-time bootstrap also runs in `wagmiConfig.ts` (system light/dark) before `ThemeProvider` mounts.
  */
 export const WC_PARAMS = {
-  projectId: WALLET_CONNECT_PROJECT_ID,
+  projectId: getWalletConnectProjectIdOrThrow(),
   metadata: {
     name: 'Uniswap',
     description: 'Uniswap Interface',
-    url: DOMAIN,
+    url: resolveWalletConnectMetadataUrl(),
     icons: [WC_METADATA_ICON_URL],
   },
+  ...getWalletConnectRelayParams(),
 }
 
 export function uniswapWalletConnect() {

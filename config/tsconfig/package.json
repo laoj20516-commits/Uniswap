@@ -1,14 +1,20 @@
 {
   "name": "tsconfig",
   "version": "0.0.0",
+  "exports": {
+    "./base.json": "./base.json",
+    "./workspace-packages.json": "./workspace-packages.json"
+  },
   "files": [
     "base.json",
     "app.json",
+    "backend.json",
     "expo.json",
     "nextjs.json",
     "storybook.json",
     "ui.json",
-    "tests.json"
+    "tests.json",
+    "workspace-packages.json"
   ],
   "private": true
 }

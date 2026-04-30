@@ -3,6 +3,10 @@ import { GenericImportForm } from 'src/features/import/GenericImportForm'
 import { render, screen } from '@testing-library/react-native'
 import { noOpFunction } from 'utilities/src/test/utils'
 
+jest.mock('ui/src/tamagui/useMedia', () => ({
+  useMedia: jest.fn(() => ({ short: false })),
+}))
+
 jest.mock('ui/src', () => ({
   Flex: ({ children }: { children?: React.ReactNode }) => {
     const { View } = require('react-native')
@@ -12,7 +16,6 @@ jest.mock('ui/src', () => ({
     const { Text } = require('react-native')
     return <Text>{children}</Text>
   },
-  useMedia: () => ({ short: false }),
 }))
 
 jest.mock('src/features/import/InputWithSuffix', () => ({

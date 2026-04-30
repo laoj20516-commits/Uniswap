@@ -23,8 +23,10 @@ import { registerConnectRpcEndpoints } from './routes/connectrpc/index.js'
 import { registerDataApiSubmitReportRoute } from './routes/connectrpc/dataApiSubmitReportRoute.js'
 import { copyAssetsIfMissing } from './utils/copyAssets.js'
 import { setupGracefulShutdown } from './utils/graceful.js'
+import { attachHttpListenErrorHandler } from './utils/httpServerListen.js'
 import { getLogger, requestLogger, startupLogger } from './utils/logger.js'
 import { jsonBodyParseErrorHandler } from './middleware/jsonBodyParseErrorHandler.js'
+import { getBackendGraphQLHttpPath } from './graphql/graphqlHttpPath.js'
 import { bootstrapLocalDataSourceApi } from './graphql/services/localDataService.js'
 import { generateQuote, sanitizeRouteTokenDecimals } from './services/quoteService.js'
 import { proxyOfficialUnifiedRoutingQuote } from './services/quoteOfficialProxy.js'
@@ -37,6 +39,7 @@ import { getCurrentTimestamp, formatInterval, formatTimestamp } from './services
 import { getBackendChainInfoFromChainId } from './types/chainInfo.types.js'
 import { ALL_CHAIN_IDS, getNativeAddress } from './constants/chainAddresses.js'
 import { normalizeChainIdFromRequest } from './routes/rpcProxy.js'
+import { handleRoutingApiClassicGetQuote } from './routes/routingApiClassicGetQuote.js'
 import { initializeRpcConfig } from './utils/rpc.js'
 import { currencyFromChainAndAddress, isNativeCurrency } from './graphql/utils/currencyResolver.js'
 import { AddressValidator } from './graphql/utils/validation.js'
@@ -46,6 +49,7 @@ import {
   isLikelyPrivateLanHttpOrigin,
   parseExtraCorsOrigins,
 } from './utils/devNetworkAccess.js'
+import type { GraphQLSchema } from 'graphql'
 
 // =============================================================================
 // 3. 路径与配置辅助
@@ -136,7 +140,9 @@ function buildApiQuoteCacheKey(
 }
 
 function evictApiQuoteCacheIfNeeded(): void {
-  if (apiQuoteResponseCache.size <= API_QUOTE_CACHE_MAX_ENTRIES) return
+  if (apiQuoteResponseCache.size <= API_QUOTE_CACHE_MAX_ENTRIES) {
+    return
+  }
   const first = apiQuoteResponseCache.keys().next()
   if (!first.done) {
     apiQuoteResponseCache.delete(first.value)
@@ -177,6 +183,12 @@ async function main() {
     )
   }
 
+  if (process.env.QUOTE_INTERFACE_ALIGNMENT_CHECK === 'true') {
+    getLogger().info(
+      'QUOTE_INTERFACE_ALIGNMENT_CHECK=true: POST /api/trading/v1/quote will warn when classic route tokenIn/tokenOut differ from request (frontend validateTrade parity); responses are not auto-modified.',
+    )
+  }
+
   startupLogger()
 
   // RPC 配置状态日志（QuickNode/fallback、各链 RPC 是否可用）；不阻塞启动，getRpcUrl/getRpcProviderByChainId 仍按需解析
@@ -185,6 +197,24 @@ async function main() {
   } catch (error) {
     getLogger().warn('RPC config initialization failed (non-critical)', {
       error: error instanceof Error ? error.message : String(error),
+    })
+  }
+
+  try {
+    const { bootstrapLocalRpcChainIfEnabled } = await import('./utils/bootstrapLocalRpcChain.js')
+    await bootstrapLocalRpcChainIfEnabled()
+  } catch (e) {
+    getLogger().warn('Local Anvil / rpc-stub bootstrap skipped or failed (non-critical)', {
+      error: e instanceof Error ? e.message : String(e),
+    })
+  }
+
+  try {
+    const { installHttpOutboundProfiling } = await import('./utils/httpOutboundProfile.js')
+    installHttpOutboundProfiling()
+  } catch (e) {
+    getLogger().warn('HTTP outbound profiling not installed', {
+      error: e instanceof Error ? e.message : String(e),
     })
   }
 
@@ -226,12 +256,22 @@ async function main() {
   app.use(
     cors({
       origin: (origin, callback) => {
-        if (!origin) return callback(null, true) // Allow requests with no Origin (e.g. mobile, same-origin)
-        if (allowedOrigins.includes(origin)) return callback(null, true)
-        if (allowPrivateLanOriginsInDev && isLikelyPrivateLanHttpOrigin(origin)) return callback(null, true)
-        if (mobileOriginPattern.test(origin)) return callback(null, true)
-        if (origin.endsWith('.uniswap.org') || origin.endsWith('.uniswap.org/')) return callback(null, true)
-        callback(null, false)
+        if (!origin) {
+          return callback(null, true) // Allow requests with no Origin (e.g. mobile, same-origin)
+        }
+        if (allowedOrigins.includes(origin)) {
+          return callback(null, true)
+        }
+        if (allowPrivateLanOriginsInDev && isLikelyPrivateLanHttpOrigin(origin)) {
+          return callback(null, true)
+        }
+        if (mobileOriginPattern.test(origin)) {
+          return callback(null, true)
+        }
+        if (origin.endsWith('.uniswap.org') || origin.endsWith('.uniswap.org/')) {
+          return callback(null, true)
+        }
+        return callback(null, false)
       },
       credentials: true,
     }),
@@ -251,10 +291,14 @@ async function main() {
   const tradingApiSchemaFallbackPath = getTradingApiSchemaFallbackPath()
 
   function isValidOpenApiSchema(filePath: string): boolean {
-    if (!fs.existsSync(filePath)) return false
+    if (!fs.existsSync(filePath)) {
+      return false
+    }
     try {
       const raw = fs.readFileSync(filePath, 'utf-8').trim()
-      if (!raw) return false
+      if (!raw) {
+        return false
+      }
       const obj = JSON.parse(raw)
       return Boolean(obj && (obj.openapi || obj.swagger))
     } catch {
@@ -321,6 +365,11 @@ async function main() {
       stack: error instanceof Error ? error.stack : undefined,
     })
   }
+
+  // Classic GET：packages/routing-api E2E（quote.full.ts）与历史 Routing API Lambda 一致；实现见 routingApiClassicGetQuote.ts
+  app.get('/api/quote', (req: Request, res: Response, next: NextFunction) => {
+    void handleRoutingApiClassicGetQuote(req, res).catch(next)
+  })
 
   // 注册 Unified Routing API 路由（处理前端 apps/web/src/state/routing/slice.ts 的请求）
   // 前端发送的是 Unified Routing API 格式（包含 configs 字段），期望 URAQuoteResponse 格式
@@ -636,15 +685,21 @@ async function main() {
           cq: ClassicQuoteData,
           options?: { logTokenOutDecimals?: boolean },
         ): void => {
-          if (!Array.isArray(cq.route) || cq.route.length === 0) return
+          if (!Array.isArray(cq.route) || cq.route.length === 0) {
+            return
+          }
           const converted = convertNativeAddressesInRoute(
             cq.route,
             tokenInChainId,
           ) as unknown as ClassicQuoteData['route']
           cq.route = sanitizeRouteTokenDecimals(converted)
-          if (!options?.logTokenOutDecimals) return
+          if (!options?.logTokenOutDecimals) {
+            return
+          }
           const firstPath = cq.route[0]
-          if (!firstPath?.length) return
+          if (!firstPath?.length) {
+            return
+          }
           const lastHop = firstPath[firstPath.length - 1]
           getLogger().info('POST /api/quote', 'Response route tokenOut.decimals (for limit page marketPrice)', {
             tokenOutDecimals: lastHop?.tokenOut?.decimals,
@@ -713,7 +768,7 @@ async function main() {
         throw postProcessError
       }
 
-      res.status(200).json(uraResponse);
+      return res.status(200).json(uraResponse)
     } catch (error: unknown) {
       const duration = getCurrentTimestamp() - startTime;
       const errMsg = error instanceof Error ? error.message : String(error)
@@ -775,6 +830,17 @@ async function main() {
   app.use('/api/contract-metadata', contractMetadataRouter)
   getLogger().info('Contract metadata API registered at GET /api/contract-metadata')
 
+  // Permit2：提交/查询签名（apps/web `api.post('/permit2/submit')`、`/api/permit2/status`）；须在泛型 /api 代理与 404 之前
+  try {
+    const permit2Router = (await import('./routes/permit2.js')).default
+    app.use('/api/permit2', permit2Router)
+    getLogger().info(
+      'Permit2 API registered at /api/permit2 (GET health|bootstrap|list|status, POST submit; list/submit require API key)',
+    )
+  } catch (error) {
+    getLogger().error('Failed to register Permit2 routes:', error)
+  }
+
   // --- functions（对齐 apps/web/functions，须在 /api 代理之前）---
   try {
     const functionsRouter = (await import('./routes/functions/index.js')).default
@@ -803,9 +869,18 @@ async function main() {
       walletConnectPulseProxy,
     } = await import('./routes/cloudflareGatewayProxy.js')
 
-    // 注册特定服务的代理（优先级高于通用代理）
-    app.use('/api/unitags', unitagsProxy)
-    getLogger().info('Unitags API proxy registered at /api/unitags')
+    // Unitags：本地实现优先（离线/受限网络），否则走 Cloudflare Gateway 代理
+    {
+      const unitagsUseLocal = ['1', 'true', 'yes'].includes((process.env.UNITAGS_USE_LOCAL ?? '').trim().toLowerCase())
+      if (unitagsUseLocal) {
+        const unitagsLocalRouter = (await import('./routes/unitagsLocal.js')).default
+        app.use('/api/unitags', unitagsLocalRouter)
+        getLogger().info('Unitags local API registered at /api/unitags')
+      } else {
+        app.use('/api/unitags', unitagsProxy)
+        getLogger().info('Unitags API proxy registered at /api/unitags')
+      }
+    }
 
     app.use('/api/scantastic', scantasticProxy)
     getLogger().info('Scantastic API proxy registered at /api/scantastic')
@@ -820,10 +895,32 @@ async function main() {
     app.use('/api/gating', gatingProxy)
     getLogger().info('Gating API proxy registered at /api/gating')
 
-    // 注册 WalletConnect Pulse Analytics 代理
-    // 解决前端 WalletConnect analytics 连接失败问题
-    app.use('/api/walletconnect-pulse', walletConnectPulseProxy)
-    getLogger().info('WalletConnect Pulse Analytics proxy registered at /api/walletconnect-pulse')
+    // WalletConnect Pulse telemetry is non-critical for local business flows.
+    // Default in development: noop 204 so local UI isn't blocked/noisy by external pulse DNS/network.
+    const walletConnectPulseEnabled =
+      process.env.WALLETCONNECT_PULSE_PROXY_ENABLED !== '0' &&
+      !(process.env.NODE_ENV === 'development' && process.env.WALLETCONNECT_PULSE_PROXY_ENABLED == null)
+    if (walletConnectPulseEnabled) {
+      app.use('/api/walletconnect-pulse', walletConnectPulseProxy)
+      getLogger().info('WalletConnect Pulse Analytics proxy registered at /api/walletconnect-pulse')
+    } else {
+      app.use('/api/walletconnect-pulse', (_req, res) => {
+        res.set('X-WalletConnect-Pulse', 'disabled-local')
+        return res.status(204).send()
+      })
+      getLogger().info(
+        'WalletConnect Pulse proxy disabled (local noop 204). Set WALLETCONNECT_PULSE_PROXY_ENABLED=1 to enable upstream proxy.',
+      )
+    }
+
+    // TRM：POST /api/v1/screen（与 CRA /api 代理一致）。须先于通用 Gateway，否则 /api/v1/* 会被误判为 service `v1` 转发
+    try {
+      const trmRouterForApi = (await import('./routes/trm.js')).default
+      app.use('/api', trmRouterForApi)
+      getLogger().info('TRM Screen API registered at POST /api/v1/screen')
+    } catch (error) {
+      getLogger().error('Failed to register TRM /api alias:', error)
+    }
 
     // 注册通用 Cloudflare Gateway 代理（处理所有其他服务）
     app.use('/api', createCloudflareGatewayProxy())
@@ -841,11 +938,15 @@ async function main() {
     getLogger().error('Failed to register Interface Data API forwarder:', error)
   }
 
+  /** 供 `listen` 之前挂载 graphql-ws，避免端口已开但 `upgrade` 尚未注册时的竞态 */
+  let graphQLSubscriptionSchema: GraphQLSchema | null = null
   try {
-    const { getApolloMiddleware } = await import('./graphql/server.js')
+    const graphqlHttpPath = getBackendGraphQLHttpPath()
+    const { getApolloMiddleware, getGraphQLSchema } = await import('./graphql/server.js')
     const apolloMiddleware = await getApolloMiddleware()
-    app.use('/v1/graphql', apolloMiddleware)
-    getLogger().info('GraphQL API registered at /v1/graphql')
+    app.use(graphqlHttpPath, apolloMiddleware)
+    graphQLSubscriptionSchema = getGraphQLSchema()
+    getLogger().info(`GraphQL API registered at ${graphqlHttpPath}`)
   } catch (error) {
     getLogger().error('Failed to register GraphQL API:', error)
   }
@@ -880,7 +981,7 @@ async function main() {
   try {
     const trmRouter = (await import('./routes/trm.js')).default
     app.use('/', trmRouter)
-    getLogger().info('TRM Screen API route registered at /v1/screen')
+    getLogger().info('TRM Screen API route registered at POST /v1/screen')
   } catch (error) {
     getLogger().error('Failed to register TRM routes:', error)
   }
@@ -934,6 +1035,7 @@ async function main() {
       '/image-proxy',  // Image proxy (复杂业务逻辑：本地文件、缓存、IPFS)
       '/image',        // Token/Pool OG 图 (本地 api/image 路由，TokenWeb + V3Pool+V2Pair)
       '/meta',         // GET /api/meta?url=...（functionsRouter，由 metaApi 处理）
+      '/permit2',      // Permit2 签名提交与状态（routes/permit2.ts）
       '/unitags',      // Unitags API (通过 Cloudflare Gateway 代理)
       '/scantastic',   // Scantastic API (通过 Cloudflare Gateway 代理)
       '/for',          // FOR API (通过 Cloudflare Gateway 代理)
@@ -949,7 +1051,7 @@ async function main() {
 
     // 如果请求已经匹配到其他路由（包括通用代理），不会到达这里
     // 这里只处理真正的 404 情况（服务不存在或代理失败）
-    res.status(404).json({ success: false, error: 'API route not found', path: req.originalUrl })
+    return res.status(404).json({ success: false, error: 'API route not found', path: req.originalUrl })
   })
 
   if (process.env.NODE_ENV === 'production') {
@@ -1066,8 +1168,12 @@ async function main() {
           note: 'System will automatically fallback to in-memory cache.',
           suggestion: 'This is a Node.js module load failure (not Redis server). Check: 1) "yarn add ioredis" in backend, 2) imports in graphql/utils/redis.ts.',
         })
-        if (errorMessage) getLogger().warn('[Redis] Load error detail: ' + errorMessage)
-        if (errorStack) getLogger().warn('[Redis] Stack: ' + errorStack)
+        if (errorMessage) {
+          getLogger().warn('[Redis] Load error detail: ' + errorMessage)
+        }
+        if (errorStack) {
+          getLogger().warn('[Redis] Stack: ' + errorStack)
+        }
       }
     })()
   }
@@ -1076,9 +1182,23 @@ async function main() {
 
   let wsServerCleanup: (() => Promise<void>) | null = null
 
-  // Bind the port as soon as the Express app is wired up. GraphQL WS attaches to the same
-  // http.Server after listen(); delaying listen until after WS init made /health and HTTP
-  // /v1/graphql unreachable for the whole GraphQL import + WS setup window (bad for CI/E2E probes).
+  // graphql-ws 必须在 `listen()` 之前挂到同一 `http.Server`：若先 listen，浏览器经 dev 代理
+  // 发出的 WebSocket upgrade 可能在 `upgrade` 监听注册前到达，导致 `ws://…/v1/graphql` 间歇失败。
+  if (graphQLSubscriptionSchema) {
+    try {
+      const { createGraphQLWebSocketServer } = await import('./graphql/websocketServer.js')
+      wsServerCleanup = createGraphQLWebSocketServer(httpServer, graphQLSubscriptionSchema)
+      getLogger().info(
+        `GraphQL WebSocket subscriptions attached at ${getBackendGraphQLHttpPath()} (before listen; same schema as HTTP)`,
+      )
+    } catch (error) {
+      getLogger().warn('GraphQL WebSocket server init failed (subscriptions will use HTTP fallback)', {
+        error: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+
+  attachHttpListenErrorHandler(httpServer, { port, host, serviceLabel: 'backend' })
   httpServer.listen(port, host, () => {
     getLogger().info(`Server listening on http://${host}:${port} (bind all interfaces; LAN IP for physical devices / emulator)`)
     if (process.env.NODE_ENV !== 'production') {
@@ -1096,20 +1216,6 @@ async function main() {
       getLogger().info(`Dev discovery: GET http://127.0.0.1:${port}/v1/server-meta`)
     }
   })
-
-  void (async () => {
-    try {
-      const { getGraphQLSchema } = await import('./graphql/server.js')
-      const { createGraphQLWebSocketServer } = await import('./graphql/websocketServer.js')
-      const schema = getGraphQLSchema()
-      wsServerCleanup = createGraphQLWebSocketServer(httpServer, schema)
-      getLogger().info('GraphQL WebSocket subscriptions attached at /v1/graphql')
-    } catch (error) {
-      getLogger().warn('GraphQL WebSocket server init failed (subscriptions will use HTTP fallback)', {
-        error: error instanceof Error ? error.message : String(error),
-      })
-    }
-  })()
 
   // 可通过 SKIP_CACHE_WARMUP=true 或 DISABLE_CACHE=true 跳过启动时缓存预热（节省 C 盘空间时可开 DISABLE_CACHE）。
   // 默认 WARMUP_PROFILE=standard 会预热 ExploreStats ALL_NETWORKS；本地可设 WARMUP_PROFILE=minimal。ExploreStats 定时刷新见 EXPLORE_STATS_WARMUP_*。
@@ -1137,6 +1243,19 @@ async function main() {
 
   setupGracefulShutdown(async () => {
     getLogger().info('Shutting down server gracefully...')
+    try {
+      const { stopPeriodicBundleWarmup, stopExploreStatsWarmupCron } = await import('./graphql/utils/cacheWarmup.js')
+      stopPeriodicBundleWarmup()
+      stopExploreStatsWarmupCron()
+    } catch (e) {
+      getLogger().warn('cacheWarmup cron stop (non-critical)', { error: e instanceof Error ? e.message : String(e) })
+    }
+    try {
+      const { shutdownBootstrapLocalRpcChildren } = await import('./utils/bootstrapLocalRpcChain.js')
+      await shutdownBootstrapLocalRpcChildren()
+    } catch (e) {
+      getLogger().warn('bootstrap local rpc shutdown', { error: e instanceof Error ? e.message : String(e) })
+    }
     if (wsServerCleanup) {
       try {
         await wsServerCleanup()

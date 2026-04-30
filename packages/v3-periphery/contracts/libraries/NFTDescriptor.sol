@@ -303,15 +303,41 @@ library NFTDescriptor {
         uint8 quoteTokenDecimals
     ) internal pure returns (string memory) {
         uint256 adjustedSqrtRatioX96 = adjustForDecimalPrecision(sqrtRatioX96, baseTokenDecimals, quoteTokenDecimals);
-        uint256 value = FullMath.mulDiv(adjustedSqrtRatioX96, adjustedSqrtRatioX96, 1 << 64);
+        // adj^2 / 2^k with minimal k so the square is non-zero (k=64 matches the original when possible).
+        uint256 k = 64;
+        uint256 vSquare;
+        while (true) {
+            vSquare = FullMath.mulDiv(adjustedSqrtRatioX96, adjustedSqrtRatioX96, uint256(1) << k);
+            if (vSquare != 0 || k == 0) {
+                break;
+            }
+            k--;
+        }
+        if (vSquare == 0) {
+            return '0.00000';
+        }
+        uint256 denomPow = 192 - k;
 
         bool priceBelow1 = adjustedSqrtRatioX96 < 2**96;
+        uint256 value;
+        // Original design: scale by 10^44 so ~43 leading zeros suffice for the smallest tick prices.
+        // Extreme ratios can still round to 0; raise scale up to 10^78.
+        uint256 leadingZeroTarget = 43;
         if (priceBelow1) {
-            // 10 ** 43 is precision needed to retreive 5 sigfigs of smallest possible price + 1 for rounding
-            value = FullMath.mulDiv(value, 10**44, 1 << 128);
+            value = 0;
+            for (uint256 scalePow = 44; scalePow <= 78; scalePow++) {
+                value = FullMath.mulDiv(vSquare, 10**scalePow, uint256(1) << denomPow);
+                if (value != 0) {
+                    leadingZeroTarget = scalePow - 1;
+                    break;
+                }
+            }
+            if (value == 0) {
+                return '0.00000';
+            }
         } else {
             // leave precision for 4 decimal places + 1 place for rounding
-            value = FullMath.mulDiv(value, 10**5, 1 << 128);
+            value = FullMath.mulDiv(vSquare, 10**5, uint256(1) << denomPow);
         }
 
         // get digit count
@@ -320,6 +346,9 @@ library NFTDescriptor {
         while (temp != 0) {
             digits++;
             temp /= 10;
+        }
+        if (digits == 0) {
+            return '0.00000';
         }
         // don't count extra digit kept for rounding
         digits = digits - 1;
@@ -332,10 +361,22 @@ library NFTDescriptor {
 
         DecimalStringParams memory params;
         if (priceBelow1) {
-            // 7 bytes ( "0." and 5 sigfigs) + leading 0's bytes
-            params.bufferLength = uint8(uint8(7).add(uint8(43).sub(digits)));
+            uint256 leadingZeros = uint256(digits) >= leadingZeroTarget
+                ? uint256(0)
+                : leadingZeroTarget.sub(uint256(digits));
+            uint8 sigfigDigits;
+            uint256 st = sigfigs;
+            while (st > 0) {
+                sigfigDigits++;
+                st /= 10;
+            }
+            if (sigfigDigits == 0) {
+                sigfigDigits = 1;
+            }
+            // "0." + leading zeros + significant digits (no fixed width padding; avoids NUL gaps)
+            params.bufferLength = uint8(uint256(2).add(leadingZeros).add(uint256(sigfigDigits)));
             params.zerosStartIndex = 2;
-            params.zerosEndIndex = uint8(uint256(43).sub(digits).add(1));
+            params.zerosEndIndex = leadingZeros > 0 ? uint8(leadingZeros.add(1)) : 1;
             params.sigfigIndex = uint8(params.bufferLength.sub(1));
         } else if (digits >= 9) {
             // no decimal in price string

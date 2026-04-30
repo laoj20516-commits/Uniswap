@@ -1,5 +1,6 @@
 import { PredefinedAmount } from 'pages/Swap/Buy/PredefinedAmount'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 describe('PredefinedAmount', () => {
   it.each([
@@ -11,7 +12,7 @@ describe('PredefinedAmount', () => {
     'renders correctly with amount= %p , currentAmount= %p , disabled= %p',
     async (amount, currentAmount, disabled) => {
       const clickHandler = jest.fn()
-      const { container } = render(
+      const { container } = await renderAndFlush(
         <PredefinedAmount
           amount={amount}
           currentAmount={currentAmount}

@@ -4,7 +4,7 @@ import {
   V3PoolDocument,
   V3PoolQuery,
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { Data } from 'utils/cache'
+import { Data } from './cache'
 import { getFunctionsApolloClient } from '../client'
 
 export default async function getPool(networkName: string, poolAddress: string, url: string) {

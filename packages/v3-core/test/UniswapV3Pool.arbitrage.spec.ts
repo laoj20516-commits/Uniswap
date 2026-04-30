@@ -1,9 +1,11 @@
 import Decimal from 'decimal.js'
-import { BigNumber, BigNumberish, Wallet } from 'ethers'
-import { ethers, waffle } from 'hardhat'
-import { MockTimeUniswapV3Pool } from '../typechain/MockTimeUniswapV3Pool'
-import { TickMathTest } from '../typechain/TickMathTest'
-import { UniswapV3PoolSwapTest } from '../typechain/UniswapV3PoolSwapTest'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
+import { BigNumber, BigNumberish } from 'ethers'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
+import { MockTimeUniswapV3Pool } from '../typechain/test/MockTimeUniswapV3Pool'
+import { TickMathTest } from '../typechain/test/TickMathTest'
+import { UniswapV3PoolSwapTest } from '../typechain/test/UniswapV3PoolSwapTest'
 import { expect } from './shared/expect'
 
 import { poolFixture } from './shared/fixtures'
@@ -29,8 +31,6 @@ const {
   constants: { MaxUint256 },
 } = ethers
 
-const createFixtureLoader = waffle.createFixtureLoader
-
 Decimal.config({ toExpNeg: -500, toExpPos: 500 })
 
 function applySqrtRatioBipsHundredthsDelta(sqrtRatio: BigNumber, bipsHundredths: number): BigNumber {
@@ -49,13 +49,10 @@ function applySqrtRatioBipsHundredthsDelta(sqrtRatio: BigNumber, bipsHundredths:
 }
 
 describe('UniswapV3Pool arbitrage tests', () => {
-  let wallet: Wallet, arbitrageur: Wallet
+  let wallet: SignerWithAddress, arbitrageur: SignerWithAddress
 
-  let loadFixture: ReturnType<typeof createFixtureLoader>
-
-  before('create fixture loader', async () => {
-    ;[wallet, arbitrageur] = await (ethers as any).getSigners()
-    loadFixture = createFixtureLoader([wallet, arbitrageur])
+  before('get signers', async () => {
+    ;[wallet, arbitrageur] = await ethers.getSigners()
   })
 
   for (const feeProtocol of [0, 6]) {
@@ -74,8 +71,8 @@ describe('UniswapV3Pool arbitrage tests', () => {
         expandTo18Decimals(100),
       ]) {
         describe(`passive liquidity of ${formatTokenAmount(passiveLiquidity)}`, () => {
-          const arbTestFixture = async ([wallet, arbitrageur]: Wallet[]) => {
-            const fix = await poolFixture([wallet], waffle.provider)
+          const arbTestFixture = async () => {
+            const fix = await poolFixture()
 
             const pool = await fix.createPool(feeAmount, tickSpacing)
 

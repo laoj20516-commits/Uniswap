@@ -1214,8 +1214,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['V3Pool'] | null>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return null
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return null}
       const argsFromInfo = extractFieldArguments(info, 'v3Pool') ?? {}
       const params: QueryV3PoolArgs = { chain: (argsFromInfo.chain as Chain) ?? args.chain, address: (argsFromInfo.address as string) ?? args.address }
       const { chain, address } = params
@@ -1355,7 +1355,7 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['V3Pool']>>(info, context.cacheDataSource, parent)
-      if (cached != null) return cached
+      if (cached != null) {return cached}
       const fieldCtx = getQueryResolverFieldContext(info, 'topV3Pools')
       if (fieldCtx.requestedChildFields.some((f) => f === 'pools')) {
         return []
@@ -1544,7 +1544,7 @@ export const QueryResolvers = {
                       if ('protocolVersion' in pool && 'chainId' in pool) {
                         const localPool = pool as LocalPoolDataSource
                         const cleaned = cleanPoolData(localPool, validatedChain)
-                        if (!cleaned) return null
+                        if (!cleaned) {return null}
                         return {
                           ...cleaned,
                           volume24h: localPool.volume24h,
@@ -2084,8 +2084,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['PoolTransaction']>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'v3Transactions') ?? {}
       const params = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -2251,7 +2251,7 @@ export const QueryResolvers = {
               )
 
               // Cache the result with tiered caching (only when no after cursor)
-              if (!after) setCachedWithTier(cacheKey, cleanedTransactions, 'transactionData')
+              if (!after) {setCachedWithTier(cacheKey, cleanedTransactions, 'transactionData')}
 
               getLogger().debug('v3Transactions query completed from local data', {
                 ...requestContext,
@@ -2339,7 +2339,7 @@ export const QueryResolvers = {
                   )
 
                   // Cache the result with tiered caching (only when no after cursor)
-                  if (!after) setCachedWithTier(cacheKey, cleanedTransactions, 'transactionData')
+                  if (!after) {setCachedWithTier(cacheKey, cleanedTransactions, 'transactionData')}
 
                   getLogger().debug('v3Transactions query completed from local data (fallback)', {
                     ...requestContext,
@@ -2366,7 +2366,7 @@ export const QueryResolvers = {
           const sortedTransactions = filterSortAndTake(transactions, orderBy ?? 'TIMESTAMP', asc ?? false, after, validatedFirst)
 
           // Cache the result with tiered caching (only when no after cursor)
-          if (!after) setCachedWithTier(cacheKey, sortedTransactions, 'transactionData')
+          if (!after) {setCachedWithTier(cacheKey, sortedTransactions, 'transactionData')}
 
           getLogger().debug('v3Transactions query completed', {
             ...requestContext,
@@ -2462,7 +2462,7 @@ export const QueryResolvers = {
         }
         return cached
       }
-      if (shouldShortCircuitQueryField(info)) return null
+      if (shouldShortCircuitQueryField(info)) {return null}
       const { chain, address } = params
 
       return handleRequest('token', { chain, address }, context, async (requestContext) => {
@@ -2499,13 +2499,13 @@ export const QueryResolvers = {
 
             // 在 context 的 tokens 数组中查找匹配的 token
             const matchedToken = context.unifiedDataSourceStructure.tokens.find((token) => {
-              if (!token || !token.address) return false
+              if (!token || !token.address) {return false}
               // chain 可为 chain 或 chainId；原生代币必须有 address（如 DEFAULT_NATIVE_ADDRESS）
               const tokenChainId =
                 typeof token.chain === 'string'
                   ? (getChainId((token.chain as string).toUpperCase() as Chain) ?? token.chainId ?? 0)
                   : (token.chainId ?? 0)
-              if (tokenChainId !== chainId) return false
+              if (tokenChainId !== chainId) {return false}
 
               // 检查 address 匹配（支持多种格式）
               const tokenAddress = token.address.toLowerCase()
@@ -2718,7 +2718,7 @@ export const QueryResolvers = {
               // Helper function to check if pool token matches any address variant
               // ✅ Moved outside loop for better performance and reusability
               const matchesAddress = (poolToken: { address?: string; id?: string } | null): boolean => {
-                if (!poolToken) return false
+                if (!poolToken) {return false}
                 const poolTokenAddress = poolToken.address?.toLowerCase() || ''
                 const poolTokenId = poolToken.id?.toLowerCase() || ''
 
@@ -3095,8 +3095,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['Token'] | null>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'tokens') ?? {}
       const params: QueryTokensArgs = { contracts: (argsFromInfo.contracts as ContractInput[] | undefined) ?? args.contracts }
       const { contracts } = params
@@ -3132,7 +3132,22 @@ export const QueryResolvers = {
               cacheKey,
               cachedCount: cachedTokens.length,
             })
-            return cachedTokens
+            // 整查询缓存可能早于 _localData；挂上当前本地行，保证 feeData 与 localTokens 一致（FOT bps 等）
+            const { getLocalTokenForLookup } = await import('../services/localDataService.js')
+            const refreshed = cachedTokens.map((t) => {
+              if (!t?.chain) {return t}
+              const rawAddr = t.address
+              if (typeof rawAddr !== 'string' || rawAddr === '' || rawAddr === TokenStandard.Native) {
+                return t
+              }
+              try {
+                const fresh = getLocalTokenForLookup(t.chain as Chain, rawAddr)
+                return fresh ? ({ ...t, _localData: fresh } as ResolversParentTypes['Token']) : t
+              } catch {
+                return t
+              }
+            })
+            return refreshed
           }
 
           // ✅ 优先级 0: 从 GraphQLContext.unifiedDataSourceStructure 中获取数据
@@ -3176,12 +3191,12 @@ export const QueryResolvers = {
                 }
 
                 const matchedToken = context.unifiedDataSourceStructure.tokens.find((token) => {
-                  if (!token || !token.address) return false
+                  if (!token || !token.address) {return false}
                   const tokenChainId =
                     typeof token.chain === 'string'
                       ? (getChainId((token.chain as string).toUpperCase() as Chain) ?? token.chainId ?? 0)
                       : (token.chainId ?? 0)
-                  if (tokenChainId !== chainId) return false
+                  if (tokenChainId !== chainId) {return false}
 
                   const tokenAddress = token.address.toLowerCase()
                   const tokenId = token.id?.toLowerCase() || ''
@@ -3205,6 +3220,8 @@ export const QueryResolvers = {
                       symbol: cleanedToken.symbol || undefined,
                       name: cleanedToken.name || undefined,
                       decimals: cleanedToken.decimals || 18,
+                      // 与 tokenBatchService 一致：挂上完整本地行，供 Token.feeData 等通过 getLocalTokenFromContext 读取 buy/sell bps
+                      _localData: matchedToken,
                     } as ResolversParentTypes['Token']
 
                     const addressForTokenCache =
@@ -3364,8 +3381,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['Token'] | null>>(info, graphQLContext.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'topTokens') ?? {}
       const params: QueryTopTokensArgs = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -3469,7 +3486,7 @@ export const QueryResolvers = {
 
             tokens = tokenData
               .map(({ token }) => {
-                if (!token || !token.id) return null
+                if (!token || !token.id) {return null}
                 // ✅ 只使用 Token schema 定义的字段
                 // 市场数据（totalValueLockedUSD, volumeUSD 等）应通过 Token.market resolver 访问
                 // 对于排序，我们需要通过 Token.market resolver 获取市场数据
@@ -3489,7 +3506,7 @@ export const QueryResolvers = {
                 return tokenWithMetrics
               })
               .filter((token): token is TokenWithMetrics => {
-                if (!token || !token.id || !token.chain) return false
+                if (!token || !token.id || !token.chain) {return false}
                 const addr = token.address
                 const chain = token.chain as Chain
                 return typeof addr === 'string' && addr.length > 0 && AddressValidator.isValid(addr, chain)
@@ -3534,7 +3551,7 @@ export const QueryResolvers = {
 
                 // Update tokens with market data for sorting
                 sortedTokens = tokens.map((token) => {
-                  if (!token || !token.id) return token
+                  if (!token || !token.id) {return token}
                   const marketData = marketDataMap.get(token.id)
                   if (marketData) {
                     return {
@@ -3630,7 +3647,7 @@ export const QueryResolvers = {
               const baseToken: ResolversParentTypes['Token'] = {
                 __typename: GraphQLTypename.Token as const,
                 id: token.id,
-                chain: chain,
+                chain,
                 address: (token.address as string) || undefined,
                 symbol: (token.symbol as string) ?? undefined,
                 name: (token.name as string) ?? undefined,
@@ -3638,7 +3655,7 @@ export const QueryResolvers = {
                 standard: undefined, // Will be resolved by TokenResolver
               }
 
-              if (!address || typeof address !== 'string') return baseToken
+              if (!address || typeof address !== 'string') {return baseToken}
 
               // Enrich with feeData when available (avoids TokenResolver returning null for topTokens)
               const feeData = getLocalFeeData(chain, address)
@@ -3706,10 +3723,10 @@ export const QueryResolvers = {
       if (cached != null) {
         const chain = AddressValidator.validateChainWithWarning(params.chain, 'v2Pair')
         const extracted = extractPoolFromWrapper(cached as PoolDataWrapper, chain, 'V2Pair')
-        if (extracted) return extracted
+        if (extracted) {return extracted}
         return cached as ResolversParentTypes['V2Pair']
       }
-      if (shouldShortCircuitQueryField(info)) return null
+      if (shouldShortCircuitQueryField(info)) {return null}
       const { chain, address } = params
       const requestContext = createErrorContext('v2Pair', { chain, address }, graphQLContext.requestId || `req_${getCurrentTimestamp()}`)
 
@@ -3972,8 +3989,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['V2Pair']>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
 
       // ✅ 显式用 extractFieldArguments(info) 取 args，与 resolveFieldCache 的 CacheKeys.query 一致
       const argsFromInfo = extractFieldArguments(info, 'topV2Pairs') ?? {}
@@ -4357,8 +4374,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required')
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['PoolTransaction'] | null>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'v2Transactions') ?? {}
       const params = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -4670,7 +4687,7 @@ export const QueryResolvers = {
         }
         return cached as ResolversParentTypes['V4Pool'] | null
       }
-      if (shouldShortCircuitQueryField(info)) return null
+      if (shouldShortCircuitQueryField(info)) {return null}
       const { chain, poolId } = params
       const requestContext = createErrorContext('v4Pool', { chain, poolId }, context.requestId || (`req_${getCurrentTimestamp().toString()}`) as string)
 
@@ -5029,7 +5046,7 @@ export const QueryResolvers = {
         }
         return cached as Array<ResolversParentTypes['V4Pool']>
       }
-      if (shouldShortCircuitQueryField(info)) return []
+      if (shouldShortCircuitQueryField(info)) {return []}
       // ✅ 显式用 extractFieldArguments(info) 取 args，与 resolveFieldCache 的 CacheKeys.query 一致
       const argsFromInfo = extractFieldArguments(info, 'topV4Pools') ?? {}
       const params: QueryTopV4PoolsArgs = {
@@ -5461,7 +5478,7 @@ export const QueryResolvers = {
         }
         return cached as Array<ResolversParentTypes['V4Pool']>
       }
-      if (shouldShortCircuitQueryField(info)) return []
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'v4PoolsForTokenPair') ?? {}
       const params: QueryV4PoolsForTokenPairArgs = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -5716,8 +5733,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['PoolTransaction']>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'v4Transactions') ?? {}
       const params = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -6059,8 +6076,8 @@ export const QueryResolvers = {
       }
 
       const cached = getCachedForResolvedField<boolean | null>(info, context.cacheDataSource, _)
-      if (cached !== null && cached !== undefined) return cached
-      if (shouldShortCircuitQueryField(info)) return true
+      if (cached !== null && cached !== undefined) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return true}
       const requestContext = createErrorContext('isV3SubgraphStale', { chain }, context.requestId || `req_${getCurrentTimestamp()}`)
 
       return measurePerformance('isV3SubgraphStale', async () => {
@@ -6187,8 +6204,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['Portfolio'] | null>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'portfolios') ?? {}
       const params: QueryPortfoliosArgs = {
         ownerAddresses: (argsFromInfo.ownerAddresses as string[] | undefined) ?? args.ownerAddresses,
@@ -6242,8 +6259,8 @@ export const QueryResolvers = {
                 return {
                   id: `portfolio_${ownerAddress.toLowerCase()}_${chainId}`,
                   ownerAddress: ownerAddress.toLowerCase(),
-                  chain: chain,
-                  chainId: chainId,
+                  chain,
+                  chainId,
                   tokenBalances: [], // Empty array - PortfolioResolver.tokenBalances will fetch on-chain
                   __typename: GraphQLTypename.Portfolio as 'Portfolio',
                 } as LocalPortfolioDataSource
@@ -6312,7 +6329,7 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['Amount'] | null>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
+      if (cached != null) {return cached}
       const argsFromInfo = extractFieldArguments(info, 'convert') ?? {}
       const params: QueryConvertArgs = {
         fromAmount: (argsFromInfo.fromAmount as QueryConvertArgs['fromAmount']) ?? args.fromAmount,
@@ -6339,7 +6356,7 @@ export const QueryResolvers = {
             fromCurrency: Currency,
             fromValue: number
           ): ResolversParentTypes['Amount'] | null => {
-            if (isNaN(value) || !isFinite(value)) return null
+            if (isNaN(value) || !isFinite(value)) {return null}
             return {
               id: `convert_${fromCurrency}_${currency}_${fromValue}`,
               value,
@@ -6367,9 +6384,9 @@ export const QueryResolvers = {
               fromAmount: { currency: fromWith.currency, value: fromWith.value, chain: fromWith.chain ?? undefined, address: fromWith.address ?? undefined },
               toCurrency,
             })
-            if (result == null || !Number.isFinite(result.value)) throw new Error('PRICE_NOT_AVAILABLE')
+            if (result == null || !Number.isFinite(result.value)) {throw new Error('PRICE_NOT_AVAILABLE')}
             const out = createConvertAmount(result.value, result.currency, fromWith.currency, fromWith.value)
-            if (!out) throw new Error('PRICE_NOT_AVAILABLE')
+            if (!out) {throw new Error('PRICE_NOT_AVAILABLE')}
             return out
           }
 
@@ -6402,7 +6419,7 @@ export const QueryResolvers = {
               : AddressValidator.tokenEquals(fromChainId, fromAddrNorm, toChainId, toAddrNorm)
           if (sameCurrency) {
             const same = createConvertAmount(fromWith.value, toCurrency, fromWith.currency, fromWith.value)
-            if (same) return same
+            if (same) {return same}
           }
 
           // 与 schema / token.graphql、landing.graphql 查询一致：convert(fromAmount, toCurrency)；CacheKeys.query 内部 normalizeCurrencyForKey 统一货币键
@@ -6422,18 +6439,18 @@ export const QueryResolvers = {
           const rawAmount = fromWith.value
           const result = rawAmount * (fromDerivedETH / toDerivedETH)
           const convertedResult = createConvertAmount(result, toCurrency, fromWith.currency, fromWith.value)
-          if (!convertedResult) throw new Error('PRICE_NOT_AVAILABLE')
+          if (!convertedResult) {throw new Error('PRICE_NOT_AVAILABLE')}
 
           context.cacheDataSource.setCached(cacheKey, convertedResult, context.cacheDataSource.CACHE_TTL.CONVERT)
           return convertedResult
         } catch (error) {
           logErrorWithContext('convert', error, requestContext)
-          if (error instanceof Error && error.message === 'PRICE_NOT_AVAILABLE') throw error
+          if (error instanceof Error && error.message === 'PRICE_NOT_AVAILABLE') {throw error}
           return null
         }
       }, requestContext).catch((error: unknown) => {
         logErrorWithContext('convert', error, { ...requestContext, requestId: context.requestId || `req_${getCurrentTimestamp()}` as string })
-        if (error instanceof Error && error.message === 'PRICE_NOT_AVAILABLE') throw error
+        if (error instanceof Error && error.message === 'PRICE_NOT_AVAILABLE') {throw error}
         return null
       })
     },
@@ -6540,8 +6557,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['TimestampedAmount']>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'historicalProtocolVolume') ?? {}
       const params: QueryHistoricalProtocolVolumeArgs = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -6929,8 +6946,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftCollectionConnection']>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return createEmptyConnection<ResolversParentTypes['NftCollection']>()
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return createEmptyConnection<ResolversParentTypes['NftCollection']>()}
       const argsFromInfo = extractFieldArguments(info, 'nftCollections') ?? {}
       const params: QueryNftCollectionsArgs = {
         chain: (argsFromInfo.chain as Chain | undefined) ?? args.chain,
@@ -7109,8 +7126,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['TimestampedAmount']>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'dailyProtocolTvl') ?? {}
       const params: QueryDailyProtocolTvlArgs = { chain: (argsFromInfo.chain as Chain) ?? args.chain, version: (argsFromInfo.version as ProtocolVersion) ?? args.version }
       const { chain, version } = params
@@ -7297,8 +7314,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<Array<ResolversParentTypes['Token'] | null>>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return []
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return []}
       const argsFromInfo = extractFieldArguments(info, 'searchTokens') ?? {}
       const params: QuerySearchTokensArgs = {
         searchQuery: (argsFromInfo.searchQuery as string) ?? args.searchQuery,
@@ -7368,10 +7385,7 @@ export const QueryResolvers = {
           }
 
           // Transform SearchToken to GraphQL Token format
-          // Import ChainId enum and validation utilities for type-safe chainId conversion
           const { isValidChainId } = await import('../client.js')
-          const ChainIdModule = await import('@uniswap/sdk-core')
-          const ChainId = ChainIdModule.ChainId
 
           const tokens = await Promise.all(
             searchResponse.tokens.map(async (searchToken): Promise<ResolversParentTypes['Token'] | null> => {
@@ -7384,7 +7398,7 @@ export const QueryResolvers = {
                   : searchToken.chainId
 
                 // ✅ 使用 getBackendChainInfoFromChainId 来获取链信息并提取 Chain 枚举值
-                if (!isNaN(chainIdNum) && isValidChainId(chainIdNum as typeof ChainId[keyof typeof ChainId])) {
+                if (!isNaN(chainIdNum) && isValidChainId(chainIdNum)) {
                   try {
                     const { getBackendChainInfoFromChainId } = await import('../../types/chainInfo.types.js')
                     const chainInfo = getBackendChainInfoFromChainId(chainIdNum)
@@ -7520,8 +7534,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftCollectionConnection']>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return createEmptyConnection<ResolversParentTypes['NftCollection']>()
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return createEmptyConnection<ResolversParentTypes['NftCollection']>()}
       const argsFromInfo = extractFieldArguments(info, 'topCollections') ?? {}
       const params: QueryTopCollectionsArgs = {
         chains: (argsFromInfo.chains as Chain[] | undefined) ?? args.chains,
@@ -7577,7 +7591,7 @@ export const QueryResolvers = {
           const allCollections: Array<ResolversParentTypes['NftCollection']> = aggregateChainResults(chainResults).flat()
 
           // Apply sorting based on orderBy
-          let sortedCollections = [...allCollections]
+          const sortedCollections = [...allCollections]
           if (orderBy === 'VOLUME') {
             // Sort by pre-computed totalVolumeValue field (added during conversion from data source)
             // Collections have totalVolumeValue field added by convertToNftCollection function
@@ -7699,8 +7713,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftAssetConnection']>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return createEmptyConnection<ResolversParentTypes['NftAsset']>()
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return createEmptyConnection<ResolversParentTypes['NftAsset']>()}
       const argsFromInfo = extractFieldArguments(info, 'nftAssets') ?? {}
       const params: QueryNftAssetsArgs = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -7805,7 +7819,7 @@ export const QueryResolvers = {
 
           // Use index for faster collection lookup
           const nftIndex: NftIndex = createNftIndex(allNfts)
-          let collectionNfts = getNftsByCollection(nftIndex, normalizedAddress)
+          const collectionNfts = getNftsByCollection(nftIndex, normalizedAddress)
 
           if (collectionNfts.length === 0) {
             getLogger().debug('nftAssets: No NFTs found for collection', { ...requestContext, address: normalizedAddress })
@@ -7993,8 +8007,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftBalanceConnection']>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return createEmptyConnection<ResolversParentTypes['NftBalance']>()
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return createEmptyConnection<ResolversParentTypes['NftBalance']>()}
       const argsFromInfo = extractFieldArguments(info, 'nftBalances') ?? {}
       const params: QueryNftBalancesArgs = {
         chain: (argsFromInfo.chain as Chain | undefined) ?? args.chain,
@@ -8159,7 +8173,7 @@ export const QueryResolvers = {
                 tokenId: tokenId || '',
                 name: nft.name || undefined,
                 imageUrl: nft.imageUrl || (typeof nft.image === 'object' && nft.image !== null && 'url' in nft.image ? nft.image.url : undefined) || (typeof nft.image === 'string' ? nft.image : undefined) || undefined,
-                ownerAddress: ownerAddress,
+                ownerAddress,
                 collection: nft.collection
                   ? {
                       id: nft.collection.id || `${nft.chain || ChainEnum.Ethereum}:${collectionAddress}`,
@@ -8293,8 +8307,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftRouteResponse'] | null>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return null
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return null}
       const argsFromInfo = extractFieldArguments(info, 'nftRoute') ?? {}
       const params: QueryNftRouteArgs = {
         chain: (argsFromInfo.chain as Chain | undefined) ?? args.chain,
@@ -8509,8 +8523,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftActivityConnection']>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return createEmptyConnection<ResolversParentTypes['NftActivity']>()
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return createEmptyConnection<ResolversParentTypes['NftActivity']>()}
       const argsFromInfo = extractFieldArguments(info, 'nftActivity') ?? {}
       const params: QueryNftActivityArgs = {
         chain: (argsFromInfo.chain as Chain | undefined) ?? args.chain,
@@ -8719,8 +8733,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['NftCollectionBalanceConnection']>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return createEmptyConnection<ResolversParentTypes['NftCollectionBalance']>()
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return createEmptyConnection<ResolversParentTypes['NftCollectionBalance']>()}
       const argsFromInfo = extractFieldArguments(info, 'nftCollectionBalances') ?? {}
       const params: QueryNftCollectionBalancesArgs = {
         chain: (argsFromInfo.chain as Chain | undefined) ?? args.chain,
@@ -8939,8 +8953,8 @@ export const QueryResolvers = {
         throw new Error('GraphQLResolveInfo object is required');
       }
       const cached = getCachedForResolvedField<ResolversParentTypes['TransactionNotification'] | null>(info, context.cacheDataSource, _)
-      if (cached != null) return cached
-      if (shouldShortCircuitQueryField(info)) return null
+      if (cached != null) {return cached}
+      if (shouldShortCircuitQueryField(info)) {return null}
       const argsFromInfo = extractFieldArguments(info, 'transactionNotification') ?? {}
       const params: QueryTransactionNotificationArgs = {
         chain: (argsFromInfo.chain as Chain) ?? args.chain,
@@ -9074,7 +9088,7 @@ export const QueryResolvers = {
     /** 子图数据合并返回：volumeMainnetSubgraphData + crvusdMainnetSubgraphData（统一数据源） */
     subgraphDataSources: (_: unknown, __: unknown, context: GraphQLContext): Record<string, unknown> | null => {
       const u = context.unifiedDataSourceStructure
-      if (!u?.volumeMainnetSubgraphData && !u?.crvusdMainnetSubgraphData) return null
+      if (!u?.volumeMainnetSubgraphData && !u?.crvusdMainnetSubgraphData) {return null}
       return {
         volumeMainnetSubgraphData: u.volumeMainnetSubgraphData ?? null,
         crvusdMainnetSubgraphData: u.crvusdMainnetSubgraphData ?? null,

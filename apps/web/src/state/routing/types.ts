@@ -27,11 +27,17 @@ import {
   UnsignedV3DutchOrderInfo,
   UnsignedV3DutchOrderInfoJSON,
 } from '@uniswap/uniswapx-sdk'
-import { Route as V2Route } from '@uniswap/v2-sdk'
+import { Route as V2Route } from '@laotl5342/v2-sdk'
 import { Route as V3Route } from '@uniswap/v3-sdk'
+import { Route as V4Route } from '@uniswap/v4-sdk'
 import { ZERO_PERCENT } from 'constants/misc'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isExactInput } from 'state/routing/tradeTypeUtils'
+import type {
+  TokenInRoute,
+  V2PoolInRoute,
+  V3PoolInRoute,
+} from '@uniswap/trading-api-route-types'
 
 export enum TradeState {
   LOADING = 'loading',
@@ -111,45 +117,10 @@ export type GetQuickQuoteArgs = {
   outputTax: Percent
 }
 
-// from https://github.com/Uniswap/routing-api/blob/main/lib/handlers/schema.ts
-export type TokenInRoute = Pick<Token, 'address' | 'chainId' | 'symbol' | 'decimals'> & {
-  buyFeeBps?: string
-  sellFeeBps?: string
-}
+export type { TokenInRoute, V2PoolInRoute, V3PoolInRoute }
 
-export type V3PoolInRoute = {
-  type: 'v3-pool'
-  tokenIn: TokenInRoute
-  tokenOut: TokenInRoute
-  sqrtRatioX96: string
-  liquidity: string
-  tickCurrent: string
-  fee: string
-  amountIn?: string
-  amountOut?: string
-
-  // not used in the interface
-  address?: string
-}
-
-type V2Reserve = {
-  token: TokenInRoute
-  quotient: string
-}
-
-export type V2PoolInRoute = {
-  type: 'v2-pool'
-  tokenIn: TokenInRoute
-  tokenOut: TokenInRoute
-  reserve0: V2Reserve
-  reserve1: V2Reserve
-  amountIn?: string
-  amountOut?: string
-
-  // not used in the interface
-  // avoid returning it from the client-side smart-order-router
-  address?: string
-}
+/** Classic route v4 hop: flat wire shape (OpenAPI `V4PoolInRoute` / backend `ClassicQuoteData`). */
+export type V4PoolInRoute = import('@uniswap/trading-api-route-types').FlatV4PoolInRoute
 
 // From `ClassicQuoteDataJSON` in https://github.com/Uniswap/unified-routing-api/blob/main/lib/entities/quote/ClassicQuote.ts
 export interface ClassicQuoteData {
@@ -177,7 +148,7 @@ export interface ClassicQuoteData {
    * Pool hops from the API: native requests appear as **wrapped native** (e.g. WETH) in `tokenIn` /
    * `tokenOut`. Use `alignNativeEndpointsWithClassicRoute` in `state/routing/utils.ts` when building SDK routes.
    */
-  route: Array<(V3PoolInRoute | V2PoolInRoute)[]>
+  route: Array<(V3PoolInRoute | V2PoolInRoute | V4PoolInRoute)[]>
   routeString: string
   portionBips?: number
   portionRecipient?: string
@@ -416,6 +387,11 @@ export class ClassicTrade extends Trade<Currency, Currency, TradeType> {
     }[]
     v3Routes: {
       routev3: V3Route<Currency, Currency>
+      inputAmount: CurrencyAmount<Currency>
+      outputAmount: CurrencyAmount<Currency>
+    }[]
+    v4Routes?: {
+      routev4: V4Route<Currency, Currency>
       inputAmount: CurrencyAmount<Currency>
       outputAmount: CurrencyAmount<Currency>
     }[]
@@ -1093,6 +1069,7 @@ export type TradeResult =
       state: QuoteState.NOT_FOUND
       trade?: undefined
       latencyMs?: number
+      errorCode?: string
     }
   | {
       state: QuoteState.SUCCESS
@@ -1117,6 +1094,7 @@ export type PreviewTradeResult =
 export enum PoolType {
   V2Pool = 'v2-pool',
   V3Pool = 'v3-pool',
+  V4Pool = 'v4-pool',
 }
 
 // swap router API special cases these strings to represent native currencies

@@ -1,7 +1,8 @@
 import { Percent } from '@uniswap/sdk-core'
 import { SwapDetails } from 'components/swap/SwapDetails'
 import { LIMIT_ORDER_TRADE, TEST_ALLOWED_SLIPPAGE } from 'test-utils/constants'
-import { render, screen } from 'test-utils/render'
+import { screen } from 'test-utils/render'
+import { renderAndFlush } from 'test-utils/renderAndFlush'
 
 jest.mock('hooks/useUSDPrice', () => ({
   useCurrencyAmountFiatValue: () => ({ data: undefined, isLoading: false }),
@@ -19,13 +20,13 @@ describe('SwapDetails limit + derivedLimitSwapFee', () => {
     consoleErrorSpy.mockRestore()
   })
 
-  it('shows fee percent from derivedLimitSwapFee when trade has no swapFee', () => {
+  it('shows fee percent from derivedLimitSwapFee when trade has no swapFee', async () => {
     const derivedLimitSwapFee = {
       percent: new Percent(40, 10_000),
       amount: '0',
       recipient: '0x0000000000000000000000000000000000000456',
     }
-    render(
+    await renderAndFlush(
       <SwapDetails
         isLoading
         trade={LIMIT_ORDER_TRADE}

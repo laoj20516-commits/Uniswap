@@ -1,4 +1,3 @@
-import * as WebBrowser from 'expo-web-browser'
 import { colorsLight } from 'ui/src/theme'
 import { NATIVE_TOKEN_PLACEHOLDER } from 'uniswap/src/constants/addresses'
 import { Chain } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
@@ -54,6 +53,8 @@ export async function openUri(
     if (openExternalBrowser) {
       await openURL(uri)
     } else {
+      // Load only when opening an in-app browser so importing this module (e.g. for getExplorerLink) does not pull expo-web-browser.
+      const WebBrowser = await import('expo-web-browser')
       await WebBrowser.openBrowserAsync(uri, {
         // iOS only
         controlsColor,

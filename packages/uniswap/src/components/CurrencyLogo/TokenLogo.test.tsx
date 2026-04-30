@@ -1,13 +1,14 @@
 import { TokenLogo } from 'uniswap/src/components/CurrencyLogo/TokenLogo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { render } from 'uniswap/src/test/test-utils'
+import type { Logger } from 'utilities/src/logger/logger'
 
 // This test expects the invalid image URLs to fail to load, so
 // we silence the error logs to keep the test output clean.
-jest.mock('utilities/src/logger/logger', () => {
-  const noop = () => {}
+jest.mock('utilities/src/logger/logger', (): { getLogger: () => Logger } => {
+  const noop = (): void => {}
   return {
-    getLogger: () => ({
+    getLogger: (): Logger => ({
       debug: noop,
       info: noop,
       warn: noop,
@@ -17,7 +18,7 @@ jest.mock('utilities/src/logger/logger', () => {
   }
 })
 
-jest.mock('ui/src/components/UniversalImage/internal/PlainImage', () => ({
+jest.mock('ui/src/components/UniversalImage/internal/PlainImage', (): typeof import('ui/src/components/UniversalImage/internal/PlainImage') => ({
   ...jest.requireActual('ui/src/components/UniversalImage/internal/PlainImage.web'),
 }))
 

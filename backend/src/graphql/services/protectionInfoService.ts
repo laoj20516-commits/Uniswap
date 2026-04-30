@@ -244,7 +244,7 @@ const VALID_ATTACK_TYPES = new Set(
  * Filters and normalizes to valid enum values
  */
 function mapExternalAttackTypes(raw: string[] | null | undefined): ProtectionAttackType[] {
-  if (!Array.isArray(raw) || raw.length === 0) return []
+  if (!Array.isArray(raw) || raw.length === 0) {return []}
   return raw
     .map((s) => String(s).trim().toUpperCase().replace(/-/g, '_'))
     .filter((s) => VALID_ATTACK_TYPES.has(s))
@@ -255,7 +255,7 @@ function mapExternalAttackTypes(raw: string[] | null | undefined): ProtectionAtt
  * Map on-chain SuspiciousPattern to ProtectionAttackType for ProtectionInfo
  */
 function mapSuspiciousPatternsToAttackTypes(suspiciousPatterns: string[]): ProtectionAttackType[] {
-  if (!Array.isArray(suspiciousPatterns) || suspiciousPatterns.length === 0) return []
+  if (!Array.isArray(suspiciousPatterns) || suspiciousPatterns.length === 0) {return []}
   const out: ProtectionAttackType[] = []
   for (const p of suspiciousPatterns) {
     const s = String(p).trim().toUpperCase()
@@ -280,8 +280,8 @@ function mapSuspiciousPatternsToAttackTypes(suspiciousPatterns: string[]): Prote
         out.push(ProtectionAttackType.DynamicAnalysis)
         break
       default:
-        if (VALID_ATTACK_TYPES.has(s)) out.push(s as ProtectionAttackType)
-        else out.push(ProtectionAttackType.Unknown)
+        if (VALID_ATTACK_TYPES.has(s)) {out.push(s as ProtectionAttackType)}
+        else {out.push(ProtectionAttackType.Unknown)}
     }
   }
   return [...new Set(out)].slice(0, 10)
@@ -320,6 +320,7 @@ function sanitizeTokenString(str: Maybe<string>): string {
     return ''
   }
   // Remove null bytes and control characters, trim whitespace
+  // eslint-disable-next-line no-control-regex -- 有意过滤不可见控制字符
   return str.replace(/[\x00-\x1F\x7F]/g, '').trim()
 }
 
@@ -523,16 +524,16 @@ async function fetchBlockaidFees(
       return null
     }
     const bpsToRatio = (bps: string | number | null | undefined): number | null => {
-      if (bps == null || bps === '') return null
+      if (bps == null || bps === '') {return null}
       const n = typeof bps === 'number' ? bps : parseFloat(String(bps))
-      if (!Number.isFinite(n) || n < 0) return null
+      if (!Number.isFinite(n) || n < 0) {return null}
       return n / 10000
     }
     const buy = bpsToRatio(feeData.buyFeeBps)
     const sell = bpsToRatio(feeData.sellFeeBps)
     const transfer =
       feeData.feeTakenOnTransfer === true ? 1 : feeData.feeTakenOnTransfer === false ? 0 : null
-    if (buy == null && sell == null && transfer == null) return null
+    if (buy == null && sell == null && transfer == null) {return null}
     const result: BlockaidFees = {
       ...(buy != null && { buy }),
       ...(sell != null && { sell }),
@@ -625,7 +626,7 @@ export async function getTokenProtectionInfo(
         })
       }
     }
-    if (!resolvedMetadata) resolvedMetadata = tokenMetadata
+    if (!resolvedMetadata) {resolvedMetadata = tokenMetadata}
 
     // 0. Try external protection API first (Blockaid, Token Sniffer, etc.)
     const externalProtection = await fetchProtectionFromExternalAPI(chain, addressForKey)

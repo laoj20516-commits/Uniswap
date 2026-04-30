@@ -16,6 +16,8 @@
  *   yarn workspace backend verify:connectrpc-frontend-parity
  *   # 只跑后端、不启 web（与 CRA 落地同一路由，但不经过 dev server）
  *   CONNECT_RPC_BASE=http://127.0.0.1:4000 yarn workspace backend verify:connectrpc-frontend-parity
+ *   # 仅 ConnectRPC stub（`yarn workspace backend dev:connectrpc-stub`，默认 4002）
+ *   CONNECT_RPC_BASE=http://127.0.0.1:4002 yarn workspace backend verify:connectrpc-frontend-parity
  *   # 覆盖 CRA origin（勿混用 localhost 与 127.0.0.1）
  *   VERIFY_CONNECT_RPC_FRONTEND_ORIGIN=http://127.0.0.1:3000 ...
  *   # 显式关闭 CRA、直连后端（等价于设 CONNECT_RPC_BASE）

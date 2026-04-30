@@ -1,6 +1,7 @@
 import { BigNumber, ethers } from "ethers";
+import invariant from "tiny-invariant";
 
-import { OrderType } from "../constants.js";
+import { OrderType } from "../constants";
 import {
   CosignedV2DutchOrder,
   CosignedV2DutchOrderInfo,
@@ -8,12 +9,11 @@ import {
   DutchInput,
   DutchOutput,
   UnsignedV2DutchOrder,
-} from "../order/index.js";
-import { ValidationInfo } from "../order/validation.js";
-import { getPermit2, getReactor } from "../utils/index.js";
-import { invariant } from "../utils/invariant.js";
+} from "../order";
+import { ValidationInfo } from "../order/validation";
+import { getPermit2, getReactor } from "../utils";
 
-import { OrderBuilder } from "./OrderBuilder.js";
+import { OrderBuilder } from "./OrderBuilder";
 
 /**
  * Helper builder for generating dutch limit orders
@@ -40,7 +40,7 @@ export class V2DutchOrderBuilder extends OrderBuilder {
       builder.output(output);
     }
 
-    if (isCosigned(order)) {
+    if (order instanceof CosignedV2DutchOrder) {
       builder.cosignature(order.info.cosignature);
       builder.decayEndTime(order.info.cosignerData.decayEndTime);
       builder.decayStartTime(order.info.cosignerData.decayStartTime);
@@ -251,9 +251,9 @@ export class V2DutchOrderBuilder extends OrderBuilder {
 
     return new UnsignedV2DutchOrder(
       Object.assign(this.getOrderInfo(), {
-        input: this.info.input!,
-        outputs: this.info.outputs!,
-        cosigner: this.info.cosigner!,
+        input: this.info.input,
+        outputs: this.info.outputs,
+        cosigner: this.info.cosigner,
       }),
       this.chainId,
       this.permit2Address
@@ -287,9 +287,8 @@ export class V2DutchOrderBuilder extends OrderBuilder {
       "exclusivityOverrideBps not set"
     );
     invariant(
-      this.info.cosignerData.inputOverride !== undefined &&
         this.info.cosignerData.inputOverride.lte(this.info.input.startAmount),
-      "inputOverride not set or larger than original input"
+      "inputOverride larger than original input"
     );
     invariant(
       this.info.cosignerData.outputOverrides.length > 0,
@@ -297,6 +296,7 @@ export class V2DutchOrderBuilder extends OrderBuilder {
     );
     this.info.cosignerData.outputOverrides.forEach((override, idx) => {
       invariant(
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
         override.gte(this.info.outputs![idx].startAmount),
         "outputOverride must be larger than or equal to original output"
       );
@@ -315,11 +315,11 @@ export class V2DutchOrderBuilder extends OrderBuilder {
 
     return new CosignedV2DutchOrder(
       Object.assign(this.getOrderInfo(), {
-        cosignerData: this.info.cosignerData!,
-        input: this.info.input!,
-        outputs: this.info.outputs!,
-        cosigner: this.info.cosigner!,
-        cosignature: this.info.cosignature!,
+        cosignerData: this.info.cosignerData,
+        input: this.info.input,
+        outputs: this.info.outputs,
+        cosigner: this.info.cosigner,
+        cosignature: this.info.cosignature,
       }),
       this.chainId,
       this.permit2Address
@@ -337,10 +337,4 @@ export class V2DutchOrderBuilder extends OrderBuilder {
       ...overrides,
     };
   }
-}
-
-function isCosigned(
-  order: UnsignedV2DutchOrder | CosignedV2DutchOrder
-): order is CosignedV2DutchOrder {
-  return (order as CosignedV2DutchOrder).info.cosignature !== undefined;
 }

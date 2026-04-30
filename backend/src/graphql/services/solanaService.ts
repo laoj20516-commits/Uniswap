@@ -11,6 +11,8 @@
 
 import { getLogger } from '../../utils/logger.js'
 import axios from 'axios'
+import { Connection, PublicKey } from '@solana/web3.js'
+import { getRpcUrl } from '../../utils/rpc.js'
 import { Chain as ChainType } from '../../types/chain.js'
 import { getLocalToken } from './localDataService.js'
 import { CacheKeys } from '../utils/CacheKeyBuilder.js'
@@ -218,6 +220,38 @@ export function validateSolanaAddress(address: string): string {
   }
 
   return trimmed
+}
+
+/** Solana mainnet-beta chain id (matches GraphQL / Trading API). */
+const SOLANA_CHAIN_ID_NUM = 101
+
+/**
+ * Native SOL balance in lamports via Solana JSON-RPC (not ethers — Solana nodes do not serve eth_getBalance).
+ * Returns null when the owner is not a valid Base58 pubkey, RPC URL is missing, or the RPC call fails.
+ */
+export async function getSolanaNativeBalanceLamports(ownerAddress: string): Promise<number | null> {
+  let trimmed: string
+  try {
+    trimmed = validateSolanaAddress(ownerAddress)
+  } catch {
+    return null
+  }
+
+  const rpcUrl = getRpcUrl(SOLANA_CHAIN_ID_NUM)
+  if (!rpcUrl) {
+    return null
+  }
+
+  try {
+    const connection = new Connection(rpcUrl, 'confirmed')
+    const pubkey = new PublicKey(trimmed)
+    return await connection.getBalance(pubkey)
+  } catch (error) {
+    getLogger().debug('SolanaService: native balance RPC failed', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return null
+  }
 }
 
 /**

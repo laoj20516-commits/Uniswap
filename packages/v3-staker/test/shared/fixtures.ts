@@ -1,6 +1,6 @@
-import { Fixture } from 'ethereum-waffle'
-import { constants } from 'ethers'
-import { ethers, waffle } from 'hardhat'
+import { ContractFactory, constants } from 'ethers'
+import { ethers } from 'hardhat'
+import type { Fixture } from './fixtureTypes'
 
 import UniswapV3Pool from '@uniswap/v3-core/artifacts/contracts/UniswapV3Pool.sol/UniswapV3Pool.json'
 import UniswapV3FactoryJson from '@uniswap/v3-core/artifacts/contracts/UniswapV3Factory.sol/UniswapV3Factory.json'
@@ -26,46 +26,36 @@ import { ActorFixture } from './actors'
 
 type WETH9Fixture = { weth9: IWETH9 }
 
-export const wethFixture: Fixture<WETH9Fixture> = async ([wallet]) => {
-  const weth9 = (await waffle.deployContract(wallet, {
-    bytecode: WETH9.bytecode,
-    abi: WETH9.abi,
-  })) as IWETH9
-
+export const wethFixture: Fixture<WETH9Fixture> = async () => {
+  const [wallet] = await ethers.getSigners()
+  const factory = new ContractFactory(WETH9.abi, WETH9.bytecode, wallet)
+  const weth9 = (await factory.deploy()) as IWETH9
   return { weth9 }
 }
 
-const v3CoreFactoryFixture: Fixture<IUniswapV3Factory> = async ([wallet]) => {
-  return ((await waffle.deployContract(wallet, {
-    bytecode: UniswapV3FactoryJson.bytecode,
-    abi: UniswapV3FactoryJson.abi,
-  })) as unknown) as IUniswapV3Factory
+const v3CoreFactoryFixture: Fixture<IUniswapV3Factory> = async () => {
+  const [wallet] = await ethers.getSigners()
+  const factory = new ContractFactory(UniswapV3FactoryJson.abi, UniswapV3FactoryJson.bytecode, wallet)
+  return (await factory.deploy()) as IUniswapV3Factory
 }
 
 export const v3RouterFixture: Fixture<{
   weth9: IWETH9
   factory: IUniswapV3Factory
   router: ISwapRouter
-}> = async ([wallet], provider) => {
-  const { weth9 } = await wethFixture([wallet], provider)
-  const factory = await v3CoreFactoryFixture([wallet], provider)
-  const router = ((await waffle.deployContract(
-    wallet,
-    {
-      bytecode: SwapRouter.bytecode,
-      abi: SwapRouter.abi,
-    },
-    [factory.address, weth9.address]
-  )) as unknown) as ISwapRouter
-
+}> = async () => {
+  const { weth9 } = await wethFixture()
+  const factory = await v3CoreFactoryFixture()
+  const [wallet] = await ethers.getSigners()
+  const routerFactory = new ContractFactory(SwapRouter.abi, SwapRouter.bytecode, wallet)
+  const router = (await routerFactory.deploy(factory.address, weth9.address)) as ISwapRouter
   return { factory, weth9, router }
 }
 
-const nftDescriptorLibraryFixture: Fixture<NFTDescriptor> = async ([wallet]) => {
-  return (await waffle.deployContract(wallet, {
-    bytecode: NFTDescriptorJson.bytecode,
-    abi: NFTDescriptorJson.abi,
-  })) as NFTDescriptor
+const nftDescriptorLibraryFixture: Fixture<NFTDescriptor> = async () => {
+  const [wallet] = await ethers.getSigners()
+  const factory = new ContractFactory(NFTDescriptorJson.abi, NFTDescriptorJson.bytecode, wallet)
+  return (await factory.deploy()) as NFTDescriptor
 }
 
 type UniswapFactoryFixture = {
@@ -76,8 +66,9 @@ type UniswapFactoryFixture = {
   tokens: [TestERC20, TestERC20, TestERC20]
 }
 
-export const uniswapFactoryFixture: Fixture<UniswapFactoryFixture> = async (wallets, provider) => {
-  const { weth9, factory, router } = await v3RouterFixture(wallets, provider)
+export const uniswapFactoryFixture: Fixture<UniswapFactoryFixture> = async () => {
+  const wallets = await ethers.getSigners()
+  const { weth9, factory, router } = await v3RouterFixture()
   const tokenFactory = await ethers.getContractFactory('TestERC20')
   const tokens = (await Promise.all([
     tokenFactory.deploy(constants.MaxUint256.div(2)), // do not use maxu256 to avoid overflowing
@@ -85,34 +76,35 @@ export const uniswapFactoryFixture: Fixture<UniswapFactoryFixture> = async (wall
     tokenFactory.deploy(constants.MaxUint256.div(2)),
   ])) as [TestERC20, TestERC20, TestERC20]
 
-  const nftDescriptorLibrary = await nftDescriptorLibraryFixture(wallets, provider)
+  const nftDescriptorLibrary = await nftDescriptorLibraryFixture()
 
   const linkedBytecode = linkLibraries(
     {
       bytecode: NonfungibleTokenPositionDescriptor.bytecode,
-      linkReferences: {
-        'NFTDescriptor.sol': {
-          NFTDescriptor: [
-            {
-              length: 20,
-              start: 1261,
-            },
-          ],
-        },
-      },
+      linkReferences: (
+        NonfungibleTokenPositionDescriptor as typeof NonfungibleTokenPositionDescriptor & {
+          linkReferences: {
+            [fileName: string]: {
+              [contractName: string]: { length: number; start: number }[]
+            }
+          }
+        }
+      ).linkReferences,
     },
     {
       NFTDescriptor: nftDescriptorLibrary.address,
     }
   )
 
-  const positionDescriptor = await waffle.deployContract(
+  const positionDescriptorFactory = new ContractFactory(
+    NonfungibleTokenPositionDescriptor.abi,
+    linkedBytecode,
     wallets[0],
-    {
-      bytecode: linkedBytecode,
-      abi: NonfungibleTokenPositionDescriptor.abi,
-    },
-    [tokens[0].address]
+  )
+  const positionDescriptor = await positionDescriptorFactory.deploy(
+    tokens[0].address,
+    // 'ETH' as bytes32 (matches v3-periphery test fixture)
+    '0x4554480000000000000000000000000000000000000000000000000000000000'
   )
 
   const nftFactory = new ethers.ContractFactory(
@@ -213,8 +205,10 @@ export type UniswapFixtureType = {
   token1: TestERC20
   rewardToken: TestERC20
 }
-export const uniswapFixture: Fixture<UniswapFixtureType> = async (wallets, provider) => {
-  const { tokens, nft, factory, router } = await uniswapFactoryFixture(wallets, provider)
+export const uniswapFixture: Fixture<UniswapFixtureType> = async () => {
+  const wallets = await ethers.getSigners()
+  const provider = ethers.provider
+  const { tokens, nft, factory, router } = await uniswapFactoryFixture()
   const signer = new ActorFixture(wallets, provider).stakerDeployer()
   const stakerFactory = await ethers.getContractFactory('UniswapV3Staker', signer)
   const staker = (await stakerFactory.deploy(factory.address, nft.address, 2 ** 32, 2 ** 32)) as UniswapV3Staker

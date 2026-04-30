@@ -285,6 +285,7 @@ enum HistoryDuration {
     DUTCH
     LIMIT
     DUTCH_V2
+    DUTCH_V3
     PRIORITY
   }
 
@@ -1239,6 +1240,8 @@ type NftAssetOwner {
   input CurrencyAmountInput {
     currency: Currency!
     value: Float!
+    chain: Chain
+    address: String
   }
 
   input DimensionsInput {

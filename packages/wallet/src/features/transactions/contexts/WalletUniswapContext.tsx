@@ -12,7 +12,7 @@ import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import { pushNotification } from 'uniswap/src/features/notifications/slice'
 import { AppNotificationType } from 'uniswap/src/features/notifications/types'
-import { useUpdateDelegatedState } from 'uniswap/src/features/smartWallet/delegation/hooks/useUpdateDelegateState'
+import { useUpdateDelegateImplementationState } from 'uniswap/src/features/smartWallet/delegation/hooks/useUpdateDelegateImplementationState'
 import { MismatchContextProvider } from 'uniswap/src/features/smartWallet/mismatch/MismatchContext'
 import { useHasAccountMismatchCallback } from 'uniswap/src/features/smartWallet/mismatch/hooks'
 import { createHasMismatchUtil } from 'uniswap/src/features/smartWallet/mismatch/mismatch'
@@ -20,7 +20,6 @@ import { useGetGeneratePermitAsTransaction } from 'uniswap/src/features/transact
 import { prepareSwapFormState } from 'uniswap/src/features/transactions/types/transactionState'
 import { getLogger, logger } from 'utilities/src/logger/logger'
 import { useEvent } from 'utilities/src/react/hooks'
-import noop from 'utilities/src/react/noop'
 import { Address } from 'viem'
 import { useWalletNavigation } from 'wallet/src/contexts/WalletNavigationContext'
 import { getDelegationService } from 'wallet/src/features/smartWallet/delegation'
@@ -192,15 +191,17 @@ const MismatchContextWrapper = React.memo(function MismatchContextWrapper({
 MismatchContextWrapper.displayName = 'MismatchContextWrapper'
 
 function useMismatchCallback(): (input: { chainId: UniverseChainId; address: string }) => Promise<boolean> {
-  const updateDelegatedState = useUpdateDelegatedState()
+  const updateDelegateImplementationState = useUpdateDelegateImplementationState()
   return useEvent(
     async (input: { chainId: UniverseChainId; address: string }): Promise<boolean> =>
       createHasMismatchUtil({
         logger: getLogger(),
         delegationService: getDelegationService({
           onDelegationDetected: (payload) => {
-            // update redux state
-            updateDelegatedState({ chainId: String(payload.chainId), address: payload.address })
+            updateDelegateImplementationState({
+              chainId: String(payload.chainId),
+              delegateImplementationAddress: payload.delegateImplementationAddress,
+            })
           },
         }),
         getIsAtomicBatchingSupported: async () => {

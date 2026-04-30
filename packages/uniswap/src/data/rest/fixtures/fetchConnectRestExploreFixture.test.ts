@@ -1,5 +1,6 @@
 jest.mock('uniswap/src/data/rest/fixtures/connectRestFixtureEnv', () => ({
   getConnectRestFixtureBaseUrl: jest.fn(() => 'https://fixture.example/base'),
+  resolveChainIdForExploreRestFixture: jest.fn((chainId: string | undefined) => chainId),
 }))
 
 jest.mock('@uniswap/client-explore/dist/uniswap/explore/v1/service_pb', () => ({

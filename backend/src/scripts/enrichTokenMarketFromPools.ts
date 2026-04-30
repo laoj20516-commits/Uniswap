@@ -37,13 +37,13 @@ function tokenKey(chainId: number, address: string): string {
 }
 
 function readMarketNumber(m: LocalTokenDataSource['market'], keys: (keyof NonNullable<LocalTokenDataSource['market']>)[]): number {
-  if (!m) return NaN
+  if (!m) {return NaN}
   for (const k of keys) {
     const v = m[k] as Amount | undefined
     const s = extractNumericValue(v as never)
     if (s) {
       const n = parseFloat(s)
-      if (Number.isFinite(n) && n > 0) return n
+      if (Number.isFinite(n) && n > 0) {return n}
     }
   }
   return NaN
@@ -74,10 +74,10 @@ export function enrichTokenMarketFromPoolsAggregation(
 
   for (const pool of pools) {
     const chainId = pool.chainId ?? (pool.chain != null ? getChainId(pool.chain as Chain) : null)
-    if (chainId == null) continue
+    if (chainId == null) {continue}
     const a0 = pool.token0?.address?.toLowerCase()
     const a1 = pool.token1?.address?.toLowerCase()
-    if (!a0 || !a1) continue
+    if (!a0 || !a1) {continue}
 
     const v = parsePoolVolume24hUsd(pool)
     const t = parsePoolTvlUsd(pool)
@@ -102,11 +102,11 @@ export function enrichTokenMarketFromPoolsAggregation(
   for (const token of tokens) {
     const chainId = token.chainId ?? (token.chain != null ? getChainId(token.chain as Chain) : null)
     const addr = token.address?.toLowerCase() ?? ''
-    if (chainId == null || !addr) continue
+    if (chainId == null || !addr) {continue}
     const key = tokenKey(chainId, addr)
     const aggVol = vol.get(key) ?? 0
     const aggTvl = tvl.get(key) ?? 0
-    if (aggVol <= 0 && aggTvl <= 0) continue
+    if (aggVol <= 0 && aggTvl <= 0) {continue}
 
     if (!token.market) {
       token.market = {

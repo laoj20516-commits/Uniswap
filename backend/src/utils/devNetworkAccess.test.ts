@@ -37,7 +37,17 @@ describe('devNetworkAccess', () => {
       const bases = getLanHttpBackendBases(4000)
       expect(Array.isArray(bases)).toBe(true)
       for (const b of bases) {
-        expect(b).toMatch(/^http:\/\/\d{1,3}(\.\d{1,3}){3}:4000$/)
+        expect(b.startsWith('http://')).toBe(true)
+        expect(b.endsWith(':4000')).toBe(true)
+        const host = b.slice('http://'.length, -':4000'.length)
+        const octets = host.split('.')
+        expect(octets).toHaveLength(4)
+        for (const o of octets) {
+          const n = Number(o)
+          expect(Number.isInteger(n)).toBe(true)
+          expect(n).toBeGreaterThanOrEqual(0)
+          expect(n).toBeLessThanOrEqual(255)
+        }
       }
     })
   })

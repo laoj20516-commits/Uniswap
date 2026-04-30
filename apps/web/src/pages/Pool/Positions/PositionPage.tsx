@@ -153,6 +153,7 @@ function PositionPage() {
     tickSpacing: positionInfo?.tickSpacing,
     tickLower: positionInfo?.tickLower,
     tickUpper: positionInfo?.tickUpper,
+    chainId: positionInfo?.chainId,
     pricesInverted: priceInverted,
   })
 

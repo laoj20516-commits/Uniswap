@@ -224,7 +224,7 @@ export const DEFAULT_CURRENCY_SERVICE_CONFIG: CurrencyServiceConfig = {
  */
 function parseEnvInt(key: string, defaultVal: number): number {
   const raw = process.env[key]
-  if (raw === undefined || raw === '') return defaultVal
+  if (raw === undefined || raw === '') {return defaultVal}
   const n = parseInt(raw, 10)
   return Number.isNaN(n) ? defaultVal : n
 }

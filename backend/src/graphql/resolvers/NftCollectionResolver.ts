@@ -185,7 +185,7 @@ export const NftCollectionResolvers = {
           if (isNaN(value) || !isFinite(value)) {
             getLogger().warn(`NftCollection.markets: Invalid ${fieldName}.value (NaN/Infinity), filtering out`, {
               ...context,
-              marketId: marketId,
+              marketId,
               originalValue: amount.value,
             })
             return null
@@ -195,7 +195,7 @@ export const NftCollectionResolvers = {
           if (!allowNegative && value < 0) {
             getLogger().warn(`NftCollection.markets: Invalid ${fieldName}.value (negative), filtering out`, {
               ...context,
-              marketId: marketId,
+              marketId,
               originalValue: amount.value,
             })
             return null
@@ -232,10 +232,10 @@ export const NftCollectionResolvers = {
             return async (duration: HistoryDuration): Promise<ResolversParentTypes['TimestampedAmount'] | null> => {
               try {
                 const result = await asyncFn(duration)
-                if (!result) return null
+                if (!result) {return null}
 
                 const validated = validateTimestampedAmount(result, fieldName, allowNegative, market.id)
-                if (!validated) return null
+                if (!validated) {return null}
 
                 return {
                   id: `${fieldName}_${market.id}_${duration}_${validated.currency}_${validated.timestamp}`,

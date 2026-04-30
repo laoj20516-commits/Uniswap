@@ -1,4 +1,4 @@
-import { Wallet } from 'ethers'
+import type { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { MockTimeNonfungiblePositionManager } from '../../typechain'
 import { FeeAmount, TICK_SPACINGS } from './constants'
 import { encodePriceSqrt } from './encodePriceSqrt'
@@ -6,7 +6,7 @@ import { getMaxTick, getMinTick } from './ticks'
 
 export async function createPool(
   nft: MockTimeNonfungiblePositionManager,
-  wallet: Wallet,
+  wallet: SignerWithAddress,
   tokenAddressA: string,
   tokenAddressB: string
 ) {
@@ -34,7 +34,7 @@ export async function createPool(
 
 export async function createPoolWithMultiplePositions(
   nft: MockTimeNonfungiblePositionManager,
-  wallet: Wallet,
+  wallet: SignerWithAddress,
   tokenAddressA: string,
   tokenAddressB: string
 ) {
@@ -94,7 +94,7 @@ export async function createPoolWithMultiplePositions(
 
 export async function createPoolWithZeroTickInitialized(
   nft: MockTimeNonfungiblePositionManager,
-  wallet: Wallet,
+  wallet: SignerWithAddress,
   tokenAddressA: string,
   tokenAddressB: string
 ) {

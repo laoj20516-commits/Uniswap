@@ -1,7 +1,6 @@
 import { Interface } from '@ethersproject/abi'
-import { invariant } from './utils/invariant.js'
-import { abi } from '@laotl5342/swap-router-contracts/artifacts/contracts/interfaces/IApproveAndCall.sol/IApproveAndCall.json'
 import { Currency, Percent, Token } from '@laotl5342/sdk-core'
+import IApproveAndCallArtifact from '@laotl5342/swap-router-contracts/artifacts/contracts/interfaces/IApproveAndCall.sol/IApproveAndCall.json'
 import {
   MintSpecificOptions,
   IncreaseSpecificOptions,
@@ -10,6 +9,9 @@ import {
   toHex,
 } from '@laotl5342/v3-sdk'
 import JSBI from 'jsbi'
+import { invariant } from './utils/invariant.js'
+
+const { abi } = IApproveAndCallArtifact as { abi: ConstructorParameters<typeof Interface>[0] }
 
 // condensed version of v3-sdk AddLiquidityOptions containing only necessary swap + add attributes
 export type CondensedAddLiquidityOptions = Omit<MintSpecificOptions, 'createPool'> | IncreaseSpecificOptions

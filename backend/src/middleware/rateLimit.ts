@@ -12,8 +12,8 @@ export const generalLimiter = rateLimit({
   },
   standardHeaders: true, // 返回 `RateLimit-*` 头
   legacyHeaders: false, // 禁用 `X-RateLimit-*` 头
-  handler: (req, res) => {
-    res.status(429).json({
+  handler: (_req, res) => {
+    return res.status(429).json({
       success: false,
       error: 'Too many requests, please try again later.',
       retryAfter: Math.ceil(config.rateLimit.windowMs / 1000),

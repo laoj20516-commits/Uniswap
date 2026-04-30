@@ -9,7 +9,12 @@
 
 import type { GraphQLResolveInfo } from 'graphql'
 import { extractFieldArguments, type ResolvedFieldArgs } from './extractFieldsFromInfo.js'
-import { CacheKeys, SUPPORTED_QUERY_FIELD_KEYS, SUPPORTED_SUBSCRIPTION_FIELD_KEYS } from './CacheKeyBuilder.js'
+import {
+  CacheKeys,
+  type ExploreStatsCacheKeyParams,
+  SUPPORTED_QUERY_FIELD_KEYS,
+  SUPPORTED_SUBSCRIPTION_FIELD_KEYS,
+} from './CacheKeyBuilder.js'
 import type { Chain } from '../../types/chain.js'
 import { GraphQLTypename, TokenSortableField, Currency } from '../../types/graphql.js'
 import type { ResolversParentTypes } from '../../types/graphql.resolvers.js'
@@ -112,12 +117,12 @@ function getChainAddressFromTokenParent(
   ds: CacheDataSourceLike | null | undefined,
   parent: ResolvedFieldParent
 ): { chain: Chain; address: string } | null {
-  if (!ds) return null
+  if (!ds) {return null}
   const p = parent as { chain?: Chain; address?: string; id?: string } | null | undefined
-  if (!p) return null
+  if (!p) {return null}
   const chain = (p.chain ?? ds.chain) as Chain
   const address = p.address ?? (p.id?.includes(':') ? p.id.split(':')[1] : undefined)
-  if (!chain || !address) return null
+  if (!chain || !address) {return null}
   return { chain, address }
 }
 
@@ -131,11 +136,11 @@ function queryWithChain<A extends { chain?: Chain }>(
   build: (ds: CacheDataSourceLike, a: A, chain: Chain) => string
 ): KeyBuilder {
   return (ds, _parent, args) => {
-    if (!ds) return null
+    if (!ds) {return null}
     const a = cast(args)
-    if (!a) return null
+    if (!a) {return null}
     const chain = (a.chain ?? ds.chain) as Chain
-    if (!chain || !required(a, chain)) return null
+    if (!chain || !required(a, chain)) {return null}
     return build(ds, a, chain)
   }
 }
@@ -150,9 +155,9 @@ function queryWithoutChain<A>(
   build: (ds: CacheDataSourceLike, a: A) => string
 ): KeyBuilder {
   return (ds, _parent, args) => {
-    if (!ds) return null
+    if (!ds) {return null}
     const a = cast(args)
-    if (!a || !required(a)) return null
+    if (!a || !required(a)) {return null}
     return build(ds, a)
   }
 }
@@ -178,7 +183,7 @@ const RESOLVED_FIELD_CACHE_KEY_ENTRIES: ResolvedFieldCacheKeyEntry[] = [
     getCacheKey: (ds, _parent, args) => {
       const a = args as QueryTokensArgs | undefined
       const contracts = a?.contracts as Array<{ chain: Chain; address?: string }> | undefined
-      if (!contracts?.length) return null
+      if (!contracts?.length) {return null}
       return ds.CacheKeys.query({ field: 'tokens', contracts: contracts as ContractInput[] })
     },
   },
@@ -188,7 +193,7 @@ const RESOLVED_FIELD_CACHE_KEY_ENTRIES: ResolvedFieldCacheKeyEntry[] = [
     getCacheKey: (ds, _parent, args) => {
       const a = args as QueryTokenProjectsArgs | undefined
       const contracts = a?.contracts as Array<{ chain: Chain; address?: string }> | undefined
-      if (!contracts?.length) return null
+      if (!contracts?.length) {return null}
       return ds.CacheKeys.query({ field: 'tokenProjects', contracts: contracts as ContractInput[] })
     },
   },
@@ -411,6 +416,15 @@ const RESOLVED_FIELD_CACHE_KEY_ENTRIES: ResolvedFieldCacheKeyEntry[] = [
   },
   {
     parentType: GraphQLTypename.Query,
+    fieldName: 'exploreStats',
+    getCacheKey: queryWithoutChain<ExploreStatsCacheKeyParams>(
+      (args) => args as ExploreStatsCacheKeyParams | undefined,
+      (a) => !!a?.chainId,
+      (ds, a) => ds.CacheKeys.query({ field: 'exploreStats', ...a })
+    ),
+  },
+  {
+    parentType: GraphQLTypename.Query,
     fieldName: 'nftAssets',
     getCacheKey: queryWithChain<QueryNftAssetsArgs>(
       (args) => args as QueryNftAssetsArgs | undefined,
@@ -509,7 +523,7 @@ const RESOLVED_FIELD_CACHE_KEY_ENTRIES: ResolvedFieldCacheKeyEntry[] = [
     fieldName: 'market',
     getCacheKey: (ds, parent, args) => {
       const params = getChainAddressFromTokenParent(ds, parent)
-      if (!params) return null
+      if (!params) {return null}
       const a = args as TokenMarketArgs | undefined
       const raw = a?.currency
       const currency =
@@ -526,7 +540,7 @@ const RESOLVED_FIELD_CACHE_KEY_ENTRIES: ResolvedFieldCacheKeyEntry[] = [
     getCacheKey: (ds, parent) => {
       const p = parent as ResolversParentTypes['TokenProject'] | null | undefined
       const id = p?.id
-      if (!id) return null
+      if (!id) {return null}
       return ds.CacheKeys.tokenProjectTokens({ projectId: id })
     },
   },
@@ -536,14 +550,14 @@ const RESOLVED_FIELD_CACHE_KEY_ENTRIES: ResolvedFieldCacheKeyEntry[] = [
     getCacheKey: (ds, parent, args) => {
       const p = parent as ResolversParentTypes['TokenProject'] | null | undefined
       const projectId = p?.id
-      if (!projectId) return null
+      if (!projectId) {return null}
       const a = args as TokenProjectMarketsArgs | undefined
       const raw = a?.currencies
-      if (!Array.isArray(raw) || raw.length === 0) return null
+      if (!Array.isArray(raw) || raw.length === 0) {return null}
       const currencies = raw
         .map((c) => (typeof c === 'string' ? c : (c && typeof c === 'object' && 'value' in c ? (c as { value: string }).value : null)))
         .filter((c): c is Currency => c != null && Object.values(Currency).includes(c as Currency))
-      if (currencies.length === 0) return null
+      if (currencies.length === 0) {return null}
       return ds.CacheKeys.tokenProjectMarkets({ projectId, currencies: [...new Set(currencies)] as Currency[] })
     },
   },
@@ -553,7 +567,7 @@ const RESOLVED_FIELD_CACHE_KEY_ENTRIES: ResolvedFieldCacheKeyEntry[] = [
     fieldName: 'assetActivity',
     getCacheKey: (ds, _parent, args) => {
       const a = args as MutationAssetActivityArgs | undefined
-      if (!a?.input) return null
+      if (!a?.input) {return null}
       return ds.CacheKeys.mutation({ field: 'assetActivity', input: a.input })
     },
   },
@@ -621,12 +635,12 @@ export function getResolvedFieldCacheKey(
   cacheDataSource: CacheDataSourceLike | null | undefined,
   parent: ResolvedFieldParent
 ): string | null {
-  if (cacheDataSource == null) return null
+  if (cacheDataSource == null) {return null}
   const parentTypeName = info.parentType?.name ?? ''
   const fieldName = info.fieldName ?? ''
   const key = `${parentTypeName}.${fieldName}`
   const builder = RESOLVED_FIELD_CACHE_KEY_REGISTRY[key]
-  if (!builder) return null
+  if (!builder) {return null}
   const fieldArgs = (extractFieldArguments(info, fieldName) ?? null) as ResolvedFieldArgs
   try {
     return builder(cacheDataSource, parent, fieldArgs)
@@ -648,9 +662,9 @@ export function getCachedForResolvedField<T>(
   cacheDataSource: CacheDataSourceLike | null | undefined,
   parent: ResolvedFieldParent
 ): T | null {
-  if (cacheDataSource == null) return null
+  if (cacheDataSource == null) {return null}
   const cacheKey = getResolvedFieldCacheKey(info, cacheDataSource, parent)
-  if (!cacheKey) return null
+  if (!cacheKey) {return null}
   return cacheDataSource.getCached<T>(cacheKey)
 }
 

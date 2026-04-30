@@ -14,7 +14,7 @@ import { Portal } from 'nft/components/common/Portal'
 import { RefObject, forwardRef, useCallback, useEffect, useRef } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { useAppSelector } from 'state/hooks'
-import { Button, ButtonProps, Flex, Popover } from 'ui/src'
+import { Button, ButtonProps, Flex, Popover, SpinningLoader } from 'ui/src'
 import { Unitag } from 'ui/src/components/icons/Unitag'
 import { breakpoints } from 'ui/src/theme'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
@@ -23,7 +23,6 @@ import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
 import { TestID } from 'uniswap/src/test/fixtures/testIDs'
-import { isIFramed } from 'utils/isIFramed'
 
 const TextStyled = styled.span<{ marginRight?: number }>`
   flex: 1 1 auto;
@@ -105,16 +104,19 @@ function Web3StatusInner() {
   const accountDrawer = useAccountDrawer()
   const handleWalletDropdownClick = useCallback(() => {
     sendAnalyticsEvent(InterfaceEventName.ACCOUNT_DROPDOWN_BUTTON_CLICKED)
+    if (account.address) {
+      sendAnalyticsEvent(InterfaceEventName.MINI_PORTFOLIO_TOGGLED, { type: 'open' })
+    }
     accountDrawer.toggle()
-  }, [accountDrawer])
+  }, [account.address, accountDrawer])
 
   const { hasPendingActivity, pendingActivityCount } = usePendingActivity()
   const { accountIdentifier, hasUnitag, hasRecent } = useAccountIdentifier()
 
-  // TODO(WEB-4173): Remove isIFrame check when we can update wagmi to version >= 2.9.4
-  if ((account.isConnecting || account.isReconnecting) && hasRecent && !isIFramed()) {
+  // Reconnecting / connecting UI when we still have a cached identifier (wagmi ≥2.9.4 handles iframe contexts).
+  if ((account.isConnecting || account.isReconnecting) && hasRecent) {
     return (
-      <Web3StatusGeneric loading isDisabled onPress={handleWalletDropdownClick} ref={ref}>
+      <Web3StatusGeneric opacity={0.6} onPress={handleWalletDropdownClick} ref={ref}>
         <AddressAndChevronContainer $loading={true}>
           <TextStyled marginRight={hasUnitag ? 32 : 0}>
             {accountIdentifier}
@@ -127,33 +129,32 @@ function Web3StatusInner() {
 
   if (account.address) {
     return (
-      <Trace
-        logPress
-        eventOnTrigger={InterfaceEventName.MINI_PORTFOLIO_TOGGLED}
-        properties={{ type: 'open' }}
-      >
-        <Web3StatusGeneric
-          isDisabled={Boolean(switchingChain)}
-          data-testid={TestID.Web3StatusConnected}
-          onPress={handleWalletDropdownClick}
-          loading={hasPendingActivity}
-          ref={ref}
-          icon={!hasPendingActivity ? <StatusIcon size={24} showMiniIcons={false} /> : undefined}
-        >
-          {hasPendingActivity ? (
-            <TextStyled>
-              <Trans i18nKey="activity.pending" values={{ pendingActivityCount }} />
-            </TextStyled>
+      <Web3StatusGeneric
+        data-testid={TestID.Web3StatusConnected}
+        onPress={handleWalletDropdownClick}
+        ref={ref}
+        opacity={switchingChain || hasPendingActivity ? 0.6 : 1}
+        icon={
+          hasPendingActivity ? (
+            <SpinningLoader size={24} />
           ) : (
-            <AddressAndChevronContainer>
-              <TextStyled marginRight={hasUnitag ? 32 : 0}>
-                {accountIdentifier}
-              </TextStyled>
-              {hasUnitag && <Unitag size={18} />}
-            </AddressAndChevronContainer>
-          )}
-        </Web3StatusGeneric>
-      </Trace>
+            <StatusIcon size={24} showMiniIcons={false} />
+          )
+        }
+      >
+        {hasPendingActivity ? (
+          <TextStyled>
+            <Trans i18nKey="activity.pending" values={{ pendingActivityCount }} />
+          </TextStyled>
+        ) : (
+          <AddressAndChevronContainer>
+            <TextStyled marginRight={hasUnitag ? 32 : 0}>
+              {accountIdentifier}
+            </TextStyled>
+            {hasUnitag && <Unitag size={18} />}
+          </AddressAndChevronContainer>
+        )}
+      </Web3StatusGeneric>
     )
   }
 

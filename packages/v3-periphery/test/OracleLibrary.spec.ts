@@ -1,12 +1,12 @@
 import { expect } from 'chai'
-import { ethers, waffle } from 'hardhat'
+import { ethers } from 'hardhat'
+import { loadFixture } from '@nomicfoundation/hardhat-network-helpers'
 import { BigNumber, BigNumberish, constants, ContractFactory, Contract } from 'ethers'
 import { OracleTest, TestERC20 } from '../typechain'
 import { expandTo18Decimals } from './shared/expandTo18Decimals'
-import snapshotGasCost from './shared/snapshotGasCost'
+import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 
 describe('OracleLibrary', () => {
-  let loadFixture: ReturnType<typeof waffle.createFixtureLoader>
   let tokens: TestERC20[]
   let oracle: OracleTest
 
@@ -30,10 +30,6 @@ describe('OracleLibrary', () => {
       oracle: oracle as OracleTest,
     }
   }
-
-  before('create fixture loader', async () => {
-    loadFixture = waffle.createFixtureLoader(await (ethers as any).getSigners())
-  })
 
   beforeEach('deploy fixture', async () => {
     const fixtures = await loadFixture(oracleTestFixture)
