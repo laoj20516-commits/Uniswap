@@ -67,6 +67,7 @@ export function revertHardhat(this: Mocha.Context) {
   })
 }
 
+/* eslint-disable import/no-unused-modules -- barrel re-exports for Cypress e2e helpers */
 /** Revert back to MAINNET. Used after each test which changes chains. */
 export function resetHardhatChain() {
   cy.window().then((win) => {

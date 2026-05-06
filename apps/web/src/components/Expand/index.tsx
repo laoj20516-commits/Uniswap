@@ -1,16 +1,17 @@
 import Column from 'components/deprecated/Column'
-import Row, { RowBetween } from 'components/deprecated/Row'
 import styled from 'lib/styled-components'
 import { PropsWithChildren, ReactElement } from 'react'
 import { ChevronDown } from 'react-feather'
-import { HeightAnimator } from 'ui/src'
+import { Flex, HeightAnimator, styled as tamaguiStyled } from 'ui/src'
 import { iconSizes } from 'ui/src/theme'
 
-const ButtonContainer = styled(Row)`
-  cursor: pointer;
-  justify-content: flex-end;
-  width: unset;
-`
+const ButtonContainer = tamaguiStyled(Flex, {
+  row: true,
+  alignItems: 'center',
+  cursor: 'pointer',
+  justifyContent: 'flex-end',
+  width: 'unset',
+})
 
 const ExpandIcon = styled(ChevronDown)<{ $isOpen: boolean }>`
   color: ${({ theme }) => theme.neutral2};
@@ -46,13 +47,13 @@ export default function Expand({
 }>) {
   return (
     <Wrapper $padding={padding}>
-      <RowBetween>
+      <Flex row width="100%" alignItems="center" justifyContent="space-between">
         {header}
-        <ButtonContainer data-testid={testId} onClick={onToggle} aria-expanded={isOpen}>
+        <ButtonContainer data-testid={testId} onPress={onToggle} aria-expanded={isOpen}>
           {button}
           <ExpandIcon $isOpen={isOpen} size={iconSizes[iconSize]} />
         </ButtonContainer>
-      </RowBetween>
+      </Flex>
       <HeightAnimator open={isOpen}>
         <Content gap="md">{children}</Content>
       </HeightAnimator>

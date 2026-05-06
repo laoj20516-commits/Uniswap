@@ -9,7 +9,10 @@ import { useRecentlySearchedTokens } from 'uniswap/src/components/TokenSelector/
 import { useTrendingTokensOptions } from 'uniswap/src/components/TokenSelector/hooks/useTrendingTokensOptions'
 import { OnSelectCurrency, TokenSectionsHookProps } from 'uniswap/src/components/TokenSelector/types'
 import { isSwapListLoading } from 'uniswap/src/components/TokenSelector/utils'
-import { OnchainItemSectionName, type OnchainItemSection } from 'uniswap/src/components/lists/OnchainItemList/types'
+import {
+  OnchainItemSectionName,
+  type OnchainItemSection,
+} from 'uniswap/src/components/lists/OnchainItemList/types'
 import { TokenSelectorOption } from 'uniswap/src/components/lists/items/types'
 import { useOnchainItemListSection } from 'uniswap/src/components/lists/utils'
 import { GqlResult } from 'uniswap/src/data/types'
@@ -18,6 +21,8 @@ import { getSwappableTokensErrorText } from 'uniswap/src/features/bridging/utils
 import { selectHasCustomFavoriteTokens } from 'uniswap/src/features/favorites/selectors'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import { isMobileApp } from 'utilities/src/platform'
+
+type TokenSwapInputSectionsSnapshot = { data: OnchainItemSection<TokenSelectorOption>[] | undefined }
 
 // eslint-disable-next-line complexity
 function useTokenSectionsForSwapInput({
@@ -79,7 +84,7 @@ function useTokenSectionsForSwapInput({
     (!commonTokenOptions && commonTokenOptionsLoading) ||
     (!bridgingTokenOptions && bridgingTokenOptionsLoading)
 
-  const refetchAllRef = useRef<() => Promise<any>>(async () => ({ data: undefined }))
+  const refetchAllRef = useRef<() => Promise<TokenSwapInputSectionsSnapshot>>(async () => ({ data: undefined }))
 
   const suggestedSectionOptions = useMemo(() => [commonTokenOptions ?? []], [commonTokenOptions])
   const suggestedSection = useOnchainItemListSection({
@@ -141,7 +146,7 @@ function useTokenSectionsForSwapInput({
     hasCustomFavoriteTokens,
   ])
 
-  refetchAllRef.current = async (): Promise<any> => {
+  refetchAllRef.current = async (): Promise<TokenSwapInputSectionsSnapshot> => {
     await Promise.all([
       refetchPortfolioTokenOptions?.(),
       refetchTrendingTokenOptions?.(),

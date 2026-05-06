@@ -1,4 +1,4 @@
-import { UserState } from '../../src/state/user/reducer'
+import type { UserState } from '../../src/state/user/reducer'
 
 /**
  * This sets the initial value of the "user" slice in localStorage.

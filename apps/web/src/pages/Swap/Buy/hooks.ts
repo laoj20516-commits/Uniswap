@@ -11,6 +11,7 @@ import {
   useFiatOnRampAggregatorSupportedTokensQuery,
 } from 'uniswap/src/features/fiatOnRamp/api'
 import { FORCountry, FiatCurrencyInfo, FiatOnRampCurrency } from 'uniswap/src/features/fiatOnRamp/types'
+import { currencyKey } from 'utils/currencyKey'
 import { getFiatCurrencyComponents } from 'utils/formatNumbers'
 
 type FiatOnRampCurrencyInfo = {
@@ -83,13 +84,25 @@ export function useFiatOnRampSupportedTokens(
     })
 
   const supportedTokens = useMemo(() => {
-    return (
-      quoteCurrencyOptions?.supportedTokens?.map((currency) => {
-        const meldCurrencyCode = currency.cryptoCurrencyCode
-        const currencyInfo = meldSupportedCurrencyToCurrencyInfo(currency)
-        return { currencyInfo, meldCurrencyCode }
-      }) ?? []
-    )
+    const raw = quoteCurrencyOptions?.supportedTokens
+    if (!raw?.length) {
+      return []
+    }
+    const seen = new Set<string>()
+    const out: FiatOnRampCurrency[] = []
+    for (const currency of raw) {
+      const currencyInfo = meldSupportedCurrencyToCurrencyInfo(currency)
+      if (!currencyInfo) {
+        continue
+      }
+      const key = currencyKey(currencyInfo.currency)
+      if (seen.has(key)) {
+        continue
+      }
+      seen.add(key)
+      out.push({ currencyInfo, meldCurrencyCode: currency.cryptoCurrencyCode })
+    }
+    return out
   }, [quoteCurrencyOptions?.supportedTokens])
 
   return {

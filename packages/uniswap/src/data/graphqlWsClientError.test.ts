@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals'
-import { normalizeGraphqlWsSubscribeError } from './graphqlWsClientError'
+import { normalizeGraphqlWsSubscribeError } from 'uniswap/src/data/graphqlWsClientError'
 
 describe('normalizeGraphqlWsSubscribeError', () => {
   it('should extract httpStatus from Error message', () => {

@@ -1,6 +1,9 @@
 /* eslint-env node */
+/**
+ * Statsig dev-proxy smoke: real HTTP to a temporary backend on 127.0.0.1 (no jsdom, no setupTests, no nock).
+ * Jest project: `jest.config.node-http-smoke.cjs` (see file header there).
+ */
 const express = require('express')
-const nock = require('nock')
 const request = require('supertest')
 
 const ENV_KEYS = ['REACT_APP_BACKEND_BASE_URL', 'BACKEND_BASE_URL']
@@ -16,7 +19,6 @@ describe('setupProxy statsig proxy smoke', () => {
     jest.spyOn(console, 'log').mockImplementation(() => {})
     jest.spyOn(console, 'warn').mockImplementation(() => {})
     jest.spyOn(console, 'error').mockImplementation(() => {})
-    nock.enableNetConnect('127.0.0.1')
     envSnapshot = {}
     for (const key of ENV_KEYS) {
       envSnapshot[key] = process.env[key]
@@ -36,8 +38,6 @@ describe('setupProxy statsig proxy smoke', () => {
         process.env[key] = envSnapshot[key]
       }
     }
-    nock.cleanAll()
-    nock.disableNetConnect()
     jest.restoreAllMocks()
   })
 
@@ -72,12 +72,13 @@ describe('setupProxy statsig proxy smoke', () => {
     const res = await request(webApp).get('/v1/statsig-proxy/health')
     expect([502, 504]).toContain(res.status)
     if (res.status === 502) {
+      /* eslint-disable jest/no-conditional-expect -- 502 response includes error body; 504 does not */
       expect(res.body).toEqual(
         expect.objectContaining({
           error: 'Statsig proxy: backend unreachable',
         }),
       )
+      /* eslint-enable jest/no-conditional-expect */
     }
   })
 })
-

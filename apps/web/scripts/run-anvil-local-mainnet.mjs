@@ -142,6 +142,18 @@ function parseFundAddresses(raw) {
     .filter((a) => /^0x[a-fA-F0-9]{40}$/.test(a))
 }
 
+/** @param {string} repoRootDir */
+function readOptionalFundAddressesFile(repoRootDir) {
+  const fp = join(repoRootDir, '.anvil-extra-funded-addresses')
+  if (!existsSync(fp)) return ''
+  const raw = readFileSync(fp, 'utf-8')
+  const lines = raw
+    .split(/\r?\n/)
+    .map((line) => line.replace(/#.*/, '').trim())
+    .filter(Boolean)
+  return lines.join(',')
+}
+
 /** @param {string} addressesRaw */
 async function fundExtraAddresses(addressesRaw) {
   const addresses = parseFundAddresses(addressesRaw)

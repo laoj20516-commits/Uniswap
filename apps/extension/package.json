@@ -31,7 +31,7 @@
     "react-native-gesture-handler": "2.21.2",
     "react-native-reanimated": "patch:react-native-reanimated@npm%3A3.19.5#~/.yarn/patches/react-native-reanimated-npm-3.19.5-b7c77f9a7b.patch",
     "react-native-svg": "15.10.1",
-    "react-native-web": "0.19.13",
+    "react-native-web": "patch:react-native-web@npm%3A0.20.0#./.yarn/patches/react-native-web-npm-0.20.0-21a55ab59f.patch",
     "react-qr-code": "2.0.12",
     "react-redux": "8.0.5",
     "react-router-dom": "6.10.0",

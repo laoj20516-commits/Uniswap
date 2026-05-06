@@ -75,6 +75,7 @@
     "response-time": "2.3.3",
     "tronweb": "6.0.3",
     "typeorm": "0.3.25",
+    "uniswap": "workspace:*",
     "uniswap-v2-subgraph": "workspace:*",
     "uniswap-v3-subgraph": "workspace:*",
     "viem": "2.23.4",

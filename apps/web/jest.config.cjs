@@ -21,18 +21,27 @@ const {
   resolveWebJestCacheDirectory,
   getMonorepoSdkJestModuleNameMapper,
 } = require('../../config/jest-presets/jest/web-app-jest.cjs')
+const { getTamaguiWebJestModuleNameMapper } = require('../../config/jest-presets/jest/tamagui-web-jest-moduleNameMapper.cjs')
 
 const base = stripGlobalOnlyJestKeys(createJestConfig(cracoConfig, { env: process.env.NODE_ENV }))
 
 // Craco/CRA resolves `rootDir` from `process.cwd()`, not from this file. When Jest loads this
 // config from the monorepo root (`jest.config.web.cjs` → `projects`), cwd is wrong unless fixed.
 const rootDir = __dirname
+/** Jest’s resolver does not always honor `package.json` `exports` for `msw/node`; map to the on-disk CJS entry. */
+const mswNodePath = path.join(path.dirname(require.resolve('msw/package.json')), 'lib', 'node', 'index.js')
+/** `@mswjs/interceptors` does not export `package.json`; derive from hoisted `node_modules` next to `msw`. */
+const mswInterceptorsNodeDir = path.join(path.dirname(mswNodePath), '..', '..', '..', '@mswjs', 'interceptors', 'lib', 'node', 'interceptors')
 
 const reactActEnvPath = require.resolve('../../config/jest-presets/jest/jest-react-act-env.cjs')
 const reanimatedShimPath = require.resolve(
   '../../config/jest-presets/jest/jest-react-native-reanimated-shim.cjs',
 )
 const baseSetupFiles = Array.isArray(base.setupFiles) ? base.setupFiles : []
+
+const tamaguiWebMapper = getTamaguiWebJestModuleNameMapper({
+  resolveRoots: [rootDir, path.join(rootDir, '..', '..')],
+})
 
 // Windows workers + cache: generic `config/jest-presets/jest/jest-cache-directory.cjs`,
 // web binding `config/jest-presets/jest/web-jest-cache-directory.cjs`.
@@ -71,6 +80,11 @@ module.exports = {
     '^hooks/wagmiConnectWrappers$': '<rootDir>/src/hooks/wagmiConnectWrappers.tsx',
     '^@/hooks/wagmiConnectWrappers$': '<rootDir>/src/hooks/wagmiConnectWrappers.tsx',
     '^backend-statsig-local-init$': path.join(__dirname, '..', '..', 'backend', 'src', 'routes', 'statsig.ts'),
+    '^msw/node$': mswNodePath,
+    '^@mswjs/interceptors/ClientRequest$': path.join(mswInterceptorsNodeDir, 'ClientRequest', 'index.js'),
+    '^@mswjs/interceptors/XMLHttpRequest$': path.join(mswInterceptorsNodeDir, 'XMLHttpRequest', 'index.js'),
+    '^@mswjs/interceptors/fetch$': path.join(mswInterceptorsNodeDir, 'fetch', 'index.js'),
+    ...tamaguiWebMapper,
   },
   collectCoverageFrom: [
     'src/**/*.ts*',

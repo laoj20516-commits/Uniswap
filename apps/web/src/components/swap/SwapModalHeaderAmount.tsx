@@ -2,11 +2,11 @@ import { Currency, CurrencyAmount } from '@uniswap/sdk-core'
 import CurrencyLogo from 'components/Logo/CurrencyLogo'
 import { MouseoverTooltip } from 'components/Tooltip'
 import Column from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import styled from 'lib/styled-components'
 import { PropsWithChildren, ReactNode } from 'react'
 import { TextProps } from 'rebass'
 import { ThemedText } from 'theme/components'
+import { Flex } from 'ui/src'
 import { useDeviceDimensions } from 'ui/src/hooks/useDeviceDimensions'
 import { breakpoints } from 'ui/src/theme'
 import { CurrencyField } from 'uniswap/src/types/currency'
@@ -55,7 +55,7 @@ export function SwapModalHeaderAmount({
   const { formatNumber, formatReviewSwapCurrencyAmount } = useFormatter()
 
   return (
-    <Row align="center" justify="space-between" gap="md">
+    <Flex row width="100%" alignItems="center" justifyContent="space-between" gap="$gap12">
       <Column gap="xs">
         {label && (
           <ThemedText.BodySecondary>
@@ -81,6 +81,6 @@ export function SwapModalHeaderAmount({
         </Column>
       </Column>
       <CurrencyLogo currency={currency} size={36} />
-    </Row>
+    </Flex>
   )
 }

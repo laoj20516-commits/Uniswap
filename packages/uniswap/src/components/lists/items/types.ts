@@ -41,6 +41,12 @@ export interface PoolOption extends BaseOption {
   protocolVersion: ProtocolVersion
   hookAddress?: string
   feeTier: number
+  token0Symbol?: string
+  token1Symbol?: string
+  tvlUSD?: number
+  volume24hUSD?: number
+  liquidityChange24hPercent?: number
+  apr24hPercent?: number
 }
 
 export type WalletOption = WalletByAddressOption | ENSAddressOption | UnitagOption

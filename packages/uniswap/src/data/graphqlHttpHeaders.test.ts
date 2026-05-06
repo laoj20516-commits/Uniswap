@@ -14,7 +14,7 @@ jest.mock('uniswap/src/constants/urls', () => ({
 
 jest.mock('uniswap/src/data/constants', () => ({
   REQUEST_SOURCE: 'uniswap-test',
-  getVersionHeader: () => '9.9.9-test',
+  getVersionHeader: (): string => '9.9.9-test',
 }))
 
 import { config as mockedUniswapConfig } from 'uniswap/src/config'

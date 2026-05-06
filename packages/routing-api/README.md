@@ -72,6 +72,7 @@ These variables tune **Tenderly HTTP timeouts**, **per-RPC failover** across hea
 | `RPC_GATEWAY_CALL_FAILOVER_MAX_ATTEMPTS` | `3` | Max providers to try per call (capped by the number of configured providers, max 8). |
 | `ROUTING_API_QUOTE_RESILIENCE_HEADERS` | `true` | Set to `0` or `false` to disable extra headers on 200 quote responses. |
 | `ROUTING_API_QUOTE_CACHE_HIT_MAX_AGE_SEC` | `5` | When the quote used a cached route (`hitsCachedRoutes`), sets `Cache-Control: private, max-age=…, stale-while-revalidate=2`. Use `0` for `private, no-store` even on cache hit. |
+| `ROUTING_API_SIMULATE_DECOMMISSION` | (off) | Set to `1` on the **Lambda / API** environment so the root quote handler ([`lib/handlers/index.ts`](lib/handlers/index.ts)) randomly returns **HTTP 500** with body `errorCode: 'DECOMMISSIONED'` (migration or client-resilience drills). **Default is off** — without this, quotes behave normally. Clients may send header **`x-disable-decommission-failure`** to bypass the simulated failure when the env flag is on. |
 
 Successful quotes may include:
 

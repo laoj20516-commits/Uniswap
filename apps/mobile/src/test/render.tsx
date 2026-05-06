@@ -18,6 +18,7 @@ import { store as appStore, persistedReducer } from 'src/app/store'
 import { BlankUrlProvider } from 'uniswap/src/contexts/UrlContext'
 import { Resolvers } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { fiatOnRampAggregatorApi } from 'uniswap/src/features/fiatOnRamp/api'
+import { StatsigTestProvider } from 'uniswap/src/features/gating/StatsigTestProvider'
 import i18n from 'uniswap/src/i18n'
 import { AutoMockedApolloProvider } from 'uniswap/src/test/mocks'
 import { SharedWalletProvider } from 'wallet/src/providers/SharedWalletProvider'
@@ -30,6 +31,11 @@ type ExtendedRenderOptions = RenderOptions & {
   resolvers?: Resolvers
   preloadedState?: PreloadedState<MobileState>
   store?: AppStore
+  /**
+   * Bootstrap gates for real `useGateValue` / feature-flag hooks (in-memory client, no network).
+   * Same idea as `apps/web` `render(..., { statsigGateValues })` — do not nest a second Statsig root.
+   */
+  statsigGateValues?: Record<string, boolean>
 }
 
 /**
@@ -44,6 +50,7 @@ export function renderWithProviders(
   {
     resolvers,
     preloadedState = {},
+    statsigGateValues,
     // Automatically create a store instance if no store was passed in
     store = configureStore({
       reducer: persistedReducer,
@@ -56,18 +63,21 @@ export function renderWithProviders(
   store: EnhancedStore
 } {
   function Wrapper({ children }: PropsWithChildren<unknown>): JSX.Element {
+    // Statsig outside I18n/Redux matches `App.tsx` (`StatsigProviderWrapper` → … → `I18nextProvider` → `SharedWalletProvider`).
     return (
-      <I18nextProvider i18n={i18n}>
-        <AutoMockedApolloProvider resolvers={resolvers}>
-          <BlankUrlProvider>
-            <SharedWalletProvider reduxStore={store}>
-              <NavigationContainer ref={navigationRef}>
-                <MobileWalletNavigationProvider>{children}</MobileWalletNavigationProvider>
-              </NavigationContainer>
-            </SharedWalletProvider>
-          </BlankUrlProvider>
-        </AutoMockedApolloProvider>
-      </I18nextProvider>
+      <StatsigTestProvider gateValues={statsigGateValues ?? {}}>
+        <I18nextProvider i18n={i18n}>
+          <SharedWalletProvider reduxStore={store}>
+            <AutoMockedApolloProvider resolvers={resolvers}>
+              <BlankUrlProvider>
+                <NavigationContainer ref={navigationRef}>
+                  <MobileWalletNavigationProvider>{children}</MobileWalletNavigationProvider>
+                </NavigationContainer>
+              </BlankUrlProvider>
+            </AutoMockedApolloProvider>
+          </SharedWalletProvider>
+        </I18nextProvider>
+      </StatsigTestProvider>
     )
   }
 
@@ -81,6 +91,7 @@ type ExtendedRenderHookOptions<P> = RenderHookOptions<P> & {
   resolvers?: Resolvers
   preloadedState?: PreloadedState<MobileState>
   store?: AppStore
+  statsigGateValues?: Record<string, boolean>
 }
 
 type RenderHookWithProvidersResult<R, P = undefined> = Omit<RenderHookResult<R, P>, 'rerender'> & {
@@ -114,6 +125,7 @@ export function renderHookWithProviders<P, R>(
   const {
     resolvers,
     preloadedState = {},
+    statsigGateValues,
     // Automatically create a store instance if no store was passed in
     store = configureStore({
       reducer: persistedReducer,
@@ -125,17 +137,19 @@ export function renderHookWithProviders<P, R>(
 
   function Wrapper({ children }: PropsWithChildren<unknown>): JSX.Element {
     return (
-      <I18nextProvider i18n={i18n}>
-        <AutoMockedApolloProvider resolvers={resolvers}>
-          <BlankUrlProvider>
-            <NavigationContainer ref={navigationRef}>
-              <SharedWalletProvider reduxStore={store}>
-                <MobileWalletNavigationProvider>{children}</MobileWalletNavigationProvider>
-              </SharedWalletProvider>
-            </NavigationContainer>
-          </BlankUrlProvider>
-        </AutoMockedApolloProvider>
-      </I18nextProvider>
+      <StatsigTestProvider gateValues={statsigGateValues ?? {}}>
+        <I18nextProvider i18n={i18n}>
+          <SharedWalletProvider reduxStore={store}>
+            <AutoMockedApolloProvider resolvers={resolvers}>
+              <BlankUrlProvider>
+                <NavigationContainer ref={navigationRef}>
+                  <MobileWalletNavigationProvider>{children}</MobileWalletNavigationProvider>
+                </NavigationContainer>
+              </BlankUrlProvider>
+            </AutoMockedApolloProvider>
+          </SharedWalletProvider>
+        </I18nextProvider>
+      </StatsigTestProvider>
     )
   }
 

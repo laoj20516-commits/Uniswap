@@ -12,7 +12,8 @@
 jest.mock('react-native-device-info', () => ({
   __esModule: true,
   default: {
-    getUniqueId: jest.fn(() => 'test-device-id'),
+    /** Used by `utilities/src/device/getUniqueId.native` → `datadog.web` local init and other call sites. */
+    getUniqueId: jest.fn(async () => 'jest-uniswap-device-id'),
     getVersion: jest.fn(() => '1.0.0'),
     getBuildNumber: jest.fn(() => '1'),
     getSystemName: jest.fn(() => 'iOS'),

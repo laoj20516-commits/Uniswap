@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals'
 
-import { getPublicAssetUrl } from './publicAssetUrl'
+import { getPublicAssetUrl } from 'utils/publicAssetUrl'
 
 describe('getPublicAssetUrl', () => {
   const env = process.env as Record<string, string | undefined>

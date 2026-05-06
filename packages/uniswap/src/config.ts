@@ -13,6 +13,7 @@ import {
   INCLUDE_PROTOTYPE_FEATURES,
   INFURA_KEY,
   IS_E2E_TEST,
+  LOCAL_DATADOG,
   ONESIGNAL_APP_ID,
   QUICKNODE_ENDPOINT_NAME,
   QUICKNODE_ENDPOINT_TOKEN,
@@ -48,6 +49,7 @@ const dotenvGraphqlUrlOverride = GRAPHQL_URL_OVERRIDE
 const dotenvIncludePrototypeFeatures = INCLUDE_PROTOTYPE_FEATURES
 const dotenvInfuraKey = INFURA_KEY
 const dotenvIsE2eTest = IS_E2E_TEST
+const dotenvLocalDatadog = LOCAL_DATADOG
 const dotenvOnesignalAppId = ONESIGNAL_APP_ID
 const dotenvQuicknodeEndpointName = QUICKNODE_ENDPOINT_NAME
 const dotenvQuicknodeEndpointToken = QUICKNODE_ENDPOINT_TOKEN
@@ -68,6 +70,7 @@ import {
   resolveBackendAffixedPath as resolveBackendAffixedPathFromEnv,
 } from 'uniswap/src/utils/backendAffixedPath'
 import { getGraphqlHttpMountPath } from 'uniswap/src/utils/graphqlHttpPath'
+import { markLocalDatadogObservabilityFromApp } from 'utilities/src/logger/datadog/isLocalDatadog'
 
 /** 见 {@link resolveBackendAffixedPathFromEnv}；绑定 env + document hostname。 */
 function resolveBackendAffixedPath(path: string): string {
@@ -98,6 +101,8 @@ export interface Config {
   appsflyerAppId: string
   datadogClientToken: string
   datadogProjectId: string
+  /** Memory-only Datadog-shaped observability; skips real Datadog SDK init/upload when true. */
+  localDatadogObservability: boolean
   /** ConnectRPC Data API 根 URL（含 service 名）；空则 urls 回退 gateway */
   dataApiServiceUrlOverride: string
   isE2ETest: boolean
@@ -160,6 +165,10 @@ const _config: Config = {
   datadogClientToken:
     process.env.REACT_APP_DATADOG_CLIENT_TOKEN || process.env.DATADOG_CLIENT_TOKEN || dotenvDatadogClientToken,
   datadogProjectId: process.env.REACT_APP_DATADOG_PROJECT_ID || process.env.DATADOG_PROJECT_ID || dotenvDatadogProjectId,
+  localDatadogObservability:
+    process.env.REACT_APP_LOCAL_DATADOG?.toLowerCase() === 'true' ||
+    process.env.LOCAL_DATADOG?.toLowerCase() === 'true' ||
+    dotenvLocalDatadog?.toLowerCase() === 'true',
   dataApiServiceUrlOverride: ((): string => {
     const explicit =
       process.env.REACT_APP_DATA_API_URL_OVERRIDE ||
@@ -267,6 +276,8 @@ const _config: Config = {
     process.env.WALLETCONNECT_PROJECT_ID_BETA || dotenvWalletconnectProjectIdBeta,
   walletConnectProjectIdDev: process.env.WALLETCONNECT_PROJECT_ID_DEV || dotenvWalletconnectProjectIdDev,
 }
+
+markLocalDatadogObservabilityFromApp(_config.localDatadogObservability)
 
 export const config = Object.freeze(_config)
 

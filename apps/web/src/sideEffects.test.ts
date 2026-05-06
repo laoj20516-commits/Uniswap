@@ -30,7 +30,7 @@ describe('installWalletConnectPulseRequestRewrite', () => {
 
   it('should rewrite pulse string URL to local proxy before calling the prior fetch implementation', async () => {
     const received: string[] = []
-    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    window.fetch = (input: RequestInfo | URL, _init?: RequestInit) => {
       const url =
         typeof input === 'string'
           ? input
@@ -50,7 +50,7 @@ describe('installWalletConnectPulseRequestRewrite', () => {
 
   it('should rewrite pulse URL when passing a URL object', async () => {
     const received: string[] = []
-    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    window.fetch = (input: RequestInfo | URL, _init?: RequestInit) => {
       const url =
         typeof input === 'string'
           ? input
@@ -70,7 +70,7 @@ describe('installWalletConnectPulseRequestRewrite', () => {
 
   it('should rewrite pulse URL when passing a Request whose url targets pulse', async () => {
     const received: string[] = []
-    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    window.fetch = (input: RequestInfo | URL, _init?: RequestInit) => {
       const url =
         typeof input === 'string'
           ? input
@@ -90,7 +90,7 @@ describe('installWalletConnectPulseRequestRewrite', () => {
 
   it('should pass non-pulse URLs through unchanged', async () => {
     const received: string[] = []
-    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    window.fetch = (input: RequestInfo | URL, _init?: RequestInit) => {
       const url =
         typeof input === 'string'
           ? input
@@ -112,7 +112,7 @@ describe('installWalletConnectPulseRequestRewrite', () => {
     envRecord.REACT_APP_WALLETCONNECT_PULSE_PROXY_DISABLED = '1'
 
     const received: string[] = []
-    window.fetch = (input: RequestInfo | URL, init?: RequestInit) => {
+    window.fetch = (input: RequestInfo | URL, _init?: RequestInit) => {
       const url =
         typeof input === 'string'
           ? input

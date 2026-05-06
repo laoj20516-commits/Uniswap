@@ -10,7 +10,6 @@ import { formatCurrencySymbol } from 'components/CurrencyInputPanel/utils'
 import CurrencyLogo from 'components/Logo/CurrencyLogo'
 import { StyledNumericalInput } from 'components/NumericalInput'
 import CurrencySearchModal from 'components/SearchModal/CurrencySearchModal'
-import Row from 'components/deprecated/Row'
 import { parseUnits } from 'ethers/lib/utils'
 import { PrefetchBalancesWrapper } from 'graphql/data/apollo/AdaptiveTokenBalancesProvider'
 import JSBI from 'jsbi'
@@ -25,6 +24,7 @@ import { ClickableStyle } from 'theme/components/styles'
 import { Locale } from 'uniswap/src/features/language/constants'
 import { InterfaceEventNameLocal } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
+import { Flex } from 'ui/src'
 import {
   NumberType,
   formatCurrencyAmount as formatCurrencyAmountWithoutUserLocale,
@@ -218,7 +218,7 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
 
   return (
     <Container>
-      <Row justify="space-between">
+      <Flex row width="100%" alignItems="center" justifyContent="space-between">
         <LimitPriceInputLabel
           currency={baseCurrency}
           showCurrencyMessage={!!formattedLimitPriceOutputAmount}
@@ -227,7 +227,7 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
         <ReverseIconContainer onClick={onInvertLimitPrices}>
           <ReversedArrowsIcon size="16px" />
         </ReverseIconContainer>
-      </Row>
+      </Flex>
       <TextInputRow>
         <StyledNumericalInput
           disabled={!(baseCurrency && quoteCurrency)}
@@ -239,18 +239,18 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
         {quoteCurrency && (
           <OutputCurrencyContainer>
             <OutputCurrencyButton onClick={() => setCurrencySelectModalField('outputCurrency')}>
-              <Row gap="xs" width="unset">
+              <Flex row alignItems="center" gap="$gap4">
                 <CurrencyLogo currency={quoteCurrency} size={16} />
                 <ThemedText.BodyPrimary className="token-symbol-container">
                   {formatCurrencySymbol(quoteCurrency)}
                 </ThemedText.BodyPrimary>
-              </Row>
+              </Flex>
             </OutputCurrencyButton>
           </OutputCurrencyContainer>
         )}
       </TextInputRow>
-      <Row marginTop="8px" justify="space-between">
-        <Row gap="sm">
+      <Flex row width="100%" alignItems="center" justifyContent="space-between" mt="$spacing8">
+        <Flex row alignItems="center" gap="$gap8">
           <LimitCustomMarketPriceButton
             key="limit-price-market"
             customAdjustmentPercentage={(() => {
@@ -281,8 +281,8 @@ export function LimitPriceInputPanel({ onCurrencySelect }: LimitPriceInputPanelP
               />
             )
           })}
-        </Row>
-      </Row>
+        </Flex>
+      </Flex>
       <CurrencySearchModal
         isOpen={Boolean(currencySelectModalField)}
         onDismiss={() => setCurrencySelectModalField(undefined)}

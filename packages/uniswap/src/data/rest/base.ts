@@ -121,7 +121,16 @@ export function createConnectTransportWithDefaults(
 export const uniswapGetTransport = createConnectTransportWithDefaults({ useHttpGet: true })
 export const uniswapPostTransport = createConnectTransportWithDefaults()
 
-// The string arg to pass to the BE for chainId to get data for all networks
+/**
+ * Literal `chainId` sent on **live** ConnectRPC requests (Explore / Protocol / TokenRankings, etc.)
+ * when the UI needs aggregated multi-chain data. Must stay aligned with the backend contract.
+ *
+ * **Not** the switch for fixture mode: whether Explore uses static JSON and **which HTTP base** loads it
+ * are only `connectRestFixtureEnv` (`isConnectRestExploreFixtureActive`, `getConnectRestFixtureBaseUrl`, …).
+ * Fixture code reuses this same string only so snapshot names (`*.ALL_NETWORKS.json`) match the wire value.
+ *
+ * @see `uniswap/src/data/rest/fixtures/connectRestFixtureEnv.ts`
+ */
 export const ALL_NETWORKS_ARG = 'ALL_NETWORKS'
 
 /**

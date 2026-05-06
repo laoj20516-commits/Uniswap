@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Naam niet gevonden",
   "tdp.noInfoAvailable": "Geen tokeninformatie beschikbaar",
   "tdp.noTestnetSupportDescription": "Sommige testnetten ondersteunen het swappen, versturen of kopen van tokens niet.",
-  "tdp.stats.unsupportedChainDescription": "Tokenstatistieken en grafieken voor {{chain}} zijn beschikbaar op {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Tokenstatistieken en grafieken voor {{chain}} zijn beschikbaar op <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Symbool niet gevonden",
   "testnet.modal.swapDeepLink.description.toProdMode": "Voor deze actie moet de testnetmodus zijn uitgeschakeld. Je kunt de testnetmodus op elk moment via de instellingen weer inschakelen.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Voor deze actie moet de testnetmodus zijn ingeschakeld. Tokens op testnets hebben geen echte waarde. Je kunt de testnetmodus op elk moment via de instellingen weer uitschakelen.",

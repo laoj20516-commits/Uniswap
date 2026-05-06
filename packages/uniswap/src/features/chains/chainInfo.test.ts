@@ -159,7 +159,7 @@ describe('UNIVERSE_CHAIN_INFO Base rpcUrls (non-Playwright default)', () => {
       jest.doMock('utilities/src/environment/env', () => ({
         isPlaywrightEnv: (): boolean => false,
       }))
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
+       
       const {
         BASE_CHAIN_DEFAULT_RPC_URL,
         UNIVERSE_CHAIN_INFO,

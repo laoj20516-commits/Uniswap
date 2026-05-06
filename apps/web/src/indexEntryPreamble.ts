@@ -10,6 +10,49 @@ const seenRecoverableInterruptionTags = new Set<string>()
 const seenUnhandledRejectionFingerprints = new Set<string>()
 const MAX_UNHANDLED_REJECTION_FINGERPRINTS = 200
 
+/** Dev-only: stringify rejection reasons for console (avoids webpack overlay showing only `[object Object]`). */
+export function serializeUnknownReasonForDev(reason: unknown): string {
+  if (reason instanceof Error) {
+    const stack = typeof reason.stack === 'string' ? reason.stack : ''
+    return `${reason.name}: ${reason.message}${stack ? `\n${stack}` : ''}`
+  }
+  if (reason === null || reason === undefined) {
+    return String(reason)
+  }
+  const primitive = typeof reason
+  if (primitive === 'string' || primitive === 'number' || primitive === 'boolean' || primitive === 'bigint') {
+    return String(reason)
+  }
+  if (typeof reason === 'object') {
+    const r = reason as Record<string, unknown>
+    if (typeof r.shortMessage === 'string' || typeof r.message === 'string') {
+      const sm = typeof r.shortMessage === 'string' ? r.shortMessage : ''
+      const m = typeof r.message === 'string' ? r.message : ''
+      const joined = [sm, m].filter(Boolean).join(' | ')
+      if (joined) {
+        return joined
+      }
+    }
+    try {
+      return JSON.stringify(reason)
+    } catch {
+      return Object.prototype.toString.call(reason)
+    }
+  }
+  return String(reason)
+}
+
+/**
+ * CRA/webpack dev overlay displays non-{@link Error} rejection reasons as `[object Object]`.
+ * When we must surface the rejection, wrap plain objects in an {@link Error} with a serialized message.
+ */
+export function coercePlainUnhandledRejectionToError(reason: unknown): Error | null {
+  if (reason === null || typeof reason !== 'object' || reason instanceof Error) {
+    return null
+  }
+  return new Error(`Unhandled promise rejection: ${serializeUnknownReasonForDev(reason)}`)
+}
+
 type RejectionErrorLike = {
   code?: unknown
   message?: unknown
@@ -22,11 +65,12 @@ type RejectionErrorKind = 'external_wallet_noise' | 'application_fault_candidate
 type RejectionErrorSubkind =
   | 'coinbase_unauthorized_probe_4100'
   | 'wallet_user_rejected_4001'
+  | 'walletconnect_proposal_expired'
   | 'wallet_provider_connection_closed'
   | 'wallet_preferred_account_types_probe'
   | 'generic_unhandled_rejection'
 
-function extractUnhandledRejectionTelemetry(reason: unknown): {
+export function extractUnhandledRejectionTelemetry(reason: unknown): {
   fingerprint: string
   summary: string
   code?: number
@@ -52,6 +96,8 @@ function extractUnhandledRejectionTelemetry(reason: unknown): {
     safeCode === 4100 || lowerSummary.includes("must call 'eth_requestaccounts' before other methods")
   const isUserRejected = safeCode === 4001 || lowerSummary.includes('request rejected')
   const isPreferredAccountProbe = lowerSummary.includes('preferred account types')
+  /** WalletConnect v2: pairing / session proposal TTL elapsed before user approves (SDK may reject outside wagmi onError). */
+  const isWalletConnectProposalExpired = lowerSummary.includes('proposal expired')
   const isConnectionClosed = lowerSummary.includes('err_connection_closed') || lowerSummary.includes('network error')
   const mentionsWalletProvider =
     lowerSummary.includes('coinbase') ||
@@ -59,18 +105,24 @@ function extractUnhandledRejectionTelemetry(reason: unknown): {
     lowerSummary.includes('walletconnect') ||
     lowerSummary.includes('ethereum provider')
   const errorKind: RejectionErrorKind =
-    isCoinbase4100 || isUserRejected || isPreferredAccountProbe || (isConnectionClosed && mentionsWalletProvider)
+    isCoinbase4100 ||
+    isUserRejected ||
+    isWalletConnectProposalExpired ||
+    isPreferredAccountProbe ||
+    (isConnectionClosed && mentionsWalletProvider)
       ? 'external_wallet_noise'
       : 'application_fault_candidate'
   const errorSubkind: RejectionErrorSubkind = isCoinbase4100
     ? 'coinbase_unauthorized_probe_4100'
     : isUserRejected
       ? 'wallet_user_rejected_4001'
-    : isPreferredAccountProbe
-      ? 'wallet_preferred_account_types_probe'
-      : isConnectionClosed && mentionsWalletProvider
-        ? 'wallet_provider_connection_closed'
-        : 'generic_unhandled_rejection'
+      : isWalletConnectProposalExpired
+        ? 'walletconnect_proposal_expired'
+        : isPreferredAccountProbe
+          ? 'wallet_preferred_account_types_probe'
+          : isConnectionClosed && mentionsWalletProvider
+            ? 'wallet_provider_connection_closed'
+            : 'generic_unhandled_rejection'
   const fingerprint = [safeCode ?? 'na', errorName ?? 'na', summary].join('::')
   return { fingerprint, summary, code: safeCode, errorName, errorKind, errorSubkind }
 }
@@ -122,6 +174,13 @@ function installRecoverableGraphqlSubscriptionGuards(): void {
   window.addEventListener('error', (event: ErrorEvent) => {
     const recoverable = matchRecoverableWsInterruptionError(event.error ?? event.message)
     if (!recoverable.isRecoverable) {
+      if (__DEV__ && !isTestEnv()) {
+        const err = event.error
+        if (err && typeof err === 'object' && !(err instanceof Error)) {
+          // eslint-disable-next-line no-console
+          console.warn('[dev] window "error" (non-Error payload)', serializeUnknownReasonForDev(err))
+        }
+      }
       return
     }
     if (!isTestEnv() && recoverable.telemetryTag) {
@@ -147,6 +206,20 @@ function installRecoverableGraphqlSubscriptionGuards(): void {
         trackUnhandledRejectionTelemetry(event.reason)
       }
       const { errorKind } = extractUnhandledRejectionTelemetry(event.reason)
+      if (errorKind === 'application_fault_candidate') {
+        if (__DEV__ && !isTestEnv()) {
+          const coerced = coercePlainUnhandledRejectionToError(event.reason)
+          if (coerced) {
+            event.preventDefault()
+            queueMicrotask(() => {
+              throw coerced
+            })
+            return
+          }
+          // eslint-disable-next-line no-console
+          console.warn('[dev] unhandledrejection', serializeUnknownReasonForDev(event.reason))
+        }
+      }
       if (errorKind === 'external_wallet_noise') {
         event.preventDefault()
       }

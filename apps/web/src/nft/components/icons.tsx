@@ -21,11 +21,13 @@ export type SVGProps = React.SVGProps<SVGSVGElement> &
     height?: string | number
     width?: string | number
     gradientId?: string
+    backgroundColor?: string
   }
 
 function sanitizeSvgProps<T extends SVGProps>(props: T): React.SVGProps<SVGSVGElement> {
   const {
     onPress,
+    backgroundColor: _backgroundColor,
     onStartShouldSetResponder: _onStartShouldSetResponder,
     onStartShouldSetResponderCapture: _onStartShouldSetResponderCapture,
     onMoveShouldSetResponder: _onMoveShouldSetResponder,
@@ -38,7 +40,16 @@ function sanitizeSvgProps<T extends SVGProps>(props: T): React.SVGProps<SVGSVGEl
     ...rest
   } = props
 
-  return typeof onPress === 'function' ? { ...rest, onClick: onPress } : rest
+  const restRecord = rest as Record<string, unknown>
+  const domSafe: Record<string, unknown> = {}
+  for (const key of Object.keys(restRecord)) {
+    if (key.startsWith('$') || key === 'size') {
+      continue
+    }
+    domSafe[key] = restRecord[key]
+  }
+
+  return typeof onPress === 'function' ? { ...domSafe, onClick: onPress } : domSafe
 }
 
 export type ChevronUpIconProps = SVGProps & {
@@ -250,10 +261,10 @@ export const ArrowsIcon = (props: SVGProps) => (
   </svg>
 )
 
-export const ReversedArrowsIcon = (props: SVGProps & { size?: string }) => (
+export const ReversedArrowsIcon = ({ size = '20', ...props }: SVGProps & { size?: string }) => (
   <svg
-    width={props.size ?? '20'}
-    height={props.size ?? '20'}
+    width={size}
+    height={size}
     viewBox="0 3 24 24"
     fill="none"
     xmlns="http://www.w3.org/2000/svg"

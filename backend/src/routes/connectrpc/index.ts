@@ -29,6 +29,7 @@ import {
   getTokenRankingsService,
   listPoolsService,
   listPositionsService,
+  logConnectRpcFixtureStartupSummary,
   searchTokensService,
   conversionProxyService,
 } from '../../services/connectrpcService.js';
@@ -50,8 +51,7 @@ import type {
 } from '../../types/connectrpc.js';
 import type { LocalTokenData } from '../../services/exploreStatsService.types.js';
 import type { PartialMessageCompat } from '../../utils/protobufTypes.js';
-import { getChainDisplayName, getChainDisplayNameFromChain } from '../../utils/chainDisplayName.js';
-import { normalizeChainIdForRest, isAllNetworksRequest } from '../../constants/enabledChains.js';
+import { getChainDisplayName } from '../../utils/chainDisplayName.js';
 import { loadExploreStatsConfig } from '../../services/config/exploreStatsConfig.js';
 import { connectRpcResponseToJson } from './connectRpcResponseJson.js';
 import {
@@ -65,6 +65,10 @@ import { CUSTOM_RANKING_TO_RANKING, CustomRankingType, loadTokenRankingsConfig, 
 const CONNECT_RPC_STRICT_OFFICIAL_SHAPE =
   process.env.CONNECT_RPC_STRICT_OFFICIAL_SHAPE === '1' ||
   process.env.CONNECT_RPC_STRICT_OFFICIAL_SHAPE === 'true';
+const CONNECT_RPC_EXPLORE_FORCE_OFFICIAL =
+  process.env.CONNECT_RPC_EXPLORE_FORCE_OFFICIAL !== '0' &&
+  process.env.CONNECT_RPC_EXPLORE_FORCE_OFFICIAL !== 'false' &&
+  process.env.NODE_ENV !== 'test';
 const CONNECT_RPC_OFFICIAL_BASE_URL = (
   process.env.CONNECT_RPC_OFFICIAL_BASE_URL || 'https://interface.gateway.uniswap.org'
 ).replace(/\/$/, '');
@@ -77,97 +81,6 @@ const CONNECT_RPC_STRICT_POOLS_STRATEGY = (
 const CONNECT_RPC_OFFICIAL_AUTH_BEARER = (process.env.CONNECT_RPC_OFFICIAL_AUTH_BEARER || '').trim();
 const CONNECT_RPC_OFFICIAL_AUTH_HEADER_NAME = (process.env.CONNECT_RPC_OFFICIAL_AUTH_HEADER_NAME || '').trim();
 const CONNECT_RPC_OFFICIAL_AUTH_HEADER_VALUE = (process.env.CONNECT_RPC_OFFICIAL_AUTH_HEADER_VALUE || '').trim();
-
-/**
- * Add chainName to token/pool items (align with Trading API createSwappableToken).
- * Mutates obj in place; chain can be string (e.g. "ETHEREUM") or chainId number.
- */
-function addChainNameToItem(item: Record<string, unknown>, chainKey: string = 'chain'): void {
-  const chain = item[chainKey]
-  if (chain !== undefined && chain !== null) {
-    if (typeof chain === 'number') {
-      (item as Record<string, string>).chainName = getChainDisplayName(chain)
-    } else if (typeof chain === 'string') {
-      (item as Record<string, string>).chainName = getChainDisplayNameFromChain(chain)
-    }
-  }
-}
-
-function enrichTokenStatsWithChainName(arr: unknown[]): void {
-  for (const t of arr) {
-    if (t && typeof t === 'object' && 'chain' in t) {
-      addChainNameToItem(t as Record<string, unknown>)
-    }
-  }
-}
-
-function enrichPoolStatsWithChainName(arr: unknown[]): void {
-  for (const p of arr) {
-    if (!p || typeof p !== 'object') {continue}
-    const pool = p as Record<string, unknown>
-    addChainNameToItem(pool)
-    if (pool.token0 && typeof pool.token0 === 'object') {
-      addChainNameToItem(pool.token0 as Record<string, unknown>)
-    }
-    if (pool.token1 && typeof pool.token1 === 'object') {
-      addChainNameToItem(pool.token1 as Record<string, unknown>)
-    }
-  }
-}
-
-/** Enrich ExploreStats JSON with chainName on tokenStats, poolStats, transactionStats, top_tokens. */
-function enrichExploreStatsJson(json: Record<string, unknown>): void {
-  const stats = json.stats as Record<string, unknown> | undefined
-  if (!stats) {return}
-  // Protobuf Message.toJson() 常省略空的 repeated 字段；REST/集成测试期望 stats 下池子列表始终为数组
-  for (const key of ['poolStats', 'poolStatsV2', 'poolStatsV3', 'poolStatsV4'] as const) {
-    if (!Array.isArray(stats[key])) {
-      stats[key] = []
-    }
-  }
-  if (!Array.isArray(stats.tokenStats)) {
-    stats.tokenStats = []
-  }
-  if (!Array.isArray(stats.transactionStats)) {
-    stats.transactionStats = []
-  }
-  if (Array.isArray(stats.tokenStats)) {enrichTokenStatsWithChainName(stats.tokenStats)}
-  if (Array.isArray(stats.poolStats)) {enrichPoolStatsWithChainName(stats.poolStats)}
-  if (Array.isArray(stats.poolStatsV2)) {enrichPoolStatsWithChainName(stats.poolStatsV2)}
-  if (Array.isArray(stats.poolStatsV3)) {enrichPoolStatsWithChainName(stats.poolStatsV3)}
-  if (Array.isArray(stats.poolStatsV4)) {enrichPoolStatsWithChainName(stats.poolStatsV4)}
-  const txStats = stats.transactionStats as Array<Record<string, unknown>> | undefined
-  if (Array.isArray(txStats)) {
-    for (const tx of txStats) {
-      if (tx?.token0 && typeof tx.token0 === 'object') {addChainNameToItem(tx.token0 as Record<string, unknown>)}
-      if (tx?.token1 && typeof tx.token1 === 'object') {addChainNameToItem(tx.token1 as Record<string, unknown>)}
-    }
-  }
-  const topTokens = stats.topTokens as Record<string, unknown> | undefined
-  if (topTokens && typeof topTokens === 'object') {
-    for (const key of ['hourly', 'daily', 'weekly', 'monthly', 'yearly']) {
-      if (!Array.isArray(topTokens[key])) {
-        topTokens[key] = []
-      }
-    }
-    for (const key of ['hourly', 'daily', 'weekly', 'monthly', 'yearly']) {
-      const arr = topTokens[key] as unknown[]
-      if (Array.isArray(arr)) {enrichTokenStatsWithChainName(arr)}
-    }
-  }
-}
-
-/** Enrich TokenRankings JSON: each list's tokens get chainName from chain. */
-function enrichTokenRankingsJson(json: Record<string, unknown>): void {
-  // Protobuf toJson() may output token_rankings (snake_case) or tokenRankings (camelCase)
-  const tokenRankings = (json.tokenRankings ?? json.token_rankings) as Record<string, { tokens?: unknown[] }> | undefined
-  if (!tokenRankings || typeof tokenRankings !== 'object') {return}
-  for (const list of Object.values(tokenRankings)) {
-    if (list?.tokens && Array.isArray(list.tokens)) {
-      enrichTokenStatsWithChainName(list.tokens)
-    }
-  }
-}
 
 /** 从请求体读取所有可覆盖配置，未传的字段使用 config 默认值 */
 function buildExploreStatsConfigOverride(
@@ -332,11 +245,18 @@ async function tryProxyOfficialConnectRpcResponse(
   req: express.Request,
   res: express.Response,
   endpointName: string,
-  options: { isPoolsEndpoint?: boolean } = {},
+  options: { isPoolsEndpoint?: boolean; forceOfficialShape?: boolean } = {},
 ): Promise<boolean> {
   const strictHeader = String(req.header('x-connect-rpc-strict-official-shape') || '').toLowerCase()
   const strictQuery = String(req.query.__strictOfficialShape ?? '').toLowerCase()
   const strictEnabledForRequest =
+    options.forceOfficialShape === true ||
+    CONNECT_RPC_STRICT_OFFICIAL_SHAPE ||
+    strictHeader === '1' ||
+    strictHeader === 'true' ||
+    strictQuery === '1' ||
+    strictQuery === 'true'
+  const hardStrictEnabledForRequest =
     CONNECT_RPC_STRICT_OFFICIAL_SHAPE ||
     strictHeader === '1' ||
     strictHeader === 'true' ||
@@ -380,6 +300,10 @@ async function tryProxyOfficialConnectRpcResponse(
         url,
         poolsStrategy: isPoolsEndpoint ? CONNECT_RPC_STRICT_POOLS_STRATEGY : undefined,
       })
+      if (options.forceOfficialShape === true && !hardStrictEnabledForRequest) {
+        // Prefer official shape in explore mode, but keep local availability when official gateway rejects.
+        return false
+      }
       // Strict mode must preserve official response shape/status exactly when upstream responded.
       res.status(upstream.status)
       res.setHeader('Content-Type', upstream.headers.get('content-type') || 'application/json')
@@ -414,6 +338,7 @@ async function tryProxyOfficialConnectRpcResponse(
  * @param app Express application instance
  */
 export async function registerConnectRpcEndpoints(app: express.Application): Promise<void> {
+logConnectRpcFixtureStartupSummary()
 /**
  * ConnectRPC ExploreStats endpoint
  *
@@ -424,7 +349,7 @@ export async function registerConnectRpcEndpoints(app: express.Application): Pro
  */
 app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: express.Request, res: express.Response) => {
   try {
-    if (await tryProxyOfficialConnectRpcResponse(req, res, 'ExploreStats')) {
+    if (await tryProxyOfficialConnectRpcResponse(req, res, 'ExploreStats', { forceOfficialShape: CONNECT_RPC_EXPLORE_FORCE_OFFICIAL })) {
       return
     }
     getLogger().info('ConnectRPC ExploreStats request received', {
@@ -487,11 +412,15 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats', async (req: e
       } : null,
     });
 
-    // Proto → JSON：与前端 connect-query / service_pb 约定一致（connectRpcResponseToJson）
+    // Proto → JSON：与官方 ConnectRPC ExploreStats 形状对齐（不注入本地扩展字段）
     const jsonResponse = connectRpcResponseToJson(response)
-    // Add chainName to token/pool items (align with Trading API createSwappableToken)
     if (jsonResponse && typeof jsonResponse === 'object' && !Array.isArray(jsonResponse)) {
-      enrichExploreStatsJson(jsonResponse as Record<string, unknown>)
+      const root = jsonResponse as Record<string, unknown>
+      const stats = root.stats as Record<string, unknown> | undefined
+      // Official ExploreStats payload does not expose topTokens in this route.
+      if (stats && typeof stats === 'object') {
+        delete stats.topTokens
+      }
     }
 
     // Log final response structure (only if jsonResponse is an object)
@@ -841,7 +770,7 @@ app.all('/v2/pools.v1.PoolsService/ListPositions', async (req: express.Request, 
  */
 app.all('/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats', async (req: express.Request, res: express.Response) => {
   try {
-    if (await tryProxyOfficialConnectRpcResponse(req, res, 'ProtocolStats')) {
+    if (await tryProxyOfficialConnectRpcResponse(req, res, 'ProtocolStats', { forceOfficialShape: CONNECT_RPC_EXPLORE_FORCE_OFFICIAL })) {
       return
     }
     const parsed = parseConnectRpcRequest<Partial<ProtocolStatsRequest>>(req, 'ProtocolStatsRequest', {
@@ -857,16 +786,12 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats', async (req: 
     setNoCacheHeaders(res);
 
     const response = await getProtocolStatsService(requestData, configOverride);
-    // ProtocolStats 按「请求的 chainId」返回：单链时返回该链 TVL/成交量；ALL_NETWORKS 时返回聚合数据。
-    // 在响应根级别加 chainId / chainName，便于前端按链区分显示（如 "Ethereum TVL" / "All Networks"）。
+    // ProtocolStats 保持官方响应结构；不在根级别注入扩展字段。
     const jsonResponse: unknown = connectRpcResponseToJson(response)
     if (jsonResponse && typeof jsonResponse === 'object' && !Array.isArray(jsonResponse)) {
-      const r = jsonResponse as Record<string, unknown>
-      const chainIdNorm = normalizeChainIdForRest(requestData?.chainId)
-      r.chainId = chainIdNorm
-      r.chainName = isAllNetworksRequest(chainIdNorm)
-        ? 'All Networks'
-        : getChainDisplayName(parseInt(chainIdNorm, 10))
+      const root = jsonResponse as Record<string, unknown>
+      delete root.chainId
+      delete root.chainName
     }
     return res.json(jsonResponse);
   } catch (error: any) {
@@ -928,7 +853,7 @@ app.all('/v2/search.v1.SearchService/SearchTokens', async (req: express.Request,
  */
 app.all('/v2/uniswap.explore.v1.ExploreStatsService/TokenRankings', async (req: express.Request, res: express.Response) => {
   try {
-    if (await tryProxyOfficialConnectRpcResponse(req, res, 'TokenRankings')) {
+    if (await tryProxyOfficialConnectRpcResponse(req, res, 'TokenRankings', { forceOfficialShape: CONNECT_RPC_EXPLORE_FORCE_OFFICIAL })) {
       return
     }
     const parsed = parseConnectRpcRequest<Partial<TokenRankingsRequest>>(req, 'TokenRankingsRequest', {
@@ -953,7 +878,6 @@ app.all('/v2/uniswap.explore.v1.ExploreStatsService/TokenRankings', async (req: 
       if (obj.token_rankings !== undefined && obj.tokenRankings === undefined) {
         obj.tokenRankings = obj.token_rankings
       }
-      enrichTokenRankingsJson(obj)
     }
     return res.json(jsonResponse);
   } catch (error: any) {

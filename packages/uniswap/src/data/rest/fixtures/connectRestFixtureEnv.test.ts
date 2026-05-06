@@ -1,7 +1,8 @@
-import { ALL_NETWORKS_ARG } from 'uniswap/src/data/rest/base'
 import {
+  ALL_NETWORKS_ARG,
   getConnectRestFixtureBaseUrl,
   isAggregatedAllNetworksExploreChainId,
+  isConnectRestExploreForceBackendMode,
   isConnectRestExploreFixtureActive,
   isConnectRestExploreFixtureEnabled,
   isConnectRestFixtureUseChain1ForAllNetworks,
@@ -17,6 +18,7 @@ import {
 const FIXTURE_ENV = 'REACT_APP_CONNECT_REST_EXPLORE_FIXTURE'
 const BASE_ENV = 'REACT_APP_CONNECT_REST_FIXTURE_BASE_URL'
 const CHAIN1_FOR_ALL_ENV = 'REACT_APP_CONNECT_REST_FIXTURE_USE_CHAIN1_FOR_ALL_NETWORKS'
+const SOURCE_ENV = 'REACT_APP_CONNECT_REST_EXPLORE_SOURCE'
 
 /** `ProcessEnv` index signature is read-only in TS; tests mutate via a widened record. */
 function envVar(key: string): string | undefined {
@@ -36,12 +38,14 @@ describe('connectRestFixtureEnv', () => {
   const originalFixture = envVar(FIXTURE_ENV)
   const originalBase = envVar(BASE_ENV)
   const originalChain1ForAll = envVar(CHAIN1_FOR_ALL_ENV)
+  const originalSource = envVar(SOURCE_ENV)
   const originalWindow = globalThis.window
 
   afterEach(() => {
     setEnv(FIXTURE_ENV, originalFixture)
     setEnv(BASE_ENV, originalBase)
     setEnv(CHAIN1_FOR_ALL_ENV, originalChain1ForAll)
+    setEnv(SOURCE_ENV, originalSource)
     restoreGlobalWindowAfterTest(originalWindow)
   })
 
@@ -80,6 +84,30 @@ describe('connectRestFixtureEnv', () => {
     assignGlobalWindowForTest({ location: { origin: 'https://app.test' } })
     expect(getConnectRestFixtureBaseUrl()).toBe('https://app.test/connect-rest-fixtures')
     expect(isConnectRestExploreFixtureActive()).toBe(true)
+  })
+
+  it('should force live backend mode when source is backend/live/connectrpc', () => {
+    setEnv(FIXTURE_ENV, 'true')
+    setEnv(BASE_ENV, 'https://cdn.example/fixtures')
+
+    setEnv(SOURCE_ENV, 'backend')
+    expect(isConnectRestExploreForceBackendMode()).toBe(true)
+    expect(isConnectRestExploreFixtureActive()).toBe(false)
+
+    setEnv(SOURCE_ENV, 'live')
+    expect(isConnectRestExploreForceBackendMode()).toBe(true)
+    expect(isConnectRestExploreFixtureActive()).toBe(false)
+
+    setEnv(SOURCE_ENV, 'connectrpc')
+    expect(isConnectRestExploreForceBackendMode()).toBe(true)
+    expect(isConnectRestExploreFixtureActive()).toBe(false)
+  })
+
+  it('should not force backend mode for empty or unknown source', () => {
+    setEnv(SOURCE_ENV, undefined)
+    expect(isConnectRestExploreForceBackendMode()).toBe(false)
+    setEnv(SOURCE_ENV, 'fixtures')
+    expect(isConnectRestExploreForceBackendMode()).toBe(false)
   })
 
   it('should treat chain1-for-ALL_NETWORKS as opt-in only', () => {

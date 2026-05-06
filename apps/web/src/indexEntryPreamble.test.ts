@@ -1,0 +1,344 @@
+/**
+ * {@link indexEntryPreamble}：纯函数与 `configureInterfaceEntryPreamble` 的 jsdom 行为。
+ * 不 `jest.mock` 业务依赖（`matchRecoverableWsInterruptionError`、`sendAnalyticsEvent` 等走真实模块图；Jest 下 `isTestEnv()` 为 true，不会发 telemetry）。
+ */
+import {
+  coercePlainUnhandledRejectionToError,
+  configureInterfaceEntryPreamble,
+  extractUnhandledRejectionTelemetry,
+  serializeUnknownReasonForDev,
+} from 'indexEntryPreamble'
+
+const envRecord = process.env as Record<string, string | undefined>
+
+function stubLocation(
+  partial: {
+    protocol: string
+    hostname: string
+    port: string
+    href: string
+    replace?: (url: string) => void
+  },
+  run: () => void,
+): string[] {
+  const replaceCalls: string[] = []
+  const stub = {
+    ...partial,
+    replace: partial.replace ?? ((url: string) => replaceCalls.push(url)),
+  }
+  const original = window.location
+  Object.defineProperty(window, 'location', {
+    configurable: true,
+    value: stub as Location,
+  })
+  try {
+    run()
+  } finally {
+    Object.defineProperty(window, 'location', {
+      configurable: true,
+      value: original,
+    })
+  }
+  return replaceCalls
+}
+
+describe('serializeUnknownReasonForDev', () => {
+  it('should format Error instances with name, message, and stack', () => {
+    const err = new Error('boom')
+    err.stack = 'Error: boom\n  at test.ts:1:1'
+    expect(serializeUnknownReasonForDev(err)).toContain('Error: boom')
+    expect(serializeUnknownReasonForDev(err)).toContain('at test.ts')
+  })
+
+  it('should stringify null and undefined', () => {
+    expect(serializeUnknownReasonForDev(null)).toBe('null')
+    expect(serializeUnknownReasonForDev(undefined)).toBe('undefined')
+  })
+
+  it('should stringify primitives', () => {
+    expect(serializeUnknownReasonForDev('x')).toBe('x')
+    expect(serializeUnknownReasonForDev(42)).toBe('42')
+    expect(serializeUnknownReasonForDev(true)).toBe('true')
+    expect(serializeUnknownReasonForDev(BigInt(7))).toBe('7')
+  })
+
+  it('should prefer shortMessage and message on plain objects', () => {
+    expect(serializeUnknownReasonForDev({ shortMessage: 'a', message: 'b' })).toBe('a | b')
+    expect(serializeUnknownReasonForDev({ message: 'only' })).toBe('only')
+  })
+
+  it('should JSON.stringify plain objects when no message fields', () => {
+    expect(serializeUnknownReasonForDev({ a: 1 })).toBe('{"a":1}')
+  })
+
+  it('should fall back to Object.prototype.toString when JSON.stringify throws', () => {
+    const circular: Record<string, unknown> = {}
+    circular.self = circular
+    expect(serializeUnknownReasonForDev(circular)).toBe('[object Object]')
+  })
+})
+
+describe('coercePlainUnhandledRejectionToError', () => {
+  it('should return null for Error instances', () => {
+    expect(coercePlainUnhandledRejectionToError(new Error('x'))).toBeNull()
+  })
+
+  it('should return null for primitives and null', () => {
+    expect(coercePlainUnhandledRejectionToError(null)).toBeNull()
+    expect(coercePlainUnhandledRejectionToError(undefined)).toBeNull()
+    expect(coercePlainUnhandledRejectionToError('s')).toBeNull()
+    expect(coercePlainUnhandledRejectionToError(1)).toBeNull()
+  })
+
+  it('should wrap plain objects in Error with serialized payload', () => {
+    const err = coercePlainUnhandledRejectionToError({ code: 1, message: 'rpc failed' })
+    expect(err).toBeInstanceOf(Error)
+    expect(err?.message).toContain('Unhandled promise rejection')
+    expect(err?.message).toContain('rpc failed')
+  })
+})
+
+describe('extractUnhandledRejectionTelemetry', () => {
+  it('should classify Coinbase 4100 as external_wallet_noise / coinbase_unauthorized_probe_4100', () => {
+    const t = extractUnhandledRejectionTelemetry({ code: 4100, message: 'nope' })
+    expect(t.errorKind).toBe('external_wallet_noise')
+    expect(t.errorSubkind).toBe('coinbase_unauthorized_probe_4100')
+    expect(t.code).toBe(4100)
+    expect(t.fingerprint).toContain('4100')
+  })
+
+  it('should classify eth_requestAccounts probe message as external_wallet_noise', () => {
+    const t = extractUnhandledRejectionTelemetry({
+      message: "Must call 'eth_requestAccounts' before other methods",
+    })
+    expect(t.errorKind).toBe('external_wallet_noise')
+    expect(t.errorSubkind).toBe('coinbase_unauthorized_probe_4100')
+  })
+
+  it('should classify user rejected 4001 as external_wallet_noise', () => {
+    const t = extractUnhandledRejectionTelemetry({ code: 4001, message: 'Request rejected' })
+    expect(t.errorKind).toBe('external_wallet_noise')
+    expect(t.errorSubkind).toBe('wallet_user_rejected_4001')
+  })
+
+  it('should classify WalletConnect proposal expired as external_wallet_noise', () => {
+    const t = extractUnhandledRejectionTelemetry(new Error('Proposal expired'))
+    expect(t.errorKind).toBe('external_wallet_noise')
+    expect(t.errorSubkind).toBe('walletconnect_proposal_expired')
+  })
+
+  it('should classify preferred account types message as external_wallet_noise', () => {
+    const t = extractUnhandledRejectionTelemetry({ message: 'Preferred account types probe' })
+    expect(t.errorKind).toBe('external_wallet_noise')
+    expect(t.errorSubkind).toBe('wallet_preferred_account_types_probe')
+  })
+
+  it('should classify connection closed with wallet provider mention as external_wallet_noise', () => {
+    const t = extractUnhandledRejectionTelemetry({
+      message: 'ERR_CONNECTION_CLOSED coinbase wallet-sdk',
+    })
+    expect(t.errorKind).toBe('external_wallet_noise')
+    expect(t.errorSubkind).toBe('wallet_provider_connection_closed')
+  })
+
+  it('should treat connection closed without wallet context as application_fault_candidate', () => {
+    const t = extractUnhandledRejectionTelemetry({ message: 'ERR_CONNECTION_CLOSED generic' })
+    expect(t.errorKind).toBe('application_fault_candidate')
+    expect(t.errorSubkind).toBe('generic_unhandled_rejection')
+  })
+
+  it('should coerce string numeric code and include errorName for Error instances', () => {
+    const t = extractUnhandledRejectionTelemetry({ code: '4001', message: 'Request rejected' })
+    expect(t.code).toBe(4001)
+    expect(t.errorKind).toBe('external_wallet_noise')
+    const err = new RangeError('out')
+    const t2 = extractUnhandledRejectionTelemetry(err)
+    expect(t2.errorName).toBe('RangeError')
+    expect(t2.errorSubkind).toBe('generic_unhandled_rejection')
+  })
+
+  it('should produce a stable summary capped at 512 characters', () => {
+    const long = 'x'.repeat(600)
+    const t = extractUnhandledRejectionTelemetry({ message: long })
+    expect(t.summary.length).toBe(512)
+  })
+
+  it('should use Unknown promise rejection when reason is undefined', () => {
+    const t = extractUnhandledRejectionTelemetry(undefined)
+    expect(t.summary).toBe('Unknown promise rejection')
+  })
+
+  it('should include String(reason) for empty plain objects', () => {
+    const t = extractUnhandledRejectionTelemetry({})
+    expect(t.summary).toBe('[object Object]')
+  })
+})
+
+describe('configureInterfaceEntryPreamble', () => {
+  const savedNodeEnv = envRecord.NODE_ENV
+  let savedEthereum: typeof window.ethereum
+
+  beforeEach(() => {
+    savedEthereum = window.ethereum
+  })
+
+  afterEach(() => {
+    if (savedEthereum === undefined) {
+      Reflect.deleteProperty(window, 'ethereum')
+    } else {
+      window.ethereum = savedEthereum
+    }
+    if (savedNodeEnv === undefined) {
+      delete envRecord.NODE_ENV
+    } else {
+      envRecord.NODE_ENV = savedNodeEnv
+    }
+  })
+
+  it('should set autoRefreshOnNetworkChange to false when window.ethereum is present', () => {
+    window.ethereum = { autoRefreshOnNetworkChange: true } as unknown as NonNullable<typeof window.ethereum>
+    configureInterfaceEntryPreamble()
+    expect(
+      (window.ethereum as unknown as { autoRefreshOnNetworkChange: boolean }).autoRefreshOnNetworkChange,
+    ).toBe(false)
+  })
+
+  it('should not throw when window.ethereum is absent', () => {
+    Reflect.deleteProperty(window, 'ethereum')
+    expect(() => configureInterfaceEntryPreamble()).not.toThrow()
+  })
+
+  it('should redirect to http when NODE_ENV is development, https, localhost:3000', () => {
+    envRecord.NODE_ENV = 'development'
+    const calls = stubLocation(
+      {
+        protocol: 'https:',
+        hostname: 'localhost',
+        port: '3000',
+        href: 'https://localhost:3000/swap',
+      },
+      () => configureInterfaceEntryPreamble(),
+    )
+    expect(calls).toEqual(['http://localhost:3000/swap'])
+  })
+
+  it('should redirect to http for 127.0.0.1:3000 under https in development', () => {
+    envRecord.NODE_ENV = 'development'
+    const calls = stubLocation(
+      {
+        protocol: 'https:',
+        hostname: '127.0.0.1',
+        port: '3000',
+        href: 'https://127.0.0.1:3000/',
+      },
+      () => configureInterfaceEntryPreamble(),
+    )
+    expect(calls).toEqual(['http://127.0.0.1:3000/'])
+  })
+
+  it('should not redirect when port is not 3000', () => {
+    envRecord.NODE_ENV = 'development'
+    const calls = stubLocation(
+      {
+        protocol: 'https:',
+        hostname: 'localhost',
+        port: '3001',
+        href: 'https://localhost:3001/',
+      },
+      () => configureInterfaceEntryPreamble(),
+    )
+    expect(calls).toEqual([])
+  })
+
+  it('should not redirect when protocol is http', () => {
+    envRecord.NODE_ENV = 'development'
+    const calls = stubLocation(
+      {
+        protocol: 'http:',
+        hostname: 'localhost',
+        port: '3000',
+        href: 'http://localhost:3000/',
+      },
+      () => configureInterfaceEntryPreamble(),
+    )
+    expect(calls).toEqual([])
+  })
+
+  it('should not redirect when NODE_ENV is not development', () => {
+    envRecord.NODE_ENV = 'production'
+    const calls = stubLocation(
+      {
+        protocol: 'https:',
+        hostname: 'localhost',
+        port: '3000',
+        href: 'https://localhost:3000/',
+      },
+      () => configureInterfaceEntryPreamble(),
+    )
+    expect(calls).toEqual([])
+  })
+
+  it('should suppress recoverable graphql subscription interruption from window error', () => {
+    const event = new ErrorEvent('error', {
+      message: 'Connection interrupted while trying to subscribe',
+      error: new Error('Connection interrupted while trying to subscribe'),
+      cancelable: true,
+    })
+    const preventedBefore = event.defaultPrevented
+    configureInterfaceEntryPreamble()
+    window.dispatchEvent(event)
+    expect(preventedBefore).toBe(false)
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('should suppress recoverable graphql ws close 3000 invalid audience via window error message', () => {
+    const msg =
+      'WebSocket connection closed abnormally with code: 3000 reason: invalid audience (some detail)'
+    const event = new ErrorEvent('error', {
+      message: msg,
+      cancelable: true,
+    })
+    configureInterfaceEntryPreamble()
+    window.dispatchEvent(event)
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('should suppress recoverable graphql subscription interruption from unhandled rejection', () => {
+    const event = new Event('unhandledrejection', { cancelable: true }) as PromiseRejectionEvent
+    Object.defineProperty(event, 'reason', {
+      value: new Error('Connection interrupted while trying to subscribe'),
+      configurable: true,
+    })
+    const preventedBefore = event.defaultPrevented
+    configureInterfaceEntryPreamble()
+    window.dispatchEvent(event)
+    expect(preventedBefore).toBe(false)
+    expect(event.defaultPrevented).toBe(true)
+  })
+
+  it('should not suppress non-recoverable unhandled rejection', () => {
+    const event = new Event('unhandledrejection', { cancelable: true }) as PromiseRejectionEvent
+    Object.defineProperty(event, 'reason', {
+      value: new Error('coinbase unauthorized probe without ws recoverable marker'),
+      configurable: true,
+    })
+    const preventedBefore = event.defaultPrevented
+    configureInterfaceEntryPreamble()
+    window.dispatchEvent(event)
+    expect(preventedBefore).toBe(false)
+    expect(event.defaultPrevented).toBe(false)
+  })
+
+  it('should suppress wallet user-rejected (4001) unhandled rejection noise', () => {
+    const event = new Event('unhandledrejection', { cancelable: true }) as PromiseRejectionEvent
+    Object.defineProperty(event, 'reason', {
+      value: { code: 4001, message: 'Request rejected' },
+      configurable: true,
+    })
+    const preventedBefore = event.defaultPrevented
+    configureInterfaceEntryPreamble()
+    window.dispatchEvent(event)
+    expect(preventedBefore).toBe(false)
+    expect(event.defaultPrevented).toBe(true)
+  })
+})

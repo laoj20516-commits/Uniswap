@@ -1,0 +1,82 @@
+# Realistic Mihomo merge output (Verge-style) for integration tests — parsed with js-yaml, no mocks.
+# Placeholder proxy endpoints are loopback; scripts only read names / group shapes.
+
+proxies:
+  - name: "🇭🇰2香港集群-全网优化(AnyTLS)"
+    type: ss
+    server: 127.0.0.1
+    port: 20001
+    cipher: aes-128-gcm
+    password: "fixture"
+  - name: "🇭🇰3香港集群-全网优化(AnyTLS)"
+    type: ss
+    server: 127.0.0.1
+    port: 20002
+    cipher: aes-128-gcm
+    password: "fixture"
+  - name: "🇯🇵7日本-联通/移动(AnyTLS)"
+    type: ss
+    server: 127.0.0.1
+    port: 20003
+    cipher: aes-128-gcm
+    password: "fixture"
+  - name: "5台湾-联通/移动(AnyTLS)"
+    type: ss
+    server: 127.0.0.1
+    port: 20004
+    cipher: aes-128-gcm
+    password: "fixture"
+  - name: "🇺🇸29美国旧金山-全网优化(AnyTLS)"
+    type: ss
+    server: 127.0.0.1
+    port: 20005
+    cipher: aes-128-gcm
+    password: "fixture"
+  - name: "🌏自动最优线路(AnyTLS)-网址: www.dg6.me"
+    type: ss
+    server: 127.0.0.1
+    port: 20006
+    cipher: aes-128-gcm
+    password: "fixture"
+
+proxy-groups:
+  - name: UNLOCK_YTPremium
+    type: select
+    proxies: []
+  - name: CURSOR_AUTO
+    type: url-test
+    proxies:
+      - "🇭🇰2香港集群-全网优化(AnyTLS)"
+      - "🇭🇰3香港集群-全网优化(AnyTLS)"
+      - "🇯🇵7日本-联通/移动(AnyTLS)"
+    url: "http://cp.cloudflare.com/generate_204"
+    interval: 300
+    tolerance: 50
+  - name: "♻️自动选择"
+    type: url-test
+    proxies:
+      - "🌏自动最优线路(AnyTLS)-网址: www.dg6.me"
+      - "🇺🇸29美国旧金山-全网优化(AnyTLS)"
+      - "5台湾-联通/移动(AnyTLS)"
+    url: "http://cp.cloudflare.com/generate_204"
+    interval: 60
+  - name: "🔯故障转移"
+    type: fallback
+    proxies:
+      - "🌏自动最优线路(AnyTLS)-网址: www.dg6.me"
+      - "🇺🇸29美国旧金山-全网优化(AnyTLS)"
+    url: "http://cp.cloudflare.com/generate_204"
+  - name: "狗狗加速.com"
+    type: select
+    proxies:
+      - "♻️自动选择"
+      - "🔯故障转移"
+
+rules:
+  - "DOMAIN-SUFFIX,google.com,🔯故障转移"
+  - "MATCH,DIRECT"
+
+dns:
+  enable: true
+  nameserver:
+    - 223.5.5.5

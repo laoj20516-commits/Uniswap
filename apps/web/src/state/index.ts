@@ -72,6 +72,8 @@ export function createDefaultStore() {
         immutableCheck: isTestEnv()
           ? false
           : {
+              // Default warnAfter is 32ms; routing + RTK Query slices often exceed that in dev-only checks.
+              warnAfter: 128,
               ignoredPaths: [routingApi.reducerPath, 'logs'],
             },
         serializableCheck: isTestEnv()

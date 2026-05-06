@@ -16,7 +16,6 @@ import ShareButton from 'components/Tokens/TokenDetails/ShareButton'
 import { ActionButtonStyle } from 'components/Tokens/TokenDetails/shared'
 import { LoadingBubble } from 'components/Tokens/loading'
 import Column from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
 import { getTokenDetailsURL } from 'graphql/data/util'
@@ -28,9 +27,9 @@ import { Trans, useTranslation } from 'react-i18next'
 import { Link } from 'react-router-dom'
 import { ThemedText } from 'theme/components'
 import { ExternalLink } from 'theme/components/Links'
-import { ClickableStyle, ClickableTamaguiStyle, EllipsisStyle } from 'theme/components/styles'
+import { ClickableStyle, ClickableTamaguiStyle, EllipsisTamaguiStyle } from 'theme/components/styles'
 import { textFadeIn } from 'theme/styles'
-import { Flex, TouchableArea, useIsTouchDevice, useMedia } from 'ui/src'
+import { Flex, styled as tamaguiStyled, TouchableArea, useIsTouchDevice, useMedia } from 'ui/src'
 import { BIPS_BASE } from 'uniswap/src/constants/misc'
 import {
   ProtocolVersion,
@@ -201,18 +200,22 @@ const PoolDetailsTitle = ({
   )
 }
 
-const ContractsDropdownRowContainer = styled(Row)`
-  align-items: center;
-  text-decoration: none;
-  cursor: pointer;
-  gap: 12px;
-  padding: 10px 8px;
-  border-radius: 8px;
-  ${EllipsisStyle}
-  &:hover {
-    background: ${({ theme }) => theme.surface3};
-  }
-`
+const ContractsDropdownRowContainer = tamaguiStyled(Flex, {
+  row: true,
+  alignItems: 'center',
+  cursor: 'pointer',
+  gap: '$gap12',
+  py: '$spacing10',
+  px: '$spacing8',
+  borderRadius: '$rounded8',
+  ...EllipsisTamaguiStyle,
+  hoverStyle: {
+    backgroundColor: '$surface3',
+  },
+  '$platform-web': {
+    textDecoration: 'none',
+  },
+})
 
 const ContractsDropdownRow = ({
   address,
@@ -254,7 +257,7 @@ const ContractsDropdownRow = ({
   return (
     <StyledExternalLink href={explorerUrl}>
       <ContractsDropdownRowContainer>
-        <Row gap="sm">
+        <Flex row alignItems="center" gap="$gap8">
           {isPool ? (
             <DoubleCurrencyLogo currencies={currencies} size={24} />
           ) : (
@@ -264,7 +267,7 @@ const ContractsDropdownRow = ({
             {isPool ? <Trans i18nKey="common.pool" /> : tokens[0]?.symbol}
           </ThemedText.BodyPrimary>
           <ThemedText.BodySecondary>{shortenAddress(address)}</ThemedText.BodySecondary>
-        </Row>
+        </Flex>
         <ExternalLinkIcon size="16px" stroke={theme.neutral2} />
       </ContractsDropdownRowContainer>
     </StyledExternalLink>
@@ -292,7 +295,7 @@ const PoolDetailsHeaderActions = ({
   const [contractsModalIsOpen, toggleContractsModal] = useState(false)
 
   return (
-    <Row width="max-content" justify="flex-end" gap="sm">
+    <Flex row width="max-content" justifyContent="flex-end" alignItems="center" gap="$gap8">
       <DropdownSelector
         isOpen={contractsModalIsOpen}
         toggleOpen={toggleContractsModal}
@@ -322,7 +325,7 @@ const PoolDetailsHeaderActions = ({
         </>
       </DropdownSelector>
       <ShareButton name={poolName} utmSource="share-pool" />
-    </Row>
+    </Flex>
   )
 }
 
@@ -380,10 +383,10 @@ export function PoolDetailsHeader({
             <DetailBubble $height={40} $width={137} />
           </Column>
         ) : (
-          <Row gap="sm">
+          <Flex row alignItems="center" gap="$gap8">
             <IconBubble />
             <DetailBubble $height={40} $width={137} />
-          </Row>
+          </Flex>
         )}
       </HeaderContainer>
     )

@@ -8,6 +8,7 @@ import { useWebDialogExitComplete } from 'ui/src/components/modal/useWebDialogEx
 import { useScrollbarStyles } from 'ui/src/styles/ScrollbarStyles'
 import { zIndexes } from 'ui/src/theme'
 import { useShadowPropsShort } from 'ui/src/theme/shadows'
+import { coalesceTestIdProps } from 'ui/src/utils/coalesceTestIdProps'
 import { isInterface } from 'utilities/src/platform'
 
 export { ADAPTIVE_MODAL_ANIMATION_DURATION } from 'ui/src/components/modal/adaptiveWebModalConstants'
@@ -27,6 +28,10 @@ const Overlay = styled(Dialog.Overlay, {
   opacity: 0.5,
   enterStyle: { opacity: 0 },
   exitStyle: { opacity: 0 },
+  // Chrome 144+ / modern engines: reduce scroll chaining from modal backdrop (CSS-Tricks Dec 2025 update).
+  '$platform-web': {
+    overscrollBehavior: 'contain',
+  },
 })
 
 /**
@@ -53,7 +58,9 @@ function AdaptiveWebModalInner(props: AdaptiveWebModalProps): JSX.Element {
     onExitAnimationComplete,
     ...rest
   } = props
-  const filteredRest = Object.fromEntries(Object.entries(rest).filter(([_, v]) => v !== undefined)) // Filter out undefined properties from rest
+  const filteredRest = Object.fromEntries(
+    Object.entries(coalesceTestIdProps(rest)).filter(([_, v]) => v !== undefined),
+  ) // Filter out undefined properties from rest
   const scrollbarStyles = useScrollbarStyles()
   const shadowProps = useShadowPropsShort()
   const isTopAligned = alignment === 'top'
@@ -105,6 +112,7 @@ function AdaptiveWebModalInner(props: AdaptiveWebModalProps): JSX.Element {
         {/* EXT-745: sync child unmount to real exit motion via transitionend on web. */}
         <Overlay
           key="overlay"
+          testID="adaptive-web-modal-overlay"
           zIndex={zIndexes.modalBackdrop}
           // @ts-expect-error — transitionend is web-only; Tamagui overlay forwards native event props on web.
           onTransitionEnd={onOverlayTransitionEnd}

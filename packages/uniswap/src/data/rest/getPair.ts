@@ -7,7 +7,7 @@ import { GetPairRequest, GetPairResponse } from '@uniswap/client-pools/dist/pool
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
 import { fetchGetPairFixtureByBasename } from 'uniswap/src/data/rest/fixtures/fetchConnectRestPoolsFixture'
 import { poolsFixtureBasenameGetPair } from 'uniswap/src/data/rest/fixtures/connectRestPoolsFixtureWire'
-import { usePoolsFixtureQueryBranch } from 'uniswap/src/data/rest/fixtures/usePoolsFixtureQueryBranch'
+import { requirePoolsFixtureBasename, usePoolsRestFixtureBranch } from 'uniswap/src/data/rest/restFixtureBranch'
 import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 
 /**
@@ -26,11 +26,14 @@ export function useGetPair(
 ): UseQueryResult<GetPairResponse, ConnectError> {
   const liveEnabled = restQueryEnabled(input, enabled)
   const basename = poolsFixtureBasenameGetPair(input)
-  const { useFixtureBranch, useLiveBranch } = usePoolsFixtureQueryBranch(basename, liveEnabled)
+  const { useFixtureBranch, useLiveBranch, missingFixture, missingFixtureMessage } = usePoolsRestFixtureBranch(
+    basename,
+    liveEnabled,
+  )
 
   const fixtureQuery = useQuery({
     queryKey: ['connectRestFixture', 'pools', 'GetPair', basename],
-    queryFn: () => fetchGetPairFixtureByBasename(basename!),
+    queryFn: () => fetchGetPairFixtureByBasename(requirePoolsFixtureBasename(basename)),
     enabled: useFixtureBranch,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
@@ -44,5 +47,17 @@ export function useGetPair(
     callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
   })
 
-  return (useFixtureBranch ? fixtureQuery : liveQuery) as UseQueryResult<GetPairResponse, ConnectError>
+  const missingFixtureQuery = useQuery({
+    queryKey: ['connectRestFixture', 'pools', 'GetPair', 'missing', basename],
+    queryFn: async () => {
+      throw new Error(missingFixtureMessage ?? 'Missing pools fixture file')
+    },
+    enabled: missingFixture,
+    retry: false,
+  })
+
+  return (useFixtureBranch ? fixtureQuery : missingFixture ? missingFixtureQuery : liveQuery) as UseQueryResult<
+    GetPairResponse,
+    ConnectError
+  >
 }

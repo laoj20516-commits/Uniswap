@@ -2,7 +2,7 @@
 import { CurrencyAmount, Token, ChainId as UniswapSDKChainId } from '@uniswap/sdk-core'
 import type { ImageSourcePropType } from 'react-native'
 import { Chain as BackendChainId } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
-import { ElementNameType } from 'uniswap/src/features/telemetry/events'
+import type { ElementNameType } from 'uniswap/src/features/telemetry/constants/trace'
 import type { Chain as WagmiChain } from 'wagmi/chains'
 
 export function isUniverseChainId(chainId?: number | UniverseChainId | null): chainId is UniverseChainId {

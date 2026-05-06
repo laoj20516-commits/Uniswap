@@ -1,3 +1,5 @@
+import 'uniswap/src/features/ens/viemEnsCcipWarmup'
+
 import type { Hex } from 'viem'
 import { normalize } from 'viem/ens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -13,9 +15,14 @@ import { getEnsAddrDecodedHex } from 'uniswap/src/features/ens/ensUniversalResol
 export async function resolveEnsNameToChainAddress(
   name: string,
   resolutionChainId: UniverseChainId,
+  signal?: AbortSignal,
 ): Promise<string | null> {
+  if (signal?.aborted) {
+    return null
+  }
+
   const coin = universeChainIdToEnsAddrCoinType(resolutionChainId)
-  const client = createMainnetEnsPublicClient()
+  const client = createMainnetEnsPublicClient(signal ? { signal } : undefined)
   if (!client) {
     return null
   }

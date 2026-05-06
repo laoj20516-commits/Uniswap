@@ -27,7 +27,9 @@ export function useTransactionNotification({
   transactionHash,
   isBridging,
   skip = false,
-}: UseTransactionNotificationArgs) {
+}: UseTransactionNotificationArgs): ReturnType<typeof useTransactionNotificationQuery> & {
+  notification: TransactionNotificationData | undefined
+} {
   const query = useTransactionNotificationQuery({
     variables: {
       chain,

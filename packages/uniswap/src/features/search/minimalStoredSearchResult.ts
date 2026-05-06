@@ -4,14 +4,15 @@
  */
 import type {
   EtherscanSearchResult,
+  HydratedSearchResult,
   NFTCollectionSearchResult,
-  PoolSearchResult,
-  SearchResult,
+  PoolSearchResultStored,
+  StoredSearchResult,
   TokenSearchResult,
 } from 'uniswap/src/features/search/SearchResult'
 import { SearchResultType } from 'uniswap/src/features/search/SearchResult'
 
-export function toMinimalStoredSearchResult(result: SearchResult): SearchResult {
+export function toMinimalStoredSearchResult(result: HydratedSearchResult | StoredSearchResult): StoredSearchResult {
   switch (result.type) {
     case SearchResultType.Token: {
       const r = result as TokenSearchResult
@@ -22,7 +23,7 @@ export function toMinimalStoredSearchResult(result: SearchResult): SearchResult 
       }
     }
     case SearchResultType.Pool: {
-      const r = result as PoolSearchResult
+      const r = result as PoolSearchResultStored
       return {
         type: SearchResultType.Pool,
         chainId: r.chainId,

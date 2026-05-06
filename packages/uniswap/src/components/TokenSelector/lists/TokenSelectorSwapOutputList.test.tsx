@@ -25,34 +25,34 @@ const mockUseBridgingTokensOptions = jest.fn()
 const mockUseEnabledChains = jest.fn()
 
 jest.mock('uniswap/src/components/TokenSelector/TokenSelectorList', () => ({
-  TokenSelectorList: (props: unknown) => mockTokenSelectorList(props),
+  TokenSelectorList: (props: unknown): null => mockTokenSelectorList(props),
 }))
 jest.mock('uniswap/src/components/TokenSelector/hooks/usePortfolioTokenOptions', () => ({
-  usePortfolioTokenOptions: (...args: unknown[]) => mockUsePortfolioTokenOptions(...args),
+  usePortfolioTokenOptions: (...args: unknown[]): unknown => mockUsePortfolioTokenOptions(...args),
 }))
 jest.mock('uniswap/src/components/TokenSelector/hooks/useTrendingTokensOptions', () => ({
-  useTrendingTokensOptions: (...args: unknown[]) => mockUseTrendingTokensOptions(...args),
+  useTrendingTokensOptions: (...args: unknown[]): unknown => mockUseTrendingTokensOptions(...args),
 }))
 jest.mock('uniswap/src/components/TokenSelector/hooks/useFavoriteTokensOptions', () => ({
-  useFavoriteTokensOptions: (...args: unknown[]) => mockUseFavoriteTokensOptions(...args),
+  useFavoriteTokensOptions: (...args: unknown[]): unknown => mockUseFavoriteTokensOptions(...args),
 }))
 jest.mock('uniswap/src/components/TokenSelector/hooks/useCommonTokensOptionsWithFallback', () => ({
-  useCommonTokensOptionsWithFallback: (...args: unknown[]) => mockUseCommonTokensOptionsWithFallback(...args),
+  useCommonTokensOptionsWithFallback: (...args: unknown[]): unknown => mockUseCommonTokensOptionsWithFallback(...args),
 }))
 jest.mock('uniswap/src/features/bridging/hooks/tokens', () => ({
-  useBridgingTokensOptions: (...args: unknown[]) => mockUseBridgingTokensOptions(...args),
+  useBridgingTokensOptions: (...args: unknown[]): unknown => mockUseBridgingTokensOptions(...args),
 }))
 jest.mock('uniswap/src/features/chains/hooks/useEnabledChains', () => ({
-  useEnabledChains: (...args: unknown[]) => mockUseEnabledChains(...args),
+  useEnabledChains: (...args: unknown[]): unknown => mockUseEnabledChains(...args),
 }))
 jest.mock('uniswap/src/features/bridging/utils/swappableTokensError', () => ({
-  getSwappableTokensErrorText: (error: unknown) => (error ? 'bridging-friendly-error' : undefined),
+  getSwappableTokensErrorText: (error: unknown): string | undefined => (error ? 'bridging-friendly-error' : undefined),
 }))
 jest.mock('uniswap/src/components/TokenSelector/hooks/useRecentlySearchedTokens', () => ({
-  useRecentlySearchedTokens: () => mockRecentlySearchedTokens,
+  useRecentlySearchedTokens: (): TokenOption[] => mockRecentlySearchedTokens,
 }))
 jest.mock('utilities/src/platform', () => ({
-  get isMobileApp() {
+  get isMobileApp(): boolean {
     return mockIsMobileApp
   },
 }))
@@ -138,9 +138,9 @@ describe('TokenSelectorSwapOutputList', () => {
   it('hides favorite section when only default favorites exist', () => {
     render(
       <TokenSelectorSwapOutputList
-        onSelectCurrency={onSelectCurrency}
         chainFilter={UniverseChainId.Mainnet}
         oppositeSelectedToken={OPPOSITE_INPUT}
+        onSelectCurrency={onSelectCurrency}
       />,
       {
         preloadedState: { favorites: initialFavoritesState },
@@ -153,9 +153,9 @@ describe('TokenSelectorSwapOutputList', () => {
   it('shows favorite section after user adds custom favorite token', () => {
     render(
       <TokenSelectorSwapOutputList
-        onSelectCurrency={onSelectCurrency}
         chainFilter={UniverseChainId.Mainnet}
         oppositeSelectedToken={OPPOSITE_INPUT}
+        onSelectCurrency={onSelectCurrency}
       />,
       {
         preloadedState: {
@@ -178,9 +178,9 @@ describe('TokenSelectorSwapOutputList', () => {
     mockIsMobileApp = true
     render(
       <TokenSelectorSwapOutputList
-        onSelectCurrency={onSelectCurrency}
         chainFilter={UniverseChainId.Mainnet}
         oppositeSelectedToken={OPPOSITE_INPUT}
+        onSelectCurrency={onSelectCurrency}
       />,
       {
         preloadedState: { favorites: initialFavoritesState },
@@ -198,9 +198,9 @@ describe('TokenSelectorSwapOutputList', () => {
     mockRecentlySearchedTokens = [tokenOption(DAI)]
     render(
       <TokenSelectorSwapOutputList
-        onSelectCurrency={onSelectCurrency}
         chainFilter={UniverseChainId.Mainnet}
         oppositeSelectedToken={OPPOSITE_INPUT}
+        onSelectCurrency={onSelectCurrency}
       />,
       {
         preloadedState: {
@@ -231,9 +231,9 @@ describe('TokenSelectorSwapOutputList', () => {
 
     render(
       <TokenSelectorSwapOutputList
-        onSelectCurrency={onSelectCurrency}
         chainFilter={UniverseChainId.Mainnet}
         oppositeSelectedToken={OPPOSITE_INPUT}
+        onSelectCurrency={onSelectCurrency}
       />,
       {
         preloadedState: { favorites: initialFavoritesState },
@@ -264,9 +264,9 @@ describe('TokenSelectorSwapOutputList', () => {
 
     render(
       <TokenSelectorSwapOutputList
-        onSelectCurrency={onSelectCurrency}
         chainFilter={UniverseChainId.Mainnet}
         oppositeSelectedToken={OPPOSITE_INPUT}
+        onSelectCurrency={onSelectCurrency}
       />,
       {
         preloadedState: { favorites: initialFavoritesState },
@@ -287,9 +287,9 @@ describe('TokenSelectorSwapOutputList', () => {
 
     render(
       <TokenSelectorSwapOutputList
-        onSelectCurrency={onSelectCurrency}
         chainFilter={UniverseChainId.Sepolia}
         oppositeSelectedToken={OPPOSITE_INPUT}
+        onSelectCurrency={onSelectCurrency}
       />,
     )
 
@@ -307,9 +307,9 @@ describe('TokenSelectorSwapOutputList', () => {
 
     render(
       <TokenSelectorSwapOutputList
-        onSelectCurrency={onSelectCurrency}
         chainFilter={UniverseChainId.Mainnet}
         oppositeSelectedToken={OPPOSITE_INPUT}
+        onSelectCurrency={onSelectCurrency}
       />,
     )
     const lastCall = mockTokenSelectorList.mock.calls[mockTokenSelectorList.mock.calls.length - 1]

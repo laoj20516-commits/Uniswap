@@ -1,3 +1,4 @@
+import type { MockedResponse } from '@apollo/client/testing'
 import { queries } from '@testing-library/dom'
 import { RenderOptions, render } from '@testing-library/react'
 import { RenderHookOptions, WrapperComponent, renderHook } from '@testing-library/react-hooks'
@@ -16,6 +17,8 @@ export type TestRenderOptions = Omit<RenderOptions, 'wrapper'> & {
   web3Updater?: boolean
   /** Passed to {@link AppTestProviders} → `StatsigTestProvider` bootstrap (real gates, no hook mocks). */
   statsigGateValues?: Record<string, boolean>
+  /** Prepended before default Apollo mocks on {@link AppTestProviders}. */
+  apolloMocks?: MockedResponse[]
 }
 
 /**
@@ -30,11 +33,11 @@ export type TestRenderOptions = Omit<RenderOptions, 'wrapper'> & {
  * Provider 树见 {@link AppTestProviders}（`test-utils/renderInterfaceUI` 等同名导出可一并使用）。
  */
 export function renderWithAppProviders(ui: ReactElement, options?: TestRenderOptions) {
-  const { web3Updater: web3UpdaterOpt, statsigGateValues, ...renderOptions } = options ?? {}
+  const { web3Updater: web3UpdaterOpt, statsigGateValues, apolloMocks, ...renderOptions } = options ?? {}
   const mountUpdater = shouldMountWeb3Updater(web3UpdaterOpt)
   function Wrapper({ children }: { children?: ReactNode }) {
     return (
-      <AppTestProviders web3Updater={mountUpdater} statsigGateValues={statsigGateValues}>
+      <AppTestProviders web3Updater={mountUpdater} statsigGateValues={statsigGateValues} apolloMocks={apolloMocks}>
         {children}
       </AppTestProviders>
     )
@@ -45,17 +48,18 @@ export function renderWithAppProviders(ui: ReactElement, options?: TestRenderOpt
 export type TestRenderHookOptions<Props> = Omit<RenderHookOptions<Props>, 'wrapper'> & {
   web3Updater?: boolean
   statsigGateValues?: Record<string, boolean>
+  apolloMocks?: MockedResponse[]
 }
 
 function customRenderHook<Result, Props>(
   hook: (initialProps: Props) => Result,
   options?: TestRenderHookOptions<Props>,
 ) {
-  const { web3Updater: web3UpdaterOpt, statsigGateValues, ...hookOptions } = options ?? {}
+  const { web3Updater: web3UpdaterOpt, statsigGateValues, apolloMocks, ...hookOptions } = options ?? {}
   const mountUpdater = shouldMountWeb3Updater(web3UpdaterOpt)
   function Wrapper({ children }: { children?: ReactNode }) {
     return (
-      <AppTestProviders web3Updater={mountUpdater} statsigGateValues={statsigGateValues}>
+      <AppTestProviders web3Updater={mountUpdater} statsigGateValues={statsigGateValues} apolloMocks={apolloMocks}>
         {children}
       </AppTestProviders>
     )

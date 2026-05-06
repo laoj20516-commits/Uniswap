@@ -1,25 +1,19 @@
-import { BottomSheetFlashList } from '@gorhom/bottom-sheet'
+import { BottomSheetFlashList, useBottomSheetInternal } from '@gorhom/bottom-sheet'
 import { FlashList, FlashListProps } from '@shopify/flash-list'
 import { forwardRef } from 'react'
+import type { ComponentType, Ref } from 'react'
 import type { FlatListProps } from 'react-native'
 import Animated from 'react-native-reanimated'
 
-// difficult to properly type
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const ReanimatedFlashList = Animated.createAnimatedComponent(FlashList as any) as any
+type AnimatedFlashListRef<T> = FlashList<T>
 
 // BottomSheetFlashList already wires FlashList → BottomSheetScrollView (gorhom v5+).
 // Reanimated wrapper preserves animated style/prop parity with plain AnimatedFlashList.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const ReanimatedBottomSheetFlashList = Animated.createAnimatedComponent(BottomSheetFlashList as any) as any
+const ReanimatedFlashList = Animated.createAnimatedComponent(FlashList)
 
-// We use `any` to make list work with forwardRef, but lose correct typing.
-// Need to extend manually Pick props from FlashListProps (if not included in FlatListProps)
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-type AnimatedFlashListProps = FlatListProps<any> &
+type AnimatedFlashListProps<T> = FlatListProps<T> &
   Pick<
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    FlashListProps<any>,
+    FlashListProps<T>,
     | 'disableAutoLayout'
     | 'estimatedItemSize'
     | 'estimatedListSize'
@@ -28,16 +22,41 @@ type AnimatedFlashListProps = FlatListProps<any> &
     | 'drawDistance'
   >
 
-// difficult to properly type
-export const AnimatedFlashList = forwardRef<typeof ReanimatedFlashList, AnimatedFlashListProps>(
+type AnimatedListComponent<T> = ComponentType<
+  AnimatedFlashListProps<T> & {
+    ref?: Ref<AnimatedFlashListRef<T>>
+    label?: string
+  }
+>
+
+// Reanimated typed output is wider (`AnimateProps`) and drops/refines generic list props.
+// @ts-expect-error TS2322 - runtime props match FlashList props we pass through here.
+const TypedReanimatedFlashList: AnimatedListComponent<unknown> = ReanimatedFlashList
+const TypedBottomSheetFlashList = BottomSheetFlashList as unknown as AnimatedListComponent<unknown>
+
+const AnimatedFlashListBase = forwardRef<AnimatedFlashListRef<unknown>, AnimatedFlashListProps<unknown>>(
   function _AnimatedFlashList(props, ref) {
-    return <ReanimatedFlashList ref={ref} label="ReanimatedFlashList" {...props} />
+    return <TypedReanimatedFlashList ref={ref} label="ReanimatedFlashList" {...props} />
   },
 )
 
-export const AnimatedBottomSheetFlashList = forwardRef<
-  typeof ReanimatedBottomSheetFlashList,
-  AnimatedFlashListProps
+const AnimatedBottomSheetFlashListBase = forwardRef<
+  AnimatedFlashListRef<unknown>,
+  AnimatedFlashListProps<unknown>
 >(function _AnimatedBottomSheetFlashList(props, ref) {
-  return <ReanimatedBottomSheetFlashList ref={ref} label="AnimatedBottomSheetFlashList" {...props} />
+  // Fallback to plain FlashList when rendered outside BottomSheet context (tests / non-sheet surfaces).
+  // Inside BottomSheet, keep using BottomSheetFlashList for correct gesture/scroll integration.
+  const internal = useBottomSheetInternal(true)
+  if (internal === null) {
+    return <TypedReanimatedFlashList ref={ref} label="AnimatedFlashList" {...props} />
+  }
+  return <TypedBottomSheetFlashList ref={ref} label="AnimatedBottomSheetFlashList" {...props} />
 })
+
+export const AnimatedFlashList = AnimatedFlashListBase as <T>(
+  props: AnimatedFlashListProps<T> & { ref?: Ref<AnimatedFlashListRef<T>> },
+) => JSX.Element
+
+export const AnimatedBottomSheetFlashList = AnimatedBottomSheetFlashListBase as <T>(
+  props: AnimatedFlashListProps<T> & { ref?: Ref<AnimatedFlashListRef<T>> },
+) => JSX.Element

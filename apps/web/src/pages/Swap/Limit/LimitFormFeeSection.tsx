@@ -1,23 +1,25 @@
 import { CurrencyAmount } from '@uniswap/sdk-core'
 import { MouseoverTooltip, TooltipSize } from 'components/Tooltip'
 import { FeeRow, SwapFeeTooltipContent } from 'components/swap/SwapLineItem'
-import Row from 'components/deprecated/Row'
 import { useIsMobile } from 'hooks/screenSize/useIsMobile'
-import styled from 'lib/styled-components'
 import { Trans } from 'react-i18next'
 import { useLimitContext } from 'state/limit/LimitContext'
 import { useSwapAndLimitContext } from 'state/swap/useSwapContext'
+import styledLib from 'lib/styled-components'
 import { ThemedText } from 'theme/components'
+import { Flex, styled } from 'ui/src'
 import { useFormatter } from 'utils/formatNumbers'
 
-const FeeSection = styled(Row)`
-  width: 100%;
-  padding: 12px 16px;
-  justify-content: space-between;
-  align-items: center;
-`
+const FeeSection = styled(Flex, {
+  row: true,
+  width: '100%',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  py: '$spacing12',
+  px: '$spacing16',
+})
 
-const LabelWithHelp = styled(ThemedText.SubHeaderSmall)`
+const LabelWithHelp = styledLib(ThemedText.SubHeaderSmall)`
   cursor: help;
 `
 

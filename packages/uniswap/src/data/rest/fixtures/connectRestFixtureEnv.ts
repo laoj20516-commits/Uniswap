@@ -29,18 +29,40 @@
  * Read `REACT_APP_*` via **dynamic** `process.env[key]`（见下方 `const env`）。原因：`packages/uniswap` 的 Babel
  * `transform-inline-environment-variables` 会把 `process.env.REACT_APP_FOO` 在 Jest/Metro 里冻成编译期常量；
  * 方括号访问保持运行时。Webpack（apps/web）在构建时仍会注入可用的 `process.env`。
+ *
+ * ---------------------------------------------------------------------------
+ * 与 `base.ts` 的 `ALL_NETWORKS_ARG`（本文件 re-export）
+ * ---------------------------------------------------------------------------
+ * - 启用 fixture 与 fixture base URL：仅本文件（`isConnectRestExploreFixtureActive`、`getConnectRestFixtureBaseUrl` 等）。
+ * - `ALL_NETWORKS_ARG`：定义在 `data/rest/base.ts`，表示发给 Connect「/v2」的聚合 chainId 字面量；
+ *   fixture 侧用它判断是否全链聚合、解析 `*.ALL_NETWORKS.json` 文件名，不替代上面的启用与 URL 逻辑。
  */
 
 import { ALL_NETWORKS_ARG } from 'uniswap/src/data/rest/base'
+
+/** Same literal as live Connect `chainId` for aggregated explore data; re-exported for fixture modules. */
+export { ALL_NETWORKS_ARG }
 
 const env = process.env as Record<string, string | undefined>
 
 /** Dynamic key so Babel does not freeze this flag at compile time (see file header). */
 const ENV_KEY_FIXTURE_CHAIN1_FOR_ALL = 'REACT_APP_CONNECT_REST_FIXTURE_USE_CHAIN1_FOR_ALL_NETWORKS'
+/** Runtime source selector for Explore REST data. `backend` / `live` means skip fixture JSON and use Connect /v2. */
+const ENV_KEY_EXPLORE_SOURCE = 'REACT_APP_CONNECT_REST_EXPLORE_SOURCE'
 
 export function isConnectRestExploreFixtureEnabled(): boolean {
   const v = env.REACT_APP_CONNECT_REST_EXPLORE_FIXTURE
   return v === '1' || v === 'true'
+}
+
+/**
+ * Force live backend mode for Explore REST (`/v2`) even if fixture flag is on.
+ * Useful when local `generated`/public fixture snapshots are stale or broken.
+ */
+export function isConnectRestExploreForceBackendMode(): boolean {
+  const raw = env[ENV_KEY_EXPLORE_SOURCE]
+  const v = (raw ?? '').trim().toLowerCase()
+  return v === 'backend' || v === 'live' || v === 'connectrpc'
 }
 
 /**
@@ -77,8 +99,7 @@ export function isAggregatedAllNetworksExploreChainId(chainId: string | undefine
  * This allows frontend display to align with existing official-structure snapshots under
  * `apps/web/public/connect-rest-fixtures`.
  */
-export function shouldServeExploreConnectRestFixtureForChainId(chainId: string | undefined): boolean {
-  void chainId
+export function shouldServeExploreConnectRestFixtureForChainId(_chainId: string | undefined): boolean {
   if (!isConnectRestExploreFixtureActive()) {
     return false
   }
@@ -100,7 +121,7 @@ function normalizeExplicitFixtureBaseForPageOrigin(explicitRaw: string): string 
     const pageUrl = new URL(window.location.origin)
     const eh = explicitUrl.hostname
     const ph = pageUrl.hostname
-    const loopback = (h: string) => h === 'localhost' || h === '127.0.0.1'
+    const loopback = (h: string): boolean => h === 'localhost' || h === '127.0.0.1'
     const mismatch =
       loopback(eh) && loopback(ph) && eh !== ph && explicitUrl.port === pageUrl.port
     if (mismatch) {
@@ -130,5 +151,8 @@ export function getConnectRestFixtureBaseUrl(): string {
 
 /** True when env flag on and we have a URL to fetch from (browser or explicit base). */
 export function isConnectRestExploreFixtureActive(): boolean {
+  if (isConnectRestExploreForceBackendMode()) {
+    return false
+  }
   return isConnectRestExploreFixtureEnabled() && getConnectRestFixtureBaseUrl().length > 0
 }

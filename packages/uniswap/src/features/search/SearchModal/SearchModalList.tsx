@@ -36,6 +36,7 @@ export interface SearchModalListProps {
   errorText?: string
   onSelect?: () => void
   searchFilters: SearchFilterContext
+  ListComponent?: typeof SelectorBaseList<SearchModalOption>
 }
 
 export const SearchModalList = memo(function _SearchModalList({
@@ -47,6 +48,7 @@ export const SearchModalList = memo(function _SearchModalList({
   errorText,
   onSelect,
   searchFilters,
+  ListComponent = SelectorBaseList,
 }: SearchModalListProps): JSX.Element {
   const { navigateToTokenDetails, navigateToPoolDetails, navigateToExternalProfile, navigateToNftCollection } =
     useUniswapContext()
@@ -77,6 +79,12 @@ export const SearchModalList = memo(function _SearchModalList({
             protocolVersion={item.protocolVersion}
             hookAddress={item.hookAddress}
             feeTier={item.feeTier}
+            token0Symbol={item.token0Symbol}
+            token1Symbol={item.token1Symbol}
+            tvlUSD={item.tvlUSD}
+            volume24hUSD={item.volume24hUSD}
+            liquidityChange24hPercent={item.liquidityChange24hPercent}
+            apr24hPercent={item.apr24hPercent}
             focusedRowControl={{
               rowIndex,
               setFocusedRowIndex,
@@ -249,7 +257,7 @@ export const SearchModalList = memo(function _SearchModalList({
   }
 
   return (
-    <SelectorBaseList<SearchModalOption>
+    <ListComponent
       focusedRowControl={{
         focusedRowIndex,
         setFocusedRowIndex,

@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Име није пронађено",
   "tdp.noInfoAvailable": "Нема доступних информација о токену",
   "tdp.noTestnetSupportDescription": "Неке тестне мреже не подржавају замену, слање или куповину токена.",
-  "tdp.stats.unsupportedChainDescription": "Статистика токена и графикони за {{chain}} су доступни на {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Статистика токена и графикони за {{chain}} су доступни на <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Симбол није пронађен",
   "testnet.modal.swapDeepLink.description.toProdMode": "This action requires testnet mode to be disabled. Testnet mode can be reenabled at anytime within settings.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "This action requires testnet mode to be enabled. Tokens on testnets do not hold any real value. Testnet mode can be disabled at anytime within settings.",

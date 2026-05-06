@@ -85,7 +85,7 @@ export function useActiveGasStrategy(chainId: number | undefined, type: GasStrat
         (s) => s.conditions.chainId === chainId && s.conditions.types === type && s.conditions.isActive,
       )
       return activeStrategy ? activeStrategy.strategy : DEFAULT_GAS_STRATEGY
-    } catch (error) {
+    } catch {
       // 如果 Statsig 客户端有问题，返回默认策略
       return DEFAULT_GAS_STRATEGY
     }
@@ -112,7 +112,7 @@ export function useShadowGasStrategies(chainId: number | undefined, type: GasStr
         .filter((s) => s.conditions.chainId === chainId && s.conditions.types === type && !s.conditions.isActive)
         .map((s) => s.strategy)
       return shadowStrategies ?? []
-    } catch (error) {
+    } catch {
       // 如果 Statsig 客户端有问题，返回空数组
       return []
     }

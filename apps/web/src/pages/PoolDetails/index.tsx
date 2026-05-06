@@ -11,7 +11,6 @@ import { PoolDetailsStats } from 'components/Pools/PoolDetails/PoolDetailsStats'
 import { PoolDetailsStatsButtons } from 'components/Pools/PoolDetails/PoolDetailsStatsButtons'
 import { PoolDetailsTableTab } from 'components/Pools/PoolDetails/PoolDetailsTable'
 import Column from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import { PoolData, usePoolData } from 'graphql/data/pools/usePoolData'
 import { calculateApr } from 'graphql/data/pools/useTopPools'
 import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
@@ -37,7 +36,9 @@ import Trace from 'uniswap/src/features/telemetry/Trace'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { useChainIdFromUrlParam } from 'utils/chainParams'
 
-const PageWrapper = styled(Row)`
+const PageWrapper = styled.div`
+  display: flex;
+  flex-direction: row;
   padding: 0 20px 52px;
   justify-content: center;
   width: 100%;

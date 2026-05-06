@@ -3,8 +3,8 @@
  *
  * For now are 1:1 with the types in new search's OnchainItemListOptions
  *
- * WEB-6283 (https://linear.app/uniswap/issue/WEB-6283): Target shape is "SearchResultType + identifier only".
- * Persist only: type + address (or poolId/chainId for pools). All other data (currencyInfo, primaryENSName,
+ * WEB-6283 (https://linear.app/uniswap/issue/WEB-6283): Target shape is "SearchResultType + stable identifiers only".
+ * Persist only: type + address (or stable pool identifiers for pools). All other data (currencyInfo, primaryENSName,
  * ENS name, symbol, name, logoUrl, etc.) is dynamic and should be re-fetched when the result is used.
  */
 import { FeeData, ProtocolVersion } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
@@ -20,9 +20,11 @@ export type SearchResult =
   | WalletSearchResult
   | EtherscanSearchResult
   | NFTCollectionSearchResult
-  | PoolSearchResult
+  | PoolSearchResultStored
 
-export type InterfaceSearchResult = TokenSearchResult | PoolSearchResult
+export type InterfaceSearchResult = TokenSearchResult | PoolSearchResultHydrated
+/** Search history persisted in Redux/storage (stored state boundary). */
+export type StoredSearchResult = SearchResult
 
 export enum SearchResultType {
   ENSAddress = 0,
@@ -63,18 +65,38 @@ export function isTokenSearchResult(x: SearchResult): x is TokenSearchResult {
   return x.type === SearchResultType.Token
 }
 
-export interface PoolSearchResult extends SearchResultBase {
+export interface PoolSearchResultStored extends SearchResultBase {
   type: SearchResultType.Pool
   chainId: UniverseChainId
   poolId: string
+  /** WEB-6283: stored identifier for pool hydration in recent search list. */
   protocolVersion: ProtocolVersion
+  /** WEB-6283: stored identifier for pool hydration in recent search list. */
   hookAddress?: Address
+  /** WEB-6283: stored identifier for pool hydration in recent search list. */
   feeTier: number
+  /** WEB-6283: stored identifier for pool hydration in recent search list. */
   token0CurrencyId: CurrencyId
+  /** WEB-6283: stored identifier for pool hydration in recent search list. */
   token1CurrencyId: CurrencyId
 }
 
-export function isPoolSearchResult(x: SearchResult): x is PoolSearchResult {
+export interface PoolSearchResultHydrated extends PoolSearchResultStored {
+  /** @deprecated WEB-6283 - Display-only; do not persist. */
+  token0Symbol?: string
+  /** @deprecated WEB-6283 - Display-only; do not persist. */
+  token1Symbol?: string
+  /** @deprecated WEB-6283 - Display-only; do not persist. */
+  tvlUSD?: number
+  /** @deprecated WEB-6283 - Display-only; do not persist. */
+  volume24hUSD?: number
+  /** @deprecated WEB-6283 - Display-only; do not persist. */
+  liquidityChange24hPercent?: number
+  /** @deprecated WEB-6283 - Display-only; do not persist. */
+  apr24hPercent?: number
+}
+
+export function isPoolSearchResult(x: SearchResult): x is PoolSearchResultStored {
   return x.type === SearchResultType.Pool
 }
 
@@ -107,6 +129,8 @@ export function isEtherscanSearchResult(x: SearchResult): x is EtherscanSearchRe
 
 /** Stored form of WalletOption for search history (WEB-6283). Convert via walletSearchHistoryAdapter. */
 export type WalletSearchResult = ENSAddressSearchResult | UnitagSearchResult | WalletByAddressSearchResult
+/** Wallet entries as persisted in search history. */
+export type StoredWalletSearchResult = WalletSearchResult
 
 export function isWalletSearchResult(x: SearchResult): x is WalletSearchResult {
   return (
@@ -149,3 +173,11 @@ export function extractDomain(walletName: string, type: SearchResultType.Unitag 
   const domain = walletName.substring(index)
   return domain === UNITAG_SUBDOMAIN ? UNITAG_SUFFIX : domain
 }
+
+/** Runtime display shape after hydration/refetch at read time (hydrated state boundary). */
+export type HydratedSearchResult =
+  | TokenSearchResult
+  | WalletSearchResult
+  | EtherscanSearchResult
+  | NFTCollectionSearchResult
+  | PoolSearchResultHydrated

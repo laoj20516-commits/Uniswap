@@ -39,7 +39,7 @@ jest.mock('uniswap/src/data/rest/base', () => ({
 }))
 
 jest.mock('@connectrpc/connect', () => {
-  const { embeddedWalletRpcTestState } = require('./embeddedWalletTestRpcState')
+  const rpcTestModule = require('./embeddedWalletTestRpcState') as typeof import('./embeddedWalletTestRpcState')
   const mocks: EmbeddedWalletRpcMocks = {
     challenge: jest.fn().mockResolvedValue({}),
     securedChallenge: jest.fn().mockResolvedValue({}),
@@ -54,7 +54,7 @@ jest.mock('@connectrpc/connect', () => {
     registerNewAuthenticator: jest.fn().mockResolvedValue({}),
     deleteAuthenticator: jest.fn().mockResolvedValue({}),
   }
-  embeddedWalletRpcTestState.mocks = mocks
+  rpcTestModule.embeddedWalletRpcTestState.mocks = mocks
   return {
     createPromiseClient: jest.fn(() => mocks),
   }

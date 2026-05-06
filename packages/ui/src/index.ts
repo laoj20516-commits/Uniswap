@@ -1,3 +1,6 @@
+/** Load Tamagui config + `declare module 'tamagui'` augmentation before any `tamagui` re-exports (avoids broken style props when subpaths skip this barrel). */
+import 'ui/src/tamagui.config'
+
 export { RemoveScroll } from '@tamagui/remove-scroll'
 export {
   Accordion,
@@ -116,6 +119,8 @@ export { useSporeColors, type DynamicColor } from './hooks/useSporeColors'
 export * from './styles/ScrollbarStyles'
 export * from './theme/shadows'
 export * from './utils/colors'
+export * from './utils/coalesceTestIdProps'
+export * from './utils/resolveHostTestableFrameAnimation'
 export * from './utils/tamagui'
 
 // Loaders

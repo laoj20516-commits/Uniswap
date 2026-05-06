@@ -46,7 +46,11 @@ module.exports = {
     require.resolve('react-native-gesture-handler/jestSetup'),
     './jest-setup.js',
   ],
-  setupFilesAfterEnv: [...(preset.setupFilesAfterEnv ?? []), '<rootDir>/jest-setup-after-env.js'],
+  setupFilesAfterEnv: [
+    ...(preset.setupFilesAfterEnv ?? []),
+    '<rootDir>/../../config/jest-presets/jest/registerWebSnapshotSerializers.cjs',
+    '<rootDir>/jest-setup-after-env.js',
+  ],
   // we map core to tamagui's test bundle, this just makes setup simpler for jest
   moduleNameMapper: {
     ...preset.moduleNameMapper,

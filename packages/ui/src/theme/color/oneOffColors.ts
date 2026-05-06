@@ -2,6 +2,8 @@
  * One-off / special colors that are used in limited contexts and are not part of
  * the formal design system token palette. (MOB-160)
  *
+ * Behavioral and palette invariants are locked in `oneOffColors.test.ts`.
+ *
  * This module provides:
  * - A dedicated structure for declaring one-off colors
  * - Clear separation from the main color palette

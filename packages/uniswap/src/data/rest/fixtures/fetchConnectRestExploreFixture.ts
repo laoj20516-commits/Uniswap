@@ -1,11 +1,14 @@
+import type { JsonValue } from '@bufbuild/protobuf'
 import {
   ExploreStatsResponse,
   ProtocolStatsResponse,
   TokenRankingsResponse,
 } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
 
-import { ALL_NETWORKS_ARG } from 'uniswap/src/data/rest/base'
-import { resolveChainIdForExploreRestFixture } from 'uniswap/src/data/rest/fixtures/connectRestFixtureEnv'
+import {
+  ALL_NETWORKS_ARG,
+  resolveChainIdForExploreRestFixture,
+} from 'uniswap/src/data/rest/fixtures/connectRestFixtureEnv'
 import type { ConnectRestExploreFixtureService } from 'uniswap/src/data/rest/fixtures/connectRestFixtureFilenames'
 import { connectRestExploreFixtureFilename } from 'uniswap/src/data/rest/fixtures/connectRestFixtureFilenames'
 import { fetchConnectRestFixtureWrappedData } from 'uniswap/src/data/rest/fixtures/fetchConnectRestFixtureWrappedData'
@@ -18,7 +21,10 @@ function isAllNetworksChainId(chainId: string | undefined): boolean {
   return id === ALL_NETWORKS_ARG || id.toUpperCase() === 'ALL_NETWORKS'
 }
 
-async function fetchWrapped(service: ConnectRestExploreFixtureService, chainId: string | undefined) {
+async function fetchWrapped(
+  service: ConnectRestExploreFixtureService,
+  chainId: string | undefined,
+): Promise<JsonValue> {
   const resolved = resolveChainIdForExploreRestFixture(chainId)
   const file = connectRestExploreFixtureFilename(service, resolved)
   try {

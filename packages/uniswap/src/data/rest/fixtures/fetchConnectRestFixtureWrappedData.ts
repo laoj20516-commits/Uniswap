@@ -55,7 +55,7 @@ function parseConnectRestFixtureJsonInBlobWorker(url: string): Promise<JsonValue
       return
     }
 
-    const done = (fn: () => void) => {
+    const done = (fn: () => void): void => {
       clearTimeout(timer)
       try {
         worker.terminate()
@@ -76,7 +76,7 @@ function parseConnectRestFixtureJsonInBlobWorker(url: string): Promise<JsonValue
       })
     }, ALL_NETWORKS_FIXTURE_WORKER_TIMEOUT_MS)
 
-    worker.onmessage = (event: MessageEvent<FixtureWorkerPayload>) => {
+    worker.onmessage = (event: MessageEvent<FixtureWorkerPayload>): void => {
       const msg = event.data
       if (msg == null || typeof msg !== 'object') {
         done(() => reject(new Error(`Connect REST fixture worker: invalid payload for ${url}`)))
@@ -101,7 +101,7 @@ function parseConnectRestFixtureJsonInBlobWorker(url: string): Promise<JsonValue
       done(() => reject(new Error(`Connect REST fixture worker: invalid ok flag for ${url}`)))
     }
 
-    worker.onerror = (event) => {
+    worker.onerror = (event: ErrorEvent): void => {
       done(() => {
         reject(
           event.error instanceof Error

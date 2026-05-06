@@ -7,6 +7,7 @@ on:
       - 'packages/ui/**'
       - 'packages/uniswap/**'
       - 'packages/utilities/**'
+      - 'packages/axios/**'
       - 'config/tsconfig/**'
       - '.github/workflows/web-subproject-typecheck.yml'
   pull_request:
@@ -15,6 +16,7 @@ on:
       - 'packages/ui/**'
       - 'packages/uniswap/**'
       - 'packages/utilities/**'
+      - 'packages/axios/**'
       - 'config/tsconfig/**'
       - '.github/workflows/web-subproject-typecheck.yml'
   workflow_dispatch:
@@ -45,6 +47,9 @@ jobs:
 
       - name: Guard tsconfig subproject boundaries
         run: yarn workspace @uniswap/interface verify:subproject-typecheck-config
+
+      - name: Typecheck @laotl5342/axios
+        run: yarn workspace @laotl5342/axios typecheck
 
       # 固化 web 子工程规则，避免回退到旧的整仓混合 typecheck 行为
       - name: Typecheck web cloud subproject

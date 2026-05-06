@@ -26,10 +26,10 @@ describe('setupRive', () => {
 
   afterEach(() => {
     jest.dontMock('@rive-app/canvas/rive.wasm')
-    if (savedNodeEnv === undefined) delete envRecord.NODE_ENV
-    else envRecord.NODE_ENV = savedNodeEnv
-    if (savedJestWorkerId === undefined) delete envRecord.JEST_WORKER_ID
-    else envRecord.JEST_WORKER_ID = savedJestWorkerId
+    if (savedNodeEnv === undefined) {delete envRecord.NODE_ENV}
+    else {envRecord.NODE_ENV = savedNodeEnv}
+    if (savedJestWorkerId === undefined) {delete envRecord.JEST_WORKER_ID}
+    else {envRecord.JEST_WORKER_ID = savedJestWorkerId}
   })
 
   it('should resolve immediately in jest worker mode and skip wasm binding', async () => {

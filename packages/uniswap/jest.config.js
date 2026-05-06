@@ -1,7 +1,8 @@
 // this allows us to use es6, es2017, es2018 syntax (const, spread operators outside of array literals, etc.)
 /* eslint-env es6, es2017, es2018 */
 
-// Avoid preset forcing Node `timers` onto every global before Jest's fake timers (see `config/jest-presets/jest/setup.js`).
+// Avoid preset forcing Node `setTimeout`/`setInterval` onto every global before `jest.useFakeTimers()`
+// (see `config/jest-presets/jest/setup.js`). `setImmediate`/`clearImmediate` are still polyfilled there from Node `timers`.
 process.env.JEST_SKIP_PRESET_NODE_TIMERS_PATCH = '1'
 
 const path = require('path')
@@ -17,7 +18,11 @@ module.exports = {
   cacheDirectory: resolveUniswapPackageJestCacheDirectory(__dirname),
   testTimeout: 15000,
   preset: 'jest-expo',
-  setupFilesAfterEnv: [...(preset.setupFilesAfterEnv ?? []), '<rootDir>/jest-setup-after-env.js'],
+  setupFilesAfterEnv: [
+    ...(preset.setupFilesAfterEnv ?? []),
+    '<rootDir>/../../config/jest-presets/jest/registerWebSnapshotSerializers.cjs',
+    '<rootDir>/jest-setup-after-env.js',
+  ],
   // permit2-sdk 源码用 `./foo.js`（NodeNext）；Jest 的 moduleNameMapper 匹配不到相对 request，需与 apps/web 相同的 resolver
   resolver: path.join(__dirname, '../../apps/web/jest-permit2-resolver.cjs'),
   displayName: 'Uniswap Package',

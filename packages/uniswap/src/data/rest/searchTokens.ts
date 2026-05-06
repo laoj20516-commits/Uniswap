@@ -12,7 +12,7 @@ import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import { restQueryEnabled, uniswapPostTransport } from 'uniswap/src/data/rest/base'
 import { fetchSearchTokensFixtureByBasename } from 'uniswap/src/data/rest/fixtures/fetchConnectRestSearchFixture'
 import { searchFixtureBasenameSearchTokens } from 'uniswap/src/data/rest/fixtures/connectRestSearchFixtureWire'
-import { usePoolsFixtureQueryBranch } from 'uniswap/src/data/rest/fixtures/usePoolsFixtureQueryBranch'
+import { requirePoolsFixtureBasename, usePoolsRestFixtureBranch } from 'uniswap/src/data/rest/restFixtureBranch'
 import { CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 import { parseProtectionInfo, parseSafetyLevel } from 'uniswap/src/data/rest/utils'
 import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
@@ -42,11 +42,14 @@ export function useSearchTokensQuery({
 }): UseQueryResult<SearchTokensResponse, ConnectError> {
   const liveEnabled = restQueryEnabled(input, enabled)
   const basename = searchFixtureBasenameSearchTokens(input)
-  const { useFixtureBranch, useLiveBranch } = usePoolsFixtureQueryBranch(basename, liveEnabled)
+  const { useFixtureBranch, useLiveBranch, missingFixture, missingFixtureMessage } = usePoolsRestFixtureBranch(
+    basename,
+    liveEnabled,
+  )
 
   const fixtureQuery = useQuery({
     queryKey: ['connectRestFixture', 'search', 'SearchTokens', basename],
-    queryFn: () => fetchSearchTokensFixtureByBasename(basename!),
+    queryFn: () => fetchSearchTokensFixtureByBasename(requirePoolsFixtureBasename(basename)),
     enabled: useFixtureBranch,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
@@ -59,7 +62,19 @@ export function useSearchTokensQuery({
     callOptions: { timeoutMs: CONNECT_RPC_SEARCH_REQUEST_TIMEOUT_MS },
   })
 
-  return (useFixtureBranch ? fixtureQuery : liveQuery) as UseQueryResult<SearchTokensResponse, ConnectError>
+  const missingFixtureQuery = useQuery({
+    queryKey: ['connectRestFixture', 'search', 'SearchTokens', 'missing', basename],
+    queryFn: async () => {
+      throw new Error(missingFixtureMessage ?? 'Missing pools fixture file')
+    },
+    enabled: missingFixture,
+    retry: false,
+  })
+
+  return (useFixtureBranch ? fixtureQuery : missingFixture ? missingFixtureQuery : liveQuery) as UseQueryResult<
+    SearchTokensResponse,
+    ConnectError
+  >
 }
 
 export function searchTokenToCurrencyInfo(token: SearchToken): CurrencyInfo | null {

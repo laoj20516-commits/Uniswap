@@ -12,6 +12,8 @@ import { FOR_GATEWAY_POST_SEGMENT, forApiNockTarget } from 'uniswap/src/features
 import type { FORQuoteResponse, FORServiceProvidersResponse } from 'uniswap/src/features/fiatOnRamp/types'
 import { RampDirection } from 'uniswap/src/features/fiatOnRamp/types'
 
+// Return type is inferred from RTK `configureStore` + `concat(fiatOnRampAggregatorApi.middleware)` (thunk-aware dispatch).
+// eslint-disable-next-line @typescript-eslint/explicit-function-return-type -- explicit `Store` widens dispatch and breaks `store.dispatch(initiate(...))` typing.
 function makeTestStore() {
   return configureStore({
     reducer: {

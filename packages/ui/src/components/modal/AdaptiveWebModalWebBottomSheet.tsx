@@ -54,6 +54,31 @@ function WebBottomSheetInner(props: WebBottomSheetProps): JSX.Element | null {
     }
   }, [isOpen])
 
+  // Chrome a11y: RemoveScroll / modal may set `aria-hidden` on an ancestor while focus stays in a
+  // background input → "Blocked aria-hidden..." and flaky behavior. Blur after paint when trapped.
+  useEffect(() => {
+    if (!isOpen || typeof document === 'undefined') {
+      return undefined
+    }
+    const id = window.setTimeout(() => {
+      const el = document.activeElement
+      if (!(el instanceof HTMLElement)) {
+        return
+      }
+      let p: HTMLElement | null = el
+      while (p) {
+        if (p.getAttribute('aria-hidden') === 'true') {
+          el.blur()
+          return
+        }
+        p = p.parentElement
+      }
+    }, 0)
+    return (): void => {
+      window.clearTimeout(id)
+    }
+  }, [isOpen])
+
   const handleClose = useCallback(
     (open: boolean) => {
       if (!open && onClose) {
@@ -183,7 +208,11 @@ function WebBottomSheetInner(props: WebBottomSheetProps): JSX.Element | null {
               <Flex backgroundColor="$neutral3" height="$spacing4" width="$spacing32" borderRadius="$roundedFull" />
             </Sheet.Handle>
           ) : null}
-          <Flex gap={gap} $platform-web={{ overflow: 'auto' }} {...sheetHeightStyles}>
+          <Flex
+            gap={gap}
+            $platform-web={{ overflow: 'auto', overscrollBehavior: 'contain' }}
+            {...sheetHeightStyles}
+          >
             {children}
           </Flex>
         </SheetFrame>
@@ -193,6 +222,7 @@ function WebBottomSheetInner(props: WebBottomSheetProps): JSX.Element | null {
           enterStyle={{ opacity: 0 }}
           exitStyle={{ opacity: 0 }}
           zIndex={zIndexes.modalBackdrop}
+          $platform-web={{ overscrollBehavior: 'contain' }}
         />
       </Sheet>
     </RemoveScroll>

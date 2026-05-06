@@ -102,7 +102,10 @@ export function combineSequentialGasFeeResults(results: GasFeeResult[]): GasFeeR
   if (allReady) {
     totalValue = BigNumber.from(0)
     for (const r of results) {
-      totalValue = totalValue.add(r.value!)
+      const v = r.value
+      if (v != null) {
+        totalValue = totalValue.add(v)
+      }
     }
   }
 
@@ -111,7 +114,10 @@ export function combineSequentialGasFeeResults(results: GasFeeResult[]): GasFeeR
   if (allHaveDisplay) {
     totalDisplay = BigNumber.from(0)
     for (const r of results) {
-      totalDisplay = totalDisplay.add(r.displayValue!)
+      const d = r.displayValue
+      if (d != null) {
+        totalDisplay = totalDisplay.add(d)
+      }
     }
   }
 

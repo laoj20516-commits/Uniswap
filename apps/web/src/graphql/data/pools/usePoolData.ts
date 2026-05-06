@@ -94,12 +94,18 @@ export function usePoolData(
 } {
   const { defaultChainId } = useEnabledChains()
   const chain = toGraphQLChain(chainId ?? defaultChainId)
+  const normalizedPoolKey = poolIdOrAddress.trim().toLowerCase()
+  const isHex = normalizedPoolKey.startsWith('0x')
+  const isLikelyAddress = isHex && normalizedPoolKey.length === 42
+  const isLikelyV4PoolId = isHex && normalizedPoolKey.length === 66
+
   const {
     loading: loadingV4,
     error: errorV4,
     data: dataV4,
   } = useV4PoolQuery({
     variables: { chain, poolId: poolIdOrAddress },
+    skip: !isLikelyV4PoolId,
     errorPolicy: 'all',
   })
   const {
@@ -108,6 +114,7 @@ export function usePoolData(
     data: dataV3,
   } = useV3PoolQuery({
     variables: { chain, address: poolIdOrAddress },
+    skip: !isLikelyAddress,
     errorPolicy: 'all',
   })
   const {
@@ -116,7 +123,8 @@ export function usePoolData(
     data: dataV2,
   } = useV2PairQuery({
     variables: { chain, address: poolIdOrAddress },
-    skip: !chainId,
+    // Align with V3: `chain` already uses `defaultChainId` when `chainId` is omitted.
+    skip: !isLikelyAddress,
     errorPolicy: 'all',
   })
 

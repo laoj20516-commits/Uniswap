@@ -53,6 +53,8 @@ const touchableTextLinkFrameConfig = {
   hoverStyle: undefined,
   focusVisibleStyle: undefined,
   borderRadius: '$none',
+  animation: 'simple',
+  animateOnly: ['transform', 'opacity'],
 } as const
 
 // styled() options type is generic; cast via unknown to accept our config (variant, etc.) without using any

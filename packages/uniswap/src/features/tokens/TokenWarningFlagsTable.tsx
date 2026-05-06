@@ -1,4 +1,4 @@
-import { TFunction } from 'i18next'
+import type { TFunction } from 'i18next'
 import { PropsWithChildren, useMemo } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Flex, Text } from 'ui/src'
@@ -18,7 +18,7 @@ function getWarningFlags({
 }: {
   currencyInfo: CurrencyInfo
   formatPercent: (value: Maybe<string | number>) => string
-  t: TFunction
+  t: TFunction<'translation'>
   tokenProtectionWarning: TokenProtectionWarning
 }): JSX.Element[] {
   const flags: JSX.Element[] = []

@@ -31,7 +31,11 @@ module.exports = {
     },
   },
   setupFiles: [...(preset.setupFiles ?? []), './jest-polyfills.cjs'],
-  setupFilesAfterEnv: [...(preset.setupFilesAfterEnv ?? []), './jest-setup.js'],
+  setupFilesAfterEnv: [
+    '<rootDir>/../../config/jest-presets/jest/registerWebSnapshotSerializers.cjs',
+    ...(preset.setupFilesAfterEnv ?? []),
+    './jest-setup.js',
+  ],
   openHandlesTimeout: 2000,
   // Do not set `forceExit` here — it hides worker teardown issues from `--detectOpenHandles`.
   // Default `yarn test` passes `--forceExit` in package.json; leak hunts use jest.open-handles.config.cjs.

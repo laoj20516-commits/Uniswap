@@ -1,7 +1,7 @@
 import { ThemeController } from '@reown/appkit-controllers'
 import { mix, rgba } from 'polished'
 import type { DefaultTheme } from 'lib/styled-components'
-import { Z_INDEX } from 'theme/zIndex'
+import { zIndexes } from 'ui/src/theme'
 
 function mixFg(a: string, b: string, weight: number): string {
   return mix(weight, b, a)
@@ -48,7 +48,7 @@ function buildInterfaceWalletConnectThemeVariables(theme: DefaultTheme): Record<
   return {
     '--w3m-font-family': '"Inter custom", Inter, system-ui, sans-serif',
     '--w3m-accent': accent1,
-    '--w3m-z-index': Z_INDEX.modal,
+    '--w3m-z-index': zIndexes.modal,
     '--w3m-border-radius-master': '12px',
     '--w3m-font-size-master': '10px',
     '--w3m-qr-color': neutral1,

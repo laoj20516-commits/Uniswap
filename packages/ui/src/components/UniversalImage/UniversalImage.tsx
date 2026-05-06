@@ -52,6 +52,10 @@ export function UniversalImage({
       return
     }
 
+    if (typeof uri !== 'string') {
+      return
+    }
+
     // Calculate size if not enough info is given
     Image.getSize(
       uri,
@@ -84,17 +88,17 @@ export function UniversalImage({
   // Get the sanitized url
   // For relative paths (starting with /), use them directly if allowLocalUri is true
   let imageHttpUrl: string | undefined
-  if (uri && uri.startsWith('/') && allowLocalUri) {
+  if (typeof uri === 'string' && uri.startsWith('/') && allowLocalUri) {
     // Relative paths should be used directly
     imageHttpUrl = uri
-  } else {
+  } else if (typeof uri === 'string') {
     // For absolute URLs, use uriToHttpUrls
     const httpUrls = uriToHttpUrls(uri, { allowLocalUri })
     imageHttpUrl = httpUrls[0]
   }
 
   // Debug logging for relative paths
-  if (process.env.NODE_ENV === 'development' && uri && uri.startsWith('/')) {
+  if (process.env.NODE_ENV === 'development' && typeof uri === 'string' && uri.startsWith('/')) {
     getLogger().debug('UniversalImage', 'UniversalImage', 'Processing relative path', {
       uri,
       allowLocalUri,
@@ -132,14 +136,15 @@ export function UniversalImage({
 
   // Handle any svg separate from plain images
   if (isSVGUri(imageHttpUrl)) {
+    const verticalAlign = style?.image?.verticalAlign
     return (
       <Flex
         alignItems="center"
         backgroundColor={style?.image?.backgroundColor as ColorTokens}
         borderRadius={style?.image?.borderRadius}
-        verticalAlign={style?.image?.verticalAlign}
         height={size.height}
         overflow="hidden"
+        style={verticalAlign !== undefined ? { verticalAlign } : undefined}
         testID={testID ? `svg-${testID}` : undefined}
         width={size.width}
       >

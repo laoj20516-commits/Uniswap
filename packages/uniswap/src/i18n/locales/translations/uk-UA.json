@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Ім'я не знайдено",
   "tdp.noInfoAvailable": "Інформація про маркери недоступна",
   "tdp.noTestnetSupportDescription": "Деякі тестові мережі не підтримують обмін, надсилання або купівлю токенів.",
-  "tdp.stats.unsupportedChainDescription": "Статистика токенів і діаграми для {{chain}} доступні на {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Статистика токенів і діаграми для {{chain}} доступні на <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Символ не знайдено",
   "testnet.modal.swapDeepLink.description.toProdMode": "Для цієї дії потрібно вимкнути режим тестової мережі. Режим тестової мережі можна будь-коли повторно ввімкнути в налаштуваннях.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Для цієї дії потрібно ввімкнути режим тестової мережі. Токени в тестових мережах не мають реальної цінності. Режим тестової мережі можна будь-коли вимкнути в налаштуваннях.",

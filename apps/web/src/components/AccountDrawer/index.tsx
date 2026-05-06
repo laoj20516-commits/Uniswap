@@ -196,8 +196,14 @@ function AccountSideDrawer({ isOpen, onClose, children }: AccountDrawerProps) {
   return (
     <Flex row height={`calc(100% - 2 * ${DRAWER_SPECS.MARGIN})`}>
       {isOpen && (
-        <TouchableArea group zIndex={zIndexes.background} width={60}>
-          <CloseDrawer onPress={handleCloseDrawerPress} data-testid="close-account-drawer">
+        <TouchableArea
+          group
+          zIndex={zIndexes.background}
+          width={60}
+          testID="close-account-drawer"
+          onPress={handleCloseDrawerPress}
+        >
+          <CloseDrawer>
             <ChevronsRight color={colors.neutral2.val} size={24} />
           </CloseDrawer>
         </TouchableArea>

@@ -128,7 +128,9 @@ function DelayedSubmissionText(): JSX.Element {
 
   useEffect(() => {
     const timeout = setTimeout(() => setShowKeepOpenMessage(true), KEEP_OPEN_MSG_DELAY)
-    return () => clearTimeout(timeout)
+    return (): void => {
+      clearTimeout(timeout)
+    }
   }, [])
 
   // Use different key to re-trigger animation when message changes

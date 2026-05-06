@@ -25,6 +25,91 @@ function parseHttpStatusFromMessage(message: string): number | undefined {
   return m ? Number(m[1]) : undefined
 }
 
+function errorInstanceToInfo(raw: Error, objectTag: string): GraphqlWsClientErrorInfo {
+  const message = raw.message || raw.name || 'Error'
+  return {
+    kind: 'error',
+    message,
+    httpStatus: parseHttpStatusFromMessage(message),
+    objectTag,
+  }
+}
+
+function readOptionalNumber(value: unknown): number | undefined {
+  return typeof value === 'number' && Number.isFinite(value) ? value : undefined
+}
+
+function readOptionalString(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
+
+function classifyNonErrorObjectKind(
+  objectTag: string,
+  o: Record<string, unknown>,
+  wsCloseCode: number | undefined,
+  reason: string,
+  msgFromMessage: string,
+  typeStr: string,
+): GraphqlWsClientErrorInfo['kind'] {
+  if (objectTag === '[object CloseEvent]' || (wsCloseCode !== undefined && 'reason' in o)) {
+    return 'close'
+  }
+  if (objectTag === '[object ErrorEvent]' || (typeStr === 'error' && msgFromMessage !== '')) {
+    return 'event'
+  }
+  if (wsCloseCode !== undefined || reason !== '') {
+    return 'close'
+  }
+  return 'unknown'
+}
+
+function buildMessageFromObjectFields(
+  objectTag: string,
+  msgFromMessage: string,
+  reason: string,
+  wsCloseCode: number | undefined,
+  typeStr: string,
+): string {
+  const message =
+    msgFromMessage ||
+    reason ||
+    (wsCloseCode !== undefined ? `WebSocket closed (code ${wsCloseCode})` : '') ||
+    (typeStr ? `Event: ${typeStr}` : '')
+
+  if (message) {
+    return message
+  }
+  return objectTag === '[object Object]'
+    ? 'WebSocket or transport error (no message; see objectTag / wsCloseCode)'
+    : `Non-Error failure (${objectTag})`
+}
+
+function nonErrorObjectToInfo(raw: Record<string, unknown>, objectTag: string): GraphqlWsClientErrorInfo {
+  const codeRaw = 'code' in raw ? raw.code : undefined
+  const wsCloseCode = readOptionalNumber(codeRaw)
+
+  const reasonRaw = 'reason' in raw ? raw.reason : undefined
+  const reason = readOptionalString(reasonRaw)
+
+  const msgRaw = 'message' in raw ? raw.message : undefined
+  const msgFromMessage = readOptionalString(msgRaw)
+
+  const typeRaw = 'type' in raw ? raw.type : undefined
+  const typeStr = readOptionalString(typeRaw)
+
+  const message = buildMessageFromObjectFields(objectTag, msgFromMessage, reason, wsCloseCode, typeStr)
+  const httpStatus = parseHttpStatusFromMessage(message)
+  const kind = classifyNonErrorObjectKind(objectTag, raw, wsCloseCode, reason, msgFromMessage, typeStr)
+
+  return {
+    kind,
+    message,
+    httpStatus,
+    wsCloseCode,
+    objectTag,
+  }
+}
+
 /**
  * 将 graphql-ws / 底层 WebSocket 传入的任意 `error` 规范为结构化对象（仅普通字段，无不可枚举依赖）。
  */
@@ -32,60 +117,11 @@ export function normalizeGraphqlWsSubscribeError(raw: unknown): GraphqlWsClientE
   const objectTag = Object.prototype.toString.call(raw)
 
   if (raw instanceof Error) {
-    const message = raw.message || raw.name || 'Error'
-    return {
-      kind: 'error',
-      message,
-      httpStatus: parseHttpStatusFromMessage(message),
-      objectTag,
-    }
+    return errorInstanceToInfo(raw, objectTag)
   }
 
   if (raw !== null && typeof raw === 'object') {
-    const o = raw as Record<string, unknown>
-    const codeRaw = 'code' in o ? o.code : undefined
-    const wsCloseCode = typeof codeRaw === 'number' && Number.isFinite(codeRaw) ? codeRaw : undefined
-
-    const reasonRaw = 'reason' in o ? o.reason : undefined
-    const reason = typeof reasonRaw === 'string' ? reasonRaw : ''
-
-    const msgRaw = 'message' in o ? o.message : undefined
-    const msgFromMessage = typeof msgRaw === 'string' && msgRaw.length > 0 ? msgRaw : ''
-
-    const typeRaw = 'type' in o ? o.type : undefined
-    const typeStr = typeof typeRaw === 'string' ? typeRaw : ''
-
-    let message =
-      msgFromMessage ||
-      reason ||
-      (wsCloseCode !== undefined ? `WebSocket closed (code ${wsCloseCode})` : '') ||
-      (typeStr ? `Event: ${typeStr}` : '')
-
-    if (!message) {
-      message =
-        objectTag === '[object Object]'
-          ? 'WebSocket or transport error (no message; see objectTag / wsCloseCode)'
-          : `Non-Error failure (${objectTag})`
-    }
-
-    const httpStatus = parseHttpStatusFromMessage(message)
-
-    let kind: GraphqlWsClientErrorInfo['kind'] = 'unknown'
-    if (objectTag === '[object CloseEvent]' || (wsCloseCode !== undefined && 'reason' in o)) {
-      kind = 'close'
-    } else if (objectTag === '[object ErrorEvent]' || (typeStr === 'error' && msgFromMessage)) {
-      kind = 'event'
-    } else if (wsCloseCode !== undefined || reason) {
-      kind = 'close'
-    }
-
-    return {
-      kind,
-      message,
-      httpStatus,
-      wsCloseCode,
-      objectTag,
-    }
+    return nonErrorObjectToInfo(raw as Record<string, unknown>, objectTag)
   }
 
   return {

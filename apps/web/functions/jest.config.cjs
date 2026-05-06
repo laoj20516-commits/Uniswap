@@ -8,7 +8,10 @@ const { withJestGlobals } = require('../../../config/jest-presets/jest/with-jest
 module.exports = withJestGlobals({
   globalSetup: '<rootDir>/jest.globalSetup.cjs',
   globalTeardown: '<rootDir>/jest.globalTeardown.cjs',
-  setupFilesAfterEnv: ['<rootDir>/setupAfterEnv.ts'],
+  setupFilesAfterEnv: [
+    '<rootDir>/../../../config/jest-presets/jest/registerWebSnapshotSerializers.cjs',
+    '<rootDir>/setupAfterEnv.ts',
+  ],
   moduleNameMapper: {
     '^shared-cloud/(.*)$': '<rootDir>/../src/shared-cloud/$1',
     '^utils/(.*)$': '<rootDir>/utils/$1',

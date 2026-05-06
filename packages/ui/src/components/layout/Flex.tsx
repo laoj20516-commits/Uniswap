@@ -1,3 +1,4 @@
+import 'ui/src/tamagui.config'
 import type { ForwardRefExoticComponent, RefAttributes } from 'react'
 import type { Insets } from 'react-native'
 import type { RNTamaguiViewNonStyleProps } from '@tamagui/core'

@@ -6,6 +6,7 @@ const mockAsyncStorage = require('@react-native-async-storage/async-storage/jest
 const { TextEncoder, TextDecoder } = require('util')
 const timers = require('timers')
 const originalConsoleWarn = console.warn.bind(console)
+require('react-native-gesture-handler/jestSetup')
 
 console.warn = (...args) => {
   if (typeof args[0] === 'string' && args[0].includes("Timing native module is not available, can't set timers.")) {
@@ -52,6 +53,36 @@ if (!skipPresetNodeTimersPatch) {
     self.clearInterval = timers.clearInterval
   }
 }
+
+/**
+ * RN / jest-expo-style globals often omit Node's `setImmediate`, while deps (e.g. TanStack Query
+ * `notifyManager`) schedule macrotasks with it. This is independent of `JEST_SKIP_PRESET_NODE_TIMERS_PATCH`:
+ * that flag only skips copying `setTimeout`/`setInterval` onto global/window/self.
+ */
+function polyfillSetImmediateFromNodeTimers() {
+  if (typeof timers.setImmediate !== 'function' || typeof timers.clearImmediate !== 'function') {
+    return
+  }
+  const { setImmediate: si, clearImmediate: ci } = timers
+  if (typeof globalThis.setImmediate !== 'function') {
+    globalThis.setImmediate = si
+    globalThis.clearImmediate = ci
+  }
+  if (typeof global.setImmediate !== 'function') {
+    global.setImmediate = si
+    global.clearImmediate = ci
+  }
+  if (typeof window !== 'undefined' && typeof window.setImmediate !== 'function') {
+    window.setImmediate = si
+    window.clearImmediate = ci
+  }
+  if (typeof self !== 'undefined' && typeof self.setImmediate !== 'function') {
+    self.setImmediate = si
+    self.clearImmediate = ci
+  }
+}
+polyfillSetImmediateFromNodeTimers()
+
 if (!global.__fbBatchedBridgeConfig) {
   global.__fbBatchedBridgeConfig = {
     remoteModuleConfig: [],

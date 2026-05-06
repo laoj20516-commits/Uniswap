@@ -1,5 +1,13 @@
 {
   "extends": "../../../config/tsconfig/web.json",
+  "references": [
+    { "path": "../../../packages/ui" },
+    { "path": "../../../packages/uniswap" },
+    { "path": "../../../packages/utilities" },
+    { "path": "../../../packages/sdk-core" },
+    { "path": "../../../packages/trading-api-route-types" },
+    { "path": "../../../packages/axios" }
+  ],
   "compilerOptions": {
     "baseUrl": "../src",
     "composite": false,
@@ -18,23 +26,30 @@
       "@/hooks/connectionProvider": ["hooks/connectionProvider.tsx"],
       "hooks/wagmiConnectWrappers": ["hooks/wagmiConnectWrappers.tsx"],
       "@/hooks/wagmiConnectWrappers": ["hooks/wagmiConnectWrappers.tsx"],
-      "@uniswap/sdk-core": ["../../../dist/out-tsc/packages/sdk-core/src/index.d.ts"],
-      "@uniswap/sdk-core/*": ["../../../dist/out-tsc/packages/sdk-core/src/*"],
-      "@uniswap/permit2-sdk": ["../../packages/uniswap-permit2-sdk/src/index.ts"],
-      "@laotl5342/permit2-sdk": ["../../packages/permit2-sdk/src/index.ts"],
-      "@uniswap/trading-api-route-types": ["../../../dist/out-tsc/packages/trading-api-route-types/src/index.d.ts"],
-      "ui": ["../../../dist/out-tsc/packages/ui/src/index.d.ts"],
-      "ui/*": ["../../../dist/out-tsc/packages/ui/src/*"],
-      "ui/src": ["../../../dist/out-tsc/packages/ui/src/index.d.ts"],
-      "ui/src/*": ["../../../dist/out-tsc/packages/ui/src/*"],
-      "uniswap": ["../../../dist/out-tsc/packages/uniswap/src/index.d.ts"],
-      "uniswap/src/*": ["../../../dist/out-tsc/packages/uniswap/src/*"],
-      "uniswap/*": ["../../../dist/out-tsc/packages/uniswap/src/*"],
-      "utilities": ["../../../dist/out-tsc/packages/utilities/src/index.d.ts"],
-      "utilities/src/*": ["../../../dist/out-tsc/packages/utilities/src/*"],
-      "utilities/*": ["../../../dist/out-tsc/packages/utilities/src/*"],
-      "axios": ["../../../dist/out-tsc/packages/axios/src/index.browser.d.ts"],
-      "@laotl5342/axios": ["../../../dist/out-tsc/packages/axios/src/index.browser.d.ts"],
+      "@uniswap/sdk-core": ["../../../packages/sdk-core/src/index.ts"],
+      "@uniswap/sdk-core/*": ["../../../packages/sdk-core/src/*"],
+      "@laotl5342/sdk-core": ["../../../packages/sdk-core/src/index.ts"],
+      "@laotl5342/sdk-core/*": ["../../../packages/sdk-core/src/*"],
+      "@uniswap/permit2-sdk": ["../../../packages/uniswap-permit2-sdk/src/index.ts"],
+      "@laotl5342/permit2-sdk": ["../../../packages/permit2-sdk/src/index.ts"],
+      "@uniswap/trading-api-route-types": [
+        "../../../packages/trading-api-route-types/src/index.ts"
+      ],
+      "@uniswap/trading-api-route-types/*": [
+        "../../../packages/trading-api-route-types/src/*"
+      ],
+      "ui": ["../../../packages/ui/src/index.ts"],
+      "ui/*": ["../../../packages/ui/src/*"],
+      "ui/src": ["../../../packages/ui/src/index.ts"],
+      "ui/src/*": ["../../../packages/ui/src/*"],
+      "uniswap": ["../../../packages/uniswap/src/index.ts"],
+      "uniswap/src/*": ["../../../packages/uniswap/src/*"],
+      "uniswap/*": ["../../../packages/uniswap/src/*"],
+      "utilities": ["../../../packages/utilities/src/index.ts"],
+      "utilities/src/*": ["../../../packages/utilities/src/*"],
+      "utilities/*": ["../../../packages/utilities/src/*"],
+      "axios": ["../../../packages/axios/src/index.browser.ts"],
+      "@laotl5342/axios": ["../../../packages/axios/src/index.browser.ts"],
       "routing-api-hooks-allowlist": [
         "../../../packages/routing-api/lib/util/hooksAddressesAllowlist.ts"
       ]

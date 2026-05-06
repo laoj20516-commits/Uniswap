@@ -496,6 +496,11 @@ export function validateTrade({
   exactCurrencyField,
   /** When false, mismatch is still discarded (returns null) but no warn is emitted — use while fetching/debouncing to avoid noisy transient logs. */
   logMismatch = true,
+  /**
+   * USD spot / Buy 参考价：`useTrade` 轮询时 React Query 的 `data` 与 `amountSpecified` 可能差几个 wei；
+   * 仍应校验 token 方向一致，避免因地址错配提交错误交易。
+   */
+  skipExactAmountMatch = false,
 }: {
   trade: Trade | null
   currencyIn: Maybe<Currency>
@@ -503,6 +508,7 @@ export function validateTrade({
   exactAmount: Maybe<CurrencyAmount<Currency>>
   exactCurrencyField: CurrencyField
   logMismatch?: boolean
+  skipExactAmountMatch?: boolean
 }): Trade<Currency, Currency, TradeType> | null {
   // skip if no valid trade object
   if (!trade || !currencyIn || !currencyOut || !exactAmount) {
@@ -513,7 +519,8 @@ export function validateTrade({
   const outputsMatch = tradeValidationSidesMatch(currencyOut, trade.outputAmount.currency)
 
   const tokenAddressesMatch = inputsMatch && outputsMatch
-  const exactAmountMatches = exactAmountMatchesTradeLeg(exactAmount, trade, exactCurrencyField)
+  const exactAmountMatches =
+    skipExactAmountMatch || exactAmountMatchesTradeLeg(exactAmount, trade, exactCurrencyField)
 
   if (!tokenAddressesMatch || !exactAmountMatches) {
     // 常见原因：React Query 仍持有上一轮 quote 的 `data`，而表单 `currencyIn`/`currencyOut`/`amount` 已变；

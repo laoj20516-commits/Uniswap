@@ -6,7 +6,6 @@ import PortfolioRow, {
 } from 'components/AccountDrawer/MiniPortfolio/PortfolioRow'
 import { useAccountDrawer } from 'components/AccountDrawer/MiniPortfolio/hooks'
 import { DeltaArrow } from 'components/Tokens/TokenDetails/Delta'
-import Row from 'components/deprecated/Row'
 import { useAccount } from 'hooks/useAccount'
 import { useTokenContextMenu } from 'hooks/useTokenContextMenu'
 import { EmptyWalletModule } from 'nft/components/profile/view/EmptyWalletContent'
@@ -16,7 +15,7 @@ import { useTranslation } from 'react-i18next'
 import { useNavigate } from 'react-router-dom'
 import { ThemedText } from 'theme/components'
 import { EllipsisTamaguiStyle } from 'theme/components/styles'
-import { AnimatePresence, Text, Tooltip } from 'ui/src'
+import { AnimatePresence, Flex, Text, Tooltip } from 'ui/src'
 import { ContextMenu } from 'uniswap/src/components/menus/ContextMenuV2'
 import { ContextMenuTriggerMode } from 'uniswap/src/components/menus/types'
 import { NATIVE_TOKEN_PLACEHOLDER } from 'uniswap/src/constants/addresses'
@@ -145,10 +144,10 @@ function TokenRow({ tokenBalance }: { tokenBalance: PortfolioBalance }) {
                 type: NumberType.PortfolioBalance,
               })}
             </ThemedText.SubHeader>
-            <Row justify="flex-end">
+            <Flex row justifyContent="flex-end" alignItems="center">
               <DeltaArrow delta={percentChange24} formattedDelta={formatDelta(percentChange24)} />
               <ThemedText.BodySecondary>{formatDelta(percentChange24)}</ThemedText.BodySecondary>
-            </Row>
+            </Flex>
           </>
         )
       }

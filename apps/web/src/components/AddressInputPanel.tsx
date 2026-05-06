@@ -1,12 +1,11 @@
 import { AutoColumn } from 'components/deprecated/Column'
-import { RowBetween } from 'components/deprecated/Row'
 import { useAccount } from 'hooks/useAccount'
 import styled, { useTheme } from 'lib/styled-components'
 import { ChangeEvent, ReactNode, useCallback } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { ExternalLink } from 'theme/components/Links'
 import { flexColumnNoWrap } from 'theme/styles'
-import { Text } from 'ui/src'
+import { Flex, Text } from 'ui/src'
 import { useENS } from 'uniswap/src/features/ens/useENS'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
 
@@ -107,7 +106,7 @@ export default function AddressInputPanel({
       <ContainerRow error={error}>
         <InputContainer>
           <AutoColumn gap="md">
-            <RowBetween>
+            <Flex row width="100%" alignItems="center" justifyContent="space-between">
               <Text variant="body1" color={theme.neutral2}>
                 {label ?? <Trans i18nKey="addressInput.recipient" />}
               </Text>
@@ -119,7 +118,7 @@ export default function AddressInputPanel({
                   (<Trans i18nKey="common.viewOnExplorer" />)
                 </ExternalLink>
               )}
-            </RowBetween>
+            </Flex>
             <Input
               className={className}
               type="text"

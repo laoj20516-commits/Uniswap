@@ -13,7 +13,7 @@ import { X } from 'react-feather'
 import { Trans } from 'react-i18next'
 import { ThemedText } from 'theme/components'
 import { transitions } from 'theme/styles'
-import { Z_INDEX } from 'theme/zIndex'
+import { zIndexes } from 'ui/src/theme'
 import { Flex, HeightAnimator, TouchableArea, styled } from 'ui/src'
 import { useIsSupportedChainId } from 'uniswap/src/features/chains/hooks/useSupportedChainId'
 import { isL2ChainId } from 'uniswap/src/features/chains/utils'
@@ -97,7 +97,7 @@ export default function MigrateV2SettingsTab({
             left="0"
             right="0"
             width="100%"
-            zIndex={Z_INDEX.fixed}
+            zIndex={zIndexes.fixed}
             overflow="visible"
           >
             <Scrim onClick={closeMenu} $open />
@@ -118,7 +118,7 @@ export default function MigrateV2SettingsTab({
               borderBottomRightRadius={0}
               borderBottomLeftRadius={0}
               boxShadow="unset"
-              zIndex={Z_INDEX.modal}
+              zIndex={zIndexes.modal}
             >
               <Flex row pt={8} pb={4} mb={16}>
                 <TouchableArea data-testid="mobile-settings-close" onPress={closeMenu}>

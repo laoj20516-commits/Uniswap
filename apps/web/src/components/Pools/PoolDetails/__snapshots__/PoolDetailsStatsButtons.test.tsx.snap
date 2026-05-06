@@ -1,912 +1,864 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`PoolDetailsStatsButton loading skeleton shown correctly 1`] = `
-<DocumentFragment>
-  <span
-    class=""
-    style="display: contents;"
-  >
-    <div
-      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-space-betwe3241 _mb-t-space-spa1360334080"
-      data-testid="pdp-buttons-loading-skeleton"
-    >
-      <style>
-        
-  @keyframes shine {
-    from {
-      -webkit-mask-position: 150%;
-    }
-    to {
-      -webkit-mask-position: -50%;
-    }
-  }
-
-      </style>
-      <div
-        class="_width-_platformweb_5037 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-        style="animation-name: shine; animation-duration: 1s; animation-timing-function: linear; animation-iteration-count: infinite;"
-      >
-        <div
-          class="_background-_platformweb_linear-grad1382090798 _display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _borderTopLeftRadius-t-radius-ro291586453 _borderTopRightRadius-t-radius-ro291586453 _borderBottomRightRadius-t-radius-ro291586453 _borderBottomLeftRadius-t-radius-ro291586453 _height-t-size-spac100347300 _width-9537"
-        />
-      </div>
-      <span
-        class="is_Spacer _display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-t-space-spa94665591 _minWidth-t-space-spa94665591 _flexShrink-0 _pointerEvents-none _width-t-space-spa94665591 _height-t-space-spa94665591"
-      />
-      <style>
-        
-  @keyframes shine {
-    from {
-      -webkit-mask-position: 150%;
-    }
-    to {
-      -webkit-mask-position: -50%;
-    }
-  }
-
-      </style>
-      <div
-        class="_width-_platformweb_5037 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-        style="animation-name: shine; animation-duration: 1s; animation-timing-function: linear; animation-iteration-count: infinite;"
-      >
-        <div
-          class="_background-_platformweb_linear-grad1382090798 _display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _borderTopLeftRadius-t-radius-ro291586453 _borderTopRightRadius-t-radius-ro291586453 _borderBottomRightRadius-t-radius-ro291586453 _borderBottomLeftRadius-t-radius-ro291586453 _height-t-size-spac100347300 _width-9537"
-        />
-      </div>
-    </div>
-    <div
-      style="display: contents;"
-    />
-  </span>
-</DocumentFragment>
+[36m<div>[39m
+  [36m<span[39m
+    [33mclass[39m=[32m""[39m
+    [33mstyle[39m=[32m"display: contents;"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-space-betwe3241 _mb-t-space-spa[tamagui-token-hash]"[39m
+      [33mdata-testid[39m=[32m"pdp-buttons-loading-skeleton"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"_width-_platformweb_5037 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"[39m
+        [33mstyle[39m=[32m"animation-name: shine; animation-duration: 1s; animation-timing-function: linear; animation-iteration-count: infinite;"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"_background-_platformweb_linear-grad1382090798 _display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _height-t-size-spac[tamagui-token-hash] _width-9537"[39m
+        [36m/>[39m
+      [36m</div>[39m
+      [36m<span[39m
+        [33mclass[39m=[32m"is_Spacer _display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-t-space-spa[tamagui-token-hash] _minWidth-t-space-spa[tamagui-token-hash] _flexShrink-0 _pointerEvents-none _width-t-space-spa[tamagui-token-hash] _height-t-space-spa[tamagui-token-hash]"[39m
+      [36m/>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"_width-_platformweb_5037 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"[39m
+        [33mstyle[39m=[32m"animation-name: shine; animation-duration: 1s; animation-timing-function: linear; animation-iteration-count: infinite;"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"_background-_platformweb_linear-grad1382090798 _display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _height-t-size-spac[tamagui-token-hash] _width-9537"[39m
+        [36m/>[39m
+      [36m</div>[39m
+    [36m</div>[39m
+    [36m<div[39m
+      [33mstyle[39m=[32m"display: contents;"[39m
+    [36m/>[39m
+  [36m</span>[39m
+[36m</div>[39m
 `;
 
 exports[`PoolDetailsStatsButton renders both buttons correctly 1`] = `
-<DocumentFragment>
-  .c0 {
-  z-index: 1020;
-  overflow: hidden;
-  top: 0;
-  left: 0;
-  position: fixed;
-  width: 100%;
-  height: 100%;
-  background-color: rgba(0,0,0,0.60);
-  opacity: 0;
-  pointer-events: none;
-}
-
-@media only screen and (max-width:1024px) {
-  .c0 {
-    opacity: 0;
-    pointer-events: none;
-    -webkit-transition: opacity 250ms ease-in-out;
-    transition: opacity 250ms ease-in-out;
-  }
-}
-
-<span
-    class=""
-    style="display: contents;"
-  >
-    <div
-      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-gap1602"
-    >
-      <div
-        class="_gap-_xl_8px _position-_xl_fixed _bottom-_xl_0px _left-_xl_0px _mt-_xl_8px _mr-_xl_8px _mb-_xl_8px _ml-_xl_8px _width-_xl_calc100-16p1180324142 _backgroundColor-_xl_surface1 _pt-_xl_12px _pb-_xl_12px _pr-_xl_32px _pl-_xl_32px _borderTopWidth-_xl_1px _borderRightWidth-_xl_1px _borderBottomWidth-_xl_1px _borderLeftWidth-_xl_1px _borderTopColor-_xl_surface3 _borderRightColor-_xl_surface3 _borderBottomColor-_xl_surface3 _borderLeftColor-_xl_surface3 _borderTopLeftRadius-_xl_20px _borderTopRightRadius-_xl_20px _borderBottomRightRadius-_xl_20px _borderBottomLeftRadius-_xl_20px _zIndex-_xl_1020 _justifyContent-_xl_space-betwe3241 _borderBottomStyle-_xl_solid _borderTopStyle-_xl_solid _borderLeftStyle-_xl_solid _borderRightStyle-_xl_solid _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-12px _zIndex-1"
-      >
-        <div
-          class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _gap-t-space-spa1360334080 _width-10037"
-        >
-          <button
-            class=" is_Button  t_group_item"
-            data-testid="pool-details-swap-button"
-            dd-action-name="Swap"
-            style="display: flex; flex-basis: 0px; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 1; flex-direction: row; align-items: center; justify-content: center; cursor: pointer; height: auto; align-self: stretch; flex-grow: 1; outline-color: rgba(0, 0, 0, 0); padding: 12px 16px 12px 16px; gap: 8px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; transform: scale(1); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; background-color: rgba(255, 55, 199, 0.08); border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; border-top-left-radius: 16px; border-top-right-radius: 16px; border-bottom-right-radius: 16px; border-bottom-left-radius: 16px;"
-          >
-            <svg
-              fill="none"
-              stroke-width="8"
-              style="width: 20.7px; height: 20.7px;"
-              viewBox="0 0 24 24"
-            >
-              <path
-                d="M3.00097 11.8C2.97397 11.8 2.94602 11.799 2.91802 11.796C2.50602 11.751 2.20902 11.38 2.25402 10.969C2.61702 7.65199 4.619 4.79503 7.609 3.32703C7.842 3.21303 8.11699 3.22701 8.33599 3.36401C8.55599 3.50101 8.68999 3.74198 8.68999 4.00098V7.05103C8.68999 7.46503 8.35399 7.80103 7.93999 7.80103C7.52599 7.80103 7.18999 7.46503 7.18999 7.05103V5.31006C5.26699 6.64806 4.00596 8.74896 3.74596 11.132C3.70396 11.515 3.37797 11.8 3.00097 11.8ZM16.391 20.673C19.381 19.206 21.383 16.349 21.745 13.031C21.791 12.619 21.493 12.249 21.081 12.204C20.673 12.16 20.3 12.456 20.255 12.868C19.994 15.251 18.734 17.3519 16.81 18.6899V16.949C16.81 16.535 16.474 16.199 16.06 16.199C15.646 16.199 15.31 16.535 15.31 16.949V19.999C15.31 20.258 15.444 20.499 15.664 20.636C15.785 20.711 15.922 20.749 16.06 20.749C16.173 20.75 16.286 20.725 16.391 20.673ZM12 7C12 9.209 13.791 11 16 11C18.209 11 20 9.209 20 7C20 4.791 18.209 3 16 3C13.791 3 12 4.791 12 7ZM3.99999 17C3.99999 19.209 5.79099 21 7.99999 21C10.209 21 12 19.209 12 17C12 14.791 10.209 13 7.99999 13C5.79099 13 3.99999 14.791 3.99999 17Z"
-                fill="currentColor"
-              />
-            </svg>
-            <span
-              class="font_button _color-_groupitem-hover_accent1Hove112785 _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-accent1 _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-medi3736 _fontWeight-f-weight-me3083741 _lineHeight-f-lineHeigh1262266530"
-            >
-              Swap
-            </span>
-          </button>
-          <button
-            class=" is_Button  t_group_item"
-            data-testid="pool-details-add-liquidity-button"
-            dd-action-name="Add liquidity"
-            style="display: flex; flex-basis: 0px; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 1; flex-direction: row; align-items: center; justify-content: center; cursor: pointer; height: auto; align-self: stretch; flex-grow: 1; outline-color: rgba(0, 0, 0, 0); padding: 12px 16px 12px 16px; gap: 8px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; transform: scale(1); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; background-color: rgba(255, 55, 199, 0.08); border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; border-top-left-radius: 16px; border-top-right-radius: 16px; border-bottom-right-radius: 16px; border-bottom-left-radius: 16px;"
-          >
-            <svg
-              fill="none"
-              height="20.7"
-              stroke="var(--accent1)"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              stroke-width="2"
-              viewBox="0 0 24 24"
-              width="20.7"
-              xmlns="http://www.w3.org/2000/svg"
-            >
-              <line
-                x1="12"
-                x2="12"
-                y1="5"
-                y2="19"
-              />
-              <line
-                x1="5"
-                x2="19"
-                y1="12"
-                y2="12"
-              />
-            </svg>
-            <span
-              class="font_button _color-_groupitem-hover_accent1Hove112785 _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-accent1 _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-medi3736 _fontWeight-f-weight-me3083741 _lineHeight-f-lineHeigh1262266530"
-            >
-              Add liquidity
-            </span>
-          </button>
-        </div>
-      </div>
-      <div
-        class="_position-_xl_fixed _width-_xl_calc100-16p1180324142 _pt-_xl_0px _pb-_xl_12px _pr-_xl_12px _pl-_xl_12px _borderTopLeftRadius-_xl_24px _borderTopRightRadius-_xl_24px _borderBottomRightRadius-_xl_24px _borderBottomLeftRadius-_xl_24px _maxWidth-_xl_480px _left-_xl_5037 _top-_xl_5037 _transform-_xl_translate-51285172859 _zIndex-_xl_1030 _backgroundColor-_xl_surface1 _transition-_xl_opacity250m1660357531 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _zIndex-0 _gap-24px _transition-max-height229910797 _opacity-0 _maxHeight-0px _pb-0px"
-        data-testid="pool-details-swap-modal"
-        visibility="hidden"
-      >
-        <div
-          class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-        >
-          <div
-            class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative _gap-t-space-spa1360334076 _opacity-1"
-          >
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa1360334076"
-            >
-              <div
-                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa1360334076"
-              >
-                <div
-                  class="is_Tabs _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _direction-ltr _borderTopWidth-1px _borderRightWidth-1px _borderBottomWidth-1px _borderLeftWidth-1px _borderTopColor-borderColor _borderRightColor-borderColor _borderBottomColor-borderColor _borderLeftColor-borderColor _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"
-                  data-disable-theme="true"
-                  data-orientation="horizontal"
-                >
-                  <div
-                    aria-orientation="horizontal"
-                    class="is_GroupFrame _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _borderTopLeftRadius-t-radius-tr3728 _borderTopRightRadius-t-radius-tr3728 _borderBottomRightRadius-t-radius-tr3728 _borderBottomLeftRadius-t-radius-tr3728 _flexDirection-row"
-                    data-disable-theme="true"
-                    data-orientation="horizontal"
-                    role="tablist"
-                    style="outline: none; display: flex; flex-direction: row; align-items: center; outline-width: 0px; border-top-width: 0px; border-right-width: 0px; border-bottom-width: 0px; border-left-width: 0px; overflow-x: hidden; overflow-y: hidden; padding: 4px 4px 4px 4px; background-color: transparent; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; height: 42px; gap: var(--t-space-gap12); border-top-left-radius: var(--t-radius-rounded24); border-top-right-radius: var(--t-radius-rounded24); border-bottom-right-radius: var(--t-radius-rounded24); border-bottom-left-radius: var(--t-radius-rounded24);"
-                    tabindex="0"
-                  >
-                    <span
-                      class="_dsp_contents"
-                    >
-                      <span
-                        class=" _dsp_contents is_Theme"
-                      >
-                        <button
-                          aria-controls=":rs:-content-swap"
-                          aria-selected="true"
-                          class="is_TabsTrigger  is_TabsTrigger "
-                          data-collection-item=""
-                          data-disable-theme="true"
-                          data-orientation="horizontal"
-                          data-state="active"
-                          id=":rs:-trigger-swap"
-                          role="button"
-                          style="display: flex; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: row; justify-content: center; align-items: center; border-top-left-radius: var(--t-radius-roundedFull); border-top-right-radius: var(--t-radius-roundedFull); border-bottom-right-radius: var(--t-radius-roundedFull); border-bottom-left-radius: var(--t-radius-roundedFull); border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; outline-color: transparent; cursor: pointer;"
-                          tabindex="0"
-                          type="button"
-                        >
-                          <div
-                            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _width-10037"
-                          >
-                            <div
-                              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _opacity-1 _width-10037"
-                            >
-                              <h1
-                                class="font_button _color-0hover-neutral1 _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-me3083741"
-                                data-disable-theme="true"
-                              >
-                                Swap
-                              </h1>
-                            </div>
-                          </div>
-                        </button>
-                      </span>
-                    </span>
-                    <span
-                      class="_dsp_contents"
-                    >
-                      <span
-                        class=" _dsp_contents is_Theme"
-                      >
-                        <button
-                          aria-controls=":rs:-content-limit"
-                          aria-selected="false"
-                          class="is_TabsTrigger _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _alignItems-center _backgroundColor-transparent _borderTopLeftRadius-t-radius-ro1041013639 _borderTopRightRadius-t-radius-ro1041013639 _borderBottomRightRadius-t-radius-ro1041013639 _borderBottomLeftRadius-t-radius-ro1041013639 _borderTopColor-transparent _borderRightColor-transparent _borderBottomColor-transparent _borderLeftColor-transparent _outlineColor-transparent _pr-t-space-pad1331704929 _pl-t-space-pad1331704929 _cursor-pointer _height-t-size-spac100347329 _pt-t-space-pad95589114 _pb-t-space-pad95589114 is_TabsTrigger "
-                          data-collection-item=""
-                          data-disable-theme="true"
-                          data-orientation="horizontal"
-                          data-state="inactive"
-                          id=":rs:-trigger-limit"
-                          role="button"
-                          tabindex="0"
-                          type="button"
-                        >
-                          <div
-                            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _width-10037"
-                          >
-                            <div
-                              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _opacity-1 _width-10037"
-                            >
-                              <h1
-                                class="font_button _color-0hover-neutral1 _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-me3083741"
-                                data-disable-theme="true"
-                              >
-                                Limit
-                              </h1>
-                            </div>
-                          </div>
-                        </button>
-                      </span>
-                    </span>
-                    <span
-                      class="_dsp_contents"
-                    >
-                      <span
-                        class=" _dsp_contents is_Theme"
-                      >
-                        <button
-                          aria-controls=":rs:-content-send"
-                          aria-selected="false"
-                          class="is_TabsTrigger _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _alignItems-center _backgroundColor-transparent _borderTopLeftRadius-t-radius-ro1041013639 _borderTopRightRadius-t-radius-ro1041013639 _borderBottomRightRadius-t-radius-ro1041013639 _borderBottomLeftRadius-t-radius-ro1041013639 _borderTopColor-transparent _borderRightColor-transparent _borderBottomColor-transparent _borderLeftColor-transparent _outlineColor-transparent _pr-t-space-pad1331704929 _pl-t-space-pad1331704929 _cursor-pointer _height-t-size-spac100347329 _pt-t-space-pad95589114 _pb-t-space-pad95589114 is_TabsTrigger "
-                          data-collection-item=""
-                          data-disable-theme="true"
-                          data-orientation="horizontal"
-                          data-state="inactive"
-                          id=":rs:-trigger-send"
-                          role="button"
-                          tabindex="0"
-                          type="button"
-                        >
-                          <div
-                            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _width-10037"
-                          >
-                            <div
-                              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _opacity-1 _width-10037"
-                            >
-                              <h1
-                                class="font_button _color-0hover-neutral1 _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-me3083741"
-                                data-disable-theme="true"
-                              >
-                                Send
-                              </h1>
-                            </div>
-                          </div>
-                        </button>
-                      </span>
-                    </span>
-                    <span
-                      class="_dsp_contents"
-                    >
-                      <span
-                        class=" _dsp_contents is_Theme"
-                      >
-                        <button
-                          aria-controls=":rs:-content-buy"
-                          aria-selected="false"
-                          class="is_TabsTrigger _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _alignItems-center _backgroundColor-transparent _borderTopLeftRadius-t-radius-ro1041013639 _borderTopRightRadius-t-radius-ro1041013639 _borderBottomRightRadius-t-radius-ro1041013639 _borderBottomLeftRadius-t-radius-ro1041013639 _borderTopColor-transparent _borderRightColor-transparent _borderBottomColor-transparent _borderLeftColor-transparent _outlineColor-transparent _pr-t-space-pad1331704929 _pl-t-space-pad1331704929 _cursor-pointer _height-t-size-spac100347329 _pt-t-space-pad95589114 _pb-t-space-pad95589114 is_TabsTrigger "
-                          data-collection-item=""
-                          data-disable-theme="true"
-                          data-orientation="horizontal"
-                          data-state="inactive"
-                          id=":rs:-trigger-buy"
-                          role="button"
-                          tabindex="0"
-                          type="button"
-                        >
-                          <div
-                            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _width-10037"
-                          >
-                            <div
-                              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _opacity-1 _width-10037"
-                            >
-                              <h1
-                                class="font_button _color-0hover-neutral1 _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-me3083741"
-                                data-disable-theme="true"
-                              >
-                                Buy
-                              </h1>
-                            </div>
-                          </div>
-                        </button>
-                      </span>
-                    </span>
-                    <div
-                      style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; background-color: rgba(34, 34, 34, 0.05); border-top-left-radius: 999999px; border-top-right-radius: 999999px; border-bottom-right-radius: 999999px; border-bottom-left-radius: 999999px; position: absolute; cursor: pointer; z-index: 10; opacity: 1; height: 0px; width: 0px; transform: translateY(-5px) translateX(-4px);"
-                    />
-                  </div>
-                </div>
-              </div>
-              <div
-                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa1360334076 _width-10037"
-              >
-                <div
-                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-column _flexGrow-1 _justifyContent-flex-end"
-                >
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-column _flexGrow-1"
-                  >
-                    <div
-                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa94665589 _position-absolute _top--38px _right-4px _zIndex-t-zIndex-de97204770"
-                    >
-                      <div
-                        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                      >
-                        <div
-                          aria-expanded="false"
-                          aria-haspopup="dialog"
-                          class="_display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0"
-                          data-state="closed"
-                        >
-                          <div
-                            class=" is_TouchableArea  t_group_true"
-                            data-testid="swap-settings"
-                            role="button"
-                            style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; opacity: 1; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: transparent; cursor: pointer; outline-color: rgba(0, 0, 0, 0); transform: scale(1);"
-                            tabindex="0"
-                          >
-                            <div
-                              class="_color-_grouptrue-hover_accent3Hove112785 _backgroundColor-_grouptrue-hover_transparent _display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _backgroundColor-transparent _borderTopLeftRadius-t-radius-ro1041013639 _borderTopRightRadius-t-radius-ro1041013639 _borderBottomRightRadius-t-radius-ro1041013639 _borderBottomLeftRadius-t-radius-ro1041013639 _gap-t-space-spa94665589 _pr-t-space-spa94665589 _pl-t-space-spa94665589 _pt-t-space-spa94665589 _pb-t-space-spa94665589 _height-t-size-spac100347329 _color-accent3"
-                            >
-                              <svg
-                                fill="none"
-                                height="24"
-                                stroke-width="8"
-                                style="width: 20px; height: 20px; color: rgba(19, 19, 19, 0.63);"
-                                viewBox="0 0 24 24"
-                                width="24"
-                              >
-                                <path
-                                  d="M22.7922 15.1778C21.6555 14.5178 20.9589 13.3078 20.9589 12C20.9589 10.6922 21.6555 9.48221 22.7922 8.82221C22.9878 8.69999 23.0611 8.45556 22.9389 8.26L20.8978 4.74C20.8244 4.60555 20.69 4.53224 20.5556 4.53224C20.4822 4.53224 20.4089 4.55667 20.3478 4.59334C19.7855 4.91111 19.15 5.08222 18.5144 5.08222C17.8667 5.08222 17.2311 4.9111 16.6567 4.5811C15.52 3.9211 14.8233 2.72333 14.8233 1.41555C14.8233 1.18333 14.64 1 14.42 1H9.57999C9.35999 1 9.17667 1.18333 9.17667 1.41555C9.17667 2.72333 8.48 3.9211 7.34334 4.5811C6.76889 4.9111 6.13335 5.08222 5.48557 5.08222C4.85002 5.08222 4.21446 4.91111 3.65224 4.59334C3.45668 4.47111 3.21222 4.54444 3.10222 4.74L1.0489 8.26C1.01223 8.32111 1 8.39445 1 8.45556C1 8.60223 1.07335 8.73666 1.20779 8.82221C2.34446 9.48221 3.04113 10.68 3.04113 11.9878C3.04113 13.3078 2.34444 14.5178 1.21999 15.1778H1.20779C1.01224 15.3 0.938874 15.5444 1.0611 15.74L3.10222 19.26C3.17556 19.3944 3.31 19.4678 3.44444 19.4678C3.51778 19.4678 3.59113 19.4433 3.65224 19.4067C4.80113 18.7589 6.20667 18.7589 7.34334 19.4189C8.46778 20.0789 9.16444 21.2767 9.16444 22.5844C9.16444 22.8167 9.34776 23 9.57999 23H14.42C14.64 23 14.8233 22.8167 14.8233 22.5844C14.8233 21.2767 15.52 20.0789 16.6567 19.4189C17.2311 19.0889 17.8667 18.9178 18.5144 18.9178C19.15 18.9178 19.7855 19.0889 20.3478 19.4067C20.5433 19.5289 20.7878 19.4556 20.8978 19.26L22.9511 15.74C22.9878 15.6789 23 15.6055 23 15.5444C23 15.3978 22.9267 15.2633 22.7922 15.1778ZM12 15.6667C9.97111 15.6667 8.33333 14.0289 8.33333 12C8.33333 9.97111 9.97111 8.33333 12 8.33333C14.0289 8.33333 15.6667 9.97111 15.6667 12C15.6667 14.0289 14.0289 15.6667 12 15.6667Z"
-                                  fill="currentColor"
-                                />
-                              </svg>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                    <div
-                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _flexGrow-1 _gap-t-space-spa94665593 _justifyContent-space-betwe3241"
-                    >
-                      <div
-                        style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; gap: 4px; opacity: 1;"
-                      >
-                        <div
-                          class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa94665587"
-                        >
-                          <div
-                            style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; overflow-x: hidden; overflow-y: hidden; padding-bottom: 4px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; border-top-color: rgba(34,34,34,0.05); border-right-color: rgba(34,34,34,0.05); border-bottom-color: rgba(34,34,34,0.05); border-left-color: rgba(34,34,34,0.05); border-top-left-radius: 20px; border-top-right-radius: 20px; border-bottom-right-radius: 20px; border-bottom-left-radius: 20px; background-color: rgb(255, 255, 255); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px;"
-                          >
-                            <div
-                              class=" is_TouchableArea  t_group_true"
-                              role="button"
-                              style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; opacity: 1; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: transparent; cursor: pointer; outline-color: rgba(0, 0, 0, 0); transform: scale(1);"
-                              tabindex="0"
-                            >
-                              <div
-                                class="_color-_grouptrue-hover_accent3Hove112785 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _overflowX-hidden _overflowY-hidden _pr-t-space-spa1360334076 _pl-t-space-spa1360334076 _pt-t-space-spa1360334076 _pb-t-space-spa1360334076 _color-accent3"
-                                value=""
-                              >
-                                <div
-                                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-space-betwe3241"
-                                >
-                                  <span
-                                    class="font_subHeading _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-micro36 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-bo3548"
-                                    data-disable-theme="true"
-                                  >
-                                    Sell
-                                  </span>
-                                </div>
-                                <div
-                                  class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _pt-t-space-spa94665593 _pb-t-space-spa94665593 _minHeight-59--1999999991290299429"
-                                  style="transform: translateX(0px);"
-                                >
-                                  <div
-                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _flexGrow-1 _alignItems-center _height-36px _mr-t-space-spa94665593 _overflowX-hidden _overflowY-hidden"
-                                    style="opacity: 1;"
-                                  >
-                                    <div
-                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexDirection-column _flexGrow-1 _flexShrink-1"
-                                    >
-                                      <span
-                                        class="_dsp_contents"
-                                      >
-                                        <span
-                                          class="_dsp_contents"
-                                        >
-                                          <input
-                                            autocapitalize="sentences"
-                                            autocomplete="off"
-                                            autocorrect="on"
-                                            class="css-textinput-11aywtz r-placeholderTextColor-6taxm2 is_Input font_heading _borderTopColor-0hover-surface3 _borderRightColor-0hover-surface3 _borderBottomColor-0hover-surface3 _borderLeftColor-0hover-surface3 _borderTopColor-0focus-surface3 _borderRightColor-0focus-surface3 _borderBottomColor-0focus-surface3 _borderLeftColor-0focus-surface3 _outlineColor-0focus-visible-outlineColo114 _outlineWidth-0focus-visible-2px _outlineStyle-0focus-visible-solid _backgroundColor-0focus-surface1 _borderTopWidth-0focus-1px _borderRightWidth-0focus-1px _borderBottomWidth-0focus-1px _borderLeftWidth-0focus-1px _outlineWidth-0focus-0px _borderBottomStyle-0focus-solid _borderTopStyle-0focus-solid _borderLeftStyle-0focus-solid _borderRightStyle-0focus-solid _borderTopWidth-0hover-1px _borderRightWidth-0hover-1px _borderBottomWidth-0hover-1px _borderLeftWidth-0hover-1px _outlineWidth-0hover-0px _borderBottomStyle-0hover-solid _borderTopStyle-0hover-solid _borderLeftStyle-0hover-solid _borderRightStyle-0hover-solid _fontFamily-f-family _fontWeight-f-weight-bo3548 _fontSize-36px _lineHeight-43--1999999991290299429 _color-neutral3 _pr-t-space-non101 _pl-t-space-non101 _height-auto _borderTopLeftRadius-0px _borderTopRightRadius-0px _borderBottomRightRadius-0px _borderBottomLeftRadius-0px _borderTopWidth-t-space-non101 _borderRightWidth-t-space-non101 _borderBottomWidth-t-space-non101 _borderLeftWidth-t-space-non101 _outlineWidth-0px _borderTopColor-surface3 _borderRightColor-surface3 _borderBottomColor-surface3 _borderLeftColor-surface3 _backgroundColor-transparent _minWidth-0px _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid _pt-t-space-non101 _pb-t-space-non101 _flexGrow-1 _flexShrink-1 _flexBasis-auto _minHeight-43--1999999991290299429 _overflowX-visible _overflowY-visible true "
-                                            data-disable-theme="true"
-                                            data-testid="amount-input-in"
-                                            dir="auto"
-                                            inputmode="decimal"
-                                            placeholder="0"
-                                            rows="1"
-                                            spellcheck="true"
-                                            style="--placeholderTextColor: rgba(19, 19, 19, 0.35);"
-                                            tabindex="0"
-                                            value=""
-                                            virtualkeyboardpolicy="manual"
-                                          />
-                                        </span>
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <div
-                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center"
-                                  >
-                                    <div
-                                      class=" is_TouchableArea  t_group_true"
-                                      data-testid="choose-input-token"
-                                      role="button"
-                                      style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; opacity: 1; cursor: pointer; outline-color: rgba(0, 0, 0, 0); background-color: rgb(255, 255, 255); border-top-left-radius: 999999px; border-top-right-radius: 999999px; border-bottom-right-radius: 999999px; border-bottom-left-radius: 999999px; border-top-color: #F2F2F2; border-right-color: #F2F2F2; border-bottom-color: #F2F2F2; border-left-color: #F2F2F2; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; box-shadow: 0px 0px 10px rgba(34,34,34,0.04); transform: scale(1);"
-                                      tabindex="0"
-                                    >
-                                      <div
-                                        class="_color-_grouptrue-hover_accent3Hove112785 _display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _gap-t-space-spa94665591 _pr-t-space-spa1360334080 _pl-t-space-spa1360334080 _height-t-size-spac100347333 _color-accent3"
-                                      >
-                                        <div
-                                          class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _ml--8px"
-                                        >
-                                          <div
-                                            class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-28px _justifyContent-center _pointerEvents-auto _width-28px _position-relative"
-                                            data-testid="token-logo"
-                                          >
-                                            <div
-                                              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-14px _borderTopRightRadius-14px _borderBottomRightRadius-14px _borderBottomLeftRadius-14px"
-                                            />
-                                            <div
-                                              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                                              data-testid="img-token-image"
-                                            >
-                                              <img
-                                                height="28"
-                                                src="https://assets.coingecko.com/coins/images/279/large/ethereum.png?1595348880"
-                                                style="object-fit: contain; border-radius: 14px; z-index: 1;"
-                                                width="28"
-                                              />
-                                            </div>
-                                          </div>
-                                        </div>
-                                        <span
-                                          class="font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-medi3736 _lineHeight-f-lineHeigh507465454 _fontWeight-f-weight-me3083741"
-                                          data-disable-theme="true"
-                                          data-testid="choose-input-token-label"
-                                        >
-                                          USDC
-                                        </span>
-                                        <div
-                                          style="display: flex; align-items: center; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; justify-content: center; margin-right: -2px; margin-left: -2px; transform: rotate(270deg); border-top-left-radius: 999999px; border-top-right-radius: 999999px; border-bottom-right-radius: 999999px; border-bottom-left-radius: 999999px;"
-                                        >
-                                          <svg
-                                            fill="none"
-                                            stroke-width="8"
-                                            style="width: 24px; height: 24px; color: rgba(19, 19, 19, 0.63);"
-                                            viewBox="0 0 24 24"
-                                          >
-                                            <path
-                                              clip-rule="evenodd"
-                                              d="M15.7071 5.29289C16.0976 5.68342 16.0976 6.31658 15.7071 6.70711L10.4142 12L15.7071 17.2929C16.0976 17.6834 16.0976 18.3166 15.7071 18.7071C15.3166 19.0976 14.6834 19.0976 14.2929 18.7071L8.2929 12.7071C7.9024 12.3166 7.9024 11.6834 8.2929 11.2929L14.2929 5.29289C14.6834 4.90237 15.3166 4.90237 15.7071 5.29289Z"
-                                              fill="currentColor"
-                                              fill-rule="evenodd"
-                                            />
-                                          </svg>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                                <div
-                                  class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa94665593"
-                                >
-                                  <div
-                                    class=" is_TouchableArea  t_group_item"
-                                    role="button"
-                                    style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-direction: column; opacity: 1; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: transparent; cursor: pointer; outline-color: rgba(0, 0, 0, 0); flex-shrink: 1; transform: scale(1);"
-                                    tabindex="0"
-                                  >
-                                    <div
-                                      class="_color-_grouptrue-hover_accent3Hove112785 _display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _justifyContent-center _gap-t-space-spa94665589 _width-max-content _color-accent3"
-                                    >
-                                      <span
-                                        class="font_body _color-_groupitem-hover_neutral2Hov3121676 _display-inline _boxSizing-border-box _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-bo3548"
-                                        data-disable-theme="true"
-                                      >
-                                        $0
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <div
-                                    class="_display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-flex-end _ml-auto _gap-t-space-spa94665589"
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                          <div
-                            class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _zIndex-t-zIndex-ma3672"
-                          >
-                            <div
-                              class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-0px"
-                            >
-                              <div
-                                class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _bottom--26px _position-absolute"
-                              >
-                                <div
-                                  class=" is_TouchableArea  t_group_true"
-                                  data-testid="switch-currencies-button"
-                                  role="button"
-                                  style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; opacity: 1; cursor: pointer; outline-color: rgba(0, 0, 0, 0); background-color: rgb(249, 249, 249); border-top-color: #FFFFFF; border-right-color: #FFFFFF; border-bottom-color: #FFFFFF; border-left-color: #FFFFFF; border-top-left-radius: 16px; border-top-right-radius: 16px; border-bottom-right-radius: 16px; border-bottom-left-radius: 16px; border-top-width: 4px; border-right-width: 4px; border-bottom-width: 4px; border-left-width: 4px; padding: 8px 8px 8px 8px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; transform: scale(1);"
-                                  tabindex="0"
-                                >
-                                  <svg
-                                    fill="none"
-                                    stroke-width="2"
-                                    style="width: 24px; height: 24px; color: rgb(19, 19, 19); transform: rotateZ(0deg);"
-                                    viewBox="0 0 24 24"
-                                  >
-                                    <path
-                                      d="M12 5V19"
-                                      stroke="currentColor"
-                                      stroke-linecap="round"
-                                      stroke-linejoin="round"
-                                      stroke-width="2"
-                                    />
-                                    <path
-                                      d="M19 12L12 19L5 12"
-                                      stroke="currentColor"
-                                      stroke-linecap="round"
-                                      stroke-linejoin="round"
-                                      stroke-width="2"
-                                    />
-                                  </svg>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                          <div
-                            class="_borderTopColor-0hover-transparent _borderRightColor-0hover-transparent _borderBottomColor-0hover-transparent _borderLeftColor-0hover-transparent _backgroundColor-0hover-surface2Hov3121676 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _borderTopLeftRadius-t-radius-ro291586424 _borderTopRightRadius-t-radius-ro291586424 _borderBottomRightRadius-t-radius-ro291586424 _borderBottomLeftRadius-t-radius-ro291586424 _borderTopWidth-t-space-spa94665586 _borderRightWidth-t-space-spa94665586 _borderBottomWidth-t-space-spa94665586 _borderLeftWidth-t-space-spa94665586 _borderTopColor-transparent _borderRightColor-transparent _borderBottomColor-transparent _borderLeftColor-transparent _backgroundColor-surface2 _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"
-                          >
-                            <div
-                              class=" is_TouchableArea  t_group_true"
-                              role="button"
-                              style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; opacity: 1; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: transparent; cursor: pointer; outline-color: rgba(0, 0, 0, 0); transform: scale(1);"
-                              tabindex="0"
-                            >
-                              <div
-                                class="_color-_grouptrue-hover_accent3Hove112785 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _overflowX-hidden _overflowY-hidden _pr-t-space-spa1360334076 _pl-t-space-spa1360334076 _pt-t-space-spa1360334076 _pb-t-space-spa1360334076 _color-accent3"
-                                value="0.001"
-                              >
-                                <div
-                                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-space-betwe3241"
-                                >
-                                  <span
-                                    class="font_subHeading _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-micro36 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-bo3548"
-                                    data-disable-theme="true"
-                                  >
-                                    Buy
-                                  </span>
-                                </div>
-                                <div
-                                  class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _pt-t-space-spa94665593 _pb-t-space-spa94665593 _minHeight-59--1999999991290299429"
-                                  style="transform: translateX(0px);"
-                                >
-                                  <div
-                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _flexGrow-1 _alignItems-center _height-36px _mr-t-space-spa94665593 _overflowX-hidden _overflowY-hidden"
-                                    style="opacity: 1;"
-                                  >
-                                    <div
-                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexDirection-column _flexGrow-1 _flexShrink-1"
-                                    >
-                                      <span
-                                        class="_dsp_contents"
-                                      >
-                                        <span
-                                          class="_dsp_contents"
-                                        >
-                                          <input
-                                            autocapitalize="sentences"
-                                            autocomplete="off"
-                                            autocorrect="on"
-                                            class="css-textinput-11aywtz r-placeholderTextColor-6taxm2 is_Input font_heading _borderTopColor-0hover-surface3 _borderRightColor-0hover-surface3 _borderBottomColor-0hover-surface3 _borderLeftColor-0hover-surface3 _borderTopColor-0focus-surface3 _borderRightColor-0focus-surface3 _borderBottomColor-0focus-surface3 _borderLeftColor-0focus-surface3 _outlineColor-0focus-visible-outlineColo114 _outlineWidth-0focus-visible-2px _outlineStyle-0focus-visible-solid _backgroundColor-0focus-surface1 _borderTopWidth-0focus-1px _borderRightWidth-0focus-1px _borderBottomWidth-0focus-1px _borderLeftWidth-0focus-1px _outlineWidth-0focus-0px _borderBottomStyle-0focus-solid _borderTopStyle-0focus-solid _borderLeftStyle-0focus-solid _borderRightStyle-0focus-solid _borderTopWidth-0hover-1px _borderRightWidth-0hover-1px _borderBottomWidth-0hover-1px _borderLeftWidth-0hover-1px _outlineWidth-0hover-0px _borderBottomStyle-0hover-solid _borderTopStyle-0hover-solid _borderLeftStyle-0hover-solid _borderRightStyle-0hover-solid _fontFamily-f-family _fontWeight-f-weight-bo3548 _fontSize-36px _lineHeight-43--1999999991290299429 _color-neutral1 _pr-t-space-non101 _pl-t-space-non101 _height-auto _borderTopLeftRadius-0px _borderTopRightRadius-0px _borderBottomRightRadius-0px _borderBottomLeftRadius-0px _borderTopWidth-t-space-non101 _borderRightWidth-t-space-non101 _borderBottomWidth-t-space-non101 _borderLeftWidth-t-space-non101 _outlineWidth-0px _borderTopColor-surface3 _borderRightColor-surface3 _borderBottomColor-surface3 _borderLeftColor-surface3 _backgroundColor-transparent _minWidth-0px _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid _pt-t-space-non101 _pb-t-space-non101 _flexGrow-1 _flexShrink-1 _flexBasis-auto _minHeight-43--1999999991290299429 _overflowX-visible _overflowY-visible true "
-                                            data-disable-theme="true"
-                                            data-testid="amount-input-out"
-                                            dir="auto"
-                                            inputmode="decimal"
-                                            placeholder="0"
-                                            rows="1"
-                                            spellcheck="true"
-                                            style="--placeholderTextColor: rgba(19, 19, 19, 0.35);"
-                                            tabindex="0"
-                                            value="0.001"
-                                            virtualkeyboardpolicy="manual"
-                                          />
-                                        </span>
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <div
-                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center"
-                                  >
-                                    <div
-                                      class=" is_TouchableArea  t_group_true"
-                                      data-testid="choose-output-token"
-                                      role="button"
-                                      style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; opacity: 1; cursor: pointer; outline-color: rgba(0, 0, 0, 0); background-color: rgb(255, 255, 255); border-top-left-radius: 999999px; border-top-right-radius: 999999px; border-bottom-right-radius: 999999px; border-bottom-left-radius: 999999px; border-top-color: #F2F2F2; border-right-color: #F2F2F2; border-bottom-color: #F2F2F2; border-left-color: #F2F2F2; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; box-shadow: 0px 0px 10px rgba(34,34,34,0.04); transform: scale(1);"
-                                      tabindex="0"
-                                    >
-                                      <div
-                                        class="_color-_grouptrue-hover_accent3Hove112785 _display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _gap-t-space-spa94665591 _pr-t-space-spa1360334080 _pl-t-space-spa1360334080 _height-t-size-spac100347333 _color-accent3"
-                                      >
-                                        <div
-                                          class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _ml--8px"
-                                        >
-                                          <div
-                                            class="_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-28px _justifyContent-center _pointerEvents-auto _width-28px _position-relative"
-                                            data-testid="token-logo"
-                                          >
-                                            <div
-                                              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-14px _borderTopRightRadius-14px _borderBottomRightRadius-14px _borderBottomLeftRadius-14px"
-                                            />
-                                            <div
-                                              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                                              data-testid="img-token-image"
-                                            >
-                                              <img
-                                                height="28"
-                                                src="https://assets.coingecko.com/coins/images/279/large/ethereum.png?1595348880"
-                                                style="object-fit: contain; border-radius: 14px; z-index: 1;"
-                                                width="28"
-                                              />
-                                            </div>
-                                          </div>
-                                        </div>
-                                        <span
-                                          class="font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-medi3736 _lineHeight-f-lineHeigh507465454 _fontWeight-f-weight-me3083741"
-                                          data-disable-theme="true"
-                                          data-testid="choose-output-token-label"
-                                        >
-                                          WETH
-                                        </span>
-                                        <div
-                                          style="display: flex; align-items: center; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; justify-content: center; margin-right: -2px; margin-left: -2px; transform: rotate(270deg); border-top-left-radius: 999999px; border-top-right-radius: 999999px; border-bottom-right-radius: 999999px; border-bottom-left-radius: 999999px;"
-                                        >
-                                          <svg
-                                            fill="none"
-                                            stroke-width="8"
-                                            style="width: 24px; height: 24px; color: rgba(19, 19, 19, 0.63);"
-                                            viewBox="0 0 24 24"
-                                          >
-                                            <path
-                                              clip-rule="evenodd"
-                                              d="M15.7071 5.29289C16.0976 5.68342 16.0976 6.31658 15.7071 6.70711L10.4142 12L15.7071 17.2929C16.0976 17.6834 16.0976 18.3166 15.7071 18.7071C15.3166 19.0976 14.6834 19.0976 14.2929 18.7071L8.2929 12.7071C7.9024 12.3166 7.9024 11.6834 8.2929 11.2929L14.2929 5.29289C14.6834 4.90237 15.3166 4.90237 15.7071 5.29289Z"
-                                              fill="currentColor"
-                                              fill-rule="evenodd"
-                                            />
-                                          </svg>
-                                        </div>
-                                      </div>
-                                    </div>
-                                  </div>
-                                </div>
-                                <div
-                                  class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa94665593"
-                                >
-                                  <div
-                                    class=" is_TouchableArea  t_group_item"
-                                    role="button"
-                                    style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-direction: column; opacity: 1; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: transparent; cursor: pointer; outline-color: rgba(0, 0, 0, 0); flex-shrink: 1; transform: scale(1);"
-                                    tabindex="0"
-                                  >
-                                    <div
-                                      class="_color-_grouptrue-hover_accent3Hove112785 _display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _justifyContent-center _gap-t-space-spa94665589 _width-max-content _color-accent3"
-                                    >
-                                      <span
-                                        class="font_body _color-_groupitem-hover_neutral2Hov3121676 _display-inline _boxSizing-border-box _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-bo3548"
-                                        data-disable-theme="true"
-                                      >
-                                        $1.00
-                                      </span>
-                                    </div>
-                                  </div>
-                                  <div
-                                    class="_display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-flex-end _ml-auto _gap-t-space-spa94665589"
-                                  />
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        <div
-                          class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                        >
-                          <div
-                            class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _overflowX-hidden _overflowY-hidden"
-                            data-orientation="vertical"
-                          >
-                            <div
-                              class="_display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 gas-container"
-                              data-orientation="vertical"
-                              data-state="closed"
-                            >
-                              <style>
-                                
-              .gas-container &gt; div &gt; div {
-                width: 100%;
-              }
-            
-                              </style>
-                              <div
-                                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                              >
-                                <div
-                                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-                                >
-                                  <div
-                                    class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _gap-t-space-spa1360334076"
-                                  >
-                                    <div
-                                      class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignSelf-stretch"
-                                    >
-                                      <button
-                                        class=" is_Button  t_group_item"
-                                        data-testid="review-swap"
-                                        dd-action-name="Connect wallet"
-                                        style="display: flex; flex-basis: 0px; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 1; flex-direction: row; align-items: center; justify-content: center; cursor: pointer; height: auto; align-self: stretch; flex-grow: 1; outline-color: rgba(0, 0, 0, 0); padding: 16px 20px 16px 20px; gap: 12px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; transform: scale(1); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; background-color: rgba(255, 55, 199, 0.08); border-top-left-radius: 20px; border-top-right-radius: 20px; border-bottom-right-radius: 20px; border-bottom-left-radius: 20px;"
-                                      >
-                                        <span
-                                          class="font_button _color-_groupitem-hover_accent1Hove112785 _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-accent1 _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-larg101 _fontWeight-f-weight-me3083741 _lineHeight-f-lineHeigh1262266530"
-                                        >
-                                          Connect wallet
-                                        </span>
-                                      </button>
-                                    </div>
-                                  </div>
-                                </div>
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div
-          class=" is_TouchableArea  t_group_true"
-          role="button"
-          style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; opacity: 1; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: transparent; cursor: pointer; outline-color: rgba(0, 0, 0, 0); transform: scale(1);"
-          tabindex="0"
-        >
-          <div
-            class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _backgroundColor-surface2 _borderTopLeftRadius-t-radius-ro291586449 _borderTopRightRadius-t-radius-ro291586449 _borderBottomRightRadius-t-radius-ro291586449 _borderBottomLeftRadius-t-radius-ro291586449 _gap-t-space-spa1360334080 _pt-t-space-spa1360334080 _pr-t-space-spa1360334080 _pb-t-space-spa1360334080 _pl-t-space-spa1360334080"
-          >
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-            >
-              <svg
-                fill="none"
-                stroke-width="8"
-                style="width: 20px; height: 20px; color: rgba(19, 19, 19, 0.63);"
-                viewBox="0 0 16 16"
-              >
-                <path
-                  d="M8.00001 1.33334C4.31801 1.33334 1.33334 4.318 1.33334 8C1.33334 11.682 4.31801 14.6667 8.00001 14.6667C11.682 14.6667 14.6667 11.682 14.6667 8C14.6667 4.318 11.682 1.33334 8.00001 1.33334ZM8.50001 11C8.50001 11.276 8.27601 11.5 8.00001 11.5C7.72401 11.5 7.50001 11.276 7.50001 11V7.95264C7.50001 7.67664 7.72401 7.45264 8.00001 7.45264C8.27601 7.45264 8.50001 7.67664 8.50001 7.95264V11ZM8.01336 6.33334C7.64536 6.33334 7.34327 6.03467 7.34327 5.66667C7.34327 5.29867 7.63868 5 8.00668 5H8.01336C8.38202 5 8.68002 5.29867 8.68002 5.66667C8.68002 6.03467 8.38136 6.33334 8.01336 6.33334Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </div>
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _flexGrow-1 _gap-t-space-spa94665589 _justifyContent-space-betwe3241"
-            >
-              <div
-                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-column _flexGrow-1 _gap-t-space-spa94665587"
-              >
-                <div
-                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa94665593"
-                >
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa94665587"
-                  >
-                    <span
-                      class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-bo3548"
-                      data-disable-theme="true"
-                    >
-                      USDC isn’t traded on leading U.S. centralized exchanges.
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div
-          class=" is_TouchableArea  t_group_true"
-          role="button"
-          style="display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; opacity: 1; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: transparent; cursor: pointer; outline-color: rgba(0, 0, 0, 0); transform: scale(1);"
-          tabindex="0"
-        >
-          <div
-            class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _backgroundColor-surface2 _borderTopLeftRadius-t-radius-ro291586449 _borderTopRightRadius-t-radius-ro291586449 _borderBottomRightRadius-t-radius-ro291586449 _borderBottomLeftRadius-t-radius-ro291586449 _gap-t-space-spa1360334080 _pt-t-space-spa1360334080 _pr-t-space-spa1360334080 _pb-t-space-spa1360334080 _pl-t-space-spa1360334080"
-          >
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"
-            >
-              <svg
-                fill="none"
-                stroke-width="8"
-                style="width: 20px; height: 20px; color: rgba(19, 19, 19, 0.63);"
-                viewBox="0 0 16 16"
-              >
-                <path
-                  d="M8.00001 1.33334C4.31801 1.33334 1.33334 4.318 1.33334 8C1.33334 11.682 4.31801 14.6667 8.00001 14.6667C11.682 14.6667 14.6667 11.682 14.6667 8C14.6667 4.318 11.682 1.33334 8.00001 1.33334ZM8.50001 11C8.50001 11.276 8.27601 11.5 8.00001 11.5C7.72401 11.5 7.50001 11.276 7.50001 11V7.95264C7.50001 7.67664 7.72401 7.45264 8.00001 7.45264C8.27601 7.45264 8.50001 7.67664 8.50001 7.95264V11ZM8.01336 6.33334C7.64536 6.33334 7.34327 6.03467 7.34327 5.66667C7.34327 5.29867 7.63868 5 8.00668 5H8.01336C8.38202 5 8.68002 5.29867 8.68002 5.66667C8.68002 6.03467 8.38136 6.33334 8.01336 6.33334Z"
-                  fill="currentColor"
-                />
-              </svg>
-            </div>
-            <div
-              class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _flexGrow-1 _gap-t-space-spa94665589 _justifyContent-space-betwe3241"
-            >
-              <div
-                class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-column _flexGrow-1 _gap-t-space-spa94665587"
-              >
-                <div
-                  class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa94665593"
-                >
-                  <div
-                    class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa94665587"
-                  >
-                    <span
-                      class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-bo3548"
-                      data-disable-theme="true"
-                    >
-                      WETH isn’t traded on leading U.S. centralized exchanges.
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-      <div
-        class="c0"
-      />
-    </div>
-    <div
-      style="display: contents;"
-    />
-  </span>
-</DocumentFragment>
+[36m<div>[39m
+  [36m<span[39m
+    [33mclass[39m=[32m""[39m
+    [33mstyle[39m=[32m"display: contents;"[39m
+  [36m>[39m
+    [36m<div[39m
+      [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-gap1602"[39m
+    [36m>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"_gap-_xl_8px _bottom-_xl_0px _left-_xl_0px _mt-_xl_8px _mr-_xl_8px _mb-_xl_8px _ml-_xl_8px _width-_xl_calc100-16p1180324142 _backgroundColor-_xl_surface1 _pt-_xl_12px _pb-_xl_12px _pr-_xl_32px _pl-_xl_32px _borderTopWidth-_xl_1px _borderRightWidth-_xl_1px _borderBottomWidth-_xl_1px _borderLeftWidth-_xl_1px _borderTopColor-_xl_surface3 _borderRightColor-_xl_surface3 _borderBottomColor-_xl_surface3 _borderLeftColor-_xl_surface3 _borderTopLeftRadius-_xl_20px _borderTopRightRadius-_xl_20px _borderBottomRightRadius-_xl_20px _borderBottomLeftRadius-_xl_20px _zIndex-_xl_1020 _justifyContent-_xl_space-betwe3241 _position-_xl_fixed _borderBottomStyle-_xl_solid _borderTopStyle-_xl_solid _borderLeftStyle-_xl_solid _borderRightStyle-_xl_solid _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-12px _zIndex-1"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _gap-t-space-spa[tamagui-token-hash] _width-10037"[39m
+        [36m>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"is_Button _containerType-_platformweb_normal _outlineWidth-0focus-visible-1px _outlineOffset-0focus-visible-2px _outlineStyle-0focus-visible-solid _transform-0focus-visible-scaleX0--98sc575196563 _backgroundColor-0hover-accent2Hove[tamagui-token-hash] _backgroundColor-0focus-visible-accent2Hove[tamagui-token-hash] _outlineColor-0focus-visible-accent1Hove[tamagui-token-hash] _transform-0active-scale0--981281 _backgroundColor-0active-accent2Hove[tamagui-token-hash] _display-flex _flexBasis-0px _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _borderTopWidth-1px _borderRightWidth-1px _borderBottomWidth-1px _borderLeftWidth-1px _alignItems-center _justifyContent-center _backgroundColor-accent2 _borderTopColor-borderColor _borderRightColor-borderColor _borderBottomColor-borderColor _borderLeftColor-borderColor _cursor-pointer _height-auto _alignSelf-stretch _flexGrow-1 _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _gap-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid t_group_item"[39m
+            [33mdata-testid[39m=[32m"pool-details-swap-button"[39m
+            [33mdd-action-name[39m=[32m"Swap"[39m
+            [33mrole[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mstroke-width[39m=[32m"8"[39m
+              [33mstyle[39m=[32m"width: 20.7px; height: 20.7px;"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+            [36m>[39m
+              [36m<path[39m
+                [33md[39m=[32m"M3.00097 11.8C2.97397 11.8 2.94602 11.799 2.91802 11.796C2.50602 11.751 2.20902 11.38 2.25402 10.969C2.61702 7.65199 4.619 4.79503 7.609 3.32703C7.842 3.21303 8.11699 3.22701 8.33599 3.36401C8.55599 3.50101 8.68999 3.74198 8.68999 4.00098V7.05103C8.68999 7.46503 8.35399 7.80103 7.93999 7.80103C7.52599 7.80103 7.18999 7.46503 7.18999 7.05103V5.31006C5.26699 6.64806 4.00596 8.74896 3.74596 11.132C3.70396 11.515 3.37797 11.8 3.00097 11.8ZM16.391 20.673C19.381 19.206 21.383 16.349 21.745 13.031C21.791 12.619 21.493 12.249 21.081 12.204C20.673 12.16 20.3 12.456 20.255 12.868C19.994 15.251 18.734 17.3519 16.81 18.6899V16.949C16.81 16.535 16.474 16.199 16.06 16.199C15.646 16.199 15.31 16.535 15.31 16.949V19.999C15.31 20.258 15.444 20.499 15.664 20.636C15.785 20.711 15.922 20.749 16.06 20.749C16.173 20.75 16.286 20.725 16.391 20.673ZM12 7C12 9.209 13.791 11 16 11C18.209 11 20 9.209 20 7C20 4.791 18.209 3 16 3C13.791 3 12 4.791 12 7ZM3.99999 17C3.99999 19.209 5.79099 21 7.99999 21C10.209 21 12 19.209 12 17C12 14.791 10.209 13 7.99999 13C5.79099 13 3.99999 14.791 3.99999 17Z"[39m
+                [33mfill[39m=[32m"currentColor"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font_button _color-_groupitem-hover_accent1Hove[tamagui-token-hash] _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-accent1 _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token]"[39m
+            [36m>[39m
+              [0mSwap[0m
+            [36m</span>[39m
+          [36m</button>[39m
+          [36m<button[39m
+            [33mclass[39m=[32m"is_Button _containerType-_platformweb_normal _outlineWidth-0focus-visible-1px _outlineOffset-0focus-visible-2px _outlineStyle-0focus-visible-solid _transform-0focus-visible-scaleX0--98sc575196563 _backgroundColor-0hover-accent2Hove[tamagui-token-hash] _backgroundColor-0focus-visible-accent2Hove[tamagui-token-hash] _outlineColor-0focus-visible-accent1Hove[tamagui-token-hash] _transform-0active-scale0--981281 _backgroundColor-0active-accent2Hove[tamagui-token-hash] _display-flex _flexBasis-0px _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _borderTopWidth-1px _borderRightWidth-1px _borderBottomWidth-1px _borderLeftWidth-1px _alignItems-center _justifyContent-center _backgroundColor-accent2 _borderTopColor-borderColor _borderRightColor-borderColor _borderBottomColor-borderColor _borderLeftColor-borderColor _cursor-pointer _height-auto _alignSelf-stretch _flexGrow-1 _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _gap-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid t_group_item"[39m
+            [33mdata-testid[39m=[32m"pool-details-add-liquidity-button"[39m
+            [33mdd-action-name[39m=[32m"Add liquidity"[39m
+            [33mrole[39m=[32m"button"[39m
+          [36m>[39m
+            [36m<svg[39m
+              [33mfill[39m=[32m"none"[39m
+              [33mheight[39m=[32m"20.7"[39m
+              [33mstroke[39m=[32m"var(--accent1)"[39m
+              [33mstroke-linecap[39m=[32m"round"[39m
+              [33mstroke-linejoin[39m=[32m"round"[39m
+              [33mstroke-width[39m=[32m"2"[39m
+              [33mviewBox[39m=[32m"0 0 24 24"[39m
+              [33mwidth[39m=[32m"20.7"[39m
+              [33mxmlns[39m=[32m"http://www.w3.org/2000/svg"[39m
+            [36m>[39m
+              [36m<line[39m
+                [33mx1[39m=[32m"12"[39m
+                [33mx2[39m=[32m"12"[39m
+                [33my1[39m=[32m"5"[39m
+                [33my2[39m=[32m"19"[39m
+              [36m/>[39m
+              [36m<line[39m
+                [33mx1[39m=[32m"5"[39m
+                [33mx2[39m=[32m"19"[39m
+                [33my1[39m=[32m"12"[39m
+                [33my2[39m=[32m"12"[39m
+              [36m/>[39m
+            [36m</svg>[39m
+            [36m<span[39m
+              [33mclass[39m=[32m"font_button _color-_groupitem-hover_accent1Hove[tamagui-token-hash] _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-accent1 _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token]"[39m
+            [36m>[39m
+              [0mAdd liquidity[0m
+            [36m</span>[39m
+          [36m</button>[39m
+        [36m</div>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33mclass[39m=[32m"_width-_xl_calc100-16p1180324142 _pt-_xl_0px _pb-_xl_12px _pr-_xl_12px _pl-_xl_12px _borderTopLeftRadius-_xl_24px _borderTopRightRadius-_xl_24px _borderBottomRightRadius-_xl_24px _borderBottomLeftRadius-_xl_24px _maxWidth-_xl_480px _left-_xl_5037 _top-_xl_5037 _transform-_xl_translate-51285172859 _zIndex-_xl_1030 _backgroundColor-_xl_surface1 _transition-_xl_opacity250m1660357531 _position-_xl_fixed _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _zIndex-0 _gap-24px _transition-max-height229910797 _opacity-0 _maxHeight-0px _pb-0px"[39m
+        [33mdata-testid[39m=[32m"pool-details-swap-modal"[39m
+        [33mvisibility[39m=[32m"hidden"[39m
+      [36m>[39m
+        [36m<div[39m
+          [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _position-relative _gap-t-space-spa[tamagui-token-hash] _opacity-1"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa[tamagui-token-hash]"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa[tamagui-token-hash]"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"is_Tabs _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _direction-ltr _borderTopWidth-1px _borderRightWidth-1px _borderBottomWidth-1px _borderLeftWidth-1px _borderTopColor-borderColor _borderRightColor-borderColor _borderBottomColor-borderColor _borderLeftColor-borderColor _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"[39m
+                  [33mdata-disable-theme[39m=[32m"true"[39m
+                  [33mdata-orientation[39m=[32m"horizontal"[39m
+                [36m>[39m
+                  [36m<div[39m
+                    [33maria-orientation[39m=[32m"horizontal"[39m
+                    [33mclass[39m=[32m"is_GroupFrame _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _borderTopLeftRadius-t-radius-tr3728 _borderTopRightRadius-t-radius-tr3728 _borderBottomRightRadius-t-radius-tr3728 _borderBottomLeftRadius-t-radius-tr3728 _flexDirection-row"[39m
+                    [33mdata-disable-theme[39m=[32m"true"[39m
+                    [33mdata-orientation[39m=[32m"horizontal"[39m
+                    [33mrole[39m=[32m"tablist"[39m
+                    [33mstyle[39m=[32m"outline: none; display: flex; flex-direction: row; align-items: center; outline-width: 0px; border-top-width: 0px; border-right-width: 0px; border-bottom-width: 0px; border-left-width: 0px; overflow-x: hidden; overflow-y: hidden; padding: 4px 4px 4px 4px; background-color: transparent; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; height: 42px; gap: var(--t-space-gap12); border-top-left-radius: var(--t-radius-rounded24); border-top-right-radius: var(--t-radius-rounded24); border-bottom-right-radius: var(--t-radius-rounded24); border-bottom-left-radius: var(--t-radius-rounded24);"[39m
+                    [33mtabindex[39m=[32m"0"[39m
+                  [36m>[39m
+                    [36m<span[39m
+                      [33mclass[39m=[32m"_dsp_contents"[39m
+                    [36m>[39m
+                      [36m<span[39m
+                        [33mclass[39m=[32m" _dsp_contents is_Theme"[39m
+                      [36m>[39m
+                        [36m<button[39m
+                          [33maria-controls[39m=[32m":rq:-content-swap"[39m
+                          [33maria-selected[39m=[32m"true"[39m
+                          [33mclass[39m=[32m"is_TabsTrigger  is_TabsTrigger "[39m
+                          [33mdata-collection-item[39m=[32m""[39m
+                          [33mdata-disable-theme[39m=[32m"true"[39m
+                          [33mdata-orientation[39m=[32m"horizontal"[39m
+                          [33mdata-state[39m=[32m"active"[39m
+                          [33mid[39m=[32m":rq:-trigger-swap"[39m
+                          [33mrole[39m=[32m"button"[39m
+                          [33mstyle[39m=[32m"display: flex; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: row; justify-content: center; align-items: center; border-top-left-radius: var(--t-radius-roundedFull); border-top-right-radius: var(--t-radius-roundedFull); border-bottom-right-radius: var(--t-radius-roundedFull); border-bottom-left-radius: var(--t-radius-roundedFull); border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; outline-color: transparent; cursor: pointer;"[39m
+                          [33mtabindex[39m=[32m"0"[39m
+                          [33mtype[39m=[32m"button"[39m
+                        [36m>[39m
+                          [36m<div[39m
+                            [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _width-10037"[39m
+                          [36m>[39m
+                            [36m<div[39m
+                              [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _opacity-1 _width-10037"[39m
+                            [36m>[39m
+                              [36m<h1[39m
+                                [33mclass[39m=[32m"font_button _color-0hover-neutral1 _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"[39m
+                                [33mdata-disable-theme[39m=[32m"true"[39m
+                              [36m>[39m
+                                [0mSwap[0m
+                              [36m</h1>[39m
+                            [36m</div>[39m
+                          [36m</div>[39m
+                        [36m</button>[39m
+                      [36m</span>[39m
+                    [36m</span>[39m
+                    [36m<span[39m
+                      [33mclass[39m=[32m"_dsp_contents"[39m
+                    [36m>[39m
+                      [36m<span[39m
+                        [33mclass[39m=[32m" _dsp_contents is_Theme"[39m
+                      [36m>[39m
+                        [36m<button[39m
+                          [33maria-controls[39m=[32m":rq:-content-limit"[39m
+                          [33maria-selected[39m=[32m"false"[39m
+                          [33mclass[39m=[32m"is_TabsTrigger _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _alignItems-center _backgroundColor-transparent _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopColor-transparent _borderRightColor-transparent _borderBottomColor-transparent _borderLeftColor-transparent _outlineColor-transparent _pr-t-space-pad1331704929 _pl-t-space-pad1331704929 _cursor-pointer _height-t-size-spac[tamagui-token-hash] _pt-t-space-pad95589114 _pb-t-space-pad95589114 is_TabsTrigger "[39m
+                          [33mdata-collection-item[39m=[32m""[39m
+                          [33mdata-disable-theme[39m=[32m"true"[39m
+                          [33mdata-orientation[39m=[32m"horizontal"[39m
+                          [33mdata-state[39m=[32m"inactive"[39m
+                          [33mid[39m=[32m":rq:-trigger-limit"[39m
+                          [33mrole[39m=[32m"button"[39m
+                          [33mtabindex[39m=[32m"0"[39m
+                          [33mtype[39m=[32m"button"[39m
+                        [36m>[39m
+                          [36m<div[39m
+                            [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _width-10037"[39m
+                          [36m>[39m
+                            [36m<div[39m
+                              [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _opacity-1 _width-10037"[39m
+                            [36m>[39m
+                              [36m<h1[39m
+                                [33mclass[39m=[32m"font_button _color-0hover-neutral1 _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"[39m
+                                [33mdata-disable-theme[39m=[32m"true"[39m
+                              [36m>[39m
+                                [0mLimit[0m
+                              [36m</h1>[39m
+                            [36m</div>[39m
+                          [36m</div>[39m
+                        [36m</button>[39m
+                      [36m</span>[39m
+                    [36m</span>[39m
+                    [36m<span[39m
+                      [33mclass[39m=[32m"_dsp_contents"[39m
+                    [36m>[39m
+                      [36m<span[39m
+                        [33mclass[39m=[32m" _dsp_contents is_Theme"[39m
+                      [36m>[39m
+                        [36m<button[39m
+                          [33maria-controls[39m=[32m":rq:-content-send"[39m
+                          [33maria-selected[39m=[32m"false"[39m
+                          [33mclass[39m=[32m"is_TabsTrigger _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _alignItems-center _backgroundColor-transparent _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopColor-transparent _borderRightColor-transparent _borderBottomColor-transparent _borderLeftColor-transparent _outlineColor-transparent _pr-t-space-pad1331704929 _pl-t-space-pad1331704929 _cursor-pointer _height-t-size-spac[tamagui-token-hash] _pt-t-space-pad95589114 _pb-t-space-pad95589114 is_TabsTrigger "[39m
+                          [33mdata-collection-item[39m=[32m""[39m
+                          [33mdata-disable-theme[39m=[32m"true"[39m
+                          [33mdata-orientation[39m=[32m"horizontal"[39m
+                          [33mdata-state[39m=[32m"inactive"[39m
+                          [33mid[39m=[32m":rq:-trigger-send"[39m
+                          [33mrole[39m=[32m"button"[39m
+                          [33mtabindex[39m=[32m"0"[39m
+                          [33mtype[39m=[32m"button"[39m
+                        [36m>[39m
+                          [36m<div[39m
+                            [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _width-10037"[39m
+                          [36m>[39m
+                            [36m<div[39m
+                              [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _opacity-1 _width-10037"[39m
+                            [36m>[39m
+                              [36m<h1[39m
+                                [33mclass[39m=[32m"font_button _color-0hover-neutral1 _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"[39m
+                                [33mdata-disable-theme[39m=[32m"true"[39m
+                              [36m>[39m
+                                [0mSend[0m
+                              [36m</h1>[39m
+                            [36m</div>[39m
+                          [36m</div>[39m
+                        [36m</button>[39m
+                      [36m</span>[39m
+                    [36m</span>[39m
+                    [36m<span[39m
+                      [33mclass[39m=[32m"_dsp_contents"[39m
+                    [36m>[39m
+                      [36m<span[39m
+                        [33mclass[39m=[32m" _dsp_contents is_Theme"[39m
+                      [36m>[39m
+                        [36m<button[39m
+                          [33maria-controls[39m=[32m":rq:-content-buy"[39m
+                          [33maria-selected[39m=[32m"false"[39m
+                          [33mclass[39m=[32m"is_TabsTrigger _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _alignItems-center _backgroundColor-transparent _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopColor-transparent _borderRightColor-transparent _borderBottomColor-transparent _borderLeftColor-transparent _outlineColor-transparent _pr-t-space-pad1331704929 _pl-t-space-pad1331704929 _cursor-pointer _height-t-size-spac[tamagui-token-hash] _pt-t-space-pad95589114 _pb-t-space-pad95589114 is_TabsTrigger "[39m
+                          [33mdata-collection-item[39m=[32m""[39m
+                          [33mdata-disable-theme[39m=[32m"true"[39m
+                          [33mdata-orientation[39m=[32m"horizontal"[39m
+                          [33mdata-state[39m=[32m"inactive"[39m
+                          [33mid[39m=[32m":rq:-trigger-buy"[39m
+                          [33mrole[39m=[32m"button"[39m
+                          [33mtabindex[39m=[32m"0"[39m
+                          [33mtype[39m=[32m"button"[39m
+                        [36m>[39m
+                          [36m<div[39m
+                            [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _width-10037"[39m
+                          [36m>[39m
+                            [36m<div[39m
+                              [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-center _opacity-1 _width-10037"[39m
+                            [36m>[39m
+                              [36m<h1[39m
+                                [33mclass[39m=[32m"font_button _color-0hover-neutral1 _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"[39m
+                                [33mdata-disable-theme[39m=[32m"true"[39m
+                              [36m>[39m
+                                [0mBuy[0m
+                              [36m</h1>[39m
+                            [36m</div>[39m
+                          [36m</div>[39m
+                        [36m</button>[39m
+                      [36m</span>[39m
+                    [36m</span>[39m
+                    [36m<div[39m
+                      [33mclass[39m=[32m"[rnw-view]"[39m
+                      [33mstyle[39m=[32m"display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; position: absolute; cursor: pointer; z-index: 10; height: 0px; width: 0px; background-color: rgba(34, 34, 34, 0.05); border-top-left-radius: 999999px; border-top-right-radius: 999999px; border-bottom-right-radius: 999999px; border-bottom-left-radius: 999999px; opacity: 1; transform: translateY(-5px) translateX(-4px);"[39m
+                    [36m/>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa[tamagui-token-hash] _width-10037"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-column _flexGrow-1 _justifyContent-flex-end"[39m
+                [36m>[39m
+                  [36m<div[39m
+                    [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-column _flexGrow-1"[39m
+                  [36m>[39m
+                    [36m<div[39m
+                      [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _position-absolute _top--38px _right-4px _zIndex-t-zIndex-de97204770"[39m
+                    [36m>[39m
+                      [36m<div[39m
+                        [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"[39m
+                      [36m>[39m
+                        [36m<div[39m
+                          [33maria-expanded[39m=[32m"false"[39m
+                          [33maria-haspopup[39m=[32m"dialog"[39m
+                          [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0"[39m
+                          [33mdata-state[39m=[32m"closed"[39m
+                        [36m>[39m
+                          [36m<div[39m
+                            [33mclass[39m=[32m"is_TouchableArea _transform-0active-scale11281 _opacity-0active-0--75 _containerType-_platformweb_normal _transform-0focus-visible-scaleX0--98sc535634366 _outlineWidth-0focus-visible-1px _outlineOffset-0focus-visible-1px _outlineStyle-0focus-visible-solid _outlineColor-0focus-visible-neutral3 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _backgroundColor-transparent _cursor-pointer t_group_true"[39m
+                            [33mdata-testid[39m=[32m"swap-settings"[39m
+                            [33mrole[39m=[32m"button"[39m
+                            [33mtabindex[39m=[32m"0"[39m
+                          [36m>[39m
+                            [36m<div[39m
+                              [33mclass[39m=[32m"_color-_grouptrue-hover_accent3Hove[tamagui-token-hash] _backgroundColor-_grouptrue-hover_transparent _display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _backgroundColor-transparent _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _gap-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _height-t-size-spac[tamagui-token-hash] _color-accent3"[39m
+                            [36m>[39m
+                              [36m<svg[39m
+                                [33mfill[39m=[32m"none"[39m
+                                [33mheight[39m=[32m"24"[39m
+                                [33mstroke-width[39m=[32m"8"[39m
+                                [33mstyle[39m=[32m"width: 20px; height: 20px; color: rgba(19, 19, 19, 0.63);"[39m
+                                [33mviewBox[39m=[32m"0 0 24 24"[39m
+                                [33mwidth[39m=[32m"24"[39m
+                              [36m>[39m
+                                [36m<path[39m
+                                  [33md[39m=[32m"M22.7922 15.1778C21.6555 14.5178 20.9589 13.3078 20.9589 12C20.9589 10.6922 21.6555 9.48221 22.7922 8.82221C22.9878 8.69999 23.0611 8.45556 22.9389 8.26L20.8978 4.74C20.8244 4.60555 20.69 4.53224 20.5556 4.53224C20.4822 4.53224 20.4089 4.55667 20.3478 4.59334C19.7855 4.91111 19.15 5.08222 18.5144 5.08222C17.8667 5.08222 17.2311 4.9111 16.6567 4.5811C15.52 3.9211 14.8233 2.72333 14.8233 1.41555C14.8233 1.18333 14.64 1 14.42 1H9.57999C9.35999 1 9.17667 1.18333 9.17667 1.41555C9.17667 2.72333 8.48 3.9211 7.34334 4.5811C6.76889 4.9111 6.13335 5.08222 5.48557 5.08222C4.85002 5.08222 4.21446 4.91111 3.65224 4.59334C3.45668 4.47111 3.21222 4.54444 3.10222 4.74L1.0489 8.26C1.01223 8.32111 1 8.39445 1 8.45556C1 8.60223 1.07335 8.73666 1.20779 8.82221C2.34446 9.48221 3.04113 10.68 3.04113 11.9878C3.04113 13.3078 2.34444 14.5178 1.21999 15.1778H1.20779C1.01224 15.3 0.938874 15.5444 1.0611 15.74L3.10222 19.26C3.17556 19.3944 3.31 19.4678 3.44444 19.4678C3.51778 19.4678 3.59113 19.4433 3.65224 19.4067C4.80113 18.7589 6.20667 18.7589 7.34334 19.4189C8.46778 20.0789 9.16444 21.2767 9.16444 22.5844C9.16444 22.8167 9.34776 23 9.57999 23H14.42C14.64 23 14.8233 22.8167 14.8233 22.5844C14.8233 21.2767 15.52 20.0789 16.6567 19.4189C17.2311 19.0889 17.8667 18.9178 18.5144 18.9178C19.15 18.9178 19.7855 19.0889 20.3478 19.4067C20.5433 19.5289 20.7878 19.4556 20.8978 19.26L22.9511 15.74C22.9878 15.6789 23 15.6055 23 15.5444C23 15.3978 22.9267 15.2633 22.7922 15.1778ZM12 15.6667C9.97111 15.6667 8.33333 14.0289 8.33333 12C8.33333 9.97111 9.97111 8.33333 12 8.33333C14.0289 8.33333 15.6667 9.97111 15.6667 12C15.6667 14.0289 14.0289 15.6667 12 15.6667Z"[39m
+                                  [33mfill[39m=[32m"currentColor"[39m
+                                [36m/>[39m
+                              [36m</svg>[39m
+                            [36m</div>[39m
+                          [36m</div>[39m
+                        [36m</div>[39m
+                      [36m</div>[39m
+                    [36m</div>[39m
+                    [36m<div[39m
+                      [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _flexGrow-1 _gap-t-space-spa[tamagui-token-hash] _justifyContent-space-betwe3241"[39m
+                    [36m>[39m
+                      [36m<div[39m
+                        [33mclass[39m=[32m"[rnw-view]"[39m
+                        [33mstyle[39m=[32m"display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; gap: 4px; opacity: 1;"[39m
+                      [36m>[39m
+                        [36m<div[39m
+                          [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa[tamagui-token-hash]"[39m
+                        [36m>[39m
+                          [36m<div[39m
+                            [33mclass[39m=[32m"[rnw-view]"[39m
+                            [33mstyle[39m=[32m"display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; overflow-x: hidden; overflow-y: hidden; padding-bottom: 4px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; border-top-color: rgba(34,34,34,0.05); border-right-color: rgba(34,34,34,0.05); border-bottom-color: rgba(34,34,34,0.05); border-left-color: rgba(34,34,34,0.05); border-top-left-radius: 20px; border-top-right-radius: 20px; border-bottom-right-radius: 20px; border-bottom-left-radius: 20px; background-color: rgb(255, 255, 255); border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px;"[39m
+                          [36m>[39m
+                            [36m<div[39m
+                              [33mclass[39m=[32m"[rnw-view]"[39m
+                              [33mrole[39m=[32m"group"[39m
+                              [33mstyle[39m=[32m"display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: rgba(0, 0, 0, 0); cursor: pointer; outline-color: rgba(0, 0, 0, 0); opacity: 1; transform: scale(1);"[39m
+                            [36m>[39m
+                              [36m<div[39m
+                                [33mclass[39m=[32m"_color-_grouptrue-hover_accent3Hove[tamagui-token-hash] _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _overflowX-hidden _overflowY-hidden _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _color-accent3"[39m
+                                [33mvalue[39m=[32m""[39m
+                              [36m>[39m
+                                [36m<div[39m
+                                  [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-space-betwe3241"[39m
+                                [36m>[39m
+                                  [36m<span[39m
+                                    [33mclass[39m=[32m"font_subHeading _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-micro36 _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"[39m
+                                    [33mdata-disable-theme[39m=[32m"true"[39m
+                                  [36m>[39m
+                                    [0mSell[0m
+                                  [36m</span>[39m
+                                [36m</div>[39m
+                                [36m<div[39m
+                                  [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _minHeight-59--1999999991290299429"[39m
+                                  [33mstyle[39m=[32m"transform: translateX(0px);"[39m
+                                [36m>[39m
+                                  [36m<div[39m
+                                    [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _flexGrow-1 _alignItems-center _height-36px _mr-t-space-spa[tamagui-token-hash] _overflowX-hidden _overflowY-hidden"[39m
+                                    [33mstyle[39m=[32m"opacity: 1;"[39m
+                                  [36m>[39m
+                                    [36m<div[39m
+                                      [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexDirection-column _flexGrow-1 _flexShrink-1"[39m
+                                    [36m>[39m
+                                      [36m<span[39m
+                                        [33mclass[39m=[32m"_dsp_contents"[39m
+                                      [36m>[39m
+                                        [36m<span[39m
+                                          [33mclass[39m=[32m"_dsp_contents"[39m
+                                        [36m>[39m
+                                          [36m<input[39m
+                                            [33mautocapitalize[39m=[32m"sentences"[39m
+                                            [33mautocomplete[39m=[32m"off"[39m
+                                            [33mautocorrect[39m=[32m"on"[39m
+                                            [33mclass[39m=[32m"[rnw-textinput] [rnw-atomic] is_Input font_heading _borderTopColor-0hover-surface3 _borderRightColor-0hover-surface3 _borderBottomColor-0hover-surface3 _borderLeftColor-0hover-surface3 _borderTopColor-0focus-surface3 _borderRightColor-0focus-surface3 _borderBottomColor-0focus-surface3 _borderLeftColor-0focus-surface3 _outlineColor-0focus-visible-[tamagui-token-hash] _outlineWidth-0focus-visible-2px _outlineStyle-0focus-visible-solid _backgroundColor-0focus-surface1 _borderTopWidth-0focus-1px _borderRightWidth-0focus-1px _borderBottomWidth-0focus-1px _borderLeftWidth-0focus-1px _outlineWidth-0focus-0px _borderBottomStyle-0focus-solid _borderTopStyle-0focus-solid _borderLeftStyle-0focus-solid _borderRightStyle-0focus-solid _borderTopWidth-0hover-1px _borderRightWidth-0hover-1px _borderBottomWidth-0hover-1px _borderLeftWidth-0hover-1px _outlineWidth-0hover-0px _borderBottomStyle-0hover-solid _borderTopStyle-0hover-solid _borderLeftStyle-0hover-solid _borderRightStyle-0hover-solid _fontFamily-f-family _fontWeight-f-weight-[tamagui-f-token] _fontSize-36px _lineHeight-43--1999999991290299429 _color-neutral3 _pr-t-space-non[tamagui-token-hash] _pl-t-space-non[tamagui-token-hash] _height-auto _borderTopLeftRadius-0px _borderTopRightRadius-0px _borderBottomRightRadius-0px _borderBottomLeftRadius-0px _borderTopWidth-t-space-non[tamagui-token-hash] _borderRightWidth-t-space-non[tamagui-token-hash] _borderBottomWidth-t-space-non[tamagui-token-hash] _borderLeftWidth-t-space-non[tamagui-token-hash] _outlineWidth-0px _borderTopColor-surface3 _borderRightColor-surface3 _borderBottomColor-surface3 _borderLeftColor-surface3 _backgroundColor-transparent _minWidth-0px _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid _pt-t-space-non[tamagui-token-hash] _pb-t-space-non[tamagui-token-hash] _flexGrow-1 _flexShrink-1 _flexBasis-auto _minHeight-43--1999999991290299429 _overflowX-visible _overflowY-visible true "[39m
+                                            [33mdata-disable-theme[39m=[32m"true"[39m
+                                            [33mdata-testid[39m=[32m"amount-input-in"[39m
+                                            [33mdir[39m=[32m"auto"[39m
+                                            [33minputmode[39m=[32m"decimal"[39m
+                                            [33mplaceholder[39m=[32m"0"[39m
+                                            [33mrows[39m=[32m"1"[39m
+                                            [33mspellcheck[39m=[32m"true"[39m
+                                            [33mstyle[39m=[32m"--placeholderTextColor: rgba(19, 19, 19, 0.35);"[39m
+                                            [33mtabindex[39m=[32m"0"[39m
+                                            [33mvalue[39m=[32m""[39m
+                                            [33mvirtualkeyboardpolicy[39m=[32m"manual"[39m
+                                          [36m/>[39m
+                                        [36m</span>[39m
+                                      [36m</span>[39m
+                                    [36m</div>[39m
+                                  [36m</div>[39m
+                                  [36m<div[39m
+                                    [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center"[39m
+                                  [36m>[39m
+                                    [36m<div[39m
+                                      [33mclass[39m=[32m"is_TouchableArea _transform-0active-scale11281 _opacity-0active-0--75 _containerType-_platformweb_normal _transform-0focus-visible-scaleX0--98sc535634366 _outlineWidth-0focus-visible-1px _outlineOffset-0focus-visible-1px _outlineStyle-0focus-visible-solid _outlineColor-0focus-visible-neutral3 _backgroundColor-0hover-surface1Hov[tamagui-token-hash] _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _cursor-pointer _backgroundColor-surface1 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopColor-surface3Sol3355 _borderRightColor-surface3Sol3355 _borderBottomColor-surface3Sol3355 _borderLeftColor-surface3Sol3355 _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid _boxShadow-0px0px10pxc2073675894 t_group_true"[39m
+                                      [33mdata-testid[39m=[32m"choose-input-token"[39m
+                                      [33mrole[39m=[32m"button"[39m
+                                      [33mtabindex[39m=[32m"0"[39m
+                                    [36m>[39m
+                                      [36m<div[39m
+                                        [33mclass[39m=[32m"_color-_grouptrue-hover_accent3Hove[tamagui-token-hash] _display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _gap-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _height-t-size-spac[tamagui-token-hash] _color-accent3"[39m
+                                      [36m>[39m
+                                        [36m<div[39m
+                                          [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _ml--8px"[39m
+                                        [36m>[39m
+                                          [36m<div[39m
+                                            [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-28px _justifyContent-center _pointerEvents-auto _width-28px _position-relative"[39m
+                                            [33mdata-testid[39m=[32m"token-logo"[39m
+                                          [36m>[39m
+                                            [36m<div[39m
+                                              [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-14px _borderTopRightRadius-14px _borderBottomRightRadius-14px _borderBottomLeftRadius-14px"[39m
+                                            [36m/>[39m
+                                            [36m<div[39m
+                                              [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"[39m
+                                              [33mdata-testid[39m=[32m"img-token-image"[39m
+                                            [36m>[39m
+                                              [36m<img[39m
+                                                [33mheight[39m=[32m"28"[39m
+                                                [33msrc[39m=[32m"https://assets.coingecko.com/coins/images/279/large/ethereum.png?1595348880"[39m
+                                                [33mstyle[39m=[32m"object-fit: contain; border-radius: 14px; z-index: 1;"[39m
+                                                [33mwidth[39m=[32m"28"[39m
+                                              [36m/>[39m
+                                            [36m</div>[39m
+                                          [36m</div>[39m
+                                        [36m</div>[39m
+                                        [36m<span[39m
+                                          [33mclass[39m=[32m"font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"[39m
+                                          [33mdata-disable-theme[39m=[32m"true"[39m
+                                          [33mdata-testid[39m=[32m"choose-input-token-label"[39m
+                                        [36m>[39m
+                                          [0mUSDC[0m
+                                        [36m</span>[39m
+                                        [36m<div[39m
+                                          [33mclass[39m=[32m"[rnw-view]"[39m
+                                          [33mstyle[39m=[32m"display: flex; align-items: center; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; justify-content: center; margin-right: -2px; margin-left: -2px; border-top-left-radius: 999999px; border-top-right-radius: 999999px; border-bottom-right-radius: 999999px; border-bottom-left-radius: 999999px; transform: rotate(270deg);"[39m
+                                        [36m>[39m
+                                          [36m<svg[39m
+                                            [33mfill[39m=[32m"none"[39m
+                                            [33mstroke-width[39m=[32m"8"[39m
+                                            [33mstyle[39m=[32m"width: 24px; height: 24px; color: rgba(19, 19, 19, 0.63);"[39m
+                                            [33mviewBox[39m=[32m"0 0 24 24"[39m
+                                          [36m>[39m
+                                            [36m<path[39m
+                                              [33mclip-rule[39m=[32m"evenodd"[39m
+                                              [33md[39m=[32m"M15.7071 5.29289C16.0976 5.68342 16.0976 6.31658 15.7071 6.70711L10.4142 12L15.7071 17.2929C16.0976 17.6834 16.0976 18.3166 15.7071 18.7071C15.3166 19.0976 14.6834 19.0976 14.2929 18.7071L8.2929 12.7071C7.9024 12.3166 7.9024 11.6834 8.2929 11.2929L14.2929 5.29289C14.6834 4.90237 15.3166 4.90237 15.7071 5.29289Z"[39m
+                                              [33mfill[39m=[32m"currentColor"[39m
+                                              [33mfill-rule[39m=[32m"evenodd"[39m
+                                            [36m/>[39m
+                                          [36m</svg>[39m
+                                        [36m</div>[39m
+                                      [36m</div>[39m
+                                    [36m</div>[39m
+                                  [36m</div>[39m
+                                [36m</div>[39m
+                                [36m<div[39m
+                                  [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa[tamagui-token-hash]"[39m
+                                [36m>[39m
+                                  [36m<button[39m
+                                    [33mclass[39m=[32m"[rnw-view]"[39m
+                                    [33mrole[39m=[32m"button"[39m
+                                    [33mstyle[39m=[32m"display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-direction: column; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: rgba(0, 0, 0, 0); cursor: pointer; outline-color: rgba(0, 0, 0, 0); flex-shrink: 1; opacity: 1; transform: scale(1);"[39m
+                                    [33mtabindex[39m=[32m"0"[39m
+                                    [33mtype[39m=[32m"button"[39m
+                                  [36m>[39m
+                                    [36m<div[39m
+                                      [33mclass[39m=[32m"_color-_grouptrue-hover_accent3Hove[tamagui-token-hash] _display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _justifyContent-center _gap-t-space-spa[tamagui-token-hash] _width-max-content _color-accent3"[39m
+                                    [36m>[39m
+                                      [36m<span[39m
+                                        [33mclass[39m=[32m"font_body _color-_groupitem-hover_neutral2Hov[tamagui-token-hash] _display-inline _boxSizing-border-box _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"[39m
+                                        [33mdata-disable-theme[39m=[32m"true"[39m
+                                      [36m>[39m
+                                        [0m$0[0m
+                                      [36m</span>[39m
+                                    [36m</div>[39m
+                                  [36m</button>[39m
+                                  [36m<div[39m
+                                    [33mclass[39m=[32m"_display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-flex-end _ml-auto _gap-t-space-spa[tamagui-token-hash]"[39m
+                                  [36m/>[39m
+                                [36m</div>[39m
+                              [36m</div>[39m
+                            [36m</div>[39m
+                          [36m</div>[39m
+                          [36m<div[39m
+                            [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _zIndex-t-zIndex-ma3672"[39m
+                          [36m>[39m
+                            [36m<div[39m
+                              [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-0px"[39m
+                            [36m>[39m
+                              [36m<div[39m
+                                [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _bottom--26px _position-absolute"[39m
+                              [36m>[39m
+                                [36m<div[39m
+                                  [33mclass[39m=[32m"is_TouchableArea _transform-0active-scale11281 _opacity-0active-0--75 _containerType-_platformweb_normal _transform-0focus-visible-scaleX0--98sc535634366 _outlineWidth-0focus-visible-1px _outlineOffset-0focus-visible-1px _outlineStyle-0focus-visible-solid _outlineColor-0focus-visible-neutral3 _backgroundColor-0hover-surface2Hov[tamagui-token-hash] _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _cursor-pointer _backgroundColor-surface2 _borderTopColor-surface1 _borderRightColor-surface1 _borderBottomColor-surface1 _borderLeftColor-surface1 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid t_group_true"[39m
+                                  [33mdata-testid[39m=[32m"switch-currencies-button"[39m
+                                  [33mrole[39m=[32m"button"[39m
+                                  [33mtabindex[39m=[32m"0"[39m
+                                [36m>[39m
+                                  [36m<svg[39m
+                                    [33mfill[39m=[32m"none"[39m
+                                    [33mstroke-width[39m=[32m"2"[39m
+                                    [33mstyle[39m=[32m"width: 24px; height: 24px; color: rgb(19, 19, 19); transform: rotateZ(0deg);"[39m
+                                    [33mviewBox[39m=[32m"0 0 24 24"[39m
+                                  [36m>[39m
+                                    [36m<path[39m
+                                      [33md[39m=[32m"M12 5V19"[39m
+                                      [33mstroke[39m=[32m"currentColor"[39m
+                                      [33mstroke-linecap[39m=[32m"round"[39m
+                                      [33mstroke-linejoin[39m=[32m"round"[39m
+                                      [33mstroke-width[39m=[32m"2"[39m
+                                    [36m/>[39m
+                                    [36m<path[39m
+                                      [33md[39m=[32m"M19 12L12 19L5 12"[39m
+                                      [33mstroke[39m=[32m"currentColor"[39m
+                                      [33mstroke-linecap[39m=[32m"round"[39m
+                                      [33mstroke-linejoin[39m=[32m"round"[39m
+                                      [33mstroke-width[39m=[32m"2"[39m
+                                    [36m/>[39m
+                                  [36m</svg>[39m
+                                [36m</div>[39m
+                              [36m</div>[39m
+                            [36m</div>[39m
+                          [36m</div>[39m
+                          [36m<div[39m
+                            [33mclass[39m=[32m"_borderTopColor-0hover-transparent _borderRightColor-0hover-transparent _borderBottomColor-0hover-transparent _borderLeftColor-0hover-transparent _backgroundColor-0hover-surface2Hov[tamagui-token-hash] _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _borderTopColor-transparent _borderRightColor-transparent _borderBottomColor-transparent _borderLeftColor-transparent _backgroundColor-surface2 _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid"[39m
+                          [36m>[39m
+                            [36m<div[39m
+                              [33mclass[39m=[32m"[rnw-view]"[39m
+                              [33mrole[39m=[32m"group"[39m
+                              [33mstyle[39m=[32m"display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: rgba(0, 0, 0, 0); cursor: pointer; outline-color: rgba(0, 0, 0, 0); opacity: 1; transform: scale(1);"[39m
+                            [36m>[39m
+                              [36m<div[39m
+                                [33mclass[39m=[32m"_color-_grouptrue-hover_accent3Hove[tamagui-token-hash] _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _overflowX-hidden _overflowY-hidden _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _color-accent3"[39m
+                                [33mvalue[39m=[32m"0.001"[39m
+                              [36m>[39m
+                                [36m<div[39m
+                                  [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-space-betwe3241"[39m
+                                [36m>[39m
+                                  [36m<span[39m
+                                    [33mclass[39m=[32m"font_subHeading _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-micro36 _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"[39m
+                                    [33mdata-disable-theme[39m=[32m"true"[39m
+                                  [36m>[39m
+                                    [0mBuy[0m
+                                  [36m</span>[39m
+                                [36m</div>[39m
+                                [36m<div[39m
+                                  [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _justifyContent-space-betwe3241 _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _minHeight-59--1999999991290299429"[39m
+                                  [33mstyle[39m=[32m"transform: translateX(0px);"[39m
+                                [36m>[39m
+                                  [36m<div[39m
+                                    [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _flexGrow-1 _alignItems-center _height-36px _mr-t-space-spa[tamagui-token-hash] _overflowX-hidden _overflowY-hidden"[39m
+                                    [33mstyle[39m=[32m"opacity: 1;"[39m
+                                  [36m>[39m
+                                    [36m<div[39m
+                                      [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexDirection-column _flexGrow-1 _flexShrink-1"[39m
+                                    [36m>[39m
+                                      [36m<span[39m
+                                        [33mclass[39m=[32m"_dsp_contents"[39m
+                                      [36m>[39m
+                                        [36m<span[39m
+                                          [33mclass[39m=[32m"_dsp_contents"[39m
+                                        [36m>[39m
+                                          [36m<input[39m
+                                            [33mautocapitalize[39m=[32m"sentences"[39m
+                                            [33mautocomplete[39m=[32m"off"[39m
+                                            [33mautocorrect[39m=[32m"on"[39m
+                                            [33mclass[39m=[32m"[rnw-textinput] [rnw-atomic] is_Input font_heading _borderTopColor-0hover-surface3 _borderRightColor-0hover-surface3 _borderBottomColor-0hover-surface3 _borderLeftColor-0hover-surface3 _borderTopColor-0focus-surface3 _borderRightColor-0focus-surface3 _borderBottomColor-0focus-surface3 _borderLeftColor-0focus-surface3 _outlineColor-0focus-visible-[tamagui-token-hash] _outlineWidth-0focus-visible-2px _outlineStyle-0focus-visible-solid _backgroundColor-0focus-surface1 _borderTopWidth-0focus-1px _borderRightWidth-0focus-1px _borderBottomWidth-0focus-1px _borderLeftWidth-0focus-1px _outlineWidth-0focus-0px _borderBottomStyle-0focus-solid _borderTopStyle-0focus-solid _borderLeftStyle-0focus-solid _borderRightStyle-0focus-solid _borderTopWidth-0hover-1px _borderRightWidth-0hover-1px _borderBottomWidth-0hover-1px _borderLeftWidth-0hover-1px _outlineWidth-0hover-0px _borderBottomStyle-0hover-solid _borderTopStyle-0hover-solid _borderLeftStyle-0hover-solid _borderRightStyle-0hover-solid _fontFamily-f-family _fontWeight-f-weight-[tamagui-f-token] _fontSize-36px _lineHeight-43--1999999991290299429 _color-neutral1 _pr-t-space-non[tamagui-token-hash] _pl-t-space-non[tamagui-token-hash] _height-auto _borderTopLeftRadius-0px _borderTopRightRadius-0px _borderBottomRightRadius-0px _borderBottomLeftRadius-0px _borderTopWidth-t-space-non[tamagui-token-hash] _borderRightWidth-t-space-non[tamagui-token-hash] _borderBottomWidth-t-space-non[tamagui-token-hash] _borderLeftWidth-t-space-non[tamagui-token-hash] _outlineWidth-0px _borderTopColor-surface3 _borderRightColor-surface3 _borderBottomColor-surface3 _borderLeftColor-surface3 _backgroundColor-transparent _minWidth-0px _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid _pt-t-space-non[tamagui-token-hash] _pb-t-space-non[tamagui-token-hash] _flexGrow-1 _flexShrink-1 _flexBasis-auto _minHeight-43--1999999991290299429 _overflowX-visible _overflowY-visible true "[39m
+                                            [33mdata-disable-theme[39m=[32m"true"[39m
+                                            [33mdata-testid[39m=[32m"amount-input-out"[39m
+                                            [33mdir[39m=[32m"auto"[39m
+                                            [33minputmode[39m=[32m"decimal"[39m
+                                            [33mplaceholder[39m=[32m"0"[39m
+                                            [33mrows[39m=[32m"1"[39m
+                                            [33mspellcheck[39m=[32m"true"[39m
+                                            [33mstyle[39m=[32m"--placeholderTextColor: rgba(19, 19, 19, 0.35);"[39m
+                                            [33mtabindex[39m=[32m"0"[39m
+                                            [33mvalue[39m=[32m"0.001"[39m
+                                            [33mvirtualkeyboardpolicy[39m=[32m"manual"[39m
+                                          [36m/>[39m
+                                        [36m</span>[39m
+                                      [36m</span>[39m
+                                    [36m</div>[39m
+                                  [36m</div>[39m
+                                  [36m<div[39m
+                                    [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center"[39m
+                                  [36m>[39m
+                                    [36m<div[39m
+                                      [33mclass[39m=[32m"is_TouchableArea _transform-0active-scale11281 _opacity-0active-0--75 _containerType-_platformweb_normal _transform-0focus-visible-scaleX0--98sc535634366 _outlineWidth-0focus-visible-1px _outlineOffset-0focus-visible-1px _outlineStyle-0focus-visible-solid _outlineColor-0focus-visible-neutral3 _backgroundColor-0hover-surface1Hov[tamagui-token-hash] _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _cursor-pointer _backgroundColor-surface1 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopColor-surface3Sol3355 _borderRightColor-surface3Sol3355 _borderBottomColor-surface3Sol3355 _borderLeftColor-surface3Sol3355 _borderTopWidth-t-space-spa[tamagui-token-hash] _borderRightWidth-t-space-spa[tamagui-token-hash] _borderBottomWidth-t-space-spa[tamagui-token-hash] _borderLeftWidth-t-space-spa[tamagui-token-hash] _borderBottomStyle-solid _borderTopStyle-solid _borderLeftStyle-solid _borderRightStyle-solid _boxShadow-0px0px10pxc2073675894 t_group_true"[39m
+                                      [33mdata-testid[39m=[32m"choose-output-token"[39m
+                                      [33mrole[39m=[32m"button"[39m
+                                      [33mtabindex[39m=[32m"0"[39m
+                                    [36m>[39m
+                                      [36m<div[39m
+                                        [33mclass[39m=[32m"_color-_grouptrue-hover_accent3Hove[tamagui-token-hash] _display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-center _gap-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash] _height-t-size-spac[tamagui-token-hash] _color-accent3"[39m
+                                      [36m>[39m
+                                        [36m<div[39m
+                                          [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _ml--8px"[39m
+                                        [36m>[39m
+                                          [36m<div[39m
+                                            [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _height-28px _justifyContent-center _pointerEvents-auto _width-28px _position-relative"[39m
+                                            [33mdata-testid[39m=[32m"token-logo"[39m
+                                          [36m>[39m
+                                            [36m<div[39m
+                                              [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _opacity-0 _height-9637 _width-9637 _zIndex-0 _backgroundColor-FFFFFF35 _position-absolute _top-237 _left-237 _borderTopLeftRadius-14px _borderTopRightRadius-14px _borderBottomRightRadius-14px _borderBottomLeftRadius-14px"[39m
+                                            [36m/>[39m
+                                            [36m<div[39m
+                                              [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"[39m
+                                              [33mdata-testid[39m=[32m"img-token-image"[39m
+                                            [36m>[39m
+                                              [36m<img[39m
+                                                [33mheight[39m=[32m"28"[39m
+                                                [33msrc[39m=[32m"https://assets.coingecko.com/coins/images/279/large/ethereum.png?1595348880"[39m
+                                                [33mstyle[39m=[32m"object-fit: contain; border-radius: 14px; z-index: 1;"[39m
+                                                [33mwidth[39m=[32m"28"[39m
+                                              [36m/>[39m
+                                            [36m</div>[39m
+                                          [36m</div>[39m
+                                        [36m</div>[39m
+                                        [36m<span[39m
+                                          [33mclass[39m=[32m"font_button _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral1 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"[39m
+                                          [33mdata-disable-theme[39m=[32m"true"[39m
+                                          [33mdata-testid[39m=[32m"choose-output-token-label"[39m
+                                        [36m>[39m
+                                          [0mWETH[0m
+                                        [36m</span>[39m
+                                        [36m<div[39m
+                                          [33mclass[39m=[32m"[rnw-view]"[39m
+                                          [33mstyle[39m=[32m"display: flex; align-items: center; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; justify-content: center; margin-right: -2px; margin-left: -2px; border-top-left-radius: 999999px; border-top-right-radius: 999999px; border-bottom-right-radius: 999999px; border-bottom-left-radius: 999999px; transform: rotate(270deg);"[39m
+                                        [36m>[39m
+                                          [36m<svg[39m
+                                            [33mfill[39m=[32m"none"[39m
+                                            [33mstroke-width[39m=[32m"8"[39m
+                                            [33mstyle[39m=[32m"width: 24px; height: 24px; color: rgba(19, 19, 19, 0.63);"[39m
+                                            [33mviewBox[39m=[32m"0 0 24 24"[39m
+                                          [36m>[39m
+                                            [36m<path[39m
+                                              [33mclip-rule[39m=[32m"evenodd"[39m
+                                              [33md[39m=[32m"M15.7071 5.29289C16.0976 5.68342 16.0976 6.31658 15.7071 6.70711L10.4142 12L15.7071 17.2929C16.0976 17.6834 16.0976 18.3166 15.7071 18.7071C15.3166 19.0976 14.6834 19.0976 14.2929 18.7071L8.2929 12.7071C7.9024 12.3166 7.9024 11.6834 8.2929 11.2929L14.2929 5.29289C14.6834 4.90237 15.3166 4.90237 15.7071 5.29289Z"[39m
+                                              [33mfill[39m=[32m"currentColor"[39m
+                                              [33mfill-rule[39m=[32m"evenodd"[39m
+                                            [36m/>[39m
+                                          [36m</svg>[39m
+                                        [36m</div>[39m
+                                      [36m</div>[39m
+                                    [36m</div>[39m
+                                  [36m</div>[39m
+                                [36m</div>[39m
+                                [36m<div[39m
+                                  [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa[tamagui-token-hash]"[39m
+                                [36m>[39m
+                                  [36m<button[39m
+                                    [33mclass[39m=[32m"[rnw-view]"[39m
+                                    [33mrole[39m=[32m"button"[39m
+                                    [33mstyle[39m=[32m"display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-direction: column; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: rgba(0, 0, 0, 0); cursor: pointer; outline-color: rgba(0, 0, 0, 0); flex-shrink: 1; opacity: 1; transform: scale(1);"[39m
+                                    [33mtabindex[39m=[32m"0"[39m
+                                    [33mtype[39m=[32m"button"[39m
+                                  [36m>[39m
+                                    [36m<div[39m
+                                      [33mclass[39m=[32m"_color-_grouptrue-hover_accent3Hove[tamagui-token-hash] _display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _justifyContent-center _gap-t-space-spa[tamagui-token-hash] _width-max-content _color-accent3"[39m
+                                    [36m>[39m
+                                      [36m<span[39m
+                                        [33mclass[39m=[32m"font_body _color-_groupitem-hover_neutral2Hov[tamagui-token-hash] _display-inline _boxSizing-border-box _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"[39m
+                                        [33mdata-disable-theme[39m=[32m"true"[39m
+                                      [36m>[39m
+                                        [0m$1.00[0m
+                                      [36m</span>[39m
+                                    [36m</div>[39m
+                                  [36m</button>[39m
+                                  [36m<div[39m
+                                    [33mclass[39m=[32m"_display-flex _alignItems-center _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _justifyContent-flex-end _ml-auto _gap-t-space-spa[tamagui-token-hash]"[39m
+                                  [36m/>[39m
+                                [36m</div>[39m
+                              [36m</div>[39m
+                            [36m</div>[39m
+                          [36m</div>[39m
+                        [36m</div>[39m
+                        [36m<div[39m
+                          [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"[39m
+                        [36m>[39m
+                          [36m<div[39m
+                            [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _overflowX-hidden _overflowY-hidden"[39m
+                            [33mdata-orientation[39m=[32m"vertical"[39m
+                          [36m>[39m
+                            [36m<div[39m
+                              [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexDirection-column _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 gas-container"[39m
+                              [33mdata-orientation[39m=[32m"vertical"[39m
+                              [33mdata-state[39m=[32m"closed"[39m
+                            [36m>[39m
+                              [36m<div[39m
+                                [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"[39m
+                              [36m>[39m
+                                [36m<div[39m
+                                  [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"[39m
+                                [36m>[39m
+                                  [36m<div[39m
+                                    [33mclass[39m=[32m"_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _alignItems-center _gap-t-space-spa[tamagui-token-hash]"[39m
+                                  [36m>[39m
+                                    [36m<div[39m
+                                      [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignSelf-stretch"[39m
+                                    [36m>[39m
+                                      [36m<button[39m
+                                        [33mclass[39m=[32m"[rnw-view]"[39m
+                                        [33mrole[39m=[32m"button"[39m
+                                        [33mstyle[39m=[32m"display: flex; flex-basis: 0px; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 1; flex-direction: row; align-items: center; justify-content: center; cursor: pointer; height: auto; align-self: stretch; flex-grow: 1; outline-color: rgba(0, 0, 0, 0); padding: 16px 20px 16px 20px; gap: 12px; border-bottom-style: solid; border-top-style: solid; border-left-style: solid; border-right-style: solid; border-top-width: 1px; border-right-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-top-color: transparent; border-right-color: transparent; border-bottom-color: transparent; border-left-color: transparent; background-color: rgba(255, 55, 199, 0.08); border-top-left-radius: 20px; border-top-right-radius: 20px; border-bottom-right-radius: 20px; border-bottom-left-radius: 20px; transform: scale(1);"[39m
+                                        [33mtabindex[39m=[32m"0"[39m
+                                        [33mtype[39m=[32m"button"[39m
+                                      [36m>[39m
+                                        [36m<span[39m
+                                          [33mclass[39m=[32m"font_button _color-_groupitem-hover_accent1Hove[tamagui-token-hash] _display-inline _boxSizing-border-box _wordWrap-break-word _whiteSpace-nowrap _mt-0px _mr-0px _mb-0px _ml-0px _color-accent1 _fontFamily-f-family _maxWidth-10037 _overflowX-hidden _overflowY-hidden _textOverflow-ellipsis _fontSize-f-size-[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token]"[39m
+                                        [36m>[39m
+                                          [0mConnect wallet[0m
+                                        [36m</span>[39m
+                                      [36m</button>[39m
+                                    [36m</div>[39m
+                                  [36m</div>[39m
+                                [36m</div>[39m
+                              [36m</div>[39m
+                            [36m</div>[39m
+                          [36m</div>[39m
+                        [36m</div>[39m
+                      [36m</div>[39m
+                    [36m</div>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</div>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"[rnw-view]"[39m
+          [33mrole[39m=[32m"button"[39m
+          [33mstyle[39m=[32m"display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: rgba(0, 0, 0, 0); cursor: pointer; outline-color: rgba(0, 0, 0, 0); opacity: 1; transform: scale(1);"[39m
+          [33mtabindex[39m=[32m"0"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _backgroundColor-surface2 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _gap-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash]"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke-width[39m=[32m"8"[39m
+                [33mstyle[39m=[32m"width: 20px; height: 20px; color: rgba(19, 19, 19, 0.63);"[39m
+                [33mviewBox[39m=[32m"0 0 16 16"[39m
+              [36m>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M8.00001 1.33334C4.31801 1.33334 1.33334 4.318 1.33334 8C1.33334 11.682 4.31801 14.6667 8.00001 14.6667C11.682 14.6667 14.6667 11.682 14.6667 8C14.6667 4.318 11.682 1.33334 8.00001 1.33334ZM8.50001 11C8.50001 11.276 8.27601 11.5 8.00001 11.5C7.72401 11.5 7.50001 11.276 7.50001 11V7.95264C7.50001 7.67664 7.72401 7.45264 8.00001 7.45264C8.27601 7.45264 8.50001 7.67664 8.50001 7.95264V11ZM8.01336 6.33334C7.64536 6.33334 7.34327 6.03467 7.34327 5.66667C7.34327 5.29867 7.63868 5 8.00668 5H8.01336C8.38202 5 8.68002 5.29867 8.68002 5.66667C8.68002 6.03467 8.38136 6.33334 8.01336 6.33334Z"[39m
+                  [33mfill[39m=[32m"currentColor"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _flexGrow-1 _gap-t-space-spa[tamagui-token-hash] _justifyContent-space-betwe3241"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-column _flexGrow-1 _gap-t-space-spa[tamagui-token-hash]"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa[tamagui-token-hash]"[39m
+                [36m>[39m
+                  [36m<div[39m
+                    [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa[tamagui-token-hash]"[39m
+                  [36m>[39m
+                    [36m<span[39m
+                      [33mclass[39m=[32m"font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"[39m
+                      [33mdata-disable-theme[39m=[32m"true"[39m
+                    [36m>[39m
+                      [0mUSDC isn’t traded on leading U.S. centralized exchanges.[0m
+                    [36m</span>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</button>[39m
+        [36m<button[39m
+          [33mclass[39m=[32m"[rnw-view]"[39m
+          [33mrole[39m=[32m"button"[39m
+          [33mstyle[39m=[32m"display: flex; align-items: stretch; flex-basis: auto; box-sizing: border-box; position: relative; min-height: 0px; min-width: 0px; flex-shrink: 0; flex-direction: column; border-top-left-radius: 12px; border-top-right-radius: 12px; border-bottom-right-radius: 12px; border-bottom-left-radius: 12px; background-color: rgba(0, 0, 0, 0); cursor: pointer; outline-color: rgba(0, 0, 0, 0); opacity: 1; transform: scale(1);"[39m
+          [33mtabindex[39m=[32m"0"[39m
+          [33mtype[39m=[32m"button"[39m
+        [36m>[39m
+          [36m<div[39m
+            [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _backgroundColor-surface2 _borderTopLeftRadius-t-radius-ro[tamagui-token-hash] _borderTopRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomRightRadius-t-radius-ro[tamagui-token-hash] _borderBottomLeftRadius-t-radius-ro[tamagui-token-hash] _gap-t-space-spa[tamagui-token-hash] _pt-t-space-spa[tamagui-token-hash] _pr-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash] _pl-t-space-spa[tamagui-token-hash]"[39m
+          [36m>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column"[39m
+            [36m>[39m
+              [36m<svg[39m
+                [33mfill[39m=[32m"none"[39m
+                [33mstroke-width[39m=[32m"8"[39m
+                [33mstyle[39m=[32m"width: 20px; height: 20px; color: rgba(19, 19, 19, 0.63);"[39m
+                [33mviewBox[39m=[32m"0 0 16 16"[39m
+              [36m>[39m
+                [36m<path[39m
+                  [33md[39m=[32m"M8.00001 1.33334C4.31801 1.33334 1.33334 4.318 1.33334 8C1.33334 11.682 4.31801 14.6667 8.00001 14.6667C11.682 14.6667 14.6667 11.682 14.6667 8C14.6667 4.318 11.682 1.33334 8.00001 1.33334ZM8.50001 11C8.50001 11.276 8.27601 11.5 8.00001 11.5C7.72401 11.5 7.50001 11.276 7.50001 11V7.95264C7.50001 7.67664 7.72401 7.45264 8.00001 7.45264C8.27601 7.45264 8.50001 7.67664 8.50001 7.95264V11ZM8.01336 6.33334C7.64536 6.33334 7.34327 6.03467 7.34327 5.66667C7.34327 5.29867 7.63868 5 8.00668 5H8.01336C8.38202 5 8.68002 5.29867 8.68002 5.66667C8.68002 6.03467 8.38136 6.33334 8.01336 6.33334Z"[39m
+                  [33mfill[39m=[32m"currentColor"[39m
+                [36m/>[39m
+              [36m</svg>[39m
+            [36m</div>[39m
+            [36m<div[39m
+              [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-row _flexGrow-1 _gap-t-space-spa[tamagui-token-hash] _justifyContent-space-betwe3241"[39m
+            [36m>[39m
+              [36m<div[39m
+                [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-1 _flexDirection-column _flexGrow-1 _gap-t-space-spa[tamagui-token-hash]"[39m
+              [36m>[39m
+                [36m<div[39m
+                  [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa[tamagui-token-hash]"[39m
+                [36m>[39m
+                  [36m<div[39m
+                    [33mclass[39m=[32m"_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _gap-t-space-spa[tamagui-token-hash]"[39m
+                  [36m>[39m
+                    [36m<span[39m
+                      [33mclass[39m=[32m"font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token]"[39m
+                      [33mdata-disable-theme[39m=[32m"true"[39m
+                    [36m>[39m
+                      [0mWETH isn’t traded on leading U.S. centralized exchanges.[0m
+                    [36m</span>[39m
+                  [36m</div>[39m
+                [36m</div>[39m
+              [36m</div>[39m
+            [36m</div>[39m
+          [36m</div>[39m
+        [36m</button>[39m
+      [36m</div>[39m
+      [36m<div[39m
+        [33maria-hidden[39m=[32m"true"[39m
+        [33mclass[39m=[32m"_position-_platformweb_fixed _top-_platformweb_0px _left-_platformweb_0px _right-_platformweb_0px _bottom-_platformweb_0px _width-_platformweb_10037 _height-_platformweb_10037 _transition-_platformweb_opacity250m1094074648 _display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-column _overflowX-hidden _overflowY-hidden _backgroundColor-scrim _opacity-0 _pointerEvents-none _zIndex-1020"[39m
+      [36m/>[39m
+    [36m</div>[39m
+    [36m<div[39m
+      [33mstyle[39m=[32m"display: contents;"[39m
+    [36m/>[39m
+  [36m</span>[39m
+[36m</div>[39m
 `;

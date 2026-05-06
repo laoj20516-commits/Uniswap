@@ -1,7 +1,6 @@
 import { ChartType } from 'components/Charts/utils'
 import { MissingDataIcon } from 'components/Table/icons'
 import Column from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import styled, { useTheme } from 'lib/styled-components'
 import { lighten } from 'polished'
 import { PropsWithChildren, ReactNode } from 'react'
@@ -11,10 +10,12 @@ import { textFadeIn } from 'theme/styles'
 import { Flex } from 'ui/src'
 import { opacify } from 'ui/src/theme'
 
-const ChartErrorContainer = styled(Row)`
+const ChartErrorContainer = styled.div`
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
   position: absolute;
   width: max-content;
-  align-items: flex-start;
   max-width: 320px;
   top: 50%;
   left: 50%;
@@ -201,7 +202,7 @@ export function ChartSkeleton({
   const maskId = `mask-${type}-${height}`
 
   return (
-    <Row style={{ position: 'relative' }}>
+    <Flex row position="relative">
       <svg width="100%" height={height} xmlns="http://www.w3.org/2000/svg" fill="none">
         <ChartSkeletonAxes
           height={height}
@@ -220,6 +221,6 @@ export function ChartSkeleton({
         </g>
       </svg>
       {errorText && <ChartErrorView>{errorText}</ChartErrorView>}
-    </Row>
+    </Flex>
   )
 }

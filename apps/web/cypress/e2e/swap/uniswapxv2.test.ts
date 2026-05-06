@@ -1,5 +1,5 @@
-import { CurrencyAmount } from '@uniswap/sdk-core'
-import { DAI, USDC_MAINNET, nativeOnChain } from 'uniswap/src/constants/tokens'
+import { CurrencyAmount, Ether } from '@uniswap/sdk-core'
+import { DAI, USDC_MAINNET } from 'uniswap/src/constants/tokens'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { getTestSelector, setupHardhat } from '../../utils'
 import { stubNonPriceQuoteWith, stubSwapTxReceipt } from '../../utils/uniswapx-swap'
@@ -24,7 +24,7 @@ describe('UniswapX v2', () => {
     setupHardhat(async (hardhat) => {
       await hardhat.fund(
         hardhat.wallet,
-        CurrencyAmount.fromRawAmount(nativeOnChain(UniverseChainId.Mainnet), 5e18),
+        CurrencyAmount.fromRawAmount(Ether.onChain(UniverseChainId.Mainnet), 5e18),
       )
       await hardhat.mine()
     })
@@ -300,9 +300,7 @@ describe('UniswapX v2', () => {
       })
 
       it('balances should refetch after uniswapx swap is filled', () => {
-        cy.interceptGraphqlOperation('PortfolioBalances', 'portfolio_balances.json').as(
-          'PortfolioBalances',
-        )
+        cy.interceptGraphqlOperation('PortfolioBalances', 'portfolio_balances.json')
         // Expect balances to fetch upon opening mini portfolio
         cy.get('#swap-currency-input .token-amount-input').type('300')
         submitUniswapXOrder()

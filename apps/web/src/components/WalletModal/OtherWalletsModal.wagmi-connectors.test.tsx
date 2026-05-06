@@ -21,7 +21,7 @@ function MenuStateProbe() {
   return <div data-testid="menu-state-probe">{menu}</div>
 }
 
-function InitializeRecentConnector({ value }: { value: string | undefined }) {
+function InitializeRecentConnector({ value }: { value?: string }) {
   const setRecentConnector = useSetAtom(recentConnectorIdAtom)
   useEffect(() => {
     setRecentConnector(value)

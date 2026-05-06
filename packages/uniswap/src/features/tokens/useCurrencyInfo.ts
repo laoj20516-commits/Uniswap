@@ -33,7 +33,7 @@ export function useCurrencyInfo(
     let address: string | undefined
     try {
       address = currencyIdToAddress(_currencyId)
-    } catch (error) {
+    } catch {
       return undefined
     }
     if (chainId && address) {

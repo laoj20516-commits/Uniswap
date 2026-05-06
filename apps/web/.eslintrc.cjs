@@ -29,6 +29,8 @@ module.exports = {
     {
       files: [
         'src/index.tsx',
+        'src/index.bootstrap.test.ts',
+        'src/index.test.tsx',
         'cypress/utils/index.ts',
         'src/tracing/index.ts',
         'src/state/index.ts',
@@ -105,6 +107,13 @@ module.exports = {
       ],
       rules: {
         'import/no-unused-modules': ['error', { unusedExports: true }],
+      },
+    },
+    {
+      // Storybook: `default` / named story exports are loaded by the Storybook runtime, not by other app modules.
+      files: ['**/*.stories.ts', '**/*.stories.tsx'],
+      rules: {
+        'import/no-unused-modules': 'off',
       },
     },
     {
@@ -255,6 +264,12 @@ module.exports = {
         'import/no-restricted-paths': 'off',
         'import/no-unused-modules': 'off',
         'no-relative-import-paths/no-relative-import-paths': 'off',
+      },
+    },
+    {
+      files: ['src/setupTests.wagmiConnectorsStub.ts'],
+      rules: {
+        'import/no-restricted-paths': 'off',
       },
     },
     ...require('@uniswap/eslint-config/overrides/tamaguiConfigEntry'),

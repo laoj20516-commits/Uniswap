@@ -33,6 +33,8 @@ exports[`TransactionDetails Components renders TransactionDetailsContent without
             "borderTopLeftRadius": 12,
             "borderTopRightRadius": 12,
             "flexDirection": "column",
+          },
+          {
             "opacity": 1,
             "transform": [
               {
@@ -40,7 +42,6 @@ exports[`TransactionDetails Components renders TransactionDetailsContent without
               },
             ],
           },
-          {},
         ]
       }
     >
@@ -187,7 +188,7 @@ exports[`TransactionDetails Components renders TransactionDetailsHeader without 
               testID="network-logo"
             >
               <div
-                className="css-view-175oi2r r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
+                className="css-view-g5y9jx r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
                 dir={null}
                 style={
                   {
@@ -197,7 +198,7 @@ exports[`TransactionDetails Components renders TransactionDetailsHeader without 
                 }
               >
                 <div
-                  className="css-view-175oi2r r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
+                  className="css-view-g5y9jx r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
                   dir={null}
                   style={
                     {
@@ -296,6 +297,8 @@ exports[`TransactionDetails Components renders TransactionDetailsHeader without 
             "flexDirection": "column",
             "flexGrow": 0,
             "marginLeft": 12,
+          },
+          {
             "opacity": 1,
             "transform": [
               {
@@ -303,7 +306,6 @@ exports[`TransactionDetails Components renders TransactionDetailsHeader without 
               },
             ],
           },
-          {},
         ]
       }
     >
@@ -503,7 +505,7 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
           testID="network-logo"
         >
           <div
-            className="css-view-175oi2r r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
+            className="css-view-g5y9jx r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
             dir={null}
             style={
               {
@@ -513,7 +515,7 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
             }
           >
             <div
-              className="css-view-175oi2r r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
+              className="css-view-g5y9jx r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
               dir={null}
               style={
                 {
@@ -595,6 +597,8 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
                 "flexDirection": "row",
                 "gap": 6,
                 "justifyContent": "center",
+              },
+              {
                 "opacity": 1,
                 "transform": [
                   {
@@ -602,7 +606,6 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
                   },
                 ],
               },
-              {},
             ]
           }
         >
@@ -760,7 +763,7 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
           testID="network-logo"
         >
           <div
-            className="css-view-175oi2r r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
+            className="css-view-g5y9jx r-flexBasis-1mlwlqe r-overflow-1udh08x r-zIndex-417010"
             dir={null}
             style={
               {
@@ -770,7 +773,7 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
             }
           >
             <div
-              className="css-view-175oi2r r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
+              className="css-view-g5y9jx r-backgroundColor-1niwhzg r-backgroundPosition-vvn4in r-backgroundRepeat-u6sd8q r-bottom-1p0dtai r-height-1pi2tsx r-left-1d2f490 r-position-u8s1d r-right-zchlnj r-top-ipm5af r-width-13qz1uu r-zIndex-1wyyakw r-backgroundSize-ehq7j7"
               dir={null}
               style={
                 {
@@ -852,6 +855,8 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
                 "flexDirection": "row",
                 "gap": 6,
                 "justifyContent": "center",
+              },
+              {
                 "opacity": 1,
                 "transform": [
                   {
@@ -859,7 +864,6 @@ exports[`TransactionDetails Components renders TransactionDetailsInfoRows withou
                   },
                 ],
               },
-              {},
             ]
           }
         >

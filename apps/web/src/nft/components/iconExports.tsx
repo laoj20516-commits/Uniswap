@@ -57,7 +57,7 @@ export const ReversedArrowsIcon = forwardRef<SVGSVGElement, SVGProps & { size?: 
 )
 ReversedArrowsIcon.displayName = 'ReversedArrowsIcon'
 
-export { ApprovedCheckmarkIcon } from './icons'
+export { ApprovedCheckmarkIcon, BackArrowIcon } from './icons'
 
 export const OpenSeaMarketplaceIcon = forwardRef<SVGSVGElement, SVGProps>((props, ref) => (
   <LazyIconWrapper ref={ref}>

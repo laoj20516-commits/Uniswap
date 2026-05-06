@@ -21,7 +21,7 @@ import {
 } from 'graphql/data/pools/usePoolTransactions'
 import { OrderDirection, supportedChainIdFromGQLChain } from 'graphql/data/util'
 import styledComponents from 'lib/styled-components'
-import { useCallback, useMemo, useReducer, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react'
 import { Trans } from 'react-i18next'
 import { ExternalLink } from 'theme/components/Links'
 import { Flex, Text, styled, useMedia } from 'ui/src'
@@ -33,6 +33,7 @@ import {
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { useAppFiatCurrency } from 'uniswap/src/features/fiatCurrency/hooks'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
+import { PDP_IN_VIEW_THRESHOLD } from 'components/Pools/PoolDetails/pdpInViewConstants'
 import { shortenAddress } from 'utilities/src/addresses'
 import { useChainIdFromUrlParam } from 'utils/chainParams'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
@@ -98,8 +99,40 @@ export function PoolDetailsTransactionsTable({
     PoolTableTransactionType.ADD,
   ])
   const [sortState, setSortState] = useState<PoolTxTableSortState>(DEFAULT_POOL_TX_SORT_STATE)
+  const [hasInteracted, setHasInteracted] = useState(false)
+  const [isTableInView, setIsTableInView] = useState(false)
+  const tableContainerRef = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    const node = tableContainerRef.current
+    if (!node) {
+      return () => undefined
+    }
+    if (typeof IntersectionObserver === 'undefined') {
+      setIsTableInView(true)
+      return () => undefined
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setIsTableInView(true)
+          observer.disconnect()
+        }
+      },
+      { threshold: PDP_IN_VIEW_THRESHOLD },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
+  const skipPoolTransactionsQuery = !(isTableInView || hasInteracted)
+  const handleSetFilters = useCallback((nextFilters: PoolTableTransactionType[]) => {
+    setHasInteracted(true)
+    setFilters(nextFilters)
+  }, [])
 
   const handleSortColumn = useCallback((sortBy: PoolTxSortField) => {
+    setHasInteracted(true)
     setSortState((prev) => {
       if (prev.sortBy === sortBy) {
         return { ...prev, sortDirection: prev.sortDirection === OrderDirection.Asc ? OrderDirection.Desc : OrderDirection.Asc }
@@ -116,6 +149,7 @@ export function PoolDetailsTransactionsTable({
     protocolVersion,
     undefined,
     sortState,
+    skipPoolTransactionsQuery,
   )
 
   const showLoadingSkeleton = loading || !!error
@@ -195,7 +229,7 @@ export function PoolDetailsTransactionsTable({
                 <Filter
                   allFilters={Object.values(PoolTableTransactionType)}
                   activeFilter={filter}
-                  setFilters={setFilters}
+                  setFilters={handleSetFilters}
                   isOpen={filterModalIsOpen}
                   toggleFilterModal={toggleFilterModal}
                   anchorRef={filterAnchorRef}
@@ -327,6 +361,7 @@ export function PoolDetailsTransactionsTable({
     formatFiatPrice,
     formatNumber,
     handleSortColumn,
+    handleSetFilters,
     showLoadingSkeleton,
     sortState,
     token0,
@@ -336,7 +371,7 @@ export function PoolDetailsTransactionsTable({
   const media = useMedia()
 
   return (
-    <TableWrapper data-testid="pool-details-transactions-table">
+    <TableWrapper ref={tableContainerRef} data-testid="pool-details-transactions-table">
       <Table
         columns={columns}
         data={transactions}

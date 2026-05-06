@@ -8,6 +8,10 @@ import 'jestTextEncoderPolyfill'
 // `packages/utilities` 等仍可能有 `./foo.js` → 物理无 `.js` 的解析问题；Jest 用自定义 resolver（见 apps/web/jest-permit2-resolver.cjs + craco jest.resolver）。
 import '@testing-library/jest-dom' // jest custom assertions
 import 'jest-styled-components' // adds style diffs to snapshot tests
+
+// MOB-2826 + Tamagui Web DOM：共用 `config/jest-presets/jest/registerWebSnapshotSerializers.cjs`（require 避免 tsconfig 纳入仓库根下 .cjs）
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+require('../../../config/jest-presets/jest/registerWebSnapshotSerializers.cjs')
 import 'polyfills' // add polyfills
 import { setupi18n } from 'uniswap/src/i18n/i18n-setup-interface'
 import { installJestNockCompatibleFetch } from 'test-utils/jestNockCompatibleFetch'
@@ -231,15 +235,31 @@ if (typeof globalThis.requestIdleCallback === 'undefined') {
 
 globalThis.matchMedia =
   globalThis.matchMedia ||
-  ((query) => {
+  ((query: string): MediaQueryList => {
     const match = /prefers-reduced-motion: ([a-zA-Z0-9-]+)/.exec(query)
+    const noop = (): void => {}
+    /** `fancy-canvas` / `lightweight-charts` call legacy `addListener`/`removeListener` on resolution queries. */
     return {
       matches: match ? match[1] === 'no-preference' : false,
-      addListener: jest.fn(),
-      addEventListener: jest.fn(),
-      removeEventListener: jest.fn(),
-    }
+      media: query,
+      onchange: null,
+      addListener: noop,
+      removeListener: noop,
+      addEventListener: noop,
+      removeEventListener: noop,
+      dispatchEvent: () => false,
+    } as MediaQueryList
   })
+
+// `@tamagui/select` reads `window.matchMedia` at module load; Jest/jsdom may not mirror `globalThis.matchMedia` onto `window`.
+if (typeof window !== 'undefined') {
+  window.matchMedia = globalThis.matchMedia as typeof window.matchMedia
+}
+
+// After `matchMedia`: `createTamagui` (via `tamagui` / `@tamagui/select`) touches media queries; SUTs may import
+// `ui/src` before `AppTestProviders`, so register apps/web config here before any test module runs.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
+require('./tamagui.config')
 
 globalThis.performance.measure = jest.fn()
 globalThis.performance.mark = jest.fn()
@@ -306,14 +326,28 @@ jest.mock('state/routing/slice', () => {
   if (process.env.RUN_ROUTING_INTEGRATION === '1') {
     return routingSlice
   }
+  /** 与 RTK Query `useQueryState` 在「无缓存、已结束」时一致，避免 `useGetQuoteQuery` 被 stub 后 `useGetQuoteQueryState` 仍为 pending → `useRoutingAPITrade` 长期 LOADING。 */
+  const settledEmptyQuoteState = () => ({
+    status: 'fulfilled' as const,
+    isUninitialized: false,
+    isLoading: false,
+    isFetching: false,
+    isSuccess: false,
+    isError: false,
+    error: undefined,
+    data: undefined,
+    currentData: undefined,
+    endpointName: 'getQuote' as const,
+    startedTimeStamp: undefined,
+    fulfilledTimeStamp: undefined,
+  })
   return {
     ...routingSlice,
     useGetQuoteQuery: () => ({
-      isError: false,
-      data: undefined,
-      error: undefined,
-      currentData: undefined,
+      ...settledEmptyQuoteState(),
+      refetch: jest.fn(),
     }),
+    useGetQuoteQueryState: () => settledEmptyQuoteState(),
   }
 })
 
@@ -524,6 +558,15 @@ beforeEach(() => {
     chainId: 1,
     provider: {} as any,
   } as any)
+
+  if (typeof localStorage !== 'undefined') {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i)
+      if (k?.startsWith('uniswap-quote-cache-')) {
+        localStorage.removeItem(k)
+      }
+    }
+  }
 
   // `afterEach` 里 `nock.restore()` 会卸掉对 http/https 的拦截；下一用例须在禁网前重新 `activate()`，否则
   // 持久 nock（`jestLocalhostApiNocks`）不生效，外链与 `/api/rpc` 会走真实 TCP → jsdom `AggregateError`。

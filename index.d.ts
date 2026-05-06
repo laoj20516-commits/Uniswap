@@ -90,6 +90,8 @@ declare global {
       readonly REACT_APP_STAGING?: string
       readonly REACT_APP_USE_HASH_ROUTER?: string
       readonly REACT_APP_USE_BROWSER_ROUTER?: string
+      /** When `1`, `packages/routing-api` quote handler simulates decommission 500s (see `lib/handlers/index.ts`). */
+      readonly ROUTING_API_SIMULATE_DECOMMISSION?: string
 
       // RPC Providers
       readonly REACT_APP_INFURA_KEY?: string

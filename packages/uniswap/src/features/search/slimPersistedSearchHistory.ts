@@ -4,28 +4,28 @@
  */
 import { toMinimalStoredSearchResult } from 'uniswap/src/features/search/minimalStoredSearchResult'
 import { searchResultId } from 'uniswap/src/features/search/searchHistorySlice'
-import type { SearchResult } from 'uniswap/src/features/search/SearchResult'
+import type { StoredSearchResult } from 'uniswap/src/features/search/SearchResult'
 import { SearchResultType } from 'uniswap/src/features/search/SearchResult'
 
 const VALID_SEARCH_RESULT_TYPES = new Set(
   Object.values(SearchResultType).filter((v): v is SearchResultType => typeof v === 'number'),
 )
 
-export function slimPersistedSearchHistoryResults(results: unknown): SearchResult[] {
+export function slimPersistedSearchHistoryResults(results: unknown): StoredSearchResult[] {
   if (!Array.isArray(results)) {
     return []
   }
 
-  const slimmed: SearchResult[] = []
+  const slimmed: StoredSearchResult[] = []
   for (const raw of results) {
     if (!raw || typeof raw !== 'object') {
       continue
     }
-    const candidate = raw as Partial<SearchResult> & { type?: unknown }
+    const candidate = raw as Partial<StoredSearchResult> & { type?: unknown }
     if (typeof candidate.type !== 'number' || !VALID_SEARCH_RESULT_TYPES.has(candidate.type)) {
       continue
     }
-    const minimal = toMinimalStoredSearchResult(candidate as SearchResult)
+    const minimal = toMinimalStoredSearchResult(candidate as StoredSearchResult)
     slimmed.push({ ...minimal, searchId: searchResultId(minimal) })
   }
 
@@ -36,6 +36,6 @@ export function slimPersistedSearchHistoryResults(results: unknown): SearchResul
 
 export function slimPersistedSearchHistoryState(
   searchHistory: { results?: unknown } | undefined | null,
-): { results: SearchResult[] } {
+): { results: StoredSearchResult[] } {
   return { results: slimPersistedSearchHistoryResults(searchHistory?.results) }
 }

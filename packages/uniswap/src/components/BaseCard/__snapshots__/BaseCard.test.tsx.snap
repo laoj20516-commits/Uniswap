@@ -156,18 +156,19 @@ exports[`Header renders without error 1`] = `
         "borderTopLeftRadius": 12,
         "borderTopRightRadius": 12,
         "flexDirection": "column",
-        "opacity": 1,
         "paddingBottom": 12,
         "paddingLeft": 16,
         "paddingRight": 16,
         "paddingTop": 12,
+      },
+      {
+        "opacity": 1,
         "transform": [
           {
             "scale": 1,
           },
         ],
       },
-      {},
     ]
   }
 >

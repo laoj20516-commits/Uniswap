@@ -7,6 +7,7 @@ import {
   validBEPoolToken0,
   validBEPoolToken1,
 } from 'test-utils/pools/fixtures'
+import { directNonEmptyTextNodes } from 'test-utils/directNonEmptyTextNodes'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { USDC_MAINNET } from 'uniswap/src/constants/tokens'
@@ -73,5 +74,18 @@ describe('PoolDetailsHeader', () => {
     expect(
       screen.getByTestId(`explorer-url-https://etherscan.io/token/${USDC_MAINNET.address}`),
     ).toBeInTheDocument()
+  })
+
+  it('keeps token symbol out of direct TEXT_NODE children under the Tamagui symbol row Flex', async () => {
+    await renderAndFlush(
+      <PoolDetailsLink
+        address={USDC_MAINNET.address}
+        chainId={UniverseChainId.Mainnet}
+        tokens={[validBEPoolToken0]}
+      />,
+    )
+    const row = screen.getByTestId('pool-details-token-symbol-row')
+    expect(directNonEmptyTextNodes(row)).toHaveLength(0)
+    expect(screen.getByText('USDC')).toBeInTheDocument()
   })
 })

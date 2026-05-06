@@ -132,11 +132,15 @@ jest.mock("react-native-bootsplash", () => {
 });
 
 // Same as `packages/wallet/jest-setup.js`: avoid `jest.now()` after teardown in stray rAF callbacks.
+// Bind real timers at load time so `jest.useFakeTimers()` / RTL cleanup cannot replace `setTimeout`
+// with a non-function and break subsequent suites (see CloseButton second test hang).
+const __nativeSetTimeout = globalThis.setTimeout.bind(globalThis)
+const __nativeClearTimeout = globalThis.clearTimeout.bind(globalThis)
 global.requestAnimationFrame = function requestAnimationFrame(cb) {
-  return setTimeout(() => cb(Date.now()), 0)
+  return __nativeSetTimeout(() => cb(Date.now()), 0)
 }
 global.cancelAnimationFrame = function cancelAnimationFrame(id) {
-  clearTimeout(id)
+  __nativeClearTimeout(id)
 }
 
 Object.defineProperty(global, 'crypto', {

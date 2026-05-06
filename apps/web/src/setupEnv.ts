@@ -4,7 +4,7 @@
  *
  * Cypress E2E does **not** import this file; the Cypress **Node** runner loads the same file from
  * `apps/web/cypress.config.ts` so `baseUrl` / env match. Missing `REACT_APP_*` keys are then filled
- * from `apps/web/cypress/reactAppEnvDefaults.ts` (also exposed as `Cypress.env(...)`). Browser-side
+ * from `apps/web/cypress/reactAppEnvDefaults.ts` (exposed to specs as `cy.env('REACT_APP_*')`). Browser-side
  * E2E hooks live in `cypress/support/setupTests.ts` (intercepts / Hardhat — not parallel to Jest’s setup.js).
  */
 import path from 'path'

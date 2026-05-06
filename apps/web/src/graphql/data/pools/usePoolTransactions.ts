@@ -112,6 +112,22 @@ export interface PoolTableTransaction {
 
 const PoolTransactionDefaultQuerySize = 25
 
+/**
+ * Same routing-key shapes as {@link usePoolData}: V4 routes use `0x` + 64 hex (bytes32 pool id);
+ * V2/V3 use `0x` + 40 hex (20-byte address).
+ */
+function normalizePoolRouteKey(raw: string): string {
+  return raw.trim().toLowerCase()
+}
+
+function isLikelyV4PoolId(key: string): boolean {
+  return key.startsWith('0x') && key.length === 66
+}
+
+function isLikelyV2OrV3PoolAddress(key: string): boolean {
+  return /^0x[a-f0-9]{40}$/.test(key)
+}
+
 export function usePoolTransactions(
   address: string,
   chainId?: UniverseChainId,
@@ -122,9 +138,12 @@ export function usePoolTransactions(
     PoolTableTransactionType.ADD,
   ],
   token0?: Token,
-  protocolVersion: ProtocolVersion = ProtocolVersion.V3,
+  /** When omitted (e.g. PDP before `usePoolData` resolves), V2/V3 `address: EthereumAddress!` queries are not sent; V4 can still run if `address` looks like a pool id (`0x` + 64 hex). */
+  protocolVersion?: ProtocolVersion,
   first = PoolTransactionDefaultQuerySize,
   sortState: PoolTxTableSortState = DEFAULT_POOL_TX_SORT_STATE,
+  /** When `true`, pool transaction GraphQL queries are skipped (e.g. PDP table not yet in view). */
+  skipPoolTransactionsQuery = false,
 ): {
   transactions: PoolTableTransaction[]
   loading: boolean
@@ -136,6 +155,16 @@ export function usePoolTransactions(
   const orderBy = toGraphQLOrderBy(sortState.sortBy ?? PoolTxSortField.Timestamp)
   const asc = sortState.sortDirection === OrderDirection.Asc
   const baseVariables = { first, chain, orderBy, asc }
+
+  const normalizedAddress = normalizePoolRouteKey(address)
+  const runV4 =
+    isLikelyV4PoolId(normalizedAddress) &&
+    (protocolVersion === ProtocolVersion.V4 || protocolVersion === undefined)
+  const runV3 =
+    protocolVersion === ProtocolVersion.V3 && isLikelyV2OrV3PoolAddress(normalizedAddress)
+  const runV2 =
+    protocolVersion === ProtocolVersion.V2 && isLikelyV2OrV3PoolAddress(normalizedAddress)
+
   const {
     loading: loadingV4,
     error: errorV4,
@@ -146,7 +175,7 @@ export function usePoolTransactions(
       ...baseVariables,
       poolId: address,
     },
-    skip: protocolVersion !== ProtocolVersion.V4,
+    skip: skipPoolTransactionsQuery || !runV4,
   })
   const {
     loading: loadingV3,
@@ -158,7 +187,7 @@ export function usePoolTransactions(
       ...baseVariables,
       address,
     },
-    skip: protocolVersion !== ProtocolVersion.V3,
+    skip: skipPoolTransactionsQuery || !runV3,
   })
   const {
     loading: loadingV2,
@@ -170,33 +199,48 @@ export function usePoolTransactions(
       ...baseVariables,
       address,
     },
-    skip: !chainId || protocolVersion !== ProtocolVersion.V2,
+    // Align with V3: `chain` already uses `defaultChainId` when `chainId` is omitted.
+    skip: skipPoolTransactionsQuery || !runV2,
   })
   const loadingMore = useRef(false)
-  const { transactions, loading, fetchMore, error } =
-    protocolVersion === ProtocolVersion.V4
-      ? {
-          transactions: dataV4?.v4Pool?.transactions,
-          loading: loadingV4,
-          fetchMore: fetchMoreV4,
-          error: errorV4,
-        }
-      : protocolVersion === ProtocolVersion.V3
+  const { transactions, loading, fetchMore, error } = runV4
+    ? {
+        transactions: dataV4?.v4Pool?.transactions,
+        loading: loadingV4,
+        fetchMore: fetchMoreV4,
+        error: errorV4,
+      }
+    : runV3
       ? {
           transactions: dataV3?.v3Pool?.transactions,
           loading: loadingV3,
           fetchMore: fetchMoreV3,
           error: errorV3,
         }
-      : {
-          transactions: dataV2?.v2Pair?.transactions,
-          loading: loadingV2,
-          fetchMore: fetchMoreV2,
-          error: errorV2,
-        }
+      : runV2
+        ? {
+            transactions: dataV2?.v2Pair?.transactions,
+            loading: loadingV2,
+            fetchMore: fetchMoreV2,
+            error: errorV2,
+          }
+        : {
+            transactions: undefined,
+            loading: false,
+            fetchMore: async () => {},
+            error: undefined,
+          }
 
   const loadMore = useCallback(
     ({ onComplete }: { onComplete?: () => void }) => {
+      if (skipPoolTransactionsQuery) {
+        onComplete?.()
+        return
+      }
+      if (!runV4 && !runV3 && !runV2) {
+        onComplete?.()
+        return
+      }
       if (loadingMore.current) {
         return
       }
@@ -227,18 +271,17 @@ export function usePoolTransactions(
             return prev
           }
           onComplete?.()
-          const mergedData =
-            protocolVersion === ProtocolVersion.V4
-              ? {
-                  v4Pool: {
-                    ...((fetchMoreResult as V4PoolTransactionsQuery).v4Pool ?? { id: '', transactions: [] }),
-                    transactions: [
-                      ...((prev as V4PoolTransactionsQuery).v4Pool?.transactions ?? []),
-                      ...((fetchMoreResult as V4PoolTransactionsQuery).v4Pool?.transactions ?? []),
-                    ],
-                  },
-                }
-              : protocolVersion === ProtocolVersion.V3
+          const mergedData = runV4
+            ? {
+                v4Pool: {
+                  ...((fetchMoreResult as V4PoolTransactionsQuery).v4Pool ?? { id: '', transactions: [] }),
+                  transactions: [
+                    ...((prev as V4PoolTransactionsQuery).v4Pool?.transactions ?? []),
+                    ...((fetchMoreResult as V4PoolTransactionsQuery).v4Pool?.transactions ?? []),
+                  ],
+                },
+              }
+            : runV3
               ? {
                   v3Pool: {
                     ...((fetchMoreResult as V3PoolTransactionsQuery).v3Pool ?? { id: '', transactions: [] }),
@@ -262,7 +305,7 @@ export function usePoolTransactions(
         },
       })
     },
-    [fetchMore, transactions, protocolVersion, sortState],
+    [skipPoolTransactionsQuery, fetchMore, transactions, runV4, runV3, runV2, sortState],
   )
 
   const filteredTransactions = useMemo(() => {

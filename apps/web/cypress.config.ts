@@ -3,6 +3,7 @@ import dotenv from 'dotenv'
 import { defineConfig } from 'cypress'
 import { setupHardhatEvents } from 'cypress-hardhat'
 import { readReactAppEnvVar } from '../../packages/utilities/src/environment/reactAppRuntimeEnv'
+import { registerE2eHarnessTasks } from './cypress/plugins/e2eHarnessTasks'
 import { applyReactAppEnvDefaultsForCypress } from './cypress/reactAppEnvDefaults'
 
 /**
@@ -13,7 +14,7 @@ import { applyReactAppEnvDefaultsForCypress } from './cypress/reactAppEnvDefault
 const repoRoot = path.resolve(__dirname, '..', '..')
 dotenv.config({ path: path.join(repoRoot, '.env.defaults'), override: false })
 
-/** CI-safe fallbacks + `Cypress.env('REACT_APP_*')` snapshot — see `cypress/reactAppEnvDefaults.ts`. */
+/** CI-safe fallbacks + `defineConfig({ env })` snapshot — read in browser via `cy.env(...)` after `primeMergedCyEnv()`. */
 const cypressEnv = applyReactAppEnvDefaultsForCypress()
 
 const TIMEOUT = 24000 // 2x average block time
@@ -49,8 +50,16 @@ export default defineConfig({
   retries: { runMode: process.env.CYPRESS_RETRIES ? +process.env.CYPRESS_RETRIES : 1 },
   video: false, // GH provides 2 CPUs, and cypress video eats one up, see https://github.com/cypress-io/cypress/issues/20468#issuecomment-1307608025
   e2e: {
+    allowCypressEnv: false,
     async setupNodeEvents(on, config) {
+      // eslint-disable-next-line @typescript-eslint/no-require-imports -- preprocessor is CJS; runs in Node only
+      const webpackPreprocessor = require('@cypress/webpack-preprocessor')
+      // eslint-disable-next-line @typescript-eslint/no-require-imports
+      const webpackOptions = require('./cypress/webpack.cy.cjs')
+      on('file:preprocessor', webpackPreprocessor({ webpackOptions, watchOptions: {} }))
+
       await setupHardhatEvents(on, config)
+      registerE2eHarnessTasks(on)
       return config
     },
     baseUrl: domain,

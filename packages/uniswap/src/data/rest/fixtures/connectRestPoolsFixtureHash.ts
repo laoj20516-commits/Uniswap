@@ -1,18 +1,47 @@
 /**
  * Stable fixture filenames for PoolsService: `GetPair.<hash>.json` etc.
  * Address strings: `utilities/src/addresses` `getValidAddress` (lowercase wire form).
- * Node script `scripts/connectRestPoolsFixtureHash.mjs` mirrors that normalization (see comment there).
+ * Node script `packages/uniswap/scripts/connectRestPoolsFixtureHash.mjs` mirrors this (keep algorithms aligned).
  */
 
 import { getValidAddress } from 'utilities/src/addresses'
 
+const UINT32_MOD = 0x1_0000_0000
+
+function toUint32(n: number): number {
+  const m = n % UINT32_MOD
+  return m < 0 ? m + UINT32_MOD : m
+}
+
+/** XOR on low 32 bits without `^` (satisfies `no-bitwise`; matches uint32 `a ^ b`). */
+function uint32Xor(a: number, b: number): number {
+  const ua = toUint32(a)
+  const ub = toUint32(b)
+  let out = 0
+  for (let i = 0; i < 32; i++) {
+    const mask = 2 ** i
+    const abit = Math.floor(ua / mask) % 2
+    const bbit = Math.floor(ub / mask) % 2
+    if (abit !== bbit) {
+      out += mask
+    }
+  }
+  return out
+}
+
+/** `Math.imul(a,b)` as unsigned 32-bit (same as `(Math.imul(a,b) >>> 0)` without `>>>`). */
+function imulUint32ToUnsigned(a: number, b: number): number {
+  return toUint32(Math.imul(a, b))
+}
+
+/** FNV-1a 32-bit over UTF-16 code units (same wire as `connectRestPoolsFixtureHash.mjs`). */
 function fnv1a32(input: string): number {
   let h = 0x811c9dc5
   for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i)
-    h = Math.imul(h, 0x01000193) >>> 0
+    h = uint32Xor(h, input.charCodeAt(i))
+    h = imulUint32ToUnsigned(h, 0x01000193)
   }
-  return h >>> 0
+  return h
 }
 
 /** Normalize valid EVM address strings via `getValidAddress` (lowercase); recurse into objects/arrays. */

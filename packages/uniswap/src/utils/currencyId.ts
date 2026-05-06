@@ -38,7 +38,7 @@ export function isCurrencyIdValid(_currencyId: CurrencyId): boolean {
     const validAddress = getValidAddress(address)
     const validChainId = toSupportedChainId(chainId)
     return !!validChainId && !!validAddress
-  } catch (error) {
+  } catch {
     return false
   }
 }

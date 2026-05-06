@@ -9,4 +9,4 @@
  * 用法：`yarn workspace @uniswap/interface test:wagmi-connectors` 或
  * `npx jest --config=jest.config.wagmi-connectors-real.cjs --runInBand`
  */
-import './setupTests.core'
+import 'setupTests.core'

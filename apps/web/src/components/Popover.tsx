@@ -4,10 +4,10 @@ import useInterval from 'lib/hooks/useInterval'
 import styled from 'lib/styled-components'
 import React, { CSSProperties, memo, useCallback, useMemo, useState } from 'react'
 import { usePopper } from 'react-popper'
-import { Z_INDEX } from 'theme/zIndex'
+import { zIndexes } from 'ui/src/theme'
 
 const PopoverContainer = styled.div<{ show: boolean }>`
-  z-index: ${Z_INDEX.popover};
+  z-index: ${zIndexes.popover};
   pointer-events: none;
   visibility: ${(props) => (props.show ? 'visible' : 'hidden')};
   opacity: ${(props) => (props.show ? 1 : 0)};

@@ -7,19 +7,17 @@ import { ScrollBarStyles } from 'components/Common/styles'
 import { NavIcon } from 'components/NavBar/NavIcon'
 import { SearchBarDropdown } from 'components/NavBar/SearchBar/SearchBarDropdown'
 import { SearchModal } from 'components/NavBar/SearchBar/SearchModal'
-import Row from 'components/deprecated/Row'
 import { useSearchTokensGql } from 'graphql/data/SearchTokens'
 import useDebounce from 'hooks/useDebounce'
 import { useModalState } from 'hooks/useModalState'
-import styled, { css, useTheme } from 'lib/styled-components'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import styledLib, { css, useTheme } from 'lib/styled-components'
+import { PropsWithChildren, useCallback, useEffect, useRef, useState } from 'react'
 import { Search } from 'react-feather'
 import { useTranslation } from 'react-i18next'
 import { useLocation } from 'react-router-dom'
-import { Z_INDEX } from 'theme/zIndex'
 import { Flex, Input, Text, TouchableArea, useMedia } from 'ui/src'
 import { CloseIconWithHover } from 'ui/src/components/icons/CloseIconWithHover'
-import { breakpoints } from 'ui/src/theme'
+import { breakpoints, zIndexes } from 'ui/src/theme'
 import { FeatureFlags } from 'uniswap/src/features/gating/flags'
 import { useFeatureFlag } from 'uniswap/src/features/gating/hooks'
 import Trace from 'uniswap/src/features/telemetry/Trace'
@@ -33,11 +31,11 @@ import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 const NAV_SEARCH_MAX_WIDTH = '400px'
 const NAV_SEARCH_MIN_WIDTH = '280px'
 
-const Anchor = styled.div<{ $fullScreen: boolean }>`
+const Anchor = styledLib.div<{ $fullScreen: boolean }>`
   align-items: flex-start;
   height: 42px;
   position: ${({ $fullScreen }) => ($fullScreen ? 'static' : 'relative')};
-  ${({ $fullScreen }) => $fullScreen && `z-index: ${Z_INDEX.modal}`};
+  ${({ $fullScreen }) => $fullScreen && `z-index: ${zIndexes.modal}`};
 `
 const FullScreenSearchContainer = css`
   position: absolute;
@@ -48,14 +46,14 @@ const FullScreenSearchContainer = css`
   width: 100vw;
   height: 100vh;
   max-height: none;
-  z-index: ${Z_INDEX.modal};
+  z-index: ${zIndexes.modal};
 `
 const CollapsedSearchContainer = css`
   position: absolute;
   top: 0;
   right: 0;
 `
-const SearchContainer = styled.div<{
+const SearchContainer = styledLib.div<{
   $isOpen: boolean
   $collapsed: boolean
   $maxHeight?: string
@@ -67,7 +65,7 @@ const SearchContainer = styled.div<{
   grid-template-rows: auto 1fr;
   grid-template-areas: 'input' 'dropdown';
   max-height: ${({ $maxHeight }) => $maxHeight || '100vh'};
-  z-index: ${Z_INDEX.dropdown};
+  z-index: ${zIndexes.dropdown};
 
   ${({ $isOpen, $collapsed, $fullScreen }) => {
     if ($fullScreen && $isOpen) {
@@ -76,7 +74,7 @@ const SearchContainer = styled.div<{
     return $collapsed && CollapsedSearchContainer
   }}
 `
-const KeyShortcut = styled.div`
+const KeyShortcut = styledLib.div`
   background-color: ${({ theme }) => theme.surface3};
   color: ${({ theme }) => theme.neutral2};
   padding: 0px 8px;
@@ -92,44 +90,42 @@ const KeyShortcut = styled.div`
   opacity: 0.6;
   backdrop-filter: blur(60px);
 `
-const OpenSearchInput = css`
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-  border-bottom: 1px solid transparent;
-`
-const FullScreenSearchInput = css`
-  max-width: none;
-  border: none;
-  border-radius: 0;
-  gap: 8px;
-  height: 64px;
-`
-const ClosedSearchInputHover = css`
-  &:hover {
-    background-color: ${({ theme }) => theme.surface1Hovered};
-  }
-`
-const SearchInput = styled(Row)<{ $isOpen?: boolean; $fullScreen: boolean }>`
-  grid-area: input;
-  background-color: ${({ theme, $isOpen }) => ($isOpen ? theme.surface1 : theme.surface2)};
-  border: 1px solid ${({ theme }) => theme.surface3};
-  min-width: ${NAV_SEARCH_MIN_WIDTH};
-  max-width: ${NAV_SEARCH_MAX_WIDTH};
-  width: 100vw;
-  padding: 8px 16px;
-  border-radius: 20px;
-  height: 40px;
-  justify-content: center;
-  align-items: center;
-  gap: 4px;
-  ${({ $isOpen }) => $isOpen && OpenSearchInput}
-  ${({ $fullScreen }) => $fullScreen && FullScreenSearchInput}
-  ${({ $isOpen }) => !$isOpen && ClosedSearchInputHover}
+type NavSearchInputProps = PropsWithChildren<{
+  isOpen: boolean
+  fullScreen: boolean
+  'data-testid'?: string
+}>
 
-  @media screen and (max-width: ${breakpoints.xs}px) {
-    border: none;
-  }
-`
+function NavSearchInput({ isOpen, fullScreen, children, 'data-testid': dataTestId }: NavSearchInputProps) {
+  return (
+    <Flex
+      row
+      alignItems="center"
+      justifyContent="center"
+      minWidth={NAV_SEARCH_MIN_WIDTH}
+      maxWidth={fullScreen ? '100%' : NAV_SEARCH_MAX_WIDTH}
+      width="100vw"
+      px="$spacing16"
+      py="$spacing8"
+      borderRadius={fullScreen ? 0 : '$rounded20'}
+      height={fullScreen ? 64 : 40}
+      gap={fullScreen ? '$gap8' : '$gap4'}
+      borderWidth={fullScreen ? 0 : 1}
+      borderColor="$surface3"
+      backgroundColor={isOpen ? '$surface1' : '$surface2'}
+      hoverStyle={isOpen ? undefined : { backgroundColor: '$surface1Hovered' }}
+      borderBottomLeftRadius={isOpen && !fullScreen ? 0 : undefined}
+      borderBottomRightRadius={isOpen && !fullScreen ? 0 : undefined}
+      borderBottomWidth={isOpen && !fullScreen ? 1 : undefined}
+      borderBottomColor={isOpen && !fullScreen ? 'transparent' : undefined}
+      $xs={{ borderWidth: 0 }}
+      style={{ gridArea: 'input' }}
+      {...(dataTestId ? { 'data-testid': dataTestId } : {})}
+    >
+      {children}
+    </Flex>
+  )
+}
 const OpenSearchDropdown = css`
   border-top-left-radius: 0;
   border-top-right-radius: 0;
@@ -139,7 +135,7 @@ const FullScreenSearchDropdown = css`
   border: none;
   border-radius: 0;
 `
-const SearchBarDropdownContainer = styled.div<{ $isOpen: boolean; $fullScreen: boolean }>`
+const SearchBarDropdownContainer = styledLib.div<{ $isOpen: boolean; $fullScreen: boolean }>`
   grid-area: dropdown;
   background-color: ${({ theme }) => theme.surface1};
   border: 1px solid ${({ theme }) => theme.surface3};
@@ -153,7 +149,7 @@ const SearchBarDropdownContainer = styled.div<{ $isOpen: boolean; $fullScreen: b
   }
   ${ScrollBarStyles}
 `
-const SearchIcon = styled.div`
+const SearchIcon = styledLib.div`
   width: 20px;
   height: 20px;
 `
@@ -303,7 +299,7 @@ export const SearchBar = ({
           $fullScreen={fullScreen}
         >
           {(!!isNavSearchInputVisible || isOpen) && (
-            <SearchInput $isOpen={isOpen} $fullScreen={fullScreen} data-testid="nav-search-input">
+            <NavSearchInput isOpen={isOpen} fullScreen={fullScreen} data-testid="nav-search-input">
               <SearchIcon data-cy="nav-search-icon">
                 <Search width="20px" height="20px" color={theme.neutral2} />
               </SearchIcon>
@@ -338,7 +334,7 @@ export const SearchBar = ({
               </Trace>
               {fullScreen && isOpen && <CloseIconWithHover onClose={toggleOpen} />}
               {!isOpen && <KeyShortcut>/</KeyShortcut>}
-            </SearchInput>
+            </NavSearchInput>
           )}
           {isOpen && (
             <SearchBarDropdownContainer $isOpen={isOpen} $fullScreen={fullScreen}>

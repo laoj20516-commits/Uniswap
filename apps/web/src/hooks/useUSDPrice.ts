@@ -12,12 +12,8 @@ import {
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { getChainInfo } from 'uniswap/src/features/chains/chainInfo'
 import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
-import {
-  useIsSupportedChainId,
-  useSupportedChainId,
-} from 'uniswap/src/features/chains/hooks/useSupportedChainId'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
-import { toGraphQLChain } from 'uniswap/src/features/chains/utils'
+import { toGraphQLChain, toSupportedChainId } from 'uniswap/src/features/chains/utils'
 import { getNativeTokenDBAddress } from 'utils/nativeTokens'
 
 // ETH amounts used when calculating spot price for a given currency.
@@ -33,11 +29,10 @@ function useETHPrice(currency?: Currency): {
   data?: Price<Currency, Currency>
   isLoading: boolean
 } {
-  const chainId = currency?.chainId
-  const isSupportedChain = useIsSupportedChainId(chainId)
-  const isSupported = isSupportedChain && currency
+  const universeChainId = useMemo(() => toSupportedChainId(currency?.chainId), [currency?.chainId])
+  const isSupported = Boolean(universeChainId && currency)
 
-  const amountOut = isSupported ? getEthAmountOut(chainId) : undefined
+  const amountOut = isSupported && universeChainId ? getEthAmountOut(universeChainId) : undefined
   const { trade, state } = useRoutingAPITrade(
     !isSupported /* skip */,
     TradeType.EXACT_OUTPUT,
@@ -47,11 +42,12 @@ function useETHPrice(currency?: Currency): {
   )
 
   return useMemo(() => {
-    if (!isSupported) {
+    if (!isSupported || !universeChainId) {
       return { data: undefined, isLoading: false }
     }
 
-    if (currency?.wrapped.equals(nativeOnChain(chainId).wrapped)) {
+    // Use sdk-core `Currency.equals` (native vs `nativeOnChain`) — same as `ICurrency` / `Ether.equals` in entities.
+    if (currency?.equals(nativeOnChain(universeChainId))) {
       return {
         data: new Price(currency, currency, '1', '1'),
         isLoading: false,
@@ -63,14 +59,14 @@ function useETHPrice(currency?: Currency): {
     }
 
     // if initial quoting fails, we may end up with a DutchOrderTrade
-    if (trade && trade instanceof ClassicTrade) {
+    if (trade && trade instanceof ClassicTrade && currency) {
       const { numerator, denominator } = trade.routes[0].midPrice
-      const price = new Price(currency, nativeOnChain(chainId), denominator, numerator)
+      const price = new Price(currency, nativeOnChain(universeChainId), denominator, numerator)
       return { data: price, isLoading: false }
     }
 
     return { data: undefined, isLoading: false }
-  }, [chainId, currency, isSupported, state, trade])
+  }, [currency, isSupported, state, trade, universeChainId])
 }
 
 /**
@@ -81,7 +77,7 @@ function useStablecoinPrice(currency?: Currency): {
   price?: Price<Currency, Token>
   state: TradeState
 } {
-  const chainId = useSupportedChainId(currency?.chainId)
+  const chainId = useMemo(() => toSupportedChainId(currency?.chainId), [currency?.chainId])
   const amountOut = chainId ? getChainInfo(chainId).spotPriceStablecoinAmount : undefined
   const stablecoin = amountOut?.currency
   const { trade, state } = useRoutingAPITrade(
@@ -130,9 +126,9 @@ export function useCurrencyAmountFiatValue(
   isLoading: boolean
 } {
   const currency = currencyAmount?.currency ?? prefetchCurrency
-  const chainId = useSupportedChainId(currency?.chainId)
+  const resolvedChainId = useMemo(() => toSupportedChainId(currency?.chainId), [currency?.chainId])
   const { defaultChainId } = useEnabledChains()
-  const chain = toGraphQLChain(chainId ?? defaultChainId)
+  const chain = toGraphQLChain(resolvedChainId ?? defaultChainId)
 
   const isWindowVisible = useIsWindowVisible()
   const { data: tokenEthPrice, isLoading: isTokenEthPriceLoading } = useETHPrice(currency)

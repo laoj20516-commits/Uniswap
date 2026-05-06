@@ -33,7 +33,6 @@ const PoolDetailsStatsButtonsRow = styled(Flex, {
   zIndex: 1,
   $xl: {
     gap: 8,
-    position: 'fixed' as any,
     bottom: 0,
     left: 0,
     m: 8,
@@ -46,6 +45,10 @@ const PoolDetailsStatsButtonsRow = styled(Flex, {
     borderRadius: 20,
     zIndex: zIndexes.sticky,
     justifyContent: 'space-between',
+    // RN ViewStyle 不含 `position: fixed`；`$platform-web` 会合并 Web 的合法 position（Tamagui `AddWebOnlyStyleProps`）
+    '$platform-web': {
+      position: 'fixed',
+    },
   },
 })
 
@@ -73,7 +76,6 @@ const SwapModalWrapper = styled(Flex, {
     },
   },
   $xl: {
-    position: 'fixed' as any,
     width: 'calc(100% - 16px)',
     py: 0,
     px: 12,
@@ -86,6 +88,9 @@ const SwapModalWrapper = styled(Flex, {
     zIndex: zIndexes.fixed,
     backgroundColor: '$surface1',
     transition: `opacity ${TRANSITION_MEDIUM_EASE}`,
+    '$platform-web': {
+      position: 'fixed',
+    },
   },
 })
 

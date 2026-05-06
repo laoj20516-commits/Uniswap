@@ -16,7 +16,7 @@ jest.mock('utilities/src/logger/logger', () => {
     error: jest.fn(),
     setDatadogEnabled: jest.fn(),
   }
-  return { getLogger: () => mock }
+  return { getLogger: (): typeof mock => mock }
 })
 
 const mockPool = new Pool(
@@ -82,6 +82,23 @@ describe('validateTrade', () => {
 
     expect(result).toBeNull()
     expect(getLogger().warn).not.toHaveBeenCalled()
+  })
+
+  it('should accept trade when exact output wei differs but skipExactAmountMatch is true (USD spot / Buy)', () => {
+    const trade = buildUniToWbtcTrade()
+    const exactAmount = CurrencyAmount.fromRawAmount(WBTC, '999') // mismatch vs trade output 1000
+
+    const result = validateTrade({
+      trade,
+      currencyIn: UNI[UniverseChainId.Mainnet],
+      currencyOut: WBTC,
+      exactAmount,
+      exactCurrencyField: CurrencyField.OUTPUT,
+      logMismatch: false,
+      skipExactAmountMatch: true,
+    })
+
+    expect(result).toBe(trade)
   })
 
   it('should accept Optimism canonical USDC vs legacy USDC.e on the trade leg when raw amounts match (interface/quote alias)', () => {

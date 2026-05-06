@@ -76,7 +76,11 @@ module.exports = {
     './jest-setup.js',
     '../../node_modules/react-native-gesture-handler/jestSetup.js',
   ],
-  setupFilesAfterEnv: [...(presetShared.setupFilesAfterEnv ?? []), '<rootDir>/jest-setup-after-env.js'],
+  setupFilesAfterEnv: [
+    ...(presetShared.setupFilesAfterEnv ?? []),
+    '<rootDir>/../../config/jest-presets/jest/registerWebSnapshotSerializers.cjs',
+    '<rootDir>/jest-setup-after-env.js',
+  ],
   openHandlesTimeout: 2000,
   // Do not set `forceExit` here — it blocks honest `--detectOpenHandles`. Default `yarn test`
   // passes `--forceExit` in package.json; leak hunts use jest.open-handles.config.cjs.

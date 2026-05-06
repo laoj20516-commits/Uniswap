@@ -5,6 +5,36 @@ import { Flex, FlexProps, Image, ModalCloseIcon, Text, TouchableArea } from 'ui/
 import { UNISWAP_LOGO } from 'ui/src/assets'
 import { BackArrow } from 'ui/src/components/icons/BackArrow'
 import { iconSizes } from 'ui/src/theme'
+import type { ElementNameType, ModalNameType } from 'uniswap/src/features/telemetry/events'
+import { Trace } from 'uniswap/src/features/telemetry/Trace'
+
+function LearnMoreLinkBlock({
+  href,
+  label,
+  learnMoreTelemetry,
+  learnMoreTestID,
+}: {
+  href: string
+  label: string
+  learnMoreTelemetry?: { modal: ModalNameType; element: ElementNameType }
+  learnMoreTestID?: string
+}): JSX.Element {
+  const link = (
+    <ExternalLink href={href} data-testid={learnMoreTestID} aria-label={label}>
+      <Text variant="buttonLabel1">{label}</Text>
+    </ExternalLink>
+  )
+
+  if (learnMoreTelemetry) {
+    return (
+      <Trace logPress modal={learnMoreTelemetry.modal} element={learnMoreTelemetry.element}>
+        {link}
+      </Trace>
+    )
+  }
+
+  return link
+}
 
 export function ModalContent({
   title,
@@ -13,6 +43,9 @@ export function ModalContent({
   header,
   footer,
   learnMoreLink,
+  learnMoreLabel,
+  learnMoreTelemetry,
+  learnMoreTestID,
   goBack,
   onClose,
   ...rest
@@ -22,6 +55,11 @@ export function ModalContent({
   header?: ReactNode
   footer?: ReactNode
   learnMoreLink?: string
+  /** Link copy; defaults to `common.button.learn`. */
+  learnMoreLabel?: string
+  /** When set with `learnMoreLink`, wraps the link in `Trace` with `logPress` for analytics. */
+  learnMoreTelemetry?: { modal: ModalNameType; element: ElementNameType }
+  learnMoreTestID?: string
   goBack?: () => void
   onClose?: () => void
 }> &
@@ -33,7 +71,11 @@ export function ModalContent({
       <Flex pt="$padding16">
         <Flex row mt="$spacing6" mb="$spacing6" px="$spacing20" width="100%">
           {goBack && (
-            <TouchableArea onPress={goBack}>
+            <TouchableArea
+              accessibilityRole="button"
+              accessibilityLabel={t('common.button.back')}
+              onPress={goBack}
+            >
               <BackArrow size="$icon.20" color="$neutral2" hoverColor="$neutral2Hovered" />
             </TouchableArea>
           )}
@@ -42,7 +84,7 @@ export function ModalContent({
               <ModalCloseIcon
                 size="$icon.20"
                 onClose={onClose}
-                data-testid="get-the-app-close-button"
+                testId="get-the-app-close-button"
               />
             </Flex>
           )}
@@ -64,9 +106,12 @@ export function ModalContent({
                 subtext
               )}
               {learnMoreLink && (
-                <ExternalLink href={learnMoreLink}>
-                  <Text variant="buttonLabel1">{t('common.button.learn')}</Text>
-                </ExternalLink>
+                <LearnMoreLinkBlock
+                  href={learnMoreLink}
+                  label={learnMoreLabel ?? t('common.button.learn')}
+                  learnMoreTelemetry={learnMoreTelemetry}
+                  learnMoreTestID={learnMoreTestID}
+                />
               )}
             </Flex>
           </Flex>

@@ -19,15 +19,15 @@ import { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import { useENSNames } from 'uniswap/src/features/ens/api'
 import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
 import {
-  SearchResult,
+  StoredSearchResult,
   SearchResultType,
+  StoredWalletSearchResult,
   isEtherscanSearchResult,
   isNFTCollectionSearchResult,
   isPoolSearchResult,
   isTokenSearchResult,
   isWalletSearchResult,
 } from 'uniswap/src/features/search/SearchResult'
-import type { WalletSearchResult } from 'uniswap/src/features/search/SearchResult'
 import { selectSearchHistory } from 'uniswap/src/features/search/selectSearchHistory'
 import { walletSearchResultsToWalletOptions } from 'uniswap/src/features/search/walletSearchHistoryAdapter'
 import { useCurrencyInfos } from 'uniswap/src/features/tokens/useCurrencyInfo'
@@ -46,6 +46,19 @@ function walletOptionMapKey(type: SearchResultType, address: string): string {
     default:
       return ''
   }
+}
+
+type HydratedWalletViewModel = {
+  stored: StoredWalletSearchResult
+  ensName?: string | null
+  unitag?: string | null
+}
+
+type HydratedRecentOptionMap = {
+  tokenByCurrencyId: Record<string, TokenOption>
+  poolByChainPoolKey: Record<string, PoolOption>
+  walletByTypeAddressKey: Record<string, WalletOption>
+  nftByChainAddressKey: Record<string, NFTCollectionOption>
 }
 
 export function useRecentlySearchedOptions({
@@ -104,7 +117,7 @@ export function useRecentlySearchedOptions({
 
   // WEB-6283: Hydrate wallet results (type + address) with ENS name and unitag at read time.
   const walletSearchResults = useMemo(
-    () => recentHistory.filter((r): r is WalletSearchResult => isWalletSearchResult(r)),
+    () => recentHistory.filter((r): r is StoredWalletSearchResult => isWalletSearchResult(r)),
     [recentHistory],
   )
   const walletAddresses = useMemo(() => walletSearchResults.map((r) => r.address as Address), [walletSearchResults])
@@ -112,14 +125,26 @@ export function useRecentlySearchedOptions({
   const { data: unitagsResponse } = useUnitagsAddressesQuery({
     params: walletAddresses.length > 0 ? { addresses: walletAddresses } : undefined,
   })
+  const hydratedWalletViewModels = useMemo((): HydratedWalletViewModel[] => {
+    const ensMap = (ensNamesByAddress as Record<string, string | null | undefined> | undefined) ?? {}
+    const unitagMap = unitagsResponse?.usernames ?? {}
+    return walletSearchResults.map((stored) => {
+      const key = stored.address.toLowerCase()
+      return {
+        stored,
+        ensName: ensMap[key] ?? null,
+        unitag: unitagMap[key]?.username ?? null,
+      }
+    })
+  }, [walletSearchResults, ensNamesByAddress, unitagsResponse?.usernames])
   const walletOptions: WalletOption[] = useMemo(
     () =>
       walletSearchResultsToWalletOptions(
-        walletSearchResults,
+        hydratedWalletViewModels.map((vm) => vm.stored),
         ensNamesByAddress as Record<string, string | null | undefined> | undefined,
         unitagsResponse?.usernames,
       ),
-    [walletSearchResults, ensNamesByAddress, unitagsResponse?.usernames],
+    [hydratedWalletViewModels, ensNamesByAddress, unitagsResponse?.usernames],
   )
 
   // WEB-6283: Hydrate minimal NFT results (type, chainId, address) with useNFTCollectionsByAddresses.
@@ -146,42 +171,41 @@ export function useRecentlySearchedOptions({
     }
 
     /** Otherwise need to re-order our optionItems to match the original recentHistory order: */
-    const tokenOptionsMap: { [key: string]: TokenOption } = {}
+    const optionMap: HydratedRecentOptionMap = {
+      tokenByCurrencyId: {},
+      poolByChainPoolKey: {},
+      walletByTypeAddressKey: {},
+      nftByChainAddressKey: {},
+    }
     tokenOptions?.forEach((option) => {
-      tokenOptionsMap[currencyId(option.currencyInfo.currency).toLowerCase()] = option
+      optionMap.tokenByCurrencyId[currencyId(option.currencyInfo.currency).toLowerCase()] = option
     })
-
-    const poolOptionsMap: { [key: string]: PoolOption } = {}
     poolOptions.forEach((option) => {
-      poolOptionsMap[`${option.chainId}-${option.poolId.toLowerCase()}`] = option
+      optionMap.poolByChainPoolKey[`${option.chainId}-${option.poolId.toLowerCase()}`] = option
     })
-
-    const walletOptionsMap: { [key: string]: WalletOption } = {}
     walletOptions.forEach((option) => {
-      walletOptionsMap[`${option.type}:${option.address.toLowerCase()}`] = option
+      optionMap.walletByTypeAddressKey[`${option.type}:${option.address.toLowerCase()}`] = option
     })
-
-    const nftOptionsMap: { [key: string]: NFTCollectionOption } = {}
     nftOptions.forEach((option) => {
-      nftOptionsMap[`${option.chainId}:${option.address.toLowerCase()}`] = option
+      optionMap.nftByChainAddressKey[`${option.chainId}:${option.address.toLowerCase()}`] = option
     })
 
     const data: SearchModalOption[] = []
-    recentHistory.forEach((asset: SearchResult) => {
+    recentHistory.forEach((asset: StoredSearchResult) => {
       if (isTokenSearchResult(asset)) {
         const option =
-          tokenOptionsMap[
+          optionMap.tokenByCurrencyId[
             buildCurrencyId(asset.chainId, asset.address ?? getNativeAddress(asset.chainId)).toLowerCase()
           ]
         option && data.push(option)
       } else if (isPoolSearchResult(asset)) {
-        const option = poolOptionsMap[`${asset.chainId}-${asset.poolId.toLowerCase()}`]
+        const option = optionMap.poolByChainPoolKey[`${asset.chainId}-${asset.poolId.toLowerCase()}`]
         option && data.push(option)
       } else if (isWalletSearchResult(asset)) {
-        const option = walletOptionsMap[walletOptionMapKey(asset.type, asset.address.toLowerCase())]
+        const option = optionMap.walletByTypeAddressKey[walletOptionMapKey(asset.type, asset.address.toLowerCase())]
         option && data.push(option)
       } else if (isNFTCollectionSearchResult(asset)) {
-        const option = nftOptionsMap[`${asset.chainId}:${asset.address.toLowerCase()}`]
+        const option = optionMap.nftByChainAddressKey[`${asset.chainId}:${asset.address.toLowerCase()}`]
         option && data.push(option)
       }
     })

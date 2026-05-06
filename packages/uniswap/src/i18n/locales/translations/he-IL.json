@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "השם לא נמצא",
   "tdp.noInfoAvailable": "אין מידע אסימון זמין",
   "tdp.noTestnetSupportDescription": "רשתות בדיקה מסוימות אינן תומכות בהחלפה, שליחה או קנייה של אסימונים.",
-  "tdp.stats.unsupportedChainDescription": "סטטיסטיקות אסימונים ותרשימים עבור {{chain}} זמינים ב- {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "סטטיסטיקות אסימונים ותרשימים עבור {{chain}} זמינים ב- <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "הסמל לא נמצא",
   "testnet.modal.swapDeepLink.description.toProdMode": "פעולה זו מחייבת את השבתת מצב testnet. ניתן להפעיל מחדש את מצב Testnet בכל עת בהגדרות.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "פעולה זו דורשת הפעלה של מצב testnet. לאסימונים ברשתות בדיקות אין ערך אמיתי. ניתן להשבית את מצב Testnet בכל עת בהגדרות.",

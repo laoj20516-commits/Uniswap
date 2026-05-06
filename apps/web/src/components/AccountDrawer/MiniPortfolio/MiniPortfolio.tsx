@@ -6,13 +6,13 @@ import {
 import { usePendingActivity } from 'components/AccountDrawer/MiniPortfolio/Activity/hooks'
 import { LoaderV2 } from 'components/Icons/LoadingSpinner'
 import Column from 'components/deprecated/Column'
-import { AutoRow } from 'components/deprecated/Row'
 import { useDisableNFTRoutes } from 'hooks/useDisableNFTRoutes'
 import { atom, useAtom } from 'jotai'
 import styled, { useTheme } from 'lib/styled-components'
 import { Suspense, lazy, useEffect, useState } from 'react'
 import { Trans } from 'react-i18next'
 import { ThemedText } from 'theme/components'
+import { Flex, styled as tamaguiStyled } from 'ui/src'
 import { Loader } from 'ui/src/loading/Loader'
 import { breakpoints } from 'ui/src/theme'
 import Trace from 'uniswap/src/features/telemetry/Trace'
@@ -46,9 +46,12 @@ const Wrapper = styled(Column)`
   }
 `
 
-const Nav = styled(AutoRow)`
-  gap: 20px;
-`
+const Nav = tamaguiStyled(Flex, {
+  row: true,
+  flexWrap: 'wrap',
+  alignItems: 'center',
+  gap: '$gap20',
+})
 
 const NavItem = styled(ThemedText.SubHeader)<{ active?: boolean }>`
   align-items: center;

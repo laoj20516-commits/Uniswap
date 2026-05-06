@@ -43,12 +43,7 @@ function assertExploreStatsShape(stats: Record<string, unknown>, _label: string)
   }
   expect(stats.dailyProtocolTvl != null && typeof stats.dailyProtocolTvl === 'object').toBe(true)
   expect(stats.historicalProtocolVolume != null && typeof stats.historicalProtocolVolume === 'object').toBe(true)
-  const topRaw = stats.topTokens
-  expect(topRaw != null && typeof topRaw === 'object').toBe(true)
-  const topTokens = topRaw as Record<string, unknown>
-  for (const k of ['hourly', 'daily', 'weekly', 'monthly', 'yearly']) {
-    expect(Array.isArray(topTokens[k])).toBe(true)
-  }
+  expect(stats.topTokens).toBeUndefined()
 }
 
 function assertChainNameEnriched(obj: Record<string, unknown>, _label: string, nestedKey?: string): void {
@@ -87,7 +82,7 @@ describeReal('ConnectRPC v2 (real connectrpcService + local data, frontend contr
   })
 
   it(
-    'POST ExploreStats chainId=1 — 200、stats 形状、tokenStats[].chainName（与 useExploreStatsQuery / parity 脚本一致）',
+    'POST ExploreStats chainId=1 — 200 且保持官方 stats 形状（无 topTokens/chainName 扩展）',
     async () => {
       const res = await request(app)
         .post('/v2/uniswap.explore.v1.ExploreStatsService/ExploreStats')
@@ -102,14 +97,14 @@ describeReal('ConnectRPC v2 (real connectrpcService + local data, frontend contr
       const tokenStats = (body.stats as Record<string, unknown>).tokenStats as unknown[]
       if (tokenStats.length > 0) {
         const t0 = tokenStats[0] as Record<string, unknown>
-        expect(typeof t0.chainName === 'string' && String(t0.chainName).length > 0).toBe(true)
+        expect(t0.chainName).toBeUndefined()
       }
     },
     REAL_HTTP_MS,
   )
 
   it(
-    'POST ProtocolStats chainId=1 — 200、dailyProtocolTvl、historicalProtocolVolume、chainId、chainName',
+    'POST ProtocolStats chainId=1 — 200、dailyProtocolTvl、historicalProtocolVolume（无 root chain 扩展）',
     async () => {
       const res = await request(app)
         .post('/v2/uniswap.explore.v1.ExploreStatsService/ProtocolStats')
@@ -121,9 +116,8 @@ describeReal('ConnectRPC v2 (real connectrpcService + local data, frontend contr
       const body = res.body as Record<string, unknown>
       expect(body.dailyProtocolTvl).toBeDefined()
       expect(body.historicalProtocolVolume).toBeDefined()
-      expect(body.chainId != null).toBe(true)
-      expect(['string', 'number'].includes(typeof body.chainId)).toBe(true)
-      expect(typeof body.chainName === 'string' && String(body.chainName).length > 0).toBe(true)
+      expect(body.chainId).toBeUndefined()
+      expect(body.chainName).toBeUndefined()
     },
     REAL_HTTP_MS,
   )

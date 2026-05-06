@@ -38,43 +38,29 @@ function withDefaultOnRampRampDirection<T extends { rampDirection?: RampDirectio
   return { ...body, rampDirection: RampDirection.ONRAMP }
 }
 
-/**
- * RTK `fetchBaseQuery` uses global `fetch`. In Node 18+, that is undici and does not
- * flow through `http`/`https`, so **nock** (and similar interceptors) never see requests.
- * `@laotl5342/axios` uses the Node HTTP stack in Jest and the usual adapters elsewhere.
- */
-async function fiatOnRampFetchFn(input: RequestInfo, init?: RequestInit): Promise<Response> {
-  const request = input instanceof Request ? input : new Request(input, init)
-  const url = request.url
+async function readRequestBodyForAxios(request: Request): Promise<unknown> {
   const method = request.method.toUpperCase()
-  let data: unknown
-  if (method !== 'GET' && method !== 'HEAD') {
-    const raw = await request.text()
-    if (raw.length > 0) {
-      const contentType = request.headers.get('content-type') ?? ''
-      data = contentType.includes('application/json') ? (JSON.parse(raw) as unknown) : raw
-    }
+  if (method === 'GET' || method === 'HEAD') {
+    return undefined
   }
+  const raw = await request.text()
+  if (raw.length === 0) {
+    return undefined
+  }
+  const contentType = request.headers.get('content-type') ?? ''
+  return contentType.includes('application/json') ? (JSON.parse(raw) as unknown) : raw
+}
+
+function headersRecordFromRequest(request: Request): Record<string, string> {
   const headers: Record<string, string> = {}
   request.headers.forEach((value: string, key: string) => {
     headers[key] = value
   })
-  const ax = await axios.request({
-    url,
-    method,
-    data,
-    headers,
-    validateStatus: () => true,
-    signal: request.signal,
-  })
-  const body =
-    ax.data === undefined || ax.data === null
-      ? null
-      : typeof ax.data === 'string'
-        ? ax.data
-        : JSON.stringify(ax.data)
+  return headers
+}
+
+function axiosHeadersToFetchHeaders(axHeaders: unknown): Headers {
   const responseHeaders = new Headers()
-  const axHeaders = ax.headers
   const asRecord =
     axHeaders &&
     typeof axHeaders === 'object' &&
@@ -90,6 +76,37 @@ async function fiatOnRampFetchFn(input: RequestInfo, init?: RequestInit): Promis
       responseHeaders.set(key, Array.isArray(value) ? value.join(', ') : String(value))
     }
   }
+  return responseHeaders
+}
+
+function responseBodyStringFromAxiosData(data: unknown): string | null {
+  if (data === undefined || data === null) {
+    return null
+  }
+  if (typeof data === 'string') {
+    return data
+  }
+  return JSON.stringify(data)
+}
+
+/**
+ * RTK `fetchBaseQuery` uses global `fetch`. In Node 18+, that is undici and does not
+ * flow through `http`/`https`, so **nock** (and similar interceptors) never see requests.
+ * `@laotl5342/axios` uses the Node HTTP stack in Jest and the usual adapters elsewhere.
+ */
+async function fiatOnRampFetchFn(input: RequestInfo, init?: RequestInit): Promise<Response> {
+  const request = input instanceof Request ? input : new Request(input, init)
+  const data = await readRequestBodyForAxios(request)
+  const ax = await axios.request({
+    url: request.url,
+    method: request.method.toUpperCase(),
+    data,
+    headers: headersRecordFromRequest(request),
+    validateStatus: () => true,
+    signal: request.signal,
+  })
+  const body = responseBodyStringFromAxiosData(ax.data)
+  const responseHeaders = axiosHeadersToFetchHeaders(ax.headers)
   if (!responseHeaders.has('content-type') && typeof body === 'string' && body.length > 0) {
     responseHeaders.set('content-type', 'application/json')
   }

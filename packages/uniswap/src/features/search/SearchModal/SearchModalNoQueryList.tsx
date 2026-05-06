@@ -10,6 +10,8 @@ import { SearchModalOption } from 'uniswap/src/components/lists/items/types'
 import { useFavoriteWalletOptions } from 'uniswap/src/components/lists/items/wallets/useFavoriteWalletOptions'
 import { useOnchainItemListSection } from 'uniswap/src/components/lists/utils'
 import { useSearchPopularNftCollectionsQuery } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
+import { isPoolsFixtureMissingError } from 'uniswap/src/data/rest/restFixtureBranch'
+import { ApolloError } from '@apollo/client/errors'
 import { GqlResult } from 'uniswap/src/data/types'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { SearchModalList, SearchModalListProps } from 'uniswap/src/features/search/SearchModal/SearchModalList'
@@ -19,12 +21,103 @@ import {
   NUMBER_OF_RESULTS_SHORT,
 } from 'uniswap/src/features/search/SearchModal/constants'
 import { useRecentlySearchedOptions } from 'uniswap/src/features/search/SearchModal/hooks/useRecentlySearchedOptions'
-import { getMockTrendingPoolsSection } from 'uniswap/src/features/search/SearchModal/mocks'
+import { useTrendingPoolOptions } from 'uniswap/src/features/search/SearchModal/hooks/useTrendingPoolOptions'
 import { SearchTab } from 'uniswap/src/features/search/SearchModal/types'
 
 import { clearSearchHistory } from 'uniswap/src/features/search/searchHistorySlice'
 import { isMobileApp } from 'utilities/src/platform'
 import noop from 'utilities/src/react/noop'
+
+type NoQuerySectionRows = OnchainItemSection<SearchModalOption>[] | undefined
+
+type NoQueryGqlRefetch = NonNullable<GqlResult<OnchainItemSection<SearchModalOption>[]>['refetch']>
+
+type NoQuerySearchGqlInput = {
+  activeTab: SearchTab
+  isWeb: boolean
+  recentSearchSection: NoQuerySectionRows
+  trendingTokenSection: NoQuerySectionRows
+  trendingPoolsSection: NoQuerySectionRows
+  favoriteWalletsSection: NoQuerySectionRows
+  popularNftSection: NoQuerySectionRows
+  loadingTokens: boolean
+  loadingTrendingPools: boolean
+  loadingPopularNfts: boolean
+  tokensError: ApolloError | Error | undefined
+  trendingPoolsError: ApolloError | Error | undefined
+  popularNftsError: ApolloError | Error | undefined
+  refetchTokens: NoQueryGqlRefetch | undefined
+  refetchTrendingPools: NoQueryGqlRefetch | undefined
+}
+
+function gqlNoQuerySearchAllTabWeb(
+  i: NoQuerySearchGqlInput,
+): GqlResult<OnchainItemSection<SearchModalOption>[]> {
+  const sections = [
+    ...(i.recentSearchSection ?? []),
+    ...(i.trendingTokenSection ?? []),
+    ...(i.trendingPoolsSection ?? []),
+  ]
+  return {
+    data: sections,
+    loading: i.loadingTokens || i.loadingTrendingPools,
+    error: i.tokensError || i.trendingPoolsError,
+    refetch: async (): Promise<void> => {
+      await i.refetchTokens?.()
+      await i.refetchTrendingPools?.()
+    },
+  }
+}
+
+function gqlNoQuerySearchAllTabNative(i: NoQuerySearchGqlInput): GqlResult<OnchainItemSection<SearchModalOption>[]> {
+  const sections = [
+    ...(i.recentSearchSection ?? []),
+    ...(i.trendingTokenSection ?? []),
+    ...(i.popularNftSection ?? []),
+  ]
+  return {
+    data: sections,
+    loading: i.loadingTokens,
+    error: i.tokensError,
+    refetch: i.refetchTokens ?? noop,
+  }
+}
+
+function gqlNoQuerySearchSectionsResult(i: NoQuerySearchGqlInput): GqlResult<OnchainItemSection<SearchModalOption>[]> {
+  switch (i.activeTab) {
+    case SearchTab.Tokens:
+      return {
+        data: [...(i.recentSearchSection ?? []), ...(i.trendingTokenSection ?? [])],
+        loading: i.loadingTokens,
+        error: i.tokensError,
+        refetch: i.refetchTokens ?? noop,
+      }
+    case SearchTab.Pools:
+      return {
+        data: [...(i.recentSearchSection ?? []), ...(i.trendingPoolsSection ?? [])],
+        loading: i.loadingTrendingPools,
+        error: i.trendingPoolsError,
+        refetch: i.refetchTrendingPools ?? noop,
+      }
+    case SearchTab.Wallets:
+      return {
+        data: [...(i.recentSearchSection ?? []), ...(i.favoriteWalletsSection ?? [])],
+        loading: false,
+        error: undefined,
+        refetch: noop,
+      }
+    case SearchTab.NFTCollections:
+      return {
+        data: [...(i.recentSearchSection ?? []), ...(i.popularNftSection ?? [])],
+        loading: i.loadingPopularNfts,
+        error: i.popularNftsError,
+        refetch: noop,
+      }
+    case SearchTab.All:
+    default:
+      return i.isWeb ? gqlNoQuerySearchAllTabWeb(i) : gqlNoQuerySearchAllTabNative(i)
+  }
+}
 
 function ClearButton({ onPress }: { onPress: () => void }): JSX.Element {
   const { t } = useTranslation()
@@ -100,58 +193,46 @@ function useSectionsForNoQuerySearch({
     options: favoriteWalletsOptions,
   })
 
-  return useMemo((): GqlResult<OnchainItemSection<SearchModalOption>[]> => {
-    let sections: OnchainItemSection<SearchModalOption>[] = []
+  const numberOfTrendingPools = activeTab === SearchTab.Pools ? NUMBER_OF_RESULTS_LONG : NUMBER_OF_RESULTS_SHORT
+  // Trending pools appear only on Pools (all platforms) and on web "All"; other tabs never read this data.
+  const trendingPoolsExploreStatsEnabled =
+    activeTab === SearchTab.Pools || (isWeb && activeTab === SearchTab.All)
+  const {
+    data: trendingPoolOptions,
+    loading: loadingTrendingPools,
+    error: trendingPoolsError,
+    refetch: refetchTrendingPools,
+  } = useTrendingPoolOptions({
+    chainFilter,
+    searchFilter: null,
+    limit: numberOfTrendingPools,
+    enabled: trendingPoolsExploreStatsEnabled,
+  })
+  const trendingPoolsSection = useOnchainItemListSection({
+    sectionKey: OnchainItemSectionName.TrendingPools,
+    options: trendingPoolOptions,
+  })
 
-    switch (activeTab) {
-      case SearchTab.Tokens:
-        sections = [...(recentSearchSection ?? []), ...(trendingTokenSection ?? [])]
-        return {
-          data: sections,
-          loading: loadingTokens,
-          error: tokensError,
-          refetch: refetchTokens,
-        }
-      case SearchTab.Pools:
-        sections = [...(recentSearchSection ?? []), ...getMockTrendingPoolsSection(15)]
-        return {
-          data: sections,
-          loading: loadingTokens,
-          error: tokensError,
-          refetch: refetchTokens,
-        }
-      case SearchTab.Wallets:
-        return {
-          data: [...(recentSearchSection ?? []), ...(favoriteWalletsSection ?? [])],
-          loading: false,
-          error: undefined,
-          refetch: noop,
-        }
-      case SearchTab.NFTCollections:
-        return {
-          data: [...(recentSearchSection ?? []), ...(popularNftSection ?? [])], // add recent nft searches
-          loading: loadingPopularNfts,
-          error: popularNftsError,
-          refetch: noop,
-        }
-      default:
-      case SearchTab.All:
-        if (isWeb) {
-          sections = [
-            ...(recentSearchSection ?? []),
-            ...(trendingTokenSection ?? []),
-            ...getMockTrendingPoolsSection(3),
-          ]
-        }
-        sections = [...(recentSearchSection ?? []), ...(trendingTokenSection ?? []), ...(popularNftSection ?? [])]
-        return {
-          data: sections,
-          loading: loadingTokens,
-          error: tokensError,
-          refetch: refetchTokens,
-        }
-    }
-  }, [
+  return useMemo(
+    (): GqlResult<OnchainItemSection<SearchModalOption>[]> =>
+      gqlNoQuerySearchSectionsResult({
+        activeTab,
+        isWeb,
+        recentSearchSection,
+        trendingTokenSection,
+        trendingPoolsSection,
+        favoriteWalletsSection,
+        popularNftSection,
+        loadingTokens,
+        loadingTrendingPools,
+        loadingPopularNfts,
+        tokensError: tokensError as ApolloError | Error | undefined,
+        trendingPoolsError: trendingPoolsError as ApolloError | Error | undefined,
+        popularNftsError: popularNftsError as ApolloError | Error | undefined,
+        refetchTokens: refetchTokens as NoQueryGqlRefetch | undefined,
+        refetchTrendingPools: refetchTrendingPools as NoQueryGqlRefetch | undefined,
+      }),
+    [
     activeTab,
     favoriteWalletsSection,
     loadingPopularNfts,
@@ -160,7 +241,11 @@ function useSectionsForNoQuerySearch({
     popularNftsError,
     recentSearchSection,
     refetchTokens,
+    refetchTrendingPools,
     tokensError,
+    trendingPoolsError,
+    trendingPoolsSection,
+    loadingTrendingPools,
     trendingTokenSection,
   ])
 }
@@ -179,10 +264,13 @@ export const SearchModalNoQueryList = memo(function _SearchModalNoQueryList({
   const { t } = useTranslation()
 
   const { data: sections, loading, error, refetch } = useSectionsForNoQuerySearch({ chainFilter, activeTab })
+  const errorText = isPoolsFixtureMissingError(error)
+    ? t('token.selector.search.error.poolsFixtureMissing')
+    : t('token.selector.search.error')
 
   return (
     <SearchModalList
-      errorText={t('token.selector.search.error')}
+      errorText={errorText}
       hasError={Boolean(error)}
       loading={loading}
       refetch={refetch}

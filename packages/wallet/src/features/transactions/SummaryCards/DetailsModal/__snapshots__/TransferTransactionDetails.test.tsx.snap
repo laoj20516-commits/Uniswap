@@ -26,6 +26,8 @@ exports[`TransferTransactionDetails Component renders TransferTransactionDetails
           "borderTopLeftRadius": 12,
           "borderTopRightRadius": 12,
           "flexDirection": "column",
+        },
+        {
           "opacity": 1,
           "transform": [
             {
@@ -33,7 +35,6 @@ exports[`TransferTransactionDetails Component renders TransferTransactionDetails
             },
           ],
         },
-        {},
       ]
     }
   >

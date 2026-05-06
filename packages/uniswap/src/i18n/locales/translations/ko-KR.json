@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "이름을 찾을 수 없습니다",
   "tdp.noInfoAvailable": "사용 가능한 토큰 정보가 없습니다.",
   "tdp.noTestnetSupportDescription": "일부 테스트넷은 토큰 교환, 전송, 구매를 지원하지 않습니다.",
-  "tdp.stats.unsupportedChainDescription": "{{chain}} 에 대한 토큰 통계 및 차트는 {{infoLink}}에서 확인할 수 있습니다.",
+  "tdp.stats.unsupportedChainDescription": "{{chain}} 에 대한 토큰 통계 및 차트는 <infoLink>info.uniswap.org</infoLink>에서 확인할 수 있습니다.",
   "tdp.symbolNotFound": "기호를 찾을 수 없습니다",
   "testnet.modal.swapDeepLink.description.toProdMode": "이 작업은 테스트넷 모드를 비활성화해야 합니다. 테스트넷 모드는 언제든지 설정에서 다시 활성화할 수 있습니다.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "이 작업은 테스트넷 모드를 활성화해야 합니다. 테스트넷의 토큰은 실제 가치를 보유하지 않습니다. 테스트넷 모드는 언제든지 설정에서 비활성화할 수 있습니다.",

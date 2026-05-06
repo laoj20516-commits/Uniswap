@@ -1,8 +1,14 @@
-import type { PropsWithChildren, ReactNode, TransitionEvent } from 'react'
+import type { ComponentProps, ComponentType, PropsWithChildren, ReactNode, TransitionEvent } from 'react'
 import { Dialog } from 'tamagui'
 import { Flex, FlexProps } from 'ui/src/components/layout'
 import type { AdaptiveWebModalProps } from 'ui/src/components/modal/AdaptiveWebModal.types'
 import { zIndexes } from 'ui/src/theme'
+
+type DialogContentProps = ComponentProps<typeof Dialog.Content> & {
+  onTransitionEnd?: (event: TransitionEvent) => void
+}
+
+const DialogContent = Dialog.Content as ComponentType<DialogContentProps>
 
 export type AdaptiveWebModalDialogBranchProps = {
   bottomAttachment: ReactNode | null | undefined
@@ -43,7 +49,7 @@ export function AdaptiveWebModalDialogBranch(props: AdaptiveWebModalDialogBranch
 
   if (bottomAttachment != null) {
     return (
-      <Dialog.Content
+      <DialogContent
         key="content"
         unstyled
         animateOnly={['transform', 'opacity']}
@@ -58,7 +64,7 @@ export function AdaptiveWebModalDialogBranch(props: AdaptiveWebModalDialogBranch
         style={style}
         width="calc(100vw - 32px)"
         zIndex={zIndexes.modal}
-        // @ts-expect-error — transitionend on dialog surface (web) for exit sync (EXT-745).
+        $platform-web={{ overscrollBehavior: 'contain' }}
         onTransitionEnd={onContentTransitionEnd}
       >
         <Flex height="100%" width="100%" gap="$spacing8">
@@ -78,7 +84,7 @@ export function AdaptiveWebModalDialogBranch(props: AdaptiveWebModalDialogBranch
           </Flex>
           <Flex>{bottomAttachment}</Flex>
         </Flex>
-      </Dialog.Content>
+      </DialogContent>
     )
   }
 
@@ -99,7 +105,7 @@ export function AdaptiveWebModalDialogBranch(props: AdaptiveWebModalDialogBranch
       overflow="hidden"
       {...topAlignedStyles}
     >
-      <Dialog.Content
+      <DialogContent
         key="content"
         bordered
         elevate
@@ -113,18 +119,17 @@ export function AdaptiveWebModalDialogBranch(props: AdaptiveWebModalDialogBranch
         m="$spacing16"
         maxHeight="calc(100vh - 32px)"
         maxWidth={420}
-        $platform-web={{ overflow: 'auto' }}
+        $platform-web={{ overflow: 'auto', overscrollBehavior: 'contain' }}
         px={px ?? p ?? '$spacing24'}
         py={py ?? p ?? '$spacing16'}
         style={Object.assign({}, scrollbarStyles, style)}
         width="calc(100vw - 32px)"
         zIndex={zIndexes.modal}
-        // @ts-expect-error — transitionend on dialog surface (web) for exit sync (EXT-745).
         onTransitionEnd={onContentTransitionEnd}
         {...filteredRest}
       >
         {children}
-      </Dialog.Content>
+      </DialogContent>
     </Flex>
   )
 }

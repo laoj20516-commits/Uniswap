@@ -46,7 +46,7 @@ type ReanimatedWithScroll = {
 }
 
 /** Runtime check + explicit type so JSX sees a definite component (not `| undefined`). */
-const AnimatedScrollView: ComponentType<ScrollViewProps> = (() => {
+const AnimatedScrollView: ComponentType<ScrollViewProps> = ((): ComponentType<ScrollViewProps> => {
   const C = (reanimatedCore as ReanimatedWithScroll).ScrollView
   if (!C) {
     throw new Error(
@@ -141,7 +141,7 @@ export function ActionSheetDropdown({
 
     window.addEventListener('resize', resizeListener)
 
-    return () => {
+    return (): void => {
       window.removeEventListener('resize', resizeListener)
     }
   }, [toggleMeasurements?.sticky, insets.top])
@@ -333,7 +333,7 @@ function DropdownContent({
       }
     }
     window.addEventListener('scroll', scrollListener)
-    return () => {
+    return (): void => {
       window.removeEventListener('scroll', scrollListener)
     }
   }, [initialScrollY, toggleMeasurements?.sticky])

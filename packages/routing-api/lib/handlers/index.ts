@@ -17,7 +17,8 @@ try {
   throw error
 }
 
-const DECOMMISSION_FAILURE_RATE = 1
+/** 0 = normal operation. Set env `ROUTING_API_SIMULATE_DECOMMISSION=1` to force 500s for migration drills. */
+const DECOMMISSION_FAILURE_RATE = process.env.ROUTING_API_SIMULATE_DECOMMISSION === '1' ? 1 : 0
 
 module.exports = {
   quoteHandler: async (event: any, context: any) => {

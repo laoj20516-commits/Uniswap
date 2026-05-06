@@ -1,125 +1,30 @@
 // Jest Snapshot v1, https://goo.gl/fbAQLP
 
 exports[`SendCurrencyInputform should render correctly with no verified recipient 1`] = `
-.c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c2 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c3 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: justify;
-  -webkit-justify-content: space-between;
-  -ms-flex-pack: justify;
-  justify-content: space-between;
-}
-
-.c5 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c1 {
-  position: relative;
-  background-color: #F9F9F9;
-  border-radius: 16px;
-  padding: 12px 16px;
-  gap: 4px;
-  opacity: 1;
-  pointer-events: initial;
-}
-
-.c4 {
-  color: rgba(19,19,19,0.63);
-}
-
-.c6 {
-  background: none;
-  width: 100%;
-  color: #131313;
-  outline: none;
-  border: none;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 24px;
-}
-
-.c6::-webkit-input-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c6::-moz-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c6:-ms-input-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c6::placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
 <span
   class=""
   style="display: contents;"
 >
   <div
-    class="c0 c1"
+    class="sc-jlZhew sc-eldPxv kimkLk cFfjdw"
   >
     <span
-      class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-bo3548 _userSelect-none"
+      class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _userSelect-none"
       data-disable-theme="true"
     >
       To
     </span>
     <div
-      class="c2 c3 c4"
+      class="sc-fPXMVe llVcDO"
     >
       <div
-        class="c2 c5"
+        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row"
       >
         <input
           autocapitalize="off"
           autocomplete="off"
           autocorrect="off"
-          class="c6"
+          class="sc-gFqAkR iyoSDn"
           pattern="^(0x[a-fA-F0-9]{40})$"
           placeholder="Wallet address or ENS name"
           spellcheck="false"
@@ -136,178 +41,22 @@ exports[`SendCurrencyInputform should render correctly with no verified recipien
 `;
 
 exports[`SendCurrencyInputform should render correctly with unitag 1`] = `
-.c7 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  -webkit-animation: iCPeaJ 250ms ease-in-out forwards;
-  animation: iCPeaJ 250ms ease-in-out forwards;
-}
-
-.c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c2 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c3 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c5 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.c8 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 4px;
-}
-
-.c9 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c10 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c4 {
-  padding: 6px 0px;
-  -webkit-box-pack: justify;
-  -webkit-justify-content: space-between;
-  -ms-flex-pack: justify;
-  justify-content: space-between;
-}
-
-.c6 {
-  -webkit-text-decoration: none;
-  text-decoration: none;
-  cursor: pointer;
-  -webkit-transition-duration: 125ms;
-  transition-duration: 125ms;
-}
-
-.c6:hover {
-  opacity: 0.6;
-}
-
-.c6:active {
-  opacity: 0.4;
-}
-
-.c11 {
-  color: rgba(19,19,19,0.35);
-  -webkit-text-decoration: none;
-  text-decoration: none;
-  cursor: pointer;
-  -webkit-transition-duration: 125ms;
-  transition-duration: 125ms;
-}
-
-.c11:hover {
-  opacity: 0.6;
-}
-
-.c11:active {
-  opacity: 0.4;
-}
-
-.c1 {
-  position: relative;
-  background-color: #F9F9F9;
-  border-radius: 16px;
-  padding: 12px 16px;
-  gap: 4px;
-  opacity: 1;
-  pointer-events: initial;
-}
-
 <span
   class=""
   style="display: contents;"
 >
   <div
-    class="c0 c1"
+    class="sc-jlZhew sc-eldPxv kimkLk cFfjdw"
   >
     <div
-      class="c2 c3 c4"
+      class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash]"
     >
       <div
-        class="c2 c5 c6"
+        class="_textDecoration-_platformweb_none _transitionDuration-_platformweb_0--2s _textDecorationLine-_platformweb_none _opacity-0hover-0--8 _opacity-0active-0--6 _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa[tamagui-token-hash] _cursor-pointer"
+        style="transition: 100ms;"
       >
         <div
-          class="c7"
+          class="sc-kAyceB dOMXgL"
         >
           <svg
             height="36"
@@ -338,13 +87,13 @@ exports[`SendCurrencyInputform should render correctly with unitag 1`] = `
           </svg>
         </div>
         <div
-          class="c0"
+          class="sc-jlZhew kimkLk"
         >
           <div
-            class="c2 c8"
+            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _alignItems-center"
           >
             <div
-              class="c9 css-n8z49y"
+              class="sc-cPiKLX SyvDc css-n8z49y"
             >
               hayden
             </div>
@@ -360,14 +109,14 @@ exports[`SendCurrencyInputform should render correctly with unitag 1`] = `
             </div>
           </div>
           <div
-            class="c10 css-obwv3p"
+            class="sc-cPiKLX ggSrqp css-obwv3p"
           >
             0x9984...9103
           </div>
         </div>
       </div>
       <svg
-        class="c11"
+        class="sc-eDPEul kydeSG"
         fill="none"
         height="20"
         stroke="currentColor"
@@ -400,178 +149,22 @@ exports[`SendCurrencyInputform should render correctly with unitag 1`] = `
 `;
 
 exports[`SendCurrencyInputform should render correctly with verified recipient 1`] = `
-.c7 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: center;
-  -webkit-justify-content: center;
-  -ms-flex-pack: center;
-  justify-content: center;
-  -webkit-animation: iCPeaJ 250ms ease-in-out forwards;
-  animation: iCPeaJ 250ms ease-in-out forwards;
-}
-
-.c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c2 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c3 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c5 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 12px;
-}
-
-.c8 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-  gap: 4px;
-}
-
-.c9 {
-  color: #131313;
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c10 {
-  color: rgba(19,19,19,0.63);
-  -webkit-letter-spacing: -0.01em;
-  -moz-letter-spacing: -0.01em;
-  -ms-letter-spacing: -0.01em;
-  letter-spacing: -0.01em;
-}
-
-.c4 {
-  padding: 6px 0px;
-  -webkit-box-pack: justify;
-  -webkit-justify-content: space-between;
-  -ms-flex-pack: justify;
-  justify-content: space-between;
-}
-
-.c6 {
-  -webkit-text-decoration: none;
-  text-decoration: none;
-  cursor: pointer;
-  -webkit-transition-duration: 125ms;
-  transition-duration: 125ms;
-}
-
-.c6:hover {
-  opacity: 0.6;
-}
-
-.c6:active {
-  opacity: 0.4;
-}
-
-.c11 {
-  color: rgba(19,19,19,0.35);
-  -webkit-text-decoration: none;
-  text-decoration: none;
-  cursor: pointer;
-  -webkit-transition-duration: 125ms;
-  transition-duration: 125ms;
-}
-
-.c11:hover {
-  opacity: 0.6;
-}
-
-.c11:active {
-  opacity: 0.4;
-}
-
-.c1 {
-  position: relative;
-  background-color: #F9F9F9;
-  border-radius: 16px;
-  padding: 12px 16px;
-  gap: 4px;
-  opacity: 1;
-  pointer-events: initial;
-}
-
 <span
   class=""
   style="display: contents;"
 >
   <div
-    class="c0 c1"
+    class="sc-jlZhew sc-eldPxv kimkLk cFfjdw"
   >
     <div
-      class="c2 c3 c4"
+      class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _width-10037 _alignItems-center _justifyContent-space-betwe3241 _pt-t-space-spa[tamagui-token-hash] _pb-t-space-spa[tamagui-token-hash]"
     >
       <div
-        class="c2 c5 c6"
+        class="_textDecoration-_platformweb_none _transitionDuration-_platformweb_0--2s _textDecorationLine-_platformweb_none _opacity-0hover-0--8 _opacity-0active-0--6 _display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _alignItems-center _gap-t-space-spa[tamagui-token-hash] _cursor-pointer"
+        style="transition: 100ms;"
       >
         <div
-          class="c7"
+          class="sc-kAyceB dOMXgL"
         >
           <svg
             height="36"
@@ -602,26 +195,26 @@ exports[`SendCurrencyInputform should render correctly with verified recipient 1
           </svg>
         </div>
         <div
-          class="c0"
+          class="sc-jlZhew kimkLk"
         >
           <div
-            class="c2 c8"
+            class="_display-flex _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row _gap-t-space-spa[tamagui-token-hash] _alignItems-center"
           >
             <div
-              class="c9 css-n8z49y"
+              class="sc-cPiKLX SyvDc css-n8z49y"
             >
               hayden.eth
             </div>
           </div>
           <div
-            class="c10 css-obwv3p"
+            class="sc-cPiKLX ggSrqp css-obwv3p"
           >
             0x9984...9103
           </div>
         </div>
       </div>
       <svg
-        class="c11"
+        class="sc-eDPEul kydeSG"
         fill="none"
         height="20"
         stroke="currentColor"
@@ -654,125 +247,30 @@ exports[`SendCurrencyInputform should render correctly with verified recipient 1
 `;
 
 exports[`SendCurrencyInputform should render placeholder values 1`] = `
-.c0 {
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  -webkit-flex-direction: column;
-  -ms-flex-direction: column;
-  flex-direction: column;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c2 {
-  box-sizing: border-box;
-  margin: 0;
-  min-width: 0;
-}
-
-.c3 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: justify;
-  -webkit-justify-content: space-between;
-  -ms-flex-pack: justify;
-  justify-content: space-between;
-}
-
-.c5 {
-  width: 100%;
-  display: -webkit-box;
-  display: -webkit-flex;
-  display: -ms-flexbox;
-  display: flex;
-  padding: 0;
-  -webkit-align-items: center;
-  -webkit-box-align: center;
-  -ms-flex-align: center;
-  align-items: center;
-  -webkit-box-pack: start;
-  -webkit-justify-content: flex-start;
-  -ms-flex-pack: start;
-  justify-content: flex-start;
-}
-
-.c1 {
-  position: relative;
-  background-color: #F9F9F9;
-  border-radius: 16px;
-  padding: 12px 16px;
-  gap: 4px;
-  opacity: 1;
-  pointer-events: initial;
-}
-
-.c4 {
-  color: rgba(19,19,19,0.63);
-}
-
-.c6 {
-  background: none;
-  width: 100%;
-  color: #131313;
-  outline: none;
-  border: none;
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 24px;
-}
-
-.c6::-webkit-input-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c6::-moz-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c6:-ms-input-placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
-.c6::placeholder {
-  color: rgba(19,19,19,0.35);
-}
-
 <span
   class=""
   style="display: contents;"
 >
   <div
-    class="c0 c1"
+    class="sc-jlZhew sc-eldPxv kimkLk cFfjdw"
   >
     <span
-      class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-smal108 _lineHeight-f-lineHeigh1269072494 _fontWeight-f-weight-bo3548 _userSelect-none"
+      class="font_body _display-inline _boxSizing-border-box _whiteSpace-pre-wrap _mt-0px _mr-0px _mb-0px _ml-0px _color-neutral2 _fontFamily-f-family _wordWrap-break-word _fontSize-f-size-[tamagui-f-token] _lineHeight-f-lineHeigh[tamagui-f-token] _fontWeight-f-weight-[tamagui-f-token] _userSelect-none"
       data-disable-theme="true"
     >
       To
     </span>
     <div
-      class="c2 c3 c4"
+      class="sc-fPXMVe llVcDO"
     >
       <div
-        class="c2 c5"
+        class="_display-flex _alignItems-stretch _flexBasis-auto _boxSizing-border-box _position-relative _minHeight-0px _minWidth-0px _flexShrink-0 _flexDirection-row"
       >
         <input
           autocapitalize="off"
           autocomplete="off"
           autocorrect="off"
-          class="c6"
+          class="sc-gFqAkR iyoSDn"
           pattern="^(0x[a-fA-F0-9]{40})$"
           placeholder="Wallet address or ENS name"
           spellcheck="false"

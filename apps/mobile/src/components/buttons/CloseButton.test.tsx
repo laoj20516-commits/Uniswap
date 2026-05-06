@@ -1,5 +1,5 @@
 import { CloseButton } from 'src/components/buttons/CloseButton'
-import { fireEvent, render } from 'src/test/test-utils'
+import { act, fireEvent, render } from 'src/test/test-utils'
 import { ON_PRESS_EVENT_PAYLOAD } from 'uniswap/src/test/fixtures'
 
 describe(CloseButton, () => {
@@ -9,12 +9,14 @@ describe(CloseButton, () => {
     expect(tree).toMatchSnapshot()
   })
 
-  it('calls onPress when pressed', async () => {
+  it('calls onPress when pressed', () => {
     const onPress = jest.fn()
     const { getByTestId } = render(<CloseButton onPress={onPress} />)
 
     const button = getByTestId('buttons/close-button')
-    fireEvent.press(button, ON_PRESS_EVENT_PAYLOAD)
+    act(() => {
+      fireEvent.press(button, ON_PRESS_EVENT_PAYLOAD)
+    })
 
     expect(onPress).toHaveBeenCalledTimes(1)
   })

@@ -1,3 +1,5 @@
+import 'ui/src/tamagui.config'
+
 /**
  * Canonical re-export of Tamagui `styled()` for app and shared packages (web + RN).
  *

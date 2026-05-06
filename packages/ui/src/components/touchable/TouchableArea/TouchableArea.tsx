@@ -21,19 +21,16 @@ import type { TouchableAreaProps } from 'ui/src/components/touchable/TouchableAr
 import { useAutoDimensions } from 'ui/src/components/touchable/TouchableArea/useAutoDimensions'
 import { useAutoHitSlop } from 'ui/src/components/touchable/TouchableArea/useAutoHitSlop'
 import { getMaybeHoverColor, zIndexes } from 'ui/src/theme'
-import { isTestEnv } from 'utilities/src/environment/env'
+import { coalesceTestIdProps, getHostTestId } from 'ui/src/utils/coalesceTestIdProps'
 import { isIOS, isMobileApp } from 'utilities/src/platform'
 import { useEvent } from 'utilities/src/react/hooks'
 
 export type TouchableAreaEvent = GestureResponderEvent
 
-// TODO(MOB-2826): tests are picking up weird animationStyle on snapshots...
-const DEFAULT_ANIMATION_PROPS: Partial<YStackProps> = isTestEnv()
-  ? {}
-  : {
-      animation: 'simple',
-      animateOnly: ['transform', 'opacity'],
-    }
+const DEFAULT_ANIMATION_PROPS: Partial<YStackProps> = {
+  animation: 'simple',
+  animateOnly: ['transform', 'opacity'],
+}
 const blurViewStyle: BlurViewProps['style'] = { ...StyleSheet.absoluteFillObject, zIndex: zIndexes.negative }
 
 const WithInjectedColors = memo(
@@ -107,6 +104,8 @@ const TouchableAreaComponentWithoutMemo = forwardRef<TamaguiElement, TouchableAr
   },
   ref,
 ): JSX.Element {
+  const restPropsForFrame = coalesceTestIdProps(restProps)
+  const hostTestId = getHostTestId(restPropsForFrame as Record<string, unknown>)
   const [hitSlop, onLayoutWithHitSlop] = useAutoHitSlop(onLayoutProp)
 
   const { onLayout, width, height } = useAutoDimensions({
@@ -123,8 +122,19 @@ const TouchableAreaComponentWithoutMemo = forwardRef<TamaguiElement, TouchableAr
     return StyleSheet.flatten([maybeScaleStyle, maybeActiveOpacityStyle, pressStyleProp].filter(Boolean))
   }, [scaleTo, activeOpacity, pressStyleProp])
 
-  const animation = isTestEnv() ? undefined : animationProp ?? DEFAULT_ANIMATION_PROPS.animation
-  const animateOnly = isTestEnv() ? undefined : animateOnlyProp ?? DEFAULT_ANIMATION_PROPS.animateOnly
+  const touchableAnimationProps =
+    animationProp !== undefined
+      ? {
+          animation: animationProp,
+          animateOnly:
+            animationProp == null ? undefined : animateOnlyProp ?? DEFAULT_ANIMATION_PROPS.animateOnly,
+        }
+      : hostTestId
+        ? {}
+        : {
+            animation: DEFAULT_ANIMATION_PROPS.animation,
+            animateOnly: animateOnlyProp ?? DEFAULT_ANIMATION_PROPS.animateOnly,
+          }
 
   // Wrap onPress to stop propagation if needed
   const handlePress = useEvent((event: TouchableAreaEvent): void => {
@@ -173,19 +183,18 @@ const TouchableAreaComponentWithoutMemo = forwardRef<TamaguiElement, TouchableAr
         ref={ref}
         hoverable={hoverable}
         hitSlop={hitSlop}
-        animation={animation}
-        animateOnly={animateOnly}
+        {...touchableAnimationProps}
         variant={variant}
         pressStyle={pressStyle}
         onLayout={onLayout}
         onPress={onPress ? handlePress : undefined}
         onPressIn={handlePressIn}
         onPressOut={handlePressOut}
-        {...restProps}
+        {...restPropsForFrame}
         width={width}
         height={height}
       >
-        <WithInjectedColors variant={variant} disabled={restProps.disabled}>
+        <WithInjectedColors variant={variant} disabled={restPropsForFrame.disabled}>
           {children}
         </WithInjectedColors>
         <BlurView
@@ -203,8 +212,7 @@ const TouchableAreaComponentWithoutMemo = forwardRef<TamaguiElement, TouchableAr
     <TouchableAreaFrame
       ref={ref}
       hoverable={hoverable}
-      animation={animation}
-      animateOnly={animateOnly}
+      {...touchableAnimationProps}
       variant={variant}
       hitSlop={hitSlop}
       pressStyle={pressStyle}
@@ -212,11 +220,11 @@ const TouchableAreaComponentWithoutMemo = forwardRef<TamaguiElement, TouchableAr
       onPress={onPress ? handlePress : undefined}
       onPressIn={onPressIn ? handlePressIn : undefined}
       onPressOut={onPressOut ? handlePressOut : undefined}
-      {...restProps}
+      {...restPropsForFrame}
       width={width}
       height={height}
     >
-      <WithInjectedColors variant={variant} disabled={restProps.disabled}>
+      <WithInjectedColors variant={variant} disabled={restPropsForFrame.disabled}>
         {children}
       </WithInjectedColors>
     </TouchableAreaFrame>

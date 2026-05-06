@@ -6,7 +6,6 @@ import { Activity } from 'components/AccountDrawer/MiniPortfolio/Activity/types'
 import { PortfolioLogo } from 'components/AccountDrawer/MiniPortfolio/PortfolioLogo'
 import { useTimeSince } from 'components/AccountDrawer/MiniPortfolio/Activity/parseRemote'
 import Column, { AutoColumn } from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import { atom, useAtomValue, useSetAtom } from 'jotai'
 import styled from 'lib/styled-components'
 import { useCallback } from 'react'
@@ -54,16 +53,16 @@ function ActivityDetailModalContent({ activity, onClose }: { activity: Activity;
       padding={0}
     >
       <Wrapper data-testid="activity-detail-modal">
-        <Row justify="space-between">
+        <Flex row width="100%" alignItems="center" justifyContent="space-between">
           <ThemedText.SubHeader fontWeight={500}>
             <Trans i18nKey="common.transactionDetails" />
           </ThemedText.SubHeader>
           <TouchableArea onPress={onClose}>
             <X size="$icon.20" color="$neutral1" hoverColor="$neutral1Hovered" />
           </TouchableArea>
-        </Row>
+        </Flex>
 
-        <Row gap="md" style={{ alignItems: 'center' }}>
+        <Flex row gap="$spacing12" alignItems="center">
           <PortfolioLogo
             chainId={activity.chainId}
             currencyInfos={activity.currencyInfos}
@@ -77,7 +76,7 @@ function ActivityDetailModalContent({ activity, onClose }: { activity: Activity;
               {activity.status === TransactionStatus.Confirmed ? timeSince : activity.status}
             </ThemedText.BodySmall>
           </Column>
-        </Row>
+        </Flex>
 
         {activity.descriptor != null && (
           <ThemedText.BodySmall color="neutral2">{activity.descriptor}</ThemedText.BodySmall>

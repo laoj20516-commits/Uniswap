@@ -93,6 +93,29 @@ describe('useOnClickOutside', () => {
     expect(handler).not.toHaveBeenCalled()
   })
 
+  it('should invoke handler when rect is zero-sized (portal / JSDOM) so bogus hit-tests do not block close', () => {
+    const handler = jest.fn()
+    render(<OutsideClickHarness onOutside={handler} />)
+
+    const inside = screen.getByTestId('inside')
+    const rectSpy = jest.spyOn(inside, 'getBoundingClientRect').mockReturnValue({
+      left: 0,
+      top: 0,
+      right: 0,
+      bottom: 0,
+      width: 0,
+      height: 0,
+      x: 0,
+      y: 0,
+      toJSON: () => ({}),
+    })
+
+    fireEvent.mouseDown(document.body, { clientX: 0, clientY: 0, bubbles: true })
+
+    expect(handler).toHaveBeenCalledTimes(1)
+    rectSpy.mockRestore()
+  })
+
   it('should treat click inside bounding rect as inside when target is not a descendant', () => {
     const handler = jest.fn()
 

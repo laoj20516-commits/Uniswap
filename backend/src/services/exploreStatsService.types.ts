@@ -299,6 +299,9 @@ export interface BasePoolStats {
   totalLiquidity: {
     value: string
   }
+  totalLiquidityPercentChange24h?: {
+    value: string
+  } | undefined
   volume1Day?: {
     value: string
   } | undefined
@@ -692,6 +695,7 @@ export interface LocalPoolData {
   token0Supply?: string | number
   token1Supply?: string | number
   totalLiquidity?: AmountValue  // Can be string | number or Amount object from JSON
+  totalLiquidityPercentChange24h?: AmountValue
   token0Price?: number
   token1Price?: number
   txCount?: number
@@ -730,6 +734,7 @@ export interface PoolDataInput {
   chain?: Chain
   feeTier?: number | string | null
   totalLiquidity?: AmountValue
+  totalLiquidityPercentChange24h?: AmountValue
   totalValueLockedUSD?: AmountValue
   reserveUSD?: string | number
   volumeUSD?: AmountValue

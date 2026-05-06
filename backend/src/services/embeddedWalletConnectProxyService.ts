@@ -182,7 +182,7 @@ export async function forwardEmbeddedWalletUnary(
 
   const text = await res.text()
   const outHeaders: Record<string, string> = {}
-  res.headers.forEach((value, key) => {
+  res.headers.forEach((value: string, key: string) => {
     outHeaders[key] = value
   })
   const setCookie = typeof res.headers.getSetCookie === 'function' ? res.headers.getSetCookie() : undefined

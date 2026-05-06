@@ -1,11 +1,10 @@
 import { GetHelpHeader } from 'components/Modal/GetHelpHeader'
 import { ColumnCenter } from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import styled, { DefaultTheme } from 'lib/styled-components'
 import { ReactNode } from 'react'
 import { Gap } from 'theme'
 import { ThemedText } from 'theme/components'
-import { Button, ButtonEmphasis, ButtonVariant } from 'ui/src'
+import { Button, ButtonEmphasis, ButtonVariant, Flex } from 'ui/src'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 
@@ -58,6 +57,21 @@ function getButtonEmphasis(type?: DialogButtonType): ButtonEmphasis {
       return 'primary'
     default:
       return 'secondary' // default/undefined DialogButtonType should show as Button default variant, secondary emphasis
+  }
+}
+
+function dialogButtonsGapToken(gap: Gap | undefined): '$gap4' | '$gap8' | '$gap12' | '$gap24' | '$gap32' {
+  switch (gap) {
+    case 'xs':
+      return '$gap4'
+    case 'sm':
+      return '$gap8'
+    case 'lg':
+      return '$gap24'
+    case 'xl':
+      return '$gap32'
+    default:
+      return '$gap12'
   }
 }
 
@@ -120,7 +134,7 @@ export function DialogContent({
           {body}
         </ColumnCenter>
       </ColumnCenter>
-      <Row align="center" justify="center" gap={gap ?? 'md'}>
+      <Flex row alignItems="center" justifyContent="center" gap={dialogButtonsGapToken(gap)}>
         {left ? (
           'title' in left ? (
             <Button
@@ -154,7 +168,7 @@ export function DialogContent({
             right
           )
         ) : null}
-      </Row>
+      </Flex>
     </ColumnCenter>
   )
 }

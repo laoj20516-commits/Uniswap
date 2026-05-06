@@ -3,7 +3,6 @@ import { Currency, Percent } from '@uniswap/sdk-core'
 import { ReactComponent as ExpandoIconClosed } from 'assets/svg/expando-icon-closed.svg'
 import { ReactComponent as ExpandoIconOpened } from 'assets/svg/expando-icon-opened.svg'
 import Column from 'components/deprecated/Column'
-import { AutoRow, RowBetween } from 'components/deprecated/Row'
 import { LimitDisclaimer } from 'components/swap/LimitDisclaimer'
 import SwapLineItem, { SwapLineItemType } from 'components/swap/SwapLineItem'
 import { SwapCallbackError, SwapShowAcceptChanges } from 'components/swap/styled'
@@ -169,7 +168,7 @@ export function SwapDetails({
       </DetailsContainer>
       {showAcceptChanges ? (
         <SwapShowAcceptChanges data-testid="show-accept-changes">
-          <RowBetween>
+          <Flex row width="100%" alignItems="center" justifyContent="space-between">
             <Flex row gap="$gap8">
               <AlertTriangleFilled size={20} color="$accent1" />
               <Text variant="body2" color="$accent1">
@@ -181,10 +180,10 @@ export function SwapDetails({
                 <Trans i18nKey="common.accept" />
               </Button>
             </Flex>
-          </RowBetween>
+          </Flex>
         </SwapShowAcceptChanges>
       ) : (
-        <AutoRow>
+        <Flex row flexWrap="wrap" alignItems="center" justifyContent="flex-start">
           <Trace
             logPress
             element={InterfaceElementName.CONFIRM_SWAP_BUTTON}
@@ -220,7 +219,7 @@ export function SwapDetails({
           </Trace>
 
           {swapErrorMessage ? <SwapCallbackError error={swapErrorMessage} /> : null}
-        </AutoRow>
+        </Flex>
       )}
     </>
   )

@@ -7,6 +7,8 @@ import { SLIP44_SOLANA_ENS_COIN_TYPE } from 'uniswap/src/features/ens/ensSlip44S
  * @see https://docs.ens.domains/web/resolution#multichain-addresses
  */
 export function ensip11EvmCoinType(evmChainId: number): number {
+  // ENSIP-11 uint32 coin type: high bit + chainId, masked (see ENS docs).
+  // eslint-disable-next-line no-bitwise -- spec uses 32-bit OR/AND on coin type bits
   return Number((BigInt(0x80000000) | BigInt(evmChainId)) & BigInt(0xffffffff))
 }
 

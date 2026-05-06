@@ -58,6 +58,12 @@ function isUserRejectedWalletError(error: unknown): boolean {
   return Number.isFinite(code) && code === 4001
 }
 
+/** WalletConnect v2: session proposal TTL elapsed before approval (handled here, not in global unhandledrejection). */
+function isWalletConnectProposalExpiredError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error ?? '')
+  return message.toLowerCase().includes('proposal expired')
+}
+
 let walletConnectionBC: BroadcastChannel | null = null
 let walletConnectionBeforeUnloadRegistered = false
 
@@ -238,6 +244,15 @@ export function ConnectionProvider({ children }: Readonly<PropsWithChildren>) {
             ConnectionLoggerTag.Connect,
             ConnectionLoggerTag.Provider,
             `[useConnect] User rejected wallet request: ${connector.name}`,
+          )
+          return
+        }
+        if (isWalletConnectProposalExpiredError(error)) {
+          connectionRef.current?.reset?.()
+          getLogger().debug(
+            ConnectionLoggerTag.Connect,
+            ConnectionLoggerTag.Provider,
+            `[useConnect] WalletConnect proposal expired: ${connector.name}`,
           )
           return
         }

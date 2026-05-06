@@ -4,7 +4,7 @@ import {
   InterfacePageName,
   InterfaceSectionName,
 } from '@uniswap/analytics-events'
-import { OnboardingCardLoggingName } from 'uniswap/src/features/telemetry/types'
+import type { OnboardingCardLoggingName } from 'uniswap/src/features/telemetry/constants/onboardingCardLoggingName'
 
 export const ModalName = {
   AccountBlocked: 'account-blocked-modal',
@@ -265,6 +265,8 @@ export const ElementName = {
   OnboardingImportBackup: 'onboarding-import-backup',
   OnboardingImportSeedPhrase: 'onboarding-import-seed-phrase',
   OnboardingPasskey: 'onboarding-passkey',
+  /** Help article CTA on create-passkey / passkey onboarding modals (WEB-7390). */
+  OnboardingPasskeyLearnMore: 'onboarding-passkey-learn-more',
   OnDeviceRecoveryImportOther: 'on-device-recovery-import-other',
   OnDeviceRecoveryWallet: 'on-device-recovery-wallet',
   OnDeviceRecoveryModalCancel: 'on-device-recovery-modal-cancel',

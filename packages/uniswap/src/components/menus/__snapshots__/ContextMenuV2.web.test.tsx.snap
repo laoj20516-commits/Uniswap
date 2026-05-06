@@ -2,32 +2,21 @@
 
 exports[`ContextMenu renders without error 1`] = `
 [
-  <View
+  <div
     aria-expanded={true}
-    cancelable={true}
-    disabled={false}
-    focusable={true}
-    minPressDuration={0}
-    onMouseEnter={[Function]}
-    onMouseLeave={[Function]}
+    onContextMenu={[Function]}
     onPress={[Function]}
-    onPressIn={[Function]}
-    onPressOut={[Function]}
   >
-    <div
-      onContextMenu={[Function]}
-    >
-      <View
-        style={
-          {
-            "flexDirection": "column",
-          }
+    <View
+      style={
+        {
+          "flexDirection": "column",
         }
-      >
-        Trigger
-      </View>
-    </div>
-  </View>,
+      }
+    >
+      Trigger
+    </View>
+  </div>,
   <View
     pointerEvents="box-none"
     style={
@@ -86,31 +75,31 @@ exports[`ContextMenu renders without error 1`] = `
         }
       >
         <View
+          collapsable={false}
           id=":r3:"
           style={
-            [
-              {
-                "alignItems": "center",
-                "flexDirection": "column",
-                "paddingBottom": 8,
-                "paddingLeft": 8,
-                "paddingRight": 8,
-                "paddingTop": 8,
-              },
-              {
-                "backgroundColor": "transparent",
-                "borderBottomLeftRadius": 0,
-                "borderBottomRightRadius": 0,
-                "borderTopLeftRadius": 0,
-                "borderTopRightRadius": 0,
-                "opacity": 1,
-                "transform": [
-                  {
-                    "scale": 1,
-                  },
-                ],
-              },
-            ]
+            {
+              "alignItems": "center",
+              "backgroundColor": "rgba(0, 0, 0, 0)",
+              "borderBottomLeftRadius": 0,
+              "borderBottomRightRadius": 0,
+              "borderTopLeftRadius": 0,
+              "borderTopRightRadius": 0,
+              "flexDirection": "column",
+              "opacity": 1,
+              "paddingBottom": 8,
+              "paddingLeft": 8,
+              "paddingRight": 8,
+              "paddingTop": 8,
+              "transform": [
+                {
+                  "scale": 1,
+                },
+                {
+                  "translateY": -4,
+                },
+              ],
+            }
           }
         >
           <div
@@ -143,6 +132,7 @@ exports[`ContextMenu renders without error 1`] = `
           >
             <View
               cancelable={true}
+              collapsable={false}
               disabled={false}
               focusVisibleStyle={{}}
               focusable={true}
@@ -158,33 +148,30 @@ exports[`ContextMenu renders without error 1`] = `
               role="button"
               selectable={false}
               style={
-                [
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#131313",
-                    "borderBottomLeftRadius": 12,
-                    "borderBottomRightRadius": 12,
-                    "borderTopLeftRadius": 12,
-                    "borderTopRightRadius": 12,
-                    "flexDirection": "row",
-                    "flexGrow": 1,
-                    "gap": 8,
-                    "justifyContent": "space-between",
-                    "maxWidth": 250,
-                    "opacity": 1,
-                    "paddingBottom": 8,
-                    "paddingLeft": 8,
-                    "paddingRight": 8,
-                    "paddingTop": 8,
-                    "transform": [
-                      {
-                        "scale": 1,
-                      },
-                    ],
-                    "width": "100%",
-                  },
-                  {},
-                ]
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#131313",
+                  "borderBottomLeftRadius": 12,
+                  "borderBottomRightRadius": 12,
+                  "borderTopLeftRadius": 12,
+                  "borderTopRightRadius": 12,
+                  "flexDirection": "row",
+                  "flexGrow": 1,
+                  "gap": 8,
+                  "justifyContent": "space-between",
+                  "maxWidth": 250,
+                  "opacity": 1,
+                  "paddingBottom": 8,
+                  "paddingLeft": 12,
+                  "paddingRight": 12,
+                  "paddingTop": 8,
+                  "transform": [
+                    {
+                      "scale": 1,
+                    },
+                  ],
+                  "width": "100%",
+                }
               }
             >
               <View
@@ -211,9 +198,9 @@ exports[`ContextMenu renders without error 1`] = `
                       "color": "#FFFFFF",
                       "flexShrink": 1,
                       "fontFamily": "Basel Grotesk",
-                      "fontSize": 17,
+                      "fontSize": 15,
                       "fontWeight": "500",
-                      "lineHeight": 19.549999999999997,
+                      "lineHeight": 17.25,
                       "opacity": 1,
                     }
                   }
@@ -271,6 +258,7 @@ exports[`ContextMenu renders without error 1`] = `
             />
             <View
               cancelable={true}
+              collapsable={false}
               disabled={false}
               focusVisibleStyle={{}}
               focusable={true}
@@ -286,33 +274,30 @@ exports[`ContextMenu renders without error 1`] = `
               role="button"
               selectable={false}
               style={
-                [
-                  {
-                    "alignItems": "center",
-                    "backgroundColor": "#131313",
-                    "borderBottomLeftRadius": 12,
-                    "borderBottomRightRadius": 12,
-                    "borderTopLeftRadius": 12,
-                    "borderTopRightRadius": 12,
-                    "flexDirection": "row",
-                    "flexGrow": 1,
-                    "gap": 8,
-                    "justifyContent": "space-between",
-                    "maxWidth": 250,
-                    "opacity": 1,
-                    "paddingBottom": 8,
-                    "paddingLeft": 8,
-                    "paddingRight": 8,
-                    "paddingTop": 8,
-                    "transform": [
-                      {
-                        "scale": 1,
-                      },
-                    ],
-                    "width": "100%",
-                  },
-                  {},
-                ]
+                {
+                  "alignItems": "center",
+                  "backgroundColor": "#131313",
+                  "borderBottomLeftRadius": 12,
+                  "borderBottomRightRadius": 12,
+                  "borderTopLeftRadius": 12,
+                  "borderTopRightRadius": 12,
+                  "flexDirection": "row",
+                  "flexGrow": 1,
+                  "gap": 8,
+                  "justifyContent": "space-between",
+                  "maxWidth": 250,
+                  "opacity": 1,
+                  "paddingBottom": 8,
+                  "paddingLeft": 12,
+                  "paddingRight": 12,
+                  "paddingTop": 8,
+                  "transform": [
+                    {
+                      "scale": 1,
+                    },
+                  ],
+                  "width": "100%",
+                }
               }
             >
               <View
@@ -339,9 +324,9 @@ exports[`ContextMenu renders without error 1`] = `
                       "color": "#FFFFFF",
                       "flexShrink": 1,
                       "fontFamily": "Basel Grotesk",
-                      "fontSize": 17,
+                      "fontSize": 15,
                       "fontWeight": "500",
-                      "lineHeight": 19.549999999999997,
+                      "lineHeight": 17.25,
                       "opacity": 1,
                     }
                   }

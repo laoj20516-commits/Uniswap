@@ -7,7 +7,7 @@
  *
  * **Bundled app:** CRA inlines `REACT_APP_*` at **webpack build / dev-server start**. These defaults
  * do not change an already-built bundle. Start the app with the same env (e.g. root `.env.defaults`
- * via your dev script) so browser behavior matches `Cypress.env('REACT_APP_*')` here.
+ * via your dev script) so browser behavior matches `cy.env('REACT_APP_*')` in specs (allowCypressEnv: false).
  */
 
 const REACT_APP_ENV_FALLBACKS: Record<string, string> = {
@@ -24,13 +24,16 @@ const REACT_APP_ENV_FALLBACKS: Record<string, string> = {
   REACT_APP_IS_UNISWAP_INTERFACE: 'true',
 }
 
+/** Keys merged into `defineConfig({ env })` — read in specs with `cy.env(key)` (see `primeMergedCyEnv`). */
+export const CYPRESS_MERGED_ENV_KEYS = Object.keys(REACT_APP_ENV_FALLBACKS) as readonly string[]
+
 function isUnset(value: string | undefined): boolean {
   return value === undefined || value === ''
 }
 
 /**
  * Mutates `target` (default `process.env`) and returns a string snapshot of the same keys for
- * `defineConfig({ env })` so specs can read `Cypress.env('REACT_APP_*')`.
+ * `defineConfig({ env })` so specs can read `cy.env('REACT_APP_*')`.
  */
 export function applyReactAppEnvDefaultsForCypress(
   target: NodeJS.ProcessEnv = process.env,

@@ -113,7 +113,7 @@ export function useUSDCValue(
     }
     try {
       return price.quote(currencyAmount)
-    } catch (error) {
+    } catch {
       return null
     }
   }, [currencyAmount, price])
@@ -135,7 +135,7 @@ export function useUSDCValueWithStatus(currencyAmount: CurrencyAmount<Currency> 
     }
     try {
       return { value: price.quote(currencyAmount), isLoading }
-    } catch (error) {
+    } catch {
       return {
         value: null,
         isLoading: false,

@@ -33,7 +33,7 @@ export function useBottomSheetSafeKeyboard(): KeyboardInfo {
       })
     }
 
-    return () => {
+    return (): void => {
       showSubscription.remove()
       hideSubscription.remove()
     }

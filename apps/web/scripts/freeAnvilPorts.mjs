@@ -7,6 +7,9 @@
  *   node apps/web/scripts/freeAnvilPorts.mjs
  *   node apps/web/scripts/freeAnvilPorts.mjs --dry-run          # 只打印 PID，不杀
  *   node apps/web/scripts/freeAnvilPorts.mjs --ports=8545,4000  # 自定义端口列表
+ *
+ * Windows：用 cmd + chcp 437 + netstat -ano 解析 PID，避免 Windows PowerShell 5.1 的
+ * stderr 编码（GBK/UTF-8 混用）与 Get-NetTCPConnection 偶发问题；无需额外安装依赖。
  */
 
 import { execFileSync, execSync } from 'node:child_process'
@@ -25,32 +28,78 @@ function parsePortsArg() {
   return list.length > 0 ? list : [8545, 8546, 4000, 4001]
 }
 
-/** @returns {number[]} */
+function resolveCmdExePath() {
+  if (process.env.SystemRoot) {
+    return `${process.env.SystemRoot}\\System32\\cmd.exe`
+  }
+  if (process.env.windir) {
+    return `${process.env.windir}\\System32\\cmd.exe`
+  }
+  return 'C:\\Windows\\System32\\cmd.exe'
+}
+
+/** @param {string} localAddr e.g. 0.0.0.0:8545 or [::]:8545 */
+function localPortFromNetstatAddress(localAddr) {
+  if (localAddr.includes(']:')) {
+    const m = localAddr.match(/\]:(\d+)\s*$/)
+    return m ? Number(m[1]) : NaN
+  }
+  const m = localAddr.match(/:(\d+)\s*$/)
+  return m ? Number(m[1]) : NaN
+}
+
+/** TCP LISTEN / 正在监听 等状态（chcp 437 下多为 LISTENING） */
+function isTcpListeningState(state) {
+  if (!state) return false
+  if (state === 'LISTENING') return true
+  return /监听/i.test(state)
+}
+
+/**
+ * Windows：一次 netstat，避免 PowerShell；stdio 丢弃 stderr，终端不再混入乱码。
+ * @returns {number[]}
+ */
 function pidsListeningOnPortsWin(ports) {
-  const uniq = [...new Set(ports)].sort((a, b) => a - b)
-  const portCsv = uniq.join(',')
-  const script = [
-    `$p = @(${portCsv})`,
-    `$ids = Get-NetTCPConnection -LocalPort $p -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique`,
-    `$ids | ForEach-Object { if ($_ -and $_ -gt 0) { [Console]::Out.WriteLine($_) } }`,
-  ].join('; ')
+  const want = new Set([...new Set(ports)].filter((n) => n > 0 && n <= 65535))
+  if (want.size === 0) {
+    return []
+  }
+  let out = ''
   try {
-    const out = execFileSync(
-      process.env.SystemRoot
-        ? `${process.env.SystemRoot}\\System32\\WindowsPowerShell\\v1.0\\powershell.exe`
-        : 'powershell.exe',
-      ['-NoProfile', '-NonInteractive', '-Command', script],
-      { encoding: 'utf8', windowsHide: true },
-    )
-    return out
-      .split(/\r?\n/)
-      .map((s) => s.trim())
-      .filter((s) => /^\d+$/.test(s))
-      .map((s) => Number(s))
-      .filter((n) => n > 0)
+    out = execFileSync(resolveCmdExePath(), ['/d', '/s', '/c', 'chcp 437 >nul && netstat -ano'], {
+      encoding: 'utf8',
+      windowsHide: true,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
   } catch {
     return []
   }
+  const pids = new Set()
+  for (const line of out.split(/\r?\n/)) {
+    const t = line.trim()
+    if (!/^tcp\s+/i.test(t)) {
+      continue
+    }
+    const parts = t.split(/\s+/).filter(Boolean)
+    if (parts.length < 5) {
+      continue
+    }
+    const localAddr = parts[1]
+    const state = parts[parts.length - 2]
+    const pid = Number(parts[parts.length - 1])
+    if (!Number.isFinite(pid) || pid <= 0) {
+      continue
+    }
+    if (!isTcpListeningState(state)) {
+      continue
+    }
+    const localPort = localPortFromNetstatAddress(localAddr)
+    if (!want.has(localPort)) {
+      continue
+    }
+    pids.add(pid)
+  }
+  return [...pids].sort((a, b) => a - b)
 }
 
 /** @returns {number[]} */

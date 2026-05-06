@@ -16,9 +16,15 @@ import {
   DynamicConfigs,
 } from 'uniswap/src/features/gating/configs'
 import { getDynamicConfigValue } from 'uniswap/src/features/gating/hooks'
+import { getUniqueId } from 'utilities/src/device/getUniqueId'
 import { datadogEnabledBuild, isJestRun, localDevDatadogEnabled } from 'utilities/src/environment/constants'
 import { setAttributesToDatadog } from 'utilities/src/logger/datadog/Datadog'
 import { getDatadogEnvironment } from 'utilities/src/logger/datadog/env'
+import { isLocalDatadogObservabilityMode } from 'utilities/src/logger/datadog/isLocalDatadog'
+import {
+  ensureLocalDatadogBridge,
+  pushLocalDatadog,
+} from 'utilities/src/logger/datadog/localDatadogSink'
 import { getLogger } from 'utilities/src/logger/logger'
 
 // In case Statsig is not available
@@ -34,6 +40,25 @@ const datadogAutoInstrumentation = {
   trackErrors: datadogEnabledBuild,
   trackInteractions: datadogEnabledBuild,
   trackResources: datadogEnabledBuild,
+}
+
+async function runLocalDatadogMobileInit(sessionSamplingRate: number | undefined): Promise<void> {
+  ensureLocalDatadogBridge('mobile')
+  getLogger().setDatadogEnabled(true)
+  try {
+    const userId = await getUniqueId()
+    pushLocalDatadog({
+      type: 'local_init',
+      ts: Date.now(),
+      appName: 'mobile',
+      userId,
+      sessionSampleRate: sessionSamplingRate,
+    })
+  } catch (e) {
+    getLogger().error(e, {
+      tags: { file: 'DatadogProviderWrapper.tsx', function: 'runLocalDatadogMobileInit' },
+    })
+  }
 }
 
 async function initializeDatadog(sessionSamplingRate: number): Promise<void> {
@@ -98,6 +123,10 @@ export function DatadogProviderWrapper({
   sessionSampleRate,
 }: PropsWithChildren<{ sessionSampleRate: number | undefined }>): JSX.Element {
   useEffect(() => {
+    if (isLocalDatadogObservabilityMode()) {
+      void runLocalDatadogMobileInit(sessionSampleRate)
+      return
+    }
     if ((datadogEnabledBuild || config.isE2ETest) && sessionSampleRate !== undefined) {
       initializeDatadog(sessionSampleRate).catch(() => undefined)
     }
@@ -107,6 +136,11 @@ export function DatadogProviderWrapper({
     return <>{children}</>
   }
   getLogger().setDatadogEnabled(true)
+
+  if (isLocalDatadogObservabilityMode()) {
+    return <>{children}</>
+  }
+
   return (
     <DatadogProvider
       configuration={datadogAutoInstrumentation}

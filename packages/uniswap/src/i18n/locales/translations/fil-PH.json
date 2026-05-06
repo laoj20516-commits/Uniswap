@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Hindi nakita ang pangalan",
   "tdp.noInfoAvailable": "Walang available na impormasyon ng token",
   "tdp.noTestnetSupportDescription": "Hindi sinusuportahan ng ilang testnet ang pag-swap, pagpapadala, o pagbili ng mga token.",
-  "tdp.stats.unsupportedChainDescription": "Available ang mga istatistika at chart ng token para sa {{chain}} sa {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Available ang mga istatistika at chart ng token para sa {{chain}} sa <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Hindi nahanap ang simbolo",
   "testnet.modal.swapDeepLink.description.toProdMode": "Nire-require na naka-disable ang testnet mode sa pagkilos na ito. Puwedeng i-enable ulit ang testnet mode anumang oras sa mga setting.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Nire-require na naka-enable ang testnet mode sa pagkilos na ito. Walang tunay na value ang mga token sa mga testnet. Puwedeng i-disable ang testnet mode anumang oras sa mga setting.",

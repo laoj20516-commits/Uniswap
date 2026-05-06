@@ -1,8 +1,8 @@
-import Row from 'components/deprecated/Row'
 import styled, { DefaultTheme, css } from 'lib/styled-components'
 import React, { forwardRef, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Icon } from 'react-feather'
 import { TRANSITION_DURATIONS } from 'theme/styles'
+import { Flex } from 'ui/src'
 import useResizeObserver from 'use-resize-observer'
 
 const IconHoverText = styled.span`
@@ -273,7 +273,7 @@ export const IconWithConfirmTextButton = ({
       <OffscreenLabelMeasure ref={measureRef} aria-hidden>
         {text}
       </OffscreenLabelMeasure>
-      <Row height="100%" align="center" style={{ flexWrap: 'nowrap', width: '100%' }}>
+      <Flex row height="100%" alignItems="center" flexWrap="nowrap" width="100%">
         <IconWrapper>
           <Icon width={24} height={24} />
         </IconWrapper>
@@ -291,7 +291,7 @@ export const IconWithConfirmTextButton = ({
         >
           <TextWrapper>{text}</TextWrapper>
         </TextHide>
-      </Row>
+      </Flex>
     </IconBlock>
   )
 }

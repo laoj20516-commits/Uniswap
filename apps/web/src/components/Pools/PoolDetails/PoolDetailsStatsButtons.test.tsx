@@ -1,5 +1,6 @@
 import 'test-utils/tokens/mocks'
 
+import { prettyDOM } from '@testing-library/dom'
 import userEvent from '@testing-library/user-event'
 import type { ReactNode } from 'react'
 import React from 'react'
@@ -96,6 +97,30 @@ jest.mock('uniswap/src/features/transactions/swap/contexts/SwapTxContext', () =>
     SwapTxContextProvider: MockSwapTxContextProvider,
   }
 })
+
+/**
+ * Full-tree DOM snapshots are required for this suite, but Tamagui `Dialog` / `Modal` injects
+ * `Dialog.Title` nodes whose `id` comes from React `useId()` (`title-:r21`, …) — those change
+ * between renders and library bumps. Normalize those ids so snapshots still lock structure
+ * without meaningless churn.
+ */
+function stabilizedDomSnapshot(fragment: DocumentFragment | null): string {
+  if (!fragment) {
+    return ''
+  }
+  // `prettyDOM` requires a node with `outerHTML`; wrap cloned fragment children in a host element.
+  const host = document.createElement('div')
+  for (const child of Array.from(fragment.childNodes)) {
+    host.appendChild(child.cloneNode(true))
+  }
+  const raw = prettyDOM(host, Number.POSITIVE_INFINITY)
+  if (raw === false || raw === undefined) {
+    return ''
+  }
+  return raw
+    .replace(/\bid="(title|description)-:r[a-z0-9]+"/gi, 'id="$1-:jest-stable-id"')
+    .replace(/\bfor="(title|description)-:r[a-z0-9]+"/gi, 'for="$1-:jest-stable-id"')
+}
 
 function isJsDomXmlHttpRequestResourceError(args: unknown[]): boolean {
   const hasXhrType = (e: unknown): boolean =>
@@ -207,19 +232,23 @@ describe('PoolDetailsStatsButton', () => {
 
   it('loading skeleton shown correctly', async () => {
     const { asFragment } = await renderAndFlush(<PoolDetailsStatsButtons {...mockProps} loading={true} />)
-    expect(asFragment()).toMatchSnapshot()
+
+    expect(stabilizedDomSnapshot(asFragment())).toMatchSnapshot()
 
     expect(screen.getByTestId('pdp-buttons-loading-skeleton')).toBeVisible()
+    expect(screen.queryByTestId('pool-details-add-liquidity-button')).not.toBeInTheDocument()
+    expect(screen.queryByTestId('pool-details-swap-button')).not.toBeInTheDocument()
   })
 
   it('renders both buttons correctly', async () => {
     window.history.pushState({}, '', '/swap')
     const { asFragment } = await renderAndFlush(<PoolDetailsStatsButtons {...mockProps} />)
 
-    expect(asFragment()).toMatchSnapshot()
+    expect(stabilizedDomSnapshot(asFragment())).toMatchSnapshot()
 
     expect(screen.getByTestId('pool-details-add-liquidity-button')).toBeVisible()
     expect(screen.getByTestId('pool-details-swap-button')).toBeVisible()
+    expect(screen.queryByTestId('pdp-buttons-loading-skeleton')).not.toBeInTheDocument()
   })
 
   it('clicking swap reveals swap modal', async () => {

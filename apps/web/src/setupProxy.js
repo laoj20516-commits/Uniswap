@@ -15,6 +15,7 @@ const path = require('path')
 const express = require('express')
 const { createProxyMiddleware } = require('http-proxy-middleware')
 const {
+  resolveAppsWebPublicWebDir,
   resolveConnectRpcV2Target,
   resolveDevBrowserOrigin,
   shouldSkipSsrMeta,
@@ -67,6 +68,54 @@ function setupProxy(app) {
     Number.isFinite(webVitalsHistoryLimitRaw) && webVitalsHistoryLimitRaw > 0 ? webVitalsHistoryLimitRaw : 100
   /** @type {Array<Record<string, unknown>>} */
   const webVitalsSamples = []
+
+  /**
+   * Dev-only: same object shape as the GraphQL proxy (`✅ Proxying … request:`).
+   * @param {string} routeLabel
+   * @param {import('http').IncomingMessage & { path?: string, originalUrl?: string }} req
+   * @param {string} targetUrl
+   */
+  function logDevProxyHttpRequestLikeGraphql(routeLabel, req, targetUrl) {
+    if (process.env.NODE_ENV !== 'development') {
+      return
+    }
+    console.log(`[setupProxy] ✅ Proxying ${routeLabel} request:`, {
+      method: req.method,
+      url: req.url,
+      path: req.path,
+      originalUrl: req.originalUrl,
+      target: targetUrl,
+      contentType: req.headers['content-type'],
+      contentLength: req.headers['content-length'],
+      hasBody: !!req.body,
+      bodyType: typeof req.body,
+    })
+  }
+
+  /**
+   * Dev-only: WebSocket upgrade through proxy (align keys with HTTP proxy log where possible).
+   * @param {string} routeLabel
+   * @param {import('http').IncomingMessage & { path?: string, originalUrl?: string }} req
+   * @param {string} targetWsUrl
+   */
+  function logDevProxyWsUpgradeLikeGraphql(routeLabel, req, targetWsUrl) {
+    if (process.env.NODE_ENV !== 'development') {
+      return
+    }
+    console.log(`[setupProxy] ✅ Proxying ${routeLabel} request:`, {
+      method: req.method || 'GET',
+      url: req.url,
+      path: req.path,
+      originalUrl: req.originalUrl,
+      target: targetWsUrl,
+      contentType: req.headers['content-type'],
+      contentLength: req.headers['content-length'],
+      upgrade: req.headers.upgrade,
+      secWebSocketProtocol: req.headers['sec-websocket-protocol'],
+      hasBody: !!req.body,
+      bodyType: typeof req.body,
+    })
+  }
 
   /**
    * Strict nearest-rank percentile on sorted ascending values (p in [0, 1]).
@@ -150,7 +199,7 @@ function setupProxy(app) {
     `[setupProxy]   - /wc-relay telemetry summary enabled（window ${wcRelayTelemetrySummaryMs}ms; env SETUP_PROXY_WC_RELAY_TELEMETRY_SUMMARY_MS）`,
   )
   console.log('[setupProxy]   - /v2/* (ConnectRPC) → backend（整段转发，与后端「本地 + 未命中转生产」一致）')
-  console.log('[setupProxy]   - SETUP_PROXY_VERBOSE=1 时打印每条 /v2 代理日志')
+  console.log('[setupProxy]   - development：各 HTTP(S) 代理与 GraphQL 同风格「✅ Proxying … request:」日志')
   console.log(
     `[setupProxy]   - /__dev/web-vitals（POST ingest, GET latest + per-metric p50/p75/max; history limit ${webVitalsHistoryLimit} via SETUP_PROXY_WEB_VITALS_HISTORY_LIMIT）`,
   )
@@ -177,10 +226,21 @@ function setupProxy(app) {
       timeout: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
       proxyTimeout: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS,
       pathRewrite: (pathname) => pathname.replace(/^\/web\/raw\.githubusercontent\.com/i, '') || '/',
+      onProxyReq: (proxyReq, req) => {
+        void proxyReq
+        const rawPath = (req.originalUrl || req.url || '').split('?')[0]
+        const rewritten = String(rawPath).replace(/^\/web\/raw\.githubusercontent\.com/i, '') || '/'
+        const upstreamPath = rewritten.startsWith('/') ? rewritten : `/${rewritten}`
+        logDevProxyHttpRequestLikeGraphql(
+          '/web/raw.githubusercontent.com',
+          req,
+          `https://raw.githubusercontent.com${upstreamPath}`,
+        )
+      },
     }),
   )
 
-  const publicWebRoot = path.join(__dirname, 'public', 'web')
+  const publicWebRoot = resolveAppsWebPublicWebDir()
 
   // ----------------------------------------------------------
   //  /web → 后端 Express `app.use('/web', express.static(apps/web/public/web))`（与 index.ts 一致）
@@ -213,8 +273,11 @@ function setupProxy(app) {
         }
         return false
       },
-      onProxyReq: (proxyReq) => {
+      onProxyReq: (proxyReq, req) => {
         proxyReq.setHeader('Origin', devBrowserOrigin)
+        const rest = (req.url || '').split('?')[0]
+        const backendPath = '/web' + (rest || '')
+        logDevProxyHttpRequestLikeGraphql('/web', req, `${backendOrigin}${backendPath}`)
       },
       onProxyRes: (proxyRes) => {
         proxyRes.headers['access-control-allow-origin'] = '*'
@@ -244,7 +307,6 @@ function setupProxy(app) {
   // ----------------------------------------------------------
   /** 仅链上 JSON-RPC：设后 /api/rpc 走 rpc-stub（如 :4001），其余 /api 仍走 backendOrigin（完整后端 :4000）。 */
   const devRpcStubUrl = (process.env.REACT_APP_DEV_RPC_STUB_URL || '').trim().replace(/\/$/, '')
-  const setupProxyVerbose = process.env.SETUP_PROXY_VERBOSE === '1'
   console.log('[setupProxy] backend origin (all dev proxies):', backendOrigin)
   if (devRpcStubUrl) {
     console.log('[setupProxy] /api/rpc →', devRpcStubUrl, '(rpc-stub；GraphQL/Trading 等仍走主后端)')
@@ -272,10 +334,8 @@ function setupProxy(app) {
         if (req.headers['content-type']) {
           proxyReq.setHeader('Content-Type', req.headers['content-type'])
         }
-        if (setupProxyVerbose) {
-          const pathname = (req.originalUrl || req.url || '').split('?')[0]
-          console.log('[setupProxy] /v2 → backend', { method: req.method, pathname })
-        }
+        const fullPath = (req.originalUrl || `/v2${req.url || ''}`).split('?')[0]
+        logDevProxyHttpRequestLikeGraphql('/v2', req, `${backendOrigin}${fullPath}`)
       },
       onProxyRes: (proxyRes) => {
         proxyRes.headers['access-control-allow-origin'] = '*'
@@ -308,8 +368,10 @@ function setupProxy(app) {
           logLevel: 'warn',
           pathFilter: (pathname) => shouldProxyExploreSsrMetaSuffixPathname(pathname),
           pathRewrite: (path) => basePath + (path || ''),
-          onProxyReq: (proxyReq) => {
+          onProxyReq: (proxyReq, req) => {
             proxyReq.setHeader('Origin', devBrowserOrigin)
+            const fullPath = (req.originalUrl || `${basePath}${req.url || ''}`).split('?')[0]
+            logDevProxyHttpRequestLikeGraphql(`${basePath} (SSR meta)`, req, `${backendOrigin}${fullPath}`)
           },
           onError: (err, req, res) => {
             console.error('[setupProxy] explore meta proxy failed', {
@@ -352,6 +414,12 @@ function setupProxy(app) {
         if (req.headers['content-type']) {
           proxyReq.setHeader('Content-Type', req.headers['content-type'])
         }
+        const rest = (req.url || '').split('?')[0]
+        logDevProxyHttpRequestLikeGraphql(
+          '/v1/amplitude-proxy',
+          req,
+          `${backendOrigin}/v1/amplitude-proxy${rest}`,
+        )
       },
       onProxyRes: (proxyRes) => {
         proxyRes.headers['access-control-allow-origin'] = '*'
@@ -385,6 +453,12 @@ function setupProxy(app) {
         if (req.headers['content-type']) {
           proxyReq.setHeader('Content-Type', req.headers['content-type'])
         }
+        const rest = (req.url || '').split('?')[0]
+        logDevProxyHttpRequestLikeGraphql(
+          '/v1/statsig-proxy',
+          req,
+          `${backendOrigin}/v1/statsig-proxy${rest}`,
+        )
       },
       onProxyRes(proxyRes) {
         proxyRes.setHeader('access-control-allow-origin', '*')
@@ -432,19 +506,7 @@ function setupProxy(app) {
           proxyReq.setHeader('Content-Type', req.headers['content-type'])
         }
 
-        if (process.env.NODE_ENV === 'development') {
-          console.log(`[setupProxy] ✅ Proxying ${graphqlHttpPath} request:`, {
-            method: req.method,
-            url: req.url,
-            path: req.path,
-            originalUrl: req.originalUrl,
-            target: `${backendOrigin}${graphqlHttpPath}`,
-            contentType: req.headers['content-type'],
-            contentLength: req.headers['content-length'],
-            hasBody: !!req.body,
-            bodyType: typeof req.body,
-          })
-        }
+        logDevProxyHttpRequestLikeGraphql(graphqlHttpPath, req, `${backendOrigin}${graphqlHttpPath}`)
       },
       proxyReqWs: (proxyReq) => {
         proxyReq.setHeader('Origin', devBrowserOrigin)
@@ -670,7 +732,13 @@ function setupProxy(app) {
       return base + q
     },
     on: {
-      proxyReqWs: () => {
+      proxyReqWs: (proxyReq, req) => {
+        void proxyReq
+        logDevProxyWsUpgradeLikeGraphql(
+          '/wc-relay',
+          req,
+          walletConnectRelayTargets[walletConnectRelayTargetIndex],
+        )
         // Keep default WebSocket upgrade headers; forcing Origin can trigger relay-side rejection.
         const nowMs = Date.now()
         wcRelayTelemetry.attempts += 1
@@ -755,6 +823,11 @@ function setupProxy(app) {
         return newPath
       },
       secure: false,
+      onProxyReq: (proxyReq, req) => {
+        void proxyReq
+        const rest = (req.url || '').split('?')[0]
+        logDevProxyHttpRequestLikeGraphql('/api/trading', req, `${backendOrigin}/api/trading${rest}`)
+      },
     }),
   )
 
@@ -776,6 +849,12 @@ function setupProxy(app) {
           return '/api/rpc' + suffix
         },
         secure: false,
+        onProxyReq: (proxyReq, req) => {
+          void proxyReq
+          const rest = (req.url || '').split('?')[0]
+          const suffix = rest === '/' || rest === '' ? '' : rest
+          logDevProxyHttpRequestLikeGraphql('/api/rpc', req, `${devRpcStubUrl}/api/rpc${suffix}`)
+        },
         onError: (err, req, res) => {
           void req
           console.error('[setupProxy] /api/rpc (rpc-stub) proxy error:', err.message)
@@ -811,6 +890,8 @@ function setupProxy(app) {
       secure: false,
       // ws: false（默认）。GraphQL 订阅走 graphqlHttpPath 专用代理（含 WS upgrade + craco），不经 /api。
       onProxyReq: (proxyReq, req) => {
+        const rest = (req.url || '').split('?')[0]
+        logDevProxyHttpRequestLikeGraphql('/api', req, `${backendOrigin}/api${rest}`)
         // 对于图片请求，设置适当的请求头
         if (req.url.includes('image-proxy')) {
           // console.log('[setupProxy] Image proxy request detected:', req.url)

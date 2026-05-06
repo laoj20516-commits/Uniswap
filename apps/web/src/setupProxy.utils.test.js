@@ -1,5 +1,8 @@
 /* eslint-env node */
+const fs = require('fs')
+const path = require('path')
 const {
+  resolveAppsWebPublicWebDir,
   resolveConnectRpcV2Target,
   resolveDevBrowserOrigin,
   shouldSkipSsrMeta,
@@ -12,6 +15,22 @@ const {
 } = require('./setupProxy.utils')
 
 describe('setupProxy.utils', () => {
+  describe('resolveAppsWebPublicWebDir', () => {
+    it('should resolve to apps/web/public/web with known static mirror files', () => {
+      const dir = resolveAppsWebPublicWebDir()
+      expect(fs.existsSync(dir)).toBe(true)
+      expect(fs.statSync(dir).isDirectory()).toBe(true)
+      expect(fs.existsSync(path.join(dir, 'chain_logo_uris.json'))).toBe(true)
+      expect(fs.statSync(path.join(dir, 'token-logos')).isDirectory()).toBe(true)
+    })
+
+    it('should not use apps/web/src/public/web (wrong nested path under src)', () => {
+      const wrong = path.join(__dirname, 'public', 'web')
+      expect(resolveAppsWebPublicWebDir()).not.toBe(path.normalize(wrong))
+      expect(fs.existsSync(wrong)).toBe(false)
+    })
+  })
+
   describe('shouldProxyExploreSsrMetaSuffixPathname', () => {
     it('should return false when only chain slug is present (SPA list under mount)', () => {
       expect(shouldProxyExploreSsrMetaSuffixPathname('/ethereum')).toBe(false)
@@ -138,7 +157,7 @@ describe('setupProxy.utils', () => {
   describe('resolveWcRelayProxyWsErrorLogOptionsFromEnv', () => {
     it('should use defaults when env keys are unset', () => {
       expect(resolveWcRelayProxyWsErrorLogOptionsFromEnv({})).toEqual({
-        windowMs: 10_000,
+        windowMs: 10000,
         maxImmediateLogsPerWindow: 3,
       })
     })
@@ -149,7 +168,7 @@ describe('setupProxy.utils', () => {
           SETUP_PROXY_WC_RELAY_LOG_WINDOW_MS: '20000',
           SETUP_PROXY_WC_RELAY_LOG_MAX_DETAIL: '5',
         }),
-      ).toEqual({ windowMs: 20_000, maxImmediateLogsPerWindow: 5 })
+      ).toEqual({ windowMs: 20000, maxImmediateLogsPerWindow: 5 })
     })
 
     it('should clamp window ms and max detail to supported ranges', () => {
@@ -167,7 +186,7 @@ describe('setupProxy.utils', () => {
           SETUP_PROXY_WC_RELAY_LOG_WINDOW_MS: 'not-a-number',
           SETUP_PROXY_WC_RELAY_LOG_MAX_DETAIL: '',
         }),
-      ).toEqual({ windowMs: 10_000, maxImmediateLogsPerWindow: 3 })
+      ).toEqual({ windowMs: 10000, maxImmediateLogsPerWindow: 3 })
     })
 
     it('should allow max detail 0 (all errors suppressed until summary)', () => {
@@ -175,7 +194,7 @@ describe('setupProxy.utils', () => {
         resolveWcRelayProxyWsErrorLogOptionsFromEnv({
           SETUP_PROXY_WC_RELAY_LOG_MAX_DETAIL: '0',
         }),
-      ).toEqual({ windowMs: 10_000, maxImmediateLogsPerWindow: 0 })
+      ).toEqual({ windowMs: 10000, maxImmediateLogsPerWindow: 0 })
     })
   })
 
@@ -191,7 +210,7 @@ describe('setupProxy.utils', () => {
   })
 
   describe('reduceWcRelayProxyWsErrorLog', () => {
-    const opts = { windowMs: 10_000, maxImmediateLogsPerWindow: 3 }
+    const opts = { windowMs: 10000, maxImmediateLogsPerWindow: 3 }
 
     it('should log the first errors in a window as detail lines', () => {
       /** @type {null | Record<string, unknown>} */
@@ -239,19 +258,19 @@ describe('setupProxy.utils', () => {
         state,
         { code: 'ECONNRESET', message: 'read ECONNRESET' },
         '/wc-relay',
-        10_001,
+        10001,
         opts,
       )
       expect(rolled.consoleCalls.length).toBeGreaterThanOrEqual(3)
       expect(rolled.consoleCalls[0].msg).toContain('throttled summary')
       expect(rolled.consoleCalls[0].meta).toMatchObject({
         suppressedInWindow: 1,
-        windowMs: 10_000,
+        windowMs: 10000,
       })
       expect(rolled.consoleCalls[1].msg).toContain('backoff')
       expect(rolled.consoleCalls[2].msg).toContain('/wc-relay ws proxy error')
       expect(rolled.nextState.immediateLogged).toBe(1)
-      expect(rolled.nextState.windowStart).toBe(10_001)
+      expect(rolled.nextState.windowStart).toBe(10001)
     })
 
     it('should not emit summary when the previous window had no suppressed errors', () => {
@@ -260,7 +279,7 @@ describe('setupProxy.utils', () => {
       for (let i = 0; i < 3; i += 1) {
         state = reduceWcRelayProxyWsErrorLog(state, { code: 'E', message: 'e' }, '/wc-relay', 0, opts).nextState
       }
-      const rolled = reduceWcRelayProxyWsErrorLog(state, { code: 'E', message: 'e' }, '/wc-relay', 10_001, opts)
+      const rolled = reduceWcRelayProxyWsErrorLog(state, { code: 'E', message: 'e' }, '/wc-relay', 10001, opts)
       expect(rolled.consoleCalls).toHaveLength(1)
       expect(rolled.consoleCalls[0].msg).toContain('/wc-relay ws proxy error')
       expect(rolled.nextState.immediateLogged).toBe(1)

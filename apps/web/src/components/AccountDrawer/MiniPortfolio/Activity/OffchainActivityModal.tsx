@@ -16,7 +16,6 @@ import { PortfolioLogo } from 'components/AccountDrawer/MiniPortfolio/PortfolioL
 import { formatTimestamp } from 'components/AccountDrawer/MiniPortfolio/formatTimestamp'
 import AlertTriangleFilled from 'components/Icons/AlertTriangleFilled'
 import Column, { AutoColumn } from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import { LimitDisclaimer } from 'components/swap/LimitDisclaimer'
 import { SwapModalHeaderAmount } from 'components/swap/SwapModalHeaderAmount'
 import { useCurrency } from 'hooks/Tokens'
@@ -32,7 +31,7 @@ import { SignatureType, UniswapXOrderDetails } from 'state/signatures/types'
 import { ThemedText } from 'theme/components'
 import { Divider } from 'theme/components/Dividers'
 import { UniswapXOrderStatus } from 'types/uniswapx'
-import { Button, Flex, TouchableArea } from 'ui/src'
+import { Button, Flex, TouchableArea, styled as tamaguiStyled } from 'ui/src'
 import { X } from 'ui/src/components/icons/X'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
@@ -79,15 +78,25 @@ const OffchainModalDivider = styled(Divider)`
   margin: 28px 0;
 `
 
-const InsufficientFundsCopyContainer = styled(Row)`
+const InsufficientFundsCopyContainer = styled.div`
+  display: flex;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  width: 100%;
   margin-top: 16px;
   padding: 12px;
   border: 1.3px solid ${({ theme }) => theme.surface3};
   border-radius: 20px;
-  gap: 12px;
-  justify-content: space-between;
-  align-items: flex-start;
 `
+
+const ModalHeaderRow = tamaguiStyled(Flex, {
+  row: true,
+  width: '100%',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+})
 
 const AlertIconContainer = styled.div`
   display: flex;
@@ -236,7 +245,7 @@ export function OrderContent({
 
   return (
     <Column>
-      <Row gap="md">
+      <Flex row gap="$spacing12" alignItems="center">
         <PortfolioLogo
           chainId={amounts?.inputAmount.currency.chainId ?? UniverseChainId.Mainnet}
           currencies={currencies}
@@ -247,7 +256,7 @@ export function OrderContent({
             {createdAt}
           </ThemedText.BodySmall>
         </Column>
-      </Row>
+      </Flex>
       <OffchainModalDivider />
       <Column gap="md">
         <SwapModalHeaderAmount
@@ -406,14 +415,14 @@ export function OffchainActivityModal() {
         padding={0}
       >
         <Wrapper data-testid="offchain-activity-modal">
-          <Row justify="space-between">
+          <ModalHeaderRow>
             <ThemedText.SubHeader fontWeight={500}>
               <Trans i18nKey="common.transactionDetails" />
             </ThemedText.SubHeader>
             <TouchableArea onPress={reset}>
               <X size="$icon.20" color="$neutral1" hoverColor="$neutral1Hovered" />
             </TouchableArea>
-          </Row>
+          </ModalHeaderRow>
           {syncedSelectedOrder && (
             <OrderContent
               order={syncedSelectedOrder}

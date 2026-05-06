@@ -5,6 +5,7 @@ import { STATUS_RATIO } from 'uniswap/src/components/CurrencyLogo/CurrencyLogo'
 import { NetworkLogo } from 'uniswap/src/components/CurrencyLogo/NetworkLogo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { isTestnetChain } from 'uniswap/src/features/chains/utils'
+import { normalizeTokenLogoUrl } from 'uniswap/src/utils/normalizeTokenLogoUrl'
 import { isMobileApp } from 'utilities/src/platform'
 import { getLogger } from 'utilities/src/logger/logger'
 
@@ -87,13 +88,19 @@ export const TokenLogo = memo(function _TokenLogo({
     </Flex>
   )
 
+  const normalizedUrl = normalizeTokenLogoUrl(url ?? undefined)
+  const normalizedFallbackSrcs = (fallbackSrcs ?? [])
+    .map((u) => normalizeTokenLogoUrl(u))
+    .filter((u): u is string => Boolean(u))
+
   // 调试日志：追踪 logoUrl 传递
   if (process.env.NODE_ENV === 'development') {
     getLogger().debug('TokenLogo', 'TokenLogo', 'Rendering token image', {
       originalUrl: url,
+      normalizedUrl,
       symbol,
       chainId,
-      hasUrl: !!url,
+      hasUrl: !!normalizedUrl,
     })
   }
 
@@ -101,7 +108,7 @@ export const TokenLogo = memo(function _TokenLogo({
     <UniversalImage
       allowLocalUri={true}
       fallback={fallback}
-      fallbackSrcs={fallbackSrcs}
+      fallbackSrcs={normalizedFallbackSrcs}
       size={{ height: tokenSize, width: tokenSize }}
       style={{
         image: {
@@ -110,11 +117,11 @@ export const TokenLogo = memo(function _TokenLogo({
         },
       }}
       testID="token-image"
-      uri={url ?? undefined}
+      uri={normalizedUrl}
       onLoad={() => {
         if (process.env.NODE_ENV === 'development') {
           getLogger().debug('TokenLogo', 'TokenLogo', 'Image loaded successfully', {
-            url,
+            url: normalizedUrl,
             symbol,
           })
         }

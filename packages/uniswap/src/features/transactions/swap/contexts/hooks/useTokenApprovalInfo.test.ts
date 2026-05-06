@@ -27,7 +27,7 @@ jest.mock('utilities/src/logger/logger', () => {
     error: jest.fn(),
     setDatadogEnabled: jest.fn(),
   }
-  return { getLogger: () => mock }
+  return { getLogger: (): typeof mock => mock }
 })
 const mockUseCheckApprovalQuery = useCheckApprovalQuery as jest.Mock
 

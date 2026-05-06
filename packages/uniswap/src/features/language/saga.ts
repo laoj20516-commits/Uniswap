@@ -38,7 +38,7 @@ function* appLanguageSaga(action: ReturnType<typeof updateLanguage>) {
 
   try {
     yield* call([i18n, i18n.changeLanguage], localeToSet)
-  } catch (error) {
+  } catch {
     getLogger().warn('language/saga', 'appLanguageSaga', 'Sync of language setting state and i18n instance failed')
   }
 

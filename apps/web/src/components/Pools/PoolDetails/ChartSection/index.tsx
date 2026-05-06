@@ -40,7 +40,7 @@ import { gqlTokenToCurrencyInfo } from 'graphql/data/types'
 import { TimePeriod, toHistoryDuration } from 'graphql/data/util'
 import { useAtomValue } from 'jotai'
 import styled, { useTheme } from 'lib/styled-components'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { ThemedText } from 'theme/components'
 import { EllipsisStyle } from 'theme/components/styles'
@@ -60,6 +60,7 @@ import {
   GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS,
   GRAPHQL_POOL_CHART_DUMMY_POOL_ID,
 } from 'graphql/poolChartQueryConstants'
+import { PDP_IN_VIEW_THRESHOLD } from 'components/Pools/PoolDetails/pdpInViewConstants'
 
 export type { PoolsDetailsChartType } from 'components/Pools/PoolDetails/ChartData'
 
@@ -117,6 +118,7 @@ function usePDPChartState(
   chain: Chain,
   protocolVersion: RestProtocolVersion,
   sharedPoolsQuery: PDPSharedPoolsQueryResult,
+  queriesEnabled: boolean,
 ): TDPChartState {
   const [timePeriod, setTimePeriod] = useState<TimePeriod>(TimePeriod.DAY)
   const [chartType, setChartType] = useState<PoolsDetailsChartType>(ChartType.VOLUME)
@@ -142,7 +144,7 @@ function usePDPChartState(
     protocolVersion,
     sharedPoolsQuery,
   )
-  const volumeQuery = usePDPVolumeChartData(variables)
+  const volumeQuery = usePDPVolumeChartData(variables, !queriesEnabled || chartType !== ChartType.VOLUME)
 
   return useMemo(() => {
     // eslint-disable-next-line consistent-return
@@ -172,6 +174,31 @@ function usePDPChartState(
 }
 
 export default function ChartSection(props: ChartSectionProps) {
+  const chartContainerRef = useRef<HTMLDivElement>(null)
+  const [isChartInView, setIsChartInView] = useState(false)
+
+  useEffect(() => {
+    const node = chartContainerRef.current
+    if (!node) {
+      return () => undefined
+    }
+    if (typeof IntersectionObserver === 'undefined') {
+      setIsChartInView(true)
+      return () => undefined
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          setIsChartInView(true)
+          observer.disconnect()
+        }
+      },
+      { threshold: PDP_IN_VIEW_THRESHOLD },
+    )
+    observer.observe(node)
+    return () => observer.disconnect()
+  }, [])
+
   const { defaultChainId } = useEnabledChains()
   const media = useMedia()
 
@@ -204,6 +231,7 @@ export default function ChartSection(props: ChartSectionProps) {
     props.chain ?? Chain.Ethereum,
     protocolVersion,
     sharedPoolsQuery,
+    isChartInView,
   )
 
   const liquidityResult = useLiquidityBarData({
@@ -305,32 +333,34 @@ export default function ChartSection(props: ChartSectionProps) {
     props.poolData?.protocolVersion === ProtocolVersion.V2 ? ChartType.LIQUIDITY : undefined
 
   return (
-    <Flex data-testid="pdp-chart-container">
-      {ChartBody}
-      <ChartActionsContainer>
-        <PDPChartTypeSelector
-          chartType={activeQuery.chartType}
-          onChartTypeChange={setChartType}
-          disabledOption={disabledChartOption}
-        />
-        {activeQuery.chartType !== ChartType.LIQUIDITY && (
-          <Flex $md={{ width: '100%' }}>
-            <SegmentedControl
-              fullWidth={media.md}
-              options={filteredTimeOptions.options}
-              selectedOption={filteredTimeOptions.selected}
-              onSelectOption={(option) => {
-                const time = getTimePeriodFromDisplay(option as TimePeriodDisplay)
-                if (time === timePeriod) {
-                  refitChartContent?.()
-                } else {
-                  setTimePeriod(time)
-                }
-              }}
-            />
-          </Flex>
-        )}
-      </ChartActionsContainer>
+    <Flex ref={chartContainerRef}>
+      <Flex data-testid="pdp-chart-container">
+        {ChartBody}
+        <ChartActionsContainer>
+          <PDPChartTypeSelector
+            chartType={activeQuery.chartType}
+            onChartTypeChange={setChartType}
+            disabledOption={disabledChartOption}
+          />
+          {activeQuery.chartType !== ChartType.LIQUIDITY && (
+            <Flex $md={{ width: '100%' }}>
+              <SegmentedControl
+                fullWidth={media.md}
+                options={filteredTimeOptions.options}
+                selectedOption={filteredTimeOptions.selected}
+                onSelectOption={(option) => {
+                  const time = getTimePeriodFromDisplay(option as TimePeriodDisplay)
+                  if (time === timePeriod) {
+                    refitChartContent?.()
+                  } else {
+                    setTimePeriod(time)
+                  }
+                }}
+              />
+            </Flex>
+          )}
+        </ChartActionsContainer>
+      </Flex>
     </Flex>
   )
 }

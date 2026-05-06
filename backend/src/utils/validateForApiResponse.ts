@@ -262,6 +262,28 @@ export type ValidateForResponseResult =
  * 契约定义见 server/src/routes/for/FOR_API_CONTRACT.md，
  * 前端类型见 packages/uniswap/src/features/fiatOnRamp/types.ts。
  */
+/** Gateway may repeat the same chain/contract; keep first occurrence for deterministic lists. */
+function dedupeSupportedTokens(data: { supportedTokens: Array<{ chainId: string; address: string; cryptoCurrencyCode: string }> }): {
+  supportedTokens: typeof data.supportedTokens
+} {
+  const seen = new Set<string>()
+  const supportedTokens = data.supportedTokens.filter((t) => {
+    const key = `${t.chainId}-${t.address.toLowerCase()}-${t.cryptoCurrencyCode.toLowerCase()}`
+    if (seen.has(key)) {
+      return false
+    }
+    seen.add(key)
+    return true
+  })
+  if (supportedTokens.length < data.supportedTokens.length) {
+    getLogger().info('FOR SupportedTokens: removed duplicate rows after validation', {
+      before: data.supportedTokens.length,
+      after: supportedTokens.length,
+    })
+  }
+  return { supportedTokens }
+}
+
 export function validateForResponse(response: unknown, responseType: ForResponseType): ValidateForResponseResult {
   if (responseType && !FOR_RESPONSE_TYPES.includes(responseType)) {
     return { success: false, error: `Unknown FOR response type: ${responseType}` }
@@ -280,6 +302,10 @@ export function validateForResponse(response: unknown, responseType: ForResponse
       success: false,
       error: `Invalid ${responseType}: ${errorDetail}`,
     }
+  }
+
+  if (responseType === 'SupportedTokens') {
+    return { success: true, data: dedupeSupportedTokens(result.data as { supportedTokens: Array<{ chainId: string; address: string; cryptoCurrencyCode: string }> }) }
   }
 
   return { success: true, data: result.data }

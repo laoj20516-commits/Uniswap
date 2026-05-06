@@ -26,6 +26,8 @@ exports[`ExpandoRow matches snapshot when collapsed 1`] = `
           "borderTopLeftRadius": 12,
           "borderTopRightRadius": 12,
           "flexDirection": "column",
+        },
+        {
           "opacity": 1,
           "transform": [
             {
@@ -33,7 +35,6 @@ exports[`ExpandoRow matches snapshot when collapsed 1`] = `
             },
           ],
         },
-        {},
       ]
     }
     testID="expando-row"
@@ -249,6 +250,8 @@ exports[`ExpandoRow matches snapshot when expanded 1`] = `
           "borderTopLeftRadius": 12,
           "borderTopRightRadius": 12,
           "flexDirection": "column",
+        },
+        {
           "opacity": 1,
           "transform": [
             {
@@ -256,7 +259,6 @@ exports[`ExpandoRow matches snapshot when expanded 1`] = `
             },
           ],
         },
-        {},
       ]
     }
     testID="expando-row"

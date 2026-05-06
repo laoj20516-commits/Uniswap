@@ -50,14 +50,63 @@ const Reanimated = {
   /** Real package exposes this for Jest; extension `jest-setup.js` calls it — no-op under the shim. */
   setUpTests: jest.fn(),
   createAnimatedComponent: (Component) => Component,
-  useSharedValue: (initial) => ({ value: initial }),
+  useSharedValue: (initial) => {
+    let current = initial
+    return {
+      get value() {
+        return current
+      },
+      set value(next) {
+        current = next
+      },
+      get: () => current,
+      set: (next) => {
+        current = next
+      },
+      modify: (modifier) => {
+        current = typeof modifier === 'function' ? modifier(current) : current
+      },
+    }
+  },
   /** Named export used by app/tests (`import { makeMutable } from 'react-native-reanimated'`). */
-  makeMutable: (initial) => ({ value: initial }),
+  makeMutable: (initial) => {
+    let current = initial
+    return {
+      get value() {
+        return current
+      },
+      set value(next) {
+        current = next
+      },
+      get: () => current,
+      set: (next) => {
+        current = next
+      },
+      modify: (modifier) => {
+        current = typeof modifier === 'function' ? modifier(current) : current
+      },
+    }
+  },
   useAnimatedStyle: (updater) => updater(),
-  useDerivedValue: (updater) => ({ value: updater() }),
+  useDerivedValue: (updater) => ({
+    get value() {
+      return updater()
+    },
+    get: () => updater(),
+  }),
   useAnimatedProps: (updater) => updater(),
+  /** Used by bottom-sheet scrollables; returns a stable ref-like callback/object in Jest. */
+  useAnimatedRef: () => {
+    const ref = { current: null }
+    const cb = (node) => {
+      ref.current = node
+    }
+    cb.current = ref.current
+    return cb
+  },
   useAnimatedReaction: jest.fn(),
   useAnimatedScrollHandler: jest.fn(),
+  useReducedMotion: () => false,
   useEvent: () => () => {},
   withTiming: (value) => value,
   withSpring: (value) => value,

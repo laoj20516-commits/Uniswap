@@ -43,13 +43,40 @@ function getValidAddressWireLower(s) {
   }
 }
 
+const UINT32_MOD = 0x1_0000_0000
+
+function toUint32(n) {
+  const m = n % UINT32_MOD
+  return m < 0 ? m + UINT32_MOD : m
+}
+
+/** XOR on low 32 bits without `^` (same as TS `connectRestPoolsFixtureHash.ts`). */
+function uint32Xor(a, b) {
+  const ua = toUint32(a)
+  const ub = toUint32(b)
+  let out = 0
+  for (let i = 0; i < 32; i++) {
+    const mask = 2 ** i
+    const abit = Math.floor(ua / mask) % 2
+    const bbit = Math.floor(ub / mask) % 2
+    if (abit !== bbit) {
+      out += mask
+    }
+  }
+  return out
+}
+
+function imulUint32ToUnsigned(a, b) {
+  return toUint32(Math.imul(a, b))
+}
+
 function fnv1a32(input) {
   let h = 0x811c9dc5
   for (let i = 0; i < input.length; i++) {
-    h ^= input.charCodeAt(i)
-    h = Math.imul(h, 0x01000193) >>> 0
+    h = uint32Xor(h, input.charCodeAt(i))
+    h = imulUint32ToUnsigned(h, 0x01000193)
   }
-  return h >>> 0
+  return h
 }
 
 export function normalizeAddressesDeep(value) {

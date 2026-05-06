@@ -5,7 +5,7 @@ import { Token } from '@uniswap/sdk-core'
 import UnsupportedCurrencyFooter from 'components/swap/UnsupportedCurrencyFooter'
 import { useCurrencyInfo } from 'hooks/Tokens'
 import { mocked } from 'test-utils/mocked'
-import { screen, waitForElementToBeRemoved, within } from 'test-utils/render'
+import { screen, waitFor, within } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import {
   ProtectionResult,
@@ -51,7 +51,7 @@ describe('UnsupportedCurrencyFooter.tsx with unsupported tokens', () => {
       <UnsupportedCurrencyFooter show={true} currencies={[unsupportedToken]} />,
     )
     await userEvent.click(screen.getByTestId(TestID.ReadMoreButton))
-    expect(screen.getByText('Unsupported assets')).toBeInTheDocument()
+    expect(await screen.findByText('Unsupported assets', { exact: true })).toBeInTheDocument()
     expect(
       screen.getByText((content) =>
         content.startsWith('Some assets are not available through this interface'),
@@ -64,8 +64,8 @@ describe('UnsupportedCurrencyFooter.tsx with unsupported tokens', () => {
       within(unsupportedCard).getByText(shortenAddress(unsupportedTokenAddress)).closest('a'),
     ).toHaveAttribute('href', unsupportedTokenExplorerLink)
     await userEvent.click(screen.getByTestId('close-icon'))
-    await waitForElementToBeRemoved(rendered.queryByTestId('unsupported-token-card'))
-    expect(rendered.queryByText('Unsupported Assets')).toBeNull()
+    await waitFor(() => expect(rendered.queryByTestId('unsupported-token-card')).not.toBeInTheDocument())
+    expect(rendered.queryByText('Unsupported assets', { exact: true })).toBeNull()
     expect(rendered.queryByTestId('unsupported-token-card')).toBeNull()
     expect(
       rendered.queryByText((content) =>
@@ -90,7 +90,7 @@ describe('UnsupportedCurrencyFooter.tsx with no unsupported tokens', () => {
       <UnsupportedCurrencyFooter show={true} currencies={[unsupportedToken]} />,
     )
     await userEvent.click(screen.getByTestId(TestID.ReadMoreButton))
-    expect(screen.getByText('Unsupported assets')).toBeInTheDocument()
+    expect(await screen.findByText('Unsupported assets', { exact: true })).toBeInTheDocument()
     expect(
       screen.getByText((content) =>
         content.startsWith('Some assets are not available through this interface'),
@@ -98,8 +98,8 @@ describe('UnsupportedCurrencyFooter.tsx with no unsupported tokens', () => {
     ).toBeInTheDocument()
     expect(rendered.queryByTestId('unsupported-token-card')).toBeNull()
     await userEvent.click(screen.getByTestId('close-icon'))
-    await waitForElementToBeRemoved(screen.getByText('Unsupported assets'))
-    expect(rendered.queryByText('Unsupported assets')).toBeNull()
+    await waitFor(() => expect(screen.queryByText('Unsupported assets', { exact: true })).not.toBeInTheDocument())
+    expect(rendered.queryByText('Unsupported assets', { exact: true })).toBeNull()
     expect(
       rendered.queryByText((content) =>
         content.startsWith('Some assets are not available through this interface'),

@@ -66,14 +66,19 @@ import {
 } from './config/tokenRankingsConfig.js'
 import {
   canUseGeneratedConnectRpcFixtures,
+  getConnectRpcFixtureRuntimeInfo,
   readChainScopedFixture,
   readPoolsUnaryFixture,
 } from './connectrpcFixtureDataSource.js'
 import {
   GetPairRequest as GetPairRequestPb,
   GetPoolRequest as GetPoolRequestPb,
+  GetPositionRequest as GetPositionRequestPb,
+  GetRewardsRequest as GetRewardsRequestPb,
   ListPoolsRequest as ListPoolsRequestPb,
+  ListPositionsRequest as ListPositionsRequestPb,
 } from '@uniswap/client-pools/dist/pools/v1/api_pb.js'
+import { SearchTokensRequest as SearchTokensRequestPb } from '@uniswap/client-search/dist/search/v1/api_pb.js'
 // Import ConnectRPC request types from centralized type definitions (for type annotations)
 // Response types are imported below with Type suffix for consistency
 import type {
@@ -124,6 +129,75 @@ import type {
 import type { JsonObject } from '@bufbuild/protobuf'
 import type { PartialMessageCompat } from '../utils/protobufTypes.js'
 import type { ExploreStatsResponse as ExploreStatsResponseForValidation } from './exploreStatsService.types.js'
+
+let fixtureStartupSummaryLogged = false
+const CONNECT_RPC_FIXTURE_ENDPOINT_SUMMARY = [
+  'ExploreStats',
+  'ProtocolStats',
+  'TokenRankings',
+  'SearchTokens',
+  'GetPair',
+  'GetPool',
+  'ListPools',
+  'GetRewards',
+  'GetPosition',
+  'ListPositions',
+] as const
+
+/**
+ * Startup summary: one-shot visibility of fixture routing mode per ConnectRPC endpoint.
+ * - fixture enabled + hit: "fixture-first -> live-fallback"
+ * - fixture disabled/missing dir: "live-only"
+ */
+export function logConnectRpcFixtureStartupSummary(): void {
+  if (fixtureStartupSummaryLogged) {
+    return
+  }
+  fixtureStartupSummaryLogged = true
+  const info = getConnectRpcFixtureRuntimeInfo()
+  const mode = info.enabled && !!info.fixtureDir ? 'fixture-first -> live-fallback' : 'live-only'
+  const endpointModes = Object.fromEntries(
+    CONNECT_RPC_FIXTURE_ENDPOINT_SUMMARY.map((endpoint) => [endpoint, mode]),
+  )
+  getLogger().info('ConnectRPC fixture startup summary', {
+    fixtureEnabled: info.enabled,
+    fixtureDir: info.fixtureDir,
+    fixtureIndexCount: info.fixtureIndexCount,
+    endpointModes,
+    hint:
+      mode === 'live-only'
+        ? 'Set CONNECT_RPC_USE_GENERATED_FIXTURES=1 and verify CONNECT_RPC_FIXTURE_DIR'
+        : 'Fixture reads are attempted first; on miss, handlers fall back to live services',
+  })
+}
+
+function normalizeProtocolVersionLiteral(value: unknown): unknown {
+  if (typeof value !== 'string') {
+    return value
+  }
+  const upper = value.trim().toUpperCase()
+  if (upper === 'V2') {
+    return 'PROTOCOL_VERSION_V2'
+  }
+  if (upper === 'V3') {
+    return 'PROTOCOL_VERSION_V3'
+  }
+  if (upper === 'V4') {
+    return 'PROTOCOL_VERSION_V4'
+  }
+  return value
+}
+
+function normalizePoolsProtocolVersionFields<T extends Record<string, unknown>>(request: T): T {
+  const normalized: Record<string, unknown> = { ...request }
+  if ('protocolVersion' in normalized) {
+    normalized.protocolVersion = normalizeProtocolVersionLiteral(normalized.protocolVersion)
+  }
+  if (Array.isArray(normalized.protocolVersions)) {
+    normalized.protocolVersions = normalized.protocolVersions.map((v) => normalizeProtocolVersionLiteral(v))
+  }
+  return normalized as T
+}
 
 // ============================================================================
 // Helper Functions for Type-Safe Conversions
@@ -439,6 +513,23 @@ function convertPoolStatsForProtobuf(poolStats: Array<{ totalLiquidity?: { value
       }
     }
 
+    // Convert totalLiquidityPercentChange24h.value from string to number
+    if (
+      converted.totalLiquidityPercentChange24h &&
+      typeof converted.totalLiquidityPercentChange24h === 'object' &&
+      converted.totalLiquidityPercentChange24h !== null &&
+      'value' in converted.totalLiquidityPercentChange24h
+    ) {
+      const amountObj = converted.totalLiquidityPercentChange24h as {
+        value: string | number | unknown
+        [key: string]: unknown
+      }
+      converted.totalLiquidityPercentChange24h = {
+        ...amountObj,
+        value: convertAmountValue(amountObj.value),
+      }
+    }
+
     // Convert volume1Day.value from string to number
     if (converted.volume1Day && typeof converted.volume1Day === 'object' && converted.volume1Day !== null && 'value' in converted.volume1Day) {
       const amountObj = converted.volume1Day as { value: string | number | unknown; [key: string]: unknown }
@@ -662,9 +753,11 @@ export async function getExploreStatsService(
         } : null,
       })
 
-      // Return protobuf message object
-      // ConnectRPC route layer will call toJson() if needed for JSON encoding
-      return explorerStatsResponse as ExploreStatsResponseType
+      // Return plain JSON-compatible payload so optional runtime fields
+      // (e.g. totalLiquidityPercentChange24h enrichments) are preserved end-to-end.
+      return {
+        stats: cleanStatsData,
+      } as unknown as ExploreStatsResponseType
     } catch (error) {
       getLogger().warn('getExploreStatsService: Failed to create protobuf message, returning empty ExploreStatsResponse', {
         error: error instanceof Error ? error.message : String(error),
@@ -1269,11 +1362,17 @@ export async function getTokenRankingsService(
 export async function getPairService(request: Partial<GetPairRequest>): Promise<GetPairResponseType> {
   try {
     if (canUseGeneratedConnectRpcFixtures()) {
-      const wire = GetPairRequestPb.fromJson(request as unknown as JsonObject).toJson() as Record<string, unknown>
-      const fixture = readPoolsUnaryFixture<GetPairResponseType>('GetPair', wire)
-      if (fixture) {
-        getLogger().info('getPairService: served from generated fixture')
-        return unwrapGeneratedFixtureData<GetPairResponseType>(fixture)
+      try {
+        const wire = GetPairRequestPb.fromJson(request as unknown as JsonObject).toJson() as Record<string, unknown>
+        const fixture = readPoolsUnaryFixture<GetPairResponseType>('GetPair', wire)
+        if (fixture) {
+          getLogger().info('getPairService: served from generated fixture')
+          return unwrapGeneratedFixtureData<GetPairResponseType>(fixture)
+        }
+      } catch (fixtureWireError) {
+        getLogger().warn('getPairService: fixture wire normalization failed, fallback to live backend', {
+          error: fixtureWireError instanceof Error ? fixtureWireError.message : String(fixtureWireError),
+        })
       }
     }
     const { loadGetPairConfig } = await import('./config/getPairConfig.js')
@@ -1304,17 +1403,24 @@ export async function getPairService(request: Partial<GetPairRequest>): Promise<
  */
 export async function getPoolService(request: Partial<GetPoolRequest>): Promise<GetPoolResponseType> {
   try {
+    const normalizedRequest = normalizePoolsProtocolVersionFields(request as Record<string, unknown>) as Partial<GetPoolRequest>
     if (canUseGeneratedConnectRpcFixtures()) {
-      const wire = GetPoolRequestPb.fromJson(request as unknown as JsonObject).toJson() as Record<string, unknown>
-      const fixture = readPoolsUnaryFixture<GetPoolResponseType>('GetPool', wire)
-      if (fixture) {
-        getLogger().info('getPoolService: served from generated fixture')
-        return unwrapGeneratedFixtureData<GetPoolResponseType>(fixture)
+      try {
+        const wire = GetPoolRequestPb.fromJson(normalizedRequest as unknown as JsonObject).toJson() as Record<string, unknown>
+        const fixture = readPoolsUnaryFixture<GetPoolResponseType>('GetPool', wire)
+        if (fixture) {
+          getLogger().info('getPoolService: served from generated fixture')
+          return unwrapGeneratedFixtureData<GetPoolResponseType>(fixture)
+        }
+      } catch (fixtureWireError) {
+        getLogger().warn('getPoolService: fixture wire normalization failed, fallback to live backend', {
+          error: fixtureWireError instanceof Error ? fixtureWireError.message : String(fixtureWireError),
+        })
       }
     }
     const { loadGetPoolConfig } = await import('./config/getPoolConfig.js')
     const config = loadGetPoolConfig()
-    const response = await getPool(request, config)
+    const response = await getPool(normalizedRequest, config)
 
     if (config.enableDetailedLogging) {
       getLogger().info('getPoolService: Pool returned', {
@@ -1340,19 +1446,36 @@ export async function getPositionService(
   request: Partial<GetPositionRequest>
 ): Promise<GetPositionResponseType> {
   try {
+    const normalizedRequest = normalizePoolsProtocolVersionFields(
+      request as Record<string, unknown>,
+    ) as Partial<GetPositionRequest>
+    if (canUseGeneratedConnectRpcFixtures()) {
+      try {
+        const wire = GetPositionRequestPb.fromJson(normalizedRequest as unknown as JsonObject).toJson() as Record<string, unknown>
+        const fixture = readPoolsUnaryFixture<GetPositionResponseType>('GetPosition', wire)
+        if (fixture) {
+          getLogger().info('getPositionService: served from generated fixture')
+          return unwrapGeneratedFixtureData<GetPositionResponseType>(fixture)
+        }
+      } catch (fixtureWireError) {
+        getLogger().warn('getPositionService: fixture wire normalization failed, fallback to live backend', {
+          error: fixtureWireError instanceof Error ? fixtureWireError.message : String(fixtureWireError),
+        })
+      }
+    }
     const { getPosition } = await import('./getPositionService.js')
     const { loadGetPositionConfig } = await import('./config/getPositionConfig.js')
     const config = loadGetPositionConfig()
 
     if (config.enableDetailedLogging) {
       getLogger().debug('getPositionService: Calling getPosition', {
-        chainId: request.chainId,
-        owner: 'owner' in request ? request.owner : undefined,
-        positionId: 'positionId' in request ? request.positionId : undefined,
+        chainId: normalizedRequest.chainId,
+        owner: 'owner' in normalizedRequest ? normalizedRequest.owner : undefined,
+        positionId: 'positionId' in normalizedRequest ? normalizedRequest.positionId : undefined,
       })
     }
 
-    return await getPosition(request, config)
+    return await getPosition(normalizedRequest, config)
   } catch (error) {
     getLogger().error('Error in getPositionService:', error)
     throw error
@@ -1368,6 +1491,20 @@ export async function getRewardsService(
   request: Partial<GetRewardsRequest>
 ): Promise<GetRewardsResponseType> {
   try {
+    if (canUseGeneratedConnectRpcFixtures()) {
+      try {
+        const wire = GetRewardsRequestPb.fromJson(request as unknown as JsonObject).toJson() as Record<string, unknown>
+        const fixture = readPoolsUnaryFixture<GetRewardsResponseType>('GetRewards', wire)
+        if (fixture) {
+          getLogger().info('getRewardsService: served from generated fixture')
+          return unwrapGeneratedFixtureData<GetRewardsResponseType>(fixture)
+        }
+      } catch (fixtureWireError) {
+        getLogger().warn('getRewardsService: fixture wire normalization failed, fallback to live backend', {
+          error: fixtureWireError instanceof Error ? fixtureWireError.message : String(fixtureWireError),
+        })
+      }
+    }
     const { getRewards } = await import('./getRewardsService.js')
     const { loadGetRewardsConfig } = await import('./config/getRewardsConfig.js')
     const config = loadGetRewardsConfig()
@@ -1396,14 +1533,23 @@ export async function listPoolsService(
   request: Partial<ListPoolsRequest>
 ): Promise<ListPoolsResponseType> {
   try {
+    const normalizedRequest = normalizePoolsProtocolVersionFields(
+      request as Record<string, unknown>,
+    ) as Partial<ListPoolsRequest>
     if (canUseGeneratedConnectRpcFixtures()) {
       // Wire JSON must match fixture generator: `ListPoolsRequest.fromJson(manifestMessage).toJson()`
       // (GET `message` may carry string enum names like PROTOCOL_VERSION_V2; `new ListPoolsRequest(...).toJson()` can throw.)
-      const wire = ListPoolsRequestPb.fromJson(request as unknown as JsonObject).toJson() as Record<string, unknown>
-      const fixture = readPoolsUnaryFixture<ListPoolsResponseType>('ListPools', wire)
-      if (fixture) {
-        getLogger().info('listPoolsService: served from generated fixture')
-        return unwrapGeneratedFixtureData<ListPoolsResponseType>(fixture)
+      try {
+        const wire = ListPoolsRequestPb.fromJson(normalizedRequest as unknown as JsonObject).toJson() as Record<string, unknown>
+        const fixture = readPoolsUnaryFixture<ListPoolsResponseType>('ListPools', wire)
+        if (fixture) {
+          getLogger().info('listPoolsService: served from generated fixture')
+          return unwrapGeneratedFixtureData<ListPoolsResponseType>(fixture)
+        }
+      } catch (fixtureWireError) {
+        getLogger().warn('listPoolsService: fixture wire normalization failed, fallback to live backend', {
+          error: fixtureWireError instanceof Error ? fixtureWireError.message : String(fixtureWireError),
+        })
       }
     }
     // Load configuration
@@ -1412,7 +1558,7 @@ export async function listPoolsService(
 
     // Get pools using service
     const { getListPools } = await import('./listPoolsService.js')
-    const response = await getListPools(request, config)
+    const response = await getListPools(normalizedRequest, config)
 
     if (config.enableDetailedLogging) {
       // ListPoolsRequest may have 'token0' or 'token0Address' field
@@ -1446,13 +1592,30 @@ export async function listPositionsService(
   request: Partial<ListPositionsRequest>
 ): Promise<ListPositionsResponseType> {
   try {
+    const normalizedRequest = normalizePoolsProtocolVersionFields(
+      request as Record<string, unknown>,
+    ) as Partial<ListPositionsRequest>
+    if (canUseGeneratedConnectRpcFixtures()) {
+      try {
+        const wire = ListPositionsRequestPb.fromJson(normalizedRequest as unknown as JsonObject).toJson() as Record<string, unknown>
+        const fixture = readPoolsUnaryFixture<ListPositionsResponseType>('ListPositions', wire)
+        if (fixture) {
+          getLogger().info('listPositionsService: served from generated fixture')
+          return unwrapGeneratedFixtureData<ListPositionsResponseType>(fixture)
+        }
+      } catch (fixtureWireError) {
+        getLogger().warn('listPositionsService: fixture wire normalization failed, fallback to live backend', {
+          error: fixtureWireError instanceof Error ? fixtureWireError.message : String(fixtureWireError),
+        })
+      }
+    }
     // Load configuration
     const { loadListPositionsConfig } = await import('./config/listPositionsConfig.js')
     const config = loadListPositionsConfig()
 
     // Get positions using service
     const { getListPositions } = await import('./listPositionsService.js')
-    const response = await getListPositions(request, config)
+    const response = await getListPositions(normalizedRequest, config)
 
     if (config.enableDetailedLogging) {
       // ListPositionsRequest may have 'owner' or 'address' field
@@ -1497,16 +1660,42 @@ export async function searchTokensService(
   request: Partial<SearchTokensRequest>
 ): Promise<SearchTokensResponseType> {
   try {
+    const requestRecord = request as Record<string, unknown>
+    const searchQuery =
+      typeof requestRecord.searchQuery === 'string'
+        ? requestRecord.searchQuery
+        : typeof requestRecord.query === 'string'
+          ? requestRecord.query
+          : undefined
+    const normalizedRequest: Partial<SearchTokensRequest> = {
+      ...request,
+      ...(searchQuery !== undefined ? { searchQuery } : {}),
+    }
+
+    if (canUseGeneratedConnectRpcFixtures()) {
+      try {
+        const wire = SearchTokensRequestPb.fromJson(normalizedRequest as unknown as JsonObject).toJson() as Record<string, unknown>
+        const fixture = readPoolsUnaryFixture<SearchTokensResponseType>('SearchTokens', wire)
+        if (fixture) {
+          getLogger().info('searchTokensService: served from generated fixture')
+          return unwrapGeneratedFixtureData<SearchTokensResponseType>(fixture)
+        }
+      } catch (fixtureWireError) {
+        getLogger().warn('searchTokensService: fixture wire normalization failed, fallback to live backend', {
+          error: fixtureWireError instanceof Error ? fixtureWireError.message : String(fixtureWireError),
+        })
+      }
+    }
     const { loadSearchTokensConfig } = await import('./config/searchTokensConfig.js')
     const config = loadSearchTokensConfig()
-    const response = await getSearchTokens(request, config)
+    const response = await getSearchTokens(normalizedRequest, config)
 
     if (config.enableDetailedLogging) {
       getLogger().info('searchTokensService: Tokens returned', {
-        searchQuery: request.searchQuery,
-        chainIds: request.chainIds,
-        page: request.page,
-        size: request.size,
+        searchQuery: normalizedRequest.searchQuery,
+        chainIds: normalizedRequest.chainIds,
+        page: normalizedRequest.page,
+        size: normalizedRequest.size,
         tokenCount: response.tokens?.length || 0,
       })
     }

@@ -8,14 +8,14 @@ import { getNativeAddress } from 'uniswap/src/constants/addresses'
 import type { CurrencyInfo } from 'uniswap/src/features/dataApi/types'
 import type {
   NFTCollectionSearchResult,
-  PoolSearchResult,
+  PoolSearchResultStored,
   TokenSearchResult,
 } from 'uniswap/src/features/search/SearchResult'
 import { SearchResultType } from 'uniswap/src/features/search/SearchResult'
 import type { Address } from 'viem'
 
 /** Minimal pool identity; token infos are re-fetched in `usePoolSearchResultsToPoolOptions`. */
-export function poolOptionToStoredSearchResult(item: PoolOption): PoolSearchResult {
+export function poolOptionToStoredSearchResult(item: PoolOption): PoolSearchResultStored {
   const { chainId, poolId, token0CurrencyInfo, token1CurrencyInfo, protocolVersion, feeTier, hookAddress } = item
   return {
     type: SearchResultType.Pool,

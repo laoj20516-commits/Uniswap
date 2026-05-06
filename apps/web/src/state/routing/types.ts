@@ -32,6 +32,7 @@ import { Route as V3Route } from '@uniswap/v3-sdk'
 import { Route as V4Route } from '@uniswap/v4-sdk'
 import { ZERO_PERCENT } from 'constants/misc'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { INTERNAL_ROUTER_PREFERENCE_PRICE, RouterPreference } from 'state/routing/routerPreference'
 import { isExactInput } from 'state/routing/tradeTypeUtils'
 import type {
   TokenInRoute,
@@ -53,17 +54,10 @@ export enum QuoteMethod {
   CLIENT_SIDE_FALLBACK = 'CLIENT_SIDE_FALLBACK', // If client-side was used after the routing-api call failed.
 }
 
-// This is excluded from `RouterPreference` enum because it's only used
-// internally for token -> USDC trades to get a USD value.
-export const INTERNAL_ROUTER_PREFERENCE_PRICE = 'price' as const
+export { INTERNAL_ROUTER_PREFERENCE_PRICE, RouterPreference }
 
 // Buffer to add to the gas estimate to account for potential underestimation
 const GAS_ESTIMATE_BUFFER = 1.15
-
-export enum RouterPreference {
-  X = 'uniswapx',
-  API = 'api',
-}
 
 /** Sent as `intent` on Unified Routing API quote requests. */
 export enum QuoteIntent {
@@ -932,14 +926,18 @@ export class LimitOrderTrade {
     swapper: string
   }): IDutchOrderTrade<Currency, Currency, TradeType> {
     const swapperOutput = {
-      token: this.amountOut.currency.isNative ? AddressZero : this.amountOut.currency.address,
+      token: this.amountOut.currency.isNative
+        ? AddressZero
+        : (this.amountOut.currency as Token).address,
       recipient: options?.swapper ?? this.swapper,
       startAmount: BigNumber.from(this.amountOut.quotient.toString()),
       endAmount: BigNumber.from(this.amountOut.quotient.toString()),
     }
 
     const swapFee = this.swapFee && {
-      token: this.amountOut.currency.isNative ? AddressZero : this.amountOut.currency.address,
+      token: this.amountOut.currency.isNative
+        ? AddressZero
+        : (this.amountOut.currency as Token).address,
       recipient: this.swapFee.recipient,
       startAmount: BigNumber.from(
         this.amountOut.multiply(this.swapFee.percent).quotient.toString(),

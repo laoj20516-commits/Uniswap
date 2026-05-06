@@ -3,7 +3,7 @@
  */
 import { afterEach, describe, expect, it } from '@jest/globals'
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- CJS helper at app root
+/* eslint-disable @typescript-eslint/no-require-imports -- CJS helpers at app root */
 const {
   parseEnvDefaultsContent,
   getProductionWebpackPublicPathFromPublicUrl,
@@ -16,10 +16,10 @@ const {
   }) => { oneOf: unknown[] } | null
 }
 
-// eslint-disable-next-line @typescript-eslint/no-require-imports -- Node-only CJS; not `readReactAppEnvVar`
 const { getNodeMergedEnvValue } = require('../../cracoNodeEnv.cjs') as {
   getNodeMergedEnvValue: (defaults: Record<string, string>, key: string) => string | undefined
 }
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 describe('getNodeMergedEnvValue (cracoNodeEnv.cjs)', () => {
   const env = process.env as Record<string, string | undefined>

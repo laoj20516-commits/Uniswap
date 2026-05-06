@@ -1929,7 +1929,7 @@
   "tdp.nameNotFound": "Nome não encontrado",
   "tdp.noInfoAvailable": "Nenhuma informação de token disponível",
   "tdp.noTestnetSupportDescription": "Em algumas testnets, não há suporte para a troca, o envio ou a compra de tokens.",
-  "tdp.stats.unsupportedChainDescription": "Estatísticas e gráficos de token para {{chain}} estão disponíveis em {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Estatísticas e gráficos de token para {{chain}} estão disponíveis em <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Símbolo não encontrado",
   "testnet.unsupported": "Não há suporte para esta funcionalidade no modo testnet.",
   "themeToggle.theme": "Tema",

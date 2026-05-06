@@ -2,20 +2,19 @@ import { Protocol } from '@uniswap/router-sdk'
 import UniswapXBrandMark from 'components/Logo/UniswapXBrandMark'
 import QuestionHelper from 'components/QuestionHelper'
 import Column from 'components/deprecated/Column'
-import Row, { RowBetween } from 'components/deprecated/Row'
 import { useIsUniswapXSupportedChain } from 'hooks/useIsUniswapXSupportedChain'
 import { atom, useAtom } from 'jotai'
-import styled from 'lib/styled-components'
+import styledLib from 'lib/styled-components'
 import { ReactNode, useCallback } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { RouterPreference } from 'state/routing/types'
 import { ThemedText } from 'theme/components'
 import { ExternalLink } from 'theme/components/Links'
-import { Flex, Switch } from 'ui/src'
+import { Flex, Switch, styled, Text } from 'ui/src'
 import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { useV4SwapEnabled } from 'uniswap/src/features/transactions/swap/hooks/useV4SwapEnabled'
 
-const LabelWrapper = styled(Column)`
+const LabelWrapper = styledLib(Column)`
   height: 100%;
   justify-content: center;
 `
@@ -62,6 +61,15 @@ const routePreferenceOptionsAtom = atom<RoutePreferenceOptionsType>(
   DEFAULT_ROUTE_PREFERENCE_OPTIONS,
 )
 
+const RoutePreferenceToggleRow = styled(Flex, {
+  row: true,
+  width: '100%',
+  justifyContent: 'space-between',
+  alignItems: 'flex-start',
+  gap: '$spacing12',
+  py: '2px',
+})
+
 function UniswapXPreferenceLabel() {
   return (
     <Flex row alignItems="center" gap="$spacing8">
@@ -106,7 +114,7 @@ function RoutePreferenceToggle({
   }
 
   return (
-    <RowBetween gap="md" padding="2px 0px" align="start">
+    <RoutePreferenceToggleRow>
       <LabelWrapper gap="xs">
         <ThemedText.BodyPrimary>{ROUTE_PREFERENCE_TO_LABEL[preference]}</ThemedText.BodyPrimary>
         {text && <ThemedText.BodySmall color="neutral2">{text}</ThemedText.BodySmall>}
@@ -119,7 +127,7 @@ function RoutePreferenceToggle({
         variant="branded"
         onCheckedChange={toggle}
       />
-    </RowBetween>
+    </RoutePreferenceToggleRow>
   )
 }
 
@@ -201,10 +209,12 @@ export default function MultipleRoutingOptions({ chainId }: { chainId?: number }
         subheading={
           routePreferenceOptions[RoutePreferenceOption.Optimal] &&
           uniswapXSupportedChain && (
-            <Row gap="xs">
-              <Trans i18nKey="common.includes" />
+            <Flex row gap="$spacing4" alignItems="center">
+              <Text>
+                <Trans i18nKey="common.includes" />
+              </Text>
               <UniswapXBrandMark />
-            </Row>
+            </Flex>
           )
         }
         toggle={() => handleRoutePreferenceToggle(RoutePreferenceOption.Optimal)}

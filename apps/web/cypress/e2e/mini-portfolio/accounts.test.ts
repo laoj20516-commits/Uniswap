@@ -97,6 +97,7 @@ describe('Mini Portfolio account drawer', () => {
     cy.window().then((win) => win.ethereum.emit('accountsChanged', [HAYDEN_ADDRESS]))
 
     // Hayden's ENS name should be shown
+    // eslint-disable-next-line security/detect-non-literal-regexp -- dynamic display: ENS vs truncated hex
     cy.contains(new RegExp(`${haydenENS}|${haydenShort}`, 'i')).should('exist')
 
     // Keep a single assertion path here: drawer close/open controls vary across breakpoints.

@@ -212,7 +212,7 @@ export function useStatsigClientStatus(): {
       setStatsigStatus(event.status)
     }
     client.on('values_updated', handler)
-    return () => {
+    return (): void => {
       client.off('values_updated', handler)
     }
   }, [client])

@@ -1,9 +1,6 @@
 /* eslint-env node */
+const fs = require('fs')
 const path = require('path')
-const express = require('express')
-const http = require('http')
-const nock = require('nock')
-
 const CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS = require(path.join(
   __dirname,
   '../../../packages/utilities/src/time/connect-rpc-long-timeout-ms.json',
@@ -142,6 +139,123 @@ describe('setupProxy registration', () => {
     expect(web.opts.target).toBe('http://127.0.0.1:4000')
   })
 
+  describe('/web static proxy bypass callback', () => {
+    const { resolveAppsWebPublicWebDir } = require('./setupProxy.utils')
+
+    function findWebStaticBypassProxy(proxies) {
+      return proxies.find(
+        (p) =>
+          p.opts &&
+          typeof p.opts.bypass === 'function' &&
+          typeof p.opts.pathRewrite === 'function' &&
+          p.opts.pathRewrite('/chain_logo_uris.json') === '/web/chain_logo_uris.json',
+      )
+    }
+
+    it('should return pathname for WDS when mirror file exists and isFile is true', () => {
+      const { setupProxy, proxies } = loadSetupProxyWithMockProxy()
+      setupProxy({ use: jest.fn() })
+      const web = findWebStaticBypassProxy(proxies)
+      expect(web).toBeDefined()
+      /** @type {(req: { url?: string }) => string | false} */
+      const bypass = web.opts.bypass
+      const root = resolveAppsWebPublicWebDir()
+      const expectedAbs = path.join(root, 'chain_logo_uris.json')
+
+      jest.spyOn(fs, 'existsSync').mockImplementation((abs) => abs === expectedAbs)
+      jest.spyOn(fs, 'statSync').mockImplementation((abs) => {
+        if (abs === expectedAbs) {
+          return { isFile: () => true }
+        }
+        return { isFile: () => false }
+      })
+
+      expect(bypass({ url: '/web/chain_logo_uris.json' })).toBe('/web/chain_logo_uris.json')
+      expect(bypass({ url: '/web/chain_logo_uris.json?cacheBust=1' })).toBe('/web/chain_logo_uris.json')
+    })
+
+    it('should return false when file is missing', () => {
+      const { setupProxy, proxies } = loadSetupProxyWithMockProxy()
+      setupProxy({ use: jest.fn() })
+      const web = findWebStaticBypassProxy(proxies)
+      const bypass = web.opts.bypass
+
+      jest.spyOn(fs, 'existsSync').mockReturnValue(false)
+
+      expect(bypass({ url: '/web/token-logos/does-not-exist-xyz.bin' })).toBe(false)
+    })
+
+    it('should return false when path exists but is not a file', () => {
+      const { setupProxy, proxies } = loadSetupProxyWithMockProxy()
+      setupProxy({ use: jest.fn() })
+      const web = findWebStaticBypassProxy(proxies)
+      const bypass = web.opts.bypass
+      const root = resolveAppsWebPublicWebDir()
+      const dirAbs = path.join(root, 'token-logos')
+
+      jest.spyOn(fs, 'existsSync').mockImplementation((abs) => abs === dirAbs)
+      jest.spyOn(fs, 'statSync').mockImplementation((abs) => {
+        if (abs === dirAbs) {
+          return { isFile: () => false }
+        }
+        return { isFile: () => false }
+      })
+
+      expect(bypass({ url: '/web/token-logos' })).toBe(false)
+    })
+
+    it('should return false for path traversal in rel segment', () => {
+      const { setupProxy, proxies } = loadSetupProxyWithMockProxy()
+      setupProxy({ use: jest.fn() })
+      const web = findWebStaticBypassProxy(proxies)
+      const bypass = web.opts.bypass
+
+      jest.spyOn(fs, 'existsSync').mockReturnValue(true)
+
+      expect(bypass({ url: '/web/foo/../bar/secret' })).toBe(false)
+      expect(fs.existsSync).not.toHaveBeenCalled()
+    })
+
+    it('should return false when rel is empty', () => {
+      const { setupProxy, proxies } = loadSetupProxyWithMockProxy()
+      setupProxy({ use: jest.fn() })
+      const web = findWebStaticBypassProxy(proxies)
+      const bypass = web.opts.bypass
+
+      jest.spyOn(fs, 'existsSync').mockReturnValue(true)
+
+      expect(bypass({ url: '/web/' })).toBe(false)
+      expect(bypass({ url: '/web' })).toBe(false)
+      expect(fs.existsSync).not.toHaveBeenCalled()
+    })
+
+    it('should return false when url does not start with /web/', () => {
+      const { setupProxy, proxies } = loadSetupProxyWithMockProxy()
+      setupProxy({ use: jest.fn() })
+      const web = findWebStaticBypassProxy(proxies)
+      const bypass = web.opts.bypass
+
+      jest.spyOn(fs, 'existsSync').mockReturnValue(true)
+
+      expect(bypass({ url: '/other/static.png' })).toBe(false)
+      expect(fs.existsSync).not.toHaveBeenCalled()
+    })
+
+    it('should return false when statSync throws after existsSync is true', () => {
+      const { setupProxy, proxies } = loadSetupProxyWithMockProxy()
+      setupProxy({ use: jest.fn() })
+      const web = findWebStaticBypassProxy(proxies)
+      const bypass = web.opts.bypass
+
+      jest.spyOn(fs, 'existsSync').mockReturnValue(true)
+      jest.spyOn(fs, 'statSync').mockImplementation(() => {
+        throw new Error('stat failed')
+      })
+
+      expect(bypass({ url: '/web/any.png' })).toBe(false)
+    })
+  })
+
   it('should register /web/raw.githubusercontent.com to GitHub raw', () => {
     const { setupProxy, proxies } = loadSetupProxyWithMockProxy()
     setupProxy({ use: jest.fn() })
@@ -196,104 +310,7 @@ describe('setupProxy registration', () => {
     expect(webVitalsRoute).toBeDefined()
   })
 
-  it('should aggregate web vitals samples by metric on GET', async () => {
-    nock.enableNetConnect('127.0.0.1')
-    /** @type {import('http').Server | null} */
-    let server = null
-    try {
-      const { setupProxy } = loadSetupProxyWithMockProxy()
-      const app = { use: jest.fn() }
-      setupProxy(app)
-
-      const jsonMw = app.use.mock.calls.find((call) => call[0] === '/__dev' && typeof call[1] === 'function')?.[1]
-      const webVitalsHandler = app.use.mock.calls.find(
-        (call) => call[0] === '/__dev/web-vitals' && typeof call[1] === 'function',
-      )?.[1]
-      expect(typeof jsonMw).toBe('function')
-      expect(typeof webVitalsHandler).toBe('function')
-
-      const mini = express()
-      mini.use('/__dev', jsonMw)
-      mini.use('/__dev/web-vitals', webVitalsHandler)
-      server = http.createServer(mini)
-      await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve))
-      const addr = server.address()
-      const port = typeof addr === 'object' && addr ? addr.port : NaN
-      expect(Number.isFinite(port)).toBe(true)
-
-      const request = (method, body) =>
-        new Promise((resolve, reject) => {
-          const opts = {
-            hostname: '127.0.0.1',
-            port,
-            path: '/__dev/web-vitals',
-            method,
-            headers: method === 'POST' ? { 'content-type': 'application/json' } : {},
-          }
-          const req = http.request(opts, (res) => {
-            const chunks = []
-            res.on('data', (c) => chunks.push(c))
-            res.on('end', () => {
-              const raw = Buffer.concat(chunks).toString('utf8')
-              if (res.statusCode !== 200 && res.statusCode !== 204) {
-                reject(new Error(`unexpected status ${res.statusCode}: ${raw}`))
-                return
-              }
-              if (res.statusCode === 204 || raw.trim() === '') {
-                resolve(null)
-                return
-              }
-              try {
-                resolve(JSON.parse(raw))
-              } catch (e) {
-                reject(e)
-              }
-            })
-          })
-          req.on('error', reject)
-          if (method === 'POST') {
-            req.write(JSON.stringify(body))
-          }
-          req.end()
-        })
-
-      await request('POST', { metric: 'largest_contentful_paint_ms', delta: 100 })
-      await request('POST', { metric: 'largest_contentful_paint_ms', delta: 200 })
-      await request('POST', { metric: 'largest_contentful_paint_ms', delta: 300 })
-      await request('POST', { metric: 'largest_contentful_paint_ms', delta: 400 })
-      await request('POST', { metric: 'largest_contentful_paint_ms', delta: 500 })
-      await request('POST', { metric: 'first_input_delay_ms', delta: 100 })
-      await request('POST', { metric: 'first_input_delay_ms', delta: 200 })
-      await request('POST', { metric: 'first_input_delay_ms', delta: 300 })
-      await request('POST', { metric: 'first_input_delay_ms', delta: 400 })
-      await request('POST', { metric: 'ignored_row', foo: 'bar' })
-
-      const payload = await request('GET')
-
-      expect(payload).toBeTruthy()
-      expect(payload.count).toBe(10)
-      expect(payload.summary.byMetric['largest_contentful_paint_ms']).toEqual({
-        count: 5,
-        p50: 300,
-        p75: 400,
-        max: 500,
-      })
-      // strict nearest-rank for even-sized sample: ceil(0.75 * 4) = 3 => 300 (not interpolated 325)
-      expect(payload.summary.byMetric.first_input_delay_ms).toEqual({
-        count: 4,
-        p50: 200,
-        p75: 300,
-        max: 400,
-      })
-      expect(payload.summary.byMetric.ignored_row).toBeUndefined()
-    } finally {
-      if (server) {
-        await new Promise((resolve) => server.close(resolve))
-      }
-      nock.cleanAll()
-      nock.disableNetConnect()
-    }
-  })
+  // Real TCP to 127.0.0.1 + aggregation assertions: `setupProxy.webVitals.smoke.test.js` (node-http-smoke Jest project).
 
   it('should register fewer routes when SETUP_PROXY_SKIP_SSR_META is set', () => {
     process.env.SETUP_PROXY_SKIP_SSR_META = '1'

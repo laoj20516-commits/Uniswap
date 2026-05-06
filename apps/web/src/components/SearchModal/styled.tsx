@@ -1,21 +1,45 @@
-import { RowBetween } from 'components/deprecated/Row'
-import styled from 'lib/styled-components'
+import { forwardRef, type ComponentPropsWithoutRef } from 'react'
+import styledLib from 'lib/styled-components'
 
-export const MenuItem = styled(RowBetween)<{ dim?: boolean }>`
-  padding: 4px 20px;
-  height: 60px;
+const MenuItemFrame = styledLib.div`
   display: grid;
   grid-template-columns: auto minmax(auto, 1fr) auto minmax(0, 72px);
-  grid-gap: 16px;
-  cursor: ${({ disabled }) => !disabled && 'pointer'};
-  pointer-events: ${({ disabled }) => disabled && 'none'};
-  :hover {
-    background-color: ${({ theme }) => theme.deprecated_hoverDefault};
+  gap: 16px;
+  padding: 4px 20px;
+  height: 60px;
+  align-items: center;
+  cursor: pointer;
+  &:hover {
+    background-color: ${({ theme }) => theme.surface1Hovered};
   }
-  opacity: ${({ disabled, selected, dim }) => (dim || disabled || selected ? 0.4 : 1)};
 `
 
-export const SearchInput = styled.input`
+type MenuItemProps = ComponentPropsWithoutRef<'div'> & {
+  dim?: boolean
+  disabled?: boolean
+  selected?: boolean
+}
+
+export const MenuItem = forwardRef<HTMLDivElement, MenuItemProps>(function MenuItem(
+  { dim, disabled, selected, style, ...rest },
+  ref,
+) {
+  const muted = Boolean(dim || disabled || selected)
+  return (
+    <MenuItemFrame
+      ref={ref}
+      style={{
+        ...style,
+        opacity: muted ? 0.4 : 1,
+        cursor: disabled ? 'default' : 'pointer',
+        pointerEvents: disabled ? 'none' : undefined,
+      }}
+      {...rest}
+    />
+  )
+})
+
+export const SearchInput = styledLib.input`
   padding: 16px;
   padding-left: 40px;
   height: 40px;

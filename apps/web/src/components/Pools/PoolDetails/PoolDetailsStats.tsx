@@ -4,7 +4,6 @@ import { DetailBubble } from 'components/Pools/PoolDetails/shared'
 import { DeltaArrow } from 'components/Tokens/TokenDetails/Delta'
 import { LoadingBubble } from 'components/Tokens/loading'
 import Column from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { PoolData } from 'graphql/data/pools/usePoolData'
 import { getTokenDetailsURL, unwrapToken } from 'graphql/data/util'
@@ -16,7 +15,7 @@ import { Link } from 'react-router-dom'
 import { Text } from 'rebass'
 import { ThemedText } from 'theme/components'
 import { ClickableStyle } from 'theme/components/styles'
-import { Flex, useMedia } from 'ui/src'
+import { Flex, styled as tamaguiStyled, useMedia } from 'ui/src'
 import { breakpoints } from 'ui/src/theme'
 import { nativeOnChain } from 'uniswap/src/constants/tokens'
 import { Token } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
@@ -63,15 +62,20 @@ const StatItemColumn = styled(Column)`
   }
 `
 
-const PoolBalanceSymbols = styled(Row)`
-  justify-content: space-between;
+const PoolBalanceSymbols = tamaguiStyled(Flex, {
+  row: true,
+  width: '100%',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  $xl: {
+    flexDirection: 'column',
+  },
+})
 
-  @media (max-width: ${breakpoints.xl}px) {
-    flex-direction: column;
-  }
-`
-
-const PoolBalanceTokenNamesContainer = styled(Row)`
+const PoolBalanceTokenNamesContainer = styled.div`
+  display: flex;
+  flex-direction: row;
+  align-items: center;
   font-weight: 485;
   font-size: 16px;
   line-height: 24px;
@@ -244,10 +248,10 @@ export function PoolDetailsStats({
           <PoolBalanceTokenNames token={token1} chainId={chainId} />
         </PoolBalanceSymbols>
         {isLargeScreen && (
-          <Row data-testid="pool-balance-chart">
+          <Flex row alignItems="center" data-testid="pool-balance-chart">
             <BalanceChartSide percent={token0.percent} $color={theme.token0} isLeft={true} />
             <BalanceChartSide percent={token1.percent} $color={theme.token1} isLeft={false} />
-          </Row>
+          </Flex>
         )}
       </StatItemColumn>
       {poolData?.tvlUSD && (
@@ -274,7 +278,9 @@ export function PoolDetailsStats({
   )
 }
 
-const StatsTextContainer = styled(Row)`
+const StatsTextContainer = styled.div`
+  display: flex;
+  flex-direction: row;
   gap: 4px;
   width: 100%;
   align-items: flex-end;

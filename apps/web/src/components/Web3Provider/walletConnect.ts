@@ -131,6 +131,8 @@ export const WC_PARAMS = {
   ...getWalletConnectRelayParams(),
 }
 
+/** Optional wagmi connector (Uniswap Wallet URI / deeplink); not wired in `wagmiConfig` today. */
+// eslint-disable-next-line import/no-unused-modules -- exported for forks / extension wiring
 export function uniswapWalletConnect() {
   return createConnector((config) => {
     const wc = walletConnect({

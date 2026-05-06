@@ -1,5 +1,4 @@
 import { MouseoverTooltip, TooltipSize } from 'components/Tooltip'
-import { RowBetween } from 'components/deprecated/Row'
 import { useModalState } from 'hooks/useModalState'
 import { useContext, useEffect, useMemo, useState } from 'react'
 import { Flag, Settings } from 'react-feather'
@@ -121,7 +120,7 @@ export default function DevFlagsBox() {
       }}
     >
       {isOpen ? (
-        <RowBetween>
+        <Flex row width="100%" alignItems="center" justifyContent="space-between">
           <ThemedText.SubHeader>
             {isDevEnv() && 'Local Overrides'}
             {isBetaEnv() && 'Staging Overrides'}
@@ -147,7 +146,7 @@ export default function DevFlagsBox() {
               <Settings width={15} height={15} />
             </Flex>
           </MouseoverTooltip>
-        </RowBetween>
+        </Flex>
       ) : (
         <Flag />
       )}

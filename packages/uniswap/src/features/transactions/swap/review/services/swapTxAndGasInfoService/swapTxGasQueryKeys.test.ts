@@ -32,8 +32,8 @@ describe('getSwapTxAndGasInfoQueryKeySegment', () => {
   })
 
   it('should use tradeless segment when trade is undefined', () => {
-    const inputAmount = { toExact: () => '1.0' }
-    const outputAmount = { toExact: () => '2.0' }
+    const inputAmount = { toExact: (): string => '1.0' }
+    const outputAmount = { toExact: (): string => '2.0' }
     const params = {
       trade: undefined,
       derivedSwapInfo: {
@@ -65,8 +65,8 @@ describe('getSwapTxAndGasInfoQueryKeySegment', () => {
 
 describe('getTradelessQueryKeySegmentFromDerived', () => {
   it('should mirror tradeless key fields from derived swap info', () => {
-    const inputAmount = { toExact: () => '3' }
-    const outputAmount = { toExact: () => '4' }
+    const inputAmount = { toExact: (): string => '3' }
+    const outputAmount = { toExact: (): string => '4' }
     const derived: DerivedSwapInfo = {
       wrapType: WrapType.Unwrap,
       currencies: {

@@ -1,6 +1,6 @@
 import { Fragment, PropsWithChildren, useRef, useState } from 'react'
 import { Popover } from 'ui/src'
-import { MenuContent } from 'uniswap/src/components/menus/ContextMenuContent'
+import { MenuContent } from 'uniswap/src/components/menus/ContextMenuContent.web'
 import { ContextMenuProps } from 'uniswap/src/components/menus/ContextMenuV2'
 import { ContextMenuTriggerMode } from 'uniswap/src/components/menus/types'
 import { isMobileWeb } from 'utilities/src/platform'
@@ -12,6 +12,7 @@ export function ContextMenu({
   isPlacementRight = false,
   offsetX = 0,
   offsetY = 0,
+  onPressAny,
   triggerMode,
   disabled = false,
   children,
@@ -90,7 +91,7 @@ export function ContextMenu({
         This ensures that left-click events are not blocked from propagating,
         keeping normal click behavior intact.
       */}
-      <Popover.Trigger onMouseDown={isLeftClick ? onContextMenu : undefined}>
+      <Popover.Trigger asChild onMouseDown={isLeftClick ? onContextMenu : undefined}>
         {/* eslint-disable-next-line react/forbid-elements */}
         <div ref={triggerContainerRef} onContextMenu={isLeftClick ? undefined : onContextMenu}>
           {children}
@@ -107,7 +108,7 @@ export function ContextMenu({
           transform: [{ translateY: -4 }],
         }}
       >
-        <MenuContent items={menuItems} handleCloseMenu={closeMenu} />
+        <MenuContent items={menuItems} handleCloseMenu={closeMenu} onPressAny={onPressAny} />
       </Popover.Content>
     </Popover>
   )

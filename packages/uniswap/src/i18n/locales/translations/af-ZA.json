@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Naam nie gevind nie",
   "tdp.noInfoAvailable": "Geen tekeninligting beskikbaar nie",
   "tdp.noTestnetSupportDescription": "Sommige toetsnette ondersteun nie ruil, stuur of koop van tekens nie.",
-  "tdp.stats.unsupportedChainDescription": "Tekenstatistieke en kaarte vir {{chain}} is beskikbaar op {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Tekenstatistieke en kaarte vir {{chain}} is beskikbaar op <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Simbool nie gevind nie",
   "testnet.modal.swapDeepLink.description.toProdMode": "Hierdie aksie vereis dat toetsnetmodus gedeaktiveer word. Testnet-modus kan te eniger tyd binne instellings heraktiveer word.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Hierdie aksie vereis dat toetsnetmodus geaktiveer word. Tokens op toetsnette hou geen werklike waarde in nie. Testnet-modus kan enige tyd binne instellings gedeaktiveer word.",

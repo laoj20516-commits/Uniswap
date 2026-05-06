@@ -1,10 +1,10 @@
 import Column from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import styled from 'lib/styled-components'
 import { StyledImage } from 'nft/components/card/media'
 import { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { ThemedText } from 'theme/components'
+import { Flex, styled as tamaguiStyled } from 'ui/src'
 import { breakpoints } from 'ui/src/theme'
 
 const BORDER_RADIUS = '12'
@@ -234,21 +234,27 @@ const InfoContainer = ({ children }: { children: ReactNode }) => {
   return <StyledInfoContainer>{children}</StyledInfoContainer>
 }
 
-const StyledPrimaryRow = styled(Row)`
-  gap: 8px;
-  justify-content: space-between;
-`
+const StyledPrimaryRow = tamaguiStyled(Flex, {
+  row: true,
+  width: '100%',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  gap: '$spacing8',
+})
 
 const PrimaryRow = ({ children }: { children: ReactNode }) => (
   <StyledPrimaryRow>{children}</StyledPrimaryRow>
 )
 
-const StyledPrimaryDetails = styled(Row)`
-  justify-items: center;
-  overflow: hidden;
-  white-space: nowrap;
-  gap: 8px;
-`
+const StyledPrimaryDetails = tamaguiStyled(Flex, {
+  row: true,
+  alignItems: 'center',
+  overflow: 'hidden',
+  gap: '$spacing8',
+  '$platform-web': {
+    whiteSpace: 'nowrap',
+  },
+})
 
 const PrimaryDetails = ({ children }: { children: ReactNode }) => (
   <StyledPrimaryDetails>{children}</StyledPrimaryDetails>
@@ -266,18 +272,24 @@ const PrimaryInfo = ({ children }: { children: ReactNode }) => {
   return <PrimaryInfoContainer>{children}</PrimaryInfoContainer>
 }
 
-const StyledSecondaryRow = styled(Row)`
-  justify-content: space-between;
-`
+const StyledSecondaryRow = tamaguiStyled(Flex, {
+  row: true,
+  width: '100%',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+})
 
 const SecondaryRow = ({ children }: { children: ReactNode }) => (
   <StyledSecondaryRow>{children}</StyledSecondaryRow>
 )
 
-const StyledSecondaryDetails = styled(Row)`
-  overflow: hidden;
-  white-space: nowrap;
-`
+const StyledSecondaryDetails = tamaguiStyled(Flex, {
+  row: true,
+  overflow: 'hidden',
+  '$platform-web': {
+    whiteSpace: 'nowrap',
+  },
+})
 
 const SecondaryDetails = ({ children }: { children: ReactNode }) => (
   <StyledSecondaryDetails>{children}</StyledSecondaryDetails>

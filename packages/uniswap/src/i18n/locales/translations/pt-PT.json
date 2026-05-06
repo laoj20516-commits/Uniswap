@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Nome não encontrado",
   "tdp.noInfoAvailable": "Nenhuma informação de token disponível",
   "tdp.noTestnetSupportDescription": "Em algumas testnets, não há suporte para o swap, o envio ou a compra de tokens.",
-  "tdp.stats.unsupportedChainDescription": "Estatísticas e gráficos de token para {{chain}} estão disponíveis em {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Estatísticas e gráficos de token para {{chain}} estão disponíveis em <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Símbolo não encontrado",
   "testnet.modal.swapDeepLink.description.toProdMode": "Para executar esta ação, o modo testnet deve estar inativo. É possível reativar o modo testnet a qualquer momento nas configurações.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "Para executar esta ação, o modo testnet deve estar inativo. Os tokens em testnets não têm valor real. É possível desativar o modo testnet a qualquer momento nas configurações.",

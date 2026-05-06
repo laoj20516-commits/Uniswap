@@ -15,6 +15,7 @@ import { getLogger } from '../../../utils/logger.js'
 import { loadForServiceConfig } from '../config/forServiceConfig.js'
 import type { FORSupportedToken, FORSupportedTokensResponse } from '../forApi.types.js'
 import { getBackendWebDir } from '../../../utils/runtimePaths.js'
+import { getTransferServiceProvidersLocalStubResponse } from './transferServiceProvidersLocalStubResponse.js'
 
 const FOR_SUPPORTED_TOKENS_JSON = path.join(getBackendWebDir(), 'forSupportedTokens.json')
 
@@ -109,27 +110,10 @@ export function getSupportedTokens(_req: Request): FORSupportedTokensResponse {
  * 本地桩：网关不可达时仍返回通过校验的 `TransferServiceProviders`，避免 Buy 页 RTK Query 500。
  * 生产勿依赖；仅开发/离线联调（由 FOR_TRANSFER_SERVICE_PROVIDERS_LOCAL_STUB 控制）。
  */
-export function getTransferServiceProvidersLocalStub(): { serviceProviders: Array<{
-  serviceProvider: string
-  name: string
-  url: string
-  logos: { darkLogo: string; lightLogo: string }
-  paymentMethods: string[]
-}> } {
-  return {
-    serviceProviders: [
-      {
-        serviceProvider: 'meld',
-        name: 'Meld (local stub)',
-        url: 'https://meldcrypto.com',
-        logos: {
-          darkLogo: 'https://app.uniswap.org/favicon.png',
-          lightLogo: 'https://app.uniswap.org/favicon.png',
-        },
-        paymentMethods: ['card'],
-      },
-    ],
-  }
+export function getTransferServiceProvidersLocalStub(): ReturnType<
+  typeof getTransferServiceProvidersLocalStubResponse
+> {
+  return getTransferServiceProvidersLocalStubResponse()
 }
 
 /** 本地桩：返回最小合法 Quote 响应，避免网关不可达时报 500。 */

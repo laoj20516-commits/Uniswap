@@ -69,7 +69,7 @@ const noopLayer = {
   get: <_P, V>(_param: _P, defaultValue: V): V => defaultValue,
 };
 
-function createNoop<T = any>(): T {
+function createNoop<T = unknown>(): T {
   return new Proxy(
     {} as object,
     {

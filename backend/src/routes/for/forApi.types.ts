@@ -83,3 +83,27 @@ export type FORSupportedFiatCurrency = {
 export type FORSupportedFiatCurrenciesResponse = {
   fiatCurrencies: FORSupportedFiatCurrency[]
 }
+
+// ---------------------------------------------------------------------------
+// TransferServiceProviders（与 packages/uniswap fiatOnRamp types 对齐）
+// ---------------------------------------------------------------------------
+
+export type FORLogo = {
+  darkLogo: string
+  lightLogo: string
+}
+
+export type FORServiceProvider = {
+  serviceProvider: string
+  name: string
+  url: string
+  logos: FORLogo
+  paymentMethods: string[]
+  supportUrl?: string
+  /** 若返回则直接打开，无需再请求 TransferWidgetUrl（WEB-4417）。 */
+  widgetUrl?: string
+}
+
+export type FORServiceProvidersResponse = {
+  serviceProviders: FORServiceProvider[]
+}

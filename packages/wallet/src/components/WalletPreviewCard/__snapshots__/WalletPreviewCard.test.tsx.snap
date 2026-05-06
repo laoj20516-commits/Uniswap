@@ -36,7 +36,6 @@ exports[`renders wallet preview card 1`] = `
           "borderTopWidth": 1,
           "flexDirection": "column",
           "minHeight": 72,
-          "opacity": 1,
           "paddingBottom": 12,
           "paddingLeft": 12,
           "paddingRight": 12,
@@ -48,13 +47,15 @@ exports[`renders wallet preview card 1`] = `
           },
           "shadowOpacity": 0.05,
           "shadowRadius": 8,
+        },
+        {
+          "opacity": 1,
           "transform": [
             {
               "scale": 1,
             },
           ],
         },
-        {},
       ]
     }
   >

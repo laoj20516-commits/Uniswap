@@ -1,4 +1,4 @@
-import { RefObject, startTransition, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { RefObject, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 // modified from https://usehooks.com/usePrevious/
 export function usePrevious<T>(value: T): T | undefined {
@@ -52,9 +52,9 @@ export function useAsyncData<T>(
       const data = await asyncCallback()
       if (isPending) {
         lastCompletedAsyncCallbackRef.current = asyncCallback
-        startTransition(() => {
-          setState((prevState) => ({ ...prevState, data, isLoading: false }))
-        })
+        // Urgent update (same as the error path). Avoid `startTransition` here: transition updates
+        // are deferred and do not flush predictably under RN test renderer / `act`, and loaded data is user-visible.
+        setState((prevState) => ({ ...prevState, data, isLoading: false }))
       }
     }
 

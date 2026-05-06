@@ -1,6 +1,12 @@
-import { createAnimations } from '@tamagui/animations-moti'
-import { Easing } from 'react-native-reanimated'
+import { createAnimations } from '@tamagui/animations-react-native'
+import { Easing } from 'react-native'
+import { STAGGER_SPRING_200_SPRING_CONFIG } from 'ui/src/theme/animations/staggerSpring200'
 
+/**
+ * Web + native: `@tamagui/animations-react-native` drives `Animated` from react-native-web / RN.
+ * This avoids `@tamagui/animations-moti` on web, where CSS-style `transform` strings do not satisfy
+ * Moti's array transform contract (`[moti]: Invalid transform value. Needs to be an array.`).
+ */
 export const animations = createAnimations({
   '100ms': {
     type: 'timing',
@@ -28,12 +34,7 @@ export const animations = createAnimations({
     duration: 200,
   },
   /** Base spring for `animation={['staggerSpring200', { delay }]}` (WALL-6098). */
-  staggerSpring200: {
-    type: 'spring',
-    damping: 30,
-    stiffness: 150,
-    mass: 1,
-  },
+  staggerSpring200: STAGGER_SPRING_200_SPRING_CONFIG,
   '300ms': {
     type: 'timing',
     duration: 300,

@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "नाम नहीं मिला",
   "tdp.noInfoAvailable": "कोई टोकन जानकारी उपलब्ध नहीं",
   "tdp.noTestnetSupportDescription": "कुछ टेस्टनेट टोकन की अदला-बदली, भेजने या खरीदने का समर्थन नहीं करते हैं।",
-  "tdp.stats.unsupportedChainDescription": "{{chain}} के लिए टोकन आँकड़े और चार्ट {{infoLink}}पर उपलब्ध हैं",
+  "tdp.stats.unsupportedChainDescription": "{{chain}} के लिए टोकन आँकड़े और चार्ट <infoLink>info.uniswap.org</infoLink>पर उपलब्ध हैं",
   "tdp.symbolNotFound": "प्रतीक नहीं मिला",
   "testnet.modal.swapDeepLink.description.toProdMode": "इस क्रिया के लिए टेस्टनेट मोड को अक्षम करना आवश्यक है। टेस्टनेट मोड को सेटिंग्स के भीतर किसी भी समय पुनः सक्षम किया जा सकता है।",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "इस क्रिया के लिए टेस्टनेट मोड को सक्षम करना आवश्यक है। टेस्टनेट पर टोकन का कोई वास्तविक मूल्य नहीं होता है। सेटिंग के भीतर टेस्टनेट मोड को कभी भी अक्षम किया जा सकता है।",

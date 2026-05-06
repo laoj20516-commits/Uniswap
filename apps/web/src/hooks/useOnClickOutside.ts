@@ -11,6 +11,12 @@ function nodeContainsClick<T extends HTMLElement>(node: RefObject<T | undefined>
     return false
   }
 
+  // JSDOM (and some unlaid-out nodes) often report a 0×0 rect; treating that as "contains" makes
+  // every `clientX/clientY === 0` look like an inside click and breaks outside-close for portals.
+  if (rect.width <= 0 || rect.height <= 0) {
+    return false
+  }
+
   const withinX = e.clientX >= rect.left && e.clientX <= rect.right
   const withinY = e.clientY >= rect.top && e.clientY <= rect.bottom
 

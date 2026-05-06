@@ -1,5 +1,3 @@
-import Row from 'components/deprecated/Row'
-import styled from 'lib/styled-components'
 import {
   getHeightFromAspectRatio,
   getMediaAspectRatio,
@@ -9,11 +7,13 @@ import { UniformAspectRatio, UniformAspectRatios } from 'nft/types'
 import { ReactNode, useEffect, useRef, useState } from 'react'
 import { Pause, Play } from 'react-feather'
 import { Trans } from 'react-i18next'
+import styledLib from 'lib/styled-components'
 import { colors } from 'theme/colors'
 import { ThemedText } from 'theme/components'
+import { Flex, styled as tamaguiStyled } from 'ui/src'
 import { breakpoints } from 'ui/src/theme'
 
-const StyledImageContainer = styled.div<{ isDisabled?: boolean }>`
+const StyledImageContainer = styledLib.div<{ isDisabled?: boolean }>`
   position: relative;
   pointer-events: auto;
   &:hover {
@@ -41,13 +41,14 @@ interface ImageProps {
   setRenderedHeight?: (renderedHeight: number | undefined) => void
 }
 
-const StyledMediaContainer = styled(Row)`
-  overflow: hidden;
-  border-top-left-radius: 12px;
-  border-top-right-radius: 12px;
-`
+const StyledMediaContainer = tamaguiStyled(Flex, {
+  row: true,
+  overflow: 'hidden',
+  borderTopLeftRadius: '$rounded12',
+  borderTopRightRadius: '$rounded12',
+})
 
-export const StyledImage = styled.img<{
+export const StyledImage = styledLib.img<{
   imageLoading: boolean
   $aspectRatio?: string
   $hidden?: boolean
@@ -110,7 +111,7 @@ interface MediaProps {
   setCurrentTokenPlayingMedia: (tokenId: string | undefined) => void
 }
 
-const PlaybackButton = styled.div<{ pauseButton?: boolean }>`
+const PlaybackButton = styledLib.div<{ pauseButton?: boolean }>`
   display: ${({ pauseButton }) => (pauseButton ? 'block' : 'none')};
   color: ${({ theme }) => theme.accent1};
   position: absolute;
@@ -129,20 +130,21 @@ const PlaybackButton = styled.div<{ pauseButton?: boolean }>`
   }
 `
 
-const StyledVideo = styled.video<{
+const StyledVideo = styledLib.video<{
   $aspectRatio?: string
 }>`
   width: 100%;
   aspect-ratio: ${({ $aspectRatio }) => $aspectRatio};
 `
 
-const StyledInnerMediaContainer = styled(Row)`
-  position: absolute;
-  left: 0px;
-  top: 0px;
-`
+const StyledInnerMediaContainer = tamaguiStyled(Flex, {
+  row: true,
+  position: 'absolute',
+  left: 0,
+  top: 0,
+})
 
-const StyledAudio = styled.audio`
+const StyledAudio = styledLib.audio`
   width: 100%;
   height: 100%;
 `
@@ -254,7 +256,7 @@ export const NftPlayableMedia = ({
   )
 }
 
-const NoContentContainerBackground = styled.div<{ $height?: number }>`
+const NoContentContainerBackground = styledLib.div<{ $height?: number }>`
   position: relative;
   width: 100%;
   height: ${({ $height }) => ($height ? `${$height}px` : 'auto')};
@@ -263,7 +265,7 @@ const NoContentContainerBackground = styled.div<{ $height?: number }>`
     `linear-gradient(90deg, ${theme.surface1} 0%, ${theme.surface3} 95.83%)`};
 `
 
-const NoContentText = styled(ThemedText.BodyPrimary)`
+const NoContentText = styledLib(ThemedText.BodyPrimary)`
   position: absolute;
   text-align: center;
   left: 50%;

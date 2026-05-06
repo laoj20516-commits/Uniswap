@@ -14,11 +14,17 @@ const CustomButtonFrameWithoutCustomProps = styled(XStack, {
   context: buttonStyledContext,
   name: 'Button',
   tag: 'button',
+  // `createAnimations` from `@tamagui/animations-react-native` can replace the host with
+  // `animationDriver.View` (RN Web `div`) when `animation` is set — `tag: 'button'` is not always
+  // the actual DOM node. Keep an explicit button role for a11y + Testing Library `getByRole('button')`.
+  accessibilityRole: 'button',
+  role: 'button',
   group: 'item',
   '$platform-web': {
     containerType: 'normal',
   },
-  animation: 'fast',
+  // Default `animation` is supplied by `Button.tsx` so we can omit the key when a host test id
+  // is present (`"animation" in props` must be false for Tamagui to skip the animation driver).
   // Full style transitions (incl. colors). If rgba / alpha interpolation regresses on a platform, restore WALL-6057 `animateOnly: ['transform']`.
   // instead of setting border: 0 when no border, make it 1px but transparent, so the size or alignment of a button won't change unexpectedly between variants
   borderWidth: 1,
@@ -223,13 +229,12 @@ const CustomButtonFrameWithoutCustomProps = styled(XStack, {
   },
 })
 
-type CustomProps = {
+type CustomButtonFramePublicProps = GetProps<typeof CustomButtonFrameWithoutCustomProps> & {
   'primary-color'?: string
-  onPress?: () => void
 }
 
 type CustomButtonWithExtraProps = typeof CustomButtonFrameWithoutCustomProps & {
-  (props: CustomProps & GetProps<typeof CustomButtonFrameWithoutCustomProps>): JSX.Element | null
+  (props: CustomButtonFramePublicProps): JSX.Element | null
 }
 
 export const CustomButtonFrame = CustomButtonFrameWithoutCustomProps as CustomButtonWithExtraProps

@@ -164,6 +164,7 @@ export function NotificationToast({
         <NotificationContentSmall
           icon={icon}
           postCaptionElement={postCaptionElement}
+          subtitle={subtitle}
           title={title}
           contentOverride={contentOverride}
           onPress={onNotificationPress}
@@ -273,6 +274,7 @@ function NotificationContent({
 
 function NotificationContentSmall({
   title,
+  subtitle,
   icon,
   postCaptionElement,
   onPress,
@@ -293,14 +295,21 @@ function NotificationContentSmall({
         ) : (
           <Flex row alignItems="center" gap="$spacing8" justifyContent="flex-start" pr="$spacing4">
             {icon && <Flex>{icon}</Flex>}
-            <Text
-              adjustsFontSizeToFit
-              numberOfLines={title.length > MAX_TEXT_LENGTH ? 2 : 1}
-              testID={TestID.NotificationToastTitle}
-              variant={title.length > MAX_TEXT_LENGTH ? 'body3' : 'body2'}
-            >
-              {title}
-            </Text>
+            <Flex shrink alignItems="flex-start" flexDirection="column" gap="$spacing2">
+              <Text
+                adjustsFontSizeToFit
+                numberOfLines={subtitle ? 1 : title.length > MAX_TEXT_LENGTH ? 2 : 1}
+                testID={TestID.NotificationToastTitle}
+                variant={subtitle || title.length > MAX_TEXT_LENGTH ? 'body3' : 'body2'}
+              >
+                {title}
+              </Text>
+              {subtitle ? (
+                <Text color="$neutral2" numberOfLines={1} variant="body3">
+                  {subtitle}
+                </Text>
+              ) : null}
+            </Flex>
             {postCaptionElement && <Flex>{postCaptionElement}</Flex>}
           </Flex>
         )}

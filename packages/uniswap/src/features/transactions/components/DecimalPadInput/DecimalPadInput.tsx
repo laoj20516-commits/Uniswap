@@ -343,7 +343,9 @@ export const DecimalPadInput = memo(
     useEffect(() => {
       // Clear the interval when the component unmounts.
       // This shouldn't be necessary, but it's a good practice to avoid potential issues with `onLongPressEnd` not firing in some unknown edge case.
-      return () => stopDeleting()
+      return (): void => {
+        stopDeleting()
+      }
     }, [stopDeleting])
 
     return (

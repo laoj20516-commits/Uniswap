@@ -101,12 +101,7 @@ function assertExploreStatsShape(stats: Record<string, unknown>, label: string):
     stats.historicalProtocolVolume != null && typeof stats.historicalProtocolVolume === 'object',
     `${label}: historicalProtocolVolume`,
   )
-  const topRaw = stats.topTokens
-  check(topRaw != null && typeof topRaw === 'object', `${label}: topTokens`)
-  const topTokens = topRaw as Record<string, unknown>
-  for (const k of ['hourly', 'daily', 'weekly', 'monthly', 'yearly']) {
-    check(Array.isArray(topTokens[k]), `${label}: topTokens.${k} is array`)
-  }
+  check(stats.topTokens === undefined, `${label}: topTokens omitted (official parity)`)
 }
 
 async function main(): Promise<void> {
@@ -127,7 +122,7 @@ async function main(): Promise<void> {
     const tokenStats = (body.stats as Record<string, unknown>).tokenStats as unknown[]
     if (tokenStats.length > 0) {
       const t0 = tokenStats[0] as Record<string, unknown>
-      check(typeof t0.chainName === 'string' && t0.chainName.length > 0, 'ExploreStats: tokenStats[0].chainName')
+      check(t0.chainName === undefined, 'ExploreStats: tokenStats[0].chainName omitted (official parity)')
     }
     console.log('OK ExploreStats')
   }
@@ -141,8 +136,8 @@ async function main(): Promise<void> {
     const body = json as Record<string, unknown>
     check(body.dailyProtocolTvl != null, 'ProtocolStats: dailyProtocolTvl')
     check(body.historicalProtocolVolume != null, 'ProtocolStats: historicalProtocolVolume')
-    check(body.chainId != null, 'ProtocolStats: chainId')
-    check(typeof body.chainName === 'string' && body.chainName.length > 0, 'ProtocolStats: chainName')
+    check(body.chainId == null, 'ProtocolStats: chainId omitted (official parity)')
+    check(body.chainName == null, 'ProtocolStats: chainName omitted (official parity)')
     console.log('OK ProtocolStats')
   }
 

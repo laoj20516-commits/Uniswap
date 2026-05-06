@@ -3,7 +3,7 @@ import { AppErrorNotification } from 'uniswap/src/features/notifications/types'
 import { NotificationToast } from 'wallet/src/features/notifications/components/NotificationToast'
 
 export function ErrorNotification({
-  notification: { address, errorMessage, hideDelay },
+  notification: { address, errorMessage, errorCode, hideDelay },
 }: {
   notification: AppErrorNotification
 }): JSX.Element {
@@ -14,6 +14,7 @@ export function ErrorNotification({
       hideDelay={hideDelay}
       icon={<AlertTriangleFilled color="$neutral2" size="$icon.24" />}
       title={errorMessage}
+      subtitle={errorCode}
     />
   )
 }

@@ -38,6 +38,10 @@ module.exports = {
     ],
   },
   displayName: 'UI Package',
+  testPathIgnorePatterns: [
+    ...(Array.isArray(preset.testPathIgnorePatterns) ? preset.testPathIgnorePatterns : []),
+    '\\.web\\.test\\.[^.]+$', // run only under `jest.config.web.cjs` (jsdom + .web.tsx resolution)
+  ],
   collectCoverageFrom: [
     'src/**/*.{js,ts,tsx}',
     '!src/**/*.stories.**',
@@ -60,5 +64,10 @@ module.exports = {
     ...(preset.setupFiles ?? []),
     './jest-setup.js',
     '../../node_modules/react-native-gesture-handler/jestSetup.js',
+  ],
+  setupFilesAfterEnv: [
+    ...(preset.setupFilesAfterEnv ?? []),
+    '<rootDir>/../../config/jest-presets/jest/registerWebSnapshotSerializers.cjs',
+    '<rootDir>/jest-fail-on-console-setup.cjs',
   ],
 };

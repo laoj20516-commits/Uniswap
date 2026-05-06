@@ -2,6 +2,7 @@ import userEvent from '@testing-library/user-event'
 import { CurrentPageBreadcrumb } from 'components/BreadcrumbNav'
 import { NATIVE_CHAIN_ID } from 'constants/tokens'
 import { TokenFromList } from 'state/lists/tokenFromList'
+import { directNonEmptyTextNodes } from 'test-utils/directNonEmptyTextNodes'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { nativeOnChain } from 'uniswap/src/constants/tokens'
@@ -39,5 +40,17 @@ describe('BreadcrumbNav', () => {
 
     await userEvent.hover(screen.getByTestId('current-breadcrumb'))
     expect(screen.queryByTestId('breadcrumb-hover-copy')).not.toBeInTheDocument()
+  })
+
+  it('pool breadcrumb: address row has no raw text nodes under Tamagui Flex (shortened address in Text)', async () => {
+    await renderAndFlush(
+      <CurrentPageBreadcrumb
+        address="0x88e6a0c2ddd26feeb64f039a2c41296fcb3f5640"
+        poolName="USDC / ETH"
+      />,
+    )
+    expect(screen.getByText('USDC / ETH')).toBeInTheDocument()
+    const addressRow = screen.getByTestId('breadcrumb-token-address')
+    expect(directNonEmptyTextNodes(addressRow)).toHaveLength(0)
   })
 })

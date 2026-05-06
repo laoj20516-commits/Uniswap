@@ -26,6 +26,8 @@ exports[`LinkButton renders without error 1`] = `
           "borderTopLeftRadius": 12,
           "borderTopRightRadius": 12,
           "flexDirection": "column",
+        },
+        {
           "opacity": 1,
           "transform": [
             {
@@ -33,7 +35,6 @@ exports[`LinkButton renders without error 1`] = `
             },
           ],
         },
-        {},
       ]
     }
   >

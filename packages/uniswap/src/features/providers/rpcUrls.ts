@@ -118,7 +118,7 @@ export function getOrderedJsonRpcHttpUrls(chainId: number, preferBackendProxy: b
   const seen = new Set<string>()
   const out: string[] = []
 
-  const add = (url: string | null | undefined) => {
+  const add = (url: string | null | undefined): void => {
     if (url && !seen.has(url)) {
       seen.add(url)
       out.push(url)

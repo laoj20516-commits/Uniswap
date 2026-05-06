@@ -33,6 +33,7 @@
  * 与 `disableNetConnect()` 配套，仍是真实 HTTP 客户端栈，而非 `jest.mock('axios')`。
  */
 import nock from 'nock'
+import { getTransferServiceProvidersLocalStubResponse } from 'uniswap/src/features/fiatOnRamp/transferServiceProvidersLocalStubResponse'
 import {
   decodeFunctionData,
   encodeFunctionResult,
@@ -63,6 +64,7 @@ import {
   zora,
 } from 'viem/chains'
 import { getChainContractAddress } from 'viem/utils'
+import { MULTICALL_ADDRESSES } from '@uniswap/sdk-core'
 import { getQuicknodeEndpointUrl } from 'uniswap/src/features/chains/chainInfo'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { getJestErc20SymbolReadFixture } from 'test-utils/jestErc20RpcReadFixtures'
@@ -107,6 +109,55 @@ const CHAIN_BY_ID = buildChainById(VIEM_CHAINS_FOR_JEST_RPC)
 const MAINNET_MULTICALL3: Address = getAddress(
   getChainContractAddress({ chain: mainnet, contract: 'multicall3' }),
 )
+
+/** Matches `hooks/useCurrentBlockTimestamp` / Interface Multicall `getCurrentBlockTimestamp`. */
+const JEST_INTERFACE_MULTICALL_GET_CURRENT_BLOCK_TIMESTAMP_ABI = [
+  {
+    inputs: [],
+    name: 'getCurrentBlockTimestamp',
+    outputs: [{ internalType: 'uint256', name: 'timestamp', type: 'uint256' }],
+    stateMutability: 'view',
+    type: 'function',
+  },
+] as const
+
+/**
+ * Deterministic seconds value for Interface Multicall `getCurrentBlockTimestamp` in Jest RPC stubs
+ * (`eth_call` direct or Multicall3 `aggregate3` inner call).
+ */
+export const JEST_STUB_INTERFACE_MULTICALL_BLOCK_TIMESTAMP_SEC = 1700000000n
+
+function resolveUniswapInterfaceMulticallAddress(chainId: number): Address | undefined {
+  const raw = MULTICALL_ADDRESSES[chainId as keyof typeof MULTICALL_ADDRESSES]
+  return raw ? getAddress(raw) : undefined
+}
+
+function tryEncodeInterfaceMulticallGetCurrentBlockTimestampReturn(
+  contract: Hex,
+  data: Hex,
+  chainId: number,
+): Hex | undefined {
+  const expected = resolveUniswapInterfaceMulticallAddress(chainId)
+  if (!expected || contract.toLowerCase() !== expected.toLowerCase()) {
+    return undefined
+  }
+  try {
+    const decoded = decodeFunctionData({
+      abi: JEST_INTERFACE_MULTICALL_GET_CURRENT_BLOCK_TIMESTAMP_ABI,
+      data,
+    })
+    if (decoded.functionName !== 'getCurrentBlockTimestamp') {
+      return undefined
+    }
+    return encodeFunctionResult({
+      abi: JEST_INTERFACE_MULTICALL_GET_CURRENT_BLOCK_TIMESTAMP_ABI,
+      functionName: 'getCurrentBlockTimestamp',
+      result: JEST_STUB_INTERFACE_MULTICALL_BLOCK_TIMESTAMP_SEC,
+    })
+  } catch {
+    return undefined
+  }
+}
 
 function resolveMulticall3Address(chainId: number): Address {
   const chain = CHAIN_BY_ID.get(chainId)
@@ -182,6 +233,14 @@ function encodeAggregate3EthCallReturn(data: Hex, chainId: number): Hex {
     result: 0n,
   })
   const returnTuples = calls.map((call) => {
+    const innerMcReturn = tryEncodeInterfaceMulticallGetCurrentBlockTimestampReturn(
+      call.target,
+      call.callData,
+      chainId,
+    )
+    if (innerMcReturn !== undefined) {
+      return { success: true as const, returnData: innerMcReturn }
+    }
     try {
       const inner = decodeFunctionData({
         abi: erc20Abi,
@@ -221,6 +280,10 @@ function encodeJestEthCallReturn(to: Hex, data: Hex, chainId: number): Hex {
   const toLower = to.toLowerCase()
   if (toLower === multicall3.toLowerCase()) {
     return encodeAggregate3EthCallReturn(data, chainId)
+  }
+  const directMc = tryEncodeInterfaceMulticallGetCurrentBlockTimestampReturn(to, data, chainId)
+  if (directMc !== undefined) {
+    return directMc
   }
   try {
     const decoded = decodeFunctionData({
@@ -519,6 +582,13 @@ export function installPersistentLocalhostApiNocks(): void {
       .reply(200, { requestId: 'jest-localhost-nock', tokens: [] })
     nock(origin).persist().get('/api/csrf-token').reply(200, { token: 'jest-csrf-stub' })
     nock(origin).persist().get('/api/trading/csrf-token').reply(200, { token: 'jest-csrf-stub' })
+
+    // FOR: `useFiatOnRampAggregatorTransferServiceProvidersQuery` POSTs here when AccountDrawer shows `EmptyWallet`.
+    // Body matches backend `getTransferServiceProvidersLocalStub` (see transferServiceProvidersLocalStubResponse.ts).
+    nock(origin)
+      .persist()
+      .post('/api/for/TransferServiceProviders')
+      .reply(200, () => getTransferServiceProvidersLocalStubResponse())
 
     // Unitags: `Identicon` / send flows / modals call `useUnitagsAddressQuery` → GET `/api/unitags/address`.
     nock(origin).persist().get('/api/unitags/address').query(true).reply(200, {})

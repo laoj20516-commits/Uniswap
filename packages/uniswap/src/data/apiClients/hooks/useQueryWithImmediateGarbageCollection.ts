@@ -61,7 +61,9 @@ export function useQueryWithImmediateGarbageCollection<T>(
       }
     }, immediateGcTime - timeSinceLastUpdate)
 
-    return () => clearTimeout(timeout)
+    return (): void => {
+      clearTimeout(timeout)
+    }
   }, [dataUpdatedAt, immediateGcTime, queryClient, queryKey, skip])
 
   return result

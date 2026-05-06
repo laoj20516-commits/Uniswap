@@ -64,21 +64,40 @@ export function useWebDialogExitComplete(options: {
     }
   }, [isOpen, enabled, onExitAnimationComplete, fireComplete])
 
+  const shouldIgnoreBubbledTransition = useCallback((e: TransitionEvent) => {
+    const target = e.target as unknown
+    const currentTarget = e.currentTarget as unknown
+    if (
+      target instanceof Node &&
+      currentTarget instanceof Node &&
+      target !== currentTarget &&
+      currentTarget.contains(target)
+    ) {
+      return true
+    }
+    return false
+  }, [])
+
+  const transitionPropertyName = useCallback((e: TransitionEvent) => {
+    const native = (e as unknown as { nativeEvent?: TransitionEvent }).nativeEvent
+    return native?.propertyName ?? e.propertyName
+  }, [])
+
   const onOverlayTransitionEnd = useCallback(
     (e: TransitionEvent) => {
       if (!enabled || isOpen || firedRef.current) {
         return
       }
-      if (e.target !== e.currentTarget) {
+      if (shouldIgnoreBubbledTransition(e)) {
         return
       }
-      if (!['opacity', 'transform'].includes(e.propertyName)) {
+      if (!['opacity', 'transform'].includes(transitionPropertyName(e))) {
         return
       }
       overlayDoneRef.current = true
       tryComplete()
     },
-    [enabled, isOpen, tryComplete],
+    [enabled, isOpen, shouldIgnoreBubbledTransition, transitionPropertyName, tryComplete],
   )
 
   const onContentTransitionEnd = useCallback(
@@ -86,16 +105,16 @@ export function useWebDialogExitComplete(options: {
       if (!enabled || isOpen || firedRef.current) {
         return
       }
-      if (e.target !== e.currentTarget) {
+      if (shouldIgnoreBubbledTransition(e)) {
         return
       }
-      if (!['opacity', 'transform'].includes(e.propertyName)) {
+      if (!['opacity', 'transform'].includes(transitionPropertyName(e))) {
         return
       }
       contentDoneRef.current = true
       tryComplete()
     },
-    [enabled, isOpen, tryComplete],
+    [enabled, isOpen, shouldIgnoreBubbledTransition, transitionPropertyName, tryComplete],
   )
 
   return { onOverlayTransitionEnd, onContentTransitionEnd }

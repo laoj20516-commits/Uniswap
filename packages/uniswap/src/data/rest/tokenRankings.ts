@@ -10,8 +10,8 @@ import {
 } from '@uniswap/client-explore/dist/uniswap/explore/v1/service_pb'
 
 import { restQueryEnabled, uniswapGetTransport } from 'uniswap/src/data/rest/base'
-import { shouldServeExploreConnectRestFixtureForChainId } from 'uniswap/src/data/rest/fixtures/connectRestFixtureEnv'
 import { fetchTokenRankingsFixture } from 'uniswap/src/data/rest/fixtures/fetchConnectRestExploreFixture'
+import { useExploreRestFixtureBranch } from 'uniswap/src/data/rest/restFixtureBranch'
 import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS, ONE_MINUTE_MS } from 'utilities/src/time/time'
 import { parseProtectionInfo, parseSafetyLevel } from 'uniswap/src/data/rest/utils'
 import { fromGraphQLChain } from 'uniswap/src/features/chains/utils'
@@ -36,8 +36,8 @@ export function useTokenRankingsQuery(
   const chainKey = input?.chainId ?? ''
   const chainIdForFixture =
     input?.chainId !== undefined && input.chainId !== null ? String(input.chainId) : undefined
-  const useFixtureBranch = shouldServeExploreConnectRestFixtureForChainId(chainIdForFixture)
   const liveEnabled = restQueryEnabled(input, enabled)
+  const { useFixtureBranch, useLiveBranch } = useExploreRestFixtureBranch(chainIdForFixture, liveEnabled)
 
   const fixtureQuery = useQuery({
     queryKey: ['connectRestFixture', 'TokenRankings', chainKey],
@@ -50,7 +50,7 @@ export function useTokenRankingsQuery(
 
   const liveQuery = useConnectQuery(tokenRankings, input, {
     transport: uniswapGetTransport,
-    enabled: !useFixtureBranch && liveEnabled,
+    enabled: useLiveBranch,
     staleTime: ONE_MINUTE_MS,
     callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
   })

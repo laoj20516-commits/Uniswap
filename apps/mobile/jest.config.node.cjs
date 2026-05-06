@@ -15,6 +15,7 @@ const presetShared = require('../../config/jest-presets/jest/jest-preset-shared'
 const { resolveMobileAppJestCacheDirectory } = require('../../config/jest-presets/jest/mobile-jest-cache-directory.cjs')
 
 const mobileRoot = __dirname
+const repoRoot = path.join(mobileRoot, '../..')
 
 /** @type {import('jest').Config} */
 module.exports = {
@@ -30,13 +31,16 @@ module.exports = {
   testMatch: ['**/*.node.test.ts', '**/*.node.test.tsx'],
   // Node saga tests: shared preset `setup.js` (RN mocks) is still safe under `testEnvironment: 'node'`.
   setupFiles: [...(presetShared.setupFiles ?? [])],
-  setupFilesAfterEnv: [...(presetShared.setupFilesAfterEnv ?? [])],
+  setupFilesAfterEnv: [
+    ...(presetShared.setupFilesAfterEnv ?? []),
+    '<rootDir>/../../config/jest-presets/jest/registerWebSnapshotSerializers.cjs',
+  ],
   moduleNameMapper: {
     // Must precede preset `^src/(.*)$` (first match wins).
     '^src/features/walletConnect/api$': '<rootDir>/src/test/mocks/walletConnect-api.node.ts',
     ...presetShared.moduleNameMapper,
+    '^react-redux$': path.join(repoRoot, 'node_modules/react-redux'),
     '^utilities/src/platform$': '<rootDir>/src/test/mocks/utilities-platform.ts',
-    '^react-native-device-info$': '<rootDir>/src/test/mocks/react-native-device-info.ts',
     '^react-native-gesture-handler$': '<rootDir>/src/test/mocks/react-native-gesture-handler.ts',
     '^expo-blur$': path.join(mobileRoot, '../../config/build-mocks/expo-blur.web.cjs'),
     '^expo-linear-gradient$': '<rootDir>/src/test/mocks/expo-linear-gradient.ts',

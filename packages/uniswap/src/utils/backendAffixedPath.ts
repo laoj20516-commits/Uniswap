@@ -1,3 +1,5 @@
+import { isLoopbackHttpOrigin } from 'uniswap/src/utils/isLoopbackHttpOrigin'
+
 /**
  * CRA dev：浏览器页面 + backend base 为 loopback 时，返回同源相对 path，
  * 由 setupProxy 转发，避免 connect-src CSP 与跨端口绝对 URL。
@@ -24,7 +26,7 @@ export function resolveBackendAffixedPath(
     return path
   }
   const trimmed = rawBackendBase.replace(/\/$/, '')
-  const loopbackBackend = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(trimmed)
+  const loopbackBackend = isLoopbackHttpOrigin(trimmed)
   if (loopbackBackend && pageHostname) {
     return path
   }

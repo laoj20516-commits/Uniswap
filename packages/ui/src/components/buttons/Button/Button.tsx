@@ -1,5 +1,5 @@
 import { forwardRef } from 'react'
-import { withStaticProperties, type TamaguiElement } from 'tamagui'
+import { withStaticProperties, type GetProps, type TamaguiElement } from 'tamagui'
 import { useLayoutAnimationOnChange } from 'ui/src/animations'
 import { CustomButtonFrame } from 'ui/src/components/buttons/Button/components/CustomButtonFrame/CustomButtonFrame'
 import { CustomButtonText } from 'ui/src/components/buttons/Button/components/CustomButtonText/CustomButtonText'
@@ -12,6 +12,7 @@ import { useIsStringOrTransTag } from 'ui/src/components/buttons/Button/hooks/us
 import type { ButtonProps } from 'ui/src/components/buttons/Button/types'
 import { getIconPosition } from 'ui/src/components/buttons/Button/utils/getIconPosition'
 import { getIsButtonDisabled } from 'ui/src/components/buttons/Button/utils/getIsButtonDisabled'
+import { resolveHostTestableButtonFrameProps } from 'ui/src/utils/resolveHostTestableFrameAnimation'
 
 const ButtonComponent = forwardRef<TamaguiElement, ButtonProps>(function Button(
   {
@@ -51,6 +52,9 @@ const ButtonComponent = forwardRef<TamaguiElement, ButtonProps>(function Button(
     'custom-background-color': customBackgroundColor,
   })
 
+  const { frameProps, animationForFrame } = resolveHostTestableButtonFrameProps(props)
+  const framePropsForHost = frameProps as Omit<GetProps<typeof CustomButtonFrame>, 'animation'>
+
   return (
     <CustomButtonFrame
       ref={ref}
@@ -62,7 +66,8 @@ const ButtonComponent = forwardRef<TamaguiElement, ButtonProps>(function Button(
       iconPosition={iconPosition}
       custom-background-color={customBackgroundColor}
       dd-action-name={props['dd-action-name'] ?? (typeof children === 'string' ? children : undefined)}
-      {...props}
+      {...framePropsForHost}
+      {...(animationForFrame !== undefined ? { animation: animationForFrame } : {})}
       disabled={buttonDisabled}
       onPress={handleOnPress}
     >

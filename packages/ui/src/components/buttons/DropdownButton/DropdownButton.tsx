@@ -1,5 +1,5 @@
 import { Fragment, cloneElement, forwardRef, useMemo } from 'react'
-import { TamaguiElement, withStaticProperties } from 'tamagui'
+import { TamaguiElement, withStaticProperties, type GetProps } from 'tamagui'
 import { ThemedIcon, ThemedIconFromLabelStyle } from 'ui/src/components/buttons/Button/components/ThemedIcon'
 import { useButtonTextLabelStyle } from 'ui/src/components/buttons/Button/hooks/useButtonTextLabelStyle'
 import { useIsStringOrTransTag } from 'ui/src/components/buttons/Button/hooks/useIsStringOrTransTag'
@@ -12,6 +12,7 @@ import { DropdownButtonProps } from 'ui/src/components/buttons/DropdownButton/ty
 import { IconProps } from 'ui/src/components/factories/createIcon'
 import { RotatableChevron } from 'ui/src/components/icons'
 import { Flex } from 'ui/src/components/layout/Flex'
+import { resolveHostTestableButtonFrameProps } from 'ui/src/utils/resolveHostTestableFrameAnimation'
 
 type LeftContainerProps = Pick<DropdownButtonProps, 'elementPositioning' | 'children' | 'icon'> & {
   label: DropdownButtonProps['children']
@@ -72,13 +73,17 @@ const DropdownButtonComponent = forwardRef<TamaguiElement, DropdownButtonProps>(
     'custom-background-color': props.backgroundColor,
   })
 
+  const { frameProps, animationForFrame } = resolveHostTestableButtonFrameProps(props)
+  const framePropsForHost = frameProps as Omit<GetProps<typeof DropdownButtonFrame>, 'animation'>
+
   return (
     <DropdownButtonFrame
       ref={ref}
       iconPosition={getIconPosition('before')}
       emphasis={emphasis}
       isExpanded={isExpanded}
-      {...props}
+      {...framePropsForHost}
+      {...(animationForFrame !== undefined ? { animation: animationForFrame } : {})}
       disabled={buttonDisabled}
     >
       <LeftContainer icon={icon} elementPositioning={elementPositioning} label={children}>

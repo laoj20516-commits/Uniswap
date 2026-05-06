@@ -174,6 +174,10 @@ export type AppTestProvidersProps = PropsWithChildren<{
    * Prefer this over nesting a second `StatsigTestProvider` (invalid duplicate client context).
    */
   statsigGateValues?: Record<string, boolean>
+  /**
+   * Prepended to {@link defaultApolloMocks} so specific operations match first (`MockedProvider` order).
+   */
+  apolloMocks?: MockedResponse[]
 }>
 
 /**
@@ -183,7 +187,8 @@ export type AppTestProvidersProps = PropsWithChildren<{
  *
  * Same ordering as production `index.tsx` where it matters for wagmi + Connection.
  */
-export function AppTestProviders({ children, web3Updater, statsigGateValues }: AppTestProvidersProps) {
+export function AppTestProviders({ children, web3Updater, statsigGateValues, apolloMocks }: AppTestProvidersProps) {
+  const mergedApolloMocks = [...(apolloMocks ?? []), ...defaultApolloMocks]
   return (
     <HelmetProvider>
       {/*
@@ -196,7 +201,7 @@ export function AppTestProviders({ children, web3Updater, statsigGateValues }: A
           <QueryClientProvider client={webTestQueryClient}>
             <BrowserRouter>
               <Web3Provider>
-                <MockedProvider mocks={defaultApolloMocks} showWarnings={false}>
+                <MockedProvider mocks={mergedApolloMocks} showWarnings={false}>
                   <AssetActivityProvider>
                     <TokenBalancesProvider>
                       <ReactRouterUrlProvider>

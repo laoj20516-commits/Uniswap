@@ -3,16 +3,10 @@ import { Currency } from '@uniswap/sdk-core'
 import React, { ReactNode, useCallback, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useDispatch } from 'react-redux'
-import { CheckCircleFilled } from 'ui/src/components/icons/CheckCircleFilled'
-import { CoinConvert } from 'ui/src/components/icons/CoinConvert'
-import { CopyAlt } from 'ui/src/components/icons/CopyAlt'
-import { Heart } from 'ui/src/components/icons/Heart'
-import { InfoCircleFilled } from 'ui/src/components/icons/InfoCircleFilled'
-import { Eye } from 'ui/src/components/icons/Eye'
-import { EyeOff } from 'ui/src/components/icons/EyeOff'
-import { ReceiveAlt } from 'ui/src/components/icons/ReceiveAlt'
-import { SendAction } from 'ui/src/components/icons/SendAction'
-import { ShareArrow } from 'ui/src/components/icons/ShareArrow'
+import {
+  TokenContextMenuAction,
+  buildTokenContextMenuDropdownOptions,
+} from 'uniswap/src/components/lists/items/tokens/tokenOptionItemContextMenuOptions'
 import { ContextMenu, ContextMenuProps, MenuOptionItem } from 'uniswap/src/components/menus/ContextMenuV2'
 import { ContextMenuTriggerMode } from 'uniswap/src/components/menus/types'
 import { UNISWAP_WEB_URL } from 'uniswap/src/constants/urls'
@@ -33,18 +27,9 @@ import { getTokenDetailsURL } from 'uniswap/src/utils/linking'
 import { isWeb } from 'utilities/src/platform'
 import { useTrace } from 'utilities/src/telemetry/trace/TraceContext'
 
-const COPY_CLOSE_DELAY = 400
+export { TokenContextMenuAction }
 
-export enum TokenContextMenuAction {
-  CopyAddress = 'copyAddress',
-  Favorite = 'favorite', // wallet-only
-  Swap = 'swap',
-  Send = 'send',
-  Receive = 'receive',
-  Share = 'share',
-  ViewDetails = 'viewDetails',
-  HideToken = 'hideToken',
-}
+const COPY_CLOSE_DELAY = 400
 
 interface TokenOptionItemContextMenuProps {
   children: ReactNode
@@ -178,114 +163,34 @@ function _TokenOptionItemContextMenu({
   }, [closeMenu, handleShareToken, id])
 
   const dropdownOptions: MenuOptionItem[] = useMemo(() => {
-    const options: MenuOptionItem[] = []
-
-    const hasMeaningfulPortfolioBalance =
-      portfolioBalance &&
-      portfolioBalance.quantity > 0 &&
-      portfolioBalance.balanceUSD != null &&
-      portfolioBalance.balanceUSD > 0
-
-    if (actions.includes(TokenContextMenuAction.CopyAddress)) {
-      if (isWeb) {
-        // onCopyAddress does not trigger a toast on web, so we display success in-line instead
-        options.push({
-          onPress: onCopyAddress,
-          disabled: currency.isNative,
-          label: copiedAddress ? t('notification.copied.address') : t('common.copy.address'),
-          Icon: copiedAddress ? CheckCircleFilled : CopyAlt,
-          closeDelay: COPY_CLOSE_DELAY,
-          iconColor: copiedAddress ? '$statusSuccess' : '$neutral2',
-        })
-      } else {
-        options.push({
-          onPress: onCopyAddress,
-          disabled: currency.isNative,
-          label: t('common.copy.address'),
-          Icon: CopyAlt,
-          iconColor: '$neutral2',
-        })
-      }
-    }
-
-    if (actions.includes(TokenContextMenuAction.Favorite)) {
-      options.push({
-        onPress: onToggleFavorite,
-        label: isFavoriteToken
-          ? t('explore.wallets.favorite.action.remove.short')
-          : t('explore.tokens.favorite.action.add'),
-        Icon: Heart,
-        closeDelay: COPY_CLOSE_DELAY,
-        iconColor: isFavoriteToken ? '$accent1' : '$neutral2',
-      })
-    }
-
-    if (actions.includes(TokenContextMenuAction.Swap)) {
-      options.push({
-        onPress: onNavigateToSwap,
-        label: t('common.button.swap'),
-        Icon: CoinConvert,
-        iconColor: '$neutral2',
-      })
-    }
-
-    if (actions.includes(TokenContextMenuAction.Send)) {
-      options.push({
-        onPress: onNavigateToSend,
-        label: t('common.button.send'),
-        Icon: SendAction,
-        iconColor: '$neutral2',
-      })
-    }
-
-    if (account && actions.includes(TokenContextMenuAction.Receive)) {
-      options.push({
-        onPress: onNavigateToReceive,
-        label: t('common.button.receive'),
-        Icon: ReceiveAlt,
-        iconColor: '$neutral2',
-      })
-    }
-
-    if (actions.includes(TokenContextMenuAction.Share)) {
-      options.push({
-        onPress: onShare,
-        label: copiedUrl ? t('notification.copied.linkUrl') : t('common.button.share'),
-        Icon: copiedUrl ? CheckCircleFilled : ShareArrow,
-        closeDelay: COPY_CLOSE_DELAY,
-        iconColor: copiedUrl ? '$statusSuccess' : '$neutral2',
-      })
-    }
-
-    if (actions.includes(TokenContextMenuAction.ViewDetails)) {
-      options.push({
-        onPress: onNavigateToTokenDetails,
-        label: t('token.details'),
-        Icon: InfoCircleFilled,
-        iconColor: '$neutral2',
-      })
-    }
-
-    if (actions.includes(TokenContextMenuAction.HideToken) && hasMeaningfulPortfolioBalance && walletAddress) {
-      const isVisible = !(portfolioBalance.isHidden ?? false)
-      options.push({
-        onPress: onTogglePortfolioTokenVisibility,
-        label: isVisible ? t('tokens.action.hide') : t('tokens.action.unhide'),
-        Icon: isVisible ? EyeOff : Eye,
-        showDivider: true,
-        iconColor: '$neutral2',
-      })
-    }
-
-    return options
+    return buildTokenContextMenuDropdownOptions({
+      actions,
+      t,
+      isWeb,
+      copiedAddress,
+      copiedUrl,
+      currency,
+      account,
+      portfolioBalance,
+      walletAddress,
+      isFavoriteToken,
+      onCopyAddress,
+      onToggleFavorite,
+      onNavigateToSwap,
+      onNavigateToSend,
+      onNavigateToReceive,
+      onShare,
+    onNavigateToTokenDetails,
+    onTogglePortfolioTokenVisibility,
+  })
   }, [
     actions,
     account,
+    currency,
     portfolioBalance,
     walletAddress,
     onTogglePortfolioTokenVisibility,
     onCopyAddress,
-    currency.isNative,
     copiedAddress,
     t,
     onToggleFavorite,

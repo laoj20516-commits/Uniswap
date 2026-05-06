@@ -22,7 +22,7 @@ export function useIsChromeWindowFocused(): boolean {
 
       chrome.windows.onFocusChanged.addListener(onFocusChangedListener)
 
-      return () => {
+      return (): void => {
         chrome.windows.onFocusChanged.removeListener(onFocusChangedListener)
       }
     }, []),
@@ -43,7 +43,9 @@ export function useIsChromeWindowFocusedWithTimeout(timeoutInMs: number): boolea
     }
 
     const timeout = setTimeout(() => setIsFocusedWithTimeout(false), timeoutInMs)
-    return () => clearTimeout(timeout)
+    return (): void => {
+      clearTimeout(timeout)
+    }
   }, [isFocused, timeoutInMs])
 
   return isFocusedWithTimeout

@@ -1,19 +1,23 @@
 import { Currency } from '@uniswap/sdk-core'
 import CurrencyLogo from 'components/Logo/CurrencyLogo'
-import Row from 'components/deprecated/Row'
 import { PrefetchBalancesWrapper } from 'graphql/data/apollo/AdaptiveTokenBalancesProvider'
 import styled from 'lib/styled-components'
 import { Trans } from 'react-i18next'
 import { ThemedText } from 'theme/components'
 import { ClickableStyle } from 'theme/components/styles'
-import { Text } from 'ui/src'
+import { Flex, Text } from 'ui/src'
 
 const CurrencySymbolContainer = styled.span`
   display: inline-block;
   margin: 0 8px;
 `
 
-const TokenSelectorRow = styled(Row)`
+const TokenSelectorRow = styled.span`
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 4px;
+  height: 100%;
   ${ClickableStyle}
 `
 
@@ -35,19 +39,15 @@ export function LimitPriceInputLabel({
   }
   return (
     <Text variant="body3" userSelect="none" color="$neutral2">
-      <Row align="center">
-        <Trans
-          i18nKey="limits.price.input.label"
-          components={{
+      <Flex row alignItems="center">
+        <Text>
+          <Trans
+            i18nKey="limits.price.input.label"
+            components={{
             tokenSymbol: (
               <CurrencySymbolContainer>
                 <PrefetchBalancesWrapper>
-                  <TokenSelectorRow
-                    gap="xs"
-                    align="center"
-                    height="100%"
-                    onClick={openCurrencySearchModal}
-                  >
+                  <TokenSelectorRow onClick={openCurrencySearchModal}>
                     <CurrencyLogo currency={currency} size={16} />
                     <ThemedText.BodyPrimary display="inline">
                       {currency.symbol}
@@ -57,8 +57,9 @@ export function LimitPriceInputLabel({
               </CurrencySymbolContainer>
             ),
           }}
-        />
-      </Row>
+          />
+        </Text>
+      </Flex>
     </Text>
   )
 }

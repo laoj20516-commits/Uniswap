@@ -742,6 +742,10 @@ export function calculateGasCostInOutputToken(
 
   const gasCostUSDBN = BigNumber.from(Math.floor(gasCostUSD * CENTS_PER_DOLLAR))
   const tokenOutPriceBN = BigNumber.from(Math.floor(tokenOutPrice * CENTS_PER_DOLLAR))
+  // Sub-cent USD prices (e.g. meme tokens) floor to 0 → ethers BigNumber.div throws; degrade gas→output to 0.
+  if (tokenOutPriceBN.isZero()) {
+    return { gasUseEstimateQuote: BigNumber.from(0), gasUseEstimateUSD }
+  }
   const gasCostInOutputTokenScaled = gasCostUSDBN
     .mul(BigNumber.from(10).pow(tokenOutDecimals))
     .div(tokenOutPriceBN)

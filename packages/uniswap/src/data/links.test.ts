@@ -32,7 +32,7 @@ import { getGraphqlHttpMountPath } from 'uniswap/src/utils/graphqlHttpPath'
 
 /** `ProcessEnv` 只读索引；测试中临时写入后须在 `afterEach` 恢复 */
 function setProcessEnv(key: string, value: string | undefined): void {
-  ;(process.env as Record<string, string | undefined>)[key] = value
+  (process.env as Record<string, string | undefined>)[key] = value
 }
 
 describe('computeGraphqlSubscriptionWsUrl (real URL + env + window, no module mocks)', () => {
@@ -80,7 +80,7 @@ describe('computeGraphqlSubscriptionWsUrl (real URL + env + window, no module mo
   })
 
   it('should use same-origin ws on loopback when graphql path is relative', () => {
-    ;(globalThis as unknown as { window: { location: { hostname: string; host: string; protocol: string } } }).window =
+    (globalThis as unknown as { window: { location: { hostname: string; host: string; protocol: string } } }).window =
       {
         location: {
           hostname: 'localhost',
@@ -92,7 +92,7 @@ describe('computeGraphqlSubscriptionWsUrl (real URL + env + window, no module mo
   })
 
   it('should use wss when page is https on loopback', () => {
-    ;(globalThis as unknown as { window: { location: { hostname: string; host: string; protocol: string } } }).window =
+    (globalThis as unknown as { window: { location: { hostname: string; host: string; protocol: string } } }).window =
       {
         location: {
           hostname: '127.0.0.1',

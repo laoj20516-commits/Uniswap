@@ -31,6 +31,7 @@ export const TestID = {
   CountryListModalClose: 'CountryListModal-close',
   CreateAccount: 'create-account',
   CreatePasskey: 'create-passkey',
+  CreatePasskeyLearnMore: 'create-passkey-learn-more',
   CurrentBreadcrumb: 'current-breadcrumb',
   DecimalPadBackspace: 'decimal-pad-backspace',
   DecimalPadDecimal: 'decimal-pad-decimal',

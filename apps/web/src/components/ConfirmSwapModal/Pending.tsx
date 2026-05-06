@@ -8,7 +8,6 @@ import { OrderContent } from 'components/AccountDrawer/MiniPortfolio/Activity/Of
 import { TradeSummary } from 'components/ConfirmSwapModal/TradeSummary'
 import { slideInAnimation, slideOutAnimation } from 'components/ConfirmSwapModal/animations'
 import Column, { ColumnCenter } from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import { useAccount } from 'hooks/useAccount'
 import { SwapResult, useSwapTransactionStatus } from 'hooks/useSwapCallback'
 import { useUnmountingAnimation } from 'hooks/useUnmountingAnimation'
@@ -28,6 +27,7 @@ import { uniswapUrls } from 'uniswap/src/constants/urls'
 import { TransactionStatus } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { ExplorerDataType, getExplorerLink } from 'uniswap/src/utils/linking'
+import { Flex } from 'ui/src'
 
 const Container = styled(ColumnCenter)`
   margin: 48px 0 8px;
@@ -194,15 +194,15 @@ export function Pending({
         </AnimationWrapper>
         {/* Display while waiting for user to make final submission by confirming in wallet */}
         {!swapPending && !swapConfirmed && (
-          <Row justify="center" marginTop="32px" minHeight="24px">
+          <Flex row justifyContent="center" alignItems="center" mt="$spacing32" minHeight={24}>
             <ThemedText.BodySmall color="neutral2">
               {t('common.proceedInWallet')}
             </ThemedText.BodySmall>
-          </Row>
+          </Flex>
         )}
         {/* Display while UniswapX order is still pending */}
         {uniswapXOrder && uniswapXOrder.status === UniswapXOrderStatus.OPEN && (
-          <Row justify="center" marginTop="32px" minHeight="24px">
+          <Flex row justifyContent="center" alignItems="center" mt="$spacing32" minHeight={24}>
             <ThemedText.BodySmall color="neutral2">
               <ExternalLink
                 href={
@@ -218,17 +218,17 @@ export function Pending({
                 )}
               </ExternalLink>
             </ThemedText.BodySmall>
-          </Row>
+          </Flex>
         )}
         {/* Display after submitting Classic swap or after filling UniswapX order */}
         {explorerLink && (
-          <Row justify="center" marginTop="32px" minHeight="24px">
+          <Flex row justifyContent="center" alignItems="center" mt="$spacing32" minHeight={24}>
             <ThemedText.BodySmall color="neutral2">
               <ExternalLink href={explorerLink} color="neutral2">
                 <Trans i18nKey="common.viewOnExplorer" />
               </ExternalLink>
             </ThemedText.BodySmall>
-          </Row>
+          </Flex>
         )}
       </HeaderContainer>
     </Container>

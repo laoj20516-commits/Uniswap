@@ -25,18 +25,19 @@ exports[`SplitLogo inline renders inline button 1`] = `
         "borderTopLeftRadius": 12,
         "borderTopRightRadius": 12,
         "flexDirection": "column",
-        "opacity": 1,
         "paddingBottom": 8,
         "paddingLeft": 8,
         "paddingRight": 8,
         "paddingTop": 8,
+      },
+      {
+        "opacity": 1,
         "transform": [
           {
             "scale": 1,
           },
         ],
       },
-      {},
     ]
   }
 >
@@ -157,18 +158,19 @@ exports[`SplitLogo renders without error 1`] = `
         "borderTopLeftRadius": 12,
         "borderTopRightRadius": 12,
         "flexDirection": "column",
-        "opacity": 1,
         "paddingBottom": 8,
         "paddingLeft": 8,
         "paddingRight": 8,
         "paddingTop": 8,
+      },
+      {
+        "opacity": 1,
         "transform": [
           {
             "scale": 1,
           },
         ],
       },
-      {},
     ]
   }
 >

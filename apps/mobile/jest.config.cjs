@@ -34,18 +34,29 @@ module.exports = {
   // prepend those paths again — duplicate runs break native mocks. Keep only shared `jest-react-act-env`
   // and app setup after the merged preset entries (see `yarn test --showConfig`).
   setupFiles: [
+    '<rootDir>/jest-rn-device-info-native-modules.cjs',
     ...(presetShared.setupFiles ?? []),
     '<rootDir>/jest-rntl-env.cjs',
     './jest-setup.js',
     '../../node_modules/react-native-gesture-handler/jestSetup.js',
     '<rootDir>/jest-url-polyfill.cjs',
   ],
-  setupFilesAfterEnv: [...(presetShared.setupFilesAfterEnv ?? []), '<rootDir>/jest-setup-after-env.js'],
+  setupFilesAfterEnv: [
+    ...(presetShared.setupFilesAfterEnv ?? []),
+    // MOB-2826: 与 web / extension 共用，稳定含 `TouchableArea`（`is_TouchableArea`）的 DOM 快照
+    '<rootDir>/../../config/jest-presets/jest/registerWebSnapshotSerializers.cjs',
+    '<rootDir>/jest-require-actual-react-native-device-info.cjs',
+    '<rootDir>/jest-setup-after-env.js',
+  ],
   moduleNameMapper: {
     ...presetShared.moduleNameMapper,
+    // Yarn nests `react-redux` under `apps/mobile/node_modules` while `wallet` resolves the hoisted
+    // copy — two instances break `Provider` vs `useDispatch` (missing context). Force one graph.
+    '^react-redux$': path.join(__dirname, '../../node_modules/react-redux'),
+    // Dedupe Statsig React context (nested `node_modules` can load two copies → Provider noop / useGateValue warns).
+    '^@statsig/react-bindings$': path.join(__dirname, '../../node_modules/@statsig/react-bindings'),
     // Before `^utilities/(.*)$` — stable platform flags without touching RN `Platform` at import time.
     '^utilities/src/platform$': '<rootDir>/src/test/mocks/utilities-platform.ts',
-    '^react-native-device-info$': '<rootDir>/src/test/mocks/react-native-device-info.ts',
     '^react-native-gesture-handler$': '<rootDir>/src/test/mocks/react-native-gesture-handler.ts',
     '^expo-blur$': path.join(__dirname, '../../config/build-mocks/expo-blur.web.cjs'),
     '^expo-linear-gradient$': '<rootDir>/src/test/mocks/expo-linear-gradient.ts',

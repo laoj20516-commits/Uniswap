@@ -1,5 +1,8 @@
+import { installDevConsoleNoiseFilters } from 'devConsoleNoiseFilters'
 import { getLogger } from 'utilities/src/logger/logger'
 import { installWalletConnectPulseRequestRewrite } from 'sideEffects.walletConnectPulseRewrite'
+
+installDevConsoleNoiseFilters()
 
 // Pulse 重写可测逻辑见 `sideEffects.walletConnectPulseRewrite.ts`（`sideEffects.test.ts`）。勿在 Jest 中 import 本入口，以免重复执行 i18n/CSS/WalletConnect 副作用。
 

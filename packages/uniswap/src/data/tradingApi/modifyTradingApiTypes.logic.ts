@@ -1,3 +1,4 @@
+/* eslint-disable no-console -- CLI codegen (run-add-local-types); stdout-style progress for operators */
 import { writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { Project, SourceFile, TypeLiteralNode } from 'ts-morph'

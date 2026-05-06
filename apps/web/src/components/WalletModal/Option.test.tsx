@@ -2,11 +2,17 @@ import { act } from '@testing-library/react'
 import { Option, AlternativeOption } from 'components/WalletModal/Option'
 import { recentConnectorIdAtom } from 'components/Web3Provider/constants'
 import userEvent from '@testing-library/user-event'
+import { useSignInWithPasskey } from 'hooks/useSignInWithPasskey'
+import { createUseSignInWithPasskeyTestStub } from 'hooks/useSignInWithPasskeyTestStub'
 import { getDefaultStore } from 'jotai'
 import { screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 import { CONNECTION_PROVIDER_IDS } from 'uniswap/src/constants/web3'
 import { FeatureFlags, FeatureFlagClient, getFeatureFlagName } from 'uniswap/src/features/gating/flags'
+
+jest.mock('hooks/useSignInWithPasskey', () => ({
+  useSignInWithPasskey: jest.fn(),
+}))
 
 const embeddedWalletGateName = getFeatureFlagName(FeatureFlags.EmbeddedWallet, FeatureFlagClient.Web)
 
@@ -15,6 +21,7 @@ describe('WalletModal Option', () => {
     act(() => {
       getDefaultStore().set(recentConnectorIdAtom, undefined)
     })
+    jest.mocked(useSignInWithPasskey).mockReturnValue(createUseSignInWithPasskeyTestStub())
   })
 
   it('should render WalletConnect row with stable test id and connector label from wagmi', async () => {
@@ -85,5 +92,25 @@ describe('WalletModal Option', () => {
     await user.click(screen.getByTestId(`wallet-option-${CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID}`))
 
     expect(onPress).toHaveBeenCalled()
+  })
+
+  it('should not start another passkey sign-in while one is already pending', async () => {
+    const user = userEvent.setup()
+    const mutateAsync = jest.fn().mockResolvedValue('0x0000000000000000000000000000000000000001')
+
+    jest.mocked(useSignInWithPasskey).mockReturnValue(
+      createUseSignInWithPasskeyTestStub({
+        state: 'pending',
+        mutateAsync,
+      }),
+    )
+
+    await renderAndFlush(<Option connectorId={CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID} />, {
+      statsigGateValues: { [embeddedWalletGateName]: true },
+    })
+
+    await user.click(screen.getByTestId(`wallet-option-${CONNECTION_PROVIDER_IDS.EMBEDDED_WALLET_CONNECTOR_ID}`))
+
+    expect(mutateAsync).not.toHaveBeenCalled()
   })
 })

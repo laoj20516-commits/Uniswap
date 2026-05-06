@@ -1,11 +1,11 @@
 import { PartialMessage } from '@bufbuild/protobuf'
 import { ConnectError } from '@connectrpc/connect'
+import type { ConnectQueryKey } from '@connectrpc/connect-query'
 import { createQueryOptions, createInfiniteQueryOptions, disableQuery, useQuery as useConnectQuery } from '@connectrpc/connect-query'
 import {
   InfiniteData,
-  type QueryKey,
+  type QueryFunction,
   type UseInfiniteQueryResult,
-  type UseQueryOptions,
   type UseQueryResult,
   keepPreviousData,
   useInfiniteQuery,
@@ -14,6 +14,7 @@ import {
 } from '@tanstack/react-query'
 import { getPosition, listPositions } from '@uniswap/client-pools/dist/pools/v1/api-PoolsService_connectquery'
 import {
+  GetPositionRequest,
   GetPositionResponse,
   ListPositionsRequest,
   ListPositionsResponse,
@@ -27,15 +28,158 @@ import {
   fetchGetPositionFixtureByBasename,
   fetchListPositionsFixtureByBasename,
 } from 'uniswap/src/data/rest/fixtures/fetchConnectRestPoolsFixture'
-import { isConnectRestExploreFixtureActive } from 'uniswap/src/data/rest/fixtures/connectRestFixtureEnv'
 import {
-  coerceConnectRestFixtureFileList,
-  useConnectRestFixtureFileIndex,
-} from 'uniswap/src/data/rest/fixtures/useConnectRestFixtureFileIndex'
-import { usePoolsFixtureQueryBranch } from 'uniswap/src/data/rest/fixtures/usePoolsFixtureQueryBranch'
+  requirePoolsFixtureBasename,
+  usePoolsRestFixtureBranch,
+  useRestFixtureIndexState,
+} from 'uniswap/src/data/rest/restFixtureBranch'
 import { CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS } from 'utilities/src/time/time'
 import { SerializedToken } from 'uniswap/src/features/tokens/slice/types'
 import { deserializeToken } from 'uniswap/src/utils/currency'
+
+/**
+ * Options bundle from `createQueryOptions(getPosition, …)` — `queryFn` is keyed on
+ * {@link ConnectQueryKey}, not the default TanStack {@link QueryKey}, so we type it explicitly
+ * instead of widening to TanStack’s default `QueryKey` (that forces a `queryFn` that is too wide and breaks assignability).
+ */
+type ConnectGetPositionQueryOptions = {
+  queryKey: ConnectQueryKey<GetPositionRequest>
+  queryFn: QueryFunction<GetPositionResponse, ConnectQueryKey<GetPositionRequest>>
+  enabled?: boolean
+}
+
+type GetPositionFixtureOkQueryKey = readonly ['connectRestFixture', 'pools', 'GetPosition', string]
+
+type GetPositionFixtureMissingQueryKey = readonly [
+  'connectRestFixture',
+  'pools',
+  'GetPosition',
+  'missing',
+  string | null,
+  string,
+  string,
+]
+
+type GetPositionFixtureOkQueryOptions = {
+  queryKey: GetPositionFixtureOkQueryKey
+  queryFn: QueryFunction<GetPositionResponse, GetPositionFixtureOkQueryKey>
+  staleTime: number
+  gcTime: number
+  retry: boolean
+  enabled: boolean
+}
+
+type GetPositionFixtureMissingQueryOptions = {
+  queryKey: GetPositionFixtureMissingQueryKey
+  queryFn: QueryFunction<GetPositionResponse, GetPositionFixtureMissingQueryKey>
+  retry: boolean
+  enabled: boolean
+}
+
+type GetPositionFixtureQueryOptions = GetPositionFixtureOkQueryOptions | GetPositionFixtureMissingQueryOptions
+
+type GetPositionForPairQueryOptions = ConnectGetPositionQueryOptions | GetPositionFixtureQueryOptions
+
+function hasValidAddress(input?: PartialMessage<ListPositionsRequest>): boolean {
+  return typeof input?.address === 'string' && input.address.trim().length > 0
+}
+
+function getPositionFixtureOrMissingQuery(
+  chainId: string,
+  pairAddress: string,
+  account: string | undefined,
+  basename: string | null,
+  inIndex: boolean,
+  fixtureActive: boolean,
+  isReady: boolean,
+  liveOptsEnabled: boolean,
+): GetPositionFixtureQueryOptions | null {
+  const useFixture = !!account && fixtureActive && isReady && inIndex && liveOptsEnabled
+
+  if (useFixture && basename) {
+    const out: GetPositionFixtureOkQueryOptions = {
+      queryKey: ['connectRestFixture', 'pools', 'GetPosition', basename],
+      queryFn: (): Promise<GetPositionResponse> => fetchGetPositionFixtureByBasename(basename),
+      staleTime: Number.POSITIVE_INFINITY,
+      gcTime: Number.POSITIVE_INFINITY,
+      retry: false,
+      enabled: true,
+    }
+    return out
+  }
+
+  if (!!account && fixtureActive && isReady && (!basename || !inIndex)) {
+    const out: GetPositionFixtureMissingQueryOptions = {
+      queryKey: ['connectRestFixture', 'pools', 'GetPosition', 'missing', basename, chainId, pairAddress],
+      queryFn: async (): Promise<never> => {
+        throw new Error(`Missing pools fixture file in _fixture-index.json: ${basename ?? '(empty basename)'}`)
+      },
+      retry: false,
+      enabled: true,
+    }
+    return out
+  }
+
+  return null
+}
+
+function buildPositionQueryForOwnedPair(
+  chainId: string,
+  pair: { token0: SerializedToken; token1: SerializedToken } | undefined,
+  account: string | undefined,
+  fixtureActive: boolean,
+  isReady: boolean,
+  fixtureFiles: string[],
+): GetPositionForPairQueryOptions | undefined {
+  if (!pair) {
+    return undefined
+  }
+  const [token0, token1] = [deserializeToken(pair.token0), deserializeToken(pair.token1)]
+  const pairAddress = Pair.getAddress(token0, token1)
+  const input =
+    account != null && account !== ''
+      ? {
+          chainId: Number(chainId),
+          protocolVersion: ProtocolVersion.V2,
+          pairAddress,
+          owner: account,
+        }
+      : disableQuery
+
+  const liveOpts = createQueryOptions(getPosition, input, {
+    transport: uniswapGetTransport,
+    callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
+  })
+
+  if (input === disableQuery) {
+    return liveOpts
+  }
+
+  const basename = poolsFixtureBasenameGetPosition(input)
+  const inIndex = !!(basename && fixtureFiles.includes(basename))
+  const fixtureOrMissing = getPositionFixtureOrMissingQuery(
+    chainId,
+    pairAddress,
+    account,
+    basename,
+    inIndex,
+    fixtureActive,
+    isReady,
+    liveOpts.enabled !== false,
+  )
+  if (fixtureOrMissing) {
+    return fixtureOrMissing
+  }
+
+  const liveEnabledForPair =
+    liveOpts.enabled !== false && (!fixtureActive || (isReady && (!basename || !inIndex)))
+
+  const merged: ConnectGetPositionQueryOptions = {
+    ...liveOpts,
+    enabled: liveEnabledForPair,
+  }
+  return merged
+}
 
 /**
  * ConnectRPC ListPositions: list all positions for an owner (address).
@@ -49,13 +193,16 @@ export function useGetPositionsQuery(
   input?: PartialMessage<ListPositionsRequest>,
   disabled?: boolean,
 ): UseQueryResult<ListPositionsResponse, ConnectError> {
-  const liveEnabled = restQueryEnabled(input, !disabled)
+  const liveEnabled = restQueryEnabled(input, !disabled) && hasValidAddress(input)
   const basename = poolsFixtureBasenameListPositions(input)
-  const { useFixtureBranch, useLiveBranch } = usePoolsFixtureQueryBranch(basename, liveEnabled)
+  const { useFixtureBranch, useLiveBranch, missingFixture, missingFixtureMessage } = usePoolsRestFixtureBranch(
+    basename,
+    liveEnabled,
+  )
 
   const fixtureQuery = useQuery({
     queryKey: ['connectRestFixture', 'pools', 'ListPositions', basename],
-    queryFn: () => fetchListPositionsFixtureByBasename(basename!),
+    queryFn: () => fetchListPositionsFixtureByBasename(requirePoolsFixtureBasename(basename)),
     enabled: useFixtureBranch,
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: Number.POSITIVE_INFINITY,
@@ -70,7 +217,19 @@ export function useGetPositionsQuery(
     callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
   })
 
-  return (useFixtureBranch ? fixtureQuery : liveQuery) as UseQueryResult<ListPositionsResponse, ConnectError>
+  const missingFixtureQuery = useQuery({
+    queryKey: ['connectRestFixture', 'pools', 'ListPositions', 'missing', basename],
+    queryFn: async () => {
+      throw new Error(missingFixtureMessage ?? 'Missing pools fixture file')
+    },
+    enabled: missingFixture,
+    retry: false,
+  })
+
+  return (useFixtureBranch ? fixtureQuery : missingFixture ? missingFixtureQuery : liveQuery) as UseQueryResult<
+    ListPositionsResponse,
+    ConnectError
+  >
 }
 
 /**
@@ -86,9 +245,8 @@ export function useGetPositionsInfiniteQuery(
   input: PartialMessage<ListPositionsRequest> & { pageToken: string },
   disabled?: boolean,
 ): UseInfiniteQueryResult<InfiniteData<ListPositionsResponse>, ConnectError> {
-  const fixtureActive = isConnectRestExploreFixtureActive()
-  const { isReady, files } = useConnectRestFixtureFileIndex()
-  const liveEnabled = restQueryEnabled(input, !disabled)
+  const { fixtureActive, isReady, fixtureFiles } = useRestFixtureIndexState()
+  const liveEnabled = restQueryEnabled(input, !disabled) && hasValidAddress(input)
 
   const baseOpts = createInfiniteQueryOptions(listPositions, input, {
     transport: uniswapGetTransport,
@@ -108,10 +266,17 @@ export function useGetPositionsInfiniteQuery(
         pageToken: ctx.pageParam as string,
       }
       const bn = poolsFixtureBasenameListPositions(combined)
-      if (fixtureActive && isReady && bn && coerceConnectRestFixtureFileList(files).includes(bn)) {
+      if (fixtureActive && isReady && bn && fixtureFiles.includes(bn)) {
         return fetchListPositionsFixtureByBasename(bn)
       }
-      return baseOpts.queryFn!(ctx)
+      if (fixtureActive && isReady) {
+        throw new Error(`Missing pools fixture file in _fixture-index.json: ${bn ?? '(empty basename)'}`)
+      }
+      const liveQueryFn = baseOpts.queryFn
+      if (!liveQueryFn) {
+        throw new Error('ListPositions infinite query: connect-query did not provide queryFn')
+      }
+      return liveQueryFn(ctx)
     },
     placeholderData: keepPreviousData,
   }) as UseInfiniteQueryResult<InfiniteData<ListPositionsResponse>, ConnectError>
@@ -133,83 +298,31 @@ export function useGetPositionsForPairs(
   },
   account?: string,
 ): UseQueryResult<GetPositionResponse, ConnectError>[] {
-  const fixtureActive = isConnectRestExploreFixtureActive()
-  const { isReady, files } = useConnectRestFixtureFileIndex()
+  const { fixtureActive, isReady, fixtureFiles } = useRestFixtureIndexState()
 
-  const positionsQueryOptions = useMemo(() => {
+  const positionsQueryOptions = useMemo((): GetPositionForPairQueryOptions[] => {
     return Object.keys(serializedPairs || {})
       .flatMap((chainId) => {
         const pairsForChain = serializedPairs[Number(chainId)]
         if (!pairsForChain) {
           return []
         }
-        return Object.keys(pairsForChain).map((pairId) => {
-          const pair = pairsForChain[pairId]
-          if (!pair) {
-            return undefined
-          }
-          const [token0, token1] = [deserializeToken(pair.token0), deserializeToken(pair.token1)]
-          const pairAddress = Pair.getAddress(token0, token1)
-          const input =
-            account != null && account !== ''
-              ? {
-                  chainId: Number(chainId),
-                  protocolVersion: ProtocolVersion.V2,
-                  pairAddress,
-                  owner: account,
-                }
-              : disableQuery
-
-          const liveOpts = createQueryOptions(
-            getPosition,
-            input,
-            {
-              transport: uniswapGetTransport,
-              callOptions: { timeoutMs: CONNECT_RPC_LONG_REQUEST_TIMEOUT_MS },
-            },
-          )
-
-          if (input === disableQuery) {
-            return liveOpts
-          }
-
-          const basename = poolsFixtureBasenameGetPosition(input)
-          const inIndex = !!(basename && coerceConnectRestFixtureFileList(files).includes(basename))
-          const useFixture =
-            !!account && fixtureActive && isReady && inIndex && liveOpts.enabled !== false
-
-          if (useFixture && basename) {
-            return {
-              queryKey: ['connectRestFixture', 'pools', 'GetPosition', basename],
-              queryFn: () => fetchGetPositionFixtureByBasename(basename),
-              staleTime: Number.POSITIVE_INFINITY,
-              gcTime: Number.POSITIVE_INFINITY,
-              retry: false,
-              enabled: true,
-            }
-          }
-
-          const liveEnabledForPair =
-            liveOpts.enabled !== false &&
-            (!fixtureActive || (isReady && (!basename || !inIndex)))
-
-          return {
-            ...liveOpts,
-            enabled: liveEnabledForPair,
-          }
-        })
+        return Object.keys(pairsForChain).map((pairId) =>
+          buildPositionQueryForOwnedPair(
+            chainId,
+            pairsForChain[pairId],
+            account,
+            fixtureActive,
+            isReady,
+            fixtureFiles,
+          ),
+        )
       })
       .filter(isDefined)
-  }, [serializedPairs, account, fixtureActive, isReady, files])
+  }, [serializedPairs, account, fixtureActive, isReady, fixtureFiles])
 
   return useQueries({
-    // connect-query's QueryFunction is keyed on mutable ConnectQueryKey<T>; TanStack v5 useQueries expects readonly QueryKey.
-    queries: positionsQueryOptions as UseQueryOptions<
-      GetPositionResponse,
-      ConnectError,
-      GetPositionResponse,
-      QueryKey
-    >[],
+    queries: positionsQueryOptions,
   })
 }
 

@@ -1,5 +1,5 @@
 // eslint-disable-next-line @typescript-eslint/no-restricted-imports
-import { test as base, type Route } from '@playwright/test'
+import { test as base, type Page, type Response, type Route } from '@playwright/test'
 import path from 'path'
 import { Mocks } from 'playwright/mocks/mocks'
 import { getGraphqlHttpMountPath } from 'uniswap/src/utils/graphqlHttpPath'
@@ -135,3 +135,63 @@ export const test = base.extend<GraphqlFixture>({
     { auto: true },
   ],
 })
+
+function postDataHasOperationName(postData: string | null | undefined, name: string): boolean {
+  if (!postData) {
+    return false
+  }
+  try {
+    const { operationName } = JSON.parse(postData) as { operationName?: string }
+    return operationName === name
+  } catch {
+    return false
+  }
+}
+
+/**
+ * Same stub as `interceptLongRunning` → `PortfolioBalances` in this file’s fixture. Specs that use
+ * `test` from `@playwright/test` only (avoiding `playwright/fixtures/index` → Anvil/sdk-core) must
+ * call this or the account header stays in Apollo loading (no `TestID.PortfolioBalance`).
+ *
+ * **DevTools Network:** POST to GraphQL path (`getGraphqlHttpMountPath()`); Payload
+ * `"operationName":"PortfolioBalances"`; Response 200 + `data.portfolios`. Pending/failed → loading UI.
+ */
+export async function stubPortfolioBalancesGraphql(page: Page): Promise<void> {
+  await page.addInitScript(() => {
+    ;(window as unknown as { __playwright__binding__?: boolean }).__playwright__binding__ = true
+  })
+
+  await page.route(
+    (url) => isPlaywrightGraphqlRequestUrl(url),
+    async (route: Route) => {
+      const postData = route.request().postData()
+      if (!postData) {
+        await route.continue()
+        return
+      }
+      try {
+        const { operationName } = JSON.parse(postData) as { operationName?: string }
+        if (operationName === 'PortfolioBalances') {
+          await route.fulfill({ path: Mocks.PortfolioBalances.test_wallet })
+          return
+        }
+      } catch {
+        // continue
+      }
+      await route.continue()
+    },
+  )
+}
+
+/** Waits for `PortfolioBalances` GraphQL to finish with HTTP 200 (pair with `stubPortfolioBalancesGraphql`). */
+export async function waitForPortfolioBalancesResponse(page: Page): Promise<Response> {
+  return page.waitForResponse((response) => {
+    if (!isPlaywrightGraphqlRequestUrl(response.url())) {
+      return false
+    }
+    if (!postDataHasOperationName(response.request().postData(), 'PortfolioBalances')) {
+      return false
+    }
+    return response.status() === 200
+  })
+}

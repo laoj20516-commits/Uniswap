@@ -15,7 +15,7 @@ jest.mock('utilities/src/logger/logger', () => {
     error: jest.fn(),
     setDatadogEnabled: jest.fn(),
   }
-  return { getLogger: () => mock }
+  return { getLogger: (): typeof mock => mock }
 })
 
 describe('data/rest/utils', () => {

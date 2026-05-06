@@ -1,3 +1,5 @@
+// E2E env: `defineConfig({ env })` is read via `cy.env` (see `setupTests` → `primeMergedCyEnv`, or any `it` → `cy.primeMergedCyEnv()`).
+// Mutable intercept state uses `cy.task` (Cypress migration — cy.env is read-only).
 // ***********************************************************
 // This file is processed and loaded automatically before your test files.
 //

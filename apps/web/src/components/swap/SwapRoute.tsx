@@ -1,12 +1,11 @@
 import RouterLabel from 'components/RouterLabel'
 import Column from 'components/deprecated/Column'
-import { RowBetween } from 'components/deprecated/Row'
 import { UniswapXDescription } from 'components/swap/GasBreakdownTooltip'
 import { Trans } from 'react-i18next'
 import { ClassicTrade, SubmittableTrade } from 'state/routing/types'
 import { isClassicTrade } from 'state/routing/utils'
 import { ThemedText } from 'theme/components'
-import { Flex, Separator } from 'ui/src'
+import { Flex, Separator, Text } from 'ui/src'
 import RoutingDiagram from 'uniswap/src/components/RoutingDiagram/RoutingDiagram'
 import { chainSupportsGasEstimates } from 'uniswap/src/features/chains/utils'
 import { NumberType, useFormatter } from 'utils/formatNumbers'
@@ -25,12 +24,12 @@ function useGasPrice({ gasUseEstimateUSD, inputAmount }: ClassicTrade) {
 
 function RouteLabel({ trade }: { trade: SubmittableTrade }) {
   return (
-    <RowBetween>
+    <Flex row width="100%" alignItems="center" justifyContent="space-between">
       <ThemedText.BodySmall color="neutral2">
         <Trans i18nKey="swap.orderRouting" />
       </ThemedText.BodySmall>
       <RouterLabel trade={trade} color="neutral1" />
-    </RowBetween>
+    </Flex>
   )
 }
 
@@ -38,10 +37,12 @@ function PriceImpactRow({ trade }: { trade: ClassicTrade }) {
   const { formatPercent } = useFormatter()
   return (
     <ThemedText.BodySmall color="neutral2">
-      <RowBetween>
-        <Trans i18nKey="swap.priceImpact" />
+      <Flex row width="100%" alignItems="center" justifyContent="space-between">
+        <Text>
+          <Trans i18nKey="swap.priceImpact" />
+        </Text>
         <Flex>{formatPercent(trade.priceImpact)}</Flex>
-      </RowBetween>
+      </Flex>
     </ThemedText.BodySmall>
   )
 }

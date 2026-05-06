@@ -1,10 +1,7 @@
 import { type ReactNode, useEffect, useMemo } from 'react'
-import {
-  StatsigClient,
-  StatsigProvider,
-  type StatsigUser,
-} from 'uniswap/src/features/gating/sdk/statsig'
-import { buildStatsigBootstrapJson, JEST_STATSIG_SDK_KEY } from 'uniswap/src/features/gating/statsigBootstrapJson'
+import { createJestBootstrappedStatsigClient } from 'uniswap/src/features/gating/sdk/createJestBootstrappedStatsigClient'
+import { StatsigProvider, type StatsigUser } from 'uniswap/src/features/gating/sdk/statsigJestReactBindings'
+import { getOrCreatePersistedAnonymousUserId } from 'utilities/src/statsig/getOrCreatePersistedAnonymousUserId'
 
 export type StatsigTestProviderProps = {
   children: ReactNode
@@ -26,7 +23,8 @@ export type StatsigTestProviderProps = {
 
 /**
  * **Jest / RTL only:** synchronous Statsig client bootstrapped from in-memory JSON — no network,
- * no async init spinner. Wrap subtrees that need real `useFeatureGate` / `useStatsigClient` behavior.
+ * no async init spinner. Uses {@link ./sdk/createJestBootstrappedStatsigClient} + {@link ./sdk/statsigJestReactBindings};
+ * default `userID` uses `getOrCreatePersistedAnonymousUserId` from `utilities/src/statsig` (same idea as production `StatsigProviderWrapper`).
  *
  * For Storybook or dev servers with a running backend proxy, use {@link LocalStatsigProvider} instead.
  *
@@ -57,7 +55,7 @@ export function StatsigTestProvider({
   user: userProp,
   enableStatsigEventLogging = false,
 }: StatsigTestProviderProps): ReactNode {
-  const user = userProp ?? { userID: 'jest-statsig-user' }
+  const user = userProp ?? { userID: getOrCreatePersistedAnonymousUserId() }
   const gateKey = JSON.stringify(
     Object.keys(gateValues)
       .sort()
@@ -66,25 +64,18 @@ export function StatsigTestProvider({
   const userKey = JSON.stringify(user)
   const loggingKey = enableStatsigEventLogging ? '1' : '0'
 
-  const client = useMemo(() => {
-    const c = new StatsigClient(JEST_STATSIG_SDK_KEY, user, {
-      disableLogging: !enableStatsigEventLogging,
-      networkConfig: enableStatsigEventLogging
-        ? {}
-        : {
-            preventAllNetworkTraffic: true,
-          },
-      environment: { tier: 'development' },
-    })
-    c.dataAdapter.setData(buildStatsigBootstrapJson(user, gateValues))
-    c.initializeSync()
-    return c
+  const client = useMemo(
+    () =>
+      createJestBootstrappedStatsigClient(user, gateValues, {
+        enableStatsigEventLogging,
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- gateKey/userKey/loggingKey serialize inputs
-  }, [gateKey, userKey, loggingKey])
+    [gateKey, userKey, loggingKey],
+  )
 
   useEffect(() => {
-    return () => {
-      void client.shutdown()
+    return (): void => {
+      client.shutdown().catch(() => {})
     }
   }, [client])
 

@@ -1,6 +1,6 @@
 import { createSlice } from '@reduxjs/toolkit'
 import { DEFAULT_DEADLINE_FROM_NOW } from 'constants/misc'
-import { RouterPreference } from 'state/routing/types'
+import { RouterPreference } from 'state/routing/routerPreference'
 import { SerializedPair, SlippageTolerance } from 'state/user/types'
 
 const currentTimestamp = () => new Date().getTime()

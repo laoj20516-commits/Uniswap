@@ -36,4 +36,6 @@ declare module 'react-native-dotenv' {
   export const TRADING_API_URL_OVERRIDE: string
   export const UNITAGS_API_URL_OVERRIDE: string
   export const INCLUDE_PROTOTYPE_FEATURES: string
+  /** When `"true"`: in-memory Datadog-shaped sink only (no Mobile SDK uploads); mirrors `REACT_APP_LOCAL_DATADOG`. */
+  export const LOCAL_DATADOG: string
 }

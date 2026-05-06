@@ -30,6 +30,7 @@ jest.mock('../../services/connectrpcService.js', () => ({
   listPositionsService: jest.fn(),
   searchTokensService: jest.fn(),
   conversionProxyService: jest.fn(),
+  logConnectRpcFixtureStartupSummary: jest.fn(),
 }))
 
 import * as connectrpcSvc from '../../services/connectrpcService.js'
@@ -137,7 +138,7 @@ describe('ConnectRPC v2 routes (integration, mocked connectrpcService)', () => {
     mockConversionProxyService.mockReset()
   })
 
-  it('ExploreStats: POST merges body, calls getExploreStatsService, returns JSON with stats + embedded explorer fields', async () => {
+  it('ExploreStats: POST merges body, calls getExploreStatsService, returns official-shaped stats', async () => {
     mockGetExploreStatsService.mockResolvedValue(exploreStatsPayloadForValidation())
 
     const res = await request(app)
@@ -155,15 +156,13 @@ describe('ConnectRPC v2 routes (integration, mocked connectrpcService)', () => {
     const stats = res.body.stats
     expect(stats).toBeDefined()
     expect(Array.isArray(stats.tokenStats)).toBe(true)
-    expect(stats.tokenStats[0].chainName).toBeDefined()
-    expect(Array.isArray(stats.topTokens?.daily)).toBe(true)
-    expect(stats.topTokens.daily[0].chainName).toBeDefined()
+    expect(stats.topTokens).toBeUndefined()
     expect(Array.isArray(stats.transactionStats)).toBe(true)
     expect(stats.dailyProtocolTvl?.v3?.length).toBeGreaterThanOrEqual(1)
     expect(stats.historicalProtocolVolume?.Month?.v4?.length).toBeGreaterThanOrEqual(1)
   })
 
-  it('ProtocolStats: calls getProtocolStatsService with config override from body', async () => {
+  it('ProtocolStats: calls getProtocolStatsService with config override from body and keeps official shape', async () => {
     mockGetProtocolStatsService.mockResolvedValue({
       dailyProtocolTvl: { v2: [], v3: [], v4: [] },
       historicalProtocolVolume: { Month: { v2: [], v3: [], v4: [] } },
@@ -177,11 +176,11 @@ describe('ConnectRPC v2 routes (integration, mocked connectrpcService)', () => {
     expect(mockGetProtocolStatsService).toHaveBeenCalledTimes(1)
     expect(mockGetProtocolStatsService.mock.calls[0][0]).toMatchObject({ chainId: '137' })
     expect(mockGetProtocolStatsService.mock.calls[0][1]).toMatchObject({ enableCache: false })
-    expect(res.body.chainId).toBe('137')
-    expect(res.body.chainName).toBeDefined()
+    expect(res.body.chainId).toBeUndefined()
+    expect(res.body.chainName).toBeUndefined()
   })
 
-  it('TokenRankings: normalizes token_rankings to tokenRankings and enriches chainName', async () => {
+  it('TokenRankings: normalizes token_rankings to tokenRankings without chainName enrichment', async () => {
     mockGetTokenRankingsService.mockResolvedValue({
       toJson: () => ({
         token_rankings: {
@@ -211,7 +210,7 @@ describe('ConnectRPC v2 routes (integration, mocked connectrpcService)', () => {
     )
     expect(res.body.tokenRankings).toBeDefined()
     const first = res.body.tokenRankings.VOLUME.tokens[0]
-    expect(first.chainName).toBeDefined()
+    expect(first.chainName).toBeUndefined()
   })
 
   it('GetPair / GetPool / GetRewards: enrich chainName on root and nested pool/pair', async () => {

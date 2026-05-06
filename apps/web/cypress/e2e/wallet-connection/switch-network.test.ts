@@ -111,7 +111,7 @@ describe('network switching', () => {
     cy.get('#swap-currency-input .token-symbol-container')
       .invoke('text')
       .should((text: string) => {
-        expect(text.includes('MATIC') || text.includes('POL')).to.be.true
+        expect(text.includes('MATIC') || text.includes('POL')).to.equal(true)
       })
     cy.get('#swap-currency-output .token-amount-input').should('not.have.value')
     cy.get('#swap-currency-output .token-symbol-container').should('contain.text', 'Select token')

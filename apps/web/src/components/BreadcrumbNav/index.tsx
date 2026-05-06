@@ -123,7 +123,9 @@ export const CurrentPageBreadcrumb = ({
             text={t('common.copied')}
             disabled
           >
-            {shortenAddress(address)}
+            <Text color="$neutral2" fontSize={14} fontWeight="500">
+              {shortenAddress(address)}
+            </Text>
           </MouseoverTooltip>
           {shouldShowActions &&
             (isCopied ? (

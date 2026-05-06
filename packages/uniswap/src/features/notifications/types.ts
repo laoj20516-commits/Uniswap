@@ -47,6 +47,8 @@ export interface AppNotificationDefault extends AppNotificationBase {
 export interface AppErrorNotification extends AppNotificationBase {
   type: AppNotificationType.Error
   errorMessage: string
+  /** Domain error code when available (e.g. unitags API codes); optional for generic errors. */
+  errorCode?: string
 }
 export interface WalletConnectNotification extends AppNotificationBase {
   type: AppNotificationType.WalletConnect

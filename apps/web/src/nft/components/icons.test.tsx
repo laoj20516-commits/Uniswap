@@ -1,4 +1,4 @@
-import { BackArrowIcon } from 'nft/components/icons'
+import { BackArrowIcon } from 'nft/components/iconExports'
 import { fireEvent, screen } from 'test-utils/render'
 import { renderAndFlush } from 'test-utils/renderAndFlush'
 

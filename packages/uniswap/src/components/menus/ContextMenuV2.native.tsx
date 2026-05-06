@@ -1,12 +1,11 @@
 import isEqual from 'lodash/isEqual'
-import { Fragment, PropsWithChildren, useCallback, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { PropsWithChildren, useCallback, useLayoutEffect, useRef, useState } from 'react'
 import { View } from 'react-native'
-import { AnimatePresence, Flex, Portal, Separator, TouchableArea, useWindowDimensions } from 'ui/src'
-import { DropdownMenuSheetItem } from 'ui/src/components/dropdownMenuSheet/DropdownMenuSheetItem'
+import { AnimatePresence, Flex, Portal, TouchableArea, useWindowDimensions } from 'ui/src'
 import { zIndexes } from 'ui/src/theme'
 import { ContextMenuProps } from 'uniswap/src/components/menus/ContextMenuV2'
+import { MenuContent } from 'uniswap/src/components/menus/ContextMenuContent.native'
 import { ContextMenuTriggerMode } from 'uniswap/src/components/menus/types'
-import { getLogger } from 'utilities/src/logger/logger'
 
 // used for positioning
 const CONTEXT_MENU_WIDTH = 205
@@ -21,8 +20,7 @@ const ANIMATION_TIME = 200
 
 /**
  * A controlled styled context menu component.
- * Accepts both a onPress prop for each action and a onPressAny prop that is called when any action is pressed.
- * TODO(WALL-3692): replace the native context menu once it covers all current use cases.
+ * Uses shared {@link MenuContent} with web for menu rows (WALL-3692); positioning remains native (measure + portal).
  * @param children the trigger element
  * @returns a fragment with a context menu and a trigger
  */
@@ -129,44 +127,6 @@ export function ContextMenu({
     recalculateMenuPosition()
   }, [recalculateMenuPosition])
 
-  const menuSheetItems = useMemo(() => {
-    return menuItems?.map(
-      (
-        { label, textColor, Icon, iconColor, disabled: itemDisabled, onPress: onPressAction, showDivider, closeDelay },
-        index,
-      ) => (
-        <Fragment key={index}>
-          {showDivider && <Separator my="$spacing6" />}
-          <DropdownMenuSheetItem
-            key={index}
-            variant="medium"
-            label={label}
-            textColor={textColor}
-            icon={Icon && <Icon size="$icon.24" color={iconColor} />}
-            height={MENU_OPTION_HEIGHT}
-            disabled={itemDisabled}
-            closeDelay={(closeDelay ?? 0) + ANIMATION_TIME}
-            handleCloseMenu={() => {
-              closeMenu()
-              setIsMenuVisible(false)
-            }}
-            onPress={() => {
-              try {
-                // run both actions; `onPressAny` will not run if `onPressAction` throws
-                onPressAction?.()
-                onPressAny?.({ name: label, index, indexPath: [index] })
-              } catch (error) {
-                getLogger().error(error, {
-                  tags: { file: 'ContextMenuV2.tsx', function: 'createPressHandler' },
-                })
-              }
-            }}
-          />
-        </Fragment>
-      ),
-    )
-  }, [closeMenu, menuItems, onPressAny])
-
   // the idea is that we cover the whole screen with a transparent area that closes the menu when pressed
   // and we have a child on top of that that is the actual menu
   // since only one of them can be pressed at a time, we don't have to worry about the event being propagated
@@ -210,19 +170,20 @@ export function ContextMenu({
                   y: isAboveTrigger ? ANIMATION_START_POINT : -ANIMATION_START_POINT,
                 }}
               >
-                <Flex
-                  backgroundColor="$surface1"
-                  p={MENU_PADDING}
-                  borderRadius="$rounded20"
-                  borderColor="$surface3"
-                  borderWidth="$spacing1"
-                  gap={MENU_OPTION_GAP}
-                  alignItems="flex-start"
-                  width={CONTEXT_MENU_WIDTH}
-                  shadowRadius="$spacing4"
-                  shadowColor="$shadowColor"
-                >
-                  {menuSheetItems}
+                <Flex shadowRadius="$spacing4" shadowColor="$shadowColor">
+                  <MenuContent
+                    items={menuItems}
+                    handleCloseMenu={() => {
+                      closeMenu()
+                      setIsMenuVisible(false)
+                    }}
+                    closeDelayOffsetMs={ANIMATION_TIME}
+                    minWidth={CONTEXT_MENU_WIDTH}
+                    width={CONTEXT_MENU_WIDTH}
+                    itemHeight={MENU_OPTION_HEIGHT}
+                    itemIconSize="$icon.24"
+                    onPressAny={onPressAny}
+                  />
                 </Flex>
               </Flex>
             )}

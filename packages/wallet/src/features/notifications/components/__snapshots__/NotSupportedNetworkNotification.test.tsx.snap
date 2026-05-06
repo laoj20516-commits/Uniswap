@@ -95,18 +95,19 @@ exports[`NotSupportedNetworkNotification renders without error 1`] = `
                 "borderTopLeftRadius": 999999,
                 "borderTopRightRadius": 999999,
                 "flexDirection": "column",
-                "opacity": 1,
                 "paddingBottom": 12,
                 "paddingLeft": 12,
                 "paddingRight": 12,
                 "paddingTop": 12,
+              },
+              {
+                "opacity": 1,
                 "transform": [
                   {
                     "scale": 1,
                   },
                 ],
               },
-              {},
             ]
           }
         >

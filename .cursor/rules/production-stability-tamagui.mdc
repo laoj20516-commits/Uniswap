@@ -1,0 +1,51 @@
+---
+description: Production stability and Tamagui migration — prefer root-cause fixes over defensive-only patches; stronger defaults for migrating app/UI to Tamagui.
+alwaysApply: true
+---
+# Production Stability & Tamagui Migration
+
+These guidelines apply to **application and UI production code** (especially `apps/web`, shared UI in `packages/ui`, and consumers migrating to Tamagui). They complement — and do not replace — [runtime-hardening.mdc](mdc:.cursor/rules/runtime-hardening.mdc) for **API/service entry boundaries** (normalization, deterministic fallbacks there remain required).
+
+## Root cause over symptom suppression
+
+- **Do not** treat scattered `try/catch`, dimension-only checks, or silent no-ops as the primary “fix” for runtime errors (e.g. Canvas `getImageData` with zero size, failed optional visual pipelines).
+- **Do** fix **why** the bad state exists: wrong lifecycle, layout that never assigns size, broken or placeholder media URLs, obsolete dependency usage, or code paths that should be removed during stack migration.
+- Prefer **removing or replacing** the dependency or UI path that cannot be made correct by construction, over wrapping it in guards everywhere.
+
+## Tamagui migration as the umbrella for current UI issues
+
+- Recurring **web UI** issues (layout, images, legacy styled components, duplicate theme paths) should be **triaged against the goal of migrating fully to Tamagui** (`packages/ui` Tamagui exports, app usage aligned with that stack).
+- Prefer **one correct implementation** on the Tamagui-oriented path over parallel fixes on legacy paths that will be deleted.
+- When a bug only reproduces on a legacy path, **default assumption**: the durable fix belongs in the migration-aligned component, not a long-lived patch on the old path.
+
+### Migration depth (what “aligned” means)
+
+- **New UI or meaningful edits** to screens/components should **extend or compose** `packages/ui` primitives (`Flex`, `Text`, `Button`, modals/sheets from shared packages, `styled` from `ui/src` / `ui/src/tamagui/styled`) and **theme tokens** (`$surface1`, spacing, `zIndexes`, etc.), not add new long-lived surfaces on `lib/styled-components` unless the change is explicitly scoped as legacy-only maintenance.
+- **Replace-at-touch**: when you must modify a file that still imports `lib/styled-components`, prefer **migrating the touched subtree** (the component block you’re editing) to Tamagui/`ui` if it is feasible in the same change without exploding scope; otherwise leave a **short comment** at the call site noting remaining legacy shell for a follow-up migration (avoid silent accumulation of “just one more” styled-component wrappers).
+- **Tokens over ad hoc CSS**: z-index, spacing, radii, and colors should come from **shared theme tokens** (e.g. `zIndexes` from `ui/src/theme`, not resurrecting deprecated `theme/zIndex`-style enums in app code). Same numeric intent belongs in one place.
+- **Responsive behavior**: prefer **`useMedia` from `ui/src/tamagui/useMedia`** (or the same path the surrounding code uses) and Tamagui media props (`$md`, …) over one-off `window` checks and duplicate breakpoint constants — keeps behavior aligned with [apps/web media config](mdc:packages/ui/src/theme/media.ts).
+
+### Imports and barrels (avoid mock / resolution traps)
+
+- Prefer **`import { … } from 'ui/src'`** for layout primitives so webpack and Jest share one resolution graph; when tests must stub **`useMedia`**, **`useSporeColors`**, or icons, follow **same module path as production** (see [writing-tests.mdc](mdc:.cursor/rules/writing-tests.mdc) — shallow `jest.mock('ui/src')` factories can drop exports).
+- High-risk Tamagui **barrel** exports (`Portal`, `AnimatePresence`, `styled`): prefer **`ui/src/tamagui/*`** subpaths when ESLint / docs call for it, so bundles and Jest resolve one implementation.
+
+### Cross-cutting UI behaviors
+
+- **Overlays / scrims / modals**: prefer patterns already on the Tamagui stack (`AdaptiveWebModal`, `Dialog` overlay styling, `styled(Flex)` scrims with `$scrim`) instead of duplicating another layer of fixed `div` + manual z-index.
+- **Portals and outside-click**: fix **lifecycle and geometry** (anchor ref timing, zero-size hit-testing) at the source; don’t rely only on document-level hacks when the stack provides a clear component boundary.
+
+## What still counts as “root cause” (not “defensive-only”)
+
+- Correcting **data contracts** (GraphQL shape, Apollo cache type policies, field aliases) so the client never writes impossible cache shapes.
+- Fixing **layout and rendering order** so children never run expensive browser APIs on elements that cannot have valid geometry.
+- **Dependency or feature removal** when a library is fundamentally wrong for SSR/hydration or for headless measurement in the new layout system.
+
+## Measuring migration (optional, apps/web)
+
+- For a quick **footprint** of legacy vs Tamagui-related imports under `apps/web/src`, run: `yarn workspace @uniswap/interface stats:tamagui-migration` (see `apps/web/scripts/tamagui-migration-stats.mjs`). Use it as a guide, not a gate — counts are heuristic.
+
+## Coordination with other rules
+
+- **Backend / service normalization** and strict invalid-input handling: follow [runtime-hardening.mdc](mdc:.cursor/rules/runtime-hardening.mdc).
+- **Tests and mocks**: follow [writing-tests.mdc](mdc:.cursor/rules/writing-tests.mdc).

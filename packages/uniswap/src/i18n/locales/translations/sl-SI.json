@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "Ime ni bilo mogoče najti",
   "tdp.noInfoAvailable": "Informacije o žetonu niso na voljo",
   "tdp.noTestnetSupportDescription": "Nekatera testna omrežja ne podpirajo zamenjave, pošiljanja ali nakupa žetonov.",
-  "tdp.stats.unsupportedChainDescription": "Statistika žetonov in grafikoni za {{chain}} so na voljo na {{infoLink}}",
+  "tdp.stats.unsupportedChainDescription": "Statistika žetonov in grafikoni za {{chain}} so na voljo na <infoLink>info.uniswap.org</infoLink>",
   "tdp.symbolNotFound": "Simbola ni mogoče najti",
   "testnet.modal.swapDeepLink.description.toProdMode": "To dejanje zahteva, da je način testnega omrežja onemogočen. Način Testnet lahko kadar koli znova omogočite v nastavitvah.",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "To dejanje zahteva, da je omogočen način testnega omrežja. Žetoni v testnih omrežjih nimajo prave vrednosti. Način Testnet lahko kadar koli onemogočite v nastavitvah.",

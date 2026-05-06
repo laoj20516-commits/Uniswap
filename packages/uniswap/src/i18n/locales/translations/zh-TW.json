@@ -1981,7 +1981,7 @@
   "tdp.nameNotFound": "找不到名稱",
   "tdp.noInfoAvailable": "沒有可用的代幣資訊",
   "tdp.noTestnetSupportDescription": "某些測試網不支援交換、發送或購買代幣。",
-  "tdp.stats.unsupportedChainDescription": "{{chain}} 的代幣統計資料和圖表可在 {{infoLink}} 上找到",
+  "tdp.stats.unsupportedChainDescription": "{{chain}} 的代幣統計資料和圖表可在 <infoLink>info.uniswap.org</infoLink> 上找到",
   "tdp.symbolNotFound": "找不到 Symbol",
   "testnet.modal.swapDeepLink.description.toProdMode": "你需要停用測試網模式才可進行此操作。你可在設定中隨時重新啟用測試網模式。",
   "testnet.modal.swapDeepLink.description.toTestnetMode": "你需要啟用測試網模式才可進行此操作。測試網上的代幣不具有任何實際價值。你可在設定中隨時停用測試網模式。",

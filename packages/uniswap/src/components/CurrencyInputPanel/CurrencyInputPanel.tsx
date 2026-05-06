@@ -304,6 +304,9 @@ export const CurrencyInputPanel = memo(
       return (
         <TouchableArea
           group
+          // Outer panel wraps `SelectTokenButton` (its own `<button>` on web). `TouchableAreaFrame`
+          // defaults to `role="button"` → invalid nested buttons and React `validateDOMNesting` errors.
+          role="group"
           disabledStyle={{
             cursor: 'default',
           }}

@@ -9,8 +9,11 @@ import { FixedSizeList } from 'react-window'
 import { Flex, ModalCloseIcon, SpinningLoader, useMedia } from 'ui/src'
 import { Text } from 'ui/src/components/text/Text'
 import { Modal } from 'uniswap/src/components/modals/Modal'
+import { isUniverseChainId } from 'uniswap/src/features/chains/types'
+import { getChainLabel } from 'uniswap/src/features/chains/utils'
 import { FiatOnRampCurrency } from 'uniswap/src/features/fiatOnRamp/types'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
+import { currencyKey } from 'utils/currencyKey'
 
 const ROW_ITEM_SIZE = 56
 
@@ -100,21 +103,28 @@ export function FiatOnRampCurrencyModal({
                       index: number
                       style: CSSProperties
                     }) => {
-                      const currencyInfo = data[index].currencyInfo
+                      const row = data[index]
+                      const currencyInfo = row.currencyInfo
                       if (!currencyInfo) {
                         return null
                       }
+                      const c = currencyInfo.currency
+                      const selected = selectedCurrency?.currencyInfo?.currency
+                      const isSelected =
+                        selected != null ? currencyKey(selected) === currencyKey(c) : false
+                      const chainSubtitle = isUniverseChainId(c.chainId)
+                        ? getChainLabel(c.chainId)
+                        : undefined
                       return (
                         <CurrencyRow
                           style={style}
                           currencyInfo={currencyInfo}
                           onSelect={() => {
-                            onSelectCurrency(data[index])
+                            onSelectCurrency(row)
                             onDismiss()
                           }}
-                          isSelected={
-                            selectedCurrency?.meldCurrencyCode === data[index].meldCurrencyCode
-                          }
+                          isSelected={isSelected}
+                          additionalSubtitle={chainSubtitle}
                           eventProperties={{}}
                           otherSelected={false}
                         />

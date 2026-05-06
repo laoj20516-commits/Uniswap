@@ -36,6 +36,7 @@ import { StatsigUser, useStatsigClient } from 'uniswap/src/features/gating/sdk/s
 import { LocalizationContextProvider } from 'uniswap/src/features/language/LocalizationContext'
 import i18n from 'uniswap/src/i18n'
 import { initializeDatadog } from 'uniswap/src/utils/datadog'
+import { isLocalDatadogObservabilityMode } from 'utilities/src/logger/datadog/isLocalDatadog'
 import { setDatadogRumUserProperty } from 'uniswap/src/utils/datadogRumUserProperty'
 import { isDevEnv } from 'utilities/src/environment/env'
 import { isBrowserRouterEnabled } from 'utils/env'
@@ -117,7 +118,7 @@ function StatsigProvider({ children }: Readonly<PropsWithChildren>) {
 
   const onStatsigInit = () => {
     const isDatadogEnabled = getFeatureFlag(FeatureFlags.Datadog)
-    if (isDatadogEnabled && !isDevEnv()) {
+    if (isLocalDatadogObservabilityMode() || (isDatadogEnabled && !isDevEnv())) {
       initializeDatadog('web').catch(() => undefined)
     }
     return undefined

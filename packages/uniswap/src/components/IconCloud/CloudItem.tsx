@@ -22,7 +22,7 @@ function TokenIconPositioner({
       })
     }, delay * ONE_SECOND_MS)
 
-    return () => {
+    return (): void => {
       clearTimeout(tm)
     }
   }, [delay])

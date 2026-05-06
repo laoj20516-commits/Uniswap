@@ -70,15 +70,19 @@ export function usePDPPriceChartData(
   )
 }
 
+/** Skips volume history when {@link skipVolumeQuery} is true or pool id/address are missing / chart placeholders. */
 export function usePDPVolumeChartData(
   variables: PDPChartQueryVars,
+  skipVolumeQuery: boolean,
 ): ChartQueryResult<SingleHistogramData, ChartType.VOLUME> {
-  const skipVolume = variables.isV4
+  const skipInvalidPoolChartVariables = variables.isV4
     ? !variables.poolId || variables.poolId === GRAPHQL_POOL_CHART_DUMMY_POOL_ID
     : !variables.poolAddress || variables.poolAddress === GRAPHQL_POOL_CHART_DUMMY_ETHEREUM_ADDRESS
+
+  const skip = skipInvalidPoolChartVariables || skipVolumeQuery
   const { data, loading } = usePoolVolumeHistoryQuery({
     variables,
-    skip: skipVolume,
+    skip,
   })
 
   return useMemo(() => {

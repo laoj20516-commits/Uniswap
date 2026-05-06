@@ -33,6 +33,9 @@ describe(opacifyRaw, () => {
     ${22.22}     | ${'#8888'}              | ${'#88888839'}
     ${33.111111} | ${'rgb(255, 255, 255)'} | ${'rgba(255, 255, 255, 0.33)'}
     ${0.01}      | ${'rgb(255, 255, 255)'} | ${'rgba(255, 255, 255, 0.00)'}
+    ${100}       | ${'rgba(255, 255, 255, 0.5)'} | ${'rgba(255, 255, 255, 1.00)'}
+    ${30}        | ${'rgba(255, 255, 255, 0.5)'} | ${'rgba(255, 255, 255, 0.30)'}
+    ${33.111111} | ${'rgba(255, 255, 255, 0.5)'} | ${'rgba(255, 255, 255, 0.33)'}
   `('(amount=$amount, color=$color) should be expected=$expected', async ({ amount, color, expected }) => {
     expect(opacifyRaw(amount, color).toLowerCase()).toEqual(expected.toLowerCase())
   })
@@ -51,9 +54,6 @@ describe(opacifyRaw, () => {
     ${50}        | ${'rgb(1,1,'}                 | ${'Error: provided color rgb(1,1, is invalid rgb format'}
     ${50}        | ${'rgb(1,1)'}                 | ${'Error: provided color rgb(1,1) does not have enough components'}
     ${50}        | ${'rgbv(1,1,1,1)'}            | ${'Error: provided color rgbv(1,1,1,1) is neither a hex nor an rgb color'}
-    ${100}       | ${'rgba(255, 255, 255, 0.5)'} | ${'Error: provided color rgba(255, 255, 255, 0.5) is neither a hex nor an rgb color'}
-    ${30}        | ${'rgba(255, 255, 255, 0.5)'} | ${'Error: provided color rgba(255, 255, 255, 0.5) is neither a hex nor an rgb color'}
-    ${33.111111} | ${'rgba(255, 255, 255, 0.5)'} | ${'Error: provided color rgba(255, 255, 255, 0.5) is neither a hex nor an rgb color'}
   `('should throw an error when (amount=$amount, color=$color)', async ({ amount, color, expectedError }) => {
     opacifyRaw(amount, color)
     expect(getLogger().warn).toHaveBeenCalledWith(

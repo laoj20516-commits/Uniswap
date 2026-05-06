@@ -71,6 +71,11 @@ test('should increment counter when increment function is called', () => {
 - Use React Testing Library's user-event
 - Minimize mocking to test actual integrations
 
+### Apollo `MockedProvider` / `MockLink` (apps/web)
+
+- **`MockLink`** (used by `MockedProvider`) compares **`operation.variables`** to **`request.variables ?? {}`** with **`@wry/equality`** **before** it runs **`variableMatcher`**. If a mock omits **`request.variables`**, the first check compares real variables to **`{}`** and fails for typical parameterized queries — leading to “No more mocked responses” / empty data even when a matcher exists.
+- Prefer **`apolloMockedResponse({ query, variables, result })`** from [apolloMockResponse.ts](mdc:apps/web/src/test-utils/apolloMockResponse.ts): pass the **exact** `variables` your hook sends (mirror production helpers), or **`variables: {}`** only when the operation truly sends none. Example: [useUSDPrice.test.ts](mdc:apps/web/src/hooks/useUSDPrice.test.ts).
+
 ### Jest mocks: match the module string the code actually imports
 
 Before adding or changing **`jest.mock('…')`**:

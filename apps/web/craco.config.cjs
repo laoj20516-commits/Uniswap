@@ -8,6 +8,7 @@ const { readFileSync } = require('fs')
 const path = require('path')
 const { resolveDevGraphqlHttpMountPath } = require('./src/setupProxy.utils.js')
 const { resolveWebJestCacheDirectory } = require('../../config/jest-presets/jest/web-jest-cache-directory.cjs')
+const { getTamaguiWebJestModuleNameMapper } = require('../../config/jest-presets/jest/tamagui-web-jest-moduleNameMapper.cjs')
 const { getJestGlobalsInner } = require('../../config/jest-presets/jest/with-jest-globals.cjs')
 const {
   REPO_PACKAGES_DIR,
@@ -103,6 +104,20 @@ const compileNodeModules = [
 const packagesDir = REPO_PACKAGES_DIR
 const monorepoSdkWebpackAliases = getMonorepoSdkWebpackAliases(packagesDir)
 
+/** Same as `jest.config.cjs`: `craco test` does not load that file; Jest may not resolve `msw/node` via `package.json` exports. */
+const mswNodePath = path.join(path.dirname(require.resolve('msw/package.json')), 'lib', 'node', 'index.js')
+const mswInterceptorsNodeDir = path.join(
+  path.dirname(mswNodePath),
+  '..',
+  '..',
+  '..',
+  '@mswjs',
+  'interceptors',
+  'lib',
+  'node',
+  'interceptors',
+)
+
 function getCacheDirectory(cacheName) {
   // Include the trailing slash to denote that this is a directory.
   return `${path.join(__dirname, 'node_modules/.cache/', cacheName)}/`
@@ -129,6 +144,9 @@ module.exports = {
   },
   jest: {
     configure(jestConfig) {
+      const tamaguiWebMapper = getTamaguiWebJestModuleNameMapper({
+        resolveRoots: [__dirname, path.join(__dirname, '..', '..')],
+      })
       return Object.assign(jestConfig, {
         globals: {
           ...getJestGlobalsInner(),
@@ -147,12 +165,14 @@ module.exports = {
         // Use d3-arrays's build directly, as jest does not support its exports.
         transformIgnorePatterns: ['d3-array'],
         // `*.permit2-integration.test.*` → `jest.config.permit2-integration.cjs` + 主 `yarn test` 串联
-        // `useRoutingAPITrade.integration.test.ts` → 需后端：`jest.config.routing-integration.cjs` / `yarn test:routing:integration` / CI job
+        // `useRoutingAPITrade.integration.test.tsx` → 需后端：`jest.config.routing-integration.cjs` / `yarn test:routing:integration` / CI job
         testPathIgnorePatterns: [
           'e2e',
           '\\.permit2-integration\\.test\\.',
           '\\.wagmi-connectors\\.test\\.',
           'useRoutingAPITrade\\.integration\\.test',
+          // Real local TCP (Node + express + supertest); run via `jest.config.node-http-smoke.cjs` — not with setupTests/nock.
+          '\\.smoke\\.test\\.js$',
         ],
         testEnvironmentOptions: {
           url: 'http://localhost/',
@@ -173,6 +193,11 @@ module.exports = {
           '^react-native$': 'react-native-web',
           'react-native-gesture-handler': require.resolve('react-native-gesture-handler'),
           '^backend-statsig-local-init$': path.join(__dirname, '..', '..', 'backend', 'src', 'routes', 'statsig.ts'),
+          '^msw/node$': mswNodePath,
+          '^@mswjs/interceptors/ClientRequest$': path.join(mswInterceptorsNodeDir, 'ClientRequest', 'index.js'),
+          '^@mswjs/interceptors/XMLHttpRequest$': path.join(mswInterceptorsNodeDir, 'XMLHttpRequest', 'index.js'),
+          '^@mswjs/interceptors/fetch$': path.join(mswInterceptorsNodeDir, 'fetch', 'index.js'),
+          ...tamaguiWebMapper,
         },
         // 相对路径 `./foo.js` → `foo.ts` 只能靠 resolver（moduleNameMapper 匹配不到不含包名的 request），见 jest-permit2-resolver.cjs
         resolver: require.resolve('./jest-permit2-resolver.cjs'),

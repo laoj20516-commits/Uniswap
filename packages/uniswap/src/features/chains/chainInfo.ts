@@ -189,7 +189,8 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
       chain: BackendChainId.Ethereum as GqlChainId,
       backendSupported: true,
       isSecondaryChain: false,
-      nativeTokenBackendAddress: undefined,
+      /** GraphQL `token(chain, address)` 原生 ETH 与 `getNativeTokenDBAddress` / TokenSpotPrice 等一致，勿留 `undefined`。 */
+      nativeTokenBackendAddress: DEFAULT_NATIVE_ADDRESS,
     },
     blockPerMainnetEpochForChainId: 1,
     blockWaitMsBeforeWarning: isInterface ? DEFAULT_MS_BEFORE_WARNING : ONE_MINUTE_MS,
@@ -529,7 +530,7 @@ export const UNIVERSE_CHAIN_INFO: Record<UniverseChainId, UniverseChainInfo> = {
     },
     networkLayer: NetworkLayer.L1,
     pendingTransactionsRetryOptions: undefined,
-    rpcUrls: (() => {
+    rpcUrls: ((): UniverseChainInfo['rpcUrls'] => {
       // 优先使用 REACT_APP_BSC_RPC（如 NodeReal），避免 QuickNode BSC 子域名 SSL 故障
       const bscRpc =
         typeof process !== 'undefined' &&

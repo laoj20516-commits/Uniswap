@@ -4,6 +4,7 @@
 
 | 文档 | 说明 |
 |------|------|
+| [../packages/routing-api/README.md](../packages/routing-api/README.md) | Routing API（AWS CDK / Lambda）：含 `ROUTING_API_SIMULATE_DECOMMISSION` 等运维与演练环境变量 |
 | [docs/LOCAL_DATA_TIERS.md](docs/LOCAL_DATA_TIERS.md) | 本地数据分档 `LOCAL_DATA_TIER` 与档 B 数据源 |
 | [docs/EXPLORE_STATS_OPERATIONS.md](docs/EXPLORE_STATS_OPERATIONS.md) | Explore Stats 运维：单链 vs `ALL_NETWORKS`、缓存分桶、TTL、性能收窄与 env 调优 |
 | [docs/EXPLORE_LOCAL_DATA_PARITY.md](docs/EXPLORE_LOCAL_DATA_PARITY.md) | Explore 本地数据与图表预期 |

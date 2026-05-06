@@ -1,4 +1,5 @@
 import { LOCAL_STATSIG_CLIENT_SDK_KEY } from 'uniswap/src/features/gating/constants'
+import { isLoopbackHttpOrigin } from 'uniswap/src/utils/isLoopbackHttpOrigin'
 
 /**
  * Resolves Statsig client SDK key for `config.statsigApiKey`.
@@ -20,8 +21,7 @@ export function resolveStatsigApiKeyFromInputs(input: {
     return LOCAL_STATSIG_CLIENT_SDK_KEY
   }
   const { backendBase } = input
-  const isLocalBackend =
-    backendBase.length > 0 &&
-    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?\/?$/i.test(backendBase.replace(/\/$/, ''))
+  const trimmed = backendBase.replace(/\/$/, '')
+  const isLocalBackend = backendBase.length > 0 && isLoopbackHttpOrigin(trimmed)
   return isLocalBackend ? LOCAL_STATSIG_CLIENT_SDK_KEY : ''
 }

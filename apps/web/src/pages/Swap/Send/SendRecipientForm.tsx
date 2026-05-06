@@ -1,7 +1,6 @@
 import Identicon from 'components/Identicon'
 import { MouseoverTooltip, TooltipSize } from 'components/Tooltip'
 import Column, { AutoColumn } from 'components/deprecated/Column'
-import Row from 'components/deprecated/Row'
 import { useAccount } from 'hooks/useAccount'
 import { useGroupedRecentTransfers } from 'hooks/useGroupedRecentTransfers'
 import { useOnClickOutside } from 'hooks/useOnClickOutside'
@@ -22,22 +21,28 @@ import { useSendContext } from 'state/send/SendContext'
 import { RecipientData } from 'state/send/hooks'
 import { ThemedText } from 'theme/components'
 import { AnimationType } from 'theme/components/FadePresence'
-import { ClickableStyle } from 'theme/components/styles'
+import { ClickableStyle, ClickableTamaguiStyle } from 'theme/components/styles'
 import { capitalize } from 'tsafe'
-import { Text } from 'ui/src'
+import { Flex, Text, styled as tamaguiStyled } from 'ui/src'
 import { Unitag } from 'ui/src/components/icons/Unitag'
 import { useENSName } from 'uniswap/src/features/ens/api'
 import { useUnitagByAddress } from 'uniswap/src/features/unitags/hooks'
 import { shortenAddress } from 'utilities/src/addresses'
 
-const StyledConfirmedRecipientRow = styled(Row)`
-  padding: 6px 0px;
-  justify-content: space-between;
-`
+const StyledConfirmedRecipientRow = tamaguiStyled(Flex, {
+  row: true,
+  width: '100%',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  py: '$spacing6',
+})
 
-const StyledConfirmedRecipientDisplayRow = styled(Row)`
-  ${ClickableStyle}
-`
+const StyledConfirmedRecipientDisplayRow = tamaguiStyled(Flex, {
+  row: true,
+  alignItems: 'center',
+  gap: '$spacing12',
+  ...ClickableTamaguiStyle,
+})
 
 const StyledCloseIcon = styled(X)`
   color: ${({ theme }) => theme.neutral3};
@@ -54,7 +59,12 @@ const RecipientWrapper = styled(Column)<{ $disabled?: boolean }>`
   pointer-events: ${({ $disabled }) => (!$disabled ? 'initial' : 'none')};
 `
 
-const StyledRecipientInputRow = styled(Row)`
+const StyledRecipientInputRow = styled.div`
+  display: flex;
+  flex-direction: row;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
   color: ${({ theme }) => theme.neutral2};
 `
 
@@ -115,9 +125,14 @@ const StyledTransferText = styled(ThemedText.BodySecondary)`
   flex-shrink: 0;
 `
 
-const StyledAutocompleteRow = styled(Row)`
-  ${ClickableStyle}
-`
+const StyledAutocompleteRow = tamaguiStyled(Flex, {
+  row: true,
+  width: '100%',
+  alignItems: 'center',
+  justifyContent: 'space-between',
+  py: '$spacing8',
+  ...ClickableTamaguiStyle,
+})
 
 const AutocompleteRow = ({
   address,
@@ -150,11 +165,11 @@ const AutocompleteRow = ({
   )
 
   return (
-    <StyledAutocompleteRow justify="space-between" padding="8px 0px" onClick={boundSelectRecipient}>
-      <Row gap="sm">
+    <StyledAutocompleteRow onPress={boundSelectRecipient}>
+      <Flex row gap="$spacing8" alignItems="center">
         <Identicon account={address} size={36} />
         <Column>
-          <Row gap="xs">
+          <Flex row gap="$spacing4" alignItems="center">
             {shouldShowAddress ? (
               <MouseoverTooltip text={address} placement="top-start" size={TooltipSize.Max}>
                 <ThemedText.BodyPrimary lineHeight="24px">
@@ -167,7 +182,7 @@ const AutocompleteRow = ({
               </ThemedText.BodyPrimary>
             )}
             {unitag?.username && <Unitag size={18} />}
-          </Row>
+          </Flex>
           {!shouldShowAddress && (
             <ThemedText.LabelSmall lineHeight="20px">
               <MouseoverTooltip text={address} placement="top-start" size={TooltipSize.Max}>
@@ -176,7 +191,7 @@ const AutocompleteRow = ({
             </ThemedText.LabelSmall>
           )}
         </Column>
-      </Row>
+      </Flex>
       {account.isConnected && (
         <StyledTransferText>
           {numberOfTransfers} {t('common.transfer', { count: numberOfTransfers })}
@@ -327,8 +342,8 @@ export function SendRecipientForm({ disabled }: { disabled?: boolean }) {
           <Text variant="body3" userSelect="none" color="$neutral2">
             {capitalize(t('common.to'))}
           </Text>
-          <StyledRecipientInputRow justify="space-between">
-            <Row ref={inputWrapperNode}>
+          <StyledRecipientInputRow>
+            <Flex row ref={inputWrapperNode}>
               <StyledRecipientInput
                 ref={inputNode}
                 type="text"
@@ -352,22 +367,22 @@ export function SendRecipientForm({ disabled }: { disabled?: boolean }) {
                   selectRecipient={selectValidatedRecipient}
                 />
               )}
-            </Row>
+            </Flex>
           </StyledRecipientInputRow>
         </>
       ) : (
         <StyledConfirmedRecipientRow>
-          <StyledConfirmedRecipientDisplayRow gap="md" onClick={editValidatedRecipient}>
+          <StyledConfirmedRecipientDisplayRow onPress={editValidatedRecipient}>
             <Identicon account={recipientData.address} size={36} />
             <Column>
-              <Row gap="xs">
+              <Flex row gap="$spacing4" alignItems="center">
                 <ThemedText.BodyPrimary lineHeight="24px">
                   {recipientData.unitag ??
                     recipientData.ensName ??
                     shortenAddress(recipientData.address)}
                 </ThemedText.BodyPrimary>
                 {recipientData.unitag && <Unitag size={18} />}
-              </Row>
+              </Flex>
               {Boolean(recipientData.ensName) && (
                 <ThemedText.LabelMicro lineHeight="16px">
                   {shortenAddress(recipientData.address)}

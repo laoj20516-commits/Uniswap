@@ -1,7 +1,6 @@
 import { SharedEventName } from 'uniswap/src/features/telemetry/events'
 import Card, { DarkGrayCard } from 'components/Card/cards'
 import { AutoColumn } from 'components/deprecated/Column'
-import Row, { AutoRow, RowBetween } from 'components/deprecated/Row'
 import { useModalState } from 'hooks/useModalState'
 import styled from 'lib/styled-components'
 import { useEffect, useMemo, useRef } from 'react'
@@ -9,7 +8,7 @@ import { ArrowDown, Info } from 'react-feather'
 import { useTranslation } from 'react-i18next'
 import { ThemedText } from 'theme/components'
 import { ExternalLink } from 'theme/components/Links'
-import { ModalCloseIcon } from 'ui/src'
+import { Flex, ModalCloseIcon } from 'ui/src'
 import { Modal } from 'uniswap/src/components/modals/Modal'
 import { ModalName } from 'uniswap/src/features/telemetry/events'
 import { sendAnalyticsEvent } from 'uniswap/src/features/telemetry/send'
@@ -55,12 +54,12 @@ export function PrivacyPolicyModal() {
   return (
     <Modal name={ModalName.Legal} isModalOpen={isOpen} onClose={() => closeModal()} padding={0}>
       <AutoColumn gap="md" ref={node as any}>
-        <RowBetween padding="1rem 1rem 0.5rem 1rem">
+        <Flex row width="100%" alignItems="center" justifyContent="space-between" pt="$spacing16" px="$spacing16" pb="$spacing8">
           <ThemedText.DeprecatedMediumHeader>
             {t('common.legalAndPrivacy')}
           </ThemedText.DeprecatedMediumHeader>
           <ModalCloseIcon onClose={closeModal} />
-        </RowBetween>
+        </Flex>
         <PrivacyPolicy />
       </AutoColumn>
     </Modal>
@@ -112,28 +111,28 @@ function PrivacyPolicy() {
         <AutoColumn gap="sm" style={{ width: '100%' }}>
           <StyledExternalCard>
             <ExternalLink href="https://uniswap.org/terms-of-service">
-              <RowBetween>
-                <AutoRow gap="4px">
+              <Flex row width="100%" alignItems="center" justifyContent="space-between">
+                <Flex row flexWrap="wrap" gap="$spacing4" alignItems="center">
                   <Info size={20} />
                   <ThemedText.DeprecatedMain fontSize={14} color="accent1">
                     {t('privacy.uniswaptos')}
                   </ThemedText.DeprecatedMain>
-                </AutoRow>
+                </Flex>
                 <StyledLinkOut size={20} />
-              </RowBetween>
+              </Flex>
             </ExternalLink>
           </StyledExternalCard>
           <StyledExternalCard>
             <ExternalLink href="https://uniswap.org/privacy-policy/">
-              <RowBetween>
-                <AutoRow gap="4px">
+              <Flex row width="100%" alignItems="center" justifyContent="space-between">
+                <Flex row flexWrap="wrap" gap="$spacing4" alignItems="center">
                   <Info size={20} />
                   <ThemedText.DeprecatedMain fontSize={14} color="accent1">
                     {t('common.privacyPolicy')}
                   </ThemedText.DeprecatedMain>
-                </AutoRow>
+                </Flex>
                 <StyledLinkOut size={20} />
-              </RowBetween>
+              </Flex>
             </ExternalLink>
           </StyledExternalCard>
         </AutoColumn>
@@ -144,22 +143,22 @@ function PrivacyPolicy() {
           {EXTERNAL_APIS.map(({ name, description }, i) => (
             <DarkGrayCard key={i}>
               <AutoColumn gap="sm">
-                <AutoRow gap="4px">
+                <Flex row flexWrap="wrap" gap="$spacing4" alignItems="center">
                   <Info size={18} />
                   <ThemedText.DeprecatedMain fontSize={14} color="neutral1">
                     {name}
                   </ThemedText.DeprecatedMain>
-                </AutoRow>
+                </Flex>
                 <ThemedText.DeprecatedMain fontSize={14}>{description}</ThemedText.DeprecatedMain>
               </AutoColumn>
             </DarkGrayCard>
           ))}
           <ThemedText.DeprecatedBody fontSize={12}>
-            <Row justify="center" marginBottom="1rem">
+            <Flex row width="100%" justifyContent="center" mb="$spacing16">
               <ExternalLink href="https://help.uniswap.org/en/articles/5675203-terms-of-service-faq">
                 {t('common.button.learn')}
               </ExternalLink>
-            </Row>
+            </Flex>
           </ThemedText.DeprecatedBody>
         </AutoColumn>
       </AutoColumn>

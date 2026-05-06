@@ -53,7 +53,7 @@ export function useOnChainCurrencyBalance(
     queryKey: [ReactQueryCacheKey.OnchainBalances, accountAddress, currency],
     queryFn:
       currency && accountAddress
-        ? async () =>
+        ? async (): Promise<{ balance?: string }> =>
             await getOnChainBalancesFetch({
               currencyAddress: getCurrencyAddress(currency) as Address,
               chainId: currency.chainId,

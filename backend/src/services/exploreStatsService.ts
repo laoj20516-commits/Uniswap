@@ -74,6 +74,15 @@ import {
   loadExplorerEmbeddedProtocolCharts,
 } from './exploreStatsEmbeddedProtoFields.js'
 import { getTokenPriceHistory } from '../graphql/services/tokenMarketService.js'
+import { createChainApolloClient } from '../graphql/client.js'
+import {
+  GET_POOL_DAY_DATA_QUERY,
+  GET_POOL_QUERY,
+  GET_V2_PAIR_DAY_DATA_QUERY,
+  GET_V2_PAIR_QUERY,
+  GET_V4_POOL_DAY_DATA_QUERY,
+  GET_V4_POOL_QUERY,
+} from '../graphql/queries/poolQueries.js'
 
 /** In-flight SWR refresh per exploreStats cache key (dedupe concurrent stale hits). */
 const exploreStatsStaleRevalidateInFlight = new Map<string, Promise<void>>()
@@ -138,6 +147,114 @@ const EXPLORE_STATS_REWARDS_BATCH_SIZE = parseExploreStatsPositiveIntEnv(
   12,
   128
 )
+
+function parseFiniteNumber(value: unknown): number | null {
+  if (typeof value === 'number' && Number.isFinite(value)) {
+    return value
+  }
+  if (typeof value === 'string') {
+    const parsed = Number(value)
+    return Number.isFinite(parsed) ? parsed : null
+  }
+  if (value && typeof value === 'object' && 'value' in (value as Record<string, unknown>)) {
+    return parseFiniteNumber((value as Record<string, unknown>).value)
+  }
+  return null
+}
+
+async function calculatePoolLiquidityChange24hPercent(pool: PoolStats): Promise<number> {
+  const fromPool = parseFiniteNumber(pool.totalLiquidityPercentChange24h?.value)
+  if (fromPool !== null) {
+    return fromPool
+  }
+
+  const protocol = pool.protocolVersion
+  const chain = pool.chain
+  const poolId = ('poolId' in pool && pool.poolId ? pool.poolId : pool.address).toLowerCase()
+  const currentTvl = parseFiniteNumber(pool.totalLiquidity?.value) ?? 0
+
+  try {
+    if (protocol === 'V2') {
+      const client = createChainApolloClient(chain, ProtocolVersionEnum.V2)
+      const currentResult = await client.query({
+        query: GET_V2_PAIR_QUERY,
+        variables: { pairId: poolId },
+        fetchPolicy: 'network-only',
+      })
+      const latestTvl =
+        parseFiniteNumber((currentResult.data as { pair?: { reserveUSD?: unknown } } | undefined)?.pair?.reserveUSD) ??
+        currentTvl
+      const dayResult = await client.query({
+        query: GET_V2_PAIR_DAY_DATA_QUERY,
+        variables: { pairId: poolId, days: 2 },
+        fetchPolicy: 'network-only',
+      })
+      const dayData = (dayResult.data as { pairDayDatas?: Array<{ reserveUSD?: unknown }> } | undefined)?.pairDayDatas ?? []
+      const tvl24hAgo = dayData.length > 1 ? parseFiniteNumber(dayData[1]?.reserveUSD) ?? 0 : 0
+      if (tvl24hAgo === 0) {
+        return 0
+      }
+      const percent = ((latestTvl - tvl24hAgo) / tvl24hAgo) * 100
+      return Number.isFinite(percent) ? percent : 0
+    }
+
+    if (protocol === 'V4') {
+      const client = createChainApolloClient(chain, ProtocolVersionEnum.V4)
+      const currentResult = await client.query({
+        query: GET_V4_POOL_QUERY,
+        variables: { poolId },
+        fetchPolicy: 'network-only',
+      })
+      const latestTvl =
+        parseFiniteNumber(
+          (currentResult.data as { pool?: { totalValueLockedUSD?: unknown } } | undefined)?.pool?.totalValueLockedUSD,
+        ) ?? currentTvl
+      const dayResult = await client.query({
+        query: GET_V4_POOL_DAY_DATA_QUERY,
+        variables: { poolId, days: 2 },
+        fetchPolicy: 'network-only',
+      })
+      const dayData = (dayResult.data as { poolDayDatas?: Array<{ tvlUSD?: unknown }> } | undefined)?.poolDayDatas ?? []
+      const tvl24hAgo = dayData.length > 1 ? parseFiniteNumber(dayData[1]?.tvlUSD) ?? 0 : 0
+      if (tvl24hAgo === 0) {
+        return 0
+      }
+      const percent = ((latestTvl - tvl24hAgo) / tvl24hAgo) * 100
+      return Number.isFinite(percent) ? percent : 0
+    }
+
+    // V3
+    const client = createChainApolloClient(chain, ProtocolVersionEnum.V3)
+    const currentResult = await client.query({
+      query: GET_POOL_QUERY,
+      variables: { poolId },
+      fetchPolicy: 'network-only',
+    })
+    const latestTvl =
+      parseFiniteNumber((currentResult.data as { pool?: { totalValueLockedUSD?: unknown } } | undefined)?.pool?.totalValueLockedUSD) ??
+      currentTvl
+    const dayResult = await client.query({
+      query: GET_POOL_DAY_DATA_QUERY,
+      variables: { poolId, days: 2 },
+      fetchPolicy: 'network-only',
+    })
+    const dayData = (dayResult.data as { poolDayDatas?: Array<{ tvlUSD?: unknown }> } | undefined)?.poolDayDatas ?? []
+    const tvl24hAgo = dayData.length > 1 ? parseFiniteNumber(dayData[1]?.tvlUSD) ?? 0 : 0
+    if (tvl24hAgo === 0) {
+      return 0
+    }
+    const percent = ((latestTvl - tvl24hAgo) / tvl24hAgo) * 100
+    return Number.isFinite(percent) ? percent : 0
+  } catch (error) {
+    getLogger().debug('getExploreStats: liquidity 24h fallback compute failed, using 0', {
+      chain,
+      poolId,
+      protocol,
+      error: error instanceof Error ? error.message : String(error),
+    })
+    return 0
+  }
+}
 
 /**
  * Lightweight ranking key for `LocalPoolData` (no GraphQL cache / `getLocalTokenForLookup`).
@@ -341,6 +458,9 @@ function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chai
     ''
   const volume24h = volume24hStr ? parseFloat(volume24hStr) : NaN
   const volume24hValid = (isNaN(volume24h) || !isFinite(volume24h) || volume24h === 0) ? undefined : volume24h
+  const liquidityChange24hStr = extractNumericValue(localPool.totalLiquidityPercentChange24h) || ''
+  const liquidityChange24h = liquidityChange24hStr ? parseFloat(liquidityChange24hStr) : NaN
+  const liquidityChange24hValid = isNaN(liquidityChange24h) || !isFinite(liquidityChange24h) ? undefined : liquidityChange24h
 
   // Extract volume30d - calculate from 24h volume if not available
   // Strategy: Use volumeUSD (24h) * 30 as an estimate for 30-day volume
@@ -496,6 +616,9 @@ function transformLocalPoolDataToPoolStats(localPool: LocalPoolData, chain: Chai
     totalLiquidity: {
       value: totalLiquidityValid.toString(),
     },
+    totalLiquidityPercentChange24h: liquidityChange24hValid !== undefined ? {
+      value: liquidityChange24hValid.toString(),
+    } : undefined,
     volume1Day: volume24hValid !== undefined ? {
       value: volume24hValid.toString(),
     } : undefined,
@@ -653,6 +776,9 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
     ''
   const volume24h = volume24hStr ? parseFloat(volume24hStr) : NaN
   const volume24hValid = (isNaN(volume24h) || !isFinite(volume24h) || volume24h === 0) ? undefined : volume24h
+  const liquidityChange24hStr = extractNumericValue(poolDataInput.totalLiquidityPercentChange24h) || ''
+  const liquidityChange24h = liquidityChange24hStr ? parseFloat(liquidityChange24hStr) : NaN
+  const liquidityChange24hValid = isNaN(liquidityChange24h) || !isFinite(liquidityChange24h) ? undefined : liquidityChange24h
 
   // Extract volume30d - calculate from 24h volume if not available
   // Strategy: Use volumeUSD (24h) * 30 as an estimate for 30-day volume
@@ -757,6 +883,9 @@ function transformPoolToPoolStats(pool: PoolDataInputRawObjectWrapper<V2Pair | V
     totalLiquidity: {
       value: totalLiquidity.toString(),
     },
+    totalLiquidityPercentChange24h: liquidityChange24hValid !== undefined ? {
+      value: liquidityChange24hValid.toString(),
+    } : undefined,
     volume1Day: volume24hValid !== undefined ? {
       value: volume24hValid.toString(),
     } : undefined,
@@ -1122,12 +1251,12 @@ export async function getExploreStats(
       poolsV4 = poolsV4.slice(0, poolLimit)
     }
 
-    const topV2Pools = poolsV2
-    const topV3Pools = poolsV3
-    const topV4Pools = poolsV4
+    let topV2Pools = poolsV2
+    let topV3Pools = poolsV3
+    let topV4Pools = poolsV4
 
     // Rebuild allPools with top pools only, then sort
-    const topAllPools = [...topV2Pools, ...topV3Pools, ...topV4Pools] as PoolStats[]
+    let topAllPools = [...topV2Pools, ...topV3Pools, ...topV4Pools] as PoolStats[]
     topAllPools.sort((a: PoolStats, b: PoolStats) => {
       const tvlA = parseFloat((a as PoolStatsV2 | PoolStatsV3 | PoolStatsV4).totalLiquidity?.value || '0')
       const tvlB = parseFloat((b as PoolStatsV2 | PoolStatsV3 | PoolStatsV4).totalLiquidity?.value || '0')
@@ -1801,6 +1930,23 @@ export async function getExploreStats(
       boostedAprEnabled: isBoostedAprIncluded(config) && config.includePoolStats,
       pools: topAllPools.length,
     })
+
+    if (config.includePoolStats) {
+      const mapped = await Promise.all(
+        topAllPools.map(async (pool) => {
+          const change = await calculatePoolLiquidityChange24hPercent(pool)
+          return {
+            ...pool,
+            totalLiquidityPercentChange24h: { value: change.toString() },
+          } as PoolStats
+        }),
+      )
+      topAllPools = mapped
+      topV2Pools = mapped.filter((p): p is PoolStatsV2 => p.protocolVersion === 'V2')
+      topV3Pools = mapped.filter((p): p is PoolStatsV3 => p.protocolVersion === 'V3')
+      topV4Pools = mapped.filter((p): p is PoolStatsV4 => p.protocolVersion === 'V4')
+      logExplorePhase('post_liquidity_change_24h_enrich', { pools: mapped.length })
+    }
 
     const protocolConfig = loadProtocolStatsConfig()
     const topTokenBucketLimit = Math.min(

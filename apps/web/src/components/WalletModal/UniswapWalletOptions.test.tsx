@@ -18,7 +18,8 @@ jest.mock('uniswap/src/features/gating/hooks', () => ({
 describe('UniswapWalletOptions Test', () => {
   beforeEach(() => {
     mocked(useConnectorWithId).mockImplementation((id) =>
-      id === CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID
+      id === CONNECTION_PROVIDER_IDS.WALLET_CONNECT_CONNECTOR_ID ||
+        id === CONNECTION_PROVIDER_IDS.UNISWAP_WALLET_CONNECT_CONNECTOR_ID
         ? WALLET_CONNECT_CONNECTOR
         : undefined,
     )

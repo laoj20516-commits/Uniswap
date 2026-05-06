@@ -122,3 +122,11 @@ export enum UnitagErrorCodes {
   NoUnitagForAddress = 'unitags-8',
   UnitagNotActive = 'unitags-9',
 }
+
+/** Result of the unitag claim hook / `claimUnitag` — structured for retry and logging. */
+export type ClaimUnitagResult = {
+  claimError?: string
+  errorCode?: UnitagErrorCodes
+  /** `true` when a retry may help (transport / unexpected failure). `false` for known API rules. */
+  retryable?: boolean
+}

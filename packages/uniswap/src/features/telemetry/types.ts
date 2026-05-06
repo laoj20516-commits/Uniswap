@@ -29,7 +29,8 @@ import {
   IncreaseLPPositionRequest,
   TransactionFailureReason,
 } from 'uniswap/src/data/tradingApi/__generated__'
-import { UniverseChainId } from 'uniswap/src/features/chains/types'
+import type { UniverseChainId } from 'uniswap/src/features/chains/types'
+import { OnboardingCardLoggingName } from 'uniswap/src/features/telemetry/constants/onboardingCardLoggingName'
 import { EthMethod } from 'uniswap/src/features/dappRequests/types'
 import { FiatCurrency } from 'uniswap/src/features/fiatCurrency/constants'
 import {
@@ -313,14 +314,9 @@ export enum DappRequestAction {
   Reject = 'Reject',
 }
 
-export type CardLoggingName = OnboardingCardLoggingName | DappRequestCardLoggingName | ConnectionCardLoggingName
+export { OnboardingCardLoggingName }
 
-export enum OnboardingCardLoggingName {
-  FundWallet = 'fund_wallet',
-  RecoveryBackup = 'recovery_backup',
-  ClaimUnitag = 'claim_unitag',
-  EnablePushNotifications = 'enable_push_notifications',
-}
+export type CardLoggingName = OnboardingCardLoggingName | DappRequestCardLoggingName | ConnectionCardLoggingName
 
 export enum DappRequestCardLoggingName {
   BridgingBanner = 'dapp_request_bridging_banner',

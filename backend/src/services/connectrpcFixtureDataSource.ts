@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { normalizeChainIdForRest } from '../constants/enabledChains.js'
 
-const FIXTURE_RELATIVE_PATH = path.join(
+const GENERATED_FIXTURE_RELATIVE_PATH = path.join(
   'packages',
   'uniswap',
   'src',
@@ -10,6 +10,18 @@ const FIXTURE_RELATIVE_PATH = path.join(
   'rest',
   'fixtures',
   'generated'
+)
+const BACKEND_PUBLIC_FIXTURE_RELATIVE_PATH = path.join(
+  'backend',
+  'public',
+  'web',
+  'connect-rest-fixtures'
+)
+const APPS_WEB_PUBLIC_FIXTURE_RELATIVE_PATH = path.join(
+  'apps',
+  'web',
+  'public',
+  'connect-rest-fixtures'
 )
 
 let fixtureDirCache: string | null = null
@@ -19,9 +31,24 @@ function resolveFixtureDir(): string | null {
   if (fixtureDirCache) {
     return fixtureDirCache
   }
+  const explicitDir = (process.env.CONNECT_RPC_FIXTURE_DIR || '').trim()
+  if (explicitDir) {
+    const explicitCandidate = path.resolve(process.cwd(), explicitDir)
+    if (fs.existsSync(explicitCandidate)) {
+      fixtureDirCache = explicitCandidate
+      return explicitCandidate
+    }
+  }
   const candidates = [
-    path.resolve(process.cwd(), FIXTURE_RELATIVE_PATH),
-    path.resolve(process.cwd(), '..', FIXTURE_RELATIVE_PATH),
+    // 1) Backend static fixture mirror (requested path): backend/public/web/connect-rest-fixtures
+    path.resolve(process.cwd(), BACKEND_PUBLIC_FIXTURE_RELATIVE_PATH),
+    path.resolve(process.cwd(), '..', BACKEND_PUBLIC_FIXTURE_RELATIVE_PATH),
+    // 2) Frontend static fixture mirror: apps/web/public/connect-rest-fixtures
+    path.resolve(process.cwd(), APPS_WEB_PUBLIC_FIXTURE_RELATIVE_PATH),
+    path.resolve(process.cwd(), '..', APPS_WEB_PUBLIC_FIXTURE_RELATIVE_PATH),
+    // 3) Generated source snapshots under packages
+    path.resolve(process.cwd(), GENERATED_FIXTURE_RELATIVE_PATH),
+    path.resolve(process.cwd(), '..', GENERATED_FIXTURE_RELATIVE_PATH),
   ]
   for (const candidate of candidates) {
     if (fs.existsSync(candidate)) {
@@ -94,6 +121,20 @@ export function canUseGeneratedConnectRpcFixtures(): boolean {
   )
 }
 
+export function getConnectRpcFixtureRuntimeInfo(): {
+  enabled: boolean
+  fixtureDir: string | null
+  fixtureIndexCount: number
+} {
+  const fixtureDir = resolveFixtureDir()
+  const index = loadFixtureIndex()
+  return {
+    enabled: canUseGeneratedConnectRpcFixtures(),
+    fixtureDir,
+    fixtureIndexCount: index.size,
+  }
+}
+
 export function readChainScopedFixture<T>(
   method: 'ExploreStats' | 'ProtocolStats' | 'TokenRankings',
   chainId: unknown
@@ -149,7 +190,7 @@ function poolsFixtureId(wireJson: Record<string, unknown>): string {
 }
 
 export function readPoolsUnaryFixture<T>(
-  rpcMethod: 'GetPair' | 'GetPool' | 'ListPools',
+  rpcMethod: 'GetPair' | 'GetPool' | 'ListPools' | 'GetRewards' | 'GetPosition' | 'ListPositions' | 'SearchTokens',
   wireJson: Record<string, unknown>
 ): T | null {
   if (!canUseGeneratedConnectRpcFixtures()) {

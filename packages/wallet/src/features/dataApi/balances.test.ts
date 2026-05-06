@@ -58,7 +58,7 @@ const { resolvers: portfolioResolvers } = queryResolvers({
   portfolios: () => [Portfolio],
 })
 
-/** Tamagui subtree uses useAsyncData + production `startTransition`; flush before sync tests end so updates run inside `act`. */
+/** Defensive flush after hooks that may schedule microtasks (Apollo/Tamagui subtrees). */
 async function flushPendingReactUpdates(): Promise<void> {
   await act(async () => {
     await Promise.resolve()

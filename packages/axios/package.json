@@ -18,6 +18,7 @@
     }
   },
   "scripts": {
+    "typecheck": "tsc -p .",
     "vendor:patch-esm-dts": "node ./scripts/patch-vendor-esm-axios-dts.cjs",
     "vendor:subtree-add": "node ../../scripts/git-subtree-axios.cjs add && yarn vendor:patch-esm-dts",
     "vendor:subtree-pull": "node ../../scripts/git-subtree-axios.cjs pull && yarn vendor:patch-esm-dts"

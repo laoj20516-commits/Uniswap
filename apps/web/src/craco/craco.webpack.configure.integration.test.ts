@@ -8,7 +8,7 @@
 import { describe, expect, it } from '@jest/globals'
 import { IgnorePlugin } from 'webpack'
 
-import { createMinimalCraWebpackConfigForCracoIntegration } from './cracoWebpackIntegrationMock'
+import { createMinimalCraWebpackConfigForCracoIntegration } from 'craco/cracoWebpackIntegrationMock'
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- CJS craco at app root
 const { webpack: cracoWebpack } = require('../../craco.config.cjs') as {

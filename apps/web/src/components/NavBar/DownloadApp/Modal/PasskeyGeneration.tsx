@@ -79,7 +79,13 @@ export function PasskeyGenerationModal({
             </Flex>
           </Flex>
         }
-        learnMoreLink={uniswapUrls.helpArticleUrls.passkeysInfo} // TODO(WEB-7390): add learn more link
+        learnMoreLink={uniswapUrls.helpArticleUrls.passkeysInfo}
+        learnMoreLabel={t('onboarding.passkey.learnMore')}
+        learnMoreTelemetry={{
+          modal: ModalName.CreatePasskey,
+          element: ElementName.OnboardingPasskeyLearnMore,
+        }}
+        learnMoreTestID={TestID.CreatePasskeyLearnMore}
         onClose={onClose}
         goBack={goBack}
       >

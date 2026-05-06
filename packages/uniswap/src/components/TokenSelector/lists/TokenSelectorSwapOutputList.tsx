@@ -20,6 +20,8 @@ import { UniverseChainId } from 'uniswap/src/features/chains/types'
 import { selectHasCustomFavoriteTokens } from 'uniswap/src/features/favorites/selectors'
 import { isMobileApp } from 'utilities/src/platform'
 
+type TokenSwapOutputSectionsSnapshot = { data: OnchainItemSection<TokenSelectorOption>[] | undefined }
+
 // eslint-disable-next-line complexity
 function useTokenSectionsForSwapOutput({
   activeAccountAddress,
@@ -82,9 +84,9 @@ function useTokenSectionsForSwapOutput({
     (!commonTokenOptions && commonTokenOptionsLoading) ||
     (!bridgingTokenOptions && bridgingTokenOptionsLoading)
 
-  const refetchAllRef = useRef<() => Promise<any>>(async () => ({ data: sections }))
+  const refetchAllRef = useRef<() => Promise<TokenSwapOutputSectionsSnapshot>>(async () => ({ data: undefined }))
 
-  refetchAllRef.current = async (): Promise<any> => {
+  refetchAllRef.current = async (): Promise<TokenSwapOutputSectionsSnapshot> => {
     await Promise.all([
       refetchPortfolioTokenOptions?.(),
       refetchTrendingTokenOptions?.(),

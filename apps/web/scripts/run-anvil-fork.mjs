@@ -4,9 +4,12 @@
  * 用法: `node scripts/run-anvil-fork.mjs [mainnet|base] [--pinned] [--pinned-json=<path>]`
  *
  * Fork URL 解析顺序（**与** `packages/smart-order-router/scripts/run-integ-shards.mjs` **的 env 三键顺序不同**）：
- * **mainnet**：`ANVIL_FORK_URL` → **QuickNode**（`REACT_APP_QUICKNODE_*` 可拼出 URL 时）→ `ETH_RPC_URL` → `MAINNET_RPC_URL`。
+ * **mainnet（默认）**：`ANVIL_FORK_URL` → **QuickNode**（`REACT_APP_QUICKNODE_*` 可拼出 URL 时）→ `ETH_RPC_URL` → `MAINNET_RPC_URL`。
  *   这样 `.env.defaults` 里 MAINNET 指向 Infura 时，只要配了 QuickNode，分叉仍走 QuickNode，避免 Infura 超时/429（应用层 RPC 仍按 `rpcConfig` 等原顺序）。
- * **base**：`ANVIL_FORK_URL` → **QuickNode** → `BASE_RPC_URL` → `GRAPH_NODE_BASE_RPC_URL` → `REACT_APP_RPC_URL_8453`。
+ * **mainnet（`ANVIL_PREFER_ENV_RPC_FOR_FORK=true`）**：`ANVIL_FORK_URL` → `ETH_RPC_URL` → `MAINNET_RPC_URL` → QuickNode。
+ *   用于本机 `anvil` 子进程对 `quiknode.pro` TLS 失败（流量常不经 Clash TUN / 与浏览器路径不同）时先走 Infura 等 `.env` RPC。
+ * **base（默认）**：`ANVIL_FORK_URL` → **QuickNode** → `BASE_RPC_URL` → `GRAPH_NODE_BASE_RPC_URL` → `REACT_APP_RPC_URL_8453`。
+ * **base（`ANVIL_PREFER_ENV_RPC_FOR_FORK=true`）**：`ANVIL_FORK_URL` → 上述 Base env 链 → QuickNode。
  * integ 脚本只读 `process.env`；本脚本通过 `envKey()` 对每项优先 `process.env`、再合并仓库根 `.env.defaults`（Playwright / 本地无需先 export）。
  *
  * Infura 429：分叉 RPC 量大，免费档易 `Too Many Requests`；可设 `ANVIL_FORK_URL` 换提供商或依赖 QuickNode 回退。
@@ -18,6 +21,7 @@
  * - ANVIL_PINNED_BLOCKS_JSON — 可选；与 `--pinned` / `--pinned-json=` 联用时指定 JSON 路径（绝对或相对 cwd）
  * - ANVIL_PATH — anvil 可执行文件路径（未设置则在 PATH / ~/.foundry/bin 查找）
  * - ANVIL_PORT — 监听端口（默认 mainnet 8545、base 8546）。若修改，请同步设置 `REACT_APP_LOCAL_ANVIL_RPC_1` / `REACT_APP_LOCAL_ANVIL_RPC_8453` 指向 `http://127.0.0.1:<端口>`。
+ * - ANVIL_PREFER_ENV_RPC_FOR_FORK — 为 `1`/`true` 时分叉优先 `ETH_RPC_URL`/`MAINNET_RPC_URL`（或 Base 等价 env），QuickNode 置后（见上文顺序）。
  *
  * CLI 额外参数（与 mainnet|base 任意顺序）：
  * - `--pinned` — 从 `pinned-blocks.local.json`（若存在）否则 `pinned-blocks.json` 否则 `pinned-blocks.example.json` 读取当前模式的 `forkBlockNumber`
@@ -132,6 +136,18 @@ function envKey(...keys) {
   return ''
 }
 
+/** @param {string[]} keys process.env 优先于 `.env.defaults` */
+function envTruthy(...keys) {
+  for (const k of keys) {
+    const v = process.env[k] ?? fileEnv[k]
+    if (v == null || String(v).trim() === '') continue
+    const s = String(v).trim().toLowerCase()
+    if (s === '1' || s === 'true' || s === 'yes' || s === 'on') return true
+    if (s === '0' || s === 'false' || s === 'no' || s === 'off') return false
+  }
+  return false
+}
+
 /**
  * @param {string[]} argvSlice `process.argv.slice(2)`
  * @returns {{ mode: 'mainnet' | 'base', usePinnedJson: boolean, pinnedJsonExplicit: string }}
@@ -243,8 +259,17 @@ function resolveForkUrl() {
   if (explicit) return explicit
 
   const quickNode = buildQuickNodeForkUrl()
+  const preferEnvRpc = envTruthy('ANVIL_PREFER_ENV_RPC_FOR_FORK')
 
   if (mode === 'mainnet') {
+    if (preferEnvRpc) {
+      const eth = envKey('ETH_RPC_URL')
+      if (eth) return eth
+      const mainnetRpc = envKey('MAINNET_RPC_URL')
+      if (mainnetRpc) return mainnetRpc
+      if (quickNode) return quickNode
+      return null
+    }
     if (quickNode) return quickNode
     const eth = envKey('ETH_RPC_URL')
     if (eth) return eth
@@ -253,6 +278,15 @@ function resolveForkUrl() {
     return null
   }
 
+  if (preferEnvRpc) {
+    const base =
+      envKey('BASE_RPC_URL') ||
+      envKey('GRAPH_NODE_BASE_RPC_URL') ||
+      envKey('REACT_APP_RPC_URL_8453')
+    if (base) return base
+    if (quickNode) return quickNode
+    return null
+  }
   if (quickNode) return quickNode
   const base =
     envKey('BASE_RPC_URL') ||
@@ -273,6 +307,7 @@ if (!forkUrl) {
     console.error('   - 或 ETH_RPC_URL / MAINNET_RPC_URL')
   }
   console.error('   - 或在 .env.defaults 中配置 REACT_APP_QUICKNODE_ENDPOINT_NAME 与 TOKEN')
+  console.error('   - 若 QuickNode 在本机 anvil 上 TLS 失败：ANVIL_PREFER_ENV_RPC_FOR_FORK=true（先 ETH_RPC_URL / MAINNET_RPC_URL）')
   console.error(`   [debug] repoRoot=${repoRoot}`)
   console.error(`   [debug] .env.defaults exists=${existsSync(defaultsPath)} path=${defaultsPath}`)
   process.exit(1)
@@ -347,10 +382,16 @@ console.log('[anvil] 模式:', mode)
 if (existsSync(defaultsPath)) {
   console.log('[anvil] 已合并仓库根目录 .env.defaults（shell 环境变量优先）')
 }
-if (/infura\.io/i.test(forkUrl)) {
-  console.warn(
-    '[anvil] fork-url 指向 Infura：分叉会产生大量 RPC，易触发 429。可设 ANVIL_FORK_URL 换提供商；或在未设置 ETH_RPC_URL/MAINNET_RPC_URL 时用 QuickNode 回退。',
+if (envTruthy('ANVIL_PREFER_ENV_RPC_FOR_FORK') && !envKey('ANVIL_FORK_URL')) {
+  console.log(
+    '[anvil] ANVIL_PREFER_ENV_RPC_FOR_FORK：分叉优先 ETH_RPC_URL / MAINNET_RPC_URL（或 Base 等价），QuickNode 置后',
   )
+}
+if (/infura\.io/i.test(forkUrl)) {
+  const infuraHint = envTruthy('ANVIL_PREFER_ENV_RPC_FOR_FORK')
+    ? '若需分叉仍优先 QuickNode，设 ANVIL_PREFER_ENV_RPC_FOR_FORK=false（或设 ANVIL_FORK_URL）。'
+    : '可设 ANVIL_FORK_URL 换提供商；或在未设置 ETH_RPC_URL/MAINNET_RPC_URL 时用 QuickNode 回退。'
+  console.warn(`[anvil] fork-url 指向 Infura：分叉会产生大量 RPC，易触发 429。${infuraHint}`)
 }
 console.log('[anvil] fork-url:', forkUrlRedacted)
 if (pinnedBlocksSourcePath) {

@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react'
-import { Z_INDEX } from 'theme/zIndex'
 import { Flex, styled } from 'ui/src'
+import { zIndexes } from 'ui/src/theme'
 
 const MOBILE_BAR_MAX_HEIGHT = 100 // ensure that it's translated out of view on scroll
 
@@ -9,8 +9,7 @@ const MOBILE_BAR_MAX_HEIGHT = 100 // ensure that it's translated out of view on 
  * Use a plain CSS transition for `bottom` when `hide` toggles.
  */
 const MobileBottomBarFrame = styled(Flex, {
-  zIndex: Z_INDEX.dropdown,
-  position: 'fixed' as any,
+  zIndex: zIndexes.dropdown,
   bottom: 0,
   right: 0,
   left: 0,
@@ -27,6 +26,7 @@ const MobileBottomBarFrame = styled(Flex, {
     display: 'block',
   },
   '$platform-web': {
+    position: 'fixed',
     transition: 'bottom 0.22s ease-out',
   },
   variants: {
@@ -46,10 +46,14 @@ type MobileBottomBarProps = ComponentProps<typeof MobileBottomBarFrame> & {
   testID?: string
 }
 
-export function MobileBottomBar({ testID, ...props }: MobileBottomBarProps) {
+export function MobileBottomBar({ testID, hide, ...props }: MobileBottomBarProps) {
+  const hideBar = hide === true
   return (
     <MobileBottomBarFrame
       {...props}
+      hide={hide}
+      aria-hidden={hideBar ? true : undefined}
+      data-hide={hide === undefined ? undefined : hideBar ? 'true' : 'false'}
       {...(testID ? ({ 'data-testid': testID } satisfies Record<string, string>) : {})}
     />
   )

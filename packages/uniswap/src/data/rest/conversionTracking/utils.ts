@@ -40,7 +40,9 @@ export const getExternalConversionLeadsCookie = (): { key: PlatformIdType; value
   let parsedCookie
   try {
     parsedCookie = cookieValue ? JSON.parse(cookieValue) : null
-  } catch (e) {}
+  } catch {
+    parsedCookie = null
+  }
 
   let result
   if (parsedCookie) {

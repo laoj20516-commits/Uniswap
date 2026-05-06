@@ -53,23 +53,26 @@ function Row({
   overrideValue: <T>(newPairs: Record<string, T>) => void
 }): JSX.Element {
   const handleBooleanChange = useCallback(
-    (key: string) => (newValue: boolean) => {
-      overrideValue<boolean>({ [key]: newValue })
-    },
+    (key: string) =>
+      (newValue: boolean): void => {
+        overrideValue<boolean>({ [key]: newValue })
+      },
     [overrideValue],
   )
 
   const handleNumberChange = useCallback(
-    (key: string) => (newValue: string) => {
-      overrideValue<number>({ [key]: Number(newValue) })
-    },
+    (key: string) =>
+      (newValue: string): void => {
+        overrideValue<number>({ [key]: Number(newValue) })
+      },
     [overrideValue],
   )
 
   const handleStringChange = useCallback(
-    (key: string) => (newValue: string) => {
-      overrideValue<string>({ [key]: newValue })
-    },
+    (key: string) =>
+      (newValue: string): void => {
+        overrideValue<string>({ [key]: newValue })
+      },
     [overrideValue],
   )
 

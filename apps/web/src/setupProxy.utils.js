@@ -1,7 +1,19 @@
 /* eslint-env node */
+const path = require('path')
+
 /**
  * Dev-server proxy helpers (see setupProxy.js). Kept pure for unit tests.
  */
+
+/**
+ * Absolute path to `apps/web/public/web` (same tree backend serves as `express.static('/web')`).
+ * This module lives in `apps/web/src`; the mirror is `../public/web`, not `src/public/web`.
+ *
+ * @returns {string}
+ */
+function resolveAppsWebPublicWebDir() {
+  return path.join(__dirname, '..', 'public', 'web')
+}
 
 /**
  * @param {string | undefined} rawBackendBase - REACT_APP_BACKEND_BASE_URL || BACKEND_BASE_URL || ''
@@ -131,13 +143,13 @@ function sanitizeWcRelayProxyRequestUrl(url) {
  */
 
 /** Default throttle window for `/wc-relay` proxy error logs (ms). */
-const WC_RELAY_PROXY_WS_ERROR_LOG_WINDOW_MS_DEFAULT = 10_000
+const WC_RELAY_PROXY_WS_ERROR_LOG_WINDOW_MS_DEFAULT = 10000
 /** Default max full detail lines per window. */
 const WC_RELAY_PROXY_WS_ERROR_LOG_MAX_DETAIL_DEFAULT = 3
 /** Env: `SETUP_PROXY_WC_RELAY_LOG_WINDOW_MS` — clamped to this min (ms). */
 const WC_RELAY_PROXY_WS_ERROR_LOG_WINDOW_MS_MIN = 500
 /** Env: `SETUP_PROXY_WC_RELAY_LOG_WINDOW_MS` — clamped to this max (ms). */
-const WC_RELAY_PROXY_WS_ERROR_LOG_WINDOW_MS_MAX = 3_600_000
+const WC_RELAY_PROXY_WS_ERROR_LOG_WINDOW_MS_MAX = 3600000
 /** Env: `SETUP_PROXY_WC_RELAY_LOG_MAX_DETAIL` — clamped to this min (inclusive). */
 const WC_RELAY_PROXY_WS_ERROR_LOG_MAX_DETAIL_MIN = 0
 /** Env: `SETUP_PROXY_WC_RELAY_LOG_MAX_DETAIL` — clamped to this max (inclusive). */
@@ -276,6 +288,7 @@ function reduceWcRelayProxyWsErrorLog(state, err, reqUrl, nowMs, options = {}) {
 }
 
 module.exports = {
+  resolveAppsWebPublicWebDir,
   resolveConnectRpcV2Target,
   resolveDevBrowserOrigin,
   shouldSkipSsrMeta,

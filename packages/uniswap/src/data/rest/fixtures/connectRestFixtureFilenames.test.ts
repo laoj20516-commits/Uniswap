@@ -1,4 +1,4 @@
-import { ALL_NETWORKS_ARG } from 'uniswap/src/data/rest/base'
+import { ALL_NETWORKS_ARG } from 'uniswap/src/data/rest/fixtures/connectRestFixtureEnv'
 import { connectRestExploreFixtureFilename } from 'uniswap/src/data/rest/fixtures/connectRestFixtureFilenames'
 
 describe('connectRestExploreFixtureFilename', () => {

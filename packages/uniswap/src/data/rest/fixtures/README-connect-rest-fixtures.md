@@ -84,6 +84,6 @@ yarn workspace uniswap copy:connect-rest-fixtures-to-web -- --strict
 3. 需要覆盖任意请求时：在 manifest 增加对应 `message` 行，跑 `--pools` 生成快照，再 copy。
 4. **ListPositions 分页**：后端 `listPositionsService` 在仍有下一页时返回稳定 `nextPageToken`：`page_0_<nextSkip>`（`nextSkip` 为下一页 skip）。第一页无 `pageToken`；第二页 manifest 行与 `useGetPositionsInfiniteQuery` 第二页请求一致，须带与第一页 `data.nextPageToken` 相同的 `pageToken`（示例见 manifest `listPositions.vitalik.chain1.p20` / `listPositions.vitalik.chain1.p20.page2`）。若改 `pageSize`，须同步改 `pageToken` 中的 skip 段并重新生成两页快照。
 
-涉及：`useConnectRestFixtureFileIndex.ts`、`usePoolsFixtureQueryBranch.ts`、`connectRestPoolsFixtureWire.ts`、`fetchConnectRestPoolsFixture.ts` 与各 pools hook（含 `useGetPositionsInfiniteQuery`、`useGetPositionsForPairs`）。
+涉及：`restFixtureBranch.ts`（统一 fixture 路由判断入口）、`useConnectRestFixtureFileIndex.ts`、`connectRestPoolsFixtureWire.ts`、`fetchConnectRestPoolsFixture.ts` 与各 pools hook（含 `useGetPositionsInfiniteQuery`、`useGetPositionsForPairs`）。
 
 实现总览：`connectRestFixtureEnv.ts`、`fetchConnectRestExploreFixture.ts`、`fetchConnectRestFixtureWrappedData.ts`、上述 pools 模块与 explore / pools 各 hook。
