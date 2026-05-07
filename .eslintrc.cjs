@@ -18,4 +18,15 @@ module.exports = {
     'packages/default-token-list/**',
     'packages/v2-core/**',
   ],
+  // lint-staged runs eslint on these paths; default espree treats .cjs as ES5 → `const` parse error
+  overrides: [
+    {
+      files: ['config/clash-verge-rev/**/*.cjs'],
+      env: { node: true },
+      parserOptions: {
+        ecmaVersion: 2022,
+        sourceType: 'script',
+      },
+    },
+  ],
 }

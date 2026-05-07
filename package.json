@@ -327,6 +327,7 @@
     "sanitizer:clash-verge-yaml": "node ./config/clash-verge-rev/tools/sanitize-appdata-mihomo-yaml.cjs",
     "sync:clash-verge-rev": "node ./config/clash-verge-rev/tools/sync-to-verge.cjs",
     "patch:verge-cursor-bypass": "node ./config/clash-verge-rev/tools/patch-verge-cursor-bypass.cjs",
+    "stop:verge-mihomo-orphans": "powershell -NoProfile -ExecutionPolicy Bypass -File ./config/clash-verge-rev/tools/stop-verge-mihomo-orphans.ps1",
     "extension": "turbo run build --filter=@uniswap/extension",
     "g:build": "turbo run build --concurrency=100%",
     "g:build:ethers-rs-mobile": "turbo run build --filter=!@laotl5342/ethers-rs-mobile",

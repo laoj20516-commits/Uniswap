@@ -3,7 +3,7 @@
  * real filesystem + PowerShell for sync script. No Jest mocks of `main` / YAML / fs.
  *
  * Run: `yarn test:clash-verge-rev` (repo root) = VM tests + Mihomo live (auto-read Verge `config.yaml`; use `MIHOMO_LIVE=0` to skip live). VM-only: `yarn test:clash-verge-rev:vm`.
- * DNS：不改 nameserver 顺序；国内 DNS 模板下补 `dns.fallback` 直连项（与订阅已有 fallback 去重合并）。
+ * DNS：剔除 `tls`/`https` 到 1.1.1.1/8.8.8.8 等字面 IP（减 DoT :853 走代理）；国内模板下补 `dns.fallback` 223/119（与订阅已有 fallback 去重合并）。
  * Push scripts to Verge: `yarn sync:clash-verge-rev` (or `sync-to-verge.ps1`).
  */
 'use strict'
@@ -46,14 +46,21 @@ function loadMainFromScriptFile(scriptPath, vmGlobals) {
   const code = fs.readFileSync(scriptPath, 'utf8')
   const ctx = vm.createContext(Object.assign({ console }, vmGlobals || {}))
   vm.runInContext(code, ctx, { filename: scriptPath })
-  assert.equal(typeof ctx.main, 'function', `${path.basename(scriptPath)} should define global main(config)`)
+  assert.equal(
+    typeof ctx.main,
+    'function',
+    `${path.basename(scriptPath)} should define global main(config)`,
+  )
   return ctx.main
 }
 
 function findRuleLine(rules, predicate) {
   assert.ok(Array.isArray(rules))
   const hit = rules.find(predicate)
-  assert.ok(hit, `expected a rule line matching predicate; first rules: ${JSON.stringify(rules.slice(0, 8))}`)
+  assert.ok(
+    hit,
+    `expected a rule line matching predicate; first rules: ${JSON.stringify(rules.slice(0, 8))}`,
+  )
   return hit
 }
 
@@ -177,7 +184,9 @@ describe('mihomo-runtime-from-verge (parse only)', () => {
 
 describe('Clash Verge Rev profile scripts (real vm + yaml fixture)', () => {
   for (const scriptPath of [SCRIPT_SWMQ, SCRIPT_GLOBAL]) {
-    test(`${path.basename(scriptPath)}: api.bilibili.com before bilibili.com DIRECT; youtubei before google.com; tiktokv.com before chrome.exe`, () => {
+    test(`${path.basename(
+      scriptPath,
+    )}: api.bilibili.com before bilibili.com DIRECT; youtubei before google.com; tiktokv.com before chrome.exe`, () => {
       const main = loadMainFromScriptFile(scriptPath)
       const out = main(cloneConfig(loadFixtureConfig()), 'integration')
       const { rules } = out
@@ -185,18 +194,30 @@ describe('Clash Verge Rev profile scripts (real vm + yaml fixture)', () => {
         typeof rules[0] === 'string' && rules[0].startsWith('IP-CIDR,169.254.169.254/32,REJECT'),
         'Azure IMDS link-local should be first rule (REJECT before subscription IPCIDR/DIRECT)',
       )
-      const apiIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN,api.bilibili.com,'))
-      const directIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,bilibili.com,DIRECT'))
+      const apiIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN,api.bilibili.com,'),
+      )
+      const directIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,bilibili.com,DIRECT'),
+      )
       assert.ok(apiIdx >= 0 && directIdx >= 0)
       assert.ok(apiIdx < directIdx, 'api.bilibili.com must precede bilibili.com DIRECT')
 
-      const api2RuleIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN,api2.cursor.sh,'))
+      const api2RuleIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN,api2.cursor.sh,'),
+      )
       const knowledgeMcpRuleIdx = rules.findIndex((r) =>
         typeof r === 'string' ? r.startsWith('DOMAIN,knowledge-mcp.global.api.aws,') : false,
       )
-      const cursorShIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,cursor.sh,'))
-      const cursorProcIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('PROCESS-NAME,cursor.exe,'))
-      const nodeProcIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('PROCESS-NAME,node.exe,'))
+      const cursorShIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,cursor.sh,'),
+      )
+      const cursorProcIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('PROCESS-NAME,cursor.exe,'),
+      )
+      const nodeProcIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('PROCESS-NAME,node.exe,'),
+      )
       const api2Line = api2RuleIdx >= 0 ? rules[api2RuleIdx] : ''
       assert.ok(
         api2RuleIdx >= 0 && cursorShIdx >= 0 && api2RuleIdx < cursorShIdx,
@@ -211,32 +232,69 @@ describe('Clash Verge Rev profile scripts (real vm + yaml fixture)', () => {
         cursorProcIdx >= 0 && api2RuleIdx < cursorProcIdx && knowledgeMcpRuleIdx < cursorProcIdx,
         'Cursor DOMAIN rules must precede PROCESS-NAME,cursor.exe',
       )
-      const ipfsIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,cloudflare-ipfs.com,'))
-      const jupIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN,price.jup.ag,'))
-      assert.ok(ipfsIdx >= 0 && jupIdx >= 0, 'IPFS/Jupiter explicit rules should exist for node.exe bypass')
+      const ipfsIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,cloudflare-ipfs.com,'),
+      )
+      const jupIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN,price.jup.ag,'),
+      )
+      assert.ok(
+        ipfsIdx >= 0 && jupIdx >= 0,
+        'IPFS/Jupiter explicit rules should exist for node.exe bypass',
+      )
       if (nodeProcIdx >= 0) {
-        assert.ok(ipfsIdx < nodeProcIdx && jupIdx < nodeProcIdx, 'IPFS/Jupiter rules must precede PROCESS-NAME,node.exe')
+        assert.ok(
+          ipfsIdx < nodeProcIdx && jupIdx < nodeProcIdx,
+          'IPFS/Jupiter rules must precede PROCESS-NAME,node.exe',
+        )
       }
 
-      const ytIdx = rules.findIndex((r) => typeof r === 'string' && r.includes('youtubei.googleapis.com'))
-      const gemIdx = rules.findIndex((r) => typeof r === 'string' && r.includes('gemini.google.com'))
-      const googleIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,google.com,'))
+      const ytIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.includes('youtubei.googleapis.com'),
+      )
+      const gemIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.includes('gemini.google.com'),
+      )
+      const googleIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,google.com,'),
+      )
       assert.ok(ytIdx >= 0 && gemIdx >= 0 && googleIdx >= 0)
       assert.ok(ytIdx < googleIdx)
       assert.ok(gemIdx < googleIdx)
 
-      const tvIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,tiktokv.com,'))
-      const ttwsIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,ttwstatic.com,'))
-      const chromeIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('PROCESS-NAME,chrome.exe,'))
+      const tvIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,tiktokv.com,'),
+      )
+      const ttwsIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,ttwstatic.com,'),
+      )
+      const chromeIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('PROCESS-NAME,chrome.exe,'),
+      )
       assert.ok(tvIdx >= 0 && chromeIdx >= 0)
-      assert.ok(tvIdx < chromeIdx, 'mcs-sg.tiktokv.com must not fall through to PROCESS-NAME,chrome.exe')
-      assert.ok(ttwsIdx >= 0 && ttwsIdx < chromeIdx, 'ttwstatic.com must precede PROCESS-NAME,chrome.exe')
+      assert.ok(
+        tvIdx < chromeIdx,
+        'mcs-sg.tiktokv.com must not fall through to PROCESS-NAME,chrome.exe',
+      )
+      assert.ok(
+        ttwsIdx >= 0 && ttwsIdx < chromeIdx,
+        'ttwstatic.com must precede PROCESS-NAME,chrome.exe',
+      )
 
-      const boIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,byteoversea.com,'))
-      assert.ok(boIdx >= 0 && boIdx < chromeIdx, 'byteoversea.com must precede PROCESS-NAME,chrome.exe')
+      const boIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,byteoversea.com,'),
+      )
+      assert.ok(
+        boIdx >= 0 && boIdx < chromeIdx,
+        'byteoversea.com must precede PROCESS-NAME,chrome.exe',
+      )
 
-      const tiktokComLine = rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,tiktok.com,'))
-      const boLine = rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,byteoversea.com,'))
+      const tiktokComLine = rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,tiktok.com,'),
+      )
+      const boLine = rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,byteoversea.com,'),
+      )
       assert.ok(tiktokComLine && boLine)
       assert.equal(
         String(tiktokComLine).split(',').pop(),
@@ -244,9 +302,15 @@ describe('Clash Verge Rev profile scripts (real vm + yaml fixture)', () => {
         'TikTok ttStack: tiktok.com and byteoversea.com must share the same policy',
       )
 
-      const googleLine = rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,google.com,'))
-      const appleLine = rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,apple.com,'))
-      const icloudLine = rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,icloud.com,'))
+      const googleLine = rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,google.com,'),
+      )
+      const appleLine = rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,apple.com,'),
+      )
+      const icloudLine = rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,icloud.com,'),
+      )
       assert.ok(googleLine && appleLine && icloudLine)
       assert.equal(String(googleLine).split(',').pop(), String(appleLine).split(',').pop())
       assert.equal(String(googleLine).split(',').pop(), String(icloudLine).split(',').pop())
@@ -259,29 +323,57 @@ describe('Clash Verge Rev profile scripts (real vm + yaml fixture)', () => {
         'US closed loop: tiktok.com must use same policy as google.com (usExitPol)',
       )
 
-      const disneyLine = rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,disneyplus.com,'))
-      const ttusLine = rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,tiktokv.us,'))
+      const disneyLine = rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,disneyplus.com,'),
+      )
+      const ttusLine = rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,tiktokv.us,'),
+      )
       assert.ok(disneyLine && ttusLine)
-      assert.equal(String(disneyLine).split(',').pop(), usLeaf, 'Disney+ must share usExitPol with google.com')
-      assert.equal(String(ttusLine).split(',').pop(), usLeaf, 'tiktokv.us must share usExitPol with google.com')
+      assert.equal(
+        String(disneyLine).split(',').pop(),
+        usLeaf,
+        'Disney+ must share usExitPol with google.com',
+      )
+      assert.equal(
+        String(ttusLine).split(',').pop(),
+        usLeaf,
+        'tiktokv.us must share usExitPol with google.com',
+      )
 
-      const msolIdx = rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN,login.microsoftonline.com,'))
+      const msolIdx = rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN,login.microsoftonline.com,'),
+      )
       assert.ok(msolIdx >= 0 && msolIdx < chromeIdx)
 
-      const actLine = rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN,activity.windows.com,'))
+      const actLine = rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN,activity.windows.com,'),
+      )
       assert.ok(actLine, 'expected DOMAIN,activity.windows.com rule')
-      assert.equal(String(actLine).split(',').pop(), usLeaf, 'activity.windows.com must use msAuthStack like login.live.com')
+      assert.equal(
+        String(actLine).split(',').pop(),
+        usLeaf,
+        'activity.windows.com must use msAuthStack like login.live.com',
+      )
       const actWinIdx = rules.indexOf(actLine)
-      assert.ok(actWinIdx >= 0 && actWinIdx < chromeIdx, 'activity.windows.com must precede PROCESS-NAME,chrome.exe')
+      assert.ok(
+        actWinIdx >= 0 && actWinIdx < chromeIdx,
+        'activity.windows.com must precede PROCESS-NAME,chrome.exe',
+      )
 
-      const liveLine = rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN,login.live.com,'))
+      const liveLine = rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN,login.live.com,'),
+      )
       assert.ok(liveLine, 'expected DOMAIN,login.live.com rule')
       assert.equal(
         String(liveLine).split(',').pop(),
         usLeaf,
         'US closed loop: msAuthStack must match gaStack / ttStack (usExitPol)',
       )
-      assert.ok(!String(liveLine).endsWith(',DIRECT'), 'login.live.com should use usExitPol, not DIRECT')
+      assert.ok(
+        !String(liveLine).endsWith(',DIRECT'),
+        'login.live.com should use usExitPol, not DIRECT',
+      )
       const liveIdx = rules.indexOf(liveLine)
       assert.ok(liveIdx >= 0 && chromeIdx >= 0 && liveIdx < chromeIdx)
 
@@ -289,30 +381,122 @@ describe('Clash Verge Rev profile scripts (real vm + yaml fixture)', () => {
       assert.ok(dns && Array.isArray(dns.nameserver))
       assert.equal(
         String(dns.nameserver[0]),
-        'https://1.1.1.1/dns-query#skip-cert-verify=true',
-        'Chinese-template nameserver should be bootstrapped with Cloudflare DoH first',
+        '223.5.5.5',
+        'Chinese-template: keep domestic nameserver first (no unreachable foreign DoH prepend)',
       )
       const nsp = dns['nameserver-policy']
       assert.ok(nsp && typeof nsp === 'object' && !Array.isArray(nsp))
-      assert.ok(nsp['+.activity.windows.com'] == null, 'activity.windows.com proxied: script must not force system DNS')
+      assert.ok(
+        nsp['+.activity.windows.com'] == null,
+        'activity.windows.com proxied: script must not force system DNS',
+      )
 
       assert.ok(Array.isArray(dns.fallback) && dns.fallback.length >= 1)
       assert.ok(
-        dns.fallback.some((r) => /tls:\/\/1\.1\.1\.1|https:\/\/1\.1\.1\.1/.test(String(r))),
-        'dns.fallback should include Mihomo runtime fallback (direct TLS/DoH)',
+        dns.fallback.some((r) => String(r) === '223.5.5.5' || String(r) === '119.29.29.29'),
+        'dns.fallback should include local reachable DNS defaults',
       )
     })
 
-    test(`${path.basename(scriptPath)}: dns.fallback defaults append after subscription fallback entries`, () => {
+    test(`${path.basename(
+      scriptPath,
+    )}: dns.fallback defaults append after subscription fallback entries`, () => {
       const main = loadMainFromScriptFile(scriptPath)
       const cfg = cloneConfig(loadFixtureConfig())
       cfg.dns.fallback = ['https://dns.google/dns-query#skip-cert-verify=true']
       const out = main(cfg, 'integration')
-      assert.equal(String(out.dns.fallback[0]), 'https://dns.google/dns-query#skip-cert-verify=true')
-      assert.ok(out.dns.fallback.some((x) => String(x).includes('tls://1.1.1.1')))
+      assert.equal(
+        String(out.dns.fallback[0]),
+        'https://dns.google/dns-query#skip-cert-verify=true',
+      )
+      assert.ok(out.dns.fallback.some((x) => String(x) === '223.5.5.5'))
     })
 
-    test(`${path.basename(scriptPath)}: CURSOR_AUTO strips AnyTLS and Tuic; url-test/fallback use gstatic probe`, () => {
+    test(`${path.basename(
+      scriptPath,
+    )}: strips tls/https and bare IPs for 1.1.1.1 / 8.8.8.8 / 8.8.4.4 / 1.0.0.1 from dns lists`, () => {
+      const main = loadMainFromScriptFile(scriptPath)
+      const cfg = cloneConfig(loadFixtureConfig())
+      cfg.dns.nameserver = [
+        '223.5.5.5',
+        'tls://1.1.1.1',
+        'tls://8.8.8.8',
+        'https://1.0.0.1/dns-query',
+      ]
+      cfg.dns.fallback = ['tls://8.8.8.8', '8.8.4.4']
+      cfg.dns['default-nameserver'] = ['system', '8.8.8.8', '1.1.1.1']
+      cfg.dns['proxy-server-nameserver'] = ['tls://1.1.1.1#skip-cert-verify=true']
+      const out = main(cfg, 'integration')
+      const joined = [
+        ...(out.dns.nameserver || []),
+        ...(out.dns.fallback || []),
+        ...(out.dns['default-nameserver'] || []),
+        ...(out.dns['proxy-server-nameserver'] || []),
+      ]
+        .map((x) => String(x))
+        .join('\n')
+      assert.ok(!/\b1\.1\.1\.1\b/.test(joined))
+      assert.ok(!/\b8\.8\.8\.8\b/.test(joined))
+      assert.ok(!/\b8\.8\.4\.4\b/.test(joined))
+      assert.ok(!/\b1\.0\.0\.1\b/.test(joined))
+      assert.ok(out.dns.nameserver.some((x) => String(x) === '223.5.5.5'))
+      assert.ok(
+        Array.isArray(out.dns['proxy-server-nameserver']) &&
+          out.dns['proxy-server-nameserver'].every((x) => !/1\.1\.1\.1|8\.8\.8\.8/.test(String(x))),
+      )
+    })
+
+    test(`${path.basename(
+      scriptPath,
+    )}: strips 官网 placeholder (114 server or name-domain server) from proxies and all groups`, () => {
+      const main = loadMainFromScriptFile(scriptPath)
+      const cfg = cloneConfig(loadFixtureConfig())
+      const bad114 = '官网: go.dgivn.click'
+      const badDomain = '官网: stale.rewrite.example'
+      cfg.proxies.push(
+        {
+          name: bad114,
+          type: 'vmess',
+          server: '114.114.114.114',
+          port: 2235,
+          uuid: '556e6dd4-2874-452b-9301-5bafecba35bb',
+          alterId: 0,
+          cipher: 'auto',
+        },
+        {
+          name: badDomain,
+          type: 'vmess',
+          server: 'stale.rewrite.example',
+          port: 2235,
+          uuid: '656e6dd4-2874-452b-9301-5bafecba35bb',
+          alterId: 0,
+          cipher: 'auto',
+        },
+      )
+      const gca = cfg['proxy-groups'].find((x) => x && x.name === 'CURSOR_FIX_AUTO')
+      assert.ok(gca && Array.isArray(gca.proxies))
+      gca.proxies.unshift(bad114, badDomain)
+      const lb = cfg['proxy-groups'].find((x) => x && x.name === '♻️自动选择')
+      assert.ok(lb && Array.isArray(lb.proxies))
+      lb.proxies.push(bad114, badDomain)
+      const out = main(cfg, 'integration')
+      for (const badName of [bad114, badDomain]) {
+        assert.ok(!(out.proxies || []).some((x) => x && String(x.name) === badName))
+        const groups = out['proxy-groups']
+        assert.ok(Array.isArray(groups))
+        for (const g of groups) {
+          if (!g || !Array.isArray(g.proxies)) continue
+          assert.ok(
+            !g.proxies.some((n) => String(n) === badName),
+            `group ${g.name} should not reference ${badName}`,
+          )
+        }
+      }
+    })
+
+    test(`${path.basename(
+      scriptPath,
+    )}: CURSOR_AUTO strips AnyTLS and Tuic; url-test/fallback use gstatic probe`, () => {
       const main = loadMainFromScriptFile(scriptPath)
       const out = main(cloneConfig(loadFixtureConfig()), 'integration')
       const groups = out['proxy-groups']
@@ -323,10 +507,15 @@ describe('Clash Verge Rev profile scripts (real vm + yaml fixture)', () => {
       assertCloudflareProbeReplaced(groups)
     })
 
-    test(`${path.basename(scriptPath)}: spotify routes to US leaf policy (not raw 故障转移 name in rule)`, () => {
+    test(`${path.basename(
+      scriptPath,
+    )}: spotify routes to US leaf policy (not raw 故障转移 name in rule)`, () => {
       const main = loadMainFromScriptFile(scriptPath)
       const out = main(cloneConfig(loadFixtureConfig()), 'integration')
-      const line = findRuleLine(out.rules, (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,spotify.com,'))
+      const line = findRuleLine(
+        out.rules,
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,spotify.com,'),
+      )
       assert.match(line, /🇺🇸29美国旧金山-全网优化\(AnyTLS\)|♻️自动选择/)
       assert.ok(!line.endsWith(',🔯故障转移'), 'spotify should not bind to failover group alone')
     })
@@ -344,62 +533,103 @@ describe('AppData-shaped subscription (sanitized fixture + real main)', () => {
   }
 
   for (const scriptPath of [SCRIPT_SWMQ, SCRIPT_GLOBAL]) {
-    test(`${path.basename(scriptPath)}: R535 fixture — full rule prepend + probe rewrite on real merge shape`, () => {
+    test(`${path.basename(
+      scriptPath,
+    )}: R535 fixture — full rule prepend + probe rewrite on real merge shape`, () => {
       const main = loadMainFromScriptFile(scriptPath)
       const out = main(cloneConfig(loadAppdataFixture()), 'appdata-fixture')
       assert.ok(Array.isArray(out.rules))
       assert.ok(out.rules.length > 200, 'expected subscription-scale rules list')
       assert.ok(
-        typeof out.rules[0] === 'string' && out.rules[0].startsWith('IP-CIDR,169.254.169.254/32,REJECT'),
+        typeof out.rules[0] === 'string' &&
+          out.rules[0].startsWith('IP-CIDR,169.254.169.254/32,REJECT'),
         'IMDS REJECT must precede subscription rules',
       )
 
-      const apiIdx = out.rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN,api.bilibili.com,'))
-      const directIdx = out.rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,bilibili.com,DIRECT'))
+      const apiIdx = out.rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN,api.bilibili.com,'),
+      )
+      const directIdx = out.rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,bilibili.com,DIRECT'),
+      )
       assert.ok(apiIdx >= 0 && directIdx >= 0 && apiIdx < directIdx)
 
-      const ytIdx = out.rules.findIndex((r) => typeof r === 'string' && r.includes('youtubei.googleapis.com'))
-      const googleIdx = out.rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,google.com,'))
+      const ytIdx = out.rules.findIndex(
+        (r) => typeof r === 'string' && r.includes('youtubei.googleapis.com'),
+      )
+      const googleIdx = out.rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,google.com,'),
+      )
       assert.ok(ytIdx >= 0 && googleIdx >= 0 && ytIdx < googleIdx)
 
-      const tvIdx = out.rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,tiktokv.com,'))
-      const ttwsIdx = out.rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,ttwstatic.com,'))
-      const chromeIdx = out.rules.findIndex((r) => typeof r === 'string' && r.startsWith('PROCESS-NAME,chrome.exe,'))
+      const tvIdx = out.rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,tiktokv.com,'),
+      )
+      const ttwsIdx = out.rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,ttwstatic.com,'),
+      )
+      const chromeIdx = out.rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('PROCESS-NAME,chrome.exe,'),
+      )
       assert.ok(tvIdx >= 0 && chromeIdx >= 0 && tvIdx < chromeIdx)
       assert.ok(ttwsIdx >= 0 && ttwsIdx < chromeIdx)
 
-      const boIdx = out.rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,byteoversea.com,'))
+      const boIdx = out.rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,byteoversea.com,'),
+      )
       assert.ok(boIdx >= 0 && boIdx < chromeIdx)
 
-      const tiktokComLine = out.rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,tiktok.com,'))
-      const boLine = out.rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,byteoversea.com,'))
+      const tiktokComLine = out.rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,tiktok.com,'),
+      )
+      const boLine = out.rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,byteoversea.com,'),
+      )
       assert.ok(tiktokComLine && boLine)
       assert.equal(String(tiktokComLine).split(',').pop(), String(boLine).split(',').pop())
 
-      const googleLine = out.rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,google.com,'))
-      const icloudLine = out.rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,icloud.com,'))
+      const googleLine = out.rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,google.com,'),
+      )
+      const icloudLine = out.rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,icloud.com,'),
+      )
       assert.ok(googleLine && icloudLine)
       assert.equal(String(googleLine).split(',').pop(), String(icloudLine).split(',').pop())
 
       const usLeafR = String(googleLine).split(',').pop()
-      assert.equal(String(tiktokComLine).split(',').pop(), usLeafR, 'US closed loop: tiktok vs google')
+      assert.equal(
+        String(tiktokComLine).split(',').pop(),
+        usLeafR,
+        'US closed loop: tiktok vs google',
+      )
 
-      const disneyLineR = out.rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,disneyplus.com,'))
-      const ttusLineR = out.rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,tiktokv.us,'))
+      const disneyLineR = out.rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,disneyplus.com,'),
+      )
+      const ttusLineR = out.rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN-SUFFIX,tiktokv.us,'),
+      )
       assert.ok(disneyLineR && ttusLineR)
       assert.equal(String(disneyLineR).split(',').pop(), usLeafR)
       assert.equal(String(ttusLineR).split(',').pop(), usLeafR)
 
-      const msolIdxR = out.rules.findIndex((r) => typeof r === 'string' && r.startsWith('DOMAIN,login.microsoftonline.com,'))
+      const msolIdxR = out.rules.findIndex(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN,login.microsoftonline.com,'),
+      )
       assert.ok(msolIdxR >= 0 && msolIdxR < chromeIdx)
 
-      const actLineR = out.rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN,activity.windows.com,'))
+      const actLineR = out.rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN,activity.windows.com,'),
+      )
       assert.ok(actLineR)
       assert.equal(String(actLineR).split(',').pop(), usLeafR)
       const actWinIdxR = out.rules.indexOf(actLineR)
       assert.ok(actWinIdxR >= 0 && actWinIdxR < chromeIdx)
 
-      const liveLine = out.rules.find((r) => typeof r === 'string' && r.startsWith('DOMAIN,login.live.com,'))
+      const liveLine = out.rules.find(
+        (r) => typeof r === 'string' && r.startsWith('DOMAIN,login.live.com,'),
+      )
       assert.ok(liveLine)
       assert.equal(String(liveLine).split(',').pop(), usLeafR)
       assert.ok(!String(liveLine).endsWith(',DIRECT'))
@@ -415,19 +645,28 @@ describe('AppData-shaped subscription (sanitized fixture + real main)', () => {
       assert.ok(dnsR && Array.isArray(dnsR.nameserver))
       assert.equal(
         String(dnsR.nameserver[0]),
-        'https://1.1.1.1/dns-query#skip-cert-verify=true',
-        'R535 Chinese template: CF DoH prepended before subscription nameservers',
+        'https://223.5.5.5/dns-query#skip-cert-verify=true',
+        'R535: domestic-first nameserver order preserved (no foreign DoH prepend on CN networks)',
       )
       const nspR = dnsR['nameserver-policy']
       assert.ok(nspR && typeof nspR === 'object')
-      assert.ok(nspR['+.activity.windows.com'] == null, 'R535: activity.windows.com must not get forced system DNS from script')
+      assert.ok(
+        nspR['+.activity.windows.com'] == null,
+        'R535: activity.windows.com must not get forced system DNS from script',
+      )
 
       const fbR = dnsR.fallback
-      assert.ok(Array.isArray(fbR) && fbR.length >= 3, 'R535 had no dns.fallback; script should append defaults')
-      assert.ok(fbR.some((x) => String(x).includes('tls://1.1.1.1')))
+      assert.ok(
+        Array.isArray(fbR) && fbR.length >= 2,
+        'R535 had no dns.fallback; script should append defaults',
+      )
+      assert.ok(fbR.some((x) => String(x) === '223.5.5.5'))
       const ffR = dnsR['fallback-filter']
       assert.ok(ffR && typeof ffR === 'object' && Array.isArray(ffR.domain))
-      assert.ok(ffR.domain.some((d) => String(d).includes('google')), 'existing subscription fallback-filter must be preserved')
+      assert.ok(
+        ffR.domain.some((d) => String(d).includes('google')),
+        'existing subscription fallback-filter must be preserved',
+      )
     })
   }
 
@@ -464,23 +703,27 @@ describe('sync-to-verge.cjs (node + temp dest)', () => {
 })
 
 describe('sync-to-verge.ps1 (real PowerShell + temp dest)', () => {
-  test('copies both profile scripts to -Dest when provided', { skip: process.platform !== 'win32' }, () => {
-    const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'verge-sync-test-'))
-    try {
-      const r = spawnSync(
-        'powershell.exe',
-        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', SYNC_PS1, '-Dest', dest],
-        { encoding: 'utf8' },
-      )
-      assert.equal(r.status, 0, r.stderr || r.stdout)
-      const a = fs.readFileSync(path.join(dest, 'swmqCVqEyh6Z.js'))
-      const b = fs.readFileSync(path.join(DIR, 'profiles', 'swmqCVqEyh6Z.js'))
-      assert.deepEqual(a, b)
-      const c = fs.readFileSync(path.join(dest, 'Script.js'))
-      const d = fs.readFileSync(path.join(DIR, 'profiles', 'Script.js'))
-      assert.deepEqual(c, d)
-    } finally {
-      fs.rmSync(dest, { recursive: true, force: true })
-    }
-  })
+  test(
+    'copies both profile scripts to -Dest when provided',
+    { skip: process.platform !== 'win32' },
+    () => {
+      const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'verge-sync-test-'))
+      try {
+        const r = spawnSync(
+          'powershell.exe',
+          ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', SYNC_PS1, '-Dest', dest],
+          { encoding: 'utf8' },
+        )
+        assert.equal(r.status, 0, r.stderr || r.stdout)
+        const a = fs.readFileSync(path.join(dest, 'swmqCVqEyh6Z.js'))
+        const b = fs.readFileSync(path.join(DIR, 'profiles', 'swmqCVqEyh6Z.js'))
+        assert.deepEqual(a, b)
+        const c = fs.readFileSync(path.join(dest, 'Script.js'))
+        const d = fs.readFileSync(path.join(DIR, 'profiles', 'Script.js'))
+        assert.deepEqual(c, d)
+      } finally {
+        fs.rmSync(dest, { recursive: true, force: true })
+      }
+    },
+  )
 })
