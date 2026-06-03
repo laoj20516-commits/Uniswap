@@ -5,10 +5,18 @@ query TokenSpotPrice($chain: Chain!, $address: String = null) {
     chain
     name
     symbol
+    market(currency: USD) {
+      id
+      price {
+        id
+        value
+      }
+    }
     project {
       id
       markets(currencies: [USD]) {
         id
+        currency
         price {
           id
           value

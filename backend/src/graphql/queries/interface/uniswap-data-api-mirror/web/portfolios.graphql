@@ -7,10 +7,7 @@ fragment QuickTokenBalanceParts on TokenBalance {
     currency
   }
   token {
-    id
-    address
-    chain
-    standard
+    ...TokenBasicInfoParts
   }
 }
 
@@ -59,7 +56,8 @@ fragment PortfolioTokenBalanceParts on TokenBalance {
   }
 }
 
-# Query only returns basic token, quantity, and denominated value.
+# Quick balances for web: `token` uses `TokenBasicInfoParts` so Apollo-normalized `Token` matches
+# `TokenDocument` / ITBU / `gqlTokenToCurrencyInfo` needs (avoids Quick-vs-full hydration race).
 query QuickTokenBalancesWeb($ownerAddress: String!, $chains: [Chain!]!) {
   portfolios(ownerAddresses: [$ownerAddress], chains: $chains) {
     id
