@@ -23,6 +23,9 @@
       "ui": ["../../../packages/ui/src/index.ts"],
       "@uniswap/sdk-core": ["../../../packages/sdk-core/src/index.ts"],
       "@laotl5342/sdk-core": ["../../../packages/sdk-core/src/index.ts"],
+      "@uniswap/permit2-sdk": ["../../../packages/permit2-sdk/src/index.ts"],
+      "@laotl5342/permit2-sdk": ["../../../packages/permit2-sdk/src/index.ts"],
+      "state/routing/types": ["../cypress/types/uraQuoteResponseStub.ts"],
       "~/*": ["./*"],
       "@/*": ["./*"]
     }
@@ -31,7 +34,7 @@
     "**/*.ts",
     "**/*.tsx",
     "**/*.d.ts",
-    "../src/state/routing/types.ts",
+    "types/uraQuoteResponseStub.ts",
     "../src/state/routing/tradeTypeUtils.ts",
     "../src/state/user/reducer.ts",
     "../src/state/user/types.ts",

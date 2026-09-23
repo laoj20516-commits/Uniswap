@@ -67,7 +67,7 @@
     "build": "yarn full-compile && tsup",
     "full-compile": "node scripts/full-compile-build.mjs",
     "compile": "hardhat compile",
-    "generate-types": "typechain --target ethers-v5 --out-dir typechain --glob \"artifacts/contracts/**/!(*.dbg).json\"",
+    "generate-types": "hardhat typechain",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "typecheck:hardhat": "yarn compile && yarn generate-types && yarn typecheck",
     "lint": "eslint test hardhat.config.ts --ext .ts",

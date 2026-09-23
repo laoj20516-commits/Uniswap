@@ -1875,7 +1875,8 @@
         "^prepare",
         "@laotl5342/sdk-core#build",
         "@laotl5342/v3-periphery#compile",
-        "@laotl5342/swap-router-contracts#build"
+        "@laotl5342/v3-staker#compile",
+        "@laotl5342/swap-router-contracts#compile"
       ],
       "inputs": [
         "package.json",
@@ -1884,6 +1885,7 @@
         "tsup.config.ts",
         "src/**/*.ts",
         "../v3-periphery/artifacts/contracts/**/*.json",
+        "../v3-staker/artifacts/contracts/**/*.json",
         "../swap-router-contracts/artifacts/contracts/**/*.json"
       ],
       "outputs": [
@@ -2035,8 +2037,26 @@
         "dist/**"
       ]
     },
+    "@laotl5342/swap-router-contracts#compile": {
+      "dependsOn": [
+        "@laotl5342/v2-core#compile",
+        "@laotl5342/v3-core#compile",
+        "@laotl5342/v3-periphery#compile"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "hardhat.config.ts",
+        "contracts/**/*.sol"
+      ],
+      "outputs": [
+        "artifacts/**"
+      ],
+      "cache": true
+    },
     "@laotl5342/swap-router-contracts#build": {
       "dependsOn": [
+        "@laotl5342/swap-router-contracts#compile",
         "^build"
       ],
       "outputs": [

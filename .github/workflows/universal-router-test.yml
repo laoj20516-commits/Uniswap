@@ -58,8 +58,11 @@ jobs:
       - name: Vendor universal-router lib/ (solmate, permit2, …)
         run: yarn workspace @laotl5342/universal-router sync:libs:force
 
-      - name: Build sdk-core + compile periphery/swap-router (UR typecheck → v3-sdk build)
-        run: yarn turbo run @laotl5342/sdk-core#build @laotl5342/v3-periphery#compile @laotl5342/swap-router-contracts#build
+      - name: Build sdk-core + compile Solidity deps for v3-sdk (avoid periphery#build via ^build)
+        run: |
+          yarn workspace @laotl5342/sdk-core build
+          yarn workspace @laotl5342/v3-periphery compile
+          yarn workspace @laotl5342/swap-router-contracts compile
 
       - name: Typecheck universal-router
         run: yarn g:typecheck:universal-router
@@ -94,8 +97,11 @@ jobs:
       - name: Vendor universal-router lib/ (solmate, permit2, …)
         run: yarn workspace @laotl5342/universal-router sync:libs:force
 
-      - name: Build sdk-core + compile periphery/swap-router (v3-sdk build deps)
-        run: yarn turbo run @laotl5342/sdk-core#build @laotl5342/v3-periphery#compile @laotl5342/swap-router-contracts#build
+      - name: Build sdk-core + compile Solidity deps for v3-sdk (avoid periphery#build via ^build)
+        run: |
+          yarn workspace @laotl5342/sdk-core build
+          yarn workspace @laotl5342/v3-periphery compile
+          yarn workspace @laotl5342/swap-router-contracts compile
 
       - name: Universal Router tests (Jest + Hardhat)
         run: yarn g:test:universal-router

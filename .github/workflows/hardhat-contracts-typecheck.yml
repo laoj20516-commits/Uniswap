@@ -33,4 +33,4 @@ jobs:
         run: yarn g:check:naming-whitelist
 
       - name: Typecheck Hardhat contract packages (v3-core, v3-staker, v3-periphery)
-        run: yarn g:typecheck:hardhat-contracts
+        run: yarn g:typecheck:hardhat-contracts -- --force

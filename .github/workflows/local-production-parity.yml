@@ -88,9 +88,10 @@ jobs:
       - name: Yarn install
         run: yarn install --immutable
 
-      - name: Compile v3-periphery + swap-router artifacts (backend Jest maps v3-sdk → src)
+      - name: Compile contract artifacts for v3-sdk source imports (periphery + staker + swap-router)
         run: |
           yarn workspace @laotl5342/v3-periphery compile
+          yarn workspace @laotl5342/v3-staker compile
           yarn workspace @laotl5342/swap-router-contracts compile
 
       - name: Backend — parity probe helpers

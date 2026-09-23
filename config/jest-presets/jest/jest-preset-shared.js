@@ -63,6 +63,10 @@ module.exports = withJestGlobals({
     '^@uniswap/v3-sdk$': path.join(repoRoot, 'packages/v3-sdk/src/index.ts'),
     '^@laotl5342/router-sdk$': path.join(repoRoot, 'packages/router-sdk/src/index.ts'),
     '^@uniswap/router-sdk$': path.join(repoRoot, 'packages/router-sdk/src/index.ts'),
+    '^@uniswap/trading-api-route-types$': path.join(
+      repoRoot,
+      'packages/trading-api-route-types/src/index.ts',
+    ),
     '^@laotl5342/swap-router-contracts/contractEncoding$': path.join(
       repoRoot,
       'packages/swap-router-contracts/src/contractEncoding.ts',
@@ -84,6 +88,7 @@ module.exports = withJestGlobals({
     '^(.+[\\\\/]router-sdk[\\\\/]src[\\\\/].+)\\.js$': '$1.ts',
     '^(.+[\\\\/]v3-sdk[\\\\/]src[\\\\/].+)\\.js$': '$1.ts',
     '^(.+[\\\\/]v2-sdk[\\\\/]src[\\\\/].+)\\.js$': '$1.ts',
+    '^(.+[\\\\/]trading-api-route-types[\\\\/]src[\\\\/].+)\\.js$': '$1.ts',
     // Bare `utilities/src/foo.js` (NodeNext) → packages/utilities/src/foo.ts
     [`^utilities/src/(.+)\\.js$`]: path.join(repoRoot, 'packages/utilities/src').replace(/\\/g, '/') + '/$1.ts',
   },
