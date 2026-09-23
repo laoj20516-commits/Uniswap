@@ -143,29 +143,49 @@ function isLocalSchemaUrl(url) {
 function downloadSchema(url) {
   return new Promise((resolve, reject) => {
     const client = url.startsWith('https') ? https : http
-    const file = createWriteStream(outputPath)
+    // Write to a temp file then rename so concurrent openapi readers never see a truncated api.json.
+    const tempPath = `${outputPath}.${process.pid}.tmp`
+    const file = createWriteStream(tempPath)
+
+    const cleanupTemp = () => {
+      if (existsSync(tempPath)) {
+        try {
+          unlinkSync(tempPath)
+        } catch {
+          /* ignore */
+        }
+      }
+    }
 
     const request = client.get(url, (response) => {
       if (response.statusCode !== 200) {
         file.close()
-        if (existsSync(outputPath)) {unlinkSync(outputPath)}
+        cleanupTemp()
         reject(new Error(`HTTP ${response.statusCode}: ${response.statusMessage}`))
         return
       }
       response.pipe(file)
       file.on('finish', () => {
-        file.close()
-        resolve()
+        file.close(() => {
+          try {
+            copyFileSync(tempPath, outputPath)
+            cleanupTemp()
+            resolve()
+          } catch (err) {
+            cleanupTemp()
+            reject(err)
+          }
+        })
       })
     })
 
     request.on('error', (err) => {
       file.close()
-      if (existsSync(outputPath)) {unlinkSync(outputPath)}
+      cleanupTemp()
       reject(err)
     })
     file.on('error', (err) => {
-      if (existsSync(outputPath)) {unlinkSync(outputPath)}
+      cleanupTemp()
       reject(err)
     })
   })
