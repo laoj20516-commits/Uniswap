@@ -68,6 +68,7 @@ jobs:
       - name: Build SDKs and compile Solidity deps
         run: |
           yarn workspace @laotl5342/sdk-core build
+          yarn workspace @laotl5342/ethers-lib-utils build
           yarn workspace @laotl5342/permit2-sdk build
           yarn workspace @laotl5342/v3-periphery compile
           yarn workspace @laotl5342/v3-staker compile
@@ -124,6 +125,7 @@ jobs:
       - name: Build SDKs and compile Solidity deps
         run: |
           yarn workspace @laotl5342/sdk-core build
+          yarn workspace @laotl5342/ethers-lib-utils build
           yarn workspace @laotl5342/permit2-sdk build
           yarn workspace @laotl5342/v3-periphery compile
           yarn workspace @laotl5342/v3-staker compile

@@ -665,7 +665,10 @@
         "tsconfig.json"
       ],
       "outputs": [],
-      "dependsOn": [],
+      "dependsOn": [
+        "@laotl5342/ethers-lib-utils#build",
+        "@laotl5342/swap-router-contracts#build"
+      ],
       "cache": true
     },
     "@laotl5342/universal-router#test:hardhat": {
