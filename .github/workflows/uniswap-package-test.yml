@@ -53,6 +53,9 @@ jobs:
           yarn workspace @laotl5342/v3-staker compile
           yarn workspace @laotl5342/swap-router-contracts compile
 
+      - name: Generate Trading API OpenAPI clients (initOpenAPI)
+        run: yarn turbo run uniswap#tradingapi:generate
+
       - name: Check delegation naming whitelist
         run: yarn g:check:naming-whitelist
 

@@ -62,6 +62,7 @@ jobs:
         run: |
           yarn workspace @laotl5342/sdk-core build
           yarn workspace @laotl5342/v3-periphery compile
+          yarn workspace @laotl5342/v3-staker compile
           yarn workspace @laotl5342/swap-router-contracts compile
           yarn workspace @laotl5342/v3-sdk build
 
@@ -102,6 +103,7 @@ jobs:
         run: |
           yarn workspace @laotl5342/sdk-core build
           yarn workspace @laotl5342/v3-periphery compile
+          yarn workspace @laotl5342/v3-staker compile
           yarn workspace @laotl5342/swap-router-contracts compile
           yarn workspace @laotl5342/v3-sdk build
 
