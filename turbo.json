@@ -57,7 +57,9 @@
     "uniswap#tradingapi:generate:openapi": {
       "inputs": [
         "src/data/tradingApi/api.json",
-        "scripts/generate-openapi-wrapper.cjs"
+        "src/data/tradingApi/hand/**",
+        "scripts/generate-openapi-wrapper.cjs",
+        "scripts/restore-tradingapi-hand.cjs"
       ],
       "outputs": [
         "src/data/tradingApi/__generated__/**"

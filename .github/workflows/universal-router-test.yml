@@ -114,3 +114,6 @@ jobs:
         env:
           CI: 'true'
           INFURA_API_KEY: ${{ secrets.INFURA_API_KEY }}
+
+# re-run after tradingapi hand restore
+
