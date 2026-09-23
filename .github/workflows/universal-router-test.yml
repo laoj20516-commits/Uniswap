@@ -72,10 +72,10 @@ jobs:
           yarn workspace @laotl5342/permit2-sdk build
           yarn workspace @laotl5342/v3-periphery compile
           yarn workspace @laotl5342/v3-staker compile
-          yarn workspace @laotl5342/swap-router-contracts build
           yarn workspace @laotl5342/v3-sdk build
           yarn workspace @laotl5342/v2-sdk build
           yarn workspace @laotl5342/v4-sdk build
+          yarn workspace @laotl5342/swap-router-contracts build
           yarn workspace @laotl5342/router-sdk build
           yarn workspace @laotl5342/universal-router-sdk build
           yarn workspace @laotl5342/universal-router compile
@@ -129,10 +129,10 @@ jobs:
           yarn workspace @laotl5342/permit2-sdk build
           yarn workspace @laotl5342/v3-periphery compile
           yarn workspace @laotl5342/v3-staker compile
-          yarn workspace @laotl5342/swap-router-contracts build
           yarn workspace @laotl5342/v3-sdk build
           yarn workspace @laotl5342/v2-sdk build
           yarn workspace @laotl5342/v4-sdk build
+          yarn workspace @laotl5342/swap-router-contracts build
           yarn workspace @laotl5342/router-sdk build
           yarn workspace @laotl5342/universal-router-sdk build
           yarn workspace @laotl5342/universal-router compile
