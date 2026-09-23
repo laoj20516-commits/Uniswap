@@ -17,7 +17,7 @@ Object {
 exports[`SwapRouter gas tests #exactInput 0 -> 1 minimal 1`] = `
 Object {
   "calldataByteLength": 132,
-  "gasUsed": 98059,
+  "gasUsed": 98047,
 }
 `;
 

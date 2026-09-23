@@ -1839,6 +1839,7 @@
       "dependsOn": [
         "@laotl5342/v3-periphery#generate-types",
         "@laotl5342/snapshot-gas-cost#build",
+        "@laotl5342/sdk-core#build",
         "@laotl5342/v3-sdk#build",
         "prepare"
       ],

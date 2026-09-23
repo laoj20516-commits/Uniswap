@@ -61,6 +61,8 @@ module.exports = withJestGlobals({
     '^@laotl5342/v2-sdk$': path.join(repoRoot, 'packages/v2-sdk/src/index.ts'),
     '^@laotl5342/v3-sdk$': path.join(repoRoot, 'packages/v3-sdk/src/index.ts'),
     '^@uniswap/v3-sdk$': path.join(repoRoot, 'packages/v3-sdk/src/index.ts'),
+    '^@uniswap/v4-sdk$': path.join(repoRoot, 'packages/v4-sdk/src/index.ts'),
+    '^@laotl5342/v4-sdk$': path.join(repoRoot, 'packages/v4-sdk/src/index.ts'),
     '^@laotl5342/router-sdk$': path.join(repoRoot, 'packages/router-sdk/src/index.ts'),
     '^@uniswap/router-sdk$': path.join(repoRoot, 'packages/router-sdk/src/index.ts'),
     '^@uniswap/trading-api-route-types$': path.join(
