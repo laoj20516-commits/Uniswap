@@ -52,6 +52,12 @@ jobs:
       - name: Yarn install
         run: yarn install --immutable
 
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Vendor universal-router lib/ (solmate, permit2, …)
+        run: yarn workspace @laotl5342/universal-router sync:libs:force
+
       - name: Typecheck universal-router
         run: yarn g:typecheck:universal-router
 
@@ -78,6 +84,12 @@ jobs:
 
       - name: Yarn install
         run: yarn install --immutable
+
+      - name: Install Foundry
+        uses: foundry-rs/foundry-toolchain@v1
+
+      - name: Vendor universal-router lib/ (solmate, permit2, …)
+        run: yarn workspace @laotl5342/universal-router sync:libs:force
 
       - name: Universal Router tests (Jest + Hardhat)
         run: yarn g:test:universal-router

@@ -20,9 +20,9 @@ describe('networkLogoPaths production static assets', () => {
       path.join(WEB_APP_ROOT, 'public/images/logos'),
       path.join(WEB_APP_ROOT, 'build/images/logos'),
     ])
-    for (const dir of NETWORK_LOGO_STATIC_DIRS) {
-      expect(existsSync(dir)).toBe(true)
-    }
+    // CI / clean checkout only has `public/`; `build/` appears after CRA build.
+    expect(NETWORK_LOGO_STATIC_DIRS.some((dir) => existsSync(dir))).toBe(true)
+    expect(existsSync(path.join(WEB_APP_ROOT, 'public/images/logos'))).toBe(true)
   })
 
   it.each(

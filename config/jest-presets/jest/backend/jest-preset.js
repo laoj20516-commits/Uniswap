@@ -47,6 +47,10 @@ module.exports = withJestGlobals({
     '^@laotl5342/sdk-core$': workspacePkg('sdk-core', 'src', 'index.ts'),
     '^@uniswap/router-sdk$': workspacePkg('router-sdk', 'src', 'index.ts'),
     '^@laotl5342/router-sdk$': workspacePkg('router-sdk', 'src', 'index.ts'),
+    '^@uniswap/v2-sdk$': workspacePkg('v2-sdk', 'src', 'index.ts'),
+    '^@laotl5342/v2-sdk$': workspacePkg('v2-sdk', 'src', 'index.ts'),
+    '^@uniswap/v3-sdk$': workspacePkg('v3-sdk', 'src', 'index.ts'),
+    '^@laotl5342/v3-sdk$': workspacePkg('v3-sdk', 'src', 'index.ts'),
     // workspace 包 @laotl5342/universal-router：无 index.ts；package exports / TS paths 的「.」入口均为 constants.ts
     '^@laotl5342/universal-router$': workspacePkg('universal-router', 'src', 'constants.ts'),
     // 子路径：Jest 不解析 package exports，显式映射到源码

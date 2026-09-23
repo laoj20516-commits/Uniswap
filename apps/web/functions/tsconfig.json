@@ -1,13 +1,5 @@
 {
   "extends": "../../../config/tsconfig/web.json",
-  "references": [
-    { "path": "../../../packages/ui" },
-    { "path": "../../../packages/uniswap" },
-    { "path": "../../../packages/utilities" },
-    { "path": "../../../packages/sdk-core" },
-    { "path": "../../../packages/trading-api-route-types" },
-    { "path": "../../../packages/axios" }
-  ],
   "compilerOptions": {
     "baseUrl": "../src",
     "composite": false,
