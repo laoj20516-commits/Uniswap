@@ -1,3 +1,5 @@
+# Universal Router Hardhat + Jest CI.
+# Path filters keep this job scoped to router / periphery / permit2 changes.
 name: Universal Router tests
 
 on:

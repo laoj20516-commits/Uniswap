@@ -56,11 +56,13 @@
     },
     "uniswap#tradingapi:generate:openapi": {
       "inputs": [
-        "src/data/tradingApi/api.json"
+        "src/data/tradingApi/api.json",
+        "scripts/generate-openapi-wrapper.cjs"
       ],
       "outputs": [
         "src/data/tradingApi/__generated__/**"
-      ]
+      ],
+      "cache": false
     },
     "uniswap#tradingapi:add-local-types": {
       "inputs": [
@@ -79,7 +81,8 @@
     "uniswap#tradingapi:generate": {
       "dependsOn": [
         "uniswap#tradingapi:add-local-types"
-      ]
+      ],
+      "cache": false
     },
     "uniswap#contracts": {
       "inputs": [
