@@ -1,5 +1,5 @@
 {
-  "extends": ["../../../config/tsconfig/web.json", "../tsconfig.paths.json"],
+  "extends": "../../../config/tsconfig/web.json",
   "references": [
     { "path": "../../../packages/ui" },
     { "path": "../../../packages/uniswap" },
@@ -9,6 +9,7 @@
     { "path": "../../../packages/axios" }
   ],
   "compilerOptions": {
+    "baseUrl": "../src",
     "composite": false,
     "incremental": false,
     "isolatedModules": false,
@@ -19,7 +20,15 @@
     "sourceMap": false,
     "target": "ESNext",
     "moduleResolution": "node",
-    "types": ["jest", "node", "react", "react-dom", "@cloudflare/workers-types"]
+    "types": ["jest", "node", "react", "react-dom", "@cloudflare/workers-types"],
+    "paths": {
+      "uniswap/src/*": ["../../../packages/uniswap/src/*"],
+      "utilities/src/*": ["../../../packages/utilities/src/*"],
+      "ui/src/*": ["../../../packages/ui/src/*"],
+      "ui": ["../../../packages/ui/src/index.ts"],
+      "~/*": ["./*"],
+      "@/*": ["./*"]
+    }
   },
   "include": [
     "**/*.ts",

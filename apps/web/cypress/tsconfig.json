@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/tsconfig",
   "display": "Cypress E2E — aligned with functions/tsconfig.json + apps/web/tsconfig.json",
-  "extends": ["../../../config/tsconfig/web.json", "../tsconfig.paths.json"],
+  "extends": "../../../config/tsconfig/web.json",
   "references": [
     { "path": "../../../packages/ui" },
     { "path": "../../../packages/uniswap" },
@@ -11,6 +11,7 @@
     { "path": "../../../packages/axios" }
   ],
   "compilerOptions": {
+    "baseUrl": "../src",
     "composite": false,
     "incremental": false,
     "isolatedModules": true,
@@ -21,7 +22,15 @@
     "target": "ESNext",
     "moduleResolution": "node",
     "useUnknownInCatchVariables": false,
-    "types": ["cypress", "node", "react", "react-dom"]
+    "types": ["cypress", "node", "react", "react-dom"],
+    "paths": {
+      "uniswap/src/*": ["../../../packages/uniswap/src/*"],
+      "utilities/src/*": ["../../../packages/utilities/src/*"],
+      "ui/src/*": ["../../../packages/ui/src/*"],
+      "ui": ["../../../packages/ui/src/index.ts"],
+      "~/*": ["./*"],
+      "@/*": ["./*"]
+    }
   },
   "include": [
     "**/*.ts",
