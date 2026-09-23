@@ -1,6 +1,6 @@
 import snapshotGasCost from '@laotl5342/snapshot-gas-cost'
 import { Pair, Route as V2RouteSDK } from '@laotl5342/v2-sdk'
-import { Route as V3RouteSDK } from '@laotl5342/v3-sdk'
+import { Pool as V3Pool, Route as V3RouteSDK } from '@laotl5342/v3-sdk'
 import { SignerWithAddress } from '@nomiclabs/hardhat-ethers/signers'
 import { IRoute, SwapRouter, Trade } from '@uniswap/router-sdk'
 import { CurrencyAmount, Percent, Token, TradeType } from '@uniswap/sdk-core'
@@ -581,11 +581,11 @@ describe('Uniswap UX Tests gas:', () => {
     })
   })
 
-  function encodePathExactInput(route: IRoute<Token, Token>) {
+  function encodePathExactInput(route: IRoute<Token, Token, Pair | V3Pool>) {
     return encodePath(routeToAddresses(route))
   }
 
-  function routeToAddresses(route: IRoute<Token, Token>) {
-    return route.path.map((t) => (t as Token).address)
+  function routeToAddresses(route: IRoute<Token, Token, Pair | V3Pool>) {
+    return route.path.map((t: Token) => t.address)
   }
 })
