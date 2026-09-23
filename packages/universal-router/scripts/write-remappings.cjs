@@ -12,21 +12,16 @@ const ROOT = path.resolve(__dirname, '..')
 const OZ5 =
   'lib/v4-periphery/lib/v4-core/lib/openzeppelin-contracts/contracts/'
 
-/** Official UR e1848a7a: lib/ after sync-mainnet-libs, else workspace packages, else npm. */
+/** Official UR: prefer vendored lib/, else npm @uniswap/* if present on disk. Never use ../packages (HH404). */
 function officialCorePrefix(dir) {
   const libContracts = path.join(ROOT, 'lib', dir, 'contracts')
   if (fs.existsSync(libContracts)) {
     return `lib/${dir}/`
   }
-  const workspaceContracts = path.join(ROOT, '..', dir, 'contracts')
-  if (fs.existsSync(workspaceContracts)) {
-    return `../${dir}/`
-  }
   const nmContracts = path.join(ROOT, 'node_modules', '@uniswap', dir, 'contracts')
   if (fs.existsSync(nmContracts)) {
     return `node_modules/@uniswap/${dir}/`
   }
-  // Prefer lib/ so remappings stay stable; sync:mainnet / sync:libs should populate it.
   return `lib/${dir}/`
 }
 
