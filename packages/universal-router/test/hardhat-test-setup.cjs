@@ -38,16 +38,36 @@ require('ts-node/register/transpile-only')
 
 const typechainIndex = path.join(packageRoot, 'test', 'typechain.ts')
 
-function resolveRelativeModuleFile(request, parent) {
-  if (!request.startsWith('.') || !parent?.filename) {
-    return null
-  }
-  const base = path.resolve(path.dirname(parent.filename), request)
+function resolveExistingFile(base) {
   for (const ext of ['.ts', '.tsx', '.js', '.cjs', '']) {
     const candidate = ext ? `${base}${ext}` : base
     if (fs.existsSync(candidate) && fs.statSync(candidate).isFile()) {
       return candidate
     }
+  }
+  return null
+}
+
+/**
+ * Node/tsx treat a `.sol` path segment as a file extension and fail to resolve
+ * typechain factories under `Foo.sol/Foo__factory`. Resolve via path.resolve + existsSync.
+ */
+function resolveRelativeModuleFile(request, parent) {
+  if (!request.startsWith('.') || !parent?.filename) {
+    return null
+  }
+  const base = path.resolve(path.dirname(parent.filename), request)
+  const hit = resolveExistingFile(base)
+  if (hit) {
+    return hit
+  }
+  // Alternate Hardhat layout when v4-core was pulled via node_modules instead of lib/
+  if (request.includes(`${path.sep}lib${path.sep}v4-periphery${path.sep}lib${path.sep}v4-core${path.sep}`) ||
+      request.includes('/lib/v4-periphery/lib/v4-core/')) {
+    const alt = base
+      .replace(`${path.sep}lib${path.sep}v4-periphery${path.sep}lib${path.sep}v4-core${path.sep}`, `${path.sep}node_modules${path.sep}@uniswap${path.sep}v4-core${path.sep}`)
+      .replace('/lib/v4-periphery/lib/v4-core/', '/node_modules/@uniswap/v4-core/')
+    return resolveExistingFile(alt)
   }
   return null
 }

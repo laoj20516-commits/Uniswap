@@ -60,6 +60,11 @@ jobs:
       - name: Vendor universal-router lib (mainnet pins)
         run: yarn workspace @laotl5342/universal-router sync:mainnet
 
+      - name: Clean UR Hardhat outputs after lib sync
+        run: |
+          cd packages/universal-router
+          rm -rf artifacts typechain cache out foundry-out
+
       - name: Build SDKs and compile Solidity deps
         run: |
           yarn workspace @laotl5342/sdk-core build
@@ -72,14 +77,18 @@ jobs:
           yarn workspace @laotl5342/v4-sdk build
           yarn workspace @laotl5342/router-sdk build
           yarn workspace @laotl5342/universal-router-sdk build
+          yarn workspace @laotl5342/universal-router compile
 
       - name: Typecheck universal-router
         run: yarn g:typecheck:universal-router
+        env:
+          TURBO_FORCE: 'true'
 
       - name: Hardhat gate (smoke + Check Ownership)
         run: yarn g:test:universal-router:gate
         env:
           CI: 'true'
+          TURBO_FORCE: 'true'
           INFURA_API_KEY: ${{ secrets.INFURA_API_KEY }}
 
   universal-router:
@@ -106,6 +115,11 @@ jobs:
       - name: Vendor universal-router lib (mainnet pins)
         run: yarn workspace @laotl5342/universal-router sync:mainnet
 
+      - name: Clean UR Hardhat outputs after lib sync
+        run: |
+          cd packages/universal-router
+          rm -rf artifacts typechain cache out foundry-out
+
       - name: Build SDKs and compile Solidity deps
         run: |
           yarn workspace @laotl5342/sdk-core build
@@ -118,9 +132,11 @@ jobs:
           yarn workspace @laotl5342/v4-sdk build
           yarn workspace @laotl5342/router-sdk build
           yarn workspace @laotl5342/universal-router-sdk build
+          yarn workspace @laotl5342/universal-router compile
 
       - name: Universal Router tests (Jest + Hardhat)
         run: yarn g:test:universal-router
         env:
           CI: 'true'
+          TURBO_FORCE: 'true'
           INFURA_API_KEY: ${{ secrets.INFURA_API_KEY }}

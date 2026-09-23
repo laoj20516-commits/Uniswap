@@ -3,6 +3,7 @@
  * Pin contracts/ + lib/ to mainnet UniversalRouterV2 deploy and record track.
  */
 import { spawnSync } from 'node:child_process'
+import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { createRequire } from 'node:module'
@@ -28,5 +29,15 @@ run('sync-mainnet-deployed-contracts.mjs')
 run('sync-mainnet-libs.mjs')
 writeTrack('mainnet', { contractsCommit: COMMIT })
 run('sync-foundry-optimizer-for-track.cjs', ['--track', 'mainnet'])
+
+// Upstream-only forge test (RouteSigner) is synced by sync:official-contracts; mainnet pin
+// removes contracts/base/RouteSigner.sol — drop the orphan so optional forge build stays quiet.
+const routeSignerTest = path.join(ROOT, 'test', 'foundry-tests', 'RouteSigner.t.sol')
+const routeSignerSol = path.join(ROOT, 'contracts', 'base', 'RouteSigner.sol')
+if (fs.existsSync(routeSignerTest) && !fs.existsSync(routeSignerSol)) {
+  fs.unlinkSync(routeSignerTest)
+  console.log('[sync:mainnet] removed test/foundry-tests/RouteSigner.t.sol (no RouteSigner on mainnet pin)')
+}
+
 console.log('\n[sync:mainnet] done. lib/ pinned for bytecode verify; foundry.toml optimizer restored to 44444444.')
 console.log('[sync:mainnet] Optional: UR_OVERLAY_WORKSPACE_V4_PERIPHERY=1 yarn compile (workspace IV4Router; not deploy bytecode).')

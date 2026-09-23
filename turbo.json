@@ -493,6 +493,7 @@
       "inputs": [
         "contracts/**",
         "lib/**",
+        ".ur-sync-track.json",
         "hardhat.config.cjs",
         "hardhat.config.cts",
         "remappings.txt",
