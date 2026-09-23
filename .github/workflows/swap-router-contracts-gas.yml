@@ -46,10 +46,11 @@ jobs:
       - name: Yarn install
         run: yarn install --immutable
 
-      - name: Compile v2/v3-core artifacts (SwapRouter gas fixtures)
+      - name: Compile v2/v3-core + periphery artifacts (SwapRouter gas fixtures)
         run: |
           yarn workspace @laotl5342/v2-core compile
           yarn workspace @laotl5342/v3-core compile
+          yarn workspace @laotl5342/v3-periphery compile
 
       - name: Compile swap-router contracts
         run: yarn workspace @laotl5342/swap-router-contracts compile

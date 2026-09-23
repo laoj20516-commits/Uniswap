@@ -62,7 +62,6 @@ function verifyCypressTsconfig(errors) {
     [
       '**/*.ts',
       '**/*.d.ts',
-      '../src/state/routing/types.ts',
       '../src/state/routing/tradeTypeUtils.ts',
       '../src/state/user/reducer.ts',
       '../src/state/user/types.ts',
@@ -70,6 +69,18 @@ function verifyCypressTsconfig(errors) {
     'cypress/tsconfig.json include',
     errors,
   )
+
+  const hasRoutingTypesInclude = includes.includes('../src/state/routing/types.ts')
+  const routingTypesPath = paths['state/routing/types']
+  const hasRoutingTypesStub =
+    Array.isArray(routingTypesPath) &&
+    routingTypesPath.length === 1 &&
+    routingTypesPath[0] === '../cypress/types/uraQuoteResponseStub.ts'
+  if (!hasRoutingTypesInclude && !hasRoutingTypesStub) {
+    errors.push(
+      'cypress/tsconfig.json must include ../src/state/routing/types.ts or path-map state/routing/types → ../cypress/types/uraQuoteResponseStub.ts',
+    )
+  }
 
   includesNone(
     includes,

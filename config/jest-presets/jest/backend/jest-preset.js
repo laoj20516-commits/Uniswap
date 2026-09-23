@@ -66,6 +66,7 @@ module.exports = withJestGlobals({
     '^utilities/src/(.*)\\.js$': workspacePkg('utilities', 'src', '$1.ts'),
     '^utilities/src/(.*)$': workspacePkg('utilities', 'src', '$1'),
     '^@uniswap/trading-api-route-types$': workspacePkg('trading-api-route-types', 'src', 'index.ts'),
+    '^@laotl5342/ethers-lib-utils$': workspacePkg('ethers-lib-utils', 'src', 'index.ts'),
     // 勿加宽泛的 `(\\.\\./)+constants/abis\\.js`：会劫持 workspace 包内相对路径，须解析到各包自己的 abis。
     // lodash-es/* → lodash/*（Jest CJS，如 token-list-bridge-utils）；裸 `lodash-es` 若出现再补 shim
     '^lodash-es/(.*)$': 'lodash/$1',

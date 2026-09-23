@@ -55,8 +55,11 @@ jobs:
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
 
-      - name: Vendor universal-router lib/ (solmate, permit2, …)
-        run: yarn workspace @laotl5342/universal-router sync:libs:force
+      - name: Vendor permit2 forge libs + universal-router lib/
+        run: |
+          yarn workspace @laotl5342/permit2 sync:forge-std
+          yarn workspace @laotl5342/permit2 sync:solmate
+          yarn workspace @laotl5342/universal-router sync:libs:force
 
       - name: Build sdk-core + compile Solidity deps for v3-sdk (avoid periphery#build via ^build)
         run: |
@@ -94,8 +97,11 @@ jobs:
       - name: Install Foundry
         uses: foundry-rs/foundry-toolchain@v1
 
-      - name: Vendor universal-router lib/ (solmate, permit2, …)
-        run: yarn workspace @laotl5342/universal-router sync:libs:force
+      - name: Vendor permit2 forge libs + universal-router lib/
+        run: |
+          yarn workspace @laotl5342/permit2 sync:forge-std
+          yarn workspace @laotl5342/permit2 sync:solmate
+          yarn workspace @laotl5342/universal-router sync:libs:force
 
       - name: Build sdk-core + compile Solidity deps for v3-sdk (avoid periphery#build via ^build)
         run: |

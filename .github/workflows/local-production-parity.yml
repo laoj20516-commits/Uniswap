@@ -90,6 +90,7 @@ jobs:
 
       - name: Compile contract artifacts for v3-sdk source imports (periphery + staker + swap-router)
         run: |
+          yarn workspace @laotl5342/ethers-lib-utils build
           yarn workspace @laotl5342/v3-periphery compile
           yarn workspace @laotl5342/v3-staker compile
           yarn workspace @laotl5342/swap-router-contracts compile

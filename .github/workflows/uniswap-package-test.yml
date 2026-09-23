@@ -75,6 +75,7 @@ jobs:
       - name: Build sdk-core + compile Solidity deps for v3-sdk (avoid periphery#build via ^build)
         run: |
           yarn workspace @laotl5342/sdk-core build
+          yarn workspace @laotl5342/v3-core compile
           yarn workspace @laotl5342/v3-periphery compile
           yarn workspace @laotl5342/v3-staker compile
           yarn workspace @laotl5342/swap-router-contracts compile

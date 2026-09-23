@@ -44,6 +44,12 @@ function runForge({ args, logFile, env = process.env, successMessage }) {
   if (result.status !== 0) {
     if (logPath) {
       process.stderr.write(`${PKG_LABEL}: forge ${args.join(' ')} failed. See ${logFile}\n`)
+      try {
+        const logBody = fs.readFileSync(logPath, 'utf8')
+        process.stderr.write(logBody)
+      } catch {
+        // ignore missing log
+      }
     }
     process.exit(result.status ?? 1)
   }

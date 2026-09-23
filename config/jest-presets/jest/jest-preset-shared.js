@@ -67,6 +67,7 @@ module.exports = withJestGlobals({
       repoRoot,
       'packages/trading-api-route-types/src/index.ts',
     ),
+    '^@laotl5342/ethers-lib-utils$': path.join(repoRoot, 'packages/ethers-lib-utils/src/index.ts'),
     '^@laotl5342/swap-router-contracts/contractEncoding$': path.join(
       repoRoot,
       'packages/swap-router-contracts/src/contractEncoding.ts',
@@ -89,6 +90,8 @@ module.exports = withJestGlobals({
     '^(.+[\\\\/]v3-sdk[\\\\/]src[\\\\/].+)\\.js$': '$1.ts',
     '^(.+[\\\\/]v2-sdk[\\\\/]src[\\\\/].+)\\.js$': '$1.ts',
     '^(.+[\\\\/]trading-api-route-types[\\\\/]src[\\\\/].+)\\.js$': '$1.ts',
+    // Relative NodeNext `.js` → extensionless (resolver finds `.ts`)
+    '^(\\.{1,2}/.*)\\.js$': '$1',
     // Bare `utilities/src/foo.js` (NodeNext) → packages/utilities/src/foo.ts
     [`^utilities/src/(.+)\\.js$`]: path.join(repoRoot, 'packages/utilities/src').replace(/\\/g, '/') + '/$1.ts',
   },

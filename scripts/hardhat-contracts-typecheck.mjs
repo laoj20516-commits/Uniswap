@@ -7,9 +7,10 @@
  *
  * Usage (from repo root):
  *   yarn g:typecheck:hardhat-contracts
- *   node scripts/hardhat-contracts-typecheck.mjs -- --force
+ *   yarn g:typecheck:hardhat-contracts --force
  *
- * Extra args are forwarded to turbo (e.g. `--force`, `--continue`).
+ * `--force` is a Turbo flag (bust cache). Do not forward it to package `typecheck` scripts
+ * (`tsc --noEmit` rejects `--force` unless `--build`).
  */
 import { execFileSync } from 'node:child_process'
 import path from 'node:path'
@@ -22,8 +23,14 @@ const repoRoot = path.resolve(__dirname, '..')
 const DEFAULT_FILTERS = ['@laotl5342/v3-core', '@laotl5342/v3-staker', '@laotl5342/v3-periphery']
 
 function main() {
-  const extra = process.argv.slice(2)
+  const raw = process.argv.slice(2).filter((a) => a !== '--')
+  const force = raw.includes('--force')
+  const extra = raw.filter((a) => a !== '--force')
+
   const args = ['turbo', 'run', 'typecheck']
+  if (force) {
+    args.push('--force')
+  }
   for (const f of DEFAULT_FILTERS) {
     args.push('--filter', f)
   }
