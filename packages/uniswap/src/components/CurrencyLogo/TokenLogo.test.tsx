@@ -79,7 +79,11 @@ describe('TokenLogo', () => {
 
     it('renders image for an absolute path (local file)', () => {
       const { queryByTestId } = render(
-        <TokenLogo chainId={UniverseChainId.ArbitrumOne} symbol="DAI" url="invalid-url" />,
+        <TokenLogo
+          chainId={UniverseChainId.ArbitrumOne}
+          symbol="DAI"
+          url="/web/token-icons.s3.amazonaws.com/dai.png"
+        />,
       )
 
       const tokenRemoteSvg = queryByTestId('svg-token-image')

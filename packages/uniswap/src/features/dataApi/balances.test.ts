@@ -9,6 +9,7 @@ import {
 } from 'uniswap/src/data/graphql/uniswap-data-api/__generated__/types-and-hooks'
 import { ALL_CHAIN_IDS, UniverseChainId } from 'uniswap/src/features/chains/types'
 import { filterChainIdsByFeatureFlag, getEnabledChains } from 'uniswap/src/features/chains/utils'
+import { useEnabledChains } from 'uniswap/src/features/chains/hooks/useEnabledChains'
 import {
   buildPortfolioBalancesQueryVariables,
   readPortfolioTotalValueFromCache,
@@ -62,6 +63,19 @@ const daiCurrencyId = daiPortfolioBalance.currencyInfo.currencyId
 const ethCurrencyId = ethPortfolioBalance.currencyInfo.currencyId
 const portfolioOwnerAddress = Portfolio.ownerAddress as Address
 const PORTFOLIO_BALANCES_GQL_ERROR = 'portfolio balances query failed'
+
+/** Matches default `usePortfolioValueModifiers(address)` under initial user settings (hide small + spam). */
+function defaultPortfolioValueModifiers(ownerAddress: Address) {
+  return [
+    {
+      ownerAddress,
+      tokenIncludeOverrides: [],
+      tokenExcludeOverrides: [],
+      includeSmallBalances: false,
+      includeSpamTokens: false,
+    },
+  ]
+}
 
 /** Keeps PortfolioBalances in flight so loading assertions are not raced by post-test Apollo updates. */
 function pendingPortfolios(): Promise<(typeof Portfolio)[]> {
@@ -505,16 +519,13 @@ describe(useTotalBalancesUsdForAnalytics, () => {
 
   it('should read total USD from Apollo cache without fetching', async () => {
     const cache = setupSharedApolloCache() as unknown as InMemoryCache
-    const gqlChains = getEnabledChains({
-      isTestnetModeEnabled: false,
-      connectedWalletChainIds: ALL_CHAIN_IDS,
-      featureFlaggedChainIds: filterChainIdsByFeatureFlag({
-        [UniverseChainId.Soneium]: false,
-      }),
-    }).gqlChains
+    const {
+      result: { current: enabledChains },
+    } = await renderHook(() => useEnabledChains())
     const variables = buildPortfolioBalancesQueryVariables({
       address: portfolioOwnerAddress,
-      gqlChains,
+      valueModifiers: defaultPortfolioValueModifiers(portfolioOwnerAddress),
+      gqlChains: enabledChains.gqlChains,
     })
 
     cache.writeQuery({
@@ -777,13 +788,9 @@ describe(usePortfolioCacheUpdater, () => {
     await cache.reset()
     modifyMock.mockClear()
 
-    const enabledChains = getEnabledChains({
-      isTestnetModeEnabled: false,
-      connectedWalletChainIds: ALL_CHAIN_IDS,
-      featureFlaggedChainIds: filterChainIdsByFeatureFlag({
-        [UniverseChainId.Soneium]: false,
-      }),
-    })
+    const {
+      result: { current: enabledChains },
+    } = await renderHook(() => useEnabledChains())
 
     cache.writeQuery({
       query: PortfolioBalancesDocument,
@@ -791,6 +798,7 @@ describe(usePortfolioCacheUpdater, () => {
       variables: {
         ownerAddress: SAMPLE_SEED_ADDRESS_1,
         chains: enabledChains.gqlChains,
+        valueModifiers: defaultPortfolioValueModifiers(SAMPLE_SEED_ADDRESS_1),
       },
     })
   })
