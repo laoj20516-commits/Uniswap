@@ -26,6 +26,19 @@ function main() {
     process.exit(0)
   }
 
+  // Mainnet pin (e1848a7a) is pre–RouteSigner / pre–minHopPriceX36; committed foundry tests
+  // often target upstream. Hardhat artifacts are enough for CI gate + bytecode verify.
+  const { readTrack } = require('./ur-sync-track.cjs')
+  if (readTrack()?.track === 'mainnet' && process.env.UR_REQUIRE_FORGE !== '1') {
+    console.warn(
+      '[optional-forge-build] skipping forge build on mainnet track (foundry tests may target upstream).',
+    )
+    console.warn(
+      '[optional-forge-build] Set UR_REQUIRE_FORGE=1 or switch track with yarn sync:upstream to run forge.',
+    )
+    process.exit(0)
+  }
+
   const forge = resolveForgeExecutable()
   const result = spawnSync(forge, ['build'], {
     cwd: PACKAGE_ROOT,
