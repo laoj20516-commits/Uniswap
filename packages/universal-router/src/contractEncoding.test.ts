@@ -46,12 +46,21 @@ describe('contractEncoding', () => {
 
   it('should keep a single SliceOutOfBounds error after ABI dedupe', () => {
     const raw = UniversalRouterArtifact.abi as JsonFragment[]
-    const rawSliceCount = raw.filter((f) => f.type === 'error' && f.name === 'SliceOutOfBounds').length
-    expect(rawSliceCount).toBeGreaterThan(1)
-    const dedupedSliceCount = UNIVERSAL_ROUTER_CONTRACT_ABI.filter(
-      (f) => f.type === 'error' && f.name === 'SliceOutOfBounds'
+    const sliceError = raw.find((f) => f.type === 'error' && f.name === 'SliceOutOfBounds')
+    expect(sliceError).toBeDefined()
+
+    // run-typechain may already have rewritten artifacts/ in place; still verify dedupe is
+    // idempotent and contractEncoding exports a single SliceOutOfBounds fragment.
+    const withDupes = [...raw, sliceError as JsonFragment, sliceError as JsonFragment]
+    expect(withDupes.filter((f) => f.type === 'error' && f.name === 'SliceOutOfBounds').length).toBeGreaterThan(1)
+    expect(
+      dedupeAbiFragments(withDupes).filter((f) => f.type === 'error' && f.name === 'SliceOutOfBounds').length,
+    ).toBe(1)
+
+    const exportedSliceCount = UNIVERSAL_ROUTER_CONTRACT_ABI.filter(
+      (f) => f.type === 'error' && f.name === 'SliceOutOfBounds',
     ).length
-    expect(dedupedSliceCount).toBe(1)
+    expect(exportedSliceCount).toBe(1)
     expect(dedupeAbiFragments(raw).length).toBe(UNIVERSAL_ROUTER_CONTRACT_ABI.length)
     expect(UNIVERSAL_ROUTER_INTERFACE.getSighash('SliceOutOfBounds()')).toMatch(/^0x/)
   })
