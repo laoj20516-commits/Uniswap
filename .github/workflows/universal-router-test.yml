@@ -127,3 +127,6 @@ jobs:
 
 # re-run after tradingapi hand restore
 
+
+# trigger UR with permit2-sdk turbo dep (0de57e01)
+
