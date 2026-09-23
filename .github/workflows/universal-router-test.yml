@@ -70,6 +70,7 @@ jobs:
           yarn workspace @laotl5342/v2-sdk build
           yarn workspace @laotl5342/v4-sdk build
           yarn workspace @laotl5342/router-sdk build
+          yarn workspace @laotl5342/universal-router-sdk build
 
       - name: Typecheck universal-router
         run: yarn g:typecheck:universal-router
@@ -114,6 +115,7 @@ jobs:
           yarn workspace @laotl5342/v2-sdk build
           yarn workspace @laotl5342/v4-sdk build
           yarn workspace @laotl5342/router-sdk build
+          yarn workspace @laotl5342/universal-router-sdk build
 
       - name: Universal Router tests (Jest + Hardhat)
         run: yarn g:test:universal-router

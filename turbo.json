@@ -617,6 +617,8 @@
       "dependsOn": [
         "compile",
         "@laotl5342/snapshot-gas-cost#build",
+        "@laotl5342/universal-router-sdk#build",
+        "@laotl5342/router-sdk#build",
         "^build"
       ],
       "inputs": [
