@@ -7,6 +7,9 @@ optimizer_runs = 1000000
 no_match_path = "*/integration/*"
 fuzz_runs = 10000
 ffi = true
+# Nested forge-std under forge-gas-snapshot duplicates lib/forge-std (synced copies).
+# Compiling both → "Identifier already declared" on StdCheats.
+skip = ["lib/forge-gas-snapshot/lib/**"]
 fs_permissions = [
   { access = "read-write", path = ".forge-snapshots/" },
   { access = "read-write", path = "./" },
