@@ -13,11 +13,14 @@
     "target": "ESNext",
     "moduleResolution": "node",
     "types": ["jest", "node", "react", "react-dom", "@cloudflare/workers-types"],
+    "skipLibCheck": true,
     "paths": {
       "uniswap/src/*": ["../../../packages/uniswap/src/*"],
       "utilities/src/*": ["../../../packages/utilities/src/*"],
       "ui/src/*": ["../../../packages/ui/src/*"],
       "ui": ["../../../packages/ui/src/index.ts"],
+      "@uniswap/sdk-core": ["../../../packages/sdk-core/src/index.ts"],
+      "@laotl5342/sdk-core": ["../../../packages/sdk-core/src/index.ts"],
       "~/*": ["./*"],
       "@/*": ["./*"]
     }
@@ -28,7 +31,8 @@
     "types.d.ts",
     "../src/pages/paths.ts",
     "../src/shared-cloud/**/*.ts",
-    "../src/constants/tokens.ts"
+    "../src/constants/tokens.ts",
+    "../../../packages/uniswap/src/react-native-dotenv.d.ts"
   ],
   "exclude": [
     "utils/proxyToBackend.ts",

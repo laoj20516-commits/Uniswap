@@ -1854,7 +1854,7 @@
       ],
       "outputs": []
     },
-    "@laotl5342/v3-sdk#build": {
+    "@laotl5342/sdk-core#build": {
       "dependsOn": [
         "^prepare"
       ],
@@ -1864,6 +1864,27 @@
         "tsconfig.json",
         "tsup.config.ts",
         "src/**/*.ts"
+      ],
+      "outputs": [
+        "dist/**"
+      ],
+      "cache": true
+    },
+    "@laotl5342/v3-sdk#build": {
+      "dependsOn": [
+        "^prepare",
+        "@laotl5342/sdk-core#build",
+        "@laotl5342/v3-periphery#compile",
+        "@laotl5342/swap-router-contracts#build"
+      ],
+      "inputs": [
+        "package.json",
+        "yarn.lock",
+        "tsconfig.json",
+        "tsup.config.ts",
+        "src/**/*.ts",
+        "../v3-periphery/artifacts/contracts/**/*.json",
+        "../swap-router-contracts/artifacts/contracts/**/*.json"
       ],
       "outputs": [
         "dist/**"

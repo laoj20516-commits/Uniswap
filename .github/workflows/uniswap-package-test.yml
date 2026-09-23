@@ -47,6 +47,9 @@ jobs:
       - name: Yarn install
         run: yarn install --immutable
 
+      - name: Compile swap-router artifacts (QuoterV2 JSON for v3-sdk imports)
+        run: yarn workspace @laotl5342/swap-router-contracts compile
+
       - name: Check delegation naming whitelist
         run: yarn g:check:naming-whitelist
 
@@ -68,6 +71,9 @@ jobs:
 
       - name: Yarn install
         run: yarn install --immutable
+
+      - name: Build sdk-core + compile periphery/swap-router (v3-sdk artifact imports)
+        run: yarn turbo run @laotl5342/sdk-core#build @laotl5342/v3-periphery#compile @laotl5342/swap-router-contracts#build
 
       - name: Build v3-sdk dist (QuoterV2 artifact exports + src parity)
         run: yarn workspace @laotl5342/v3-sdk build

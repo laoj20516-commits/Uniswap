@@ -15,11 +15,14 @@
     "moduleResolution": "node",
     "useUnknownInCatchVariables": false,
     "types": ["cypress", "node", "react", "react-dom"],
+    "skipLibCheck": true,
     "paths": {
       "uniswap/src/*": ["../../../packages/uniswap/src/*"],
       "utilities/src/*": ["../../../packages/utilities/src/*"],
       "ui/src/*": ["../../../packages/ui/src/*"],
       "ui": ["../../../packages/ui/src/index.ts"],
+      "@uniswap/sdk-core": ["../../../packages/sdk-core/src/index.ts"],
+      "@laotl5342/sdk-core": ["../../../packages/sdk-core/src/index.ts"],
       "~/*": ["./*"],
       "@/*": ["./*"]
     }
@@ -33,7 +36,8 @@
     "../src/state/user/reducer.ts",
     "../src/state/user/types.ts",
     "../src/constants/tokens.ts",
-    "../../../index.d.ts"
+    "../../../index.d.ts",
+    "../../../packages/uniswap/src/react-native-dotenv.d.ts"
   ],
   "exclude": [
     "../src/**/*.test.ts",

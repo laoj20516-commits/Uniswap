@@ -99,6 +99,7 @@
     "pretest": "yarn workspace @laotl5342/v2-core compile",
     "prepack": "echo 'Skipping prepack build for swap-router-contracts'",
     "test": "hardhat test",
+    "test:gas": "hardhat test ./test/SwapRouter.gas.spec.ts",
     "generate-types": "typechain --target ethers-v6 --out-dir typechain --glob \"artifacts/contracts/**/!(*.dbg).json\"",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "typecheck:hardhat": "yarn compile && yarn generate-types && yarn typecheck",

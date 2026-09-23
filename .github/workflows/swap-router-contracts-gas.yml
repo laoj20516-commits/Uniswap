@@ -46,9 +46,6 @@ jobs:
       - name: Yarn install
         run: yarn install --immutable
 
-      - name: Vendor universal-router lib/ (solmate for Hardhat remappings)
-        run: yarn workspace @laotl5342/universal-router sync:libs:force
-
       - name: Compile swap-router contracts
         run: yarn workspace @laotl5342/swap-router-contracts compile
 
