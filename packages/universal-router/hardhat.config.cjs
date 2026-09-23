@@ -121,7 +121,7 @@ module.exports = {
     ],
   },
   mocha: {
-    timeout: 60000,
+    timeout: Number(process.env.MOCHA_TIMEOUT || (process.env.CI ? 180_000 : 60_000)),
     require: ['./test/hardhat-test-setup.cjs'],
     spec: process.env.UR_HARDHAT_SPEC_LIST
       ? process.env.UR_HARDHAT_SPEC_LIST.split(',')

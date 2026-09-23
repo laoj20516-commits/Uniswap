@@ -114,17 +114,37 @@ export const resetFork = async () => {
       'resetFork requires FORK_URL or an archive MAINNET_RPC_URL / INFURA_API_KEY (see scripts/resolve-hardhat-env.cjs)'
     )
   }
-  await hre.network.provider.request({
-    method: 'hardhat_reset',
-    params: [
-      {
-        forking: {
-          jsonRpcUrl,
-          blockNumber: MAINNET_FORK_BLOCK,
-        },
-      },
-    ],
-  })
+  const maxAttempts = process.env.CI ? 5 : 3
+  let lastError: unknown
+  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+    try {
+      await hre.network.provider.request({
+        method: 'hardhat_reset',
+        params: [
+          {
+            forking: {
+              jsonRpcUrl,
+              blockNumber: MAINNET_FORK_BLOCK,
+            },
+          },
+        ],
+      })
+      return
+    } catch (error) {
+      lastError = error
+      const message = error instanceof Error ? error.message : String(error)
+      const retryable = /429|Too Many Requests|rate.?limit|Timeout|ETIMEDOUT|ECONNRESET|GenericFailure/i.test(
+        message
+      )
+      if (!retryable || attempt === maxAttempts) {
+        throw error
+      }
+      const delayMs = 2_000 * attempt
+      console.warn(`[resetFork] attempt ${attempt}/${maxAttempts} failed (${message.slice(0, 120)}); retry in ${delayMs}ms`)
+      await new Promise((resolve) => setTimeout(resolve, delayMs))
+    }
+  }
+  throw lastError
 }
 
 /**

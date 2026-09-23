@@ -54,7 +54,7 @@ function quickNodeMainnetUrl() {
   return process.env.QUICKNODE_MAINNET_RPC_URL || process.env.QUICKNODE_RPC_URL || ''
 }
 
-/** Candidate archive RPCs — explicit fork URL first, then env, then constructed Infura/QN. */
+/** Candidate archive RPCs — explicit fork URL first, then non-Infura env, Infura last (fork resets 429 easily). */
 function collectMainnetForkCandidates() {
   const key = resolveInfuraKey()
   const urls = [
@@ -66,19 +66,26 @@ function collectMainnetForkCandidates() {
     process.env.REACT_APP_RPC_URL_1,
     process.env.REACT_APP_MAINNET_RPC_URL,
     process.env.CHAINSTACK_ETHEREUM_RPC_URL,
-    quickNodeMainnetUrl(),
-    key ? `https://mainnet.infura.io/v3/${key}` : '',
+    process.env.GRAPH_NODE_MAINNET_RPC_URL,
     process.env.REACT_APP_ALCHEMY_ETHEREUM_RPC,
+    quickNodeMainnetUrl(),
+    // Infura last: hardhat_reset / archive bursts hit 429 on free-tier keys in CI.
+    key ? `https://mainnet.infura.io/v3/${key}` : '',
   ]
   const seen = new Set()
   const out = []
+  const infura = []
   for (const raw of urls) {
     const u = String(raw || '').trim()
     if (!u || seen.has(u)) continue
     seen.add(u)
-    out.push(u)
+    if (/infura\.io/i.test(u)) {
+      infura.push(u)
+    } else {
+      out.push(u)
+    }
   }
-  return out
+  return out.concat(infura)
 }
 
 function installOutboundProxyDispatcher() {

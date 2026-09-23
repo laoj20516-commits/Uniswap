@@ -89,6 +89,7 @@ jobs:
         env:
           CI: 'true'
           TURBO_FORCE: 'true'
+          MOCHA_TIMEOUT: '300000'
           INFURA_API_KEY: ${{ secrets.INFURA_API_KEY }}
 
   universal-router:
@@ -139,4 +140,5 @@ jobs:
         env:
           CI: 'true'
           TURBO_FORCE: 'true'
+          MOCHA_TIMEOUT: '300000'
           INFURA_API_KEY: ${{ secrets.INFURA_API_KEY }}
